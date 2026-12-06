@@ -132,6 +132,7 @@ function Identity.actor(profile)
 		id = "Carriere",
 		name = profile.name,
 		number = profile.number,
+		clubIndex = profile.club,
 		position = profile.position,
 		foot = profile.foot,
 		color = club.color,

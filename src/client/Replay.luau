@@ -1,3 +1,5 @@
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("PleinAxe")
+local Skeleton = require(Shared.FootballerSkeleton)
 local Replay = {}
 Replay.__index = Replay
 
@@ -10,7 +12,7 @@ local PLAYER_LIMIT = 14
 local function rigParts(model: Model)
 	local parts = {}
 	for _, item in model:GetChildren() do
-		if item:IsA("BasePart") and item.Anchored then
+		if item:IsA("BasePart") and (item.Anchored or item:GetAttribute("PoseIndex")) then
 			table.insert(parts, item)
 		end
 	end
@@ -97,7 +99,7 @@ function Replay:release()
 	end
 	self.scene:Destroy()
 	self.scene, self.hiddenParts, self.hiddenGui = nil, nil, nil
-	self.destinations, self.sources, self.transforms = nil, nil, nil
+	self.destinations, self.sources, self.transforms, self.rigs = nil, nil, nil, nil
 end
 
 function Replay:skip(): boolean
@@ -124,7 +126,7 @@ function Replay:begin(ball: BasePart, players: Instance)
 	clone.CanCollide, clone.CanTouch, clone.CanQuery = false, false, false
 	clone.LocalTransparencyModifier = 0
 	clone.CFrame, clone.Parent = first.ball, scene
-	local destinations, sources = { clone }, {}
+	local destinations, sources, rigs = { clone }, {}, {}
 	local shortlist = {}
 	for model, position in last.models do
 		if model.Parent == players then
@@ -140,6 +142,7 @@ function Replay:begin(ball: BasePart, players: Instance)
 		local source = shortlist[i].model
 		local copy = source:Clone()
 		if copy then
+			Skeleton.detach(copy)
 			prepareClone(copy)
 			local byName, visited = {}, {}
 			for _, target in rigParts(copy) do
@@ -158,6 +161,7 @@ function Replay:begin(ball: BasePart, players: Instance)
 				end
 			end
 			copy.Parent = scene
+			table.insert(rigs, copy)
 		end
 	end
 	local anchor = Instance.new("Part")
@@ -171,6 +175,7 @@ function Replay:begin(ball: BasePart, players: Instance)
 	self:hide(ball, anchor)
 	self:hide(players, anchor)
 	self.destinations, self.sources, self.transforms = destinations, sources, table.create(#destinations)
+	self.rigs = rigs
 	self.startedAt, self.cursor = self.time, 1
 	self.goalSide = if last.ball.Position.X >= 0 then 1 else -1
 	self.cameraSide = if first.ball.Position.Z >= 40 then -1 else 1
@@ -203,6 +208,9 @@ function Replay:play()
 			else before or after or source.CFrame
 	end
 	workspace:BulkMoveTo(self.destinations, self.transforms, Enum.BulkMoveMode.FireCFrameChanged)
+	for _, rig in self.rigs do
+		Skeleton.update(rig)
+	end
 	return ball.Position, self.goalSide, self.cameraSide
 end
 

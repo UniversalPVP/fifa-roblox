@@ -309,6 +309,7 @@ local function newFootballer(side: string, clubIndex: number, kit: number, index
 		index = index,
 		name = club.roster[index],
 		number = index,
+		clubIndex = clubIndex,
 		keeper = keeper,
 		color = color,
 		accent = accent,

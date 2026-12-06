@@ -7,6 +7,7 @@ local Constants = require(Shared.Constants)
 local AthletePose = require(Shared.AthletePose)
 local FootballerModel = require(Shared.FootballerModel)
 local FootballerFace = require(Shared.FootballerFace)
+local FootballerSkeleton = require(Shared.FootballerSkeleton)
 local FootballModel = require(Shared.FootballModel)
 local FootballGesture = require(script.Parent.FootballGesture)
 local RefereeReactions = require(script.Parent.RefereeReactions)
@@ -990,7 +991,7 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, sel
 			visual.frames[i] = AthletePose.scaleFrame(frame, position, scale)
 		end
 	end
-	Workspace:BulkMoveTo(visual.parts, visual.frames, Enum.BulkMoveMode.FireCFrameChanged)
+	FootballerSkeleton.move(visual)
 	local preparingStrike = action ~= nil
 		and motion
 		and motion.contactTime

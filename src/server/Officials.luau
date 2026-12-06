@@ -132,6 +132,7 @@ local function makeOfficial(folder: Folder, name: string, index: number, flank: 
 		name = name,
 		number = index,
 		keeper = false,
+		official = true,
 		color = if byline then ASSISTANT_SHIRT else CENTER_SHIRT,
 		accent = TRIM,
 		skin = skin,

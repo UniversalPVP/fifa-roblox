@@ -51,6 +51,7 @@ function Locomotion.sample(visual, position: Vector3, face: Vector3, speed: numb
 		state.move, state.run, state.sprint, state.defense, state.carrying =
 			targetMove, targetRun, targetSprint, targetDefense, targetCarry
 		state.accel, state.brake, state.lean, state.backward, state.drop = 0, 0, 0, backward, 0
+		state.load, state.compression = 0, 0
 		state.brakeUntil, state.pivotFoot, state.pivotUntil = nil, nil, nil
 		state.supportShift = nil
 		visual.feet = { {}, {} }
@@ -94,29 +95,31 @@ end
 
 function Locomotion.torso(visual, state, height, pitch, rise, roll, yaw, advance, brace)
 	local move, run, sprint, defense = state.move, state.run, state.sprint, state.defense
-	local swing = move * (1 - brace)
-	local stride = math.cos(state.wave) * swing
-	local bob = (0.5 - 0.5 * math.cos(2 * state.wave - 0.34)) * (0.028 + run * 0.035 + sprint * 0.027) * swing
+	local freedom = 1 - brace
+	local swing = move * freedom
+	local stride = (math.cos(state.wave - 0.15) - math.cos(3 * state.wave - 0.28) * 0.08) * swing
+	local load = state.load * freedom
+	local cushion = state.compression * freedom
+	local bob = (0.5 - 0.5 * math.cos(2 * state.wave - 0.34)) * (0.028 + run * 0.043 + sprint * 0.032) * swing
 	local idle = state.time + visual.idleOffset
-	local breath = math.sin(idle * 2.0) * (1 - move) * (1 - brace)
-	local idleShift = math.sin(idle * 0.92) * (1 - move) * (1 - brace)
-	local lean = state.lean * (1 - brace)
-	local lower = (move * 0.091 + run * 0.106 + sprint * 0.045 + defense * 0.10 + state.brake * 0.075)
-		* (1 - brace)
-	local forward = advance + (run * 0.035 + sprint * 0.073 + state.accel * 0.062) * (1 - brace)
+	local breath = math.sin(idle * 2.0) * (1 - move) * freedom
+	local idleShift = math.sin(idle * 0.92) * (1 - move) * freedom
+	local lean = state.lean * freedom
+	local lower = (move * 0.080 + run * 0.096 + sprint * 0.035 + defense * 0.10 + state.brake * 0.057) * freedom
+	local forward = advance + (run * 0.038 + sprint * 0.079 + state.accel * 0.087 - state.brake * 0.068) * freedom
 	local torso = state.basis
 		* CFrame.new(
-			0.047 * stride + idleShift * 0.033 + lean * 0.06,
-			height + rise + bob + breath * 0.019 - lower,
+			load * (0.12 + defense * 0.036) + idleShift * 0.034 + lean * 0.062,
+			height + rise + bob + breath * 0.019 - lower - cushion,
 			-forward
 		)
 		* CFrame.Angles(
 			pitch
-				- swing * (0.04 + run * 0.08 + sprint * 0.16 + state.carrying * 0.04)
-				- state.accel * 0.15 * (1 - brace)
+				- swing * (0.038 + run * 0.081 + sprint * 0.15 + state.carrying * 0.04)
+				+ (state.brake * 0.12 - state.accel * 0.15) * freedom
 				+ (defense * 0.08 + state.backward * 0.10) * swing,
-			yaw + (0.095 + 0.095 * run) * stride - lean * 0.11,
-			roll - 0.19 * lean + idleShift * 0.022 - state.lateral * defense * 0.07 * swing
+			yaw + (0.13 + 0.11 * run - defense * 0.061) * stride - lean * 0.11,
+			roll - 0.19 * lean - load * 0.047 + idleShift * 0.026 - state.lateral * defense * 0.07 * swing
 		)
 	return torso, swing, stride, breath
 end
@@ -189,12 +192,20 @@ local function placeShoe(visual, state, index: number, brace: number, tap: numbe
 				local offset = if forced then 0.04 else math.clamp(1 - 2 * phase / support, -1, 1) * state.reach
 				local target = neutral + travel * (offset * scale)
 				-- A pivot can change the gait phase without moving the last lifted pose.
-				foot.anchor = if landing and not foot.releasePhase then target else foot.shoe or target
+				local previous = foot.shoe or target
+				local adjustment = target - previous
+				if landing and not foot.releasePhase then
+					local distance = adjustment.Magnitude
+					foot.anchor = previous + adjustment * math.min(1, scale * 0.18 / math.max(distance, 0.0001))
+				else
+					foot.anchor = previous
+				end
 			end
 			shoe, lift, tilt = foot.anchor, 0, 0
 		else
 			if foot.planted ~= false or not foot.swingFrom then
 				foot.swingFrom = foot.anchor or foot.shoe or neutral - travel * (state.reach * scale)
+				foot.swingGoal = nil
 			end
 			foot.anchor = nil
 			local from = foot.releasePhase or support
@@ -202,10 +213,14 @@ local function placeShoe(visual, state, index: number, brace: number, tap: numbe
 			local remaining = (1 - phase) / math.max(state.rate, 0.4)
 			local ahead = math.min(2.4, remaining * state.speed) + state.reach * scale
 			local target = neutral + travel * ahead
-			shoe = foot.swingFrom:Lerp(target, smooth(progress))
+			foot.swingGoal = if foot.swingGoal
+				then foot.swingGoal:Lerp(target, 1 - math.exp(-(19 + 21 * progress) * state.elapsed))
+				else target
+			shoe = foot.swingFrom:Lerp(foot.swingGoal, smooth(progress))
 			local gap = basis.RightVector:Dot(shoe - position) * side
 			shoe += basis.RightVector * side * math.max(0, 0.15 * scale - gap) * smooth(progress * 3)
-			local swing = math.sin(math.pi * progress) ^ 1.55
+			local liftPhase = progress + 0.12 * math.sin(math.pi * progress) * state.run
+			local swing = math.sin(math.pi * liftPhase) ^ 1.45
 			lift = swing
 				* (0.16 + state.run * 0.21 + state.sprint * 0.13)
 				* (1 - state.defense * 0.22)
@@ -277,6 +292,18 @@ function Locomotion.planFeet(visual, state, brace, touchSide, touch, support, su
 		local side = if index == 1 then -1 else 1
 		local supportHold = if side == supportSide and (touchSide ~= side or touch < 0.23) then support else 0
 		placeShoe(visual, state, index, brace, if touchSide == side then touch else 0, supportHold)
+	end
+	local left, right = visual.feet[1], visual.feet[2]
+	local load = if left.planted == right.planted then 0 elseif left.planted then -1 else 1
+	if state.pivotFoot then
+		load = if state.pivotFoot == 1 then -1 else 1
+	elseif support > 0.32 then
+		load = supportSide
+	end
+	state.load = damp(state.load, load * (0.29 + state.move * 0.71), 19, state.elapsed)
+	state.compression *= math.exp(-17 * state.elapsed)
+	if (left.landing or right.landing) and state.speed > 2.4 then
+		state.compression = math.max(state.compression, 0.018 + state.run * 0.027 + state.brake * 0.046)
 	end
 end
 

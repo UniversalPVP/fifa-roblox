@@ -4,7 +4,7 @@ Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en pa
 
 ## Jouer dans Studio
 
-Ouvrir `build/PleinAxe-v1.6.3.rbxl` dans Roblox Studio et appuyer sur **F5**. **Lancer le match** utilise l’affiche et les réglages indiqués à l’accueil. **Configurer** ouvre le choix des clubs, des tenues, de la difficulté, de la durée et du format. Le format **Coupe** départage les égalités en prolongation, puis aux tirs au but.
+Ouvrir `build/PleinAxe-v1.6.4.rbxl` dans Roblox Studio et appuyer sur **F5**. **Lancer le match** utilise l’affiche et les réglages indiqués à l’accueil. **Configurer** ouvre le choix des clubs, des tenues, de la difficulté, de la durée et du format. Le format **Coupe** départage les égalités en prolongation, puis aux tirs au but.
 
 La colonne de gauche donne accès au match rapide, aux deux carrières, à l’équipe, à l’entraînement et aux paramètres. Le multijoueur est indiqué « À venir ». **Entraînement** donne aussi accès à l’arène libre et aux statistiques. Au clavier, utiliser les flèches et **Entrée**. À la manette, les boutons d’épaule changent de section. **Retour arrière** au clavier et **B / Rond** à la manette reviennent à l’écran précédent depuis un écran secondaire.
 
@@ -38,7 +38,7 @@ Pendant une décision d’arbitrage, **Entrée**, **B / Rond** ou le bouton **Pa
 ## Développer
 
 ```powershell
-rojo build -o build/PleinAxe-v1.6.3.rbxl
+rojo build -o build/PleinAxe-v1.6.4.rbxl
 rojo serve default.project.json --port 34873
 pwsh -NoProfile -File tests/match-smoke.ps1
 pwsh -NoProfile -File tests/match-smoke.ps1 -AISituations
@@ -48,6 +48,8 @@ pwsh -NoProfile -File tests/match-smoke.ps1 -Academy -Keyboard
 ```
 
 Les outils et leurs versions sont définis dans `rokit.toml`. Le compilateur Luau autonome sert aux tests. Les trois dossiers `src/shared`, `src/server` et `src/client` alimentent les conteneurs déclarés dans `default.project.json`. Le stade se construit au démarrage de la partie. Le plugin Rojo peut se connecter au port 34873. Pour synchroniser ponctuellement depuis MCP, exécuter [`scripts/sync-studio.luau`](scripts/sync-studio.luau) dans le DataModel `Edit` de la place locale.
+
+Les personnages et leurs textures originales sont générés au lancement de chaque session. Pour une expérience publiée, le propriétaire active **Fichier → Paramètres de l’expérience → Sécurité → Autoriser les API Mesh / Image** dans Roblox Studio. Dans le Creator Dashboard, le réglage équivalent se trouve dans **Configurer → Paramètres → Enable Mesh / Image APIs**. Ouvrir ensuite un nouveau test et exécuter [`tests/studio-characters.luau`](tests/studio-characters.luau) dans le client pour vérifier que les maillages détaillés arrivent sur les 22 joueurs. Si l’option est désactivée, le jeu affiche des volumes de secours. [Documentation Roblox](https://create.roblox.com/docs/reference/engine/classes/EditableMesh)
 
 Le centre d’entraînement de l’accueil, son éclairage, son footballeur et son ballon sont rendus en 3D par Roblox. Dans les paramètres, **Musique** règle la bande-son, **Effets** règle les retours des commandes et **Ambiance** règle le fond sonore du centre et les tribunes en match. [Registre des ressources](ASSET_LICENSES.md)
 

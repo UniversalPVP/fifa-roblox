@@ -4,6 +4,8 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("PleinAxe")
 local AthletePose = require(Shared.AthletePose)
 local Face = require(Shared.FootballerFace)
+local Skeleton = require(Shared.FootballerSkeleton)
+local Mesh = require(Shared.CharacterMesh)
 
 type Scene = { parent: Instance, transform: CFrame, ball: BasePart? }
 
@@ -45,6 +47,7 @@ local function sourcePlayer()
 end
 
 local function prepareRig(model, transform, worldSpace)
+	Skeleton.detach(model)
 	local root, head = part(model, "Root"), part(model, "Tête")
 	if not root or not head then
 		return nil
@@ -166,8 +169,11 @@ local function pose(rig, time, dt, ball, still)
 		limb.thigh.CFrame, limb.shin.CFrame, limb.boot.CFrame = world(thigh), world(shin), world(boot)
 	end
 	for _, link in ipairs(rig.details) do
-		link.part.CFrame = link.driver.CFrame * link.offset
+		if link.part.Parent then
+			link.part.CFrame = link.driver.CFrame * link.offset
+		end
 	end
+	Skeleton.update(rig.model)
 	Face.step(rig.head, time, dt, if ball and glance > 0.15 then ball.Position else nil, still)
 end
 
@@ -251,7 +257,7 @@ function MenuPlayer:applyKit()
 		if item:IsA("BasePart") then
 			local color = palette[item:GetAttribute("KitTint")]
 			if color then
-				item.Color = color
+				Mesh.recolor(item, color)
 			end
 		elseif item:IsA("TextLabel") then
 			item.TextColor3 = accent
@@ -269,7 +275,7 @@ end
 
 function MenuPlayer:loadRig()
 	local source = sourcePlayer()
-	if not source or not source.Archivable then
+	if not source or not source.Archivable or (source:GetAttribute("SculptPending") or 0) > 0 then
 		return
 	end
 	local model = source:Clone()

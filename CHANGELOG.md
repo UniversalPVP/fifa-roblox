@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 1.6.4 · 6 décembre 2026
+
+- Refonte des footballeurs, gardiens et arbitres à partir de maillages originaux. Corps athlétiques, morphologies faciales sculptées, huit coiffures, mains avec doigts modelés, tenues texturées, crampons et gants dédiés.
+- Treize articulations Motor6D pilotées par les poses du match. Des maillages pondérés suivent les flexions des épaules, coudes, hanches, genoux et chevilles.
+- Le buste transfère le poids vers la jambe d’appui, amortit la pose du pied et accompagne l’accélération et le freinage. Le même modèle sert à l’accueil, à la personnalisation et aux ralentis.
+
 ## 1.6.3 · 6 décembre 2026
 
 - Les gardiens ferment l’angle, s’orientent vers la menace et choisissent leur intervention selon la vitesse, le côté et la hauteur du ballon. Une préparation précède la prise ou la déviation. Un tir hors de portée peut battre le gardien.

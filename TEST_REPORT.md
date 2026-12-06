@@ -1,5 +1,20 @@
 # Rapport de tests
 
+## Version 1.6.4 · 6 décembre 2026
+
+### Modèle 3D et personnalisation dans Roblox Studio
+
+- Ismaël Dorviel a servi de modèle de référence. L’ancien et le nouveau modèle ont été comparés de face, de profil, de dos et en portrait, sous le même éclairage. Le premier essai a montré des traits masqués par le crâne et des tenues blanchies par la texture. Le placement des traits, la génération des textures teintées et la mise en cache ont été corrigés. Le comparatif final est dans `build/PleinAxe-v164-comparatif.png`.
+- Sur le client du place final, les **22 joueurs** chargent **812 MeshParts détaillés**, dont **292 texturés**, avec **286 Motor6D**, **220 raccords animés** et **quatre gants**. Aucun volume de secours. Les **six morphologies faciales et les huit coiffures** sont présentes dans les deux onze. La lecture native d’un raccord de genou retrouve deux os et 80 sommets avec un poids partagé.
+- Huit portraits d’essai chargent chacun leur visage et leur coiffure et réagissent au passage de l’effort au sourire. Dans l’écran normal de création de carrière, les commandes changent la coiffure et la carrure. L’aperçu conserve ses 37 maillages et ses 13 textures entre les deux choix. Le format de sauvegarde reste celui des profils existants.
+
+### Animations et match
+
+- En match dirigé dans Studio, marche, course, sprint, demi-tour, conduite, passement de jambe, frappe et plongeon ont effectivement animé les nouveaux modèles. Les deux repères de chaque articulation contrôlée sont restés à moins de 0,00001 stud l’un de l’autre sur ces séquences. La vidéo est dans `build/PleinAxe-v164-animations.mp4`.
+- Le lecteur de ralenti a capturé des images de match, animé 14 copies avec leurs raccords, puis rendu l’affichage aux joueurs du match. Quarante-huit demi-tours de 165° et 180° ont également été vérifiés dans le module de locomotion natif sur trois tailles.
+- Match rapide dans le place final, du coup d’envoi à **90:00**, **Vesper Rive 0–3 Forge d’Onyx**, avec 22 joueurs et trois arbitres. Reprise après une touche et les buts, seconde période et retour au menu vérifiés. Sur 3 187 images en phase active, médiane de **16,9 ms** et 95e centile de **24,8 ms** sur ce poste. Les appareils d’entrée de gamme et la configuration publiée restent à vérifier.
+- Les trois matchs de fumée, 214 scénarios généraux, 27 situations d’IA, 15 situations de gardien et 23 exercices de l’Académie passent en Luau autonome. Compilation, Selene et StyLua réussis. Aucune erreur Luau relevée dans Studio. L’avertissement de type d’asset Roblox `203785492` est toujours présent.
+
 ## Version 1.6.3 · 6 décembre 2026
 
 ### Situations de gardien dans Roblox Studio
