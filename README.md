@@ -4,7 +4,7 @@ Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en pa
 
 ## Jouer dans Studio
 
-Ouvrir `build/PleinAxe-v1.6.0.rbxl` dans Roblox Studio et appuyer sur **F5**. **Lancer le match** utilise l’affiche et les réglages indiqués à l’accueil. **Configurer** ouvre le choix des clubs, des tenues, de la difficulté, de la durée et du format. Le format **Coupe** départage les égalités en prolongation, puis aux tirs au but.
+Ouvrir `build/PleinAxe-v1.6.1.rbxl` dans Roblox Studio et appuyer sur **F5**. **Lancer le match** utilise l’affiche et les réglages indiqués à l’accueil. **Configurer** ouvre le choix des clubs, des tenues, de la difficulté, de la durée et du format. Le format **Coupe** départage les égalités en prolongation, puis aux tirs au but.
 
 La colonne de gauche donne accès au match rapide, aux deux carrières, à l’équipe, à l’entraînement et aux paramètres. Le multijoueur est indiqué « À venir ». **Entraînement** donne aussi accès à l’arène libre et aux statistiques. Au clavier, utiliser les flèches et **Entrée**. À la manette, les boutons d’épaule changent de section. **Retour arrière** au clavier et **B / Rond** à la manette reviennent à l’écran précédent depuis un écran secondaire.
 
@@ -29,7 +29,7 @@ Le centre propose 23 exercices avec résultats, médailles et meilleur temps. Pe
 
 Maintenir une commande de frappe pour doser la puissance. Le pied d’appui se place pendant la préparation de la frappe. Pour défendre, cadrer le porteur avec **Ctrl**, puis lancer le tacle à portée du ballon. La récupération se décide au moment du contact. Lors d’une reprise, le bandeau indique le moment où le tireur peut jouer et le délai avant la relance automatique. Le tactile utilise un joystick et des pages d’actions. La visée à la souris, l’entraîneur visuel et les ralentis se règlent séparément. Trois angles, trois hauteurs et trois niveaux de zoom sont disponibles. La musique, les effets sonores et l’ambiance du stade ont chacun leur volume dans **Paramètres**.
 
-Sur coup franc, suivre le guide de visée pour tirer, enrouler, centrer ou passer. Au penalty, charger la frappe puis relâcher quand le cercle est vert pour réduire la dispersion. En conduite, orienter la feinte sur le côté pour rouler le ballon ou en arrière pour le ramener. Après un but de ton équipe, la commande de feinte déclenche une célébration. En Carrière joueur, les commandes de passe, profondeur, centre et tir deviennent des demandes quand un partenaire a le ballon. Le gabarit visuel se choisit dans la personnalisation. Le volume des commentaires se règle indépendamment.
+Sur coup franc, suivre le guide de visée pour tirer, enrouler, centrer ou passer. Au penalty, charger la frappe puis relâcher quand le cercle est vert pour réduire la dispersion. En conduite, utiliser **Y** sans direction pour arrêter la balle sous la semelle. Orienter le geste par rapport au joueur pour faire un râteau vers l’arrière, un roulement sur le côté, un passement de jambe en diagonale ou une feinte de corps vers l’avant. Après un but de ton équipe, la commande de feinte déclenche une célébration. En Carrière joueur, les commandes de passe, profondeur, centre et tir deviennent des demandes quand un partenaire a le ballon. Le gabarit visuel se choisit dans la personnalisation. Le volume des commentaires se règle indépendamment.
 
 Dans **Pause → Remplacements**, choisir un titulaire et un remplaçant, puis confirmer. Le banc compte quatre joueurs de champ et un gardien. Les changements s’appliquent à l’arrêt de jeu suivant. En séance de tirs au but, viser avec la direction de déplacement ou le stick droit, puis utiliser une commande de tir. Lors des tentatives adverses, utiliser la direction latérale pour déplacer le gardien.
 
@@ -38,7 +38,7 @@ Pendant une décision d’arbitrage, **Entrée**, **B / Rond** ou le bouton **Pa
 ## Développer
 
 ```powershell
-rojo build -o build/PleinAxe-v1.6.0.rbxl
+rojo build -o build/PleinAxe-v1.6.1.rbxl
 rojo serve default.project.json --port 34873
 pwsh -NoProfile -File tests/match-smoke.ps1
 pwsh -NoProfile -File tests/match-smoke.ps1 -AttackBenchmark

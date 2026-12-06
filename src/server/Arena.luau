@@ -777,12 +777,13 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, sel
 	local locomotion = Locomotion.sample(visual, position, face, speed, time, motion)
 	local basis, travel = locomotion.basis, locomotion.travel
 	local sprint, jockey = locomotion.sprint, locomotion.defense
+	local gestureFoot = (motion and motion.actionFoot) or visual.preferredLeg
 	local gesture, contact = FootballGesture.sample(
 		action,
 		actionTime or 0,
 		motion and motion.actionDuration,
 		motion and motion.contactTime,
-		visual.preferredLeg
+		gestureFoot
 	)
 	local reaction = (motion and motion.reaction) or RefereeReactions.Neutral
 	local lookYaw = 0
@@ -809,7 +810,7 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, sel
 	local cushion = if receiving then touchWeight else 0
 	local sideOfBall = touchSide or visual.preferredLeg
 	local support = math.max(gesture.support, touchWeight * 0.72)
-	local supportSide = if gesture.support > 0.22 then -visual.preferredLeg else -sideOfBall
+	local supportSide = if gesture.support > 0.22 then -gestureFoot else -sideOfBall
 	Locomotion.planFeet(visual, locomotion, brace, touchSide, touchWeight, support, supportSide)
 	local torso, run, stride, breath = Locomotion.torso(
 		visual,
@@ -834,7 +835,7 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, sel
 	for index = 1, 2 do
 		local side = if index == 1 then -1 else 1
 		local foot = visual.feet[index]
-		local kicking = side == visual.preferredLeg and gesture.support > 0.22
+		local kicking = side == gestureFoot and gesture.support > 0.22
 		if foot.planted ~= false and foot.lift < 0.015 and not kicking and brace < 0.91 then
 			local drop = AthletePose.supportDrop(torso, foot.facing, side, foot.target + UP * SHOE_HEIGHT)
 			neededDrop = math.max(neededDrop, drop)
@@ -866,7 +867,7 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, sel
 	local footfall
 	for index = 1, 2 do
 		local side = if index == 1 then -1 else 1
-		local preferred = side == visual.preferredLeg
+		local preferred = side == gestureFoot
 		local tap = if touchSide == side then touchWeight else 0
 		local kick = if preferred then gesture.leg else gesture.trailing
 		local foot = visual.feet[index]

@@ -17,7 +17,7 @@ La construction de livraison passe par `rojo build`. Le script `scripts/sync-stu
 
 Le terrain utilise X pour la longueur et Z pour la largeur. L’axe Y représente la hauteur. Le sol de référence vaut 0. Le terrain mesure 210 × 136 studs et la surface de réparation emploie les mêmes dimensions dans les tracés et la logique des fautes.
 
-Le serveur intègre à pas fixe de 1/60 s et recalcule les décisions collectives de l’IA à environ 8 Hz. Les gardiens évaluent l’interception à chaque pas fixe. `Ball` conserve une position, une vitesse et une rotation indépendantes. La conduite transmet des impulsions successives. Les trajectoires subissent friction, gravité, rebonds et collisions balayées.
+Le serveur intègre à pas fixe de 1/60 s et recalcule les décisions collectives de l’IA à environ 8 Hz. Les gardiens évaluent l’interception à chaque pas fixe. `Ball` conserve une position, une vitesse et une rotation indépendantes. La conduite transmet des impulsions successives. Le solveur segmente chaque pas à la première collision ou au premier franchissement et poursuit avec le temps restant lorsque le ballon demeure en jeu. La gravité et les frottements modifient la vitesse. L’effet oriente la trajectoire dans les airs, puis décroît au roulement et aux impacts.
 
 Le chronomètre compte les interruptions à l’intérieur d’une période et annonce la compensation à sa limite nominale. `Substitutions` réserve et applique les changements au premier arrêt de jeu autorisé, en conservant la place et le rôle du titulaire sorti. `Shootout` gère les tentatives de départage avec un score séparé. `Officials` pose l’arbitre et les assistants d’après l’état du match.
 
@@ -55,7 +55,7 @@ Une décision d’arbitrage datée partage le point du contact, les participants
 
 `MatchAudio` fond l’ambiance entre le centre et les tribunes. Une voix active à la fois joue les sons de navigation. Les réglages de musique, d’effets et d’ambiance sont ceux des préférences du profil.
 
-Le rythme du onze contre onze est défini dans `Constants.Player` et appliqué aux titulaires et remplaçants. Les exercices gardent leur cadence de référence. `Rules.tackleContact` compare le couloir du geste, le contact avec les jambes et la position du ballon au pas de contact. Les feintes utilisent également un instant de contact serveur.
+Le rythme du onze contre onze est défini dans `Constants.Player` et appliqué aux titulaires et remplaçants. Les exercices gardent leur cadence de référence. `Rules.tackleContact` balaie la trajectoire du pied et compare le moment du contact avec les jambes et avec le ballon. Le sens de l’intervention, sa vitesse et la protection du porteur entrent dans la décision. Les feintes appliquent leur impulsion au contact tant que le joueur garde le ballon à portée.
 
 `SetPieceHUD` projette un guide depuis le ballon. Le serveur fixe le début du cycle de timing et évalue la précision au moment où il accepte le tir. L’interface extrapole la phase reçue entre deux instantanés. `Replay` garde un historique local borné, restitue les transforms sur des copies et libère la vue lorsque la reprise devient disponible ou que le joueur passe le ralenti.
 

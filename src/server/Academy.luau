@@ -772,9 +772,8 @@ function Academy:step(match, dt)
 		return
 	end
 	self:moveOpponent(match, dt)
-	local previous, collected = match.ball:step(match.actors, match.time, dt)
-	local boundary, side, edge =
-		Rules.boundary(previous, match.ball.pos, match.ball.lastTouch and match.ball.lastTouch.side, "H")
+	local previous, collected, boundary, side, edge =
+		match.ball:step(match.actors, match.time, dt, Rules.boundary, "H")
 	if self.id == "intercept" then
 		local awaitingPass = self.releaseAt ~= nil or (match.pendingKick and match.pendingKick.actor == self.rival)
 		if awaitingPass and match.ball.owner ~= self.rival then

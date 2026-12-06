@@ -22,23 +22,41 @@ local kicks = {
 
 local shotContact = { shoot = true, finesse = true, lob = true }
 
-local function sweepCircle(ax: number, ay: number, bx: number, by: number, radius: number): number?
+local function sweepCircle(ax: number, ay: number, bx: number, by: number, radius: number): (number?, number?)
 	local dx, dy = bx - ax, by - ay
 	local distanceToRadius = ax * ax + ay * ay - radius * radius
-	if distanceToRadius <= 0 then
-		return 0
-	end
 	local dot = ax * dx + ay * dy
 	local lengthSquared = dx * dx + dy * dy
-	if dot >= 0 or lengthSquared < 0.000001 then
-		return nil
+	if lengthSquared < 0.000001 then
+		if distanceToRadius <= 0 then
+			return 0, 1
+		end
+		return nil, nil
 	end
 	local discriminant = dot * dot - lengthSquared * distanceToRadius
 	if discriminant < 0 then
+		return nil, nil
+	end
+	local root = math.sqrt(discriminant)
+	local enter, leave = (-dot - root) / lengthSquared, (-dot + root) / lengthSquared
+	if leave < 0 or enter > 1 then
+		return nil, nil
+	end
+	return math.max(0, enter), math.min(1, leave)
+end
+
+local function cylinderHit(start: Vector3, finish: Vector3, radius: number, bottom: number, top: number): number?
+	local hit, leave = sweepCircle(start.X, start.Z, finish.X, finish.Z, radius)
+	if hit == nil then
 		return nil
 	end
-	local hit = (-dot - math.sqrt(discriminant)) / lengthSquared
-	return if hit <= 1 then hit else nil
+	local dy = finish.Y - start.Y
+	if math.abs(dy) < 0.000001 then
+		return if start.Y >= bottom and start.Y <= top then hit else nil
+	end
+	local one, two = (bottom - start.Y) / dy, (top - start.Y) / dy
+	hit = math.max(hit, math.min(one, two))
+	return if hit <= math.min(leave :: number, math.max(one, two)) then hit else nil
 end
 
 local function firstFrameHit(previous: Vector3, point: Vector3, velocity: Vector3)
@@ -51,11 +69,12 @@ local function firstFrameHit(previous: Vector3, point: Vector3, velocity: Vector
 		end
 		for _, wing in { -1, 1 } do
 			local z = wing * Field.GoalHalfWidth
-			local t = sweepCircle(previous.X - x, previous.Z - z, point.X - x, point.Z - z, thickness)
+			local origin = Vector3.new(x, 0, z)
+			local t = cylinderHit(previous - origin, point - origin, thickness, 0, Field.GoalHeight)
 			if t and t < nearest then
 				local at = previous:Lerp(point, t)
 				local toward = Math.unit(Vector3.new(at.X - x, 0, at.Z - z), Vector3.xAxis * -side)
-				if at.Y <= Field.GoalHeight + Radius * 0.2 and velocity:Dot(toward) < 0 then
+				if velocity:Dot(toward) < 0 then
 					nearest, contact, normal = t, Vector3.new(x, at.Y, z), toward
 				end
 			end
@@ -78,6 +97,7 @@ function Ball.new()
 		pos = Vector3.new(0, Radius, 0),
 		vel = Vector3.zero,
 		spin = 0,
+		aerialRoll = Vector3.zero,
 		rotation = CFrame.identity,
 		owner = nil,
 		lastTouch = nil,
@@ -96,6 +116,7 @@ function Ball:reset(point: Vector3)
 	self.pos = Vector3.new(point.X, Radius, point.Z)
 	self.vel = Vector3.zero
 	self.spin = 0
+	self.aerialRoll = Vector3.zero
 	self.rotation = CFrame.identity
 	self.owner, self.lastTouch, self.blockedActor = nil, nil, nil
 	self.preparingHeader = nil
@@ -119,6 +140,7 @@ function Ball:release(actor, velocity: Vector3, time: number, spin: number?)
 	self.catchUntil = 0
 	self.vel = velocity
 	self.spin = spin or 0
+	self.aerialRoll = Vector3.new(velocity.Z, 0, -velocity.X) * (Tune.AirRollScale / Radius)
 end
 
 function Ball:kick(
@@ -178,13 +200,14 @@ function Ball:recordContact(kind: string, actor, position: Vector3?)
 	self.contactSequence += 1
 end
 
-function Ball:footContact(actor, kind: string, time: number, point: Vector3)
+function Ball:footContact(actor, kind: string, time: number, point: Vector3, chosenFoot: number?)
 	local preferred = if actor.foot == "G" or actor.foot == "Left" then -1 else 1
 	local right = Vector3.new(-actor.face.Z, 0, actor.face.X)
 	local offset = (point - actor.pos):Dot(right)
 	local last = actor.ballContact
-	local foot = if math.abs(offset) > 0.23
-		then math.sign(offset)
+	local foot = if chosenFoot == -1 or chosenFoot == 1
+		then chosenFoot
+		elseif math.abs(offset) > 0.23 then math.sign(offset)
 		elseif kind == "dribble" and last and last.kind == "dribble" then -last.foot
 		else preferred
 	local contact = { kind = kind, time = time, position = point, foot = foot, reset = self.resetCount }
@@ -194,20 +217,6 @@ function Ball:footContact(actor, kind: string, time: number, point: Vector3)
 	end
 	self.touchTime = time
 	self:recordContact(kind, actor, point)
-end
-
-function Ball:moveFree(dt: number)
-	local horizontal = Math.planar(self.vel)
-	local grounded = self.pos.Y <= Radius + 0.012 and self.vel.Y <= 0.001
-	local rolling = horizontal * math.exp(-(if grounded then Tune.Friction else Tune.Drag) * dt)
-	if grounded and rolling.Magnitude < Tune.StopSpeed then
-		rolling = Vector3.zero
-	elseif not grounded and horizontal.Magnitude > 0.1 then
-		local lateral = Vector3.new(-horizontal.Z, 0, horizontal.X).Unit
-		rolling += lateral * (self.spin * dt * math.min(horizontal.Magnitude / 44, 1))
-	end
-	self.vel = rolling + Vector3.yAxis * (if grounded then 0 else self.vel.Y - Tune.Gravity * dt)
-	self.spin *= math.exp(-(if grounded then 3.2 else 1.03) * dt)
 end
 
 function Ball:moveOwned(time: number, dt: number)
@@ -224,7 +233,7 @@ function Ball:moveOwned(time: number, dt: number)
 	end
 	local offset = Math.planar(self.pos - owner.pos)
 	local gap = offset.Magnitude
-	if gap > Tune.LooseDistance then
+	if gap > Tune.LooseDistance or self.pos.Y > Tune.ControlHeight + 0.35 then
 		self.owner = nil
 		return
 	end
@@ -234,10 +243,11 @@ function Ball:moveOwned(time: number, dt: number)
 	end
 	local rolling = Math.planar(self.vel)
 	local direction = if speed >= 2.0 then Math.unit(owner.vel, owner.face) else owner.face
-	local correcting = rolling.Magnitude > 4
+	local rollingSpeed = rolling.Magnitude
+	local correcting = rollingSpeed > 4
 		and (
 			(speed > 3 and direction:Dot(rolling.Unit) < 0.52)
-			or (rolling.Magnitude > speed + 6 and offset:Dot(rolling) > 0)
+			or (rollingSpeed > speed + 6 and offset:Dot(rolling) > 0)
 		)
 	if time < self.touchAt and (not correcting or time - self.touchTime < Tune.QuickTouchInterval) then
 		return
@@ -257,182 +267,334 @@ function Ball:moveOwned(time: number, dt: number)
 	self.touchAt = time + cadence
 	if change.Magnitude > 0.74 then
 		local limit = 15 + speed * 0.43 + owner.stats.dribble * 3
+		-- A close touch can brake the roll before a turn. A longer touch carries more momentum.
+		local receding = gap > Tune.CarryLead + 0.9 and rolling:Dot(offset) > rollingSpeed * gap * 0.57
+		if receding then
+			limit *= 0.85
+		end
 		self.vel += Math.limit(change, limit * (if correcting then 1.18 else 1))
 		self:footContact(owner, "dribble", time, self.pos)
 	end
 end
 
-function Ball:frameCollision(previous: Vector3, point: Vector3, dt: number): Vector3
-	local time, center, normal = firstFrameHit(previous, point, self.vel)
-	if not center then
-		return point
-	end
-	self.vel -= normal * self.vel:Dot(normal) * (1 + Tune.PostRestitution)
-	self.vel *= 0.91
-	self.spin *= 0.53
-	local contact = center + normal * (Radius + Tune.PostRadius + 0.008)
-	self:recordContact("post", nil, contact)
-	return contact + self.vel * (dt * (1 - time))
+local function landingDelay(position: Vector3, velocity: Vector3): number
+	local rise = math.max(0, position.Y - Radius)
+	return (velocity.Y + math.sqrt(velocity.Y ^ 2 + 2 * Tune.Gravity * rise)) / Tune.Gravity
 end
 
-function Ball:ground(point: Vector3, previous: Vector3?, dt: number?): Vector3
-	if point.Y >= Radius then
-		return point
+local function trajectory(
+	position: Vector3,
+	velocity: Vector3,
+	spin: number,
+	dt: number,
+	grounded: boolean,
+	held: boolean
+)
+	if held then
+		return position + velocity * dt, velocity
 	end
-	local landing = Vector3.new(point.X, Radius, point.Z)
-	if self.vel.Y < -1.75 then
-		local remaining = 0
-		if previous and dt and previous.Y >= Radius then
-			local fraction = (previous.Y - Radius) / (previous.Y - point.Y)
-			local at = previous:Lerp(point, fraction)
-			landing = Vector3.new(at.X, Radius, at.Z)
-			remaining = dt * (1 - fraction)
-		end
-		if self.vel.Y < -Tune.AudibleBounceSpeed then
-			self:recordContact("bounce", nil, landing)
-		end
-		self.vel = Math.planar(self.vel) * Tune.PitchImpactGrip - Vector3.yAxis * self.vel.Y * Tune.Bounce
-		return landing + self.vel * remaining
+	local horizontal = Math.planar(velocity)
+	local resistance = if grounded then Tune.Friction else Tune.Drag
+	local retention = math.exp(-resistance * dt)
+	local travel = (1 - retention) / resistance
+	local offset, newHorizontal = horizontal * travel, horizontal * retention
+	if not grounded and math.abs(spin) > 0.02 and horizontal.Magnitude > 0.1 then
+		local speed = horizontal.Magnitude
+		local lateral = Vector3.new(-horizontal.Z, 0, horizontal.X)
+		local integratedSpin = spin * (1 - math.exp(-Tune.AirSpinDamping * dt)) / Tune.AirSpinDamping
+		local turn = integratedSpin / math.max(speed, 44)
+		local halfTurn = turn * 0.5
+		-- The curve turns momentum without creating extra speed. Use the arc midpoint for displacement.
+		offset = (horizontal * math.cos(halfTurn) + lateral * math.sin(halfTurn)) * travel
+		newHorizontal = (horizontal * math.cos(turn) + lateral * math.sin(turn)) * retention
 	end
-	self.vel = Math.planar(self.vel)
-	return landing
+	if grounded then
+		return Vector3.new(position.X + offset.X, Radius, position.Z + offset.Z),
+			if newHorizontal.Magnitude < Tune.StopSpeed then Vector3.zero else newHorizontal
+	end
+	local height = position.Y + dt * (velocity.Y - 0.5 * Tune.Gravity * dt)
+	return Vector3.new(position.X + offset.X, height, position.Z + offset.Z),
+		newHorizontal + Vector3.yAxis * (velocity.Y - Tune.Gravity * dt)
 end
 
-function Ball:playerCollision(actors, previous: Vector3, time: number, dt: number)
-	if self.catchUntil > time or math.min(self.pos.Y, previous.Y) > Tune.BodyHeight + Radius then
+function Ball:advance(position: Vector3, velocity: Vector3, dt: number, grounded: boolean, held: boolean)
+	local previous = self.pos
+	self.pos, self.vel = position, velocity
+	local spinDamping = if grounded then Tune.GroundSpinDamping else Tune.AirSpinDamping
+	local spin = self.spin
+	self.spin *= math.exp(-spinDamping * dt)
+	local angular
+	if grounded then
+		local distance = Math.planar(position - previous)
+		angular = Vector3.new(distance.Z, 0, -distance.X) / Radius
+		self.aerialRoll = Vector3.new(velocity.Z, 0, -velocity.X) * (Tune.AirRollScale / Radius)
+	elseif held then
+		self.aerialRoll = Vector3.zero
+		return
+	else
+		angular = (self.aerialRoll + Vector3.yAxis * (spin * 2.8)) * dt
+		self.aerialRoll *= math.exp(-Tune.AirSpinDamping * 0.55 * dt)
+	end
+	local angle = angular.Magnitude
+	if angle > 0.0002 then
+		self.rotation = CFrame.fromAxisAngle(angular / angle, angle) * self.rotation
+	end
+end
+
+function Ball:land()
+	self.pos = Vector3.new(self.pos.X, Radius, self.pos.Z)
+	local speed = -self.vel.Y
+	if speed < Tune.MinimumBounceSpeed then
+		self.vel = Math.planar(self.vel)
+		return
+	end
+	if speed > Tune.AudibleBounceSpeed then
+		self:recordContact("bounce", nil)
+	end
+	self.vel = Math.planar(self.vel) * Tune.PitchImpactGrip + Vector3.yAxis * (speed * Tune.Bounce)
+	self.spin *= 0.55
+end
+
+function Ball:playerHit(actors, finish: Vector3, velocity: Vector3, at: number, duration: number, frameEnd: number)
+	local previous = self.pos
+	local owner = self.owner
+	if self.catchUntil > at or math.min(finish.Y, previous.Y) > Tune.BodyHeight + Radius then
 		return nil
 	end
-	local owner = self.owner
 	local closestTime, closestDistance = math.huge, math.huge
-	local receiver, impact, axis, canTrap, actorVelocity
-	local speed = self.vel.Magnitude
+	local receiver, axis, canTrap, actorVelocity
+	local minX, maxX = math.min(previous.X, finish.X), math.max(previous.X, finish.X)
+	local minZ, maxZ = math.min(previous.Z, finish.Z), math.max(previous.Z, finish.Z)
 	for _, actor in actors do
 		if
 			actor.sentOff
 			or actor == self.preparingHeader
 			or (owner and (actor.side == owner.side or actor.pendingTackle))
-			or (actor == self.blockedActor and time < self.freeUntil)
+			or (actor == self.blockedActor and at < self.freeUntil)
 		then
 			continue
 		end
 		local feet = actor.pos
-		local velocity = actor.vel or Vector3.zero
-		local start = previous - feet + velocity * dt
-		local finish = self.pos - feet
-		local bodyRadius = if self.pos.Y < 1.45 then 0.57 else 0.73
-		local control = math.min(self.pos.Y, previous.Y) <= Tune.ControlHeight
-			and speed < 35 + actor.stats.dribble * 19
-		local reach = if control then Tune.ControlRadius else bodyRadius + Radius
-		local hit = sweepCircle(start.X, start.Z, finish.X, finish.Z, reach)
-		if hit and control and previous.Y + (self.pos.Y - previous.Y) * hit > Tune.ControlHeight then
-			-- A descending ball may cross receiving height after reaching the player's feet.
-			local landingAt = if self.pos.Y <= Tune.ControlHeight
-				then (previous.Y - Tune.ControlHeight) / (previous.Y - self.pos.Y)
-				else nil
-			if landingAt and Math.planar(start:Lerp(finish, landingAt)).Magnitude <= reach then
-				hit = landingAt
-			else
-				control = false
-				hit = sweepCircle(start.X, start.Z, finish.X, finish.Z, bodyRadius + Radius)
-			end
-		end
-		if not hit then
+		local actorMotion = actor.vel or Vector3.zero
+		local margin = Tune.ControlRadius + actorMotion.Magnitude * math.max(0, frameEnd - at)
+		if
+			feet.X < minX - margin
+			or feet.X > maxX + margin
+			or feet.Z < minZ - margin
+			or feet.Z > maxZ + margin
+		then
 			continue
 		end
-		local point = previous:Lerp(self.pos, hit)
-		local relative = start:Lerp(finish, hit)
-		local gap = Math.planar(finish).Magnitude
-		if point.Y > Tune.BodyHeight + Radius or (control and point.Y > Tune.ControlHeight) then
+		local startingFeet = feet - actorMotion * math.max(0, frameEnd - at)
+		local start = previous - startingFeet
+		local ending = finish - startingFeet - actorMotion * duration
+		local relativeVelocity = velocity - actorMotion
+		local bodyTime = cylinderHit(start, ending, 0.57 + Radius, 0, 1.45)
+		local torsoTime = cylinderHit(start, ending, 0.73 + Radius, 1.45, Tune.BodyHeight + Radius)
+		if torsoTime and (bodyTime == nil or torsoTime < bodyTime) then
+			bodyTime = torsoTime
+		end
+
+		local dribble = actor.stats.dribble
+		local controlTime
+		local vertical = relativeVelocity.Y
+		if
+			Math.planar(relativeVelocity).Magnitude < 34 + dribble * 19
+			and vertical < 13
+			and vertical > -18 - 7 * dribble
+		then
+			local approachFacing = Math.unit(Math.planar(start)):Dot(actor.face)
+			local reach = Tune.ControlRadius * (if approachFacing < -0.5 then 0.79 else 1)
+			local thigh = vertical < -3 and approachFacing > 0.12
+			local height = Tune.ControlHeight + (if thigh then Tune.ThighReceptionMargin else 0)
+			controlTime = cylinderHit(start, ending, reach, 0, height)
+		end
+		local trapping = controlTime ~= nil and (bodyTime == nil or controlTime <= bodyTime)
+		local hit = if trapping then controlTime else bodyTime
+		if hit == nil then
+			continue
+		end
+		local relative = start:Lerp(ending, hit)
+		local gap = Math.planar(relative).Magnitude
+		local normal = Math.unit(Math.planar(relative), -Math.unit(Math.planar(relativeVelocity), actor.face))
+		if not trapping and relativeVelocity:Dot(normal) >= 0 then
 			continue
 		end
 		if owner then
-			local support = Math.planar(point - owner.pos).Magnitude
-			if support <= (if owner.protect then 1.75 else 1.22) or (control and gap + 0.42 >= support) then
+			local position = previous:Lerp(finish, hit)
+			local ownerFeet = owner.pos - owner.vel * math.max(0, frameEnd - at - duration * hit)
+			local support = Math.planar(position - ownerFeet).Magnitude
+			local shielding = if owner.protect then 1.76 else 1.20
+			if support <= shielding or (trapping and gap + 0.38 >= support) then
 				continue
 			end
 		end
 		if hit < closestTime or (hit == closestTime and gap < closestDistance) then
 			closestTime, closestDistance = hit, gap
-			receiver, impact, canTrap, actorVelocity = actor, point, control, velocity
-			axis = Math.unit(Math.planar(relative), -Math.unit(Math.planar(self.vel - velocity), actor.face))
+			receiver, axis, canTrap, actorVelocity = actor, normal, trapping, actorMotion
 		end
 	end
-	if not receiver then
-		return nil
-	end
+	return receiver, closestTime, axis, canTrap, actorVelocity
+end
+
+function Ball:resolvePlayer(receiver, axis: Vector3, trapping: boolean, actorVelocity: Vector3, time: number)
 	local relativeVelocity = self.vel - actorVelocity
-	local approach = relativeVelocity:Dot(axis)
-	if canTrap then
-		local retained = 0.24 + (1 - receiver.stats.dribble) * 0.19
-		self.vel = actorVelocity + Math.planar(relativeVelocity) * retained
-		self.pos = self:ground(impact + self.vel * (dt * (1 - closestTime)))
+	if trapping then
+		local technique = receiver.stats.dribble
+		local retained = 0.22 + (1 - technique) * 0.21
+		local carried = actorVelocity + Math.planar(relativeVelocity) * retained
+		self.vel = carried + Vector3.yAxis * math.min(relativeVelocity.Y * 0.18, 0)
 		self:take(receiver, time)
 		self.touchAt = time + Tune.ControlSettleTime
-		self:footContact(receiver, "receive", time, impact)
+		self:footContact(receiver, "receive", time, self.pos)
 		return receiver
-	elseif approach < 0 then
-		local rebound = (relativeVelocity - axis * approach * 1.29) * 0.74
-		local lift = math.min(-approach * 0.035, 2.7)
-		local velocity = actorVelocity + rebound + Vector3.yAxis * lift
-		self:release(receiver, velocity, time, self.spin * 0.34)
-		self.pos = self:ground(impact + axis * 0.015 + velocity * (dt * (1 - closestTime)))
-		self.touchTime = time
-		self:recordContact("deflection", receiver, impact)
 	end
+	local impact = self.pos
+	local approach = relativeVelocity:Dot(axis)
+	local tangent = relativeVelocity - axis * approach
+	local rebound = tangent * Tune.BodyTangentialGrip - axis * (approach * Tune.BodyRestitution)
+	local lift = math.min(math.max(-approach, 0) * 0.037, 2.6)
+	local velocity = actorVelocity + rebound + Vector3.yAxis * lift
+	self:release(receiver, velocity, time, self.spin * 0.34)
+	self.pos += axis * Tune.ImpactSkin
+	self.touchTime = time
+	self:recordContact("deflection", receiver, impact)
 	return nil
 end
 
-function Ball:roll(previous: Vector3)
-	local distance = Math.planar(self.pos - previous)
-	if distance.Magnitude > 0.002 then
-		local axis = Vector3.new(distance.Z, 0, -distance.X).Unit
-		local rotation = distance.Magnitude / Radius
-		local rate = if self.pos.Y <= Radius + 0.045 then 1 else 0.21
-		self.rotation = CFrame.fromAxisAngle(axis, rotation * rate) * self.rotation
+local function netHit(from: Vector3, to: Vector3, side: number)
+	local depth = Field.GoalDepth
+	local back, width = Field.HalfLength + depth - Radius, Field.GoalHalfWidth - Radius
+	local slope = 1.3 / depth
+	local beforeDepth, afterDepth = from.X * side - Field.HalfLength, to.X * side - Field.HalfLength
+	local fromRoof = from.Y + beforeDepth * slope
+	local toRoof = to.Y + afterDepth * slope
+	local roof = Field.GoalHeight - Radius
+	local nearest, normal = math.huge, nil
+	local function test(before, after, surface, axis)
+		if after > surface and after > before then
+			local fraction = math.max(0, (surface - before) / (after - before))
+			local netDepth = beforeDepth + (afterDepth - beforeDepth) * fraction
+			if fraction < nearest and netDepth >= Radius - Tune.ImpactSkin then
+				nearest, normal = fraction, axis
+			end
+		end
 	end
+	test(from.X * side, to.X * side, back, -Vector3.xAxis * side)
+	test(from.Z, to.Z, width, -Vector3.zAxis)
+	test(-from.Z, -to.Z, width, Vector3.zAxis)
+	test(fromRoof, toRoof, roof, Math.unit(Vector3.new(-side * slope, -1, 0)))
+	return nearest, normal
 end
 
-function Ball:step(actors, time: number, dt: number)
+function Ball:resolveNet(normal: Vector3)
+	if self.netContact ~= self.resetCount then
+		self.netContact = self.resetCount
+		self:recordContact("net", nil)
+	end
+	local toward = self.vel:Dot(normal)
+	local tangent = self.vel - normal * toward
+	self.vel = tangent * 0.31 + normal * (math.max(0, -toward) * 0.058)
+	self.spin *= 0.22
+	self.aerialRoll *= 0.30
+	self.pos += normal * Tune.ImpactSkin
+end
+
+function Ball:advanceFlight(actors, time: number, dt: number, boundary, rightAttack: string?, netSide: number?)
+	local collected
+	local remaining = dt
+	local contacts = 0
+	while remaining > 0.000001 and contacts < Tune.MaximumImpacts do
+		local at = time - remaining
+		local held = self.owner ~= nil and self.catchUntil > time
+		local grounded = not held and self.pos.Y <= Radius + 0.00001 and self.vel.Y <= 0.001
+		if grounded and self.vel.Y < -Tune.MinimumBounceSpeed then
+			self:land()
+			grounded = false
+		end
+		local duration, grounds = remaining, false
+		if not held and not grounded then
+			local landing = landingDelay(self.pos, self.vel)
+			if landing <= remaining then
+				duration, grounds = landing, true
+			end
+		end
+		local previous = self.pos
+		local finish, incoming = trajectory(previous, self.vel, self.spin, duration, grounded, held)
+		local hit, frame, normal = math.huge, nil, nil
+		if netSide then
+			hit, normal = netHit(previous, finish, netSide)
+		elseif not held then
+			hit, frame, normal = firstFrameHit(previous, finish, incoming)
+		end
+		local receiver, trap, actorMotion
+		if actors and not held then
+			local actor, fraction, axis, control, motion =
+				self:playerHit(actors, finish, incoming, at, duration, time)
+			if actor and fraction < hit then
+				hit, frame, normal = fraction, nil, axis
+				receiver, trap, actorMotion = actor, control, motion
+			end
+		end
+		local elapsed = duration * math.min(1, hit)
+		local position, velocity = finish, incoming
+		if hit < math.huge then
+			position, velocity = trajectory(previous, self.vel, self.spin, elapsed, grounded, held)
+		end
+		if boundary then
+			local last = self.lastTouch and self.lastTouch.side
+			local kind, side, point = boundary(previous, position, last, rightAttack)
+			if kind then
+				local lateral = kind == "Touch"
+				local start = if lateral then previous.Z else previous.X
+				local finishAxis = if lateral then position.Z else position.X
+				local distance = (if lateral then Field.HalfWidth else Field.HalfLength) + Radius
+				local line = math.sign(finishAxis) * distance
+				if math.abs(finishAxis - start) > 0.00001 then
+					elapsed *= math.clamp((line - start) / (finishAxis - start), 0, 1)
+					position, velocity = trajectory(previous, self.vel, self.spin, elapsed, grounded, held)
+					position = if lateral
+						then Vector3.new(position.X, position.Y, line)
+						else Vector3.new(line, position.Y, position.Z)
+				end
+				self:advance(position, velocity, elapsed, grounded, held)
+				return nil, kind, side, point
+			end
+		end
+		self:advance(position, velocity, elapsed, grounded, held)
+		remaining -= elapsed
+		if receiver then
+			collected = self:resolvePlayer(receiver, normal, trap, actorMotion, time - remaining) or collected
+		elseif frame then
+			self.vel -= normal * self.vel:Dot(normal) * (1 + Tune.PostRestitution)
+			self.vel *= 0.91
+			self.spin *= 0.53
+			self.aerialRoll *= 0.65
+			self.pos = frame + normal * (Radius + Tune.PostRadius + Tune.ImpactSkin)
+			self:recordContact("post", nil)
+		elseif normal and netSide then
+			self:resolveNet(normal)
+		elseif grounds then
+			self:land()
+		else
+			break
+		end
+		contacts += 1
+	end
+	return collected, nil, nil, nil
+end
+
+function Ball:step(actors, time: number, dt: number, boundary, rightAttack: string?)
 	local previous = self.pos
-	self:moveFree(dt)
 	if self.owner then
 		self:moveOwned(time, dt)
 	end
-	self.pos = self:ground(self:frameCollision(previous, previous + self.vel * dt, dt), previous, dt)
-	local collected = self:playerCollision(actors, previous, time, dt)
-	self:roll(previous)
-	return previous, collected
+	local collected, kind, side, point = self:advanceFlight(actors, time, dt, boundary, rightAttack)
+	return previous, collected, kind, side, point
 end
 
-function Ball:stepGoal(side: number, _time: number, dt: number)
-	local previous = self.pos
-	self:moveFree(dt)
-	local point = previous + self.vel * dt
-	local netDepth = Field.GoalDepth or 6.5
-	local depth = point.X * side - Field.HalfLength
-	if depth > Radius then
-		local width = Field.GoalHalfWidth - Radius
-		local maxDepth = netDepth - Radius
-		local roof = Field.GoalHeight - math.clamp(depth / netDepth, 0, 1) * 1.3 - Radius
-		if depth >= maxDepth and self.vel.X * side > 0 then
-			if self.netContact ~= self.resetCount then
-				self.netContact = self.resetCount
-				self:recordContact("net", nil, point)
-			end
-			self.vel = Vector3.new(-self.vel.X * 0.055, self.vel.Y * 0.24, self.vel.Z * 0.24)
-			point = Vector3.new((Field.HalfLength + maxDepth) * side, point.Y, point.Z)
-		end
-		if math.abs(point.Z) > width and point.Z * self.vel.Z > 0 then
-			self.vel = Vector3.new(self.vel.X * 0.42, self.vel.Y * 0.28, -self.vel.Z * 0.095)
-			point = Vector3.new(point.X, point.Y, math.sign(point.Z) * width)
-		end
-		if point.Y > roof then
-			self.vel = Vector3.new(self.vel.X * 0.63, math.min(self.vel.Y, 0) - 0.45, self.vel.Z * 0.63)
-			point = Vector3.new(point.X, roof, point.Z)
-		end
-	end
-	self.pos = self:ground(point)
-	self:roll(previous)
+function Ball:stepGoal(side: number, time: number, dt: number)
+	self:advanceFlight(nil, time, dt, nil, nil, side)
 end
 
 return Ball

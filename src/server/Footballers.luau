@@ -2,7 +2,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("PleinAxe")
 local Constants = require(Shared.Constants)
 local Math = require(Shared.FieldMath)
 
-local Field = Constants.Field
+local Field, Tune = Constants.Field, Constants.Player
 local Footballers = {}
 
 function Footballers.action(
@@ -17,7 +17,7 @@ function Footballers.action(
 	actor.actionStart = time
 	actor.actionEnd = time + duration
 	actor.actionDirection = direction or actor.face
-	actor.actionContact, actor.actionBall = contact, nil
+	actor.actionContact, actor.actionBall, actor.actionFoot = contact, nil, nil
 end
 
 function Footballers.nearest(team, point: Vector3, excluded, allowKeeper: boolean?)
@@ -33,6 +33,35 @@ function Footballers.nearest(team, point: Vector3, excluded, allowKeeper: boolea
 	return best, smallest or math.huge
 end
 
+local function steer(
+	velocity: Vector3,
+	desired: Vector3,
+	acceleration: number,
+	agility: number,
+	dt: number
+): Vector3
+	local targetSpeed = desired.Magnitude
+	if targetSpeed < 0.15 then
+		return velocity + Math.limit(-velocity, acceleration * Tune.MatchBraking * dt)
+	end
+
+	local direction = desired / targetSpeed
+	local ahead = velocity:Dot(direction)
+	local lateral = velocity - direction * ahead
+	local lateralSpeed = lateral.Magnitude
+	local reversing = ahead < 0 or ahead > targetSpeed
+	local traction = math.clamp(lateralSpeed / 14, 0, 1)
+	local stride = math.clamp(ahead / math.max(targetSpeed, 5), 0, 1)
+	local forwardGrip = if reversing then 1.33 else 1 - 0.26 * traction - 0.18 * stride
+	local alongStep = acceleration * forwardGrip * dt
+	local lateralStep = acceleration * (1 + Tune.TurnGrip * (0.55 + 0.45 * agility)) * dt
+	local along = math.clamp(targetSpeed - ahead, -alongStep, alongStep)
+	local across = math.min(lateralSpeed, lateralStep)
+	-- The push along the new line and the braking of sideways momentum share one planted step.
+	local effort = math.max(1, math.sqrt((along / alongStep) ^ 2 + (across / lateralStep) ^ 2))
+	return velocity + (direction * along - Math.unit(lateral) * across) / effort
+end
+
 function Footballers.move(actor, dt: number, time: number)
 	if actor.sentOff then
 		return
@@ -41,9 +70,22 @@ function Footballers.move(actor, dt: number, time: number)
 	local intent = Math.limit(actor.intent or Vector3.zero, 1)
 	local stamina = actor.stamina
 	local pace = actor.matchPace or 1
+	local matchMovement = pace < 1
 	local speed = (13.6 + stats.speed * 7.8) * pace
-	local sprinting = actor.sprint and stamina > 0.06 and intent.Magnitude > 0.2
-	if sprinting then
+	if matchMovement then
+		local requestedSprint = if actor.sprint
+				and not actor.protect
+				and not actor.jockey
+				and not (actor.stunUntil and actor.stunUntil > time)
+				and not (actor.slideUntil and actor.slideUntil > time)
+			then math.clamp((intent.Magnitude - 0.32) / 0.55, 0, 1)
+			else 0
+		local effort = requestedSprint * math.clamp((stamina - 0.06) / 0.17, 0, 1)
+		speed *= 1 + Tune.MatchSprintBoost * effort
+		local recovery = 0.074 + 0.06 * stats.stamina
+		local expenditure = 0.12 - 0.045 * stats.stamina
+		stamina += dt * (recovery - requestedSprint * (recovery + expenditure))
+	elseif actor.sprint and stamina > 0.06 and intent.Magnitude > 0.2 then
 		speed *= 1.32
 		stamina -= dt * (0.12 - 0.045 * stats.stamina)
 	else
@@ -57,29 +99,21 @@ function Footballers.move(actor, dt: number, time: number)
 		speed *= 0.63
 	end
 	local desired = intent * speed
-	if actor.slideUntil and actor.slideUntil > time then
+	local sliding = actor.slideUntil and actor.slideUntil > time
+	if sliding then
 		desired = (actor.slideDirection or actor.face) * (18 + 7 * stats.speed)
 	elseif actor.stunUntil and actor.stunUntil > time then
 		desired = Vector3.zero
 	end
 	local acceleration = 26 + 36 * stats.acceleration
-	if pace < 1 and not (actor.slideUntil and actor.slideUntil > time) then
-		acceleration *= Constants.Player.MatchAcceleration
-		local velocity = actor.vel
-		if desired.Magnitude > 0.15 and velocity.Magnitude > 5 then
-			local direction = desired.Unit
-			local across = velocity - direction * velocity:Dot(direction)
-			-- A planted foot sheds lateral momentum faster than a new stride builds speed.
-			actor.vel -= Math.limit(
-				across,
-				acceleration * Constants.Player.TurnGrip * dt * (0.75 + 0.5 * stats.agility)
-			)
+	if matchMovement and not sliding then
+		actor.vel = steer(actor.vel, desired, acceleration * Tune.MatchAcceleration, stats.agility, dt)
+	else
+		if desired.Magnitude < 0.15 then
+			acceleration *= 1.9
 		end
+		actor.vel += Math.limit(desired - actor.vel, acceleration * dt)
 	end
-	if desired.Magnitude < 0.15 then
-		acceleration *= 1.9
-	end
-	actor.vel += Math.limit(desired - actor.vel, acceleration * dt)
 	local position = actor.pos + actor.vel * dt
 	actor.pos = Math.point(
 		math.clamp(position.X, -Field.HalfLength - 1, Field.HalfLength + 1),

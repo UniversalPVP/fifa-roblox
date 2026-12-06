@@ -335,7 +335,13 @@ function Input:action(name: string, power: number, pointer)
 		aim = self.camera:aimAt(point, model and model.PrimaryPart and model.PrimaryPart.Position)
 	end
 	local assist = self.getSettings().assist or 2
-	if aim.Magnitude < 0.05 and assist == 1 and name ~= "switch" and not self.getState().restart then
+	if
+		aim.Magnitude < 0.05
+		and assist == 1
+		and name ~= "switch"
+		and name ~= "feint"
+		and not self.getState().restart
+	then
 		aim = self.lastAim
 	end
 	if aim.Magnitude > 1 then

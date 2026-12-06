@@ -91,7 +91,7 @@ return {
 			{
 				"feint",
 				"Feinte",
-				"Déclenche une feinte en conduite. Oriente le geste pour changer de direction.",
+				"Sans direction, arrête le ballon sous la semelle. Oriente à l’arrière pour le ramener, de côté pour le rouler, en diagonale pour un passement de jambe ou vers l’avant pour une feinte de corps.",
 			},
 			{
 				"modifier",

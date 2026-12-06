@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 1.6.1 · 6 décembre 2026
+
+- Le ballon conserve son inertie et sa rotation. Les rebonds, les déviations, les contacts avec les montants et les franchissements de ligne sont résolus dans leur ordre d’arrivée. La conduite distingue davantage les petites touches à faible vitesse et celles du sprint. Le contrôle amortit les ballons descendants à portée.
+- Les tacles debout et glissés évaluent le passage du pied près du ballon et des jambes. Un glissé peut dévier un ballon libre. Les contacts dangereux restent sanctionnés et un geste dans le vide laisse jouer.
+- Cinq gestes sur la commande de feinte. Semelle à l’arrêt, râteau vers l’arrière, roulement latéral, passement de jambe en diagonale et feinte de corps vers l’avant. L’impulsion arrive au contact du pied.
+- Le onze contre onze ralentit légèrement. Le démarrage et le demi-tour répondent plus vite à la commande et la distance de freinage diminue. Les exercices conservent leurs vitesses de référence.
+
 ## 1.6.0 · 6 décembre 2026
 
 - Allure du onze contre onze, accélérations et appuis revus. L’arbitre distingue mieux le ballon touché en premier d’un contact dans les jambes. Trois variantes de feinte et des rebonds au point d’impact.

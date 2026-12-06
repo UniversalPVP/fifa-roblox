@@ -233,12 +233,7 @@ end
 function Shootout:advanceBall(match, dt: number)
 	local ball = match.ball
 	local keeper = self.keeper
-	local previous = ball:step(self.defending, match.time, dt)
-	local boundary = Rules.boundary(previous, ball.pos, ball.lastTouch and ball.lastTouch.side, self.side)
-	if boundary == "Goal" then
-		self:result(match, true, "Tir au but réussi", "goal")
-		return
-	end
+	local previous, _, boundary = ball:step(self.defending, match.time, dt, Rules.boundary, self.side)
 	local caught = ball.owner == keeper
 	local plane = keeperX - 0.65
 	if
@@ -257,6 +252,10 @@ function Shootout:advanceBall(match, dt: number)
 	end
 	if caught then
 		self:result(match, false, "Arrêt du gardien", "save")
+		return
+	end
+	if boundary == "Goal" then
+		self:result(match, true, "Tir au but réussi", "goal")
 		return
 	end
 	if boundary or ball.vel.X < 0 or match.time >= self.stageUntil then

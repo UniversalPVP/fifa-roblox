@@ -4,6 +4,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("PleinAxe")
 local Constants = require(Shared.Constants)
 local Config = require(Shared.Config)
 local Ball = require(Server.Ball)
+local Footballers = require(Server.Footballers)
 local Match = require(Server.Match)
 local Restarts = require(Server.Restarts)
 local Rules = require(Server.Rules)
@@ -1444,6 +1445,79 @@ do
 end
 
 do
+	local carrier, tackler = decisionSetup()
+	tackler.pos, tackler.face, tackler.actionDirection = Vector3.zero, Vector3.xAxis, Vector3.xAxis
+	carrier.pos, carrier.face = Vector3.new(2.15, 0, 0), -Vector3.xAxis
+	match.ball:reset(Vector3.new(3.9, 0, 0))
+	match.ball:take(carrier, match.time)
+	check(
+		"un contact glissé frontal peu appuyé donne un coup franc sans carton",
+		match:resolveTackle(tackler, true)
+			and match.restart.kind == "FreeKick"
+			and match.decision.card == nil
+			and tackler.cards == 0
+	)
+
+	local nextCarrier, fastTackler = decisionSetup()
+	fastTackler.pos, fastTackler.face, fastTackler.actionDirection = Vector3.zero, Vector3.xAxis, Vector3.xAxis
+	fastTackler.vel = Vector3.xAxis * (Constants.Tackle.RecklessSpeed + 2)
+	nextCarrier.pos, nextCarrier.face = Vector3.new(1.15, 0, 0), -Vector3.xAxis
+	match.ball:reset(Vector3.new(2.42, 0, 0))
+	match.ball:take(nextCarrier, match.time)
+	check(
+		"le glissé rapide frontal qui heurte les jambes avant le ballon à portée est sanctionné",
+		match:resolveTackle(fastTackler, true)
+			and match.restart.kind == "FreeKick"
+			and match.decision.card == "Yellow"
+			and fastTackler.cards == 1
+	)
+
+	local _, lateTackler = decisionSetup()
+	lateTackler.pos, lateTackler.face, lateTackler.actionDirection = Vector3.zero, Vector3.xAxis, Vector3.xAxis
+	local sideBall = Vector3.new(1.05, radius, 1.19)
+	check(
+		"la trajectoire d’un ballon traversant le couloir est distinguée de sa seule position finale",
+		Rules.tackleContact(lateTackler, nil, sideBall, false) == "miss"
+			and Rules.tackleContact(lateTackler, nil, sideBall, false, { ball = Vector3.new(1.05, 0, -0.15) })
+				== "clean"
+	)
+	match.ball:reset(sideBall)
+	local sequenceBefore = match.ball.contactSequence
+	assert(match:performTackle(lateTackler, true), "Le glissé doit commencer.")
+	check("le même geste n’est pas déclenché deux fois", not match:performTackle(lateTackler, false))
+	local pending = lateTackler.pendingTackle
+	match.time = pending.at
+	match.ball.pos += Vector3.zAxis * 0.5
+	match:stepTackles()
+	check("une glissade manquée garde une courte fenêtre de contact", lateTackler.pendingTackle == pending)
+	match.time += Constants.Match.Step
+	match.ball.pos = Vector3.new(1.18, radius, 0.26)
+	match:stepTackles()
+	check(
+		"le glissé dévie une balle libre tardive une seule fois sans la coller au joueur",
+		not lateTackler.pendingTackle
+			and match.ball.contactSequence == sequenceBefore + 1
+			and match.ball.contactKind == "tackle"
+			and not match.ball.owner
+			and match.ball.vel.X > 10
+			and match.phase == "Playing"
+	)
+	match:stepTackles()
+	check(
+		"le même contact ne se répète pas à l’image suivante",
+		match.ball.contactSequence == sequenceBefore + 1
+	)
+
+	local goalkeeper = match.home[1]
+	match.ball:reset(lateTackler.pos + Vector3.xAxis)
+	match.ball:take(goalkeeper, match.time, true)
+	check(
+		"un ballon que le gardien tient dans les mains est protégé",
+		not match:resolveTackle(lateTackler, true) and match.ball.owner == goalkeeper
+	)
+end
+
+do
 	local carrier, challenger = decisionSetup()
 	challenger.pos, challenger.actionDirection = Vector3.zero, Vector3.xAxis
 	carrier.pos, carrier.face = Vector3.new(2.5, 0, 1.45), Vector3.xAxis
@@ -1455,38 +1529,65 @@ do
 
 	for _, trial in
 		{
+			{ Vector3.zero, "soleStop" },
 			{ -Vector3.xAxis, "dragBack" },
 			{ Vector3.zAxis, "rollOver" },
+			{ (Vector3.xAxis + Vector3.zAxis).Unit, "stepOver" },
 			{ Vector3.xAxis, "feint" },
 		}
 	do
 		carrier.pos, carrier.face = Vector3.new(-10, 0, 0), Vector3.xAxis
 		carrier.feintAt, carrier.actionEnd = nil, nil
+		carrier.vel = Vector3.xAxis * 6
 		match.ball:reset(carrier.pos + Vector3.xAxis)
 		match.ball:take(carrier, match.time)
+		match.ball.vel = Vector3.xAxis * 8
 		local sequence = match.ball.contactSequence
 		match:performFeint(carrier, trial[1])
 		match:stepFeint(carrier)
 		assert(carrier.action == trial[2] and sequence == match.ball.contactSequence, "Préparation sans contact")
-		match.time += 0.12
+		match.time = carrier.pendingFeint.at
 		match:stepFeint(carrier)
 		check(
 			trial[2] .. " donne une seule impulsion au contact",
 			match.ball.contactSequence == sequence + 1
 				and match.ball.contactKind == "dribble"
 				and match.ball.owner == carrier
+				and (
+					if trial[2] == "soleStop"
+						then match.ball.vel.Magnitude < 2
+						else match.ball.vel:Dot(trial[1]) > 2
+				)
 		)
 	end
 
+	carrier.feintAt = nil
+	match.ball:reset(carrier.pos + Vector3.xAxis)
+	match.ball:take(carrier, match.time)
+	match:performFeint(carrier, Vector3.zAxis)
+	local lostContact = carrier.pendingFeint.at
+	local lastTouch = match.ball.contactSequence
+	match.ball:take(challenger, match.time)
+	match.time = lostContact
+	match:stepFeint(carrier)
+	check(
+		"perdre le ballon pendant la feinte annule le geste au contact",
+		match.ball.owner == challenger and match.ball.contactSequence == lastTouch
+	)
+
 	local rising = Ball.new()
+	rising.pos = Vector3.new(0, radius + 0.42, 0)
 	rising.vel = Vector3.new(20, -15, 0)
-	local resultPosition = rising:ground(Vector3.new(2, 0.05, 0), Vector3.new(0, 0.47, 0), 0.1)
+	local gravity, drag = Constants.Ball.Gravity, Constants.Ball.Drag
+	local landing = (math.sqrt(15 ^ 2 + 2 * gravity * 0.42) - 15) / gravity
+	local contactX = 20 * (1 - math.exp(-drag * landing)) / drag
+	rising:step({}, 0.055, 0.055)
 	check(
 		"le rebond restitue le reste du pas après le point d’impact",
 		rising.contactKind == "bounce"
-			and math.abs(rising.contactPosition.X - 1) < 0.001
-			and resultPosition.Y > radius
-			and resultPosition.X > rising.contactPosition.X
+			and math.abs(rising.contactPosition.X - contactX) < 0.001
+			and rising.pos.Y > radius
+			and rising.pos.X > rising.contactPosition.X
 	)
 
 	match:queueRestart("Penalty", "H", Vector3.new(field.HalfLength - field.PenaltyDistance, 0, 0), 0.3)
@@ -1496,6 +1597,47 @@ do
 	check(
 		"le serveur évalue le tir dans la fenêtre verte d’après son heure de départ",
 		match.pendingKick and match.pendingKick.placementPulse < 0.001 and match.ball.vel.Magnitude == 0
+	)
+end
+
+do
+	local movementProbe = Config.newTeam("H", 1, 1, "4-3-3")[6]
+	movementProbe.matchPace = Constants.Player.MatchPace
+	movementProbe.pos, movementProbe.vel, movementProbe.face = Vector3.zero, Vector3.zero, Vector3.xAxis
+	movementProbe.intent, movementProbe.stamina = Vector3.xAxis * 0.22, 0.58
+	local normalStride = table.clone(movementProbe)
+	movementProbe.sprint = true
+	for tick = 1, 45 do
+		Footballers.move(movementProbe, dt, tick * dt)
+		Footballers.move(normalStride, dt, tick * dt)
+	end
+	check(
+		"une faible inclinaison avec le sprint tenu conserve la marche et récupère l’endurance",
+		(movementProbe.vel - normalStride.vel).Magnitude < 0.001
+			and math.abs(movementProbe.stamina - normalStride.stamina) < 0.001
+			and movementProbe.stamina > 0.58
+	)
+
+	movementProbe.pos, movementProbe.vel = Vector3.zero, Vector3.xAxis * 21
+	movementProbe.intent, movementProbe.sprint = Vector3.zAxis, false
+	for tick = 1, 18 do
+		Footballers.move(movementProbe, dt, tick * dt)
+	end
+	check(
+		"le virage réduit l’élan latéral sans annuler le changement de direction",
+		movementProbe.pos.X > 1 and movementProbe.pos.X < 4.25 and movementProbe.vel.Z > 6
+	)
+
+	movementProbe.pos, movementProbe.vel = Vector3.zero, Vector3.xAxis * 21
+	movementProbe.intent = -Vector3.xAxis
+	Footballers.move(movementProbe, dt, dt)
+	local firstBrakingStep = 21 - movementProbe.vel.X
+	for tick = 2, 36 do
+		Footballers.move(movementProbe, dt, tick * dt)
+	end
+	check(
+		"un demi-tour freine dès le premier pas avant la reprise de vitesse",
+		firstBrakingStep > 0.8 and firstBrakingStep < 1.4 and movementProbe.vel.X < -8
 	)
 end
 

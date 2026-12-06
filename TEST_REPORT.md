@@ -1,5 +1,24 @@
 # Rapport de tests
 
+## Version 1.6.1 · 6 décembre 2026
+
+### Match rapide dans Roblox Studio
+
+- Match local standard lancé depuis **Configurer → Lancer le match**, avec la durée d’une minute réelle, deux équipes de onze et trois arbitres. Première et seconde périodes jouées jusqu’à **90:00**, **Vesper Rive 0–1 Forge d’Onyx**. Coup franc, penalty et engagements observés jusqu’à la reprise. Le bouton **Retour au menu** a rouvert le match rapide.
+- Le client a relevé 126 touches de conduite, 39 réceptions, 34 départs de passe, 10 contacts de tacle, 9 rebonds, 6 déviations, 2 tirs, 1 arrêt et 1 impact de filet, toutes équipes confondues. Un seul objet ballon a été conservé. Sur 3 873 images en jeu actif, médiane de 16,4 ms et 95e centile de 18,0 ms sur le poste de test.
+
+### Situations de gameplay dirigées dans Roblox Studio
+
+- Tacle **V** devant le porteur, ballon récupéré et jeu maintenu. Tacle glissé **B** sur le ballon, contact détecté sans faute. À côté du porteur, aucun contact ni perte de possession. Par derrière dans les jambes, un seul coup franc et un jaune. Le test serveur couvre aussi le glissé frontal rapide qui touche la jambe avant le ballon et le glissé qui dévie un ballon libre.
+- Les cinq gestes ont été exécutés dans une rencontre, avec **Y** pour la semelle et la commande réseau du match pour fixer précisément les quatre autres directions. Les impulsions ont été relevées au contact. L’annulation lors d’une perte de contrôle est couverte par le test serveur.
+- Passe courte et passe en profondeur reçues par le partenaire dans la scène placée, puis signalées hors-jeu parce que le receveur était au-delà du dernier défenseur. Des réceptions régulières ont été relevées dans le match complet. Tir tendu, ballon piqué et enroulé déclenchés dans la scène placée, tous suivis jusqu’au filet. Le ballon piqué est monté à 6,75 studs. Deux rebonds successifs d’une balle descendante ont réduit la vitesse observée de 22,4 à 16,8 studs/s. Un corner rejoué avec **F** a rétabli le jeu actif.
+- Dans le moteur Studio, les tests ciblés couvrent aussi les deux montants, la barre, les deux filets, les effets symétriques, la déviation précédant un corner et le cas où rebond et but se succèdent dans le même pas. En course, sprint et demi-tour commandés au clavier. Au pas fixe, la vitesse mesurée après une seconde de sprint est passée de 21,83 à 21,01 studs/s et la distance de freinage de 2,85 à 2,66 studs.
+
+### Tests automatisés et limites
+
+- **214 scénarios ciblés** passent dans le serveur Studio et en Luau autonome. Le banc autonome termine **trois matchs** (1–0, 0–0 et 0–0) et les **23 exercices** au clavier, dont la remise en touche qui échouait dans le premier essai. Compilation Luau, Selene et StyLua réussis.
+- La manette et le tactile restent à rejouer sur des appareils physiques. Studio signale un type de ressource incompatible pour l’identifiant Roblox `203785492`, absent des sources du projet. Aucune erreur Luau relevée lors du match complet.
+
 ## Version 1.6.0 · 6 décembre 2026
 
 ### Match et arbitrage
