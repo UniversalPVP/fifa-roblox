@@ -1,5 +1,21 @@
 # Rapport de tests
 
+## Version 0.4.0 · 6 décembre 2026
+
+### Menu et parcours du match dans Roblox Studio
+
+- L’illustration embarquée s’affiche dans la place locale. Les six onglets et la page de configuration des commandes s’ouvrent à la souris. Les boutons d’épaule simulés dans Studio font avancer et reculer d’un onglet.
+- Un match Élite d’une minute a été lancé depuis **Jouer** après avoir choisi Marée Boréale et sa deuxième tenue. Le client a reçu le club et la tenue sélectionnés. Le match a atteint sa mi-temps puis son résultat à 96 minutes. **Retour au menu** a réaffiché l’accueil et la relance a présenté un nouvel engagement à 0–0.
+- Le coup d’envoi au clavier, la pause et la reprise ont été rejoués. Le serveur a reçu le déplacement avec sprint puis la consigne neutre au relâchement. Le tableau de score s’efface pendant l’entrée et revient au coup d’envoi. Les deux raccourcis du coach restent lisibles sur deux lignes à 710 × 675.
+
+### Caméra, animations et simulation
+
+- Le fondu d’ouverture donne sur le tunnel, puis la caméra monte vers la retransmission avant l’engagement. Un contrôle Luau de la caméra à 30, 60 et 144 images/s couvre le suivi, la transition et la réinitialisation de l’anticipation après une remise en jeu.
+- Dans Studio, 341 poses couvrent la course, les touches en conduite, les passes, frappes, tacles, plongeons et célébrations. Les transformations restent finies et le raccord entre chaque cheville et son crampon reste dans la tolérance de 0,001 stud du test.
+- Sur 180 images de jeu dans Studio à 710 × 675, la moyenne est de 60 images/s et le 95e centile du temps par image de 18,6 ms. La mesure concerne ce poste et cette fenêtre. Les essais physiques sur manette, écran tactile et appareils moins puissants restent à faire.
+- StyLua, Selene et la compilation Luau passent. Les 95 cas ciblés passent dans Studio et en Luau autonome. Trois matchs de contrôle et les 18 confrontations appariées du banc d’essai terminent en Luau autonome. Les résultats des 18 confrontations sont identiques à ceux de la v0.3.1 avec les mêmes graines.
+- La console reproduit l’avertissement historique sur l’identifiant `203785492`, absent des sources.
+
 ## Version 0.3.1 · 6 décembre 2026
 
 ### Attaque de l’IA sur des matchs complets

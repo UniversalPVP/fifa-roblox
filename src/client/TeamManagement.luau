@@ -1,20 +1,16 @@
 local GuiService = game:GetService("GuiService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
+local Theme = require(script.Parent.Theme)
 
 local TeamManagement = {}
 TeamManagement.__index = TeamManagement
 
-local ink = Color3.fromRGB(15, 24, 33)
-local panel = Color3.fromRGB(23, 38, 48)
-local raised = Color3.fromRGB(35, 54, 65)
+local ink, panel, raised = Theme.ink, Theme.panel, Theme.raised
 local turf = Color3.fromRGB(26, 60, 53)
 local stripe = Color3.fromRGB(28, 67, 58)
 local paint = Color3.fromRGB(142, 194, 176)
-local ice = Color3.fromRGB(233, 243, 244)
-local gray = Color3.fromRGB(153, 176, 185)
-local gold = Color3.fromRGB(250, 219, 108)
-local mint = Color3.fromRGB(108, 225, 175)
+local ice, gray, gold, mint = Theme.ice, Theme.gray, Theme.gold, Theme.mint
 local accent = Color3.fromRGB(85, 72, 39)
 
 local fieldTraits = {

@@ -1,15 +1,11 @@
 local TweenService = game:GetService("TweenService")
+local Theme = require(script.Parent.Theme)
 
 local AcademyUI = {}
 AcademyUI.__index = AcademyUI
 
-local ink = Color3.fromRGB(15, 24, 33)
-local panel = Color3.fromRGB(23, 38, 48)
-local raised = Color3.fromRGB(35, 54, 65)
-local ice = Color3.fromRGB(233, 243, 244)
-local gray = Color3.fromRGB(153, 176, 185)
-local gold = Color3.fromRGB(250, 219, 108)
-local mint = Color3.fromRGB(108, 225, 175)
+local ink, panel, raised = Theme.ink, Theme.panel, Theme.raised
+local ice, gray, gold, mint = Theme.ice, Theme.gray, Theme.gold, Theme.mint
 local medals = { bronze = "Bronze", silver = "Argent", gold = "Or" }
 local categoryOrder = { "Fondamentaux", "Construction", "Finition", "Défense", "Reprises" }
 

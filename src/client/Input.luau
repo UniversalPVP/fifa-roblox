@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UIS = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("PleinAxe")
+local Constants = require(Shared:WaitForChild("Constants"))
 local Controls = require(Shared:WaitForChild("Controls"))
 
 local Input = {}
@@ -10,6 +11,16 @@ Input.__index = Input
 
 local key = Enum.KeyCode
 local kind = Enum.UserInputType
+local moveInterval = 1 / Constants.Player.MaxInputHz
+local keepAliveInterval = Constants.Player.InputTimeout / 3
+local movementButtons = {
+	moveUp = true,
+	moveDown = true,
+	moveLeft = true,
+	moveRight = true,
+	sprint = true,
+	protect = true,
+}
 local chargeTime = {
 	pass = 0.60,
 	through = 0.77,
@@ -33,8 +44,6 @@ local setPieces = {
 	Penalty = true,
 	Restart = true,
 }
-local academyEnd = { Complete = true, Completed = true, Result = true, Finished = true }
-
 local function deadzone(vector)
 	local magnitude = vector.Magnitude
 	if magnitude <= 0.17 then
@@ -56,6 +65,10 @@ local function deviceFor(input): string?
 		return "gamepad"
 	end
 	return nil
+end
+
+local function buttonIdentifier(input): string
+	return input.UserInputType.Name .. "/" .. input.KeyCode.Name
 end
 
 local function chargeContext(state)
@@ -87,7 +100,7 @@ function Input.new(camera, send, getState, getSettings, togglePause)
 		lastSprint = false,
 		lastProtect = false,
 		lastAim = Vector3.zero,
-		elapsed = 0,
+		moveSentAt = -math.huge,
 	}, Input)
 	UIS.InputBegan:Connect(function(input, processed)
 		self:beginInput(input, processed)
@@ -101,8 +114,11 @@ function Input.new(camera, send, getState, getSettings, togglePause)
 	UIS.WindowFocusReleased:Connect(function()
 		self:clear()
 	end)
-	UIS.GamepadDisconnected:Connect(function()
+	UIS.TextBoxFocused:Connect(function()
 		self:clear()
+	end)
+	UIS.GamepadDisconnected:Connect(function(gamepad)
+		self:disconnectGamepad(gamepad)
 	end)
 	return self
 end
@@ -113,10 +129,40 @@ function Input:clear()
 	table.clear(self.charging)
 	self.stick = Vector2.zero
 	self.aim = Vector2.zero
+	self.stickSource, self.aimSource = nil, nil
 	self.touchStick = Vector2.zero
 	self.touchSprint = false
 	self.touchProtect = false
 	self.lastAim = Vector3.zero
+	if self.lastMove.Magnitude > 0 or self.lastSprint or self.lastProtect then
+		self:sendMove(Vector3.zero, false, false, os.clock())
+	end
+end
+
+function Input:releaseButton(identifier: string): string?
+	local button = self.buttons[identifier]
+	if not button then
+		return nil
+	end
+	self.buttons[identifier] = nil
+	self.held[button.action] -= 1
+	return button.action
+end
+
+function Input:disconnectGamepad(gamepad)
+	for identifier, button in self.buttons do
+		if button.source == gamepad then
+			self:releaseButton(identifier)
+			self.charging[identifier] = nil
+		end
+	end
+	if self.stickSource == gamepad then
+		self.stick, self.stickSource = Vector2.zero, nil
+	end
+	if self.aimSource == gamepad then
+		self.aim, self.aimSource = Vector2.zero, nil
+	end
+	self:updateMovement(true)
 end
 
 function Input:beginRebind(device: string, action: string, callback): boolean
@@ -152,7 +198,12 @@ end
 
 function Input:active(): boolean
 	local state = self.getState()
-	if state.isHost == false or self.capture or (state.academy and academyEnd[state.academy.phase]) then
+	if
+		state.isHost == false
+		or self.capture
+		or UIS:GetFocusedTextBox()
+		or (state.academy and state.academy.phase ~= "Active")
+	then
 		return false
 	end
 	return state.phase == "Playing" or state.phase == "Shootout" or setPieces[state.phase] == true
@@ -315,22 +366,33 @@ function Input:beginInput(input, processed)
 	if mouseKind(input) and self.getSettings().mouseEnabled ~= false then
 		local mouseAction = if input.UserInputType == kind.MouseButton1 then "shoot" else "pass"
 		self:begin(mouseAction, input.UserInputType, UIS:GetMouseLocation())
-	elseif name and not self.buttons[code] then
-		self.buttons[code] = name
+	elseif name then
+		local identifier = buttonIdentifier(input)
+		if self.buttons[identifier] then
+			return
+		end
+		self.buttons[identifier] = { action = name, source = input.UserInputType }
 		self.held[name] = (self.held[name] or 0) + 1
-		self:begin(name, code)
+		if movementButtons[name] then
+			self:updateMovement(true)
+		else
+			self:begin(name, identifier)
+		end
 	end
 end
 
 function Input:endInput(input)
-	local code = input.KeyCode
-	local action = self.buttons[code]
-	if action then
-		self.buttons[code] = nil
-		self.held[action] -= 1
+	if mouseKind(input) then
+		self:finish(input.UserInputType, UIS:GetMouseLocation())
+		return
 	end
-	local mouse = mouseKind(input)
-	self:finish(if mouse then input.UserInputType else code, if mouse then UIS:GetMouseLocation() else nil)
+	local identifier = buttonIdentifier(input)
+	local action = self:releaseButton(identifier)
+	if action and movementButtons[action] then
+		self:updateMovement(true)
+	else
+		self:finish(identifier)
+	end
 end
 
 function Input:changeInput(input)
@@ -350,37 +412,57 @@ function Input:changeInput(input)
 		end
 		return
 	end
+	if UIS:GetFocusedTextBox() then
+		return
+	end
 	local settings = self.getSettings()
+	local source = input.UserInputType
+	local direction = deadzone(vector)
 	if Controls.get(settings, "gamepad", "moveStick") == code.Name then
-		self.stick = deadzone(vector)
+		if direction.Magnitude > 0 or self.stickSource == source then
+			self.stick, self.stickSource = direction, source
+		end
 	elseif Controls.get(settings, "gamepad", "aimStick") == code.Name then
-		self.aim = deadzone(vector)
+		if direction.Magnitude > 0 or self.aimSource == source then
+			self.aim, self.aimSource = direction, source
+		end
 	end
 end
 
 function Input:power(): number
 	local phase, actor, stage = chargeContext(self.getState())
 	local best = 0
-	for _, charge in self.charging do
+	for identifier, charge in self.charging do
 		if
-			charge.phase == phase
-			and charge.actor == actor
-			and charge.stage == stage
-			and self:canAct(charge.name)
+			charge.phase ~= phase
+			or charge.actor ~= actor
+			or charge.stage ~= stage
+			or not self:canAct(charge.name)
 		then
+			self.charging[identifier] = nil
+		else
 			best = math.max(best, math.clamp((os.clock() - charge.start) / charge.duration, 0.03, 1))
 		end
 	end
 	return best
 end
 
-function Input:update(dt: number)
-	self.elapsed += dt
+function Input:sendMove(movement: Vector3, sprint: boolean, protect: boolean, now: number)
+	self.moveSentAt = now
+	self.lastMove, self.lastSprint, self.lastProtect = movement, sprint, protect
+	self.send("Move", { x = movement.X, z = movement.Z, sprint = sprint, protect = protect })
+end
+
+function Input:updateMovement(immediate: boolean?)
 	local state = self.getState()
 	local active = self:active()
-	local world = if active then self.camera:worldDirection(self:screenMove()) else Vector3.zero
-	if world.Magnitude > 0.05 then
-		self.lastAim = world
+	local screenMove = if active then self:screenMove() else Vector2.zero
+	local world = self.camera:worldDirection(screenMove)
+	if active then
+		local aim = if self.aim.Magnitude > 0.08 then self.camera:worldDirection(self.aim) else world
+		if aim.Magnitude > 0.05 then
+			self.lastAim = aim
+		end
 	end
 	local liveMovement = active
 		and (
@@ -390,14 +472,24 @@ function Input:update(dt: number)
 	local movement = if liveMovement then world else Vector3.zero
 	local sprint = liveMovement and (self:isHeld("sprint") or self.touchSprint) == true or false
 	local protect = liveMovement and (self:isHeld("protect") or self.touchProtect) == true or false
-	local changed = (movement - self.lastMove).Magnitude > 0.02
+	local moving = movement.Magnitude > 0
+	local stopped = not moving and self.lastMove.Magnitude > 0
+	local changed = stopped
+		or (movement - self.lastMove).Magnitude > 0.02
 		or sprint ~= self.lastSprint
 		or protect ~= self.lastProtect
-	if (changed and self.elapsed >= 0.035) or (liveMovement and self.elapsed >= 0.11) then
-		self.elapsed = 0
-		self.lastMove, self.lastSprint, self.lastProtect = movement, sprint, protect
-		self.send("Move", { x = movement.X, z = movement.Z, sprint = sprint, protect = protect })
+	local now = os.clock()
+	local elapsed = now - self.moveSentAt
+	if
+		(changed and (immediate or stopped or not liveMovement or elapsed >= moveInterval))
+		or ((moving or sprint or protect) and elapsed >= keepAliveInterval)
+	then
+		self:sendMove(movement, sprint, protect, now)
 	end
+end
+
+function Input:update()
+	self:updateMovement()
 end
 
 return Input
