@@ -1328,6 +1328,177 @@ do
 	)
 end
 
+do
+	match:start(options)
+	match.phase, match.restart = "Playing", nil
+	local sweeper = match.home[1]
+	local opposing = match.away[11]
+	local goalX = -field.HalfLength
+	sweeper.pos, sweeper.face = Vector3.new(goalX + 4, 0, 0), -Vector3.xAxis
+	match.ball:reset(sweeper.pos - Vector3.xAxis * 2)
+	match.ai:faceKeeper(match, sweeper)
+	check(
+		"le gardien continue de regarder le terrain quand le ballon passe derrière lui",
+		sweeper.lookAt.X > 0.99
+	)
+	sweeper.face = Vector3.xAxis
+
+	local boxLine = goalX + field.PenaltyDepth
+	sweeper.pos = Vector3.new(boxLine - 0.4, 0, 0)
+	match.ball:reset(Vector3.new(boxLine + 0.2, 0, 0))
+	check("le gardien ne prend pas à la main hors de sa surface", not match:performSave(sweeper, true))
+
+	sweeper.pos = Vector3.new(goalX + 4, 0, 0)
+	match.ball:reset(sweeper.pos + Vector3.xAxis * 1.8)
+	match.ball:release(opposing, -Vector3.xAxis * 64, match.time)
+	match.ball.touchTime = match.time
+	local contact = match.ball.contactSequence
+	match.ai:reactKeepers(match)
+	check("le gardien observe un temps de réaction sur une frappe proche", match.ball.contactSequence == contact)
+	match.time += 0.35
+	match.ai:reactKeepers(match)
+	check(
+		"un tir au ras du sol déclenche un arrêt bas et une seule déviation",
+		match.ball.contactSequence == contact + 1
+			and match.ball.contactKind == "save"
+			and sweeper.action == "saveLow"
+			and match.ball.vel.X > 0
+	)
+
+	for _, lateral in { -1, 1 } do
+		match.time += Constants.Keeper.Recovery
+		local point = sweeper.pos + Vector3.new(0.9, 3.28, 2.45 * lateral)
+		match.ball:reset(point)
+		match.ball.pos = point
+		match.ball:release(opposing, -Vector3.xAxis * 58, match.time)
+		check(
+			if lateral < 0 then "le plongeon haut se fait à gauche" else "le plongeon haut se fait à droite",
+			match:performSave(sweeper, false)
+				and sweeper.action == (if lateral < 0 then "diveHighLeft" else "diveHighRight")
+				and sweeper.actionBall == point
+		)
+	end
+end
+
+do
+	match:start(options)
+	match.phase, match.restart = "Playing", nil
+	local footballer, provider = match.home[10], match.home[9]
+	match.selected, match.playerCareerActor = footballer, footballer
+	for index, opponent in match.away do
+		opponent.pos = Vector3.new(92 - index * 0.5, 0, 40)
+	end
+	for _, entry in
+		{
+			{ "pass", Vector3.new(12, 0, 0), Vector3.new(26, 0, 5), Vector3.zero },
+			{ "through", Vector3.new(32, 0, 0), Vector3.new(52, 0, 6), Vector3.xAxis * 6 },
+			{ "cross", Vector3.new(68, 0, 33), Vector3.new(82, 0, 6), Vector3.xAxis * 2 },
+			{ "shoot", Vector3.new(83, 0, 0), Vector3.new(72, 0, -13), Vector3.zero },
+		}
+	do
+		local kind, origin, destination, velocity = entry[1], entry[2], entry[3], entry[4]
+		match:cancelKick()
+		provider.pos, footballer.pos, footballer.vel = origin, destination, velocity
+		match.ball:reset(origin)
+		match.ball:take(provider, match.time)
+		match.careerRequest = { kind = kind, at = match.time, untilTime = match.time + 2.1 }
+		match.ai:think(match, Constants.Match.AIInterval)
+		match.time += 0.62
+		match.ai:think(match, Constants.Match.AIInterval)
+		local kick = match.pendingKick
+		check(
+			"les coéquipiers évaluent une demande de carrière jouable (" .. kind .. ")",
+			kick ~= nil
+				and kick.kind == kind
+				and (kind == "shoot" or kick.target == footballer)
+				and match.careerRequest == nil
+		)
+	end
+end
+
+do
+	match:start(options)
+	match.phase, match.restart = "Playing", nil
+	local defending = match.away[1]
+	local cornerSpot = Vector3.new(field.HalfLength, 0, field.HalfWidth)
+	match:queueRestart("Corner", "H", cornerSpot, 0.5)
+	check(
+		"le gardien de coin couvre son premier poteau et regarde le tireur",
+		defending.pos.X > field.HalfLength - 7
+			and defending.pos.Z > 0
+			and defending.face:Dot((cornerSpot - defending.pos).Unit) > 0.99
+	)
+	local freeKickSpot = Vector3.new(72, 0, 9)
+	match:queueRestart("FreeKick", "H", freeKickSpot, 0.5)
+	local wall = 0
+	for _, playerInWall in match.away do
+		local distance = (playerInWall.pos - freeKickSpot).Magnitude
+		if distance >= field.CenterCircleRadius and distance < field.CenterCircleRadius + 0.92 then
+			wall += 1
+		end
+	end
+	check(
+		"à portée directe le mur se forme et le gardien couvre le côté opposé",
+		wall >= 4 and defending.pos.Z < 0 and defending.face:Dot((freeKickSpot - defending.pos).Unit) > 0.99
+	)
+end
+
+do
+	local carrier, challenger = decisionSetup()
+	challenger.pos, challenger.actionDirection = Vector3.zero, Vector3.xAxis
+	carrier.pos, carrier.face = Vector3.new(2.5, 0, 1.45), Vector3.xAxis
+	local contact = Rules.tackleContact(challenger, carrier, Vector3.new(4, radius, 1.45), true)
+	check("le glissé dans l’espace à côté du porteur ne constitue pas une faute", contact == "miss")
+	carrier.pos, carrier.face = Vector3.new(2.3, 0, 0), Vector3.xAxis
+	contact = Rules.tackleContact(challenger, carrier, Vector3.new(1.65, radius, 0), true)
+	check("le glissé atteint d’abord le ballon malgré l’angle arrière", contact == "clean")
+
+	for _, trial in
+		{
+			{ -Vector3.xAxis, "dragBack" },
+			{ Vector3.zAxis, "rollOver" },
+			{ Vector3.xAxis, "feint" },
+		}
+	do
+		carrier.pos, carrier.face = Vector3.new(-10, 0, 0), Vector3.xAxis
+		carrier.feintAt, carrier.actionEnd = nil, nil
+		match.ball:reset(carrier.pos + Vector3.xAxis)
+		match.ball:take(carrier, match.time)
+		local sequence = match.ball.contactSequence
+		match:performFeint(carrier, trial[1])
+		match:stepFeint(carrier)
+		assert(carrier.action == trial[2] and sequence == match.ball.contactSequence, "Préparation sans contact")
+		match.time += 0.12
+		match:stepFeint(carrier)
+		check(
+			trial[2] .. " donne une seule impulsion au contact",
+			match.ball.contactSequence == sequence + 1
+				and match.ball.contactKind == "dribble"
+				and match.ball.owner == carrier
+		)
+	end
+
+	local rising = Ball.new()
+	rising.vel = Vector3.new(20, -15, 0)
+	local resultPosition = rising:ground(Vector3.new(2, 0.05, 0), Vector3.new(0, 0.47, 0), 0.1)
+	check(
+		"le rebond restitue le reste du pas après le point d’impact",
+		rising.contactKind == "bounce"
+			and math.abs(rising.contactPosition.X - 1) < 0.001
+			and resultPosition.Y > radius
+			and resultPosition.X > rising.contactPosition.X
+	)
+
+	match:queueRestart("Penalty", "H", Vector3.new(field.HalfLength - field.PenaltyDistance, 0, 0), 0.3)
+	local penaltyRestart = reachReady()
+	match.time = penaltyRestart.readyAt + Constants.SetPiece.PenaltyPeriod / 2
+	match:action("shoot", 0.55, Vector3.xAxis, 2)
+	check(
+		"le serveur évalue le tir dans la fenêtre verte d’après son heure de départ",
+		match.pendingKick and match.pendingKick.placementPulse < 0.001 and match.ball.vel.Magnitude == 0
+	)
+end
+
 footballers:Destroy()
 ballPart:Destroy()
 return passed

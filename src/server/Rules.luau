@@ -72,4 +72,36 @@ function Rules.foulRestart(point: Vector3, attack: number)
 	return "FreeKick", point
 end
 
+function Rules.tackleContact(challenger, carrier, ball: Vector3, sliding: boolean)
+	local tune = Constants.Player
+	local direction = Math.unit(Math.planar(challenger.actionDirection or challenger.face), challenger.face)
+	local body = Math.planar(carrier.pos - challenger.pos)
+	local distance = body.Magnitude
+	local reach = if sliding then tune.SlidingReach else tune.StandingReach
+	local bodyAhead = body:Dot(direction)
+	if distance > reach or bodyAhead < -0.15 * distance then
+		return "miss", false
+	end
+
+	local ballOffset = Math.planar(ball - challenger.pos)
+	local ballAhead = ballOffset:Dot(direction)
+	local ballReach = if sliding then tune.SlidingBallReach else tune.StandingBallReach
+	local playable = ballOffset.Magnitude <= ballReach
+		and ballAhead >= -0.50
+		and ball.Y <= Constants.Ball.ControlHeight
+	local behind = Math.unit(-body):Dot(carrier.face) < -0.35
+	local bodyWidth = if sliding then tune.SlidingBodyWidth else tune.StandingBodyWidth
+	local bodyReach = if sliding then tune.SlidingBodyReach else 3.2
+	local lane = (body - direction * bodyAhead).Magnitude
+	local hitsLegs = distance <= bodyReach and lane < bodyWidth and bodyAhead >= -0.20
+	local ballFirst = playable and ballAhead + tune.BallFirstMargin < bodyAhead
+	if hitsLegs and not ballFirst and ((sliding and (behind or not playable)) or (behind and carrier.protect)) then
+		return "foul", playable
+	end
+
+	local resistance = if carrier.protect then 1.8 + carrier.stats.strength * 1.5 else 0
+	return if playable and distance + resistance <= reach + challenger.stats.defense then "clean" else "miss",
+		playable
+end
+
 return Rules

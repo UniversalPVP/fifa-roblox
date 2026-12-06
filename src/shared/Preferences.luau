@@ -9,9 +9,11 @@ local settingsDefaults = table.freeze({
 	height = 2,
 	assist = 2,
 	layout = "Auto",
+	glyphFamily = "Xbox",
 	music = 2,
 	sound = 3,
 	ambience = 2,
+	commentary = 2,
 	quality = 2,
 	mouseAim = false,
 	coach = true,
@@ -31,7 +33,17 @@ local teamDefaults = table.freeze({
 	duration = 4,
 	overtime = false,
 })
-local levelLimits = { view = 3, zoom = 3, height = 3, assist = 3, music = 3, sound = 3, ambience = 3, quality = 2 }
+local levelLimits = {
+	view = 3,
+	zoom = 3,
+	height = 3,
+	assist = 3,
+	music = 3,
+	sound = 3,
+	ambience = 3,
+	commentary = 3,
+	quality = 2,
+}
 local teamLimits = {
 	home = #Config.Clubs,
 	away = #Config.Clubs,
@@ -43,6 +55,7 @@ local teamLimits = {
 	difficulty = 3,
 }
 local layouts = { Auto = true, AZERTY = true, QWERTY = true }
+local glyphFamilies = { Xbox = true, PlayStation = true }
 local tactics = { Balanced = true, Attack = true, Defend = true }
 local notes = { Balanced = true, Stay = true, Run = true, Mark = true }
 local durations = { [1] = true, [2] = true, [4] = true, [6] = true }
@@ -83,7 +96,7 @@ local function applyBindings(settings, bindings)
 	if type(bindings) ~= "table" then
 		return
 	end
-	for _, device in { "keyboard", "gamepad" } do
+	for _, device in { "keyboard", "gamepad", "mouse" } do
 		local profile = bindings[device]
 		if type(profile) ~= "table" then
 			continue
@@ -130,6 +143,7 @@ local function sanitizeSettings(raw)
 		end
 	end
 	settings.layout = option(raw.layout, layouts, settings.layout)
+	settings.glyphFamily = option(raw.glyphFamily, glyphFamilies, settings.glyphFamily)
 	applyBindings(settings, raw.bindings)
 	return settings
 end

@@ -31,9 +31,21 @@ local chargeTime = {
 	lob = 0.86,
 	clear = 0.72,
 }
-local direct =
-	{ tackle = true, slide = true, switch = true, press = true, keeper = true, call = true, feint = true }
+local direct = {
+	tackle = true,
+	slide = true,
+	switch = true,
+	press = true,
+	keeper = true,
+	call = true,
+	feint = true,
+	askThrough = true,
+	askCross = true,
+	askShot = true,
+	celebrate = true,
+}
 local defending = { pass = "press", shoot = "tackle", cross = "slide", through = "keeper" }
+local careerRequests = { pass = "call", shoot = "askShot", cross = "askCross", through = "askThrough" }
 local penaltyShots = { shoot = true, finesse = true, lob = true }
 local penaltySaves = { keeper = true, tackle = true, slide = true }
 local setPieces = {
@@ -54,13 +66,17 @@ local function deadzone(vector)
 end
 
 local function mouseKind(input): boolean
-	return input.UserInputType == kind.MouseButton1 or input.UserInputType == kind.MouseButton2
+	local inputType = input.UserInputType
+	return inputType == kind.MouseButton1 or inputType == kind.MouseButton2 or inputType == kind.MouseButton3
 end
 
 local function deviceFor(input): string?
 	local inputType = input.UserInputType
 	if inputType == kind.Keyboard then
 		return "keyboard"
+	end
+	if mouseKind(input) then
+		return "mouse"
 	end
 	if string.sub(inputType.Name, 1, 7) == "Gamepad" then
 		return "gamepad"
@@ -81,7 +97,7 @@ local function chargeContext(state)
 		return state.phase, state.shootout.side, state.shootout.stage
 	end
 	if state.restart then
-		return state.phase, state.restart.takerId, state.restart.kind
+		return state.phase, state.restart.takerId, state.restart.id or state.restart.kind
 	end
 	if state.academy then
 		local academy = state.academy
@@ -177,7 +193,7 @@ function Input:disconnectGamepad(gamepad)
 end
 
 function Input:beginRebind(device: string, action: string, callback): boolean
-	if not table.find({ "keyboard", "gamepad" }, device) or type(callback) ~= "function" then
+	if not table.find({ "keyboard", "gamepad", "mouse" }, device) or type(callback) ~= "function" then
 		return false
 	end
 	self:cancelRebind()
@@ -220,7 +236,10 @@ function Input:active(): boolean
 	then
 		return false
 	end
-	return state.phase == "Playing" or state.phase == "Shootout" or setPieces[state.phase] == true
+	return state.phase == "Playing"
+		or (state.phase == "Goal" and state.canCelebrate == true)
+		or state.phase == "Shootout"
+		or setPieces[state.phase] == true
 end
 
 function Input:canAct(name: string): boolean
@@ -228,6 +247,9 @@ function Input:canAct(name: string): boolean
 		return false
 	end
 	local state = self.getState()
+	if state.phase == "Goal" then
+		return name == "celebrate"
+	end
 	if setPieces[state.phase] then
 		local restart = state.restart
 		if not restart or not (restart.canTake and restart.ready) then
@@ -264,18 +286,33 @@ function Input:screenMove(): Vector2
 	return if motion.Magnitude > 1 then motion.Unit else motion
 end
 
+function Input:rawAim(): Vector3
+	return self.camera:worldDirection(if self.aim.Magnitude > 0.08 then self.aim else self:screenMove())
+end
+
 function Input:visualAim(): Vector3
-	local aim = self.camera:worldDirection(if self.aim.Magnitude > 0.08 then self.aim else self:screenMove())
+	local aim = self:rawAim()
 	return if aim.Magnitude > 0.05 then aim else self.lastAim
 end
 
 function Input:context(name: string): string
 	local state = self.getState()
+	if state.phase == "Goal" and (name == "shoot" or name == "feint") then
+		return "celebrate"
+	end
 	if state.phase == "Shootout" and state.shootout and state.shootout.side == "A" then
 		return if name == "shoot" or name == "pass" or name == "through" or name == "cross" then "keeper" else name
 	end
 	if state.phase == "Playing" and state.possession == "A" then
 		return defending[name] or name
+	end
+	if
+		state.phase == "Playing"
+		and state.isPlayerCareer
+		and state.possession == "H"
+		and state.ownerId ~= state.selected
+	then
+		return careerRequests[name] or name
 	end
 	if self:isHeld("modifier") then
 		if name == "shoot" then
@@ -291,14 +328,14 @@ function Input:action(name: string, power: number, pointer)
 	if not self:canAct(name) then
 		return
 	end
-	local aim = self.camera:worldDirection(if self.aim.Magnitude > 0.08 then self.aim else self:screenMove())
+	local aim = self:rawAim()
 	if pointer and self.getSettings().mouseAim then
 		local model = self.camera:getModel(self.getState().selected)
 		local point = Vector2.new(pointer.X, pointer.Y)
 		aim = self.camera:aimAt(point, model and model.PrimaryPart and model.PrimaryPart.Position)
 	end
 	local assist = self.getSettings().assist or 2
-	if aim.Magnitude < 0.05 and assist == 1 and name ~= "switch" then
+	if aim.Magnitude < 0.05 and assist == 1 and name ~= "switch" and not self.getState().restart then
 		aim = self.lastAim
 	end
 	if aim.Magnitude > 1 then
@@ -358,8 +395,10 @@ function Input:beginInput(input, processed)
 			self:cancelRebind()
 		elseif code == key.Delete then
 			self:completeRebind(code.Name, true)
+		elseif device == "gamepad" and code == key.ButtonB then
+			capture.cancelPad = os.clock()
 		elseif device == capture.device and capture.action ~= "moveStick" and capture.action ~= "aimStick" then
-			self:completeRebind(code.Name)
+			self:completeRebind(if device == "mouse" then input.UserInputType.Name else code.Name)
 		end
 		return
 	end
@@ -369,7 +408,9 @@ function Input:beginInput(input, processed)
 	if (code == key.Return or code == key.ButtonB) and self.skipDecision() then
 		return
 	end
-	local name = if device then Controls.resolve(self.getSettings(), device, code.Name) else nil
+	local settings = self.getSettings()
+	local binding = if device == "mouse" then input.UserInputType.Name else code.Name
+	local name = if device then Controls.resolve(settings, device, binding) else nil
 	if name == "pause" then
 		local state = self.getState()
 		if state.isHost ~= false and not academyResult(state) then
@@ -387,9 +428,10 @@ function Input:beginInput(input, processed)
 	then
 		return
 	end
-	if mouseKind(input) and self.getSettings().mouseEnabled ~= false then
-		local mouseAction = if input.UserInputType == kind.MouseButton1 then "shoot" else "pass"
-		self:begin(mouseAction, input.UserInputType, UIS:GetMouseLocation())
+	if device == "mouse" then
+		if name and settings.mouseEnabled ~= false then
+			self:begin(name, input.UserInputType, UIS:GetMouseLocation())
+		end
 	elseif name then
 		local identifier = buttonIdentifier(input)
 		if self.buttons[identifier] then
@@ -406,6 +448,17 @@ function Input:beginInput(input, processed)
 end
 
 function Input:endInput(input)
+	local capture = self.capture
+	if capture and input.KeyCode == key.ButtonB and capture.cancelPad then
+		local elapsed = os.clock() - capture.cancelPad
+		capture.cancelPad = nil
+		if elapsed >= 0.55 then
+			self:cancelRebind()
+		elseif capture.device == "gamepad" and capture.action ~= "moveStick" and capture.action ~= "aimStick" then
+			self:completeRebind("ButtonB")
+		end
+		return
+	end
 	if mouseKind(input) then
 		self:finish(input.UserInputType, UIS:GetMouseLocation())
 		return

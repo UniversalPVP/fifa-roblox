@@ -32,15 +32,25 @@ return function(Career, Identity)
 	assert(Career.startingPlayer(progress, identity.name).boosts.pace > 0, "applied ability")
 
 	local appearance = table.clone(identity)
-	appearance.hairStyle, appearance.number = 5, 33
+	appearance.hairStyle, appearance.number, appearance.bodyBuild = 5, 33, 3
 	progress = assert(Career.updateIdentity(progress, appearance))
 	local restored = assert(Career.load(Career.serialize(progress)))
 	assert(restored.matches == 1 and restored.xp == 194 and restored.last.rating == 72, "progress reload")
 	assert(restored.identity.name == "Maël Arven" and restored.identity.foot == "G", "identity reload")
 	assert(
-		restored.identity.hairStyle == 5 and restored.identity.number == 33 and restored.upgrades.pace == 1,
+		restored.identity.hairStyle == 5
+			and restored.identity.number == 33
+			and restored.identity.bodyBuild == 3
+			and restored.upgrades.pace == 1,
 		"edit reload"
 	)
+	assert(Career.startingPlayer(restored, identity.name).bodyBuild == 3, "use the saved build in match")
+	local legacy = Career.serialize(restored)
+	legacy.identity = table.clone(legacy.identity)
+	legacy.identity.bodyBuild = nil
+	assert(assert(Career.load(legacy)).identity.bodyBuild == 1, "legacy career keeps the default build")
+	legacy.identity.bodyBuild = 99
+	assert(not Career.load(legacy), "invalid build")
 	assert(Career.snapshot(restored, nil).identity.name == Identity.FallbackName, "unavailable public name")
 	local corrupt = Career.serialize(restored)
 	corrupt.matches = 7

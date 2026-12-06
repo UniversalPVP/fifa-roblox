@@ -66,7 +66,14 @@ for _, row in buttonRows do
 	table.insert(gamepadRows, row)
 end
 
-local rows = { keyboard = keyboardRows, gamepad = gamepadRows }
+local mouseRows = {}
+local keyboardOnly = { sprint = true, switch = true, protect = true, modifier = true, pause = true }
+for _, row in buttonRows do
+	if not keyboardOnly[row.id] then
+		table.insert(mouseRows, row)
+	end
+end
+local rows = { keyboard = keyboardRows, gamepad = gamepadRows, mouse = mouseRows }
 local keyboard = {
 	moveUp = "W",
 	moveDown = "S",
@@ -109,6 +116,12 @@ local gamepad = {
 	feint = "DPadLeft",
 	modifier = "ButtonR1",
 	pause = "ButtonStart",
+}
+local mouse = { pass = "MouseButton2", shoot = "MouseButton1" }
+local mouseLabels = {
+	MouseButton1 = "Clic gauche",
+	MouseButton2 = "Clic droit",
+	MouseButton3 = "Clic molette",
 }
 local keyboardAliases = {
 	moveUp = { "Up" },
@@ -198,6 +211,9 @@ function Controls.get(settings, device: string, action: string): string?
 	if device == "gamepad" then
 		return gamepad[action]
 	end
+	if device == "mouse" then
+		return mouse[action]
+	end
 	if device == "keyboard" then
 		if settings.layout == "AZERTY" then
 			if action == "moveUp" then
@@ -211,30 +227,52 @@ function Controls.get(settings, device: string, action: string): string?
 	return nil
 end
 
-function Controls.label(settings, device: string, action: string): string
-	if device == "touch" then
-		return touchLabels[action] or "—"
-	end
+function Controls.glyphs(settings, device: string, action: string): (string?, string?, string?)
 	local code = Controls.get(settings, device, action)
 	if not code then
-		if device == "gamepad" and override(settings, device, action) == nil then
-			if action == "finesse" or action == "lob" then
-				local modifier = Controls.label(settings, device, "modifier")
-				local shot = Controls.label(settings, device, if action == "finesse" then "shoot" else "cross")
-				if modifier ~= "—" and shot ~= "—" then
-					return modifier .. " + " .. shot
-				end
+		if
+			device == "gamepad"
+			and override(settings, device, action) == nil
+			and (action == "finesse" or action == "lob")
+		then
+			local modifier = Controls.get(settings, device, "modifier")
+			local shot = Controls.get(settings, device, if action == "finesse" then "shoot" else "cross")
+			if modifier and shot then
+				return modifier, shot, "+"
 			end
 		end
-		return "—"
+		return nil
 	end
 	if device == "keyboard" and settings.layout == "Auto" and override(settings, device, action) == nil then
 		local alternate = if action == "moveUp" then "Z" elseif action == "moveLeft" then "Q" else nil
 		if alternate and Controls.resolve(settings, device, alternate) == action then
-			return alternate .. " / " .. code
+			return alternate, code, "/"
 		end
 	end
-	return (if device == "gamepad" then padLabels[code] else keyLabels[code]) or code
+	return code
+end
+
+function Controls.codeLabel(device: string, code: string): string
+	return (
+		if device == "gamepad"
+			then padLabels[code]
+			elseif device == "mouse" then mouseLabels[code]
+			else keyLabels[code]
+	) or code
+end
+
+function Controls.label(settings, device: string, action: string): string
+	if device == "touch" then
+		return touchLabels[action] or "—"
+	end
+	local code, alternate, separator = Controls.glyphs(settings, device, action)
+	if not code then
+		return "—"
+	end
+	local caption = Controls.codeLabel(device, code)
+	return if alternate
+		then caption .. " " .. separator .. " " .. Controls.codeLabel(device, alternate)
+		else caption
 end
 
 function Controls.resolve(settings, device: string, code: string): string?
@@ -271,6 +309,10 @@ function Controls.assign(settings, device: string, action: string, code: string)
 		end
 		if analog(action) ~= (code == "Thumbstick1" or code == "Thumbstick2") then
 			return false, if analog(action) then "Incline un stick." else "Appuie sur un bouton."
+		end
+	elseif device == "mouse" then
+		if not mouseLabels[code] then
+			return false, "Clique avec un bouton de la souris."
 		end
 	elseif code == "Unknown" or code == "Escape" or padLabels[code] or not keyCodes[code] then
 		return false, "Choisis une autre touche."

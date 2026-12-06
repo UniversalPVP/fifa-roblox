@@ -54,3 +54,9 @@ Une décision d’arbitrage datée partage le point du contact, les participants
 `MenuScene` prend la caméra à l’accueil. `MenuVenue` construit le centre d’entraînement côté client et `MenuPlayer` y anime un double du footballeur tiré de l’équipe à domicile. Au départ du match, `MenuScene` retire le décor et restaure les réglages d’éclairage du match. `MenuTextOption` anime le libellé à l’intérieur de sa zone interactive fixe. `MenuNavigation` gère les cibles au clavier et à la manette.
 
 `MatchAudio` fond l’ambiance entre le centre et les tribunes. Une voix active à la fois joue les sons de navigation. Les réglages de musique, d’effets et d’ambiance sont ceux des préférences du profil.
+
+Le rythme du onze contre onze est défini dans `Constants.Player` et appliqué aux titulaires et remplaçants. Les exercices gardent leur cadence de référence. `Rules.tackleContact` compare le couloir du geste, le contact avec les jambes et la position du ballon au pas de contact. Les feintes utilisent également un instant de contact serveur.
+
+`SetPieceHUD` projette un guide depuis le ballon. Le serveur fixe le début du cycle de timing et évalue la précision au moment où il accepte le tir. L’interface extrapole la phase reçue entre deux instantanés. `Replay` garde un historique local borné, restitue les transforms sur des copies et libère la vue lorsque la reprise devient disponible ou que le joueur passe le ralenti.
+
+`MatchCommentary` lit les événements de la simulation, choisit une réplique dans ses variantes et limite les prises de parole concurrentes. `CrowdMotion` anime un sous-ensemble des spectateurs et des drapeaux côté client à cadence réduite. Les réactions audio et visuelles du public suivent le contexte du match.

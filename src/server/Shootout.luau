@@ -108,6 +108,7 @@ function Shootout:prepare(match)
 	local localShot = self.side == "H"
 	local delay = if localShot then Tune.PenaltySetupLimit else match.random:NextNumber(1.15, 2.0)
 	self.stage = "Aim"
+	self.aimAt = match.time
 	self.stageUntil = match.time + delay
 	self.seconds = math.ceil(delay)
 	self.pendingStrike = nil
@@ -119,7 +120,7 @@ function Shootout:prepare(match)
 	)
 end
 
-function Shootout:kick(match, kind: string, power: number, aim: number): boolean
+function Shootout:kick(match, kind: string, power: number, aim: number, timed: boolean?): boolean
 	if self.pendingStrike then
 		return false
 	end
@@ -128,6 +129,11 @@ function Shootout:kick(match, kind: string, power: number, aim: number): boolean
 	local difficulty = match.difficulty
 	local random = match.random
 	local error = (1 - accuracy) * (if self.side == "H" then 3.8 else (4 - difficulty) * 2.55)
+	if timed then
+		local piece = Constants.SetPiece
+		local pulse = Math.penaltyPulse(match.time - self.aimAt, piece.PenaltyPeriod)
+		error += math.max(0, pulse - piece.PenaltyPerfectRadius) * 8.5
+	end
 	local placement = math.clamp(aim, -1, 1) * cornerAim + random:NextNumber(-error, error)
 	local direction = Math.unit(Math.point(goalX - spot.X, placement))
 	local windup = Tune.Step * Tune.StrikeWindupTicks
@@ -177,7 +183,7 @@ function Shootout:dive(match, direction: number): boolean
 	end
 	self.diveAt = match.time
 	self.diveDirection = math.sign(direction)
-	Footballers.action(self.keeper, "dive", match.time, 0.63)
+	Footballers.action(self.keeper, if direction > 0 then "diveLeft" else "diveRight", match.time, 0.63)
 	return true
 end
 
@@ -267,7 +273,7 @@ end
 function Shootout:action(match, name: string, power: number, direction: Vector3): boolean
 	if self.side == "H" and self.stage == "Aim" and shots[name] then
 		local aim = direction.Z / math.max(0.55, math.abs(direction.X))
-		return self:kick(match, name, power, aim)
+		return self:kick(match, name, power, aim, true)
 	end
 	if self.side == "A" and self.stage == "Flight" and dives[name] then
 		local aim = if math.abs(direction.Z) > 0.08 then direction.Z else match.input.Z
@@ -312,7 +318,7 @@ function Shootout:step(match, dt: number)
 	return nil
 end
 
-function Shootout:snapshot()
+function Shootout:snapshot(time: number)
 	return {
 		score = self.score,
 		attempts = self.attempts,
@@ -320,6 +326,7 @@ function Shootout:snapshot()
 		stage = self.stage,
 		seconds = self.seconds,
 		winner = self.winner,
+		age = if self.stage == "Aim" and not self.pendingStrike then time - self.aimAt else nil,
 	}
 end
 

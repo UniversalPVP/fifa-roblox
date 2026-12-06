@@ -16,6 +16,8 @@ Identity.Skins = table.freeze({
 	{ "Mat", rgb(182, 121, 78) },
 	{ "Brun", rgb(143, 91, 62) },
 	{ "Foncé", rgb(104, 64, 46) },
+	{ "Ivoire", rgb(247, 214, 189) },
+	{ "Cuivré", rgb(165, 104, 68) },
 })
 Identity.Hairs = table.freeze({
 	{ "Noir", rgb(31, 26, 34) },
@@ -23,8 +25,20 @@ Identity.Hairs = table.freeze({
 	{ "Châtain", rgb(109, 66, 39) },
 	{ "Blond", rgb(222, 169, 84) },
 	{ "Auburn", rgb(141, 63, 42) },
+	{ "Roux", rgb(180, 95, 55) },
+	{ "Gris", rgb(106, 104, 108) },
 })
-Identity.Hairstyles = table.freeze({ "Court", "Raie latérale", "Houppette", "Boucles", "Dégradé" })
+Identity.Hairstyles = table.freeze({
+	"Court",
+	"Raie latérale",
+	"Houppette",
+	"Boucles",
+	"Dégradé",
+	"Coiffé en arrière",
+	"Tresses plaquées",
+	"Chignon",
+})
+Identity.Builds = table.freeze({ "Équilibré", "Élancé", "Robuste" })
 Identity.Feet = table.freeze({ { "D", "Droit" }, { "G", "Gauche" } })
 Identity.FallbackName = "Joueur du Méridien"
 
@@ -81,6 +95,7 @@ function Identity.validate(raw)
 		or not integer(raw.skin, #Identity.Skins)
 		or not integer(raw.hair, #Identity.Hairs)
 		or not integer(raw.hairStyle, #Identity.Hairstyles)
+		or (raw.bodyBuild ~= nil and not integer(raw.bodyBuild, #Identity.Builds))
 	then
 		return nil
 	end
@@ -93,6 +108,7 @@ function Identity.validate(raw)
 		skin = raw.skin,
 		hair = raw.hair,
 		hairStyle = raw.hairStyle,
+		bodyBuild = raw.bodyBuild or 1,
 	}
 end
 
@@ -106,6 +122,7 @@ function Identity.defaults(club: number?)
 		skin = 2,
 		hair = 2,
 		hairStyle = 1,
+		bodyBuild = 1,
 	}
 end
 
@@ -122,6 +139,7 @@ function Identity.actor(profile)
 		skin = Identity.Skins[profile.skin][2],
 		hair = Identity.Hairs[profile.hair][2],
 		hairStyle = profile.hairStyle,
+		bodyBuild = profile.bodyBuild,
 	}
 end
 

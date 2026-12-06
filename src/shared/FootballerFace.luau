@@ -11,7 +11,7 @@ local irisColors = {
 	Color3.fromRGB(65, 87, 78),
 	Color3.fromRGB(55, 75, 93),
 }
-local faceScale = 0.84
+local faceScale = 0.795
 local neutralScale = Vector3.one
 local eyeBasis = CFrame.Angles(0, -0.19, 0)
 local poses = {
@@ -96,125 +96,151 @@ local function hairOval(head, hair, name, width, tall, depth, x, y, z, pitch, ya
 	part.Material = Enum.Material.Plastic
 end
 
-local function buildHair(head, hair, style, sweep)
-	local close = style == 1 or style == 5
+local function buildHair(head, hair, style, sweep, width)
+	local close = style == 1 or style == 5 or style == 7
 	hairOval(
 		head,
 		hair,
 		"Implantation",
-		if style == 5 then 0.635 else 0.683,
-		if close then 0.29 else 0.33,
-		if style == 1 then 0.67 else 0.71,
+		width + 0.052,
+		if close then 0.292 else 0.326,
+		0.715,
 		0,
-		if close then 0.217 else 0.233,
-		0.048,
-		-0.17
+		if close then 0.266 else 0.262,
+		0.039,
+		-0.18
 	)
-	local taper = if close then 0.13 else 0.22
-	hairOval(head, hair, "Nuque", 0.566, taper + 0.11, 0.44, 0, 0.142, 0.151, 0.20, 0, 0, 0.068)
+	hairOval(
+		head,
+		hair,
+		"Nuque",
+		width - 0.067,
+		if close then 0.188 else 0.245,
+		0.47,
+		0,
+		0.172,
+		0.155,
+		0.12,
+		0,
+		0,
+		0.13
+	)
+	for _, side in { -1, 1 } do
+		hairOval(
+			head,
+			hair,
+			"Tempe",
+			0.098,
+			if close then 0.194 else 0.233,
+			0.335,
+			side * (width * 0.452),
+			0.186,
+			0.028,
+			0.15,
+			side * 0.07,
+			side * 0.14,
+			0.14
+		)
+	end
 	if style == 1 then
 		return
-	end
-	if style == 4 then
-		for i = 0, 10 do
-			local turn = i * (math.pi * 2 / 11)
-			local x, z = math.sin(turn), math.cos(turn)
+	elseif style == 4 then
+		hairOval(head, hair, "Couronne bouclée", 0.538, 0.183, 0.562, 0.012, 0.352, 0.041, 0.05, 0.02, 0.04, 0.09)
+		for i = 0, 7 do
+			local angle = i * math.pi / 4
 			local wave = math.sin(i * 2.45)
 			hairOval(
 				head,
 				hair,
 				"Boucle",
-				0.21 + wave * 0.019,
-				0.176,
-				0.239,
-				x * 0.242,
-				0.320 + wave * 0.020,
-				0.037 + z * 0.222,
-				wave * 0.16,
-				turn,
-				-wave * 0.14,
-				(i % 3) * 0.029
+				0.211,
+				0.151 + wave * 0.025,
+				0.215,
+				math.sin(angle) * 0.216,
+				0.339 + wave * 0.021,
+				0.038 + math.cos(angle) * 0.244,
+				wave * 0.39,
+				angle,
+				-wave * 0.21,
+				(i % 3) * 0.036
 			)
 		end
+	elseif style == 5 then
+		hairOval(head, hair, "Dessus du dégradé", 0.585, 0.175, 0.581, 0.011, 0.361, -0.039, -0.15, 0.13, 0.025)
 		hairOval(
 			head,
 			hair,
-			"Boucles de la couronne",
-			0.52,
-			0.19,
-			0.54,
-			0.025,
-			0.339,
-			0.047,
-			0.08,
-			-0.2,
-			0.07,
-			0.012
+			"Frange du dégradé",
+			0.453,
+			0.095,
+			0.29,
+			-0.011,
+			0.361,
+			-0.245,
+			-0.39,
+			0.09,
+			0,
+			0.04
 		)
-		return
-	end
-	if style == 5 then
-		hairOval(head, hair, "Dessus du dégradé", 0.58, 0.33, 0.66, 0.011, 0.286, -0.012, -0.17, 0.13, 0.025)
-		for index = 1, 3 do
-			hairOval(
-				head,
-				hair,
-				"Mèche courte",
-				0.19,
-				0.14,
-				0.28,
-				(index - 2) * 0.132,
-				0.338,
-				-0.207 + index * 0.018,
-				-0.25,
-				0.24,
-				-0.19,
-				index * 0.019
-			)
+	elseif style == 7 then
+		for lane = -2, 2 do
+			local x = lane * 0.115
+			for section = 1, 2 do
+				hairOval(
+					head,
+					hair,
+					"Tresse plaquée",
+					0.071,
+					0.058,
+					0.369,
+					x * (1 - section * 0.055),
+					0.397 - math.abs(lane) * 0.022 - (section - 1) * 0.046,
+					-0.18 + (section - 1) * 0.235,
+					0.12 - (section - 1) * 0.32,
+					lane * -0.06,
+					lane * -0.10,
+					(section % 2) * 0.07
+				)
+			end
 		end
-		return
-	end
-	if style == 6 then
-		for index = 1, 3 do
-			hairOval(
-				head,
-				hair,
-				"Mèche ramenée",
-				0.287,
-				0.205 + index * 0.019,
-				0.57,
-				(index - 2) * 0.171,
-				0.30 + index * 0.025,
-				0.045,
-				-0.24,
-				-0.08,
-				index * 0.029,
-				index * 0.02
-			)
-		end
-		return
-	end
-	local quiff = style == 3
-	for index = 1, 4 do
-		local height = if quiff then 0.30 - index * 0.025 else 0.17 - index * 0.008
-		local x = (index - 2.55) * 0.142 * sweep
-		local y = (if quiff then 0.393 else 0.325) - index * 0.022
-		local z = -0.244 + index * 0.025
+	elseif style == 8 then
+		hairOval(head, hair, "Cheveux attachés", 0.613, 0.185, 0.533, 0, 0.306, 0.15, -0.26, 0, 0, 0.03)
+		hairOval(head, hair, "Chignon", 0.287, 0.242, 0.281, 0.022, 0.316, 0.371, 0.20, 0, -0.18, 0.09)
+		hairOval(head, hair, "Attache", 0.173, 0.14, 0.088, 0.020, 0.31, 0.29, 0.12, 0, -0.18, 0.48)
+	else
+		local quiff = style == 3
+		local swept = style == 6
 		hairOval(
 			head,
 			hair,
-			"Mèche coiffée",
-			0.36 - index * 0.018,
-			height,
-			0.31,
-			x,
-			y,
-			z,
-			if quiff then -0.46 else -0.13,
-			0.14 * sweep,
-			-0.31 * sweep,
-			0.048 - index * 0.008
+			"Masse coiffée",
+			if quiff then 0.52 else 0.56,
+			if quiff then 0.216 else 0.158,
+			if swept then 0.659 else 0.56,
+			0.048 * sweep,
+			if quiff then 0.363 else 0.337,
+			if swept then 0.105 else -0.064,
+			if quiff then -0.30 elseif swept then -0.38 else -0.09,
+			0.27 * sweep,
+			-0.13 * sweep
 		)
+		for i = 1, 3 do
+			hairOval(
+				head,
+				hair,
+				"Mèche coiffée",
+				0.154 + (3 - i) * 0.034,
+				if quiff then 0.13 else 0.085,
+				if swept then 0.465 else 0.364,
+				(i - 1.65) * 0.141 * sweep,
+				(if quiff then 0.405 else 0.366) - i * 0.018,
+				if swept then -0.018 else -0.16,
+				if quiff then -0.29 else -0.17,
+				0.31 * sweep,
+				-0.20 * sweep,
+				i * 0.025
+			)
+		end
 	end
 end
 
@@ -364,7 +390,7 @@ end
 
 function Face.make(model: Model, torso: BasePart, actor): BasePart
 	local skin, hair = actor.skin, actor.hair
-	local warmth = math.clamp((hair.G - 0.33) * 1.55, 0.075, 0.64)
+	local warmth = math.clamp((hair.G - 0.34) * 0.96, 0.038, 0.28)
 	local hairColor = hair:Lerp(straw, warmth)
 	local plan = actor.hairStyle
 	local number = if type(plan) == "number" then actor.number or 0 else actor.index or actor.number or 0
@@ -375,53 +401,65 @@ function Face.make(model: Model, torso: BasePart, actor): BasePart
 	end
 	local style = if type(plan) == "number"
 			and plan >= 1
-			and plan <= 6
+			and plan <= 8
 			and plan % 1 == 0
 		then plan
-		else (identity % 6) + 1
+		else (identity % 8) + 1
 	model:SetAttribute("HairStyle", style)
-	oval(model, "Cou", Vector3.new(0.282, 0.467, 0.289), CFrame.new(0, 0.681, 0.025), skin, torso)
-	local width = 0.68 + (identity % 4) * 0.009
+	oval(model, "Cou", Vector3.new(0.25, 0.483, 0.264), CFrame.new(0, 0.685, 0.017), skin, torso)
+	local width = 0.644 + (identity % 5) * 0.011
+	local chin = 0.462 + ((identity % 7) - 3) * 0.016
 	local head = oval(
 		model,
 		"Tête",
-		Vector3.new(width, 0.85, 0.704) * faceScale,
+		Vector3.new(width, 0.805, 0.682) * faceScale,
 		torso.CFrame * CFrame.new(0, 1.02, 0),
 		skin
 	)
+	piece(head, "Mâchoire", Vector3.new(chin, 0.419, 0.553), Vector3.new(0, -0.216, -0.025), skin)
+	piece(head, "Menton", Vector3.new(chin * 0.55, 0.136, 0.241), Vector3.new(0, -0.35, -0.153), skin)
 	local sweep = if identity % 2 == 0 then 1 else -1
-	buildHair(head, hairColor, style, sweep)
+	buildHair(head, hairColor, style, sweep, width)
 	local earTint = skin:Lerp(lipTint, 0.17)
 	local iris = irisColors[identity % #irisColors + 1]
-	local browTint = hairColor:Lerp(shadow, 0.62)
+	local browTint = hairColor:Lerp(shadow, 0.73)
 	local face = { eyes = {}, corners = {}, pose = poses.focus, factor = faceScale, gaze = Vector3.zero }
 	for index, side in { -1, 1 } do
 		local rotation = if side == 1 then eyeBasis else eyeBasis:Inverse()
-		local earX = side * width * 0.482
+		local earX = side * width * 0.478
+		local cheekX = side * width * 0.26
+		piece(
+			head,
+			"Pommette",
+			Vector3.new(0.222, 0.136, 0.143),
+			Vector3.new(cheekX, -0.115, -0.233),
+			skin:Lerp(lipTint, 0.075),
+			CFrame.Angles(0.12, -side * 0.22, -side * 0.18)
+		)
 		piece(
 			head,
 			"Oreille",
-			Vector3.new(0.115, 0.209, 0.143),
-			Vector3.new(earX, -0.023, 0.008),
+			Vector3.new(0.105, 0.171, 0.115),
+			Vector3.new(earX, -0.029, 0.011),
 			skin,
 			CFrame.Angles(0.06, 0, -side * 0.18)
 		)
 		piece(
 			head,
 			"Conque",
-			Vector3.new(0.063, 0.109, 0.038),
-			Vector3.new(earX + side * 0.027, -0.024, -0.053),
+			Vector3.new(0.049, 0.102, 0.032),
+			Vector3.new(earX + side * 0.021, -0.023, -0.037),
 			earTint,
 			CFrame.Angles(0, -side * 0.43, -side * 0.18)
 		)
-		local x, y, z = side * 0.133, 0.049, -0.321
-		local tilt = rotation * CFrame.Angles(0, 0, 0.043 * side)
+		local x, y, z = side * width * 0.20, 0.040, -0.311
+		local tilt = rotation * CFrame.Angles(0, 0, 0.077 * side)
 		local _, white =
-			piece(head, "Blanc de l’œil", Vector3.new(0.123, 0.053, 0.027), Vector3.new(x, y, z), sclera, tilt)
+			piece(head, "Blanc de l’œil", Vector3.new(0.122, 0.047, 0.025), Vector3.new(x, y, z), sclera, tilt)
 		local _, irisMesh = piece(
 			head,
 			"Iris",
-			Vector3.new(0.056, 0.048, 0.021),
+			Vector3.new(0.050, 0.044, 0.019),
 			Vector3.new(x - side * 0.005, y, z - 0.008),
 			iris,
 			tilt
@@ -429,7 +467,7 @@ function Face.make(model: Model, torso: BasePart, actor): BasePart
 		local _, pupil = piece(
 			head,
 			"Pupille",
-			Vector3.new(0.030, 0.034, 0.014),
+			Vector3.new(0.027, 0.031, 0.014),
 			Vector3.new(x - side * 0.005, y, z - 0.014),
 			shadow,
 			tilt
@@ -437,16 +475,16 @@ function Face.make(model: Model, torso: BasePart, actor): BasePart
 		local _, brow = piece(
 			head,
 			"Sourcil",
-			Vector3.new(0.123, 0.022, 0.028),
-			Vector3.new(x + side * 0.011, y + 0.064, z + 0.002),
+			Vector3.new(0.127, 0.019, 0.024),
+			Vector3.new(x + side * 0.011, y + 0.062, z + 0.009),
 			browTint,
 			tilt
 		)
 		local _, inner = piece(
 			head,
 			"Tête du sourcil",
-			Vector3.new(0.053, 0.023, 0.026),
-			Vector3.new(x - side * 0.041, y + 0.062, z - 0.012),
+			Vector3.new(0.055, 0.023, 0.022),
+			Vector3.new(x - side * 0.044, y + 0.059, z - 0.010),
 			browTint,
 			tilt
 		)
@@ -455,12 +493,41 @@ function Face.make(model: Model, torso: BasePart, actor): BasePart
 	piece(
 		head,
 		"Arête du nez",
-		Vector3.new(0.091, 0.163, 0.094),
-		Vector3.new(0, -0.031, -0.326),
+		Vector3.new(0.084, 0.161, 0.103),
+		Vector3.new(0, -0.029, -0.314),
 		skin,
 		CFrame.Angles(-0.15, 0, 0)
 	)
-	piece(head, "Pointe du nez", Vector3.new(0.111, 0.080, 0.081), Vector3.new(0, -0.088, -0.357), skin)
+	piece(head, "Pointe du nez", Vector3.new(0.115, 0.075, 0.087), Vector3.new(0, -0.084, -0.348), skin)
+	for _, side in { -1, 1 } do
+		piece(
+			head,
+			"Narine",
+			Vector3.new(0.037, 0.022, 0.030),
+			Vector3.new(side * 0.031, -0.110, -0.355),
+			skin:Lerp(hairShade, 0.38)
+		)
+	end
+	if identity % 5 == 2 then
+		local stubble = skin:Lerp(hairShade, 0.34)
+		piece(
+			head,
+			"Barbe courte",
+			Vector3.new(chin * 0.87, 0.193, 0.381),
+			Vector3.new(0, -0.303, -0.116),
+			stubble
+		)
+		for _, side in { -1, 1 } do
+			piece(
+				head,
+				"Favori",
+				Vector3.new(0.049, 0.143, 0.075),
+				Vector3.new(side * width * 0.464, -0.006, -0.068),
+				stubble,
+				CFrame.Angles(-0.15, side * 0.24, side * -0.14)
+			)
+		end
+	end
 	local mouthTint = skin:Lerp(shadow, 0.52):Lerp(lipTint, 0.23)
 	local _, mouth =
 		piece(head, "Ligne de bouche", Vector3.new(0.159, 0.041, 0.018), Vector3.new(0, -0.202, -0.311), mouthTint)

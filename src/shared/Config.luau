@@ -387,6 +387,7 @@ function Config.customizeCareerPlayer(team, bench, profile)
 	actor.skin = profile.skin or actor.skin
 	actor.hair = profile.hair or actor.hair
 	actor.hairStyle = profile.hairStyle
+	actor.bodyBuild = profile.bodyBuild
 	local boosts = profile.boosts
 	if type(boosts) == "table" then
 		for stat, category in careerBoosts do

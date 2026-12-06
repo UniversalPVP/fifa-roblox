@@ -40,7 +40,8 @@ function Footballers.move(actor, dt: number, time: number)
 	local stats = actor.stats
 	local intent = Math.limit(actor.intent or Vector3.zero, 1)
 	local stamina = actor.stamina
-	local speed = 13.6 + stats.speed * 7.8
+	local pace = actor.matchPace or 1
+	local speed = (13.6 + stats.speed * 7.8) * pace
 	local sprinting = actor.sprint and stamina > 0.06 and intent.Magnitude > 0.2
 	if sprinting then
 		speed *= 1.32
@@ -62,6 +63,19 @@ function Footballers.move(actor, dt: number, time: number)
 		desired = Vector3.zero
 	end
 	local acceleration = 26 + 36 * stats.acceleration
+	if pace < 1 and not (actor.slideUntil and actor.slideUntil > time) then
+		acceleration *= Constants.Player.MatchAcceleration
+		local velocity = actor.vel
+		if desired.Magnitude > 0.15 and velocity.Magnitude > 5 then
+			local direction = desired.Unit
+			local across = velocity - direction * velocity:Dot(direction)
+			-- A planted foot sheds lateral momentum faster than a new stride builds speed.
+			actor.vel -= Math.limit(
+				across,
+				acceleration * Constants.Player.TurnGrip * dt * (0.75 + 0.5 * stats.agility)
+			)
+		end
+	end
 	if desired.Magnitude < 0.15 then
 		acceleration *= 1.9
 	end

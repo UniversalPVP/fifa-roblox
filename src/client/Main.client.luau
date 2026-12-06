@@ -4,11 +4,15 @@ local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
 
 local Camera = require(script.Parent.Camera)
+local CrowdMotion = require(script.Parent.CrowdMotion)
 local Input = require(script.Parent.Input)
 local Interface = require(script.Parent.Interface)
 local MatchAudio = require(script.Parent.MatchAudio)
+local MatchCommentary = require(script.Parent.MatchCommentary)
 local MatchFaces = require(script.Parent.MatchFaces)
 local PitchEffects = require(script.Parent.PitchEffects)
+local PlayerIndicators = require(script.Parent.PlayerIndicators)
+local SetPieceHUD = require(script.Parent.SetPieceHUD)
 
 local resources = ReplicatedStorage:WaitForChild("PleinAxe")
 local config = require(resources:WaitForChild("Config"))
@@ -25,8 +29,12 @@ playerGui.ScreenOrientation = Enum.ScreenOrientation.LandscapeSensor
 local defaults = Preferences.defaults()
 local settings = defaults.settings
 local audio = MatchAudio.new(settings)
+local commentary = MatchCommentary.new(settings)
 local effects = PitchEffects.new(audio, settings, Constants)
 local faces = MatchFaces.new()
+local setPiece = SetPieceHUD.new(playerGui, settings)
+local indicators = PlayerIndicators.new(playerGui)
+local crowd = CrowdMotion.new(settings)
 
 local state = { phase = "Menu" }
 settings.uiCue = function(kind, source)
@@ -50,7 +58,7 @@ end, function()
 end, function()
 	interface:togglePause()
 end, function()
-	return interface.decisions:skip()
+	return camera.replay:skip() or interface.decisions:skip()
 end)
 interface:bindTouch(input)
 
@@ -82,6 +90,9 @@ incoming.OnClientEvent:Connect(function(update)
 	local resetInput = update.phase ~= state.phase
 		and (update.phase == "Menu" or update.phase == "Paused" or update.phase == "Fulltime")
 	state = update
+	commentary:update(update)
+	setPiece:onState(update)
+	indicators:update(update, camera)
 	if resetInput then
 		input:clear()
 	end
@@ -121,9 +132,12 @@ RunService:BindToRenderStep("PleinAxe", Enum.RenderPriority.Camera.Value + 2, fu
 	)
 	audio:decision(interface.decisions.current, Constants.Match.DecisionWarningTime)
 	audio:update(state, camera, dt)
+	crowd:update(state, dt)
+	commentary:contact(camera:getBall(), state)
 	effects:update(state, camera)
 	faces:update(state, camera, dt)
 	input:update(dt)
+	setPiece:update(camera:getBall(), input, camera.replaying or interface.decisions.current ~= nil)
 	interface:updateFrame(input:power(), dt)
 end)
 

@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 1.6.0 · 6 décembre 2026
+
+- Allure du onze contre onze, accélérations et appuis revus. L’arbitre distingue mieux le ballon touché en premier d’un contact dans les jambes. Trois variantes de feinte et des rebonds au point d’impact.
+- IA plus attentive aux lignes de passe, aux appels et aux demandes de carrière. Gardiens orientés vers le terrain avec réactions selon la hauteur et le côté de la frappe.
+- Nouveaux modèles 3D, visages, coiffures, tenues et gants. En carrière, personnalisation élargie et choix entre trois gabarits visuels.
+- Accueil, paramètres, carrières, pause et HUD retravaillés. Commandes reconfigurables avec pictogrammes clavier, souris, Xbox et PlayStation.
+- Caméra et guide de visée sur les coups francs et les penalties. Cercle de synchronisation pour les penalties, célébrations choisies, ralentis lors des arrêts de jeu, commentaires et tribunes réactives.
+
 ## 1.5.1 · 6 décembre 2026
 
 - L’aperçu de la Carrière joueur actualise la silhouette si le nom change et utilise le nom normalisé du joueur, comme en match.

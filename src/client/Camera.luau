@@ -217,11 +217,13 @@ local function cinematic(elapsed)
 	return eye, target, 56
 end
 
-local function replayView(ball: Vector3, goalSide: number, lateral: number, aspect: number)
+local function replayView(ball: Vector3, goalSide: number, lateral: number, aspect: number, angle: string?)
 	local target = Vector3.new(math.clamp(ball.X, -Field.HalfLength, Field.HalfLength), 1.9, ball.Z * 0.78)
 	local width = 29 * math.clamp(1.48 / math.max(aspect, 0.7), 1, 1.35)
-	local eye = target + Vector3.new(-goalSide * 17, 26, lateral * width)
-	return eye, target, 40
+	local near = angle == "touchline"
+	local eye = target
+		+ Vector3.new(-goalSide * (if near then 12 else 19), if near then 13 else 25, lateral * width)
+	return eye, target, if near then 35 else 40
 end
 
 local function presentationView(presentation, broadcastEye, broadcastTarget, broadcastFov)
@@ -346,7 +348,7 @@ function Camera:update(dt, phase, selected, mode, state, decision, preparation)
 	self.phase = phase
 	local active = phase ~= "Menu"
 	local playback, goalSide, lateral =
-		self.replay:update(dt, phase, ball, self:getFootballers(), self.replayEnabled and not academy)
+		self.replay:update(dt, phase, ball, self:getFootballers(), self.replayEnabled and not academy, state)
 	local replaying = playback ~= nil
 	local enterReplay = replaying and not self.replaying
 	local leaveReplay = not replaying and self.replaying
@@ -364,7 +366,7 @@ function Camera:update(dt, phase, selected, mode, state, decision, preparation)
 		phaseChanged
 	)
 	if playback then
-		eye, target, fov = replayView(playback, goalSide, lateral, aspect)
+		eye, target, fov = replayView(playback, goalSide, lateral, aspect, self.replay.angle)
 	elseif tracked then
 		local restart = state and state.restart
 		local career = state and state.isPlayerCareer
@@ -381,7 +383,17 @@ function Camera:update(dt, phase, selected, mode, state, decision, preparation)
 		end
 		local offset, spread =
 			self:followPlayer(point, focusPosition, dt, academy, phaseChanged and restart ~= nil)
-		if career and focusPosition then
+		local piece = restart and restart.ready and restart.canTake and restart.aim
+		local shootout = state and state.shootout
+		if piece or (shootout and shootout.side == "H" and shootout.stage == "Aim") then
+			local forward = if piece then piece.facing else Vector3.xAxis
+			local side = Vector3.new(-forward.Z, 0, forward.X)
+			local distance = if phase == "FreeKick" then 21 else 17
+			local fit = math.clamp(1.48 / math.max(aspect, 0.65), 1, 1.45)
+			eye = point - forward * (distance * fit) + Vector3.yAxis * (7.2 * fit) - side * 0.9
+			target = point + forward * 13 + Vector3.yAxis * 0.9
+			fov = if phase == "FreeKick" then 47 else 43
+		elseif career and focusPosition then
 			eye, target, fov = self:playerView(focusPosition, tracked, aspect)
 		elseif wide then
 			eye, target, fov =
@@ -422,7 +434,10 @@ function Camera:update(dt, phase, selected, mode, state, decision, preparation)
 		self.eye = self.target + angle
 		self.field += (fov - self.field) * rate
 	end
-	local visibleEye, visibleTarget, visibleField = self:frameDecision(decision, state, dt, preparation)
+	local visibleEye, visibleTarget, visibleField = self.eye, self.target, self.field
+	if not playback then
+		visibleEye, visibleTarget, visibleField = self:frameDecision(decision, state, dt, preparation)
+	end
 	camera.CameraType = Enum.CameraType.Scriptable
 	camera.CFrame = CFrame.lookAt(visibleEye, visibleTarget)
 	camera.Focus = CFrame.new(visibleTarget)

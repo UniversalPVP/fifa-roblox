@@ -23,12 +23,13 @@ local cueSpecs = {
 	bounce = { "rbxassetid://9119322076", 1.36, 0.04 },
 	post = { "rbxassetid://9119322076", 1.62, 0.12 },
 	deflection = { "rbxassetid://9119322076", 0.93, 0.10 },
+	net = { "rbxassetid://9119322076", 0.73, 0.055 },
 	dribble = { "rbxassetid://9119322076", 1.41, 0.075 },
 	receive = { "rbxassetid://9119322076", 1.07, 0.13 },
 	tackle = { "rbxassetid://9119322076", 0.98, 0.20 },
 }
 local worldCues = { save = true, whistle = true, goal = true }
-local physicalContact = { bounce = true, post = true, deflection = true }
+local physicalContact = { bounce = true, post = true, deflection = true, net = true }
 local playerContact = { dribble = true, receive = true, pass = true, shoot = true, tackle = true }
 
 local function sound(parent, group, name, id, speed, volume): Sound
@@ -280,6 +281,15 @@ function MatchAudio:update(state, camera, dt: number)
 			then math.clamp((math.abs(ball.Position.X) - 48) / 57, 0, 1)
 			else 0
 		target = 0.105 + chance * 0.12 + self.lift
+		local score = state.score
+		if phase == "Playing" and score and (state.clock or 0) > 4500 then
+			local margin = math.abs(score[1] - score[2])
+			if margin <= 1 then
+				target += 0.035 + chance * 0.04
+			end
+		elseif phase == "Kickoff" and (state.clock or 0) == 0 then
+			target += 0.035
+		end
 		if phase == "Paused" or phase == "Halftime" or phase == "Fulltime" then
 			target *= 0.36
 		end

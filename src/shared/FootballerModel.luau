@@ -5,7 +5,10 @@ local FootballerModel = {}
 local INK = Color3.fromRGB(20, 34, 41)
 local MINT = Color3.fromRGB(94, 247, 200)
 local WHITE = Color3.fromRGB(242, 245, 234)
+local TEXTILE = Enum.Material.Plastic
+local LEATHER = Enum.Material.Leather
 local UP = Vector3.yAxis
+local CHEST_X, CHEST_Y, CHEST_Z, CHEST_CENTER = 0.625, 0.535, 0.286, 0.063
 
 local function block(parent, name, size, transform, color, material)
 	local result = Instance.new("Part")
@@ -69,6 +72,7 @@ local function roundedVolume(model, joint, name, size, offset, tint, kit)
 	local part = detail(model, joint, name, size, offset, tint)
 	if kit then
 		part:SetAttribute("KitTint", kit)
+		part.Material = TEXTILE
 	end
 	roundedDetail(part)
 	return part
@@ -86,6 +90,7 @@ local function tube(model, joint, name, size, offset, tint, kit)
 	part.Shape = Enum.PartType.Cylinder
 	if kit then
 		part:SetAttribute("KitTint", kit)
+		part.Material = TEXTILE
 	end
 	return part
 end
@@ -133,7 +138,7 @@ local sevenSegments = {
 }
 
 function FootballerModel.chestFrame(breadth: number, x: number, y: number): CFrame
-	local radiusX, radiusY, radiusZ, centerY = 0.704 * breadth, 0.493, 0.334, 0.088
+	local radiusX, radiusY, radiusZ, centerY = CHEST_X * breadth, CHEST_Y, CHEST_Z, CHEST_CENTER
 	local surface = math.sqrt(math.max(0.06, 1 - (x / radiusX) ^ 2 - ((y - centerY) / radiusY) ^ 2))
 	local across = radiusZ * x / (radiusX ^ 2 * surface)
 	local vertical = radiusZ * (y - centerY) / (radiusY ^ 2 * surface)
@@ -150,29 +155,29 @@ local function jerseyPrint(model, torso, number, tint, breadth)
 	end
 
 	mark("Écusson tissé", 0.285, 0.289, 0.115, 0.115, math.pi / 4)
-	mark("Galon haut", -0.275, 0.327, 0.187, 0.035, -0.42)
-	mark("Galon bas", -0.271, 0.256, 0.137, 0.027, -0.42)
+	mark("Galon haut", -0.275, 0.318, 0.123, 0.028, -0.54)
+	mark("Galon bas", -0.242, 0.274, 0.093, 0.019, -0.54)
 
 	local figures = tostring(number)
 	local name = "Numéro poitrine"
-	local y = -0.02
+	local y = -0.046
 	for index = 1, #figures do
 		local mask = sevenSegments[tonumber(figures:sub(index, index))]
 		if not mask then
 			continue
 		end
-		local x = (index - (#figures + 1) / 2) * 0.236
+		local x = (index - (#figures + 1) / 2) * 0.209
 		for _, horizontal in { { 0x01, 0.16 }, { 0x40, 0 }, { 0x08, -0.16 } } do
 			if bit32.btest(mask, horizontal[1]) then
-				mark(name, x, y + horizontal[2], 0.158, 0.033)
+				mark(name, x, y + horizontal[2] * 0.88, 0.137, 0.028)
 			end
 		end
 		for _, vertical in { { 0x20, 0x10, -0.076 }, { 0x02, 0x04, 0.076 } } do
 			local upper, lower = bit32.btest(mask, vertical[1]), bit32.btest(mask, vertical[2])
 			if upper or lower then
-				local shift = if upper == lower then 0 elseif upper then 0.08 else -0.08
-				local height = if upper == lower then 0.31 else 0.15
-				mark(name, x + vertical[3], y + shift, 0.033, height)
+				local shift = if upper == lower then 0 elseif upper then 0.072 else -0.072
+				local height = if upper == lower then 0.272 else 0.134
+				mark(name, x + vertical[3] * 0.88, y + shift, 0.028, height)
 			end
 		end
 	end
@@ -184,8 +189,8 @@ local function dressTorso(model, torso, actor, shorts, breadth)
 		model,
 		torso,
 		"Poitrine",
-		Vector3.new(1.408 * breadth, 0.986, 0.668),
-		CFrame.new(0, 0.088, 0),
+		Vector3.new(CHEST_X * 2 * breadth, CHEST_Y * 2, CHEST_Z * 2),
+		CFrame.new(0, CHEST_CENTER, 0),
 		shirt,
 		"shirt"
 	)
@@ -194,8 +199,8 @@ local function dressTorso(model, torso, actor, shorts, breadth)
 		model,
 		torso,
 		"Taille du maillot",
-		Vector3.new(1.05 * breadth, 0.711, 0.651),
-		CFrame.new(0, -0.293, 0.02),
+		Vector3.new(0.947 * breadth, 0.81, 0.529),
+		CFrame.new(0, -0.242, 0.018),
 		shirt,
 		"shirt"
 	)
@@ -204,8 +209,8 @@ local function dressTorso(model, torso, actor, shorts, breadth)
 		model,
 		torso,
 		"Ceinture du short",
-		Vector3.new(1.13 * breadth, 0.245, 0.69),
-		CFrame.new(0, -0.602, 0.010),
+		Vector3.new(0.955 * breadth, 0.135, 0.566),
+		CFrame.new(0, -0.577, 0.018),
 		shorts,
 		"shorts"
 	)
@@ -214,8 +219,8 @@ local function dressTorso(model, torso, actor, shorts, breadth)
 		model,
 		torso,
 		"Bassin",
-		Vector3.new(1.04 * breadth, 0.40, 0.64),
-		CFrame.new(0, -0.623, 0.027),
+		Vector3.new(0.975 * breadth, 0.36, 0.59),
+		CFrame.new(0, -0.635, 0.027),
 		shorts,
 		"shorts"
 	)
@@ -224,8 +229,8 @@ local function dressTorso(model, torso, actor, shorts, breadth)
 			model,
 			torso,
 			"Jonction d’épaule",
-			Vector3.new(0.56, 0.439, 0.498),
-			CFrame.new(side * 0.463, 0.333, -0.005) * CFrame.Angles(0, 0, -side * 0.365),
+			Vector3.new(0.488, 0.305, 0.392),
+			CFrame.new(side * (0.418 + (breadth - 1) * 0.15), 0.366, -0.006) * CFrame.Angles(0, 0, -side * 0.285),
 			shirt,
 			"shirt"
 		)
@@ -233,23 +238,37 @@ local function dressTorso(model, torso, actor, shorts, breadth)
 			model,
 			torso,
 			"Empiècement latéral",
-			Vector3.new(0.077, 0.53, 0.078),
-			CFrame.new(side * 0.445 * breadth, -0.171, -0.146) * CFrame.Angles(0, -0.57 * side, -0.08 * side),
+			Vector3.new(0.061, 0.51, 0.060),
+			CFrame.new(side * 0.397 * breadth, -0.16, -0.155) * CFrame.Angles(0, -0.60 * side, -0.10 * side),
 			shirt:Lerp(INK, 0.20),
 			"panel"
 		)
+		roundedVolume(
+			model,
+			torso,
+			"Renfort cousu",
+			Vector3.new(0.208, 0.028, 0.117),
+			CFrame.new(side * 0.441 * breadth, 0.440, -0.176) * CFrame.Angles(-0.67, -side * 0.37, -side * 0.32),
+			trim,
+			"accent"
+		)
 	end
-	roundedVolume(model, torso, "Col", Vector3.new(0.47, 0.09, 0.40), CFrame.new(0, 0.529, -0.052), trim, "accent")
+	tube(model, torso, "Col", Vector3.new(0.373, 0.074, 0.328), CFrame.new(0, 0.527, -0.035), trim, "accent")
+	for _, side in { -1, 1 } do
+		local seam = CFrame.new(side * 0.060, 0.494, -0.183) * CFrame.Angles(0.44, 0, side * -0.54)
+		roundedVolume(model, torso, "Pointe du col", Vector3.new(0.023, 0.149, 0.029), seam, trim, "accent")
+	end
 	-- ViewportFrames render geometry. Keep the front print as welded shirt pieces.
 	jerseyPrint(model, torso, actor.number, trim, breadth)
 	local backNumber = panelText(torso, Enum.NormalId.Back, tostring(actor.number), trim)
 	backNumber.Parent.PixelsPerStud = 144
-	backNumber.Size = UDim2.fromScale(0.78, 0.66)
-	backNumber.Position = UDim2.fromScale(0.11, 0.15)
+	backNumber.Size = UDim2.fromScale(0.68, 0.57)
+	backNumber.Position = UDim2.fromScale(0.16, 0.17)
 end
 
 local function makeArm(model, torso, actor, start, side, breadth)
 	local shirt, skin, trim = actor.color, actor.skin, actor.accent
+	local sleeveTone = if actor.keeper then shirt else skin
 	local suffix = if side < 0 then " gauche" else " droit"
 	local upper, lower, palm = AthletePose.arm(CFrame.new(start), side, 0.01, 0.18, 0.34)
 	local shoulder = upper * Vector3.new(0, AthletePose.UpperArm / 2, 0) - start
@@ -257,46 +276,86 @@ local function makeArm(model, torso, actor, start, side, breadth)
 		model,
 		torso,
 		"Épaule",
-		Vector3.new(0.39, 0.345, 0.403),
-		CFrame.new(shoulder - Vector3.new(side * 0.057, 0.026, 0.012)) * CFrame.Angles(0, 0, -side * 0.19),
+		Vector3.new(0.351, 0.266, 0.352),
+		CFrame.new(shoulder - Vector3.new(side * 0.039, 0.016, 0.012)) * CFrame.Angles(0, 0, -side * 0.16),
 		shirt,
 		"shirt"
 	)
-	local arm = block(model, "Bras" .. suffix, Vector3.new(0.305 * breadth, 0.61, 0.305 * breadth), upper, skin)
-	local sleeveWidth = 0.409 * breadth
-	tube(model, arm, "Manche", Vector3.new(sleeveWidth, 0.335, 0.396), CFrame.new(0, 0.083, 0), shirt, "shirt")
+	local arm = block(model, "Bras" .. suffix, Vector3.new(0.263 * breadth, 0.604, 0.275), upper, sleeveTone)
+	local sleeveWidth = 0.333 * breadth
+	local sleeve =
+		tube(model, arm, "Manche", Vector3.new(sleeveWidth, 0.34, 0.338), CFrame.new(0, 0.090, 0), shirt, "shirt")
+	sleeve.CastShadow = true
+	roundedVolume(
+		model,
+		arm,
+		"Renfort de manche",
+		Vector3.new(0.025, 0.285, 0.142),
+		CFrame.new(side * sleeveWidth * 0.479, 0.093, 0),
+		shirt:Lerp(INK, 0.20),
+		"panel"
+	)
 	tube(
 		model,
 		arm,
 		"Ourlet",
-		Vector3.new(sleeveWidth + 0.006, 0.045, 0.402),
-		CFrame.new(0, -0.074, 0),
+		Vector3.new(sleeveWidth + 0.008, 0.025, 0.344),
+		CFrame.new(0, -0.077, 0),
 		trim,
 		"accent"
 	)
 	roundedDetail(arm)
-	local forearm = block(model, "Avant-bras" .. suffix, Vector3.new(0.249 * breadth, 0.598, 0.273), lower, skin)
+	local forearm =
+		block(model, "Avant-bras" .. suffix, Vector3.new(0.209 * breadth, 0.567, 0.229), lower, sleeveTone)
 	roundedDetail(forearm)
-	roundedVolume(model, forearm, "Coude", Vector3.new(0.244, 0.258, 0.254), CFrame.new(0, 0.201, 0), skin)
+	roundedVolume(model, forearm, "Coude", Vector3.new(0.221, 0.258, 0.240), CFrame.new(0, 0.201, 0), sleeveTone)
 	local hand = block(
 		model,
 		"Main" .. suffix,
-		if actor.keeper then Vector3.new(0.305, 0.289, 0.244) else Vector3.new(0.202, 0.254, 0.163),
+		if actor.keeper then Vector3.new(0.244, 0.302, 0.187) else Vector3.new(0.177, 0.260, 0.141),
 		palm,
 		if actor.keeper then trim else skin
 	)
 	roundedDetail(hand)
-	roundedVolume(model, hand, "Poignet", Vector3.new(0.163, 0.205, 0.165), CFrame.new(0, 0.100, 0.00), skin)
+	roundedVolume(model, hand, "Poignet", Vector3.new(0.154, 0.193, 0.151), CFrame.new(0, 0.099, 0.002), skin)
 	if actor.keeper then
-		roundedDetail(
-			detail(
+		arm.Material, forearm.Material = TEXTILE, TEXTILE
+		tube(
+			model,
+			forearm,
+			"Bas de manche longue",
+			Vector3.new(0.192, 0.069, 0.193),
+			CFrame.new(0, -0.216, 0),
+			trim,
+			"accent"
+		)
+		local pad = roundedVolume(
+			model,
+			hand,
+			"Paume du gant",
+			Vector3.new(0.211, 0.226, 0.065),
+			CFrame.new(0, -0.017, -0.068),
+			WHITE:Lerp(trim, 0.12)
+		)
+		pad.Material = LEATHER
+		tube(model, hand, "Sangle du gant", Vector3.new(0.192, 0.071, 0.173), CFrame.new(0, 0.091, 0), INK)
+		for i = 1, 3 do
+			roundedVolume(
 				model,
 				hand,
-				"Paume du gant",
-				Vector3.new(0.253, 0.218, 0.045),
-				CFrame.new(0, -0.019, -0.099),
-				INK
+				"Phalange renforcée",
+				Vector3.new(0.045, 0.124, 0.057),
+				CFrame.new((i - 2) * 0.062, -0.073 + math.abs(i - 2) * 0.010, 0.068),
+				INK:Lerp(trim, 0.32)
 			)
+		end
+		roundedVolume(
+			model,
+			hand,
+			"Pouce du gant",
+			Vector3.new(0.081, 0.139, 0.112),
+			CFrame.new(-side * 0.098, -0.011, -0.021) * CFrame.Angles(0.07, 0, -side * 0.23),
+			trim
 		)
 	else
 		roundedDetail(
@@ -304,8 +363,8 @@ local function makeArm(model, torso, actor, start, side, breadth)
 				model,
 				hand,
 				"Pouce",
-				Vector3.new(0.077, 0.161, 0.103),
-				CFrame.new(-side * 0.092, 0.004, -0.031) * CFrame.Angles(0.14, 0, -side * 0.24),
+				Vector3.new(0.059, 0.154, 0.087),
+				CFrame.new(-side * 0.073, 0.000, -0.030) * CFrame.Angles(0.14, 0, -side * 0.24),
 				skin
 			)
 		)
@@ -324,22 +383,24 @@ local function makeLeg(model, actor, shorts, start, side, breadth)
 		0,
 		-0.08
 	)
-	local thigh = block(model, "Cuisse" .. suffix, Vector3.new(0.414 * breadth, 0.913, 0.423), upper, actor.skin)
+	local thigh = block(model, "Cuisse" .. suffix, Vector3.new(0.365 * breadth, 0.944, 0.368), upper, actor.skin)
 	roundedDetail(thigh)
-	tube(
+	local shortWidth = 0.449 * breadth
+	local short = tube(
 		model,
 		thigh,
 		"Jambe du short",
-		Vector3.new(0.506 * breadth, 0.581, 0.492),
-		CFrame.new(0, 0.143, 0),
+		Vector3.new(shortWidth, 0.508, 0.417),
+		CFrame.new(0, 0.181, 0),
 		shorts,
 		"shorts"
 	)
+	short.CastShadow = true
 	roundedVolume(
 		model,
 		thigh,
 		"Haut du short",
-		Vector3.new(0.506 * breadth, 0.50, 0.521),
+		Vector3.new(0.465 * breadth, 0.409, 0.463),
 		CFrame.new(side * 0.012, AthletePose.UpperLeg / 2 - 0.061, 0.017),
 		shorts,
 		"shorts"
@@ -348,28 +409,37 @@ local function makeLeg(model, actor, shorts, start, side, breadth)
 		model,
 		thigh,
 		"Liseré du short",
-		Vector3.new(0.512 * breadth, 0.037, 0.502),
-		CFrame.new(0, -0.131, 0),
+		Vector3.new(shortWidth + 0.004, 0.025, 0.421),
+		CFrame.new(0, -0.065, 0),
 		trim,
 		"accent"
 	)
-	local shin = block(model, "Mollet" .. suffix, Vector3.new(0.291 * breadth, 0.915, 0.315), lower, shirt)
-	shin:SetAttribute("KitTint", "shirt")
+	roundedVolume(
+		model,
+		thigh,
+		"Couture extérieure du short",
+		Vector3.new(0.041, 0.434, 0.043),
+		CFrame.new(side * shortWidth * 0.463, 0.184, -0.056),
+		trim,
+		"accent"
+	)
+	local shin = block(model, "Mollet" .. suffix, Vector3.new(0.249 * breadth, 0.924, 0.260), lower, actor.skin)
+	shin.Transparency = 1
 	roundedDetail(shin)
 	roundedVolume(
 		model,
 		shin,
 		"Genou",
-		Vector3.new(0.26, 0.281, 0.273),
-		CFrame.new(0, AthletePose.LowerLeg / 2 - 0.039, 0.006),
+		Vector3.new(0.251, 0.326, 0.251),
+		CFrame.new(0, AthletePose.LowerLeg / 2 - 0.061, -0.008),
 		actor.skin
 	)
 	roundedVolume(
 		model,
 		shin,
 		"Haut de chaussette",
-		Vector3.new(0.353 * breadth, 0.61, 0.37),
-		CFrame.new(0, 0.081, 0.014),
+		Vector3.new(0.287 * breadth, 0.709, 0.299),
+		CFrame.new(0, -0.025, 0.034),
 		shirt,
 		"shirt"
 	)
@@ -377,8 +447,17 @@ local function makeLeg(model, actor, shorts, start, side, breadth)
 		model,
 		shin,
 		"Bord de chaussette",
-		Vector3.new(0.308 * breadth, 0.044, 0.313),
-		CFrame.new(0, 0.265, 0.007),
+		Vector3.new(0.245 * breadth, 0.036, 0.252),
+		CFrame.new(0, 0.29, 0.028),
+		trim,
+		"accent"
+	)
+	tube(
+		model,
+		shin,
+		"Second galon de chaussette",
+		Vector3.new(0.250 * breadth, 0.017, 0.257),
+		CFrame.new(0, 0.244, 0.027),
 		trim,
 		"accent"
 	)
@@ -386,36 +465,87 @@ local function makeLeg(model, actor, shorts, start, side, breadth)
 		model,
 		shin,
 		"Cheville",
-		Vector3.new(0.211, 0.373, 0.222),
+		Vector3.new(0.193, 0.363, 0.211),
 		CFrame.new(0, -AthletePose.LowerLeg / 2 + 0.055, 0.01),
 		shirt,
 		"shirt"
 	)
-	local boot = block(model, "Crampon" .. suffix, Vector3.new(0.363, 0.225, 0.653), shoe, INK)
+	local boot = block(model, "Crampon" .. suffix, Vector3.new(0.316, 0.191, 0.622), shoe, INK, LEATHER)
 	roundedDetail(boot)
-	roundedVolume(model, boot, "Talonnette", Vector3.new(0.269, 0.241, 0.326), CFrame.new(0, 0.055, 0.124), INK)
-	tube(model, boot, "Semelle", Vector3.new(0.370, 0.060, 0.644), CFrame.new(0, -0.099, -0.019), trim, "accent")
+	local heel = roundedVolume(
+		model,
+		boot,
+		"Talonnette",
+		Vector3.new(0.245, 0.216, 0.286),
+		CFrame.new(0, 0.055, 0.142),
+		INK:Lerp(trim, 0.145)
+	)
+	heel.Material = LEATHER
+	local sole = tube(
+		model,
+		boot,
+		"Semelle",
+		Vector3.new(0.319, 0.042, 0.634),
+		CFrame.new(0, -0.103, -0.014),
+		trim,
+		"accent"
+	)
+	sole.Material = Enum.Material.Rubber
+	roundedVolume(
+		model,
+		boot,
+		"Pointe du crampon",
+		Vector3.new(0.302, 0.128, 0.341),
+		CFrame.new(side * 0.009, -0.033, -0.147),
+		INK
+	).Material =
+		LEATHER
 	roundedVolume(
 		model,
 		boot,
 		"Empeigne",
-		Vector3.new(0.209, 0.093, 0.303),
-		CFrame.new(0, 0.074, -0.054) * CFrame.Angles(-0.17, 0, 0),
+		Vector3.new(0.192, 0.087, 0.284),
+		CFrame.new(0, 0.067, -0.043) * CFrame.Angles(-0.17, 0, 0),
 		INK:Lerp(WHITE, 0.105)
 	)
-	detail(
+	roundedVolume(
 		model,
 		boot,
-		"Lacets",
-		Vector3.new(0.117, 0.012, 0.024),
-		CFrame.new(0, 0.119, -0.049) * CFrame.Angles(-0.18, 0, 0),
-		INK:Lerp(WHITE, 0.40)
-	)
+		"Panneau latéral du crampon",
+		Vector3.new(0.029, 0.045, 0.22),
+		CFrame.new(side * 0.143, -0.015, 0.009) * CFrame.Angles(0.21, side * 0.09, 0),
+		trim,
+		"accent"
+	).Material =
+		LEATHER
+	for i = 0, 2 do
+		detail(
+			model,
+			boot,
+			"Lacets",
+			Vector3.new(0.111 - i * 0.007, 0.012, 0.022),
+			CFrame.new(0, 0.108 - 0.009 * i, -0.025 - i * 0.046) * CFrame.Angles(-0.18, side * 0.10, 0),
+			INK:Lerp(WHITE, 0.54)
+		)
+	end
+	for _, grip in { 0.146, -0.173 } do
+		local tread = detail(
+			model,
+			boot,
+			"Griffes moulées",
+			Vector3.new(0.213, 0.022, 0.043),
+			CFrame.new(0, -0.122, grip),
+			INK
+		)
+		tread.Material = Enum.Material.Rubber
+	end
 	return thigh, shin, boot
 end
 
 local roleHeight = { GB = 0.036, DC = 0.019, BU = 0.009, AG = -0.014, AD = -0.014 }
 local roleBreadth = { GB = 0.035, DC = 0.048, BU = 0.024, AG = -0.04, AD = -0.04 }
+local buildHeight = { [2] = 0.022, [3] = -0.016 }
+local buildBreadth = { [2] = -0.058, [3] = 0.079 }
 
 local function proportions(actor)
 	-- A custom footballer's role can differ from their current formation slot.
@@ -425,8 +555,14 @@ local function proportions(actor)
 	for index = 1, #identity do
 		seed = (seed * 31 + string.byte(identity, index)) % 65521
 	end
-	local scale = 1 + ((seed % 89) / 88 - 0.5) * 0.048 + (roleHeight[role] or 0)
-	local breadth = 1 + ((math.floor(seed / 101) % 31) / 30 - 0.5) * 0.09 + (roleBreadth[role] or 0)
+	local scale = 1
+		+ ((seed % 89) / 88 - 0.5) * 0.066
+		+ (roleHeight[role] or 0)
+		+ (buildHeight[actor.bodyBuild] or 0)
+	local breadth = 1
+		+ ((math.floor(seed / 101) % 31) / 30 - 0.5) * 0.10
+		+ (roleBreadth[role] or 0)
+		+ (buildBreadth[actor.bodyBuild] or 0)
 	return scale, breadth
 end
 
@@ -444,7 +580,7 @@ function FootballerModel.new(actor)
 
 	local start = UP * RIG_HEIGHT
 	local shorts = actor.color:Lerp(INK, 0.72)
-	local torso = block(model, "Root", Vector3.new(0.88 * breadth, 1.03, 0.72), start, actor.color)
+	local torso = block(model, "Root", Vector3.new(0.88 * breadth, 1.03, CHEST_Z * 2 + 0.022), start, actor.color)
 	torso.Transparency = 1
 	dressTorso(model, torso, actor, shorts, breadth)
 	local head = makeFace(model, torso, actor)

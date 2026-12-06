@@ -41,7 +41,11 @@ local actionNames = {
 	press = true,
 	keeper = true,
 	call = true,
+	askThrough = true,
+	askCross = true,
+	askShot = true,
 	feint = true,
+	celebrate = true,
 	clear = true,
 }
 local function number(value, fallback: number, lower: number, upper: number): number

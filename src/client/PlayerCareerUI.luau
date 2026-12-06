@@ -3,6 +3,7 @@ local Shared = ReplicatedStorage.PleinAxe
 
 local Identity = require(Shared.PlayerIdentity)
 local Rules = require(Shared.PlayerCareerRules)
+local CareerStyle = require(script.Parent.CareerStyle)
 local Navigation = require(script.Parent.MenuNavigation)
 local PlayerPreview = require(script.Parent.PlayerPreview)
 local Theme = require(script.Parent.Theme)
@@ -40,7 +41,7 @@ end
 local function button(parent, name, caption, x, y, w, h, handle, primary)
 	local gui =
 		textStyle(Instance.new("TextButton"), name, caption, 16, if primary then Theme.ink else Theme.ice, true)
-	gui.BackgroundColor3 = if primary then Theme.mint else Theme.raised
+	CareerStyle.action(gui, primary == true)
 	Navigation.bind(gui, handle)
 	return place(gui, parent, x, y, w, h)
 end
@@ -99,19 +100,24 @@ function PlayerCareerUI.new(parent, config, send, getHomeClub, onNavigate)
 		choices = {},
 	}, PlayerCareerUI)
 	self.heading = label(parent, "Titre", "CARRIÈRE JOUEUR", 2, 0, 1000, 55, 39, Theme.ice, true)
-	self.heading.FontFace = Font.new(Font.fromEnum(Enum.Font.Oswald).Family, Enum.FontWeight.Bold)
-	local right = surface(parent, "Joueur", 722, 62, 394, 495, Theme.panel, 0.04)
-	local avatar = surface(right, "Apercu", 1, 1, 392, 378, Color3.fromRGB(15, 44, 53), 0.08)
+	self.heading.FontFace = CareerStyle.headingFont
+	local right = surface(parent, "Joueur", 722, 62, 394, 495, Theme.panel, 0.06)
+	CareerStyle.surface(right, Theme.line)
+	local avatar = surface(right, "Apercu", 11, 12, 372, 362, Color3.fromRGB(34, 63, 54), 0.05)
+	CareerStyle.round(avatar, 7)
 	local gradient = Instance.new("UIGradient")
-	gradient.Rotation = 90
-	gradient.Color = ColorSequence.new(Color3.fromRGB(186, 233, 239), Color3.fromRGB(43, 74, 105))
+	gradient.Rotation = 81
+	gradient.Color = ColorSequence.new(Color3.fromRGB(205, 244, 224), Color3.fromRGB(53, 78, 70))
 	gradient.Parent = avatar
 	self.preview = PlayerPreview.new(avatar)
+	surface(right, "Filet", 24, 382, 346, 1, Theme.line, 0.39)
 	self.previewNumber = label(right, "Dossard", "", 25, 392, 67, 69, 37, Theme.mint, true)
+	self.previewNumber.FontFace = CareerStyle.headingFont
 	self.previewName = label(right, "Nom", "", 90, 393, 280, 38, 22, Theme.ice, true)
 	self.previewRole = label(right, "Profil", "", 90, 430, 280, 27, 15, Theme.gray)
 
 	local editor = surface(parent, "Creation", 0, 62, 705, 495, Theme.ink, 0.06)
+	CareerStyle.surface(editor, Theme.line)
 	self.editor = editor
 	label(editor, "NomLabel", "NOM DU JOUEUR", 18, 12, 340, 23, 13, Theme.gray, true)
 	local name = textStyle(Instance.new("TextBox"), "Nom", "", 19, Theme.ice, true)
@@ -161,6 +167,7 @@ function PlayerCareerUI.new(parent, config, send, getHomeClub, onNavigate)
 	choice(self, editor, "skin", "TEINT", 18, 243, Identity.Skins)
 	choice(self, editor, "hairStyle", "COIFFURE", 365, 243, Identity.Hairstyles)
 	choice(self, editor, "hair", "COULEUR DES CHEVEUX", 18, 314, Identity.Hairs)
+	choice(self, editor, "bodyBuild", "GABARIT", 365, 314, Identity.Builds)
 	self.editorNotice = label(editor, "Message", "", 18, 389, 666, 35, 15, Theme.mint, true)
 	self.confirm = button(editor, "Confirmer", "Créer la carrière", 18, 436, 237, 42, function()
 		self:submit()
@@ -172,12 +179,16 @@ function PlayerCareerUI.new(parent, config, send, getHomeClub, onNavigate)
 	end)
 
 	local hub = surface(parent, "Parcours", 0, 62, 705, 495, Theme.ink, 0.06)
+	CareerStyle.surface(hub, Theme.line)
 	self.hub = hub
 	self.season = label(hub, "Saison", "", 19, 13, 667, 23, 15, Theme.mint, true)
 	self.fixture = label(hub, "Rencontre", "", 19, 40, 667, 35, 27, Theme.ice, true)
+	self.fixture.FontFace = CareerStyle.headingFont
 	self.level = label(hub, "Niveau", "", 19, 84, 667, 29, 16, Theme.ice, true)
 	local track = surface(hub, "Jauge", 19, 119, 667, 5, Theme.raised)
 	self.xpBar = surface(track, "Expérience", 0, 0, 1, 5, Theme.mint)
+	CareerStyle.round(track, 3)
+	CareerStyle.round(self.xpBar, 3)
 	self.stats = {}
 	for index, stat in
 		{
@@ -230,6 +241,7 @@ end
 
 function PlayerCareerUI:setDraft(identity)
 	self.draft = table.clone(identity)
+	self.draft.bodyBuild = self.draft.bodyBuild or 1
 	self.name.Text = self.draft.name
 end
 
@@ -240,12 +252,13 @@ function PlayerCareerUI:renderPreview()
 	self.previewNumber.Text = string.format("%02d", data.number)
 	self.previewRole.Text = (Identity.roleLabel(data.position) or "") .. "  ·  " .. self.clubs[data.club].code
 	local key = string.format(
-		"%d/%d/%d/%d/%d/%s/%s",
+		"%d/%d/%d/%d/%d/%d/%s/%s",
 		data.club,
 		data.number,
 		data.skin,
 		data.hair,
 		data.hairStyle,
+		data.bodyBuild or 1,
 		data.foot,
 		name
 	)
@@ -269,6 +282,7 @@ function PlayerCareerUI:renderEditor(active)
 		skin = Identity.Skins[data.skin][1],
 		hair = Identity.Hairs[data.hair][1],
 		hairStyle = Identity.Hairstyles[data.hairStyle],
+		bodyBuild = Identity.Builds[data.bodyBuild],
 	}
 	for field, row in self.choices do
 		local allow = active and (field ~= "club" or not self.career)

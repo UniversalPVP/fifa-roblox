@@ -127,7 +127,8 @@ function Ball:kick(
 	power: number,
 	direction: Vector3,
 	time: number,
-	contactKind: string?
+	contactKind: string?,
+	curveSide: number?
 ): boolean
 	local profile = kicks[kind]
 	if not profile then
@@ -143,7 +144,7 @@ function Ball:kick(
 	local footSign = if actor.foot == "G" or actor.foot == "Left" then -1 else 1
 	local speed = forwardImpulse / Tune.Mass + retained
 	local lift = liftImpulse / Tune.Mass
-	self:release(actor, planar * speed + Vector3.yAxis * lift, time, bend * footSign)
+	self:release(actor, planar * speed + Vector3.yAxis * lift, time, bend * (curveSide or footSign))
 	self.touchTime = time
 	self:recordContact(contactKind or (if shotContact[kind] then "shoot" else "pass"), actor)
 	return true
@@ -274,19 +275,27 @@ function Ball:frameCollision(previous: Vector3, point: Vector3, dt: number): Vec
 	return contact + self.vel * (dt * (1 - time))
 end
 
-function Ball:ground(point: Vector3): Vector3
+function Ball:ground(point: Vector3, previous: Vector3?, dt: number?): Vector3
 	if point.Y >= Radius then
 		return point
 	end
+	local landing = Vector3.new(point.X, Radius, point.Z)
 	if self.vel.Y < -1.75 then
+		local remaining = 0
+		if previous and dt and previous.Y >= Radius then
+			local fraction = (previous.Y - Radius) / (previous.Y - point.Y)
+			local at = previous:Lerp(point, fraction)
+			landing = Vector3.new(at.X, Radius, at.Z)
+			remaining = dt * (1 - fraction)
+		end
 		if self.vel.Y < -Tune.AudibleBounceSpeed then
-			self:recordContact("bounce", nil, Vector3.new(point.X, Radius, point.Z))
+			self:recordContact("bounce", nil, landing)
 		end
 		self.vel = Math.planar(self.vel) * Tune.PitchImpactGrip - Vector3.yAxis * self.vel.Y * Tune.Bounce
-	else
-		self.vel = Math.planar(self.vel)
+		return landing + self.vel * remaining
 	end
-	return Vector3.new(point.X, Radius, point.Z)
+	self.vel = Math.planar(self.vel)
+	return landing
 end
 
 function Ball:playerCollision(actors, previous: Vector3, time: number, dt: number)
@@ -311,9 +320,22 @@ function Ball:playerCollision(actors, previous: Vector3, time: number, dt: numbe
 		local start = previous - feet + velocity * dt
 		local finish = self.pos - feet
 		local bodyRadius = if self.pos.Y < 1.45 then 0.57 else 0.73
-		local control = self.pos.Y <= Tune.ControlHeight and speed < 35 + actor.stats.dribble * 19
+		local control = math.min(self.pos.Y, previous.Y) <= Tune.ControlHeight
+			and speed < 35 + actor.stats.dribble * 19
 		local reach = if control then Tune.ControlRadius else bodyRadius + Radius
 		local hit = sweepCircle(start.X, start.Z, finish.X, finish.Z, reach)
+		if hit and control and previous.Y + (self.pos.Y - previous.Y) * hit > Tune.ControlHeight then
+			-- A descending ball may cross receiving height after reaching the player's feet.
+			local landingAt = if self.pos.Y <= Tune.ControlHeight
+				then (previous.Y - Tune.ControlHeight) / (previous.Y - self.pos.Y)
+				else nil
+			if landingAt and Math.planar(start:Lerp(finish, landingAt)).Magnitude <= reach then
+				hit = landingAt
+			else
+				control = false
+				hit = sweepCircle(start.X, start.Z, finish.X, finish.Z, bodyRadius + Radius)
+			end
+		end
 		if not hit then
 			continue
 		end
@@ -376,7 +398,7 @@ function Ball:step(actors, time: number, dt: number)
 	if self.owner then
 		self:moveOwned(time, dt)
 	end
-	self.pos = self:ground(self:frameCollision(previous, previous + self.vel * dt, dt))
+	self.pos = self:ground(self:frameCollision(previous, previous + self.vel * dt, dt), previous, dt)
 	local collected = self:playerCollision(actors, previous, time, dt)
 	self:roll(previous)
 	return previous, collected
@@ -393,6 +415,10 @@ function Ball:stepGoal(side: number, _time: number, dt: number)
 		local maxDepth = netDepth - Radius
 		local roof = Field.GoalHeight - math.clamp(depth / netDepth, 0, 1) * 1.3 - Radius
 		if depth >= maxDepth and self.vel.X * side > 0 then
+			if self.netContact ~= self.resetCount then
+				self.netContact = self.resetCount
+				self:recordContact("net", nil, point)
+			end
 			self.vel = Vector3.new(-self.vel.X * 0.055, self.vel.Y * 0.24, self.vel.Z * 0.24)
 			point = Vector3.new((Field.HalfLength + maxDepth) * side, point.Y, point.Z)
 		end

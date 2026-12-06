@@ -206,16 +206,37 @@ local gestures = {
 	save = {
 		length = 0.47,
 		peak = 0.12,
-		prepare = { rise = -0.15, roll = 0.20, raise = 0.27, brace = 0.65 },
-		impact = { pitch = 0.12, rise = -0.38, arm = -0.29, roll = 0.62, raise = 0.72, brace = 1 },
-		follow = { rise = -0.32, roll = 0.52, raise = 0.63, brace = 0.85 },
+		prepare = { rise = -0.17, raise = 0.27, brace = 0.65 },
+		impact = { pitch = -0.22, rise = -0.30, raise = 0.62, brace = 1 },
+		follow = { pitch = -0.10, rise = -0.18, raise = 0.44, brace = 0.74 },
+	},
+	saveLow = {
+		length = 0.50,
+		peak = 0.08,
+		prepare = { pitch = -0.26, rise = -0.28, raise = 0.16, brace = 0.71 },
+		impact = { pitch = -0.56, rise = -0.81, advance = 0.19, raise = 0.22, brace = 1 },
+		follow = { pitch = -0.36, rise = -0.54, advance = 0.10, raise = 0.30, brace = 0.94 },
+	},
+	saveHigh = {
+		length = 0.53,
+		peak = 0.09,
+		prepare = { rise = -0.19, raise = 0.53, brace = 0.64 },
+		impact = { pitch = 0.18, rise = 0.48, leg = 0.11, lift = 0.16, raise = 1.21, brace = 1 },
+		follow = { pitch = 0.06, rise = 0.22, raise = 0.72, brace = 0.84 },
 	},
 	dive = {
 		length = 0.61,
 		peak = 0.16,
 		prepare = { rise = -0.21, roll = 0.26, raise = 0.31, brace = 0.71 },
-		impact = { pitch = 0.13, rise = -0.62, arm = -0.36, roll = 0.88, raise = 0.88, brace = 1 },
-		follow = { rise = -0.67, roll = 0.73, raise = 0.65, brace = 0.91 },
+		impact = { pitch = 0.13, rise = -0.67, arm = -0.36, roll = 1.04, raise = 0.88, brace = 1 },
+		follow = { rise = -0.71, roll = 0.79, raise = 0.65, brace = 0.91 },
+	},
+	diveHigh = {
+		length = 0.63,
+		peak = 0.12,
+		prepare = { rise = -0.18, roll = 0.19, raise = 0.50, brace = 0.69 },
+		impact = { pitch = 0.16, rise = 0.30, roll = 0.92, raise = 1.16, lift = 0.12, brace = 1 },
+		follow = { rise = -0.39, roll = 0.78, raise = 0.66, brace = 0.92 },
 	},
 	celebrate = {
 		length = 0.88,
@@ -224,12 +245,40 @@ local gestures = {
 		impact = { pitch = -0.09, rise = 0.48, raise = 0.83, brace = 0.70 },
 		follow = { rise = 0.04, raise = 0.68, brace = 0.53 },
 	},
+	victoryArms = {
+		length = 1.10,
+		peak = 0.32,
+		prepare = { rise = -0.08, arm = 0.16, raise = 0.42, yaw = 0.14 },
+		impact = { pitch = -0.14, rise = 0.29, arm = 0.56, raise = 0.75, yaw = -0.23 },
+		follow = { raise = 0.63, arm = 0.40, yaw = 0.18, brace = 0.21 },
+	},
+	fistPump = {
+		length = 1.05,
+		peak = 0.37,
+		prepare = { pitch = 0.13, rise = -0.23, arm = -0.31, roll = -0.17, brace = 0.58 },
+		impact = { pitch = -0.13, rise = 0.31, arm = 0.62, roll = 0.17, raise = 0.84 },
+		follow = { yaw = -0.20, rise = -0.17, raise = 0.32, arm = 0.39 },
+	},
 	feint = {
 		length = 0.36,
 		peak = 0.10,
 		prepare = { yaw = -0.16, roll = 0.13, brace = 0.38 },
 		impact = { pitch = -0.10, rise = -0.19, leg = 0.25, arm = 0.26, roll = -0.29, brace = 0.55 },
 		follow = { pitch = -0.16, roll = -0.13, leg = 0.18, brace = 0.40 },
+	},
+	dragBack = {
+		length = 0.44,
+		peak = 0.11,
+		prepare = { pitch = 0.21, rise = -0.10, leg = -0.18, brace = 0.55 },
+		impact = { pitch = -0.05, rise = -0.12, leg = 0.47, lift = 0.48, brace = 0.65 },
+		follow = { yaw = 0.27, rise = -0.14, leg = -0.23, arm = 0.33, brace = 0.44 },
+	},
+	rollOver = {
+		length = 0.38,
+		peak = 0.11,
+		prepare = { yaw = -0.28, roll = 0.21, brace = 0.44 },
+		impact = { yaw = 0.21, roll = -0.30, leg = 0.22, lift = 0.46, arm = -0.25, brace = 0.53 },
+		follow = { yaw = 0.36, leg = -0.18, arm = 0.24, brace = 0.37 },
 	},
 }
 
@@ -238,6 +287,13 @@ local function smooth(alpha: number): number
 	return alpha * alpha * (3 - 2 * alpha)
 end
 
+local diveAliases = {
+	diveLeft = { name = "dive", side = 1 },
+	diveRight = { name = "dive", side = -1 },
+	diveHighLeft = { name = "diveHigh", side = 1 },
+	diveHighRight = { name = "diveHigh", side = -1 },
+}
+
 function FootballGesture.sample(
 	action: string?,
 	elapsed: number,
@@ -245,7 +301,9 @@ function FootballGesture.sample(
 	contactTime: number?,
 	side: number
 )
-	local gesture = if action then gestures[action] else nil
+	local dive = action and diveAliases[action]
+	local gesture = if dive then gestures[dive.name] elseif action then gestures[action] else nil
+	side = if dive then dive.side else side
 	if not gesture or elapsed <= 0 then
 		return neutral, 0
 	end

@@ -1,5 +1,25 @@
 # Rapport de tests
 
+## Version 1.6.0 · 6 décembre 2026
+
+### Match et arbitrage
+
+- Dans Studio, un match lancé depuis la configuration a atteint 90:00 avec deux équipes de onze et trois arbitres (Vesper Rive 0–2 Forge d’Onyx). L’observation a relevé 130 contacts de dribble, 37 départs de passe, 40 réceptions, trois tirs, douze tacles et deux impacts de filet, toutes équipes confondues. Sur 3 519 images en phase active, médiane 16,7 ms et 95e centile 19,3 ms à 1 990 × 1 113 sur le poste de test.
+- 200 scénarios ciblés réussis dans le serveur Studio et en Luau autonome. Ils couvrent notamment les contacts par le côté, le ballon touché en premier, les trois feintes, la réception, le point de rebond, le gardien orienté vers le terrain et les plongeons des deux côtés. Les trois matchs du banc de fumée et les 23 exercices au clavier se terminent aussi en Luau autonome.
+- Le banc des difficultés a terminé 18 matchs. Moyennes Initiation, Club et Élite de 0,50, 0,83 et 2,50 tirs IA, 28,67, 33,67 et 47,00 passes, et 2,65, 4,59 et 9,17 s passées dans le dernier tiers. Le volume de tirs a reculé par rapport au banc de la v1.5.1. Sur ce lot, l’Élite tire davantage que Club dans cinq matchs sur six.
+
+### Coups de pied arrêtés et ralenti dans Studio
+
+- Situations placées par un module temporaire dans la copie d’essai Studio. L’interface de coup franc affiche les commandes et les sept repères de visée. Passe courte puis tir avec effet exécutés au clavier. Le ballon est resté visible au cadrage dédié. Le penalty a affiché son cercle, accepté la charge et la direction, puis validé un but. Le banc serveur vérifie la fenêtre verte à l’instant d’acceptation.
+- Le premier essai a révélé une erreur de restitution de l’angle du ralenti. Après correction, le but rejoué a affiché le bandeau et la copie locale du ballon. Entrée a libéré le ralenti, et la console du nouvel essai de jeu ne signale plus cette erreur. Le retour depuis un écran de résultat a été vérifié sur la séquence dirigée.
+
+### Modèles, commandes et son
+
+- Contrôle visuel dans Studio du terrain d’accueil, du gardien en match et de trois gabarits dans l’éditeur de carrière. Le banc de géométrie couvre 366 poses d’aperçu et 2 340 poses de match, soit 27 060 contrôles de raccord, ainsi que 2 400 échantillons de regard et de clignement. Les cas de sauvegarde hors Studio couvrent un profil antérieur et le chargement du nouveau gabarit en match.
+- Dans Studio, ouverture de la page Commandes, choix de l’onglet Manette et changement de Xbox vers PlayStation. L’indicateur de l’onglet actif reste distinct du focus. Les tests isolés couvrent le changement et la restauration des raccourcis clavier, souris et manette ainsi que les quatre demandes de carrière.
+- La voix française a chargé en match dans Studio, et les effets audio des contacts du ballon et des appuis ont joué. Les deux clips Studio ont une piste audio. La capture des reprises a signalé des images d’acquisition manquées.
+- La compilation des 68 fichiers, Selene et StyLua passent. La manette physique, la persistance dans une expérience publiée et les connexions à plusieurs joueurs restent à vérifier. Les ralentis d’actions hors but sont planifiés à un arrêt approprié du jeu.
+
 ## Version 1.5.1 · Validation intégrée avant le multijoueur · 6 décembre 2026
 
 ### Match rapide en conditions de jeu dans Studio

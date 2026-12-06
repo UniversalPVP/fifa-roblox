@@ -78,6 +78,8 @@ local cornerDefense = { { 98, 13 }, { 97, -14 }, { 92, 3 }, { 87, -5 }, { 80, 14
 local function placeSupport(match, restart, attack)
 	local kind, point, taker = restart.kind, restart.point, restart.taker
 	local targets = {}
+	local defenders = if restart.side == "H" then "A" else "H"
+	local defendingKeeper = match:team(defenders)[1]
 	local function assign(side, position)
 		local best, distance = nil, math.huge
 		for _, actor in match:team(side) do
@@ -98,9 +100,11 @@ local function placeSupport(match, restart, attack)
 		for _, slot in cornerAttack do
 			assign(restart.side, Math.point(attack * slot[1], lateral * slot[2]))
 		end
-		local other = if restart.side == "H" then "A" else "H"
 		for _, slot in cornerDefense do
-			assign(other, Math.point(attack * slot[1], lateral * slot[2]))
+			assign(defenders, Math.point(attack * slot[1], lateral * slot[2]))
+		end
+		if defendingKeeper and not defendingKeeper.sentOff then
+			targets[defendingKeeper] = Math.point(attack * (Field.HalfLength - 5.2), lateral * 3.4)
 		end
 	elseif kind == "Touch" then
 		local forward, inward = Vector3.xAxis * attack, -Vector3.zAxis * math.sign(point.Z)
@@ -111,16 +115,32 @@ local function placeSupport(match, restart, attack)
 		assign(restart.side, Math.point(-attack * (Field.HalfLength - 23), -22))
 		assign(restart.side, Math.point(-attack * (Field.HalfLength - 24), 24))
 	elseif kind == "FreeKick" and point.X * attack > 54 then
-		local other = if restart.side == "H" then "A" else "H"
-		local towardGoal = Math.unit(Math.point(Field.HalfLength * attack, 0) - point, Vector3.xAxis * attack)
+		local goal = Math.point(Field.HalfLength * attack, 0)
+		local directDistance = (goal - point).Magnitude
+		local near = math.sign(point.Z)
+		local blockedPost = goal + Vector3.zAxis * (near * Field.GoalHalfWidth * 0.43)
+		local towardGoal = Math.unit(blockedPost - point, Vector3.xAxis * attack)
 		local cross = Math.point(towardGoal.Z, -towardGoal.X)
 		local distance = Field.CenterCircleRadius + 0.41
 		local middle = point + towardGoal * distance
-		for i = -1, 1 do
-			local spot = middle + cross * (i * 2.57)
+		local count = if directDistance < 38 and math.abs(point.Z) < 23
+			then 4
+			elseif directDistance < 51 then 3
+			else 2
+		for i = 1, count do
+			local spot = middle + cross * ((i - (count + 1) / 2) * 2.57)
 			if math.abs(spot.X) < Field.HalfLength - 1 and math.abs(spot.Z) < Field.HalfWidth - 1 then
-				assign(other, spot)
+				assign(defenders, spot)
 			end
+		end
+		local flank = if near < 0 then -1 else 1
+		assign(restart.side, Math.point(attack * (Field.HalfLength - 10), flank * 9))
+		assign(restart.side, Math.point(attack * (Field.HalfLength - 18), -flank * 10))
+		assign(defenders, Math.point(attack * (Field.HalfLength - 8), -flank * 9))
+		if defendingKeeper and not defendingKeeper.sentOff then
+			local keeperDepth = math.clamp(directDistance * 0.11, 3.2, 5.8)
+			local keeperWidth = math.min(math.abs(point.Z) * 0.19, 3.8)
+			targets[defendingKeeper] = Math.point(attack * (Field.HalfLength - keeperDepth), -near * keeperWidth)
 		end
 	end
 	return targets

@@ -352,13 +352,17 @@ local function stand(parent, crowd, name, transform, length, rows, seed, roof)
 				local width = rng:NextNumber(0.52, 0.85)
 				local jacket = crowdColors[rng:NextInteger(1, #crowdColors)]
 				local lean = rng:NextNumber(-0.14, 0.14)
-				block(
+				local torso = block(
 					spectators,
 					"Spectateur",
 					Vector3.new(width, tall, 0.46),
 					transform * CFrame.new(x, top + 0.53, z + 0.40) * CFrame.Angles(0, lean, lean),
 					jacket
 				)
+				local animated = (seat + row * 2) % 7 == 0
+				if animated then
+					torso:SetAttribute("FoulePhase", x * 0.18 + row)
+				end
 				if roof or row > 1 then
 					local head = block(
 						spectators,
@@ -368,6 +372,9 @@ local function stand(parent, crowd, name, transform, length, rows, seed, roof)
 						crowdSkin[rng:NextInteger(1, #crowdSkin)]
 					)
 					head.Shape = Enum.PartType.Ball
+					if animated then
+						head:SetAttribute("FoulePhase", x * 0.18 + row)
+					end
 				end
 			end
 		end
@@ -623,6 +630,22 @@ local function stands(model)
 	for _, side in { -1, 1 } do
 		floodlight(venue, side * 111, -96, math.pi - side * 0.37)
 		floodlight(venue, side * 114, 91, side * 0.37)
+		for index = 1, 5 do
+			local origin = Vector3.new(side * (32 + index * 10), 12, -84 - (index % 2) * 2.8)
+			block(crowd, "Mât de tribune", Vector3.new(0.13, 5.6, 0.13), origin, METAL)
+			for section = 1, 3 do
+				local offset = (section - 0.5) * 0.83
+				local flag = block(
+					crowd,
+					"Étoffe de tribune",
+					Vector3.new(0.86, 1.25, 0.095),
+					origin + Vector3.new(offset, 1.92, 0),
+					if index % 2 == 0 then MINT else Color3.fromRGB(100, 89, 180)
+				)
+				flag:SetAttribute("DrapeauPhase", index * 1.6 + side)
+				flag:SetAttribute("DrapeauSection", section)
+			end
+		end
 	end
 end
 

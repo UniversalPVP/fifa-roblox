@@ -9,7 +9,7 @@ local PlayerPreview = {}
 PlayerPreview.__index = PlayerPreview
 
 local appearanceFields =
-	{ "id", "name", "number", "skin", "hair", "hairStyle", "foot", "color", "accent", "keeper" }
+	{ "id", "name", "number", "skin", "hair", "hairStyle", "bodyBuild", "foot", "color", "accent", "keeper" }
 local POSE_INTERVAL = 1 / 30
 
 local function sameAppearance(previous, current)

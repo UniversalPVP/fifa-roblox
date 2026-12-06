@@ -2,7 +2,7 @@ local Replay = {}
 Replay.__index = Replay
 
 local SAMPLE_INTERVAL = 1 / 18
-local HISTORY_SECONDS = 1.55
+local HISTORY_SECONDS = 1.80
 local START_DELAY = 0.20
 local PLAYBACK_SECONDS = 2.10
 local PLAYER_LIMIT = 14
@@ -100,6 +100,15 @@ function Replay:release()
 	self.destinations, self.sources, self.transforms = nil, nil, nil
 end
 
+function Replay:skip(): boolean
+	if not self.startAt and not self.scene then
+		return false
+	end
+	self.startAt = nil
+	self:release()
+	return true
+end
+
 function Replay:begin(ball: BasePart, players: Instance)
 	local first, last = self.frames[1], self.frames[#self.frames]
 	if not first or last.time - first.time < 0.18 then
@@ -132,9 +141,18 @@ function Replay:begin(ball: BasePart, players: Instance)
 		local copy = source:Clone()
 		if copy then
 			prepareClone(copy)
+			local byName, visited = {}, {}
+			for _, target in rigParts(copy) do
+				local named = byName[target.Name] or {}
+				byName[target.Name] = named
+				table.insert(named, target)
+			end
 			for _, part in self.partsByModel[source] do
-				local target = copy:FindFirstChild(part.Name)
-				if target and target:IsA("BasePart") then
+				local name = part.Name
+				local index = (visited[name] or 0) + 1
+				visited[name] = index
+				local target = byName[name] and byName[name][index]
+				if target then
 					table.insert(destinations, target)
 					sources[#destinations] = part
 				end
@@ -188,12 +206,12 @@ function Replay:play()
 	return ball.Position, self.goalSide, self.cameraSide
 end
 
-function Replay:update(dt: number, phase: string, ball: BasePart?, players: Instance?, enabled: boolean)
+function Replay:update(dt: number, phase: string, ball: BasePart?, players: Instance?, enabled: boolean, state)
 	self.time += dt
 	if not enabled or not ball or not players then
 		self:release()
 		table.clear(self.frames)
-		self.startAt, self.phase = nil, phase
+		self.startAt, self.phase, self.highlightAt, self.chanceAt = nil, phase, nil, nil
 		return nil
 	end
 	local previousPhase = self.phase
@@ -205,9 +223,42 @@ function Replay:update(dt: number, phase: string, ball: BasePart?, players: Inst
 			table.clear(self.partsByModel)
 		end
 		self:record(ball, players)
-	elseif phase == "Goal" then
+		if state and state.event ~= self.lastEvent then
+			self.lastEvent = state.event
+			if state.cue == "save" or state.cue == "skill" then
+				self.highlightAt = self.time
+			end
+			if state.cue == "shoot" and math.abs(ball.Position.X) >= 70 then
+				self.chanceAt = self.time
+			end
+		end
+		local contact = ball:GetAttribute("ContactSequence")
+		if contact ~= self.lastContact then
+			self.lastContact = contact
+			if ball:GetAttribute("ContactKind") == "post" then
+				self.highlightAt = self.time
+			end
+		end
+	elseif
+		phase == "Goal" or (state and state.restart and not state.restart.ready and not state.restart.opening)
+	then
 		if previousPhase == "Playing" then
-			self.startAt = self.time + START_DELAY
+			local important = phase == "Goal"
+				or (state and state.decision and state.decision.card ~= nil)
+				or (self.highlightAt and self.time - self.highlightAt < 1.4)
+				or (
+					state
+					and state.restart
+					and state.restart.kind == "GoalKick"
+					and self.chanceAt
+					and self.time - self.chanceAt < 1.0
+				)
+			self.highlightAt = nil
+			self.chanceAt = nil
+			if important then
+				self.startAt = self.time + (if phase == "Goal" then START_DELAY else 0)
+				self.angle = if phase == "Goal" then "goal" else "touchline"
+			end
 		end
 		if self.startAt and self.time >= self.startAt then
 			self.startAt = nil

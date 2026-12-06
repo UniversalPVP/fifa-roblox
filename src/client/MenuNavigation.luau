@@ -1,9 +1,13 @@
+local GuiService = game:GetService("GuiService")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Theme = require(script.Parent.Theme)
 
 local Navigation = {}
 local right, down = Vector2.new(1, 0), Vector2.new(0, 1)
 local actions = setmetatable({}, { __mode = "k" })
+local scrollTweens = setmetatable({}, { __mode = "k" })
+local scrollTime = TweenInfo.new(0.13, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local focusImage = Instance.new("Frame")
 focusImage.Name = "RepereSelection"
 focusImage.Size = UDim2.fromScale(1, 1)
@@ -171,10 +175,22 @@ function Navigation.reveal(button: GuiObject)
 				Vector2.new(revealAxis(leading.X, size.X, window.X), revealAxis(leading.Y, size.Y, window.Y))
 			local target = ancestor.CanvasPosition + offset
 			local limit = ancestor.AbsoluteCanvasSize - window
-			ancestor.CanvasPosition = Vector2.new(
+			local position = Vector2.new(
 				math.clamp(target.X, 0, math.max(0, limit.X)),
 				math.clamp(target.Y, 0, math.max(0, limit.Y))
 			)
+			local pending = scrollTweens[ancestor]
+			if pending then
+				pending:Cancel()
+				scrollTweens[ancestor] = nil
+			end
+			if GuiService.ReducedMotionEnabled then
+				ancestor.CanvasPosition = position
+			elseif (position - ancestor.CanvasPosition).Magnitude > 1 then
+				local tween = TweenService:Create(ancestor, scrollTime, { CanvasPosition = position })
+				scrollTweens[ancestor] = tween
+				tween:Play()
+			end
 		end
 		ancestor = ancestor.Parent
 	end

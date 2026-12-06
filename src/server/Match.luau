@@ -15,7 +15,7 @@ local Rules = require(script.Parent.Rules)
 local Shootout = require(script.Parent.Shootout)
 local Substitutions = require(script.Parent.Substitutions)
 
-local Field, Tune = Constants.Field, Constants.Match
+local Field, Tune, Piece = Constants.Field, Constants.Match, Constants.SetPiece
 local Match = {}
 Match.__index = Match
 
@@ -33,6 +33,8 @@ local labels = {
 }
 local shot = { shoot = true, finesse = true, lob = true }
 local pass = { pass = true, through = true, cross = true, throw = true }
+local careerCalls = { call = "pass", askThrough = "through", askCross = "cross", askShot = "shoot" }
+local celebrations = { "celebrate", "victoryArms", "fistPump" }
 local noOffside = { Touch = true, Corner = true, GoalKick = true }
 local kickoffPause = 1.15
 
@@ -139,6 +141,7 @@ function Match:createTeams()
 	for _, actor in self.actors do
 		actor.intent = Vector3.zero
 		actor.cards = 0
+		actor.matchPace = if self.mode == "Match" then Constants.Player.MatchPace else nil
 		actor.visual = Arena.spawnFootballer(self.arena, actor)
 		Arena.pose(actor.visual, actor.pos, actor.face, 0, self.time)
 	end
@@ -167,20 +170,22 @@ function Match:select(actor, lock: number?)
 	end
 end
 
-function Match:changePlayer(direction: Vector3)
-	if self.playerCareerActor then
-		return
+function Match:switchCandidate(direction: Vector3)
+	if self.playerCareerActor or not self.selected then
+		return nil
 	end
 	local origin = self.selected.pos
 	local chosen, best = nil, -math.huge
-	local ballTarget = self.ball.pos + self.ball.vel * 0.24
+	local carrier = self.ball.owner
+	local ballTarget = if carrier then carrier.pos + carrier.vel * 0.26 else self.ball.pos + self.ball.vel * 0.28
 	for _, actor in self.home do
 		if actor == self.selected or actor.sentOff then
 			continue
 		end
 		local offset = actor.pos - origin
 		local alignment = if direction.Magnitude > 0.1 then Math.unit(offset):Dot(direction) else 0
-		local utility = 52 * alignment - Math.planar(actor.pos - ballTarget).Magnitude - offset.Magnitude * 0.12
+		local intercept = Math.planar(actor.pos + actor.vel * 0.24 - ballTarget).Magnitude
+		local utility = 48 * alignment - intercept - offset.Magnitude * 0.10
 		if actor.keeper and math.abs(ballTarget.X - actor.pos.X) > 22 then
 			utility -= 48
 		end
@@ -188,7 +193,11 @@ function Match:changePlayer(direction: Vector3)
 			chosen, best = actor, utility
 		end
 	end
-	self:select(chosen, 1.5)
+	return chosen
+end
+
+function Match:changePlayer(direction: Vector3)
+	self:select(self:switchCandidate(direction), 1.5)
 end
 
 function Match:start(options)
@@ -204,6 +213,7 @@ function Match:start(options)
 	self.formation, self.homeTactic = options.formation, options.tactic
 	self.width, self.depth, self.press = options.width, options.depth, options.press
 	self.mode = options.mode
+	self.careerRequest = nil
 	self.options = options
 	self.playerCareer = if self.mode == "Match" and type(options.playerCareer) == "table"
 		then options.playerCareer
@@ -525,6 +535,7 @@ function Match:applyPendingChanges()
 	local changes = self.substitutions:atStoppage(self)
 	if changes > 0 then
 		self.message ..= if changes == 1 then "  •  1 remplacement" else "  •  " .. changes .. " remplacements"
+		self.substitutionId = (self.substitutionId or 0) + 1
 	end
 	return changes
 end
@@ -641,6 +652,7 @@ function Match:performKick(
 			and self.restart.preparation
 		then Tune.ThrowWindupTicks
 		elseif heading or authorized == "throw" then Tune.AerialWindupTicks
+		elseif isShot and self.restart and self.restart.kind == "FreeKick" then Piece.FreeKickRunupTicks
 		elseif authorized == "pass" or authorized == "through" then Tune.PassWindupTicks
 		else Tune.StrikeWindupTicks
 	local windup = Tune.Step * ticks
@@ -655,6 +667,13 @@ function Match:performKick(
 		assist = assist,
 		automatic = automatic,
 		plannedPass = plannedPass,
+		placementPulse = if self.restart
+				and self.restart.kind == "Penalty"
+				and actor.side == "H"
+				and not automatic
+				and not self.academy
+			then Math.penaltyPulse(self.time - self.restart.readyAt, Piece.PenaltyPeriod)
+			else nil,
 		restart = self.restart,
 		resetCount = self.ball.resetCount,
 		wasOwner = self.ball.owner == actor,
@@ -714,6 +733,7 @@ function Match:releaseKick(kick)
 	local restart = deadBall and deadBall.kind
 	local help = (assist or 2) / 3
 	local aerialPass = kind == "lob" and target ~= nil
+	local curveSide
 	if pass[kind] or aerialPass then
 		target = target or self:getTarget(actor, kind, direction)
 		local kickoffSupport = kind == "pass" and restart == "Kickoff" and not target
@@ -737,7 +757,15 @@ function Match:releaseKick(kick)
 		local distance = math.abs(goalX - actor.pos.X)
 		local goal = Math.point(goalX, math.clamp(actor.pos.Z * 0.2 + direction.Z * 8, -8.7, 8.7))
 		local toward = Math.unit(goal - actor.pos)
-		if actor == self.selected and direction:Dot(toward) > 0.12 and distance < 79 then
+		if restart == "Penalty" and kick.placementPulse then
+			local aim = math.clamp(direction.Z / math.max(0.55, math.abs(direction.X)), -1, 1)
+			direction = Math.unit(Math.point(goalX, aim * (Field.GoalHalfWidth - 1.65)) - ball.pos, toward)
+		elseif restart == "FreeKick" and actor == self.selected and not automatic and not self.academy then
+			local side = Vector3.new(-toward.Z, 0, toward.X)
+			local aim = math.clamp(direction:Dot(side), -1, 1)
+			direction = Math.unit(Math.planar(toward + side * aim * 0.42), toward)
+			curveSide = if kind == "finesse" and math.abs(aim) > 0.08 then math.sign(aim) else nil
+		elseif actor == self.selected and direction:Dot(toward) > 0.12 and distance < 79 then
 			direction = Math.unit(direction:Lerp(toward, 0.37 + help * 0.59), toward)
 		end
 	end
@@ -750,6 +778,9 @@ function Match:releaseKick(kick)
 				elseif actor.side == "A" then (4 - self.difficulty) * 0.052
 				else 0.12 - 0.07 * help
 		)
+	if kick.placementPulse then
+		error += Piece.PenaltySpread * math.max(0, kick.placementPulse - Piece.PenaltyPerfectRadius) * (0.65 + 0.35 * power)
+	end
 	local jitter = self.random:NextNumber(-error, error)
 	direction = Math.unit(direction + Vector3.new(-direction.Z, 0, direction.X) * jitter, direction)
 	if deadBall then
@@ -766,7 +797,8 @@ function Match:releaseKick(kick)
 			power,
 			direction,
 			self.time,
-			if isShot then "shoot" else "pass"
+			if isShot then "shoot" else "pass",
+			curveSide
 		)
 	then
 		return false
@@ -822,6 +854,8 @@ function Match:releaseKick(kick)
 	end
 	self.cue = if isShot then "shoot" else "pass"
 	self.event += 1
+	local switch = target and math.abs(target.pos.Z - actor.pos.Z) > 40 and target.pos.Z * actor.pos.Z < 0
+	self.kickCue, self.kickCueEvent = if switch and not deadBall and not isShot then "switch" else kind, self.event
 	if self.academy then
 		self.academy:onKick(self, actor, kind, power, target, restart, automatic)
 	end
@@ -862,21 +896,11 @@ function Match:resolveTackle(actor, slide: boolean)
 	if not victim or victim.side == actor.side then
 		return false
 	end
-	local offset = victim.pos - actor.pos
-	local distance = offset.Magnitude
-	local reach = if slide then Constants.Player.SlidingReach else Constants.Player.StandingReach
-	if distance > reach or Math.unit(offset):Dot(actor.actionDirection) < -0.15 then
+	local contact, playable = Rules.tackleContact(actor, victim, self.ball.pos, slide)
+	if contact == "miss" then
 		return false
 	end
-	local behind = Math.unit(actor.pos - victim.pos):Dot(victim.face) < -0.35
-	local ballOffset = Math.planar(self.ball.pos - actor.pos)
-	local playable = ballOffset.Magnitude
-			<= (if slide then Constants.Player.SlidingBallReach else Constants.Player.StandingBallReach)
-		and ballOffset:Dot(actor.actionDirection) >= -0.50
-		and self.ball.pos.Y <= Constants.Ball.ControlHeight
-	local foul = (slide and distance <= Constants.Player.SlidingBodyReach and (behind or not playable))
-		or (not slide and behind and victim.protect and distance < 3.2)
-	if foul then
+	if contact == "foul" then
 		self.stats.fouls[Rules.index(actor.side)] += 1
 		local carded = slide and not self.academy
 		if carded then
@@ -906,10 +930,6 @@ function Match:resolveTackle(actor, slide: boolean)
 			self:queueRestart(kind, victim.side, point, Tune.FoulPresentationTime)
 		end
 		return true
-	end
-	local resistance = if victim.protect then 1.8 + victim.stats.strength * 1.5 else 0
-	if not playable or distance + resistance > reach + actor.stats.defense then
-		return false
 	end
 	actor.actionBall = self.ball.pos
 	self.ball:take(actor, self.time)
@@ -955,28 +975,100 @@ function Match:stepTackles()
 	end
 end
 
+function Match:performFeint(actor, wanted: Vector3)
+	if self.ball.owner ~= actor or (actor.feintAt or 0) > self.time or actor.pendingTackle or self.pendingKick then
+		return
+	end
+	if Math.planar(self.ball.pos - actor.pos).Magnitude > Constants.Ball.TouchReach then
+		return
+	end
+	local direction = Math.unit(Math.planar(wanted), actor.face)
+	local heading = direction:Dot(actor.face)
+	local style = if heading <= -0.42 then "dragBack" elseif heading < 0.54 then "rollOver" else "feint"
+	local duration = if style == "dragBack" then 0.44 else 0.38
+	local touch = 0.11
+	actor.feintAt = self.time + 0.70
+	actor.stamina = math.max(0, actor.stamina - 0.035)
+	Footballers.action(actor, style, self.time, duration, touch, direction)
+	actor.pendingFeint =
+		{ at = self.time + touch, reset = self.ball.resetCount, style = style, direction = direction }
+end
+
+function Match:stepFeint(actor)
+	local skill = actor.pendingFeint
+	if not skill then
+		return
+	end
+	local ball = self.ball
+	if ball.owner ~= actor or skill.reset ~= ball.resetCount or actor.action ~= skill.style then
+		actor.pendingFeint = nil
+	elseif self.time >= skill.at then
+		actor.pendingFeint = nil
+		if
+			Math.planar(ball.pos - actor.pos).Magnitude <= Constants.Ball.TouchReach
+			and ball.pos.Y <= Constants.Ball.ControlHeight
+		then
+			local backward = skill.style == "dragBack"
+			local velocity = if backward then actor.vel * 0.42 else actor.vel * 0.73
+			actor.vel = velocity + skill.direction * (if backward then 1.8 else 3.8)
+			ball.vel = velocity * 0.6 + skill.direction * (if backward then 5.2 else 8.4)
+			ball.touchAt = self.time + 0.18
+			actor.actionBall = ball.pos
+			ball:footContact(actor, "dribble", self.time, ball.pos)
+			self.cue, self.event = "skill", self.event + 1
+		end
+	end
+end
+
 function Match:performSave(actor, catch: boolean, direction: Vector3?)
 	local ball = self.ball
-	if self.phase ~= "Playing" or not actor.keeper or ball.owner or (actor.saveAt or 0) > self.time then
+	if
+		self.phase ~= "Playing"
+		or not actor.keeper
+		or actor.sentOff
+		or ball.owner
+		or (actor.saveAt or 0) > self.time
+	then
 		return false
 	end
 	local ownGoalSign = -self.attackDir(actor.side)
+	local keeperTune = Constants.Keeper
+	local offset = ball.pos - actor.pos
 	local reach = (if ball.pos.Y > 1.7 then Tune.KeeperDiveReach else Tune.KeeperSaveReach)
 		+ actor.stats.keeping * 0.7
-	if actor.pos.X * ownGoalSign < 70 or (ball.pos - actor.pos).Magnitude > reach or ball.pos.Y > 4.65 then
+	if
+		ball.pos.X * ownGoalSign < Field.HalfLength - Field.PenaltyDepth
+		or math.abs(ball.pos.Z) > Field.PenaltyHalfWidth
+		or offset.Magnitude > reach
+		or ball.pos.Y > keeperTune.MaximumBallHeight
+	then
 		return false
 	end
-	actor.saveAt = self.time + 0.85
-	actor.lookAt = Math.unit(Math.planar(ball.pos - actor.pos), actor.face)
-	Footballers.action(actor, "save", self.time, 0.49, nil, actor.lookAt)
+	local forward = Vector3.xAxis * -ownGoalSign
+	local facing = if actor.face:Dot(forward) > 0.16 then actor.face else forward
+	local lateral = offset:Dot(Vector3.new(-facing.Z, 0, facing.X))
+	local high = ball.pos.Y > keeperTune.HighBall
+	local dive = math.abs(lateral) > (if catch then 1.8 else 1.35)
+	local flank = if lateral < 0 then "Left" else "Right"
+	local action = if dive
+		then (if high then "diveHigh" else "dive") .. flank
+		elseif high then "saveHigh"
+		elseif ball.pos.Y < 1.12 then "saveLow"
+		else "save"
+	actor.saveAt = self.time + keeperTune.Recovery
+	actor.lookAt = facing
+	Footballers.action(actor, action, self.time - 0.036, if dive then 0.63 else 0.50, 0.058, facing)
+	actor.actionBall = ball.pos
 	if catch then
 		ball:take(actor, self.time, true)
 		self:collected(actor)
 	else
-		local away = Math.unit(direction and Math.planar(direction) or Vector3.xAxis * -ownGoalSign, actor.face)
-		ball:release(actor, away * 39 + Vector3.yAxis * 13, self.time)
+		local away = Math.unit(direction and Math.planar(direction) or forward, forward)
+		local speed = math.clamp(ball.vel.Magnitude * 0.48, keeperTune.ParrySpeed * 0.62, keeperTune.ParrySpeed)
+		ball:release(actor, away * speed + Vector3.yAxis * (if high then 11 else 7), self.time)
 		self.offside = nil
 	end
+	ball:recordContact("save", actor)
 	if self.shotSide and self.shotSide ~= actor.side then
 		self.stats.saves[Rules.index(actor.side)] += 1
 	end
@@ -1040,12 +1132,15 @@ function Match:goal(side: string, position: Vector3)
 	end
 	self.playerCareerAssist = nil
 	local label = labels.Goal
+	self.goalScorer, self.celebrated = if scorer and scorer.side == side then scorer else nil, false
 	if scorer then
 		label ..= "  " .. scorer.name
 		if scorer.side ~= side then
 			label ..= " (c.s.c.)"
+		else
+			local gesture = celebrations[(self.score[1] + self.score[2] - 1) % #celebrations + 1]
+			Footballers.action(scorer, gesture, self.time, 2.3)
 		end
-		Footballers.action(scorer, "celebrate", self.time, 2.3)
 	end
 	self.phase, self.message, self.cue = "Goal", label, "goal"
 	self.event += 1
@@ -1169,6 +1264,8 @@ function Match:render()
 	local displayBall, holder, holdWeight
 	if restart then
 		displayBall, holder, holdWeight = Restarts.displayBall(restart, self.time, self.pendingKick)
+	elseif ball.owner and ball.owner.keeper and ball.catchUntil > self.time then
+		displayBall, holder, holdWeight = ball.pos, ball.owner, 1
 	end
 	ball:render(self.arena.ball, displayBall)
 	if self.officials then
@@ -1237,6 +1334,20 @@ function Match:render()
 					speed = math.min(22, stagedVel.Magnitude)
 				end
 				reaction = reaction or stagedReaction
+			end
+			local kick = self.pendingKick
+			if
+				restart
+				and kick
+				and kick.actor == actor
+				and actor.action == "shoot"
+				and (restart.kind == "FreeKick" or restart.kind == "Penalty")
+			then
+				local approach = math.clamp((self.time - kick.start) / (kick.at - kick.start), 0, 1)
+				local stride = if restart.kind == "FreeKick" then 1.65 else 0.90
+				origin -= face * ((1 - approach) * stride)
+				velocity = face * (stride / (kick.at - kick.start))
+				speed = math.min(13, velocity.Magnitude)
 			end
 			Arena.pose(
 				actor.visual,
@@ -1358,9 +1469,11 @@ function Match:step(dt: number)
 			and selected
 		then
 			local expected = self.ball.pos + self.ball.vel * 0.13
-			local nextActor, distance = Footballers.nearest(self.home, expected, nil, false)
+			local nextActor = self:switchCandidate(Vector3.zero)
+			local distance = if nextActor then Math.planar(nextActor.pos - expected).Magnitude else math.huge
 			if
 				nextActor
+				and not nextActor.keeper
 				and distance + 8 < Math.planar(selected.pos - expected).Magnitude
 				and not selected.keeper
 			then
@@ -1369,8 +1482,11 @@ function Match:step(dt: number)
 		end
 	end
 	for _, actor in self.actors do
+		self:stepFeint(actor)
 		if self.pendingKick and self.pendingKick.actor == actor then
 			actor.lookAt = self.pendingKick.direction
+		elseif actor.keeper then
+			self.ai:faceKeeper(self, actor)
 		end
 		Footballers.move(actor, dt, self.time)
 	end
@@ -1405,6 +1521,26 @@ function Match:step(dt: number)
 end
 
 function Match:action(name: string, power: number, direction: Vector3, assist: number)
+	if self.phase == "Goal" and name == "celebrate" then
+		local scorer = self.goalScorer
+		if scorer and scorer.side == "H" and not self.celebrated and self.phaseAt - self.time > 0.30 then
+			self.celebrated = true
+			local style = if direction.Z > 0.23
+				then "victoryArms"
+				elseif direction.Z < -0.23 then "fistPump"
+				elseif scorer.action == "fistPump" then "victoryArms"
+				else "fistPump"
+			Footballers.action(
+				scorer,
+				style,
+				self.time,
+				math.min(1.35, self.phaseAt - self.time),
+				nil,
+				scorer.face
+			)
+		end
+		return
+	end
 	if self.phase == "Shootout" then
 		self.shootout:action(self, name, power, direction)
 		return
@@ -1431,13 +1567,22 @@ function Match:action(name: string, power: number, direction: Vector3, assist: n
 		self.pressUntil = self.time + 2.3
 	elseif name == "keeper" then
 		self.keeperUntil = self.time + 2.5
+	elseif careerCalls[name] and self.playerCareerActor then
+		local owner, kind = self.ball.owner, careerCalls[name]
+		if
+			owner
+			and owner ~= actor
+			and owner.side == actor.side
+			and not owner.keeper
+			and (not self.careerRequest or self.time - self.careerRequest.at >= 0.55)
+		then
+			self.careerRequest = { kind = kind, at = self.time, untilTime = self.time + 2.1 }
+			self.callUntil = self.careerRequest.untilTime
+		end
 	elseif name == "call" then
 		self.callUntil = self.time + 2.1
-	elseif name == "feint" and self.ball.owner == actor and (actor.feintAt or 0) <= self.time then
-		actor.feintAt = self.time + 0.7
-		actor.stamina = math.max(0, actor.stamina - 0.045)
-		actor.vel += Math.unit(direction, actor.face) * 6.5
-		Footballers.action(actor, "feint", self.time, 0.37)
+	elseif name == "feint" then
+		self:performFeint(actor, direction)
 	else
 		self:performKick(actor, name, power, direction, nil, assist)
 	end
@@ -1454,6 +1599,7 @@ function Match:snapshot()
 	local restart = self.restart
 	local careerStats = self:computePlayerCareerRating()
 	local decision = self.decision
+	local nextActor = if self.phase == "Playing" then self:switchCandidate(Vector3.zero) else nil
 	return {
 		phase = self.phase,
 		clock = math.floor(displayClock + 0.000001),
@@ -1471,6 +1617,7 @@ function Match:snapshot()
 		homeKit = self.homeKit,
 		awayKit = self.awayKit,
 		selected = selected and selected.id,
+		nextSelected = nextActor and nextActor.id,
 		selectedName = selected and selected.name,
 		selectedNumber = selected and selected.number,
 		stamina = selected and selected.stamina or 1,
@@ -1478,7 +1625,14 @@ function Match:snapshot()
 		ownerId = owner and owner.id,
 		message = self.message,
 		event = self.event,
+		substitutionId = self.substitutionId,
+		canCelebrate = self.phase == "Goal"
+			and self.goalScorer ~= nil
+			and self.goalScorer.side == "H"
+			and not self.celebrated
+			and self.phaseAt - self.time > 0.30,
 		cue = self.cue,
+		kickCue = if self.kickCueEvent == self.event then self.kickCue else nil,
 		decision = if decision
 			then {
 				id = decision.id,
@@ -1511,6 +1665,15 @@ function Match:snapshot()
 				side = restart.side,
 				takerId = restart.taker and restart.taker.id,
 				ready = self.time >= restart.readyAt,
+				aim = if (restart.kind == "FreeKick" or restart.kind == "Penalty") and not self.academy
+					then {
+						facing = Math.unit(
+							Math.point(Field.HalfLength * self.attackDir(restart.side), 0) - restart.point,
+							Vector3.xAxis * self.attackDir(restart.side)
+						),
+						age = math.max(0, self.time - restart.readyAt),
+					}
+					else nil,
 				seconds = math.ceil(math.max(0, restart.autoAt - self.time)),
 				canTake = self.phase ~= "Paused" and restart.side == "H" and self.selected == restart.taker,
 			}
@@ -1522,7 +1685,7 @@ function Match:snapshot()
 				and not self.playerCareerActor
 			then self.substitutions:snapshot(self)
 			else nil,
-		shootout = self.shootout and self.shootout:snapshot(),
+		shootout = self.shootout and self.shootout:snapshot(self.time),
 		playerCareerMatch = careerStats and table.clone(careerStats),
 		stats = {
 			shots = self.stats.shots,

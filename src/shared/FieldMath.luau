@@ -26,4 +26,8 @@ function FieldMath.finite(value: any): boolean
 	return type(value) == "number" and value == value and math.abs(value) < math.huge
 end
 
+function FieldMath.penaltyPulse(age: number, period: number): number
+	return 0.5 + 0.5 * math.cos(2 * math.pi * math.max(age, 0) / period)
+end
+
 return FieldMath
