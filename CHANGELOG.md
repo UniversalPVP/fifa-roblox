@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 0.4.1 · 6 décembre 2026
+
+- Les consignes d’entraînement affichent les touches du clavier ou de la manette et les boutons tactiles. Les raccourcis personnalisés, la progression et le retour sur la tentative restent lisibles ensemble.
+- En défense, l’adversaire récupère les ballons libres. Les exercices de protection et de cadrage indiquent la durée validée. Les fautes au tacle glissé déclenchent une nouvelle tentative sans expulser l’élève.
+- Les passes en profondeur sont validées dans le cercle de réception. Les passes aériennes et les centres doivent y retomber. Une interception compte après le départ de la passe.
+
 ## 0.4.0 · 6 décembre 2026
 
 - Menu repensé autour d’une illustration originale, d’une affiche de match compacte et de six onglets animés. Palette commune pour la gestion d’équipe, l’entraînement et les paramètres.

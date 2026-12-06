@@ -1,4 +1,5 @@
 local TweenService = game:GetService("TweenService")
+local Controls = require(game:GetService("ReplicatedStorage").PleinAxe.Controls)
 local Theme = require(script.Parent.Theme)
 
 local AcademyUI = {}
@@ -8,6 +9,47 @@ local ink, panel, raised = Theme.ink, Theme.panel, Theme.raised
 local ice, gray, gold, mint = Theme.ice, Theme.gray, Theme.gold, Theme.mint
 local medals = { bronze = "Bronze", silver = "Argent", gold = "Or" }
 local categoryOrder = { "Fondamentaux", "Construction", "Finition", "Défense", "Reprises" }
+local actionNames = {
+	move = "Déplacement",
+	sprint = "Sprint",
+	protect = "Protection",
+	pass = "Passe",
+	through = "Profondeur",
+	cross = "Centre",
+	shoot = "Tir",
+	finesse = "Tir placé",
+	lob = "Tir piqué",
+	tackle = "Tacle",
+	slide = "Tacle glissé",
+	switch = "Changer de joueur",
+}
+
+local function controlHint(settings, device, drill, action, touchPage)
+	local name = if drill.id == "jockey" and action == "protect" then "Cadrage" else actionNames[action]
+	if action == "move" and device == "keyboard" then
+		local dirs = {}
+		for i, direction in { "moveUp", "moveLeft", "moveDown", "moveRight" } do
+			dirs[i] = Controls.label(settings, device, direction)
+		end
+		return table.concat(dirs, "  ") .. "  ·  " .. name
+	end
+	local label =
+		Controls.label(settings, device, if action == "move" and device == "gamepad" then "moveStick" else action)
+	if device == "gamepad" and label == "—" and (action == "finesse" or action == "lob") then
+		local modifier = Controls.label(settings, device, "modifier")
+		local kick = Controls.label(settings, device, if action == "finesse" then "shoot" else "cross")
+		if modifier ~= "—" and kick ~= "—" then
+			label = modifier .. " + " .. kick
+		end
+	end
+	if device == "touch" then
+		local page = Controls.touchPage(action)
+		return if page and page ~= touchPage
+			then string.format("Actions %d/%d  →  %s", page, #Controls.TouchPages, label)
+			else label
+	end
+	return if label == "—" then name .. "  ·  Non assigné" else label .. "  ·  " .. name
+end
 
 local function rounded(gui, radius)
 	local corner = Instance.new("UICorner")
@@ -67,11 +109,15 @@ local function medalLine(record)
 		else "Aucun record"
 end
 
-function AcademyUI.new(parent, freePage, statsPage, catalog, launch)
-	local self = setmetatable(
-		{ catalog = catalog, records = {}, category = categoryOrder[1], rows = {}, categories = {} },
-		AcademyUI
-	)
+function AcademyUI.new(parent, freePage, statsPage, catalog, launch, settings)
+	local self = setmetatable({
+		catalog = catalog,
+		records = {},
+		category = categoryOrder[1],
+		rows = {},
+		categories = {},
+		settings = settings,
+	}, AcademyUI)
 	write(parent, "Titre", "Centre d’entraînement", 0, 3, 780, 54, 36, ice, true)
 	local overview = box(parent, "Disciplines", 0, 76, 222, 399, panel)
 	self.progress = write(overview, "Progression", "", 17, 18, 188, 39, 15, mint, true)
@@ -211,13 +257,19 @@ function AcademyUI:updateMenu(records, stats)
 end
 
 function AcademyUI:buildMatch(hud, gui, send)
-	local guide = box(hud, "ConsignesAcademie", 0, 24, 485, 131, panel)
+	local guide = box(hud, "ConsignesAcademie", 0, 20, 516, 151, panel)
 	guide.Position, guide.AnchorPoint = UDim2.new(0.5, 0, 0, 20), Vector2.new(0.5, 0)
 	guide.BackgroundTransparency = 0.06
 	self.guide = guide
-	self.guideTitle = write(guide, "Titre", "", 15, 5, 452, 33, 20, ice, true)
-	self.guideScore = write(guide, "Objectif", "", 15, 40, 452, 30, 15, mint, true)
-	self.guideHelp = write(guide, "Consigne", "", 15, 73, 452, 48, 14, gray, false)
+	self.guideTitle = write(guide, "Titre", "", 16, 5, 484, 29, 19, ice, true)
+	self.guideScore = write(guide, "Objectif", "", 16, 35, 484, 25, 14, mint, true)
+	self.guideHelp = write(guide, "Consigne", "", 16, 65, 484, 39, 14, gray, false)
+	self.guideFeedback = write(guide, "Retour", "", 16, 148, 484, 30, 13, ice, true)
+	self.guideControls = {}
+	for i = 1, 2 do
+		local chip = box(guide, "Commande" .. i, 16 + (i - 1) * 247, 110, 237, 34, raised)
+		self.guideControls[i] = write(chip, "Touche", "", 7, 0, 223, 34, 13, gold, true)
+	end
 
 	local shade = Instance.new("Frame")
 	shade.Name, shade.Size = "ResultatAcademie", UDim2.fromScale(1, 1)
@@ -240,7 +292,7 @@ function AcademyUI:buildMatch(hud, gui, send)
 	self.result.Visible, self.guide.Visible = false, false
 end
 
-function AcademyUI:updateMatch(drill, phase)
+function AcademyUI:updateMatch(drill, phase, device, touchPage, restart)
 	local completed = drill and (drill.phase == "Completed" or drill.phase == "Failed")
 	self.guide.Visible = drill ~= nil and not completed and phase ~= "Paused"
 	self.result.Visible = completed == true and phase ~= "Paused"
@@ -248,26 +300,42 @@ function AcademyUI:updateMatch(drill, phase)
 		return
 	end
 	if self.guide.Visible then
-		self.guideTitle.Text = drill.title
+		local item = self.catalog.ById[drill.id] or self.catalog.Free
+		self.guideTitle.Text = item.title
+		local progress = if drill.held ~= nil
+			then string.format("%.1f / %d s", drill.held, drill.target)
+			else string.format("%d / %d", drill.progress or 0, drill.target or 0)
 		self.guideScore.Text = if drill.free
-			then drill.goal
+			then item.goal
 			else string.format(
-				"%s  ·  %d/%d  ·  %.0f s",
-				drill.goal,
-				drill.progress,
-				drill.target,
-				drill.remaining
+				"%s  ·  %s  ·  %d s restantes",
+				item.goal,
+				progress,
+				math.ceil(drill.remaining)
 			)
-		self.guideHelp.Text = if drill.feedback and drill.feedback ~= ""
-			then drill.feedback
-			else drill.instructions
+		self.guideHelp.Text = item.instructions
+		for i, chip in self.guideControls do
+			local command = item.controls[i]
+			chip.Parent.Visible = command ~= nil
+			if command then
+				chip.Text = controlHint(self.settings, device, drill, command, touchPage)
+			end
+		end
+		local feedback = if restart and restart.canTake
+			then (if restart.ready then "À toi de jouer." else "Attends le signal pour jouer.")
+			else drill.feedback
+		self.guideFeedback.Text = feedback or ""
+		self.guideFeedback.Visible = self.guideFeedback.Text ~= ""
+		self.guide.Size = UDim2.fromOffset(516, if self.guideFeedback.Visible then 184 else 152)
 	end
 	if self.result.Visible then
 		self.resultTitle.Text = drill.title
 		self.resultMedal.Text = if completed and drill.medal
 			then "Médaille " .. (medals[drill.medal] or drill.medal)
 			else "Objectif à reprendre"
-		self.resultRecord.Text = "Meilleur résultat   ·   " .. medalLine(drill.record)
+		self.resultRecord.Text = if drill.phase == "Failed"
+			then drill.feedback
+			else "Meilleur résultat   ·   " .. medalLine(drill.record)
 	end
 end
 

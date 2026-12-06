@@ -1,5 +1,19 @@
 # Rapport de tests
 
+## Version 0.4.1 · 6 décembre 2026
+
+### Consignes et commandes de l’académie
+
+- **Roblox Studio.** Protection de balle lancée depuis l’onglet **Entraînement**. L’écran affiche **Ctrl gauche**, la consigne de placement et les secondes validées. Le maintien de la touche mène à la médaille. La pause garde l’écran de résultat ouvert, **Recommencer** remet la progression à zéro et **Retour au centre** ramène à l’entraînement. Un match rapide a ensuite été lancé et engagé au clavier.
+- **Passes courtes.** Les trois passes ont été réussies au clavier avec la touche **E** affichée dans le bandeau. Le retour « Passe reçue dans la zone » apparaît sous la consigne, puis l’écran affiche la médaille d’or.
+- **23 exercices initialisés.** 126 pastilles de commande ont été vérifiées dans Studio sur les profils clavier, manette et tactile. La protection affiche **J** après réassignation, **LT / L2** sur le profil manette et **Protéger** sur le profil tactile. Le contrôle vérifie aussi la combinaison du tir piqué, la page tactile à ouvrir et le signal d’une reprise. Les profils manette et tactile ont été testés par le code de l’interface dans Studio. Le matériel physique reste à vérifier.
+
+### Comportement des exercices
+
+- Le défenseur a récupéré un ballon placé de l’autre côté du porteur. Deux tacles glissés fautifs laissent l’élève sur le terrain et le tacle suivant peut valider l’essai. L’interception a été validée sur une passe réellement jouée et refusée quand le ballon a été pris avant la passe.
+- Les deux passes en profondeur ont été réussies en orientant le receveur vers le cercle. Le contrôle couvre aussi la réception trop tôt et le centre qui survole la zone sans y retomber. Des réglages valides ont été trouvés depuis la position de départ pour les 12 exercices de passe, de frappe et de remise en jeu essayés avec une commande dosée.
+- Les 106 contrôles ciblés passent dans Studio et en Luau autonome. Les trois matchs de contrôle en Luau autonome se terminent. StyLua, Selene et la compilation Luau passent. Studio reproduit l’avertissement historique sur l’identifiant `203785492`, absent des sources.
+
 ## Version 0.4.0 · 6 décembre 2026
 
 ### Menu et parcours du match dans Roblox Studio

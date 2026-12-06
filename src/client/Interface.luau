@@ -261,6 +261,14 @@ local function inputIsGamepad()
 	return string.find(UIS:GetLastInputType().Name, "Gamepad", 1, true) ~= nil
 end
 
+local function academyDevice()
+	local preferred = UIS.PreferredInput
+	return if preferred == Enum.PreferredInput.Gamepad or inputIsGamepad()
+		then "gamepad"
+		elseif preferred == Enum.PreferredInput.Touch then "touch"
+		else "keyboard"
+end
+
 function Interface.new(parent, config, send, camera, settings)
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "PleinAxe"
@@ -315,6 +323,7 @@ function Interface.new(parent, config, send, camera, settings)
 	self:refreshConfig()
 	UIS.LastInputTypeChanged:Connect(function()
 		self:refreshMenuHint()
+		self:refreshAcademyGuide()
 		if inputIsGamepad() and not GuiService.SelectedObject then
 			if self.menu.Visible then
 				self:selectPage(self.menuPage)
@@ -324,6 +333,9 @@ function Interface.new(parent, config, send, camera, settings)
 				GuiService.SelectedObject = self.overlayPrimary
 			end
 		end
+	end)
+	UIS:GetPropertyChangedSignal("PreferredInput"):Connect(function()
+		self:refreshAcademyGuide()
 	end)
 	UIS.InputBegan:Connect(function(control, processed)
 		if UIS:GetFocusedTextBox() then
@@ -520,7 +532,7 @@ function Interface:buildMenu()
 	local stats = frame(content, "Stats", 0, 0, 1116, 503, ink, 1)
 	self.academyView = AcademyUI.new(academy, freeArena, stats, Catalog, function(mode, drill)
 		self:start(mode, drill)
-	end)
+	end, self.settings)
 	local settingsPanel = frame(content, "Settings", 0, 0, 1116, 503, ink, 1)
 	self:buildSettings(settingsPanel)
 	local controls = frame(content, "Controls", 0, 0, 1116, 503, ink, 1)
@@ -1227,6 +1239,9 @@ function Interface:refreshOverlayControls()
 end
 
 function Interface:togglePause()
+	if self.academyView.result.Visible then
+		return
+	end
 	if self.subPanel.Visible then
 		self:showSubstitutions(false)
 	elseif self.phase == "Paused" then
@@ -1247,25 +1262,7 @@ function Interface:bindTouch(input)
 	local pad = frame(touch, "Actions", 0, 0, 249, 156, ink, 1)
 	pad.Position = UDim2.new(1, -18, 1, -24)
 	pad.AnchorPoint = Vector2.new(1, 1)
-	local entries = {
-		{
-			{ "Passe", "pass" },
-			{ "Tir", "shoot" },
-			{ "Changer", "switch" },
-			{ "Profond.", "through" },
-			{ "Centre", "cross" },
-			{ "Tacle", "tackle" },
-		},
-		{
-			{ "Placé", "finesse" },
-			{ "Piqué", "lob" },
-			{ "Glissé", "slide" },
-			{ "Pressing", "press" },
-			{ "Gardien", "keeper" },
-			{ "Feinte", "feint" },
-		},
-		{ { "Appel", "call" }, { "Protéger", "protect" } },
-	}
+	local entries = Inputs.TouchPages
 	local buttons = {}
 	local switchPage
 	local touches = {}
@@ -1315,6 +1312,7 @@ function Interface:bindTouch(input)
 	switchPage = button(pad, "Page", "", 0, 106, 158, 35, false, function()
 		self.touchPage = cycle(self.touchPage, 1, #entries)
 		update()
+		self:refreshAcademyGuide()
 	end)
 	switchPage.Selectable = false
 	switchPage.TextSize = 12
@@ -1380,6 +1378,13 @@ function Interface:bindTouch(input)
 	update()
 end
 
+function Interface:refreshAcademyGuide()
+	local state = self.activeState
+	if state then
+		self.academyView:updateMatch(state.academy, state.phase, academyDevice(), self.touchPage, state.restart)
+	end
+end
+
 local function attemptMarks(attempts)
 	local marks = {}
 	for index = math.max(1, #attempts - 5), #attempts do
@@ -1416,7 +1421,23 @@ function Interface:updateState(state)
 	local paused = phase == "Paused"
 	local fulltime = phase == "Fulltime"
 	local halftime = phase == "Halftime"
-	self.academyView:updateMatch(state.academy, phase)
+	local previousDrill = prior and prior.academy
+	local drill = state.academy
+	if self.updateTouchActions and (previousDrill and previousDrill.id) ~= (drill and drill.id) then
+		local item = drill and (Catalog.ById[drill.id] or Catalog.Free)
+		self.touchPage = 1
+		if item then
+			for _, action in item.controls do
+				local page = Inputs.touchPage(action)
+				if page then
+					self.touchPage = page
+					break
+				end
+			end
+		end
+		self.updateTouchActions()
+	end
+	self:refreshAcademyGuide()
 	self.overlay.Visible = paused or fulltime or halftime
 	if self.subPanel.Visible and (not paused or not state.substitutions) then
 		self:showSubstitutions(false)
@@ -1659,7 +1680,10 @@ function Interface:updateFrame(power)
 		end
 		return
 	end
-	local touch = self.touch and not inputIsGamepad() and not self.overlay.Visible
+	local touch = self.touch
+		and UIS.PreferredInput == Enum.PreferredInput.Touch
+		and not self.overlay.Visible
+		and not self.academyView.result.Visible
 	if self.touch then
 		self.touch.Visible = touch
 		self.radar.BackgroundTransparency = touch and 0.38 or 0.14

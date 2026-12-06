@@ -6,6 +6,7 @@ local Footballers = require(script.Parent.Footballers)
 local Rules = require(script.Parent.Rules)
 
 local Field = Constants.Field
+local ControlHeight = Constants.Ball.ControlHeight
 local Academy = {}
 Academy.__index = Academy
 
@@ -350,6 +351,7 @@ end
 function Academy:prepare(match)
 	self.setupAt, self.flight, self.nextAt, self.releaseAt = match.time, nil, nil, nil
 	self.lastObstacle, self.expectedReceiver, self.held = nil, nil, 0
+	self.feedback = ""
 	match.phase, match.message = "Playing", ""
 	match.restart, match.offside, match.reception, match.shotSide = nil, nil, nil, nil
 	match:clearInput()
@@ -498,11 +500,18 @@ function Academy:onSwitch(match, old, selected)
 	)
 end
 
+local function chaseLooseBall(rival, ball)
+	local offset = Math.planar(ball.pos - rival.pos)
+	local lead = math.clamp(offset.Magnitude / 56, 0.06, 0.31)
+	local intercept = Math.planar(ball.pos + ball.vel * lead)
+	rival.intent = Math.limit((intercept - rival.pos) * 0.23, 0.85)
+	rival.lookAt = Math.unit(offset, rival.face)
+end
+
 function Academy:moveOpponent(match, dt)
 	local id = self.id
-	local selected = match.selected
+	local selected, ball = match.selected, match.ball
 	if self.guard then
-		local ball = match.ball
 		local drift = if id == "chip" or id == "penalty" then 0 else math.clamp(ball.pos.Z * 0.44, -7, 7)
 		self.guard.intent = xz(0, math.clamp((drift - self.guard.pos.Z) * 0.20, -0.5, 0.5))
 		self.guard.lookAt = Math.unit(Math.planar(ball.pos - self.guard.pos), -Vector3.xAxis)
@@ -521,6 +530,8 @@ function Academy:moveOpponent(match, dt)
 	elseif id == "intercept" and self.releaseAt and match.time >= self.releaseAt then
 		self.releaseAt = nil
 		match:performKick(self.rival, "pass", 0.49, self.spare.pos - self.rival.pos, self.spare, 3)
+	elseif defenders[id] and id ~= "intercept" and not ball.owner then
+		chaseLooseBall(self.rival, ball)
 	elseif id == "jockey" then
 		local oscillation = math.sin((match.time - self.setupAt) * 1.4)
 		self.rival.intent = xz(-0.15, 0.50 * oscillation)
@@ -531,10 +542,16 @@ function Academy:moveOpponent(match, dt)
 			else xz(0, 0.28 * math.sin(match.time * 2))
 		self.rival.lookAt = -Vector3.xAxis
 	elseif id == "shield" then
-		local offset = selected.pos - self.rival.pos
-		self.rival.intent = Math.unit(offset) * math.clamp((offset.Magnitude - 1.8) * 0.20, 0, 0.66)
-		if offset.Magnitude < 3.3 and not selected.protect and match.ball.owner == selected then
-			match:performTackle(self.rival, false)
+		local rival = self.rival
+		local offset = selected.pos - rival.pos
+		local gap = offset.Magnitude
+		local toBall = Math.planar(ball.pos - rival.pos)
+		local direction = Math.unit(offset, rival.face)
+		rival.lookAt = direction
+		rival.intent = Math.unit(offset:Lerp(toBall, 0.3), direction) * math.clamp((gap - 2.45) * 0.26, 0, 0.68)
+		local shieldedFromBehind = selected.protect and selected.face:Dot(direction) > 0.35
+		if ball.owner == selected and gap < 3.3 and not shieldedFromBehind then
+			match:performTackle(rival, false)
 		end
 	end
 	for _, actor in match.actors do
@@ -580,32 +597,59 @@ function Academy:courseProgress(match)
 	end
 end
 
-function Academy:checkHold(match, dt)
+function Academy:checkHold(match, dt, boundary)
 	local id = self.id
-	local actor = self.lead
+	local actor, ball = self.lead, match.ball
 	local direction = self.rival.pos - actor.pos
 	local gap = direction.Magnitude
-	local good
+	local toward = Math.unit(direction)
+	local failure, hint
 	if id == "shield" then
-		if match.ball.owner == self.rival then
-			self:outcome(match, false, "Ballon perdu. Protège-le quand l’adversaire arrive.")
-			return
+		if ball.owner == self.rival then
+			failure = "Ballon perdu. Place ton corps devant le défenseur."
+		elseif boundary then
+			failure = "Ballon sorti. Reprends dans le rond."
+		elseif not ball.owner then
+			hint = "Reprends le ballon avant le défenseur."
+		elseif distance(actor.pos, self.zone) > self.zoneRadius then
+			hint = "Reviens dans le rond avec le ballon."
+		elseif gap >= 4.65 then
+			hint = "Laisse le défenseur s’approcher."
+		elseif not actor.protect then
+			hint = "Maintiens Protection."
+		elseif actor.face:Dot(toward) >= -0.10 or Math.planar(ball.pos - actor.pos):Dot(toward) > 0.18 then
+			hint = "Garde le ballon du côté opposé au défenseur."
 		end
-		good = actor.protect
-			and match.ball.owner == actor
-			and gap < 4.65
-			and actor.face:Dot(Math.unit(direction)) < -0.1
 	else
-		good = actor.jockey and gap > 2.3 and gap < 7.5 and actor.face:Dot(Math.unit(direction)) > 0.50
+		if ball.owner == actor or boundary then
+			failure = "Accompagne le porteur sans prendre le ballon."
+		elseif not ball.owner then
+			hint = "Replace-toi pendant que l’adversaire récupère le ballon."
+		elseif not actor.jockey then
+			hint = "Maintiens Défense rapprochée."
+		elseif gap <= 2.3 then
+			hint = "Laisse un peu plus d’espace au porteur."
+		elseif gap >= 7.5 then
+			hint = "Rapproche-toi du porteur."
+		elseif actor.face:Dot(toward) <= 0.50 then
+			hint = "Reste face au porteur."
+		end
 	end
-	self.held = math.max(0, self.held + (if good then dt else -dt * 0.50))
+	if failure then
+		self.held, self.progress = 0, 0
+		self:outcome(match, false, failure)
+		return
+	end
+	self.feedback = hint or (if id == "shield" then "Protection maintenue." else "Distance maîtrisée.")
+	self.held = math.clamp(self.held + (if hint then -dt * 0.5 else dt), 0, self.definition.target)
 	self.progress = math.floor(self.held)
-	if self.held >= self.definition.target then
+	if self.held + 0.00001 >= self.definition.target then
+		self.held, self.progress = self.definition.target, self.definition.target
 		self:finish(match, true)
 	end
 end
 
-function Academy:checkFlight(match, boundary, side, edge, collected)
+function Academy:checkFlight(match, previous, boundary, side, edge, collected)
 	local flight, ball, id = self.flight, match.ball, self.id
 	if not flight then
 		return
@@ -613,7 +657,7 @@ function Academy:checkFlight(match, boundary, side, edge, collected)
 	flight.peak = math.max(flight.peak, ball.pos.Y)
 	local delayed = match.time - flight.started
 	if receives[id] and collected and collected == self.expectedReceiver and delayed > 0.10 then
-		local near = id == "through" or distance(ball.pos, self.zone) <= self.zoneRadius + 1.5
+		local near = distance(ball.pos, self.zone) <= self.zoneRadius + 1.5
 		self:outcome(
 			match,
 			near,
@@ -622,9 +666,21 @@ function Academy:checkFlight(match, boundary, side, edge, collected)
 		return
 	end
 	if lofted[id] then
-		local reached = distance(ball.pos, self.zone) <= self.zoneRadius and distance(ball.pos, flight.start) >= 20
-		if reached and flight.peak > 2.5 and (ball.vel.Y < 2.0 or collected == self.expectedReceiver) then
-			self:outcome(match, true, "Ballon déposé dans la zone.")
+		local landed = previous.Y > ControlHeight and ball.pos.Y <= ControlHeight
+		if collected or landed then
+			local target = if collected
+				then ball.pos
+				else previous:Lerp(ball.pos, (previous.Y - ControlHeight) / (previous.Y - ball.pos.Y))
+			local reached = distance(target, self.zone) <= self.zoneRadius
+				and distance(target, flight.start) >= 20
+				and flight.peak > 2.5
+			self:outcome(
+				match,
+				reached,
+				if reached
+					then "Ballon déposé dans la zone."
+					else "Dose la passe pour que le ballon retombe dans le rond."
+			)
 			return
 		end
 	end
@@ -670,14 +726,22 @@ function Academy:step(match, dt)
 	local previous, collected = match.ball:step(match.actors, match.time, dt)
 	local boundary, side, edge =
 		Rules.boundary(previous, match.ball.pos, match.ball.lastTouch and match.ball.lastTouch.side, "H")
-	if self.id == "intercept" and not self.releaseAt then
-		if collected == self.lead then
+	if self.id == "intercept" then
+		if self.releaseAt and match.ball.owner ~= self.rival then
+			self:outcome(match, false, "Laisse partir la passe avant de couper sa trajectoire.")
+		elseif not self.releaseAt and collected == self.lead then
 			self:outcome(match, true, "Interception réussie.")
-		elseif collected == self.spare or boundary or match.time - self.setupAt > 6.2 then
+		elseif not self.releaseAt and (match.ball.owner ~= nil or boundary or match.time - self.setupAt > 6.2) then
 			self:outcome(match, false, "Coupe la trajectoire plus tôt.")
 		end
 	elseif self.id == "shield" or self.id == "jockey" then
-		self:checkHold(match, dt)
+		self:checkHold(match, dt, boundary)
+	elseif self.id == "standing" or self.id == "sliding" then
+		if boundary then
+			self:outcome(match, false, "Ballon sorti. Replace-toi face au porteur.")
+		elseif collected == self.lead then
+			self:outcome(match, false, "Ballon récupéré. Utilise le tacle demandé pour valider l’exercice.")
+		end
 	elseif courses[self.id] then
 		if boundary and (self.id == "carry" or self.id == "slalom") then
 			self.faults += 1
@@ -686,7 +750,7 @@ function Academy:step(match, dt)
 			self:courseProgress(match)
 		end
 	else
-		self:checkFlight(match, boundary, side, edge, collected)
+		self:checkFlight(match, previous, boundary, side, edge, collected)
 	end
 	if collected and self:isActive() and self.id ~= "switch" then
 		match:collected(collected)
@@ -707,6 +771,8 @@ function Academy:snapshot()
 		free = self.free,
 		progress = self.progress,
 		target = item.target,
+		held = if self.id == "shield" or self.id == "jockey" then self.held else nil,
+		resetIn = if self.nextAt then math.max(0, self.nextAt - self.match.time) else nil,
 		phase = self.phase,
 		feedback = self.feedback,
 		elapsed = elapsed,

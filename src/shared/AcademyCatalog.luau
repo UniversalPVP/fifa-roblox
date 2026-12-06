@@ -1,9 +1,10 @@
-local function drill(id, category, title, instructions, goal, target, gold)
+local function drill(id, category, title, instructions, goal, target, gold, controls)
 	return table.freeze({
 		id = id,
 		category = category,
 		title = title,
 		instructions = instructions,
+		controls = table.freeze(controls),
 		goal = goal,
 		target = target,
 		gold = gold,
@@ -17,19 +18,21 @@ local drills = {
 		"movement",
 		"Fondamentaux",
 		"Les premiers appuis",
-		"Dirige le joueur vers le secteur lumineux. Passe par chaque portique dans l’ordre.",
+		"Traverse le portique lumineux. Le suivant s’allume dès que tu l’as franchi.",
 		"Franchir les quatre portiques",
 		4,
-		14
+		14,
+		{ "move" }
 	),
 	drill(
 		"sprint",
 		"Fondamentaux",
 		"Accélérer et tourner",
-		"Maintiens Sprint dans les lignes droites. Relâche à l’approche du virage si tu dois corriger ta trajectoire.",
+		"Garde le sprint en franchissant le portique. Relâche-le entre deux portiques pour tourner plus facilement.",
 		"Franchir quatre portiques en accélérant",
 		4,
-		15
+		15,
+		{ "sprint", "move" }
 	),
 	drill(
 		"carry",
@@ -38,7 +41,8 @@ local drills = {
 		"Conduis le ballon jusqu’à chaque repère. Tourne progressivement pour le garder à portée.",
 		"Franchir les quatre repères avec le ballon",
 		4,
-		18
+		18,
+		{ "move" }
 	),
 	drill(
 		"slalom",
@@ -47,79 +51,88 @@ local drills = {
 		"Contourne les plots orange et fais passer le joueur et le ballon dans le portique actif.",
 		"Réussir le slalom entre les plots",
 		5,
-		23
+		23,
+		{ "move" }
 	),
 	drill(
 		"shield",
 		"Fondamentaux",
 		"Protection de balle",
-		"Place ton corps entre l’adversaire et le ballon. Maintiens Protection quand il se rapproche.",
-		"Protéger le ballon sous pression",
+		"Tourne le dos au défenseur et garde le ballon à tes pieds. Maintiens la protection pendant qu’il est proche.",
+		"Protéger le ballon 3 secondes",
 		3,
-		10
+		10,
+		{ "protect", "move" }
 	),
 	drill(
 		"short_pass",
 		"Construction",
 		"Passes courtes",
-		"Vise le coéquipier indiqué, utilise Passe et laisse le ballon arriver jusqu’à lui.",
+		"Oriente-toi vers le coéquipier dans le cercle, puis joue une passe courte à ses pieds.",
 		"Réussir trois passes au sol",
 		3,
-		16
+		16,
+		{ "pass", "move" }
 	),
 	drill(
 		"through",
 		"Construction",
 		"Dans la course",
-		"Joue une passe en profondeur pendant l’appel. Oriente le receveur vers la zone d’arrivée.",
+		"Vise le cercle devant ton coéquipier et relâche la passe en profondeur pendant sa course.",
 		"Servir deux appels en profondeur",
 		2,
-		17
+		17,
+		{ "through", "move" }
 	),
 	drill(
 		"long_pass",
 		"Construction",
 		"Renversement de jeu",
-		"Charge la passe longue vers le portique éloigné. Le ballon doit parcourir la distance dans les airs.",
+		"Dose un ballon aérien vers le cercle éloigné. Fais-le retomber dans la zone.",
 		"Atteindre deux zones éloignées",
 		2,
-		18
+		18,
+		{ "cross", "move" }
 	),
 	drill(
 		"cross",
 		"Construction",
 		"Centre dans la surface",
-		"Depuis l’aile, dose Centre en visant le rond lumineux dans la surface.",
+		"Depuis l’aile, dose ton centre pour faire retomber le ballon dans le cercle de la surface.",
 		"Déposer deux centres dans leur zone",
 		2,
-		19
+		19,
+		{ "cross", "move" }
 	),
 	drill(
 		"power_shot",
 		"Finition",
 		"Dosage du tir",
-		"Maintiens Tir jusqu’au milieu de la jauge, puis relâche. Vise la moitié du but indiquée.",
+		"Vise la moitié du but indiquée. Maintiens le tir jusqu’au milieu de la jauge, puis relâche.",
 		"Marquer deux frappes dosées",
 		2,
-		19
+		19,
+		{ "shoot", "move" }
 	),
 	drill(
 		"finesse",
 		"Finition",
 		"Tir placé",
-		"Ouvre ton angle et utilise Tir placé vers la moitié opposée du but.",
+		"Ouvre ton angle et dose un tir placé vers le repère du côté opposé du but.",
 		"Marquer deux tirs placés",
 		2,
-		20
+		20,
+		{ "finesse", "move" }
 	),
 	drill(
 		"chip",
 		"Finition",
 		"Au-dessus du gardien",
-		"Utilise Tir piqué au-dessus du gardien avancé, puis laisse le ballon retomber sous la barre.",
+		"Pique le ballon au-dessus du gardien avancé. Dose la frappe pour le faire retomber sous la barre.",
 		"Réussir un tir piqué",
 		1,
-		16
+		16,
+		{ "lob", "move" }
 	),
 	drill(
 		"one_on_one",
@@ -128,7 +141,8 @@ local drills = {
 		"Avance balle au pied. Observe le placement du gardien et frappe quand l’angle s’ouvre.",
 		"Gagner deux face-à-face",
 		2,
-		24
+		24,
+		{ "move", "shoot" }
 	),
 	drill(
 		"standing",
@@ -137,7 +151,8 @@ local drills = {
 		"Approche le porteur de face et attends que la balle soit à portée avant de tacler debout.",
 		"Récupérer deux ballons sans faute",
 		2,
-		18
+		18,
+		{ "tackle", "move" }
 	),
 	drill(
 		"sliding",
@@ -146,79 +161,88 @@ local drills = {
 		"Interviens en diagonale, depuis le côté du ballon, avec un tacle glissé.",
 		"Réussir deux tacles glissés sans faute",
 		2,
-		19
+		19,
+		{ "slide", "move" }
 	),
 	drill(
 		"jockey",
 		"Défense",
 		"Défense rapprochée",
-		"Maintiens Défense rapprochée, reste face au porteur et accompagne son déplacement à faible distance.",
+		"Reste face au porteur, à quelques pas de lui. Maintiens le cadrage et accompagne ses déplacements.",
 		"Cadrer le porteur pendant trois secondes",
 		3,
-		13
+		13,
+		{ "protect", "move" }
 	),
 	drill(
 		"intercept",
 		"Défense",
 		"Couper la ligne de passe",
-		"Repère le passeur et le receveur adverses. Coupe la ligne puis prends le ballon avant le receveur.",
+		"Place-toi dans le cercle sur la ligne de passe. Coupe la trajectoire avant que le receveur touche le ballon.",
 		"Intercepter deux passes",
 		2,
-		18
+		18,
+		{ "move" }
 	),
 	drill(
 		"switch",
 		"Défense",
 		"Trouver le bon joueur",
-		"Indique la direction du coéquipier signalé, puis change de joueur.",
+		"Oriente le déplacement vers le coéquipier dans le cercle, puis change de joueur en gardant cette direction.",
 		"Sélectionner trois fois le joueur indiqué",
 		3,
-		14
+		14,
+		{ "switch", "move" }
 	),
 	drill(
 		"free_kick",
 		"Reprises",
 		"Coup franc direct",
-		"Le ballon est arrêté devant le mur. Utilise un tir placé ou un tir piqué et vise une ouverture.",
+		"Après le signal, vise une ouverture près du mur. Dose un tir placé ou piqué.",
 		"Marquer sur coup franc",
 		1,
-		20
+		20,
+		{ "finesse", "lob" }
 	),
 	drill(
 		"corner",
 		"Reprises",
 		"Corner travaillé",
-		"Attends le signal de remise, puis dose un centre vers la zone au second poteau.",
+		"Après le signal, vise le cercle dans la surface. Dose ton centre pour y faire retomber le ballon.",
 		"Faire arriver le corner dans la zone",
 		1,
-		18
+		18,
+		{ "cross", "move" }
 	),
 	drill(
 		"penalty",
 		"Reprises",
 		"Penalty",
-		"Choisis un côté du but et charge ton tir. Le gardien peut se déplacer après la frappe.",
+		"Après le signal, vise un côté du but et dose ton tir. Garde la direction jusqu’au relâchement.",
 		"Marquer deux penalties",
 		2,
-		22
+		22,
+		{ "shoot", "move" }
 	),
 	drill(
 		"throw_in",
 		"Reprises",
 		"Touche à un partenaire",
-		"Attends l’autorisation, puis vise ton coéquipier. Attends que le ballon retombe pour le contrôler.",
+		"Après le signal, vise le coéquipier dans le cercle et dose le lancer avec la commande de passe.",
 		"Réussir deux touches",
 		2,
-		18
+		18,
+		{ "pass", "move" }
 	),
 	drill(
 		"goal_kick",
 		"Reprises",
 		"Relance sur six mètres",
-		"Relance vers le défenseur démarqué. La réception doit avoir lieu près du repère.",
+		"Après le signal, vise le défenseur dans le cercle. Dose la passe pour qu’il la reçoive près du repère.",
 		"Réussir deux relances",
 		2,
-		18
+		18,
+		{ "pass", "move" }
 	),
 }
 
@@ -236,5 +260,6 @@ return table.freeze({
 		title = "Arène libre",
 		instructions = "Entraîne-toi face au gardien. Le ballon revient après chaque tir ou sortie.",
 		goal = "Essayer différentes courses et frappes",
+		controls = table.freeze({ "move", "shoot" }),
 	}),
 })

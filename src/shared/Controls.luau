@@ -1,5 +1,36 @@
 local Controls = {}
 
+Controls.TouchPages = {
+	{
+		{ "Passe", "pass" },
+		{ "Tir", "shoot" },
+		{ "Changer", "switch" },
+		{ "Profond.", "through" },
+		{ "Centre", "cross" },
+		{ "Tacle", "tackle" },
+	},
+	{
+		{ "Placé", "finesse" },
+		{ "Piqué", "lob" },
+		{ "Glissé", "slide" },
+		{ "Pressing", "press" },
+		{ "Gardien", "keeper" },
+		{ "Feinte", "feint" },
+	},
+	{ { "Appel", "call" }, { "Protéger", "protect" } },
+}
+local touchLabels = { move = "Joystick", sprint = "Sprint" }
+local touchPages = {}
+for page, buttons in Controls.TouchPages do
+	for _, spec in buttons do
+		touchLabels[spec[2]], touchPages[spec[2]] = spec[1], page
+	end
+end
+
+function Controls.touchPage(action: string): number?
+	return touchPages[action]
+end
+
 local keyboardRows = {
 	{ id = "moveUp", label = "Avancer" },
 	{ id = "moveDown", label = "Reculer" },
@@ -181,6 +212,9 @@ function Controls.get(settings, device: string, action: string): string?
 end
 
 function Controls.label(settings, device: string, action: string): string
+	if device == "touch" then
+		return touchLabels[action] or "—"
+	end
 	local code = Controls.get(settings, device, action)
 	if not code then
 		if device == "gamepad" and override(settings, device, action) == nil then

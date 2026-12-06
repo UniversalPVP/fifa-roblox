@@ -522,6 +522,90 @@ for _ = 1, match.academy.definition.target do
 end
 check("jeu de tirs dosés et visés terminé", match.academy.phase == "Completed" and match.academy.progress == 2)
 
+local defense = table.clone(options)
+defense.mode, defense.drill = "Academy", "shield"
+match:start(defense)
+local shield = match.academy
+local rival = shield.rival
+local start = rival.pos
+match.ball:reset(start - Vector3.xAxis * 6)
+advance(18)
+check(
+	"le défenseur poursuit le ballon libre à l’opposé du joueur",
+	rival.pos.X < start.X - 1 and (shield.lead.pos - rival.pos).Magnitude > (shield.lead.pos - start).Magnitude
+)
+advance(50)
+check("le défenseur reprend le ballon libre et la tentative se réinitialise", shield.faults == 1)
+match:start(defense)
+for _ = 1, 330 do
+	match.inputAt, match.protect = match.time, true
+	advance(1)
+end
+check(
+	"la protection compte trois secondes et se termine sans quitter le rond",
+	match.academy.phase == "Completed" and match:snapshot().academy.held == 3
+)
+
+defense.drill = "sliding"
+match:start(defense)
+local sliding = match.academy
+for _ = 1, 2 do
+	sliding.lead.pos = sliding.rival.pos - sliding.rival.face * 3
+	match:action("slide", 0, sliding.rival.face, 2)
+	advance(55)
+end
+check(
+	"deux tacles fautifs n’expulsent pas le seul joueur de l’exercice",
+	sliding.faults == 2 and match.selected == sliding.lead and not sliding.lead.sentOff
+)
+sliding.lead.pos = sliding.rival.pos + sliding.rival.face * 3.2
+match.ball.pos = sliding.rival.pos + sliding.rival.face + Vector3.yAxis * radius
+match:action("slide", 0, -sliding.rival.face, 2)
+check("le tacle glissé correct valide la tentative après deux fautes", sliding.progress == 1)
+
+defense.drill = "intercept"
+match:start(defense)
+match.ball:reset(match.selected.pos)
+match.ball:take(match.selected, match.time)
+advance(1)
+check("une récupération avant la passe ne compte pas comme interception", match.academy.faults == 1)
+match:start(defense)
+for _ = 1, 295 do
+	local delta = match.academy.zone - match.selected.pos
+	match.input, match.inputAt = if delta.Magnitude > 0.6 then delta.Unit else Vector3.zero, match.time
+	advance(1)
+	if match.academy.progress > 0 then
+		break
+	end
+end
+check("le placement sur la trajectoire intercepte la passe réellement jouée", match.academy.progress == 1)
+
+passing.drill = "through"
+match:start(passing)
+local through = match.academy
+local runner = through.expectedReceiver
+match.ball.pos = runner.pos + Vector3.yAxis * radius
+through.flight = { started = match.time - 0.3, start = match.ball.pos, peak = 0 }
+through:checkFlight(match, match.ball.pos, nil, nil, nil, runner)
+check("une passe en profondeur reçue avant le cercle est refusée", through.faults == 1 and through.progress == 0)
+advance(55)
+match.ball.pos = through.zone + Vector3.yAxis * radius
+through.flight = { started = match.time - 0.3, start = match.ball.pos, peak = 0 }
+through:checkFlight(match, match.ball.pos, nil, nil, nil, runner)
+check("une passe en profondeur reçue dans le cercle avance l’exercice", through.progress == 1)
+
+passing.drill = "cross"
+match:start(passing)
+local crossing = match.academy
+crossing.flight = { started = match.time - 0.3, start = crossing.lead.pos, peak = 8 }
+match.ball.pos = crossing.zone + Vector3.yAxis * 7.8
+match.ball.vel = -Vector3.yAxis * 8
+crossing:checkFlight(match, crossing.zone + Vector3.yAxis * 8, nil, nil, nil, nil)
+check("un centre qui survole le cercle ne valide pas la cible", crossing.progress == 0 and not crossing.nextAt)
+match.ball.pos = crossing.zone + Vector3.yAxis * 1.15
+crossing:checkFlight(match, crossing.zone + Vector3.yAxis * 1.3, nil, nil, nil, nil)
+check("un centre qui retombe dans le cercle valide la cible", crossing.progress == 1)
+
 local lineup = table.clone(options)
 lineup.lineup = { 12, 13, 3, 4, 5, 6, 7, 8, 9, 10, 11 }
 lineup.instructions = { ["13"] = "Stay", ["9"] = "Run" }

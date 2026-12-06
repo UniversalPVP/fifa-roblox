@@ -71,12 +71,21 @@ local function buttonIdentifier(input): string
 	return input.UserInputType.Name .. "/" .. input.KeyCode.Name
 end
 
+local function academyResult(state): boolean
+	return state.academy ~= nil and state.academy.phase ~= "Active"
+end
+
 local function chargeContext(state)
 	if state.shootout then
 		return state.phase, state.shootout.side, state.shootout.stage
 	end
 	if state.restart then
 		return state.phase, state.restart.takerId, state.restart.kind
+	end
+	if state.academy then
+		local academy = state.academy
+		local attempt = string.format("%s/%d/%d", academy.id, academy.progress, academy.faults)
+		return state.phase, state.selected, attempt
 	end
 	return state.phase, state.selected, nil
 end
@@ -202,7 +211,8 @@ function Input:active(): boolean
 		state.isHost == false
 		or self.capture
 		or UIS:GetFocusedTextBox()
-		or (state.academy and state.academy.phase ~= "Active")
+		or academyResult(state)
+		or (state.academy and state.academy.resetIn ~= nil)
 	then
 		return false
 	end
@@ -348,7 +358,8 @@ function Input:beginInput(input, processed)
 	end
 	local name = if device then Controls.resolve(self.getSettings(), device, code.Name) else nil
 	if name == "pause" then
-		if self.getState().isHost ~= false then
+		local state = self.getState()
+		if state.isHost ~= false and not academyResult(state) then
 			self.togglePause()
 		end
 		return
@@ -430,6 +441,9 @@ function Input:changeInput(input)
 end
 
 function Input:power(): number
+	if next(self.charging) == nil then
+		return 0
+	end
 	local phase, actor, stage = chargeContext(self.getState())
 	local best = 0
 	for identifier, charge in self.charging do

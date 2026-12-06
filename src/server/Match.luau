@@ -549,7 +549,8 @@ function Match:performTackle(actor, slide: boolean)
 		or (not slide and behind and victim.protect and distance < 3.2)
 	if foul then
 		self.stats.fouls[Rules.index(actor.side)] += 1
-		if slide then
+		local carded = slide and not self.academy
+		if carded then
 			actor.cards += 1
 		end
 		if actor.cards >= 2 then
@@ -560,9 +561,9 @@ function Match:performTackle(actor, slide: boolean)
 			end
 		end
 		local kind, point = Rules.foulRestart(victim.pos, self.attackDir(victim.side))
-		local card = if actor.sentOff then "  •  Carton rouge" elseif slide then "  •  Carton jaune" else ""
+		local card = if actor.sentOff then "  •  Carton rouge" elseif carded then "  •  Carton jaune" else ""
 		self:queueRestart(kind, victim.side, point, 1.55, false, labels[kind] .. card)
-		if self.restart and slide then
+		if self.restart and carded then
 			self.restart.offender = actor
 			self.restart.card = if actor.sentOff then "Red" else "Yellow"
 		end
