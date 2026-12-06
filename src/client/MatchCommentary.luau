@@ -1,161 +1,299 @@
 local SoundService = game:GetService("SoundService")
 
+local Lines = require(script.Parent.CommentaryLines)
+
 local Commentary = {}
 Commentary.__index = Commentary
 
-local gain = { 0, 0.45, 0.85 }
-local lines = {
-	kickoff = { "C’est parti au stade du Méridien.", "Le coup d’envoi est donné." },
-	halftime = {
-		"L’arbitre renvoie les deux équipes aux vestiaires.",
-		"La première période s’arrête ici.",
-	},
-	fulltime = { "C’est terminé au stade du Méridien.", "L’arbitre siffle la fin du match." },
-	goal = { "But ! Cette frappe finit au fond !", "Le ballon est au fond ! Quel mouvement !" },
-	lateGoal = {
-		"Quel but dans les dernières minutes ! Le match bascule !",
-		"Au bout du match, le but qui change tout !",
-	},
-	save = { "Le gardien était bien placé.", "Belle intervention du gardien." },
-	post = { "Le montant repousse la frappe !", "C’est le poteau qui sauve la défense !" },
-	shot = { "Il tente sa chance.", "La frappe est partie." },
-	through = {
-		"Il cherche son partenaire dans le dos de la défense.",
-		"Bonne lecture de l’appel en profondeur.",
-	},
-	switch = { "Le jeu s’ouvre sur l’autre côté.", "Ils renversent le jeu et ouvrent de l’espace." },
-	cross = { "Le ballon arrive dans la surface.", "Le centre cherche un appel devant le but." },
-	pass = { "Ils font circuler pour trouver l’ouverture.", "Le porteur trouve un partenaire disponible." },
-	skill = { "Un appui rapide pour changer de direction.", "Le geste technique lui donne un peu d’espace." },
-	foul = { "L’arbitre sanctionne le contact.", "Il y aura coup franc après ce contact." },
-	card = { "L’arbitre sort le carton.", "Le geste est sanctionné d’un carton." },
-	offside = { "Le drapeau est levé. Le départ était trop tôt.", "Hors-jeu, l’assistant avait la ligne." },
-	penalty = { "L’arbitre désigne le point de penalty.", "Un penalty à suivre, c’est un moment important." },
-	sub = { "Un nouveau joueur va entrer.", "Le banc apporte du changement." },
-	closing = { "Il reste peu de temps pour faire la différence.", "On entre dans les dernières minutes." },
+local levels = { 0, 0.65, 1.05 }
+local voices = { play = "401", analysis = "402" }
+local delivery = {
+	quiet = { speed = 0.98, volume = 0.89 },
+	steady = { speed = 1.03, volume = 1.00 },
+	high = { speed = 1.10, volume = 1.16 },
 }
+local rules = {
+	Kickoff = { priority = 7, life = 5, gap = 18 },
+	Halftime = { priority = 7, life = 6, gap = 12 },
+	Fulltime = { priority = 12, life = 8, gap = 12 },
+	Through = { priority = 4, life = 3, gap = 9 },
+	Counter = { priority = 4, life = 3, gap = 10 },
+	Shot = { priority = 3, life = 2.4, gap = 8 },
+	Dribble = { priority = 2, life = 2.7, gap = 11 },
+	Goal = { priority = 10, life = 6, gap = 0 },
+	Score = { priority = 5, life = 7.5, gap = 9 },
+	Save = { priority = 5, life = 4, gap = 5 },
+	Foul = { priority = 4, life = 4.5, gap = 8 },
+	Card = { priority = 7, life = 5, gap = 5 },
+	Offside = { priority = 4, life = 4, gap = 7 },
+	Substitution = { priority = 4, life = 5.5, gap = 6 },
+	Miss = { priority = 5, life = 4, gap = 6 },
+	Post = { priority = 6, life = 4, gap = 4 },
+}
+local live = { Through = true, Counter = true, Shot = true, Dribble = true, Save = true, Miss = true, Post = true }
+local windowSeconds, phraseCacheSize, queueSize = 60, 32, 4
+
+local function wire(parent, source, target): Wire
+	local connection = Instance.new("Wire")
+	connection.SourceInstance, connection.TargetInstance, connection.Parent = source, target, parent
+	return connection
+end
 
 function Commentary.new(settings)
 	local group = Instance.new("Folder")
 	group.Name, group.Parent = "PleinAxeCommentaires", SoundService
-	local audio = Instance.new("AudioTextToSpeech")
-	audio.Name, audio.AutoLocalize, audio.Parent = "Commentaire", false, group
 	local output = Instance.new("AudioDeviceOutput")
-	output.Parent = group
-	local wire = Instance.new("Wire")
-	wire.SourceInstance, wire.TargetInstance, wire.Parent = audio, output, group
+	output.Name, output.Parent = "Sortie", group
+	local bus = Instance.new("AudioFader")
+	bus.Name, bus.Volume, bus.Parent = "Volume", 0, group
+	wire(group, bus, output)
+	local input = Instance.new("Wire")
+	input.Name, input.TargetInstance, input.Parent = "Parole", bus, group
 	return setmetatable({
 		settings = settings,
-		voice = audio,
-		event = -1,
-		phase = "Menu",
-		priority = 0,
-		serial = 0,
-		lastAt = -math.huge,
-		variants = {},
+		group = group,
+		bus = bus,
+		input = input,
+		queue = {},
+		cache = {},
+		requests = {},
+		lastKind = {},
+		lastVariant = {},
+		random = Random.new(),
+		seen = 0,
+		nextAt = 0,
+		nextTick = 0,
 	}, Commentary)
 end
 
-function Commentary:play(key: string, priority: number)
-	local now = os.clock()
-	if now - self.lastAt < (if priority >= 4 then 2 else 7) and priority <= self.priority then
+function Commentary:stop(now: number)
+	local playing = self.playing
+	if playing then
+		playing.connection:Disconnect()
+		playing.clip.voice:Pause()
+		self.input.SourceInstance = nil
+		self.playing = nil
+	end
+	self.waiting = nil
+	self.nextAt = now + 0.14
+end
+
+local function outranks(left, right): boolean
+	if left.priority ~= right.priority then
+		return left.priority > right.priority
+	end
+	return left.event.id > right.event.id
+end
+
+function Commentary:queueEvent(event, now: number)
+	local kind = event.kind
+	local rule = rules[kind]
+	if not rule then
 		return
 	end
-	self.lastAt, self.priority = now, priority
-	self.serial += 1
-	local serial = self.serial
-	local phrases = lines[key]
-	local variant = (self.variants[key] or 0) % #phrases + 1
-	self.variants[key] = variant
-	local voice = self.voice
-	voice:Pause()
-	voice.VoiceId = if priority >= 3 or serial % 2 == 1 then "401" else "402"
-	voice.Speed = if priority >= 4 then 1.18 else 1.05
-	voice.Text = phrases[variant]
-	task.spawn(function()
-		local ok = pcall(function()
-			voice:LoadAsync()
-		end)
-		if ok and voice.IsLoaded and self.serial == serial and gain[self.settings.commentary or 2] > 0 then
-			voice.TimePosition = 0
-			voice:Play()
+	local life = rule.life - (event.age or 0)
+	if life < 0.18 or now - (self.lastKind[kind] or -math.huge) < rule.gap then
+		return
+	end
+	local priority = rule.priority
+	if kind == "Save" and event.intensity == 3 then
+		priority = 7
+	elseif kind == "Shot" and event.intensity == 3 then
+		priority = 4
+	elseif (kind == "Card" and event.outcome == "Red") or (kind == "Foul" and event.outcome == "Penalty") then
+		priority = 8
+	end
+	local queue = self.queue
+	if kind == "Fulltime" then
+		table.clear(queue)
+	end
+	for index = #queue, 1, -1 do
+		local previous = queue[index].event
+		local sameMoment = math.abs(event.at - previous.at) < 0.95
+		if
+			previous.kind == kind
+			or ((kind == "Fulltime" or kind == "Halftime") and live[previous.kind])
+			or (kind == "Goal" and (live[previous.kind] or previous.kind == "Score"))
+			or (sameMoment and kind == "Card" and previous.kind == "Foul" and previous.outcome ~= "Penalty")
+			or (sameMoment and (kind == "Save" or kind == "Post" or kind == "Miss") and previous.kind == "Shot")
+		then
+			table.remove(queue, index)
 		end
-	end)
+	end
+	-- Let the result of a quick shot take priority over a call that only announces the attempt.
+	local hold = if kind == "Shot" then math.max(0, 0.48 - (event.age or 0)) else 0
+	table.insert(queue, { event = event, priority = priority, untilTime = now + life, ready = now + hold })
+	table.sort(queue, outranks)
+	if #queue > queueSize then
+		table.remove(queue)
+	end
 end
 
 function Commentary:update(state)
-	local previous, newEvent = self.phase, state.event ~= self.event
-	self.phase, self.event = state.phase, state.event
-	self.voice.Volume = gain[self.settings.commentary or 2]
-	if state.phase == "Menu" or state.phase == "Paused" or state.mode ~= "Match" or self.voice.Volume == 0 then
-		if not self.quiet then
-			self.serial += 1
-			self.voice:Pause()
-		end
-		if state.phase == "Menu" then
-			self.closing = false
-			self.lastAt, self.priority = -math.huge, 0
-		end
-		self.quiet = true
-		return
+	local now = os.clock()
+	self.inMatch = state.mode == "Match" and state.phase ~= "Menu"
+	self.paused = state.phase == "Paused"
+	if not self.inMatch then
+		table.clear(self.lastKind)
 	end
-	self.quiet = false
-	local phase, cue = state.phase, state.cue
-	if state.substitutionId and state.substitutionId ~= self.substitutionId then
-		self.substitutionId = state.substitutionId
-		self:play("sub", 2)
-	end
-	if phase ~= previous then
-		if phase == "Kickoff" and (state.clock or 0) == 0 then
-			self:play("kickoff", 3)
-		elseif phase == "Halftime" then
-			self:play("halftime", 4)
-		elseif phase == "Fulltime" then
-			self:play("fulltime", 4)
-		elseif phase == "Goal" then
-			local score = state.score
-			local tight = score and math.abs(score[1] - score[2]) <= 1
-			self:play(if (state.clock or 0) >= 5000 and tight then "lateGoal" else "goal", 5)
-		end
-	end
-	local decision = state.decision
-	if decision and decision.id ~= self.lastDecision then
-		self.lastDecision = decision.id
-		if decision.kind ~= "Advantage" then
-			self:play(
-				if decision.card
-					then "card"
-					elseif decision.kind == "Offside" then "offside"
-					elseif decision.kind == "Penalty" then "penalty"
-					else "foul",
-				3
-			)
-		end
-	elseif phase == "Playing" and not self.closing and (state.clock or 0) >= 5100 then
-		self.closing = true
-		self:play("closing", 3)
-	elseif newEvent and phase == "Playing" then
-		if cue == "save" or cue == "skill" or cue == "sub" then
-			self:play(cue, if cue == "save" then 3 else 1)
-		elseif cue == "shoot" then
-			self:play("shot", 1)
-		elseif cue == "pass" then
-			local kind = state.kickCue
-			self:play(if kind == "through" or kind == "cross" or kind == "switch" then kind else "pass", 1)
+	if state.commentary then
+		for _, event in state.commentary do
+			if event.id > self.seen then
+				self.seen = event.id
+				if self.inMatch and not self.paused and self.settings.commentary ~= 1 then
+					self:queueEvent(event, now)
+				end
+			end
 		end
 	end
 end
 
-function Commentary:contact(ball, state)
-	if self.quiet or state.phase ~= "Playing" or not ball then
+function Commentary:budget(priority: number, now: number): boolean
+	local requests = self.requests
+	while requests[1] and now - requests[1] >= windowSeconds do
+		table.remove(requests, 1)
+	end
+	-- Keep synthesis slots available for decisive events. Buffered lines consume no slot.
+	local limit = if priority >= 12 then 6 elseif priority >= 7 then 5 elseif priority >= 4 then 4 else 3
+	return #requests < limit and (not requests[#requests] or now - requests[#requests] >= 0.30)
+end
+
+function Commentary:pruneCache()
+	local count, oldest, age = 0, nil, math.huge
+	for id, clip in self.cache do
+		count += 1
+		if clip.loaded and clip.usedAt < age and (not self.playing or self.playing.clip ~= clip) then
+			oldest, age = id, clip.usedAt
+		end
+	end
+	if count >= phraseCacheSize and oldest then
+		self.cache[oldest].voice:Destroy()
+		self.cache[oldest] = nil
+	end
+end
+
+function Commentary:synthesize(line, now: number)
+	self:pruneCache()
+	local voice = Instance.new("AudioTextToSpeech")
+	local tone = delivery[line.energy] or delivery.steady
+	voice.Name, voice.AutoLocalize, voice.VoiceId = line.id, false, voices[line.voice] or voices.play
+	voice.Text, voice.Speed, voice.Volume = line.text, tone.speed, tone.volume
+	voice.Parent = self.group
+	local clip = { voice = voice, usedAt = now, loaded = false }
+	self.cache[line.id] = clip
+	table.insert(self.requests, now)
+	task.spawn(function()
+		local ok, status = pcall(voice.LoadAsync, voice)
+		clip.loaded = ok and status == Enum.AssetFetchStatus.Success and voice.IsLoaded
+		if not clip.loaded then
+			self.cache[line.id] = nil
+			voice:Destroy()
+			if self.waiting and self.waiting.clip == clip then
+				self.waiting = nil
+			end
+		end
+	end)
+	return clip
+end
+
+function Commentary:play(entry, now: number)
+	local clip, id = entry.clip, entry.line.id
+	local voice = clip.voice
+	self.input.SourceInstance = voice
+	voice.TimePosition = 0
+	self.lastKind[entry.event.kind], self.lastVariant[entry.event.kind] = now, id
+	clip.usedAt = now
+	self.playing = {
+		clip = clip,
+		entry = entry,
+		started = now,
+		connection = voice.Ended:Once(function()
+			self.input.SourceInstance = nil
+			self.playing = nil
+			self.nextAt = os.clock() + 0.17
+		end),
+	}
+	voice:Play()
+end
+
+function Commentary:tick()
+	local now = os.clock()
+	if now < self.nextTick then
 		return
 	end
-	local sequence = ball:GetAttribute("ContactSequence")
-	if sequence ~= self.contactSequence then
-		self.contactSequence = sequence
-		if ball:GetAttribute("ContactKind") == "post" then
-			self:play("post", 3)
+	self.nextTick = now + 0.04
+	local volume = levels[self.settings.commentary or 2] or levels[2]
+	if self.volume ~= volume then
+		self.volume = volume
+		self.bus.Volume = volume
+	end
+	if volume == 0 or not self.inMatch or self.paused then
+		if self.playing or self.waiting then
+			self:stop(now)
 		end
+		table.clear(self.queue)
+		return
+	end
+	local queue = self.queue
+	while queue[1] and queue[1].untilTime <= now do
+		table.remove(queue, 1)
+	end
+	local nextEntry, playing, waiting = queue[1], self.playing, self.waiting
+	if playing then
+		local priority = playing.entry.priority
+		local canInterrupt = nextEntry and nextEntry.priority >= 8 and nextEntry.priority > priority + 1
+		if canInterrupt or now - playing.started > math.max(3, playing.clip.voice.TimeLength + 1) then
+			self:stop(now)
+		end
+		return
+	end
+	if waiting then
+		if waiting.untilTime <= now or (nextEntry and outranks(nextEntry, waiting)) then
+			self.waiting = nil
+		elseif waiting.clip.loaded and waiting.clip.voice.IsLoaded and now >= self.nextAt then
+			self.waiting = nil
+			self:play(waiting, now)
+			return
+		else
+			return
+		end
+	end
+	if not nextEntry or now < self.nextAt or now < nextEntry.ready then
+		return
+	end
+	table.remove(queue, 1)
+	local mayLoad = self:budget(nextEntry.priority, now)
+	local function loaded(choice): boolean
+		local clip = self.cache[choice.id]
+		return clip ~= nil and clip.loaded and clip.voice.IsLoaded
+	end
+	local category = nextEntry.event.kind
+	local previous = self.lastVariant[category]
+	local line
+	if mayLoad and #self.requests < 3 then
+		line = Lines.choose(nextEntry.event, nil, previous, self.random)
+	else
+		line = Lines.choose(nextEntry.event, nil, previous, self.random, loaded)
+		if mayLoad and (not line or line.id == previous) then
+			line = Lines.choose(nextEntry.event, nil, previous, self.random) or line
+		end
+	end
+	if not line then
+		return
+	end
+	local clip = self.cache[line.id]
+	if clip and clip.loaded and not clip.voice.IsLoaded then
+		clip.voice:Destroy()
+		self.cache[line.id], clip = nil, nil
+	end
+	if not clip then
+		clip = self:synthesize(line, now)
+	end
+	nextEntry.line, nextEntry.clip = line, clip
+	if clip.loaded then
+		self:play(nextEntry, now)
+	else
+		self.waiting = nextEntry
 	end
 end
 

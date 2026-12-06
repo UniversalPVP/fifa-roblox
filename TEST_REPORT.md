@@ -1,5 +1,20 @@
 # Rapport de tests
 
+## Version 2.2.0 · Commentaires audio · 7 décembre 2026
+
+### Voix et événements de match
+
+- Depuis **Match rapide → Jouer**, l’engagement au clavier déclenche une annonce dans la construction livrée. Une passe en profondeur réceptionnée, un dribble, une contre-attaque, un tir, un arrêt spectaculaire, un poteau, un tir de peu à côté, un coup franc, des cartons et un remplacement ont également produit un signal vocal en jeu dans les séances Studio.
+- Deux buts au clavier ont produit des annonces différentes pour l’ouverture du score et un avantage porté à deux buts. Une réplique complémentaire a annoncé **1–0** dans une séance et une autre a signalé le retour à égalité. Lorsqu’un but a précédé immédiatement le coup de sifflet final, le résultat a pris la priorité sur les annonces encore en attente. Le retour depuis la feuille de match a fonctionné.
+- Les sorties des deux voix **401 et 402** ont été mesurées après le réglage de volume avec `AudioAnalyzer`. En mode **Réduit**, les crêtes des voix observées étaient d’environ **0,26 à 0,34**. La voix du but utilise un débit plus vif que les répliques d’analyse. Montage avec la piste audio de Studio dans `build/PleinAxe-v2.2.0-Commentaires.mp4`.
+
+### Volume, arbitrage des annonces et régressions
+
+- Dans la pause, les trois niveaux ont donné un gain de **0**, **0,65** et **1,05** sur la piste de commentaires. La musique, les effets et l’ambiance ont conservé leurs niveaux. Un but marqué après passage en mode **Muet** a produit ses événements serveur sans lecture vocale. Après réactivation, les interventions du gardien et de l’arbitre ont de nouveau été annoncées.
+- Enchaîner rapidement des actions peut épuiser le quota de génération des voix Roblox. Le lecteur réutilise les répliques chargées, écarte les annonces devenues périmées et réserve une demande pour le résultat. La piste vocale se coupe à la pause et au retour au menu.
+- La suite Luau a terminé trois matchs complets, **316 scénarios de match**, **31 vérifications de répliques françaises** et **14 vérifications du tampon de replay**. Les **15 situations de gardien**, les **23 exercices** et les **huit étapes du tutoriel** au clavier passent aussi. Compilation Luau, Selene, StyLua et Rojo réussies.
+- Les vérifications audio sont locales dans Studio. Le service vocal n’a pas été mesuré dans une expérience publiée. La console du client ne remonte aucune erreur Luau du jeu et affiche toujours l’avertissement Roblox connu pour l’asset `203785492`.
+
 ## Version 2.1.0 · Replays de match · 7 décembre 2026
 
 ### But, lecture et passage

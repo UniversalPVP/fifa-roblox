@@ -61,6 +61,7 @@ local tacticKeys = { "Balanced", "Attack", "Defend" }
 local cameraNames = { "Télévision", "Tactique", "Tribune" }
 local difficultyNames = { "Initiation", "Club", "Élite" }
 local durations = { 1, 2, 4, 6 }
+local audioLevels = { "Muet", "Réduit", "Standard" }
 local controlDevices = { "keyboard", "mouse", "gamepad" }
 local deviceNames = { keyboard = "Clavier", mouse = "Souris", gamepad = "Manette" }
 local statKeys = { "shots", "passes", "possession", "interceptions", "fouls", "saves" }
@@ -860,16 +861,15 @@ function Interface:buildSettings(parent)
 	scroll.Parent = box
 	self.settingsScroll = scroll
 
-	local levels = { "Muet", "Réduit", "Standard" }
 	local groups = {
 		{
 			"Audio",
 			"Sound",
 			{
-				{ "music", "Musique", levels },
-				{ "sound", "Effets sonores", levels },
-				{ "ambience", "Ambiance du stade", levels },
-				{ "commentary", "Commentaires", levels },
+				{ "music", "Musique", audioLevels },
+				{ "sound", "Effets sonores", audioLevels },
+				{ "ambience", "Ambiance du stade", audioLevels },
+				{ "commentary", "Commentaires", audioLevels },
 			},
 		},
 		{
@@ -1689,6 +1689,15 @@ function Interface:buildOverlay()
 	local commands = frame(box, "Actions", 30, 24, 326, 489, ink, 1)
 	self.overlayActions = commands
 	self.overlayMode = label(commands, "Mode", "", 1, 0, 324, 21, 12, mint, true)
+	self.overlayMode.TextTruncate = Enum.TextTruncate.AtEnd
+	self.overlayCommentary = button(commands, "Commentaires", "", 173, 0, 153, 23, false, function()
+		self.settings.commentary = cycle(self.settings.commentary, 1, #audioLevels)
+		self:refreshSettings()
+		self:refreshOverlayControls()
+		self.savePreferences({ settings = self.settings })
+	end)
+	self.overlayCommentary.TextSize = 11
+	self.overlayCommentary.Visible = false
 	self.overlayTitle = label(commands, "Intitule", "", 0, 21, 326, 62, 47, ice, true)
 	self.overlayTitle.FontFace = sportsFont
 	self.overlayTitle.TextTruncate = Enum.TextTruncate.AtEnd
@@ -2079,6 +2088,7 @@ function Interface:refreshOverlayControls()
 	local index = table.find(tacticKeys, self.config.tactic) or 1
 	self.overlayTacticValue.Text = tacticNames[index]
 	self.overlayCameraValue.Text = cameraNames[self.settings.view]
+	self.overlayCommentary.Text = "Commentaires  ·  " .. audioLevels[self.settings.commentary]
 	self:refreshOverlayHints()
 end
 
@@ -2533,6 +2543,8 @@ function Interface:updateState(state)
 		end
 		self.overlayTactics.Visible = paused and not shootout and not state.academy and not state.isPlayerCareer
 		self.overlayCamera.Visible = paused
+		self.overlayCommentary.Visible = paused and state.mode == "Match"
+		self.overlayMode.Size = UDim2.fromOffset(if self.overlayCommentary.Visible then 163 else 324, 21)
 		local substitutions = state.substitutions
 		self.overlayChanges.Visible = paused and substitutions ~= nil and state.isHost ~= false
 		if self.overlayChanges.Visible then

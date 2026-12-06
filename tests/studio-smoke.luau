@@ -2295,6 +2295,268 @@ do
 	)
 end
 
+do
+	local televised = table.clone(options)
+	televised.presentation = true
+	local function announcement(kind: string)
+		local events = match:snapshot().commentary or {}
+		for i = #events, 1, -1 do
+			if events[i].kind == kind then
+				return events[i]
+			end
+		end
+		return nil
+	end
+
+	local function stage()
+		match:start(televised)
+		match:clearScene()
+		match.phase, match.restart, match.periodStarted = "Playing", nil, true
+		match.aiTime, match.selectionLock = match.time + 10, match.time + 10
+		for index, member in match.actors do
+			member.pos = Vector3.new(-42 + (index % 11) * 7.1, 0, if member.side == "H" then 35 else -34)
+			member.vel, member.intent = Vector3.zero, Vector3.zero
+		end
+		return match.home[11], match.away[11]
+	end
+
+	local function placeBall(member, position)
+		member.pos, member.face = position, Vector3.xAxis * match.attackDir(member.side)
+		match.ball:reset(position + member.face)
+		match.ball:take(member, match.time)
+	end
+
+	match:start(televised)
+	local opening = reachReady()
+	check("le commentaire de début attend que le ballon soit joué", announcement("Kickoff") == nil)
+	match:action("pass", 0.32, opening.taker.face, 2)
+	completeWindup()
+	local kickOffLine = assert(announcement("Kickoff"), "Annonce du premier contact attendue")
+	check(
+		"le premier engagement fournit le contexte de début de match",
+		kickOffLine.outcome == "Opening" and kickOffLine.side == "H" and kickOffLine.clock == 0
+	)
+	local kickOffEvents = match:snapshot().commentary
+	advance(15)
+	check(
+		"l’annonce du coup d’envoi garde le même identifiant entre deux snapshots",
+		announcement("Kickoff").id == kickOffLine.id and #kickOffEvents == 1
+	)
+
+	local scorer = stage()
+	placeBall(scorer, Vector3.new(83, 0, 3.5))
+	assert(match:performKick(scorer, "shoot", 0.48, Vector3.xAxis, nil, 2))
+	check("l'armement d’un tir ne déclenche pas la voix avant le contact", announcement("Shot") == nil)
+	completeWindup()
+	local shotLine = assert(announcement("Shot"), "Annonce de la frappe attendue")
+	check(
+		"la frappe confirmée nomme la personne qui tire",
+		shotLine.player == scorer.name and shotLine.side == "H"
+	)
+	advance(42)
+	local goalLine = assert(announcement("Goal"), "Annonce du but physique attendue")
+	local scoreLine = assert(announcement("Score"), "Annonce de l’évolution du score attendue")
+	check(
+		"but et score confirment l’ouverture et le nom du buteur",
+		goalLine.outcome == "Opener"
+			and goalLine.player == scorer.name
+			and goalLine.intensity > shotLine.intensity
+			and scoreLine.homeScore == 1
+			and scoreLine.awayScore == 0
+			and scoreLine.id > goalLine.id
+	)
+	local newestId = scoreLine.id
+	match.score = { 1, 2 }
+	match.half, match.clock = 2, 5160
+	match.ball.lastTouch = scorer
+	match:goal("H", Vector3.new(field.HalfLength, radius, 0))
+	local equalizer = assert(announcement("Goal"), "Annonce de l’égalisation attendue")
+	check(
+		"une égalisation tardive est identifiée à son vrai score",
+		equalizer.id > newestId
+			and equalizer.outcome == "Equalizer"
+			and equalizer.late
+			and equalizer.homeScore == 2
+			and equalizer.awayScore == 2
+	)
+	match:finish()
+	local finalAnnouncement = assert(announcement("Fulltime"), "Annonce de la fin de match attendue")
+	check(
+		"le résultat parlé contient le score nul final",
+		finalAnnouncement.outcome == "Draw"
+			and finalAnnouncement.homeScore == 2
+			and finalAnnouncement.awayScore == 2
+			and finalAnnouncement.side == nil
+	)
+	match:menu()
+	check("le retour au menu efface les commentaires de la rencontre", not announcement("Fulltime"))
+
+	local midfieldPasser = stage()
+	local runnerInSpace = match.home[10]
+	placeBall(midfieldPasser, Vector3.new(13, 0, 0))
+	match:select(midfieldPasser, 3)
+	runnerInSpace.pos, runnerInSpace.face = Vector3.new(31, 0, 0), -Vector3.xAxis
+	match.away[1].pos = Vector3.new(95, 0, 0)
+	match.away[2].pos = Vector3.new(48, 0, 24)
+	assert(match:performKick(midfieldPasser, "through", 0.14, Vector3.xAxis, runnerInSpace, 3))
+	completeWindup()
+	check("une passe en profondeur n’est pas annoncée avant d’arriver", announcement("Through") == nil)
+	advance(60)
+	local throughLine =
+		assert(announcement("Through"), "Annonce de la passe en profondeur réceptionnée attendue")
+	check(
+		"la passe décisive dans l’espace reconnaît le passeur et le receveur",
+		throughLine.player == midfieldPasser.name
+			and throughLine.other == runnerInSpace.name
+			and throughLine.side == "H"
+	)
+
+	local carrier = stage()
+	placeBall(carrier, Vector3.new(35, 0, 0))
+	match:performFeint(carrier, Vector3.zAxis)
+	local feint = assert(carrier.pendingFeint, "Un dribble doit se préparer")
+	check("le geste technique n’est commenté qu’après le contact", announcement("Dribble") == nil)
+	match.time = feint.at
+	match:stepFeint(carrier)
+	local dribbleLine = assert(announcement("Dribble"), "Annonce du geste réussi attendue")
+	check(
+		"la feinte réussie reconnaît le porteur",
+		dribbleLine.player == carrier.name and match.ball.owner == carrier
+	)
+
+	stage()
+	local breakingPlayer, dispossessed = match.home[10], match.away[10]
+	local recovery = Vector3.new(-32, 0, 5)
+	placeBall(dispossessed, recovery)
+	match:collected(dispossessed)
+	advance(1)
+	breakingPlayer.pos, breakingPlayer.face = recovery, Vector3.xAxis
+	match.ball:take(breakingPlayer, match.time)
+	match:collected(breakingPlayer)
+	advance(1)
+	check("une récupération seule ne suffit pas pour annoncer un contre", announcement("Counter") == nil)
+	breakingPlayer.pos = Vector3.new(12, 0, 5)
+	match.ball.pos = breakingPlayer.pos + Vector3.xAxis
+	advance(3)
+	local counterLine = assert(announcement("Counter"), "Annonce du contre au franchissement de la ligne médiane")
+	check("la contre-attaque est attribuée à l’équipe qui récupère et progresse", counterLine.side == "H")
+
+	local _, shooter = stage()
+	local divingKeeper = match.home[1]
+	divingKeeper.pos, divingKeeper.face = Vector3.new(-99, 0, 0), Vector3.xAxis
+	match.ball:reset(Vector3.new(-86, 2.4, 3.2))
+	match.ball:release(shooter, Vector3.new(-53, 12, 0), match.time)
+	match.shotSide = shooter.side
+	advance(28)
+	local saveLine = assert(announcement("Save"), "Annonce du véritable arrêt attendue")
+	check(
+		"le plongeon confirme le nom du gardien et la parade",
+		saveLine.player == divingKeeper.name and saveLine.outcome == "Parry"
+	)
+
+	local victim, tackler = stage()
+	local collision = Vector3.new(22, 0, -6.5)
+	tackler.pos, tackler.face, tackler.actionDirection = collision, Vector3.xAxis, Vector3.xAxis
+	tackler.vel = Vector3.xAxis * (Constants.Tackle.RecklessSpeed + 2)
+	victim.pos, victim.face = collision + Vector3.xAxis * 1.15, -Vector3.xAxis
+	match.ball:reset(collision + Vector3.xAxis * 2.42)
+	match.ball:take(victim, match.time)
+	assert(match:resolveTackle(tackler, true))
+	local foul = assert(announcement("Foul"), "Annonce de la faute sifflée attendue")
+	local caution = assert(announcement("Card"), "Annonce du carton jaune attendue")
+	check(
+		"les commentaires de la faute et du carton décrivent la même décision",
+		foul.outcome == "FreeKick"
+			and foul.player == tackler.name
+			and foul.other == victim.name
+			and caution.outcome == "Yellow"
+			and caution.player == tackler.name
+			and caution.id > foul.id
+	)
+
+	stage()
+	match:queueRestart("FreeKick", "H", Vector3.new(62, 0, 8), 0.8)
+	match:pause()
+	local leaving = match.home[4]
+	local entering = match:snapshot().substitutions.bench[2]
+	assert(match.substitutions:request(match, leaving.id, entering.id))
+	check("la demande seule n’annonce pas un remplacement", announcement("Substitution") == nil)
+	match:resume()
+	local changes = assert(announcement("Substitution"), "Annonce du remplacement réellement effectué attendue")
+	check(
+		"le remplacement nomme le joueur entrant et le sortant",
+		changes.player == entering.name and changes.other == leaving.name and changes.count == 1
+	)
+
+	local wideShooter = stage()
+	local kickPoint = Vector3.new(85.5, radius, field.GoalHalfWidth + 1.65)
+	match.ball:reset(kickPoint)
+	match.ball:release(wideShooter, Vector3.new(78, 4.8, 0), match.time)
+	match.ball:recordContact("shoot", wideShooter)
+	match.shotReaction = {
+		actor = wideShooter,
+		attack = 1,
+		time = match.time,
+		sequence = match.ball.contactSequence,
+		reset = match.ball.resetCount,
+	}
+	advance(24)
+	local missed = assert(announcement("Miss"), "Annonce de l’occasion manquée attendue")
+	check(
+		"l’occasion manquée annonce un vrai tir à côté sans créer de but",
+		missed.player == wideShooter.name and missed.outcome == "Wide" and match.restart.kind == "GoalKick"
+	)
+	local postShooter = stage()
+	local postPoint = Vector3.new(85.5, radius, field.GoalHalfWidth)
+	match.ball:reset(postPoint)
+	match.ball:release(postShooter, Vector3.new(78, 3.5, 0), match.time)
+	advance(24)
+	local postLine = assert(announcement("Post"), "Annonce de la frappe sur le montant attendue")
+	check(
+		"le poteau est annoncé sans modifier le score",
+		postLine.player == postShooter.name and match.score[1] == 0
+	)
+
+	stage()
+	match.score, match.clock = { 1, 0 }, match:nominalLimit()
+	assert(match:checkClock())
+	local breakAnnouncement = assert(announcement("Halftime"), "Annonce de la pause attendue")
+	check(
+		"la mi-temps parle du score de la première période",
+		breakAnnouncement.homeScore == 1 and breakAnnouncement.awayScore == 0 and match.phase == "Halftime"
+	)
+
+	stage()
+	for index = 1, 12 do
+		match.commentary:emit(match, "Score", 1, { homeScore = index, awayScore = 0 })
+	end
+	local window = match:snapshot().commentary
+	check(
+		"une rafale d’événements garde seulement huit annonces récentes et ordonnées",
+		#window == 8 and window[1].homeScore == 5 and window[8].id - window[1].id == 7
+	)
+	window[8].homeScore = 0
+	check("un snapshot ne modifie pas les données d’annonce", announcement("Score").homeScore == 12)
+	local lastAnnouncementId = window[8].id
+	match.time += 6.1
+	check("les annonces obsolètes expirent avant d’atteindre le client", not match:snapshot().commentary)
+	match:menu()
+	match:start(televised)
+	takeReady()
+	check(
+		"une nouvelle rencontre garde des identifiants monotones",
+		announcement("Kickoff").id > lastAnnouncementId
+	)
+
+	local silent = table.clone(televised)
+	silent.mode, silent.drill = "Academy", "power_shot"
+	match:start(silent)
+	match:action("shoot", 0.6, Vector3.xAxis, 2)
+	completeWindup()
+	check("l’exercice de tir reste libre de commentaires de match", not match:snapshot().commentary)
+	match:menu()
+end
+
 footballers:Destroy()
 ballPart:Destroy()
 return passed
