@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 0.4.0 · 6 décembre 2026
+
+- Menu repensé autour d’une illustration originale, d’une affiche de match compacte et de six onglets animés. Palette commune pour la gestion d’équipe, l’entraînement et les paramètres.
+- Entrée des équipes raccordée au cadrage télévisé. Le suivi du ballon et le changement de joueur sont lissés, et l’anticipation se réinitialise à chaque remise en jeu.
+- Cadence de course liée à la vitesse réelle, appuis mieux raccordés et transitions distinctes pour les passes, frappes, tacles, plongeons et célébrations.
+- Déplacement et sprint envoyés dès l’appui ou le relâchement. Le serveur conserve la consigne la plus récente pendant sa fenêtre de limitation.
+
 ## 0.3.1 · 6 décembre 2026
 
 - L’IA propose un soutien latéral et un appel en profondeur. Elle évalue les lignes de passe, dose le ballon pour le receveur et anticipe la réception.

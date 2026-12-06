@@ -18,6 +18,7 @@ Players.CharacterAutoLoads = false
 local arena = Arena.build()
 local match = Match.new(arena)
 local host, budgets = nil, {}
+local pendingMove
 local accumulator, snapshotTime, renderTime = 0, 0, 0
 local MatchTune = Constants.Match
 
@@ -48,6 +49,30 @@ end
 
 local function homePlayerId(value): boolean
 	return type(value) == "string" and #value == 3 and string.match(value, "^H%d%d$") ~= nil
+end
+
+local function canMove(): boolean
+	return (match.phase == "Playing" and (not match.academy or match.academy.phase == "Active"))
+		or (match.phase == "Shootout" and match.shootout.side == "A")
+end
+
+local function applyPendingMove(now: number)
+	if not pendingMove then
+		return
+	end
+	local budget = budgets[host]
+	if not budget or not canMove() then
+		pendingMove = nil
+		return
+	end
+	if now - budget.move < 1 / Constants.Player.MaxInputHz then
+		return
+	end
+	local data = pendingMove
+	pendingMove = nil
+	budget.move = now
+	match.input = Math.limit(Math.point(number(data.x, 0, -1, 1), number(data.z, 0, -1, 1)), 1)
+	match.inputAt, match.sprint, match.protect = match.time, data.sprint == true, data.protect == true
 end
 
 local function options(data, existing)
@@ -133,6 +158,7 @@ Players.PlayerRemoving:Connect(function(player)
 	budgets[player] = nil
 	task.spawn(Profiles.save, player.UserId)
 	if player == host then
+		pendingMove = nil
 		host = nil
 		for _, candidate in Players:GetPlayers() do
 			if candidate ~= player then
@@ -167,15 +193,11 @@ Command.OnServerEvent:Connect(function(player, verb, payload)
 	end
 	local data = if type(payload) == "table" then payload else {}
 	if verb == "Move" then
-		if
-			now - budget.move < 1 / Constants.Player.MaxInputHz
-			or (match.phase ~= "Playing" and match.phase ~= "Shootout")
-		then
-			return
+		if canMove() then
+			-- A release can arrive in the same frame as the preceding movement packet.
+			pendingMove = data
+			applyPendingMove(now)
 		end
-		budget.move = now
-		match.input = Math.limit(Math.point(number(data.x, 0, -1, 1), number(data.z, 0, -1, 1)), 1)
-		match.inputAt, match.sprint, match.protect = match.time, data.sprint == true, data.protect == true
 		return
 	end
 	if verb == "Action" then
@@ -211,6 +233,7 @@ Command.OnServerEvent:Connect(function(player, verb, payload)
 		return
 	end
 	budget.control = now
+	local previousPhase = match.phase
 	if verb == "Start" and (match.phase == "Menu" or match.phase == "Fulltime") then
 		match:start(options(data, match))
 	elseif verb == "RetryDrill" and match.academy then
@@ -224,10 +247,14 @@ Command.OnServerEvent:Connect(function(player, verb, payload)
 	elseif verb == "Menu" then
 		match:menu()
 	end
+	if match.phase ~= previousPhase or verb == "RetryDrill" then
+		pendingMove = nil
+	end
 	sendState()
 end)
 
 RunService.Heartbeat:Connect(function(frameTime)
+	applyPendingMove(os.clock())
 	accumulator = math.min(accumulator + frameTime, 0.14)
 	while accumulator >= MatchTune.Step do
 		accumulator -= MatchTune.Step
