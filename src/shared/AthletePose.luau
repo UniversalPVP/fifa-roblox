@@ -7,6 +7,7 @@ local UPPER_ARM, LOWER_ARM = 0.49, 0.46
 local UPPER_LEG, LOWER_LEG = 0.82, 0.94
 local LEG_REACH = UPPER_LEG + LOWER_LEG - 0.009
 local BOOT_HEIGHT = 0.134
+local ANKLE = Vector3.new(0, 0.13, 0.14)
 
 AthletePose.Height = 2.58
 AthletePose.UpperArm = UPPER_ARM
@@ -42,18 +43,37 @@ end
 function AthletePose.supportDrop(torso: CFrame, facing: CFrame, side: number, shoe: Vector3)
 	local hip = torso * Vector3.new(side * HIP_X, HIP_Y, 0)
 	local rotation = facing.Rotation * CFrame.Angles(0, side * -0.09, 0)
-	local ankle = shoe + rotation:VectorToWorldSpace(Vector3.new(0, 0.13, 0.14))
+	local ankle = shoe + rotation:VectorToWorldSpace(ANKLE)
 	local offset = ankle - hip
 	local vertical = math.sqrt(math.max(0, LEG_REACH ^ 2 - offset.X ^ 2 - offset.Z ^ 2))
 	return math.max(0, -offset.Y - vertical)
 end
 
-function AthletePose.leg(torso: CFrame, facing: CFrame, side: number, shoe: Vector3, tilt: number, inward: number)
+function AthletePose.supportShift(torso: CFrame, facing: CFrame, side: number, shoe: Vector3): Vector3
+	local hip = torso * Vector3.new(side * HIP_X, HIP_Y, 0)
+	local ankle = shoe + (facing.Rotation * CFrame.Angles(0, side * -0.09, 0)):VectorToWorldSpace(ANKLE)
+	local offset = ankle - hip
+	local plane = Vector3.new(offset.X, 0, offset.Z)
+	local distance = plane.Magnitude
+	local vertical = math.max(0, -offset.Y - 0.29)
+	local reach = math.sqrt(math.max(0, (LEG_REACH - 0.035) ^ 2 - vertical ^ 2))
+	return if distance > reach then plane * (math.min(distance - reach, 0.42) / distance) else Vector3.zero
+end
+
+function AthletePose.leg(
+	torso: CFrame,
+	facing: CFrame,
+	side: number,
+	shoe: Vector3,
+	tilt: number,
+	inward: number,
+	shoeFacing: CFrame?
+)
 	local across = facing.RightVector
 	local forward = facing.LookVector
 	local hip = torso * Vector3.new(side * HIP_X, HIP_Y, 0)
-	local bootRotation = facing.Rotation * CFrame.Angles(tilt, side * inward, 0)
-	local ankleOffset = bootRotation:VectorToWorldSpace(Vector3.new(0, 0.13, 0.14))
+	local bootRotation = (shoeFacing or facing).Rotation * CFrame.Angles(tilt, side * inward, 0)
+	local ankleOffset = bootRotation:VectorToWorldSpace(ANKLE)
 	local soleReach = if tilt < 0 then 0.341 else 0.302
 	local ground = facing.Position.Y + BOOT_HEIGHT * math.cos(tilt) + soleReach * math.abs(math.sin(tilt))
 	shoe = Vector3.new(shoe.X, math.max(ground, shoe.Y), shoe.Z)

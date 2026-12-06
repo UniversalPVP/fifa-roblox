@@ -780,13 +780,21 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, sel
 		gesture.advance,
 		brace
 	)
+	local pivot = locomotion.pivotFoot
+	local shift = Vector3.zero
+	if pivot then
+		local foot = visual.feet[pivot]
+		local side = if pivot == 1 then -1 else 1
+		shift = AthletePose.supportShift(torso, foot.facing, side, foot.target + UP * SHOE_HEIGHT)
+	end
+	torso += Locomotion.shift(locomotion, shift)
 	local neededDrop = 0
 	for index = 1, 2 do
 		local side = if index == 1 then -1 else 1
 		local foot = visual.feet[index]
 		local kicking = side == visual.preferredLeg and gesture.support > 0.22
 		if foot.planted ~= false and foot.lift < 0.015 and not kicking and brace < 0.91 then
-			local drop = AthletePose.supportDrop(torso, basis, side, foot.target + UP * SHOE_HEIGHT)
+			local drop = AthletePose.supportDrop(torso, foot.facing, side, foot.target + UP * SHOE_HEIGHT)
 			neededDrop = math.max(neededDrop, drop)
 		end
 	end
@@ -838,7 +846,7 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, sel
 		end
 		local ankle = if preferred then gesture.ankle else 0
 		visual.frames[index + 3], visual.frames[index + 6], visual.frames[index + 8] =
-			AthletePose.leg(torso, basis, side, shoe, foot.tilt + ankle, -0.09)
+			AthletePose.leg(torso, basis, side, shoe, foot.tilt + ankle, -0.09, foot.facing)
 		local elbowFlex = math.clamp(
 			0.27
 				+ run * (0.12 + locomotion.run * 0.22 + sprint * 0.49)

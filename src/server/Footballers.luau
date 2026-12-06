@@ -75,7 +75,17 @@ function Footballers.move(actor, dt: number, time: number)
 		then actor.actionDirection
 		elseif actor.lookAt then actor.lookAt
 		else if intent.Magnitude > 0.12 then intent.Unit else actor.face
-	actor.face = Math.unit(actor.face:Lerp(facing, 1 - math.exp(-dt * (11 + stats.agility * 5))), facing)
+	local face, blend = actor.face, 1 - math.exp(-dt * (11 + stats.agility * 5))
+	local alignment = face:Dot(facing)
+	if alignment < -0.86 then
+		-- Normalizing a linear blend can leave exact opposite inputs facing the old way.
+		local cross = face.Z * facing.X - face.X * facing.Z
+		local turn = (if math.abs(cross) < 0.00001 then math.pi else math.atan2(cross, alignment)) * blend
+		local cosine, sine = math.cos(turn), math.sin(turn)
+		actor.face = Math.point(face.X * cosine + face.Z * sine, face.Z * cosine - face.X * sine)
+	else
+		actor.face = Math.unit(face:Lerp(facing, blend), facing)
+	end
 	actor.lookAt = nil
 end
 

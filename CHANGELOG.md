@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 1.2.1 · 6 décembre 2026
+
+- Stabilisation du crampon d’appui au freinage et en demi-tour. Le pied reste orienté dans son axe tandis que le bassin accompagne la rotation. La commande de déplacement opposée est prise en compte dès le premier pas de simulation.
+
 ## 1.2.0 · 6 décembre 2026
 
 - Marche, course, sprint, pas latéraux et recul défensif adaptés à la vitesse. Les pieds d’appui se stabilisent sur la pelouse et le bassin accompagne les accélérations, les freinages et les demi-tours.

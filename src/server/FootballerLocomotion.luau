@@ -51,11 +51,16 @@ function Locomotion.sample(visual, position: Vector3, face: Vector3, speed: numb
 		state.move, state.run, state.sprint, state.defense, state.carrying =
 			targetMove, targetRun, targetSprint, targetDefense, targetCarry
 		state.accel, state.brake, state.lean, state.backward, state.drop = 0, 0, 0, backward, 0
+		state.brakeUntil, state.pivotFoot, state.pivotUntil = nil, nil, nil
+		state.supportShift = nil
 		visual.feet = { {}, {} }
 	elseif elapsed > 0.001 then
 		local accel = (velocity - state.velocity) / elapsed
 		local drive = math.clamp(accel:Dot(basis.LookVector) / 54, -1, 1)
 		local braking = math.clamp((state.pace - pace) / (elapsed * 59), 0, 1)
+		if state.pace > 11 and braking > 0.58 then
+			state.brakeUntil = time + 0.26
+		end
 		local sideDrive = math.clamp(accel:Dot(basis.RightVector) / 62, -1, 1)
 		state.move = damp(state.move, targetMove, 15, elapsed)
 		state.run = damp(state.run, targetRun, 12, elapsed)
@@ -82,6 +87,7 @@ function Locomotion.sample(visual, position: Vector3, face: Vector3, speed: numb
 	state.elapsed, state.reset, state.time = elapsed, reset, time
 	state.lateral = lateral
 	state.advancing = state.move > 0.07 and speed > 0.52
+	state.turnAngle = math.abs(turnAngle)
 	visual.lastTime, visual.lastPosition = time, position
 	return state
 end
@@ -149,18 +155,24 @@ local function placeShoe(visual, state, index: number, brace: number, tap: numbe
 	local phase = (visual.gait + (index - 1) * 0.5) % 1
 	local neutral = neutralPoint(state, side)
 	local forced = supportHold > 0.22
+	local pivot = state.pivotFoot == index
 	local strides = state.advancing and brace < 0.91
 	local shoe, lift, tilt, landing
 	if not foot.phase or phase < foot.phase then
 		foot.releasePhase = nil
 	end
-	if not strides and not forced then
+	if pivot then
+		shoe, lift, tilt, landing = foot.anchor, 0, 0, false
+		foot.planted, foot.restFrom = true, nil
+	elseif not strides and not forced then
 		if not foot.restFrom and not foot.shoe then
 			foot.shoe = neutral
 		end
 		local other = visual.feet[3 - index]
 		shoe, lift, tilt, landing = idleFoot(foot, state, neutral, phase, other.restFrom ~= nil or brace > 0.18)
-		foot.planted, foot.anchor = nil, nil
+		local grounded = lift < 0.001 and not foot.restFrom and (shoe - (foot.shoe or shoe)).Magnitude < 0.001
+		foot.planted = grounded
+		foot.anchor = if grounded then foot.anchor or shoe else nil
 	else
 		foot.restFrom = nil
 		if not forced and strides and foot.anchor and phase < support then
@@ -176,7 +188,8 @@ local function placeShoe(visual, state, index: number, brace: number, tap: numbe
 			if not foot.anchor then
 				local offset = if forced then 0.04 else math.clamp(1 - 2 * phase / support, -1, 1) * state.reach
 				local target = neutral + travel * (offset * scale)
-				foot.anchor = if landing then target else foot.shoe or target
+				-- A pivot can change the gait phase without moving the last lifted pose.
+				foot.anchor = if landing and not foot.releasePhase then target else foot.shoe or target
 			end
 			shoe, lift, tilt = foot.anchor, 0, 0
 		else
@@ -201,11 +214,54 @@ local function placeShoe(visual, state, index: number, brace: number, tap: numbe
 		end
 		foot.planted = planted
 	end
+	if foot.planted then
+		foot.facing = foot.facing or basis.Rotation
+	else
+		local swing = if foot.facing then 1 - math.exp(-17 * state.elapsed) else 1
+		foot.facing = if foot.facing then foot.facing:Lerp(basis.Rotation, swing) else basis.Rotation
+	end
 	foot.shoe, foot.lift, foot.tilt, foot.landing, foot.phase = shoe, lift, tilt, landing, phase
 	foot.target = position + (shoe - position) / scale
 end
 
+local function updatePivot(visual, state, brace, touch)
+	local footIndex = state.pivotFoot
+	if footIndex then
+		local foot = visual.feet[footIndex]
+		if
+			state.time >= state.pivotUntil
+			or not foot.anchor
+			or (foot.anchor - state.position).Magnitude > 1.18 * state.scale
+			or brace > 0.22
+			or touch > 0.22
+		then
+			local phase = (visual.gait + (footIndex - 1) * 0.5) % 1
+			foot.releasePhase = math.min(phase, 0.72)
+			state.pivotFoot = nil
+		end
+		return
+	end
+	local braking = state.brakeUntil and state.time < state.brakeUntil
+	if not braking or state.pace > 10 or state.turnAngle < 0.28 or brace > 0.22 or touch > 0.22 then
+		return
+	end
+	local bestDistance = 1.12 * state.scale
+	for index, foot in visual.feet do
+		if foot.planted and foot.anchor then
+			local distance = (foot.anchor - state.position).Magnitude
+			if distance < bestDistance then
+				state.pivotFoot, bestDistance = index, distance
+			end
+		end
+	end
+	if state.pivotFoot then
+		state.pivotUntil = state.time + 0.16
+		state.brakeUntil = nil
+	end
+end
+
 function Locomotion.planFeet(visual, state, brace, touchSide, touch, support, supportSide)
+	updatePivot(visual, state, brace, touch)
 	local first = 1
 	if not state.advancing and support < 0.22 then
 		local left, right = visual.feet[1], visual.feet[2]
@@ -225,9 +281,17 @@ function Locomotion.planFeet(visual, state, brace, touchSide, touch, support, su
 end
 
 function Locomotion.drop(state, needed: number): number
-	local target = math.min(needed, 0.25)
+	local target = math.min(needed, if state.pivotFoot then 0.43 else 0.39)
 	state.drop = math.max(target, damp(state.drop, target, 16, state.elapsed))
 	return state.drop
+end
+
+function Locomotion.shift(state, required: Vector3): Vector3
+	local current = state.supportShift or Vector3.zero
+	state.supportShift = if required.Magnitude > 0.001
+		then required
+		else current:Lerp(Vector3.zero, 1 - math.exp(-17 * state.elapsed))
+	return state.supportShift
 end
 
 return Locomotion

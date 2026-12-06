@@ -1,5 +1,16 @@
 # Rapport de tests
 
+## Version 1.2.1 · 6 décembre 2026
+
+### Appui après sprint et réponse des commandes
+
+- `tests/pivot-studio.luau` a exécuté 48 demi-tours de 165° et 180°, avec ou sans 200 ms de freinage préalable, sur trois tailles et quatre phases de foulée. Le déplacement horizontal des points de la semelle est inférieur à 0,001 stud pendant les appuis mesurés. L’écart vertical maximal dû à la position du point de mesure est de 0,0053 stud. La vitesse a réagi à l’inversion dès le premier pas serveur de 16,7 ms, avec une variation d’au moins 0,89 stud/s dans la nouvelle direction.
+- Le match rapide Studio a été lancé par le menu avec les 22 joueurs. Le joueur contrôlé a atteint 23,8 studs/s avant le freinage et le demi-tour au clavier. Le même appui a été suivi pendant quatre images serveur consécutives, avec une dérive de semelle inférieure à 0,001 stud. Une caméra rapprochée et un repère fixe sur la pelouse permettent de voir l’appui dans l’enregistrement de 6,3 s. Retour au menu vérifié. Les consoles client et serveur de cette session étaient sans erreur.
+
+### Régressions
+
+- Compilation des 59 fichiers Luau, StyLua et Selene. Les trois matchs automatisés, les 142 scénarios ciblés et les 23 entraînements au clavier passent.
+
 ## Version 1.2.0 · 6 décembre 2026
 
 ### Déplacements et appuis

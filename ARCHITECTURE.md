@@ -45,4 +45,6 @@ Les modèles 3D suivent les poses calculées côté serveur. Les articulations e
 
 `FootballerLocomotion` règle la cadence à partir de la vitesse et conserve la position des pieds d’appui dans l’espace du terrain. Le bassin s’ajuste à leur portée. `FootballGesture` compose la préparation, le contact et l’accompagnement avec les appuis en cours. `FootballModel` habille la sphère dont le serveur calcule la rotation et les collisions. Le match résout les frappes et les tacles à un instant de contact défini à pas fixe. Le ballon publie le type et le point des contacts. Le client en déduit les sons, ainsi que l’intensité des pas à partir des appuis répliqués. `MatchFaces` anime les clignements, le regard et le passage d’une expression à l’autre sur le client.
 
+En demi-tour après un freinage, le crampon conserve sa position et son orientation pendant la rotation du bassin. L’ajustement du bassin appartient au rendu. La simulation répond à l’entrée dans le sens opposé dès le pas suivant et fait progresser l’orientation même sur un demi-tour exact.
+
 `MenuScene` prend la caméra durant l’accueil. `MenuVenue` construit un terrain annexe client et `MenuPlayer` y place un double local du personnage original. Le terrain annexe et son atmosphère sont retirés de la scène active au lancement du match.
