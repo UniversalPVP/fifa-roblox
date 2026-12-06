@@ -1,0 +1,11 @@
+# Journal des versions
+
+## 0.1.0 · 6 décembre 2026
+
+- Projet Luau modulaire, construction Rojo, synchronisation depuis MCP et place Roblox locale.
+- Match rapide 11 contre 11, entraînement sans limite de temps, quatre clubs et cinq formations.
+- Contrôle d’équipe, caméra latérale, changement automatique ou manuel, passes et frappes dosées, pressing et tacles.
+- Simulation du ballon, IA de soutien et de couverture, gardiens et ajustements tactiques.
+- Deux mi-temps, score, statistiques, buts, remises en jeu, fautes, cartons, hors-jeu et penalties.
+- Stade du Méridien, tenues et écussons originaux, menu français, radar, écrans de pause et de résultat.
+- Tests reproductibles dans Studio et simulation de trois matchs complets en ligne de commande.

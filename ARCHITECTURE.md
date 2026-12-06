@@ -1,0 +1,28 @@
+# Architecture
+
+## Sources et instances
+
+| Emplacement | Rôle |
+|---|---|
+| `src/shared` → `ReplicatedStorage.PleinAxe` | `Constants` configure le terrain et la simulation, `Config` décrit les clubs et formations, `FieldMath` rassemble les calculs du terrain |
+| `src/server` → `ServerScriptService.PleinAxeServer` | `Match` gère les phases, les actions et les statistiques. `Rules` détecte les sorties, le hors-jeu et les reprises. `Ball` calcule le déplacement et les collisions. `Footballers` gère le mouvement et les états des joueurs. `FootballAI` calcule les comportements collectifs et les décisions des gardiens |
+| `src/client` → `StarterPlayerScripts.PleinAxeClient` | `Input` convertit les commandes en intentions, `Camera` suit le ballon et le joueur sélectionné, `Interface` construit les menus et le HUD |
+| `Workspace.PleinAxeArena` | `Arena` génère le Stade du Méridien, le modèle visible du ballon et les personnages. Le dossier `Spectators` regroupe le public optionnel et `Footballers` expose les joueurs par identifiant |
+
+`default.project.json` décrit la synchronisation Rojo entre ces chemins. Il déclare aussi les `RemoteEvent` `Command` et `State` sous `ReplicatedStorage.PleinAxe.Net`. Le projet conserve les instances inconnues dans les services hôtes. Le contenu visible du stade est construit pendant le jeu à partir de `Arena`. Une modification durable de ce contenu s’applique dans les sources, puis se vérifie dans Studio.
+
+La construction de livraison passe par `rojo build`. Le script `scripts/sync-studio.luau` applique à une place locale, via MCP, les sources servies par l’API Rojo sur le port 34873. Il parcourt uniquement les trois conteneurs du projet et conserve les autres instances. Le plugin Rojo reste l’option pour la synchronisation continue.
+
+## Simulation
+
+Le terrain utilise X pour la longueur et Z pour la largeur. L’axe Y représente la hauteur. Le sol de référence vaut 0. Le terrain mesure 210 × 136 studs et la surface de réparation emploie les mêmes dimensions dans les tracés et la logique des fautes.
+
+Le serveur intègre à pas fixe de 1/60 s et recalcule les décisions de l’IA à environ 8 Hz. Le ballon garde un état propre. Son contrôle emploie un ressort amorti vers l’avant du joueur, puis la libération conserve la vitesse et applique friction, gravité et rebonds. Le serveur compare également le segment parcouru aux poteaux et aux joueurs.
+
+Les joueurs occupent les positions de formation, réagissent aux transitions et n’engagent qu’un sous-ensemble de joueurs en pressing. Le joueur humain envoie l’intention du footballeur actuellement choisi. Les autres poursuivent leur comportement tactique.
+
+## Entrées et rendu
+
+Le client convertit sa direction à l’écran en mouvement sur X/Z selon l’angle de caméra. Il transmet ses intentions et la durée de charge normalisée. L’état serveur sert au score, au chronomètre, aux statistiques, au radar, à la sélection et aux écrans de phase. La caméra suit le ballon répliqué et le joueur sélectionné avec anticipation et lissage.
+
+Les modèles 3D suivent les poses calculées côté serveur. Les jambes, les bras, la tenue et les repères visuels font partie de la présentation. Le modèle du joueur ne pilote pas la physique ni les règles. Cette séparation permet d’ajuster les animations ou leur niveau de détail indépendamment des collisions et de la sélection.
