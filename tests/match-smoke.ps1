@@ -12,6 +12,8 @@
 .EXAMPLE
   pwsh -NoProfile -File tests/match-smoke.ps1 -AttackBenchmark -SeedOffset 10000
 .EXAMPLE
+  pwsh -NoProfile -File tests/match-smoke.ps1 -AISituations
+.EXAMPLE
   pwsh -NoProfile -File tests/match-smoke.ps1 -Academy
 .EXAMPLE
   pwsh -NoProfile -File tests/match-smoke.ps1 -Academy -Keyboard -AcademyClub 3
@@ -25,6 +27,7 @@
 param(
     [string] $Luau,
     [switch] $AttackBenchmark,
+    [switch] $AISituations,
     [switch] $Academy,
     [string] $Reference,
     [int] $SeedOffset = 0,
@@ -36,8 +39,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent $PSScriptRoot
-if (($AttackBenchmark -and $Academy) -or ($Reference -and -not ($AttackBenchmark -or $Academy))) {
-    throw 'Select only one benchmark mode. -Reference requires a benchmark mode.'
+if (@($AttackBenchmark, $AISituations, $Academy).Where({ $_ }).Count -gt 1 -or
+    ($Reference -and -not ($AttackBenchmark -or $AISituations -or $Academy))) {
+    throw 'Select only one test mode. -Reference requires a selected test mode.'
 }
 if (($PSBoundParameters.ContainsKey('SeedOffset') -and -not $AttackBenchmark) -or
     (($Drill -or $Keyboard -or $PSBoundParameters.ContainsKey('AcademySeed') -or $PSBoundParameters.ContainsKey('AcademyClub')) -and -not $Academy)) {
@@ -298,6 +302,13 @@ if ($Academy) {
     [void] $program.AppendLine($benchmark)
     [void] $program.AppendLine('end)()')
     [void] $program.AppendLine("benchmark({ Match = Match, FootballAI = FootballAI, Constants = Constants, arena = stadium, seedOffset = $SeedOffset })")
+} elseif ($AISituations) {
+    $situations = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $PSScriptRoot 'ai-situations.luau')
+    [void] $program.AppendLine('local situations = (function()')
+    [void] $program.AppendLine($situations)
+    [void] $program.AppendLine('end)()')
+    [void] $program.AppendLine('local results = situations({ Match = Match, FootballAI = FootballAI, Constants = Constants, arena = stadium })')
+    [void] $program.AppendLine('print(string.format("%d focused AI scenarios passed.", #results))')
 } else {
     [void] $program.AppendLine($matches)
     $scenarios = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $PSScriptRoot 'studio-smoke.luau')

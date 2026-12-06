@@ -1,5 +1,32 @@
 # Rapport de tests
 
+## Version 1.6.2 · 6 décembre 2026
+
+### Match rapide en Élite dans Roblox Studio
+
+- Match ouvert depuis **Configurer → Lancer le match** avec 22 joueurs. **Vesper Rive 0–4 Forge d’Onyx** à **90:00**. L’IA adverse a terminé 27 passes et pris 6 tirs. Le client a également relevé 3 départs en profondeur et 10 changements d’aile. Les engagements après but et la seconde période ont repris. **Retour au menu** a rouvert le match rapide.
+- Aucune erreur Luau relevée. Studio signale la même incompatibilité de type d’asset Roblox `203785492` qu’en 1.6.1.
+
+### Situations d’IA dans Roblox Studio
+
+- **27 vérifications réussies** dans le serveur Studio avec les modules de match, puis en Luau autonome. Le buteur reçoit la profondeur dans la course, un couloir fermé fait choisir une autre passe et le lanceur écarte une cible hors-jeu. La profondeur est vérifiée dans les deux sens du terrain.
+- Le buteur réceptionne un centre dans la surface. L’ailier opposé contrôle le renversement. Dans une variante où un défenseur peut couper le départ du ballon, le porteur attend que le couloir se libère et l’ailier reçoit effectivement la passe.
+- À la récupération, le milieu trouve le buteur dans la profondeur, tandis qu’un défenseur conserve la couverture. Dans le bloc défensif, le premier joueur presse, le second ferme une ligne et deux défenseurs suivent deux menaces distinctes. Un joueur placé plus loin du ballon au départ coupe sa trajectoire. En fin de match, l’équipe menée joue plus haut. La même différence de score ne modifie pas le placement en début de première période.
+
+### Comparaison sur matchs complets
+
+Banc Luau autonome de **36 matchs par version**, mêmes équipes, formations, adversaires et graines, douze matchs par difficulté. La référence est le commit `3b9be25`. Les valeurs indiquent les passes réussies sur les tentatives en jeu ouvert.
+
+| Action de l’IA adverse | Référence | 1.6.2 |
+|---|---:|---:|
+| Passes en profondeur | 221/297 | 315/354 |
+| Centres | 2/3 | 5/8 |
+| Renversements | 393/610 | 338/442 |
+
+Les profondeurs tentées passent de 0 à 103 en Initiation, de 156 à 116 en Club et de 141 à 135 en Élite. La réussite globale passe de 74,4 % à 89,0 %. Les centres restent peu fréquents sur ces affiches. Les renversements sont moins nombreux et passent de 64,4 % à 76,5 % de réussite.
+
+Les trois matchs de fumée, les 214 scénarios généraux et les 23 exercices au clavier se terminent aussi dans le banc autonome. Compilation Luau, Selene et StyLua réussis.
+
 ## Version 1.6.1 · 6 décembre 2026
 
 ### Match rapide dans Roblox Studio

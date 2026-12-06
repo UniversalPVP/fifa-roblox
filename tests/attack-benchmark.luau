@@ -94,6 +94,12 @@ local metrics = {
 	"passes",
 	"possession",
 	"thirdSeconds",
+	"through",
+	"throughCompleted",
+	"cross",
+	"crossCompleted",
+	"switch",
+	"switchCompleted",
 }
 
 local function matchResult(dependencies, fixture, difficulty, seed)
@@ -118,6 +124,8 @@ local function matchResult(dependencies, fixture, difficulty, seed)
 	match.ai = dependencies.FootballAI.new(seed)
 
 	local openPlayShots, boxShots = 0, 0
+	local passTypes =
+		{ through = 0, throughCompleted = 0, cross = 0, crossCompleted = 0, switch = 0, switchCompleted = 0 }
 	local function countShot(openPlay, origin, previous)
 		local shotsTaken = match.stats.shots[2] - previous
 		if openPlay and shotsTaken > 0 then
@@ -132,10 +140,40 @@ local function matchResult(dependencies, fixture, difficulty, seed)
 	end
 	if match.releaseKick then
 		local releaseKick = match.releaseKick
+		local collected = match.collected
+		local trackedReception, passType
 		function match:releaseKick(kick)
 			local previous, origin = self.stats.shots[2], kick.actor.pos
 			local result = releaseKick(self, kick)
 			countShot(kick.restart == nil, origin, previous)
+			if result and self.reception and kick.restart == nil and kick.actor.side == "A" then
+				if kick.kind == "through" or kick.kind == "cross" then
+					passType = kick.kind
+				elseif
+					kick.kind == "lob"
+					and kick.target
+					and origin.Z * kick.target.pos.Z < 0
+					and math.abs(origin.Z - kick.target.pos.Z) >= 41
+				then
+					passType = "switch"
+				else
+					passType = nil
+				end
+				if passType then
+					passTypes[passType] += 1
+					trackedReception = self.reception
+				end
+			end
+			return result
+		end
+		function match:collected(actor)
+			local track = passType and self.reception == trackedReception
+			local previous = self.stats.passes[2]
+			local result = collected(self, actor)
+			if track then
+				passTypes[passType .. "Completed"] += self.stats.passes[2] - previous
+				trackedReception, passType = nil, nil
+			end
 			return result
 		end
 	else
@@ -190,6 +228,12 @@ local function matchResult(dependencies, fixture, difficulty, seed)
 		passes = result.stats.passes[2],
 		possession = result.stats.possession[2],
 		thirdSeconds = thirdSeconds,
+		through = passTypes.through,
+		throughCompleted = passTypes.throughCompleted,
+		cross = passTypes.cross,
+		crossCompleted = passTypes.crossCompleted,
+		switch = passTypes.switch,
+		switchCompleted = passTypes.switchCompleted,
 	}
 end
 
@@ -199,7 +243,7 @@ return function(dependencies)
 	assert(seedOffset == math.floor(seedOffset), "Seed offset must be an integer")
 	local fixtureCount = 0
 	local header =
-		"Fixture | Policy | Seed | Level | Score H-A | AI shots (total/open play/set piece/open play in box) | AI passes | AI possession | AI final-third seconds"
+		"Fixture | Policy | Seed | Level | Score H-A | AI shots (total/open play/set piece/open play in box) | AI passes | AI possession | AI final-third seconds | Through, cross, switch (completed/attempted)"
 	print(header)
 	for id, fixture in fixtures do
 		if dependencies.fixture and dependencies.fixture ~= id then
@@ -216,7 +260,7 @@ return function(dependencies)
 			end
 			print(
 				string.format(
-					"%d (%d-%d, %s) | %s | %d | %s | %d-%d | %d/%d/%d/%d | %d | %d%% | %.1f",
+					"%d (%d-%d, %s) | %s | %d | %s | %d-%d | %d/%d/%d/%d | %d | %d%% | %.1f | %d/%d, %d/%d, %d/%d",
 					id,
 					fixture.home,
 					fixture.away,
@@ -232,7 +276,13 @@ return function(dependencies)
 					result.boxShots,
 					result.passes,
 					result.possession,
-					result.thirdSeconds
+					result.thirdSeconds,
+					result.throughCompleted,
+					result.through,
+					result.crossCompleted,
+					result.cross,
+					result.switchCompleted,
+					result.switch
 				)
 			)
 			if dependencies.betweenMatches then
@@ -249,7 +299,7 @@ return function(dependencies)
 		end
 		print(
 			string.format(
-				"%s | AI goals %.2f | H goals %.2f | shots %.2f | open play %.2f | set pieces %.2f | box %.2f | passes %.2f | possession %.2f%% | final-third %.2fs",
+				"%s | AI goals %.2f | H goals %.2f | shots %.2f | open play %.2f | set pieces %.2f | box %.2f | passes %.2f | possession %.2f%% | final-third %.2fs | through %.2f/%.2f | cross %.2f/%.2f | switch %.2f/%.2f",
 				name,
 				row.goals,
 				row.goalsAgainst,
@@ -259,7 +309,13 @@ return function(dependencies)
 				row.boxShots,
 				row.passes,
 				row.possession,
-				row.thirdSeconds
+				row.thirdSeconds,
+				row.throughCompleted,
+				row.through,
+				row.crossCompleted,
+				row.cross,
+				row.switchCompleted,
+				row.switch
 			)
 		)
 	end

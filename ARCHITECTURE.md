@@ -23,7 +23,9 @@ Le chronomètre compte les interruptions à l’intérieur d’une période et a
 
 `Restarts` définit les phases de remise en jeu et leurs règles de placement. Le serveur immobilise le ballon, désigne le tireur et suspend la simulation de jeu jusqu’une frappe ou un lancer autorisé. `Academy` réutilise la simulation avec un effectif réduit, des objectifs espacés et un temps de référence par exercice. `Lineup` valide le onze et les consignes transmis par l’interface.
 
-Les joueurs occupent les positions de formation, réagissent aux transitions et n’engagent qu’un sous-ensemble de joueurs en pressing. Le joueur humain envoie l’intention du footballeur actuellement choisi. Les autres poursuivent leur comportement tactique.
+Les joueurs occupent des positions adaptées à leur poste, à la phase de jeu, à la position probable du ballon et au score en fin de match. Le premier défenseur presse. Lorsqu’un deuxième intervient, il coupe une ligne de passe. Les autres défenseurs se répartissent les menaces et peuvent conserver un marquage d’un calcul de l’IA au suivant.
+
+En attaque, `FootballAI` prépare un soutien et des appels espacés en tenant compte de la ligne du hors-jeu et de l’espace derrière elle. Le porteur compare le temps d’arrivée du ballon, du receveur et des adversaires. Pour doser un centre ou un renversement, l’IA simule le départ sur un ballon de calcul et utilise la physique habituelle pour la passe réelle. Une récupération récente peut favoriser un départ rapide en contre-attaque. Le joueur humain envoie l’intention du footballeur choisi. Les autres poursuivent leur comportement tactique.
 
 ## Profil du joueur
 

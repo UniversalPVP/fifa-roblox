@@ -1,7 +1,9 @@
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("PleinAxe")
 local Constants = require(Shared.Constants)
+local Ball = require(script.Parent.Ball)
 local pitch, ballTune, matchTune = Constants.Field, Constants.Ball, Constants.Match
 local aiTune, keeperTune = Constants.AI, Constants.Keeper
+local shapeTune = aiTune.Shape
 
 local AI = {}
 AI.__index = AI
@@ -198,75 +200,190 @@ local function separation(actor, team, target)
 	return field(target.X + math.clamp(offset.X, -6, 6), target.Z + math.clamp(offset.Z, -6, 6), 2)
 end
 
-local function shape(actor, match, side)
-	local ball = match.ball
-	local attacking = ball.owner and ball.owner.side == side.id
-	local depth = ball.pos.X * side.dir
-	local tempo = side.temp
-	local nativeX = actor.base.X * side.dir
-	local travel = math.clamp(depth * (attacking and 0.33 or 0.46), -34, 33)
-	local x = nativeX + travel + (attacking and 12 or -4) + side.tactic.height + side.height + tempo * 7
-	local z = actor.base.Z * (side.tactic.width + side.width)
-		+ math.clamp(ball.pos.Z * (attacking and 0.16 or 0.24), -13, 13)
-	if attacking and wideRoles[actor.role] and actor.base.Z * ball.pos.Z < 0 then
-		z += math.sign(actor.base.Z) * math.min(13, math.abs(ball.pos.Z) * 0.34)
+local function shape(actor, side)
+	local ball = side.focus
+	local depth = ball.X * side.dir
+	local width = side.tactic.width + side.width
+	local nativeX, nativeZ = actor.base.X * side.dir, actor.base.Z
+	local flank = math.sign(nativeZ)
+	local ballSide = flank * ball.Z
+	local role = actor.role
+	local fullback = role == "DG" or role == "DD"
+	local attacking = side.building
+	local travel = math.clamp(depth * (attacking and 0.32 or 0.45), -33, 39)
+	local x = nativeX + travel + side.tactic.height + side.height + side.temp * shapeTune.ScoreShift
+	local z = nativeZ * width
+	local nearGoal = math.clamp((-depth - 19) / 57, 0, 1)
+
+	if attacking then
+		x += 12
+		z += math.clamp(ball.Z * 0.15, -9, 9)
+		if wideRoles[role] and ballSide < -8 then
+			-- A player on the weak side stays available for a switch.
+			z = flank * math.max(math.abs(z), 43 + math.min(8, -ballSide * 0.18))
+		end
+		if role == "DC" then
+			x = math.min(x, depth - 21)
+		elseif role == "MDC" then
+			x = math.min(x, depth - 9)
+		elseif fullback then
+			-- Only the ball-side fullback steps up in support of the attack.
+			local overlap = ballSide > 7 and depth > -22 and not side.leading
+			x = if overlap then math.min(x + 13, depth - 5) else math.min(x, depth - 18)
+			if not overlap then
+				z *= 0.80
+			end
+		end
+		if actor.instruction == "Stay" then
+			x = math.min(x, nativeX + math.max(0, travel) * 0.55 + 3, depth - 13)
+		elseif actor.instruction == "Run" then
+			x += defensiveRoles[role] and 5 or 12
+		end
+		x = math.min(x, side.offsideLine - shapeTune.OffsideBuffer)
+	else
+		local compact = 1 - nearGoal * 0.20 + math.min(0, side.temp) * 0.12
+		z = nativeZ * width * compact + math.clamp(ball.Z * (role == "DC" and 0.19 or 0.31), -16, 16)
+		x -= 3
+		if role == "DC" or fullback then
+			local lineGap = shapeTune.DefensiveLineGap + math.max(0, -side.temp) * 4
+			x = math.min(x, depth - lineGap + (fullback and 2 or 0))
+			if fullback then
+				z -= flank * (if ballSide < -9 then 5 + nearGoal * 7 else 0)
+			end
+		elseif role == "MDC" then
+			x = math.min(x, depth - 7)
+			z += math.clamp((ball.Z * 0.44 - z) * (0.25 + 0.30 * nearGoal), -12, 12)
+		elseif role == "BU" then
+			-- The striker is an outlet after recovery, even when the block drops.
+			x = math.max(x, depth + 12)
+		elseif actor.instruction == "Run" then
+			x += 6
+		end
 	end
-	if attacking and actor.instruction == "Stay" then
-		x = math.min(x, nativeX + math.max(0, travel) * 0.55 + 3, depth - 13)
-	elseif attacking and actor.instruction == "Run" then
-		x += defensiveRoles[actor.role] and 7 or 13
-	elseif not attacking and actor.instruction == "Run" and not defensiveRoles[actor.role] then
-		x += 7
-	end
-	if defensiveRoles[actor.role] and actor.instruction ~= "Run" then
-		x = math.min(x, depth + (attacking and -15 or -10))
-		x = math.max(x, -91)
-	elseif attacking then
-		x = math.min(x, side.offsideLine - 3.5)
-	end
-	return field(x * side.dir, z, 4)
+	return field(math.max(x, -pitch.HalfLength + 10) * side.dir, z, 4)
 end
 
-local function markingTarget(actor, target, match, side)
-	if match.ball.owner and match.ball.owner.side == side.id then
-		return target
+local function assignMarks(self, side, owner, level)
+	if side.building then
+		return {}
 	end
-	local explicit = actor.instruction == "Mark"
-	local reach = if explicit then 34 else 22
-	local best, priority = nil, 0
+	local ball = side.focus
+	local threats = {}
 	for _, rival in ipairs(side.opponents) do
-		local gap = flat(target - rival.pos).Magnitude
-		local ownDepth = rival.pos.X * side.dir
-		if
-			not rival.keeper
-			and active(rival)
-			and not side.marked[rival]
-			and rival ~= match.ball.owner
-			and gap < reach
-			and ownDepth < 14
-		then
-			local threat = reach + 4 - gap - math.max(ownDepth + 30, 0) * 0.22
-			threat -= math.abs(rival.pos.Z - match.ball.pos.Z) * 0.095
-			threat += math.max(0, -rival.vel.X * side.dir) * 0.17
-			if threat > priority then
-				best, priority = rival, threat
+		if rival ~= owner and active(rival) and not rival.keeper then
+			local position = flat(rival.pos + rival.vel * (0.19 + level.reads * 0.14))
+			local depth = position.X * side.dir
+			if depth < 17 then
+				local danger = math.clamp((21 - depth) * 0.19, 0, 16)
+					+ math.max(0, -rival.vel.X * side.dir) * 0.23
+					- math.abs(position.Z) * 0.08
+					- math.min(38, math.abs(position.Z - ball.Z)) * 0.055
+				if rival == side.receivingThreat then
+					danger += 5.5
+				end
+				table.insert(threats, { rival = rival, point = position, danger = danger })
 			end
 		end
 	end
-	if best then
-		side.marked[best] = true
-		local goal = Vector3.new(-pitch.HalfLength * side.dir, 0, 0)
-		local covering = best.pos + best.vel * 0.18 + unit(flat(goal - best.pos)) * (explicit and 3.2 or 5.7)
-		return target:Lerp(covering, math.clamp(priority / (reach + 4), 0.16, explicit and 0.81 or 0.56))
+	local candidates = {}
+	for _, actor in ipairs(side.team) do
+		local explicit = actor.instruction == "Mark"
+		local pressing = actor == side.first or (actor == side.second and side.doublePress)
+		if
+			(not explicit and not defensiveRoles[actor.role] and actor.role ~= "MC")
+			or not active(actor)
+			or actor == side.selected
+			or actor.keeper
+			or pressing
+		then
+			continue
+		end
+		local target = shape(actor, side)
+		local reach = if explicit
+			then shapeTune.AssignedMarkReach
+			elseif actor.role == "MC" then shapeTune.MidfieldMarkReach
+			else shapeTune.MarkReach
+		local memory = self.memory[actor]
+		for _, threat in ipairs(threats) do
+			local gap = flat(threat.point - target).Magnitude
+			if gap > reach then
+				continue
+			end
+			local goalSide = unit(side.goal - threat.point)
+			local inside = unit(Vector3.new(0, 0, ball.Z - threat.point.Z))
+			local weight = if explicit then 0.84 else 0.54 + 0.15 * actor.stats.positioning
+			local covering = threat.point + goalSide * (if explicit then 2.6 else 4.6) + inside * 1.15
+			local continuity = if memory and memory.mark == threat.rival then shapeTune.MarkContinuity else 0
+			local priority = threat.danger - gap * 0.72 + continuity + (if explicit then 8 else 0)
+			if priority > -2 then
+				table.insert(candidates, {
+					actor = actor,
+					rival = threat.rival,
+					point = target:Lerp(covering, weight),
+					priority = priority,
+					order = #candidates,
+				})
+			end
+		end
 	end
-	return target
+	table.sort(candidates, function(one, two)
+		if one.priority == two.priority then
+			return one.order < two.order
+		end
+		return one.priority > two.priority
+	end)
+	local marked, assignments = {}, {}
+	for _, candidate in ipairs(candidates) do
+		if not marked[candidate.rival] and not assignments[candidate.actor] then
+			marked[candidate.rival] = true
+			assignments[candidate.actor] = candidate
+		end
+	end
+	return assignments
+end
+
+local function coverPass(side, owner, target)
+	local ball = side.focus
+	local receiver, risk = nil, 0
+	for _, rival in ipairs(side.opponents) do
+		if rival ~= owner and active(rival) and not rival.keeper then
+			local point = flat(rival.pos + rival.vel * 0.28)
+			local distance = flat(point - ball).Magnitude
+			local forward = (ball.X - point.X) * side.dir
+			if forward > 5 and distance < 35 then
+				local value = forward * 0.6 - math.abs(point.Z) * 0.11 - distance * 0.17
+				if value > risk then
+					receiver, risk = point, value
+				end
+			end
+		end
+	end
+	if receiver then
+		return field((ball.X + receiver.X) * 0.5 - side.dir * 3, (ball.Z + receiver.Z) * 0.5, 2)
+	end
+	local inside = if math.abs(ball.Z) > 2 then -math.sign(ball.Z) else math.sign(target.Z)
+	return field(ball.X - side.dir * 8, ball.Z + inside * 6, 2)
 end
 
 local function createSide(ctx, id, team, opponents, selected)
 	local dir = ctx.attackDir and ctx.attackDir(id) or (id == "H" and 1 or -1)
 	local score = ctx.score
 	local differential = id == "H" and score[1] - score[2] or score[2] - score[1]
-	local urgency = math.clamp((ctx.clock - 2700) / 2300, 0, 1)
+	local urgency = math.clamp(
+		(ctx.clock - matchTune.HalfSeconds) / (matchTune.HalfSeconds * shapeTune.ScoreUrgencyPeriod),
+		0,
+		1
+	)
+	local ball = ctx.ball
+	local reception = ctx.reception
+	local building = if ball.owner
+		then ball.owner.side == id
+		else reception ~= nil
+			and reception.side == id
+			and reception.untilTime > ctx.time
+			and ball.lastTouch ~= nil
+			and ball.lastTouch.side == id
+	local predicted = projectBall(ball, if ball.owner then shapeTune.OwnedBallLead else shapeTune.LooseBallLead)
 	local first, second = -math.huge, -math.huge
 	for _, opponent in ipairs(opponents) do
 		if active(opponent) then
@@ -288,7 +405,20 @@ local function createSide(ctx, id, team, opponents, selected)
 		width = id == "H" and ((ctx.width or 2) - 2) * 0.17 or 0,
 		height = id == "H" and ((ctx.depth or 2) - 2) * 9 or 0,
 		press = id == "H" and ((ctx.press or 2) - 2) * 8 or 0,
-		temp = math.clamp(-differential, -1, 1) * urgency,
+		temp = math.clamp(-differential * 0.87, -1, 1) * urgency,
+		leading = differential > 0 and urgency >= shapeTune.LateScoreUrgency,
+		trailing = differential < 0 and urgency >= shapeTune.LateScoreUrgency,
+		building = building,
+		receivingThreat = if not ball.owner
+				and reception
+				and reception.side ~= id
+				and reception.untilTime > ctx.time
+				and ball.lastTouch
+				and ball.lastTouch.side == reception.side
+			then reception.target
+			else nil,
+		focus = field(predicted.X, predicted.Z, 3),
+		goal = Vector3.xAxis * (-pitch.HalfLength * dir),
 		offsideLine = math.max(0, second, ctx.ball.pos.X * dir),
 		pressCall = id == "H" and (ctx.pressUntil or 0) > ctx.time,
 		keepCall = id == "H" and (ctx.keeperUntil or 0) > ctx.time,
@@ -299,7 +429,6 @@ local function createSide(ctx, id, team, opponents, selected)
 			then ctx.careerRequest
 			else nil,
 		careerPlayer = if id == "H" then ctx.playerCareerActor else nil,
-		marked = {},
 		time = ctx.time,
 	}
 end
@@ -312,6 +441,21 @@ local function travelTime(actor, target: Vector3): number
 	return math.max(0, offset.Magnitude - ballTune.ControlRadius) / speed + turn
 end
 
+local function opponentArrival(opponents, target)
+	local first = math.huge
+	for _, actor in ipairs(opponents) do
+		local offset = target - actor.pos
+		if active(actor) and math.abs(offset.X) < 23 and math.abs(offset.Z) < 23 then
+			first = math.min(first, travelTime(actor, target))
+		end
+	end
+	return first
+end
+
+local function groundArrival(distance, arrivalSpeed)
+	return math.log(1 + ballTune.Friction * distance / arrivalSpeed) / ballTune.Friction
+end
+
 local function chooseRunners(ctx, side, level)
 	local ball = ctx.ball
 	local possession = ball.owner and ball.owner.side == side.id
@@ -319,24 +463,32 @@ local function chooseRunners(ctx, side, level)
 	local sample = projectBall(ball, ball.owner and 0.23 or 0.28 * level.reads)
 	side.chase = field(sample.X, sample.Z, 0.8)
 	local lead = not ball.owner and ball.vel.Magnitude > 10
-	local candidates = table.create(5)
+	local candidates = table.create(7)
 	local reception = ctx.reception
 	local intended = if lead
 			and reception
 			and reception.side == side.id
 			and reception.untilTime > ctx.time
+			and ball.lastTouch == reception.from
 		then reception.target
 		else nil
+	local previous = side.lastPass
+	local passPoint = if intended
+			and previous
+			and previous.target == intended
+			and (previous.untilTime or previous.time + 2.2) > ctx.time
+		then previous.point
+		else nil
 	if lead then
-		for i = 1, 5 do
+		for i = 1, 7 do
 			local horizon = i * (0.10 + level.reads * 0.10)
 			local point = projectBall(ball, horizon)
 			if
-				point.Y <= ballTune.ControlHeight
+				point.Y <= ballTune.ControlHeight + ballTune.ThighReceptionMargin * 0.6
 				and math.abs(point.X) < pitch.HalfLength
 				and math.abs(point.Z) < pitch.HalfWidth
 			then
-				table.insert(candidates, { time = horizon, point = flat(point) })
+				table.insert(candidates, { time = horizon, point = flat(point), height = point.Y })
 			end
 		end
 	end
@@ -354,6 +506,10 @@ local function chooseRunners(ctx, side, level)
 					local delay = level.reaction * (1 - actor.stats.reactions * 0.46)
 					local late = math.max(0, time + delay - candidate.time)
 					local score = candidate.time * 0.65 + late * 2.8
+					if candidate.height > ballTune.ControlHeight then
+						local incoming = unit(flat(ball.pos - candidate.point))
+						score += (1 - math.max(0, incoming:Dot(actor.face))) * 0.22
+					end
 					if score < bestCatch then
 						bestCatch, pursuit = score, candidate.point
 					end
@@ -361,8 +517,10 @@ local function chooseRunners(ctx, side, level)
 				if bestCatch < math.huge then
 					ranking = bestCatch * 20 + (1 - energy) * 7
 					if actor == intended then
-						ranking -= 12 + level.forwardPlay * 4
+						ranking -= 9 + level.forwardPlay * 3
 					end
+				elseif passPoint and actor == intended then
+					pursuit, ranking = passPoint, travelTime(actor, passPoint) * 11 - 12
 				end
 			end
 			if possession then
@@ -403,104 +561,170 @@ local function chooseRunners(ctx, side, level)
 	then
 		side.first = nil
 	end
+	if intended == side.selected and intended and #candidates > 0 then
+		local firstTouch = candidates[1]
+		if travelTime(intended, firstTouch.point) <= firstTouch.time + 0.30 then
+			side.first = nil
+		end
+	elseif intended and intended == side.selected and passPoint then
+		side.first = nil
+	end
+end
+
+local function valuePass(actor, mate, side, level, ball, pressure, target, kind, switch)
+	local distance = flat(target - ball.pos).Magnitude
+	local advance = (target.X - actor.pos.X) * side.dir
+	local airborne = kind == "cross" or kind == "lob"
+	local arrivalSpeed = if kind == "through" then aiTune.ThroughReceiveSpeed else 17 + level.reads * 2
+	local arrival = if airborne
+		then distance / (if kind == "cross" then 48 else 55)
+		else groundArrival(distance, arrivalSpeed)
+	local react = level.reaction * (1 - 0.46 * mate.stats.reactions)
+	local receiverTime = travelTime(mate, target)
+	local opponentTime = opponentArrival(side.opponents, target)
+	local open = nearestDistance(target, side.opponents)
+	local lane = laneClearance(ball.pos, target, side.opponents, false, arrival)
+	local request = side.request
+	local requested = request ~= nil
+		and mate == side.careerPlayer
+		and request.kind == kind
+		and open > 2.8
+		and (airborne or lane > 2.9)
+	local race = opponentTime - math.max(arrival, receiverTime)
+	local counter = side.counter or 0
+	local score = math.clamp(advance, -31, 39) * 0.049 * level.forwardPlay * side.tactic.support
+	score += math.min(14, open) * 0.105 + math.min(12, lane) * (if airborne then 0.065 else 0.14)
+	score -= math.abs(distance - 22) * (if airborne then 0.018 else 0.035)
+	if kind == "through" then
+		local errorMargin = (1 - actor.stats.passing) * 0.55 + level.accuracy * 3.3
+		if
+			lane < aiTune.ThroughLane + errorMargin
+			or receiverTime + react > arrival + 0.35
+			or race < (if counter > 0.3 then -0.13 else -0.05)
+		then
+			return nil
+		end
+		local breakingLine = math.clamp((target.X * side.dir - side.offsideLine + 7) * 0.10, 0, 0.75)
+		score += 0.74 + breakingLine + math.min(0.55, race * 0.70) + counter * 0.70
+		score += (level.forwardPlay - 0.75) * 1.15
+	elseif airborne then
+		local takeoff = ball.pos + unit(flat(target - ball.pos)) * math.min(distance, aiTune.AerialLaunchLength)
+		if
+			laneClearance(ball.pos, takeoff, side.opponents, false, 0.19) < aiTune.AerialLaunchClearance
+			or receiverTime + react > arrival + 0.51
+			or race < (if requested then -0.62 elseif kind == "cross" then -0.39 else -0.29)
+		then
+			return nil
+		end
+		score += math.clamp(race * 1.15, -0.7, 0.75)
+		if kind == "cross" then
+			score += 1.17 + math.max(0, side.temp) * 0.35
+		elseif switch then
+			score += math.clamp((open - 6) * 0.20, -0.9, 1.4) + (if pressure < 10 then 0.65 else 0)
+		end
+	elseif lane < 3.5 then
+		score -= (3.5 - lane) * 0.87
+	end
+	if advance > 4 and target.X * side.dir > pitch.HalfLength - pitch.PenaltyDepth and math.abs(target.Z) < 19 then
+		score += 1.05 * level.patience
+	end
+	if pressure < 8 and distance < 22 and lane > 3.7 then
+		score += 0.37
+	end
+	if mate == side.selected and side.passCall then
+		score += 1.9
+	end
+	if requested then
+		score += 2.4
+	end
+	if mate.keeper then
+		score -= 2.05
+	end
+	local previous = side.lastPass
+	if previous and previous.from == mate and previous.target == actor and side.time - previous.time < 2 then
+		score -= 0.9
+	end
+	return {
+		player = mate,
+		point = target,
+		score = score,
+		kind = kind,
+		lane = lane,
+		distance = distance,
+		advance = advance,
+		switch = switch,
+		requested = requested,
+		arrivalSpeed = arrivalSpeed,
+	}
 end
 
 local function pickPass(actor, side, level, ball, pressure)
 	local best
 	local carrierDepth = actor.pos.X * side.dir
-	local request = side.request
+	local function consider(mate, point, kind, switch)
+		local option = valuePass(actor, mate, side, level, ball, pressure, point, kind, switch)
+		if option and (not best or option.score > best.score) then
+			best = option
+		end
+	end
 	for _, mate in ipairs(side.team) do
-		if mate ~= actor and active(mate) then
-			local delta = flat(mate.pos - actor.pos)
-			local distance = delta.Magnitude
-			local ahead = mate.pos.X * side.dir
-			local switch = math.abs(delta.Z) >= aiTune.SwitchWidth
-				and math.abs(actor.pos.Z) > 15
-				and actor.pos.Z * mate.pos.Z < 0
-				and ahead > carrierDepth - 18
-			if
-				distance >= 5.5
-				and distance <= (if switch then aiTune.SwitchDistance else 64)
-				and ahead <= side.offsideLine + 0.35
-			then
-				local advance = delta.X * side.dir
-				local arrival = math.clamp(distance / 61, 0.23, 0.72)
-				local target = mate.pos + mate.vel * (arrival * 0.71)
-				local cross = math.abs(actor.pos.Z) > 25
-					and carrierDepth > 58
-					and math.abs(target.Z) < 22
-					and target.X * side.dir > pitch.HalfLength - pitch.PenaltyDepth - 4
-					and distance > 22
-				local through = not cross
-					and advance > 7.5
-					and advance < 45
-					and mate.vel.X * side.dir > 3.8
-					and level.forwardPlay >= 1
-				if through then
-					target += Vector3.xAxis * side.dir * (2.4 + 2 * level.reads)
-				end
-				target = field(target.X, target.Z, 3.2)
-				local open = nearestDistance(target, side.opponents)
-				local lane = laneClearance(ball.pos, target, side.opponents, false, arrival)
-				local kind = if cross
-					then "cross"
-					elseif through and lane > 3.35 then "through"
-					elseif switch or distance > 49 then "lob"
-					else "pass"
-				local score = math.clamp(advance, -31, 39) * 0.050 * level.forwardPlay * side.tactic.support
-				score += math.min(14, open) * 0.105 + math.min(12, lane) * 0.14 - math.abs(distance - 22) * 0.036
-				if advance > 4 and ahead > pitch.HalfLength - pitch.PenaltyDepth and math.abs(target.Z) < 19 then
-					score += 1.4 * level.patience
-				end
-				if mate == side.selected and side.passCall then
-					score += 1.9
-				end
-				local requested = request ~= nil
-					and mate == side.careerPlayer
-					and request.kind == kind
-					and open > 2.8
-					and (kind == "cross" or lane > 2.9)
-				if requested then
-					score += 2.4
-				end
-				if lane < 3.25 and kind ~= "cross" and not switch then
-					score -= (3.25 - lane) * 0.72
-				end
-				if kind == "cross" then
-					score += 0.82
-				elseif kind == "through" then
-					score += 0.58
-				elseif switch then
-					score += math.clamp((open - 6) * 0.18, -0.75, 1.5)
-					score += if pressure < 9 then 1.1 else 0
-				end
-				if mate.keeper then
-					score -= 2.05
-				end
-				if pressure < 7 and distance < 20 and lane > 3.7 then
-					score += 0.37
-				end
-				local previous = side.lastPass
-				if
-					previous
-					and previous.from == mate
-					and previous.target == actor
-					and side.time - previous.time < 2
-				then
-					score -= 0.9
-				end
-				if not best or score > best.score then
-					best = {
-						player = mate,
-						point = target,
-						score = score,
-						kind = kind,
-						lane = lane,
-						distance = distance,
-						advance = advance,
-						switch = switch,
-						requested = requested,
-					}
+		if mate == actor or not active(mate) then
+			continue
+		end
+		local delta = flat(mate.pos - actor.pos)
+		local distance = delta.Magnitude
+		local advance = delta.X * side.dir
+		local ahead = mate.pos.X * side.dir
+		local mateSpeed = mate.vel.X * side.dir
+		local switch = math.abs(delta.Z) >= aiTune.SwitchWidth
+			and math.abs(actor.pos.Z) > 15
+			and actor.pos.Z * mate.pos.Z < 0
+			and advance > -18
+		if
+			distance < 5.5
+			or distance > (if switch then aiTune.SwitchDistance else 64)
+			or ahead + math.max(0, mateSpeed) * matchTune.Step * matchTune.PassWindupTicks
+				> side.offsideLine + 0.35
+		then
+			continue
+		end
+		local run = side.runs and side.runs[mate]
+		local lead = math.clamp(distance / 66, 0.15, 0.67)
+		local feet = mate.pos + mate.vel * lead * 0.72
+		local cross = math.abs(actor.pos.Z) > 25
+			and carrierDepth > 58
+			and math.abs(feet.Z) < 28
+			and feet.X * side.dir > pitch.HalfLength - pitch.PenaltyDepth - 5
+			and distance > 22
+		feet = field(feet.X, feet.Z, 3.2)
+		if distance < 51 then
+			consider(mate, feet, "pass", false)
+		end
+		if cross or switch or distance > 49 then
+			local aerial = if cross and run and run.kind == "box" then feet:Lerp(run.lead, 0.45) else feet
+			consider(mate, aerial, if cross then "cross" else "lob", switch)
+		end
+		local through = not mate.keeper
+			and not switch
+			and not cross
+			and advance > (if run then 1.8 else 4.5)
+			and advance < 46
+			and (mateSpeed > 3.4 or (run and run.kind ~= "box" and mateSpeed > 1.1))
+		if through then
+			local currentHeading = unit(flat(mate.vel))
+			local runDirection = if run then unit(flat(run.lead - mate.pos)) else currentHeading
+			local intendedLead = math.clamp(mateSpeed * (lead + 0.16) + 1.5, 3.6, aiTune.ThroughLead)
+			local direct = mate.pos + runDirection * intendedLead
+			direct = field(direct.X, direct.Z, 5)
+			if (direct.X - feet.X) * side.dir > 1.1 then
+				consider(mate, direct, "through", false)
+			end
+			-- If the run bends around a marker, the player's current lane may still admit a shorter pass.
+			if run and mateSpeed > 3.4 and currentHeading:Dot(runDirection) < 0.95 then
+				local alternate = mate.pos + currentHeading * math.max(3.2, intendedLead * 0.88)
+				alternate = field(alternate.X, alternate.Z, 5)
+				if (alternate.X - feet.X) * side.dir > 1.1 then
+					consider(mate, alternate, "through", false)
 				end
 			end
 		end
@@ -512,15 +736,22 @@ local function shotUtility(actor, side, ball)
 	local keep = side.opponents[1]
 	local base = 4.25 + (actor.stats.shooting - 0.65) * 1.8
 	local best, target, clear = -math.huge, nil, 0
-	for _, z in { -8, -4.1, 0, 4.1, 8 } do
+	local edge = pitch.GoalHalfWidth - 1.8
+	for _, z in { -edge, -edge * 0.55, 0, edge * 0.55, edge } do
 		local aimPoint = Vector3.new(side.dir * (pitch.HalfLength + 0.8), 0, z)
-		local lane = laneClearance(ball.pos, aimPoint, side.opponents, true)
-		local projectedKeeper = keep.pos.Z + keep.vel.Z * 0.21
-		local gap = if active(keep) then math.min(math.abs(z - projectedKeeper), 13) else 13
 		local distance = flat(aimPoint - ball.pos).Magnitude
+		local lane = laneClearance(ball.pos, aimPoint, side.opponents, true, distance / 84)
+		local span = (aimPoint.X - ball.pos.X) * side.dir
+		local keeperLine = if keep and span > 1
+			then math.clamp((keep.pos.X - ball.pos.X) * side.dir / span, 0, 1)
+			else 1
+		local keeperLead = math.clamp(distance / 84 * keeperLine, 0, 0.33)
+		local projectedKeeper = keep and keep.pos.Z + keep.vel.Z * keeperLead or 0
+		local shotAtKeeper = ball.pos.Z + (z - ball.pos.Z) * keeperLine
+		local gap = if keep and active(keep) then math.min(math.abs(shotAtKeeper - projectedKeeper), 13) else 13
 		local chance = base - distance * 0.056 - math.abs(ball.pos.Z) * 0.043
-		chance += math.clamp((lane - 4) * 0.20, -1.15, 0.64) + gap * 0.063
-		chance -= math.abs(z) * 0.024
+		chance += math.clamp((lane - 4) * 0.25, -1.55, 0.64) + gap * 0.096
+		chance -= math.abs(z) * 0.025
 		if chance > best then
 			best, target, clear = chance, aimPoint, lane
 		end
@@ -540,17 +771,28 @@ end
 
 local function carryLane(actor, side, pressure, level)
 	local depth = actor.pos.X * side.dir
-	local advance = if pressure < 7 then 8 else 13 + level.forwardPlay * 3
 	local best, bestLane, score = actor.pos, 0, -math.huge
-	for _, shift in { 0, -13, 13 } do
-		local width = if depth > 62 then actor.pos.Z * 0.82 else actor.pos.Z * 0.97
-		local point = field(actor.pos.X + side.dir * advance, width + shift, 3.2)
-		local lane = laneClearance(actor.pos, point, side.opponents)
+	local flank = math.sign(actor.pos.Z)
+	local advance = if pressure < 7 then 8 else 13 + level.forwardPlay * 3 + side.counter * 4
+	local width = if depth > 62 then actor.pos.Z * 0.87 else actor.pos.Z * 0.98
+	for _, point in
+		{
+			field(actor.pos.X + side.dir * advance, width, 3.2),
+			field(actor.pos.X + side.dir * (advance - 2), width - 14, 3.2),
+			field(actor.pos.X + side.dir * (advance - 2), width + 14, 3.2),
+			field(actor.pos.X + side.dir * (if pressure < 9 then 1 else advance - 5), width - flank * 21, 3.2),
+		}
+	do
+		local lane = laneClearance(actor.pos, point, side.opponents, false, 0.65)
 		local room = nearestDistance(point, side.opponents)
 		local alignment = unit(flat(point - actor.pos)):Dot(actor.face)
-		local value = math.min(lane, 10) + math.min(room, 15) * 0.54 + alignment * 1.9 - math.abs(shift) * 0.08
+		local forward = (point.X - actor.pos.X) * side.dir
+		local value = math.min(lane, 10) + math.min(room, 15) * 0.54 + alignment * 1.6
+		value += forward * (0.13 + side.counter * 0.13)
+		value -= math.abs(point.Z - width) * 0.055
 		if depth > pitch.HalfLength - pitch.PenaltyDepth - 14 then
-			value -= math.abs(point.Z) * level.patience * 0.075
+			local wideApproach = math.abs(actor.pos.Z) > 31 and depth < 86 and wideRoles[actor.role]
+			value -= math.abs(point.Z) * level.patience * (if wideApproach then 0.022 else 0.070)
 		end
 		if value > score then
 			best, bestLane, score = point, lane, value
@@ -559,16 +801,58 @@ local function carryLane(actor, side, pressure, level)
 	return best, bestLane
 end
 
+local function aerialDelivery(probe, actor, ball, pass)
+	local destination = flat(pass.point - ball.pos)
+	local axis = unit(destination)
+	local across = Vector3.new(-axis.Z, 0, axis.X)
+	local targetDistance = destination.Magnitude
+	local function delivery(power)
+		probe.pos, probe.vel = ball.pos, ball.vel
+		probe:kick(actor, pass.kind, power, axis, 0)
+		local descending = if pass.kind == "lob" then ballTune.Radius else math.min(ballTune.ControlHeight, 0.78)
+		local lift = probe.vel.Y
+		local fall = math.sqrt(math.max(0, lift * lift + 2 * ballTune.Gravity * (probe.pos.Y - descending)))
+		local time = (lift + fall) / ballTune.Gravity
+		if pass.kind == "lob" then
+			-- A long switch reaches its target after the first bounce takes pace off the ball.
+			time += math.clamp(0.11 + (fall - 20) * 0.013, 0.12, 0.34)
+		end
+		return flat(projectBall(probe, time) - ball.pos)
+	end
+	local low, high = 0.04, 0.99
+	for _ = 1, 7 do
+		local power = (low + high) * 0.5
+		if delivery(power).Magnitude < targetDistance then
+			low = power
+		else
+			high = power
+		end
+	end
+	local power = (low + high) * 0.5
+	local projected = delivery(power)
+	local curve = math.atan2(projected:Dot(across), projected:Dot(axis))
+	return power, ball.pos + (axis * math.cos(curve) - across * math.sin(curve)) * targetDistance
+end
+
 local function releasePass(self, ctx, side, actor, level, pass)
 	local ball = ctx.ball
-	local arrival = if pass.kind == "through" then 23 else 17 + level.reads * 2
-	local power = if pass.kind == "pass" or pass.kind == "through"
-		then ball:groundPassCharge(actor, pass.kind, pass.point, arrival)
-		else math.clamp(0.13 + pass.distance / 83, 0.34, 0.83)
+	local power, aimPoint
+	if pass.kind == "pass" or pass.kind == "through" then
+		local arrival = pass.arrivalSpeed or (if pass.kind == "through" then 22 else 17 + level.reads * 2)
+		power, aimPoint = ball:groundPassCharge(actor, pass.kind, pass.point, arrival), pass.point
+	else
+		power, aimPoint = aerialDelivery(self.passProbe, actor, ball, pass)
+	end
 	local accuracy = level.accuracy * 0.48 * (1.13 - actor.stats.passing * 0.63)
-	local direction = aim(ball.pos, pass.point, self.random, accuracy)
+	local direction = aim(ball.pos, aimPoint, self.random, accuracy)
 	if ctx.kick(actor, pass.kind, power, direction, pass.player, nil, nil, pass.point) then
-		self.lastPass[side.id] = { from = actor, target = pass.player, time = ctx.time }
+		self.lastPass[side.id] = {
+			from = actor,
+			target = pass.player,
+			point = pass.point,
+			time = ctx.time,
+			untilTime = ctx.time + 2.2,
+		}
 		if pass.requested then
 			ctx.careerRequest = nil
 		end
@@ -578,15 +862,16 @@ end
 local function carrier(self, ctx, side, actor, memory, level)
 	local pressure = nearestDistance(actor.pos, side.opponents)
 	local depth = actor.pos.X * side.dir
-	actor.protect = pressure < level.shield
 	local carryPoint, carryClearance = carryLane(actor, side, pressure, level)
+	actor.protect = pressure < level.shield and carryClearance < 5
 	moveTo(actor, carryPoint, not actor.protect and actor.stamina > level.sprint)
+	local releaseDelay = level.release * (1 - side.counter * 0.38)
 	if not memory.possessionSince then
 		memory.possessionSince = ctx.time
-		memory.nextAction = math.min(memory.nextAction, ctx.time + level.release)
+		memory.nextAction = math.min(memory.nextAction, ctx.time + releaseDelay)
 	end
 	local dwell = ctx.time - memory.possessionSince
-	if dwell + 0.001 < level.release * (if pressure < 7 then 0.67 else 1) or ctx.time < memory.nextAction then
+	if dwell + 0.001 < releaseDelay * (if pressure < 7 then 0.67 else 1) or ctx.time < memory.nextAction then
 		return
 	end
 	memory.nextAction = ctx.time + level.decision
@@ -599,8 +884,12 @@ local function carrier(self, ctx, side, actor, memory, level)
 	if distance < level.shotRange and math.abs(actor.pos.Z) < 29 then
 		local chance, target, clear = shotUtility(actor, side, ctx.ball)
 		chance += math.max(0, side.temp) * 0.28
-		local clearLook = distance < 28 and math.abs(actor.pos.Z) < 18 and clear > 3.1
-		local shotBetter = chance - attackSpace > math.max(level.shotThreshold, (pass and pass.score or 0) * 0.62)
+		local clearLook = distance < 25
+			and math.abs(actor.pos.Z) < 17
+			and clear > 3.3
+			and (not pass or pass.advance < 5 or pass.score < 3.45)
+		local shotBetter = clear > 2.45
+			and chance - attackSpace > math.max(level.shotThreshold, (pass and pass.score or 0) * 0.67)
 		local requestedShot = shootingRequest and chance > level.shotThreshold - 0.32 and clear > 2.5
 		if clearLook or requestedShot or (shotBetter and not requested) then
 			local accuracy = level.accuracy * (1.13 - actor.stats.shooting * 0.58)
@@ -620,13 +909,30 @@ local function carrier(self, ctx, side, actor, memory, level)
 	end
 	if
 		pass
+		and not requested
+		and canAdvance
+		and carryClearance > 6.4
+		and depth > -37
+		and depth < 76
+		and side.temp > -0.35
+		and (pass.kind == "pass" or pass.switch)
+		and pass.advance < 9 + level.patience * 5
+		and dwell < 0.62 + level.patience * 0.60
+	then
+		return
+	end
+	local progressive = pass and pass.advance > 4.5 and pass.lane > 3.5
+	if
+		pass
 		and (
 			requested
 			or (pressure < 8.3 and pass.score > 0.52)
-			or (pass.advance > 4.5 and pass.score > 1.40 and pass.lane > 3.5)
-			or (pass.kind == "cross" and pass.score > 1.45)
-			or (pass.switch and dwell > 0.5 and pass.score > 1.65)
+			or (pass.kind == "through" and pass.score > 1.12)
+			or (progressive and pass.score > 1.42 - side.counter * 0.48)
+			or (pass.kind == "cross" and pass.score > 1.36)
+			or (pass.switch and dwell > 0.32 and pass.score > 1.58)
 			or (dwell > 1.15 and pass.score > 1.13 + attackSpace and pass.lane > 3.2)
+			or (side.temp < -0.40 and dwell > 0.5 and pass.lane > 4.8 and pass.score > 0.85)
 		)
 	then
 		releasePass(self, ctx, side, actor, level, pass)
@@ -638,6 +944,7 @@ end
 local function offerOutlet(side, owner, level, retained)
 	local depth = owner.pos.X * side.dir
 	local closest, spot, best = nil, nil, -math.huge
+	local guarded = nearestDistance(owner.pos, side.opponents) < 11
 	for _, actor in side.team do
 		if
 			actor == owner
@@ -656,33 +963,53 @@ local function offerOutlet(side, owner, level, retained)
 		if wing == 0 then
 			wing = if actor.base.Z < 0 then -1 else 1
 		end
-		local x = math.min(depth + (if depth < 57 then 10 else -5) * level.forwardPlay, side.offsideLine - 3.2)
+		local progress = (if depth < 57 then 10 else -5) * level.forwardPlay + side.counter * 5
+		local targetDepth = math.min(depth + progress, side.offsideLine - 3.2)
 		local z = owner.pos.Z + wing * (12 + 3 * level.forwardPlay)
-		local point = field(side.dir * x, z, 5)
-		local clearance = laneClearance(owner.pos, point, side.opponents)
-		local value = math.min(clearance, 13) * 0.9
-			+ math.min(nearestDistance(point, side.opponents), 12) * 0.5
-			- (point - actor.pos).Magnitude * 0.49
-			- (if defensiveRoles[actor.role] then 4.2 else 0)
-			+ (if actor == retained then 2.5 else 0)
-		if value > best then
-			closest, spot, best = actor, point, value
+		for _, point in
+			{
+				field(side.dir * targetDepth, z, 5),
+				field(side.dir * (depth - (if guarded then 9 else 13)), z, 5),
+			}
+		do
+			local clearance = laneClearance(owner.pos, point, side.opponents, false, 0.44)
+			local value = math.min(clearance, 13) * 0.85
+				+ math.min(nearestDistance(point, side.opponents), 12) * 0.42
+				- (point - actor.pos).Magnitude * 0.46
+				- (if actor.role == "DC" or actor.role == "BU" then 4 else 0)
+				+ (if actor == retained then 2.3 else 0)
+			local ahead = (point.X - owner.pos.X) * side.dir
+			value += ahead * (side.counter * 0.12 + math.min(0, side.temp) * 0.13)
+			if guarded and ahead < -2 then
+				value += 1.9
+			end
+			if value > best then
+				closest, spot, best = actor, point, value
+			end
 		end
 	end
 	return closest, spot
 end
 
-local function offerRun(side, owner, outlet, level, retained)
+local function planRuns(side, owner, outlet, level, retained)
 	local depth = owner.pos.X * side.dir
-	if depth < (if level.forwardPlay < 1 then 19 else -38) then
-		return nil, nil
-	end
-	local runner, destination, best = nil, nil, -math.huge
-	local ceiling = math.min(side.offsideLine - 3.1, pitch.HalfLength - 7, depth + 42)
-	if ceiling - depth < 5 then
-		return nil, nil
+	local counter = side.counter or 0
+	local plans, options = {}, {}
+	local wingerDelivering = depth > 57 and math.abs(owner.pos.Z) > 24
+	if depth < -32 - level.run - counter * 14 then
+		return plans
 	end
 	for _, actor in side.team do
+		local isWide = wideRoles[actor.role]
+		local isFullback = actor.role == "DG" or actor.role == "DD"
+		local push = actor.instruction == "Run"
+		local flank = if actor.base.Z < 0 then -1 else 1
+		local overlapping = isFullback
+			and owner.pos.Z * flank > 7
+			and math.abs(owner.pos.Z) < 40
+			and depth > 4
+			and side.temp > -0.5
+			and (side.tactic.support >= 1 or push)
 		if
 			actor == owner
 			or actor == outlet
@@ -690,33 +1017,101 @@ local function offerRun(side, owner, outlet, level, retained)
 			or actor.keeper
 			or not active(actor)
 			or actor.instruction == "Stay"
-			or (defensiveRoles[actor.role] and actor.instruction ~= "Run")
+			or (defensiveRoles[actor.role] and not push and not overlapping)
 		then
 			continue
 		end
 		local runnerDepth = actor.pos.X * side.dir
-		local start = math.min(ceiling, math.max(depth + level.run, runnerDepth + 6 + 4 * level.reads))
-		if start < runnerDepth + 1 and actor ~= retained then
+		local previous = retained and retained[actor]
+		local buffer = aiTune.RunOnsideGap + math.max(0, actor.vel.X * side.dir) * 0.075
+		local ceiling = math.min(side.offsideLine - buffer, pitch.HalfLength - 7, depth + 36 + counter * 9)
+		if ceiling < runnerDepth - 2 or runnerDepth < depth - 26 then
 			continue
 		end
-		local flank = if actor.base.Z < 0 then -1 else 1
-		local width = if depth > 61 then 15 elseif wideRoles[actor.role] then 39 else 20
-		if math.abs(owner.pos.Z) > 24 and depth > 57 then
-			width = if owner.pos.Z * flank > 0 then 8 else 16
+		local enteringBox = wingerDelivering and not defensiveRoles[actor.role]
+		local kind = if enteringBox then "box" elseif overlapping then "overlap" else "behind"
+		local boxDepth = if owner.pos.Z * flank > 0 then pitch.HalfLength - 17 else pitch.HalfLength - 22
+		local runDepth = if enteringBox
+			then boxDepth
+			else math.max(
+				depth + level.run * 0.72 + counter * 9,
+				runnerDepth + (if overlapping then 13 else 9)
+			)
+		local start = math.min(ceiling, runDepth)
+		local naturalWidth = if enteringBox
+			then (if owner.pos.Z * flank > 0 then 10 else 16)
+			elseif overlapping then math.max(43, math.abs(owner.pos.Z) + 10)
+			elseif isWide then 41
+			else math.clamp(math.abs(actor.base.Z), 7, 23)
+		local firstWidth = flank * naturalWidth
+		local otherWidth = if isWide or overlapping
+			then flank * (naturalWidth - 10)
+			else -flank * (naturalWidth + 3)
+		local channels = if previous and previous.kind == kind
+			then { firstWidth, otherWidth, previous.point.Z }
+			else { firstWidth, otherWidth }
+		local choice
+		for _, z in channels do
+			local limit = if enteringBox then 23 else 17 + counter * 7
+			local point = field(start * side.dir, math.clamp(z, actor.pos.Z - limit, actor.pos.Z + limit), 5)
+			local forward = (point.X - actor.pos.X) * side.dir
+			if (point - actor.pos).Magnitude < 3 or (forward < 0.8 and not (enteringBox or previous)) then
+				continue
+			end
+			local lead = field(
+				point.X + side.dir * (if enteringBox then 4.5 else 7 + counter * 3),
+				point.Z * (if enteringBox then 0.93 else 1),
+				5
+			)
+			local clear = laneClearance(owner.pos, lead, side.opponents, enteringBox)
+			local value = math.min(clear, 13) * 0.42
+				+ math.min(nearestDistance(lead, side.opponents), 16) * 0.43
+				- travelTime(actor, point) * 1.65
+				+ math.min(16, forward) * 0.14
+				+ actor.stamina * 1.3
+			value += if actor.role == "BU"
+				then 2.8
+				elseif isWide then 1.8
+				elseif actor.role == "MOC" then 1.05
+				else 0
+			value += if push then 3.6 elseif overlapping then 1.2 else 0
+			if previous and previous.kind == kind then
+				value += 2.25 - math.min(1.7, math.abs(point.Z - previous.point.Z) * 0.17)
+			end
+			if not choice or value > choice.value then
+				choice = { actor = actor, kind = kind, point = point, lead = lead, value = value }
+			end
 		end
-		local point = field(start * side.dir, flank * width, 5)
-		local clear = laneClearance(owner.pos, point, side.opponents)
-		local value = math.min(clear, 13) * 0.67
-			+ math.min(nearestDistance(point, side.opponents), 16) * 0.48
-			- (point - actor.pos).Magnitude * 0.18
-			+ (if actor.role == "BU" then 3.6 else 0)
-			+ (if actor.instruction == "Run" then 6 else 0)
-			+ (if actor == retained then 3.2 else 0)
-		if value > best then
-			runner, destination, best = actor, point, value
+		if choice then
+			table.insert(options, choice)
 		end
 	end
-	return runner, destination
+	table.sort(options, function(a, b)
+		return a.value > b.value
+	end)
+	local first = options[1]
+	if first and first.value > 1 then
+		plans[first.actor] = first
+		if
+			wingerDelivering
+			or side.temp > 0.25
+			or counter > 0.32
+			or level.forwardPlay >= 1 and side.temp > -0.5
+		then
+			for index = 2, #options do
+				local candidate = options[index]
+				if
+					candidate.value > 1.85
+					and (candidate.point - first.point).Magnitude >= aiTune.RunSpacing
+					and math.abs(candidate.lead.Z - first.lead.Z) >= aiTune.RunSpacing * 0.7
+				then
+					plans[candidate.actor] = candidate
+					break
+				end
+			end
+		end
+	end
+	return plans
 end
 
 local function keeper(ctx, side, actor, memory, level)
@@ -817,6 +1212,7 @@ function AI.new(seed)
 		memory = setmetatable({}, { __mode = "k" }),
 		lastPass = {},
 		support = {},
+		passProbe = Ball.new(),
 	}, AI)
 end
 
@@ -869,7 +1265,7 @@ function AI:reactKeepers(ctx)
 		return
 	end
 	local movingCloser = (actor.pos - ball.pos):Dot(ball.vel) > 0
-	if not shot and not movingCloser and gap > 1.95 then
+	if not movingCloser and (if shot then offset.X * goalSide > 0.9 else gap > 1.95) then
 		return
 	end
 	local contactHeight = ball.pos.Y
@@ -886,33 +1282,59 @@ function AI:reactKeepers(ctx)
 	ctx.save(actor, catch, unit(Vector3.new(-goalSide * 0.82, 0, direction)))
 end
 
+local function updateTransition(self, ctx)
+	local ball, time = ctx.ball, ctx.time
+	if self.ballReset ~= ball.resetCount then
+		self.ballReset = ball.resetCount
+		self.controlSide, self.counterSide, self.controlAt = nil, nil, nil
+	end
+	local owner = ball.owner
+	if not owner then
+		return
+	end
+	if owner.side ~= self.controlSide then
+		local recovered = self.controlAt and time - self.controlAt <= aiTune.CounterRecoveryWindow
+		local depth = owner.pos.X * ctx.attackDir(owner.side)
+		if recovered and not owner.keeper and depth < aiTune.CounterDepth then
+			self.counterSide, self.counterUntil = owner.side, time + aiTune.CounterWindow
+		else
+			self.counterSide = nil
+		end
+		self.controlSide = owner.side
+	end
+	self.controlAt = time
+end
+
 function AI:think(ctx, _dt)
 	local ball = ctx.ball
+	updateTransition(self, ctx)
 	for _, side in ipairs({
 		createSide(ctx, "H", ctx.home, ctx.away, ctx.selected),
 		createSide(ctx, "A", ctx.away, ctx.home, nil),
 	}) do
 		local level = levels[side.id == "H" and 2 or ctx.difficulty] or levels[2]
 		side.lastPass = self.lastPass[side.id]
+		side.counter = if self.counterSide == side.id
+			then math.clamp((self.counterUntil - ctx.time) / aiTune.CounterWindow, 0, 1)
+			else 0
 		chooseRunners(ctx, side, level)
 		local attacking = ball.owner and ball.owner.side == side.id
-		local outlet, outletPoint, runner, runPoint
+		local outlet, outletPoint
 		if attacking then
 			local previous = self.support[side.id]
 			local retain = previous and previous.owner == ball.owner and previous.untilTime > ctx.time
 			outlet, outletPoint = offerOutlet(side, ball.owner, level, if retain then previous.outlet else nil)
-			runner, runPoint = offerRun(side, ball.owner, outlet, level, if retain then previous.runner else nil)
-			if not retain or outlet ~= previous.outlet or runner ~= previous.runner then
-				self.support[side.id] = {
-					owner = ball.owner,
-					outlet = outlet,
-					runner = runner,
-					untilTime = ctx.time + aiTune.SupportHold,
-				}
-			end
+			side.runs = planRuns(side, ball.owner, outlet, level, if retain then previous.runs else nil)
+			self.support[side.id] = {
+				owner = ball.owner,
+				outlet = outlet,
+				runs = side.runs,
+				untilTime = if retain then previous.untilTime else ctx.time + aiTune.SupportHold,
+			}
 		else
 			self.support[side.id] = nil
 		end
+		local assignments = assignMarks(self, side, ball.owner, level)
 		for _, actor in ipairs(side.team) do
 			local memory = self.memory[actor]
 			if not memory then
@@ -925,26 +1347,28 @@ function AI:think(ctx, _dt)
 					actor.protect = false
 				end
 			end
+			local mark = assignments[actor]
+			memory.mark = if mark then mark.rival else nil
 			if actor ~= side.selected and active(actor) then
 				if actor.keeper then
 					keeper(ctx, side, actor, memory, level)
 				elseif ball.owner == actor then
 					carrier(self, ctx, side, actor, memory, level)
 				else
-					local target = shape(actor, ctx, side)
+					local target = shape(actor, side)
+					local run = side.runs and side.runs[actor]
 					local pressing = actor == side.first or (actor == side.second and side.doublePress)
 					if actor == outlet then
 						target = outletPoint
-					elseif actor == runner then
-						target = runPoint
+					elseif run then
+						target = run.point
 					elseif not attacking and pressing then
 						target = if actor == side.first then side.firstTarget or side.chase else side.chase
 						if actor == side.second then
-							local flank = actor.pos.Z >= target.Z and 1 or -1
-							target = field(target.X - side.dir * 6, target.Z + flank * 9, 2)
-						end
-						if
+							target = coverPass(side, ball.owner, target)
+						elseif
 							ball.owner
+							and ball.owner.side ~= side.id
 							and flat(ball.pos - actor.pos).Magnitude < math.min(
 								level.tackle,
 								Constants.Player.StandingBallReach + 0.6
@@ -955,10 +1379,10 @@ function AI:think(ctx, _dt)
 							memory.nextAction = ctx.time + level.decision + 0.17
 							ctx.tackle(actor, false)
 						end
-					elseif not attacking and (defensiveRoles[actor.role] or actor.instruction == "Mark") then
-						target = markingTarget(actor, target, ctx, side)
+					elseif mark then
+						target = mark.point
 					end
-					if not pressing or attacking then
+					if not run and (not pressing or attacking) then
 						target = separation(actor, side.team, target)
 					end
 					if
@@ -971,10 +1395,16 @@ function AI:think(ctx, _dt)
 					local sprint = actor.stamina > level.sprint
 						and (
 							pressing
-							or actor == runner
+							or run ~= nil
 							or (target - actor.pos).Magnitude > 23 + actor.stats.positioning * 5
 						)
 					moveTo(actor, target, sprint)
+					if mark and (target - actor.pos).Magnitude < 8 then
+						local toward = unit(flat(side.focus - actor.pos))
+						if toward.Magnitude > 0 then
+							actor.lookAt = toward
+						end
+					end
 				end
 			end
 		end

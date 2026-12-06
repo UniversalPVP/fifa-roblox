@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 1.6.2 · 6 décembre 2026
+
+- Les porteurs comparent la conduite, la frappe et les différentes passes selon la pression, les couloirs libres et le temps d’arrivée des joueurs. Une passe en profondeur vise l’espace devant un partenaire qui peut recevoir en jeu.
+- Les joueurs se répartissent les appels entre l’axe et les ailes, occupent plusieurs zones à la réception d’un centre et accélèrent les sorties de balle après une récupération. Les centres et les changements d’aile tiennent compte de la trajectoire nécessaire pour atteindre le receveur.
+- Le bloc défensif se déplace vers la zone probable de l’action. Un joueur presse, un partenaire ferme une ligne de passe et les défenseurs se répartissent les menaces. Les postes et le score en fin de match modulent la hauteur, la largeur et la prise de risque.
+
 ## 1.6.1 · 6 décembre 2026
 
 - Le ballon conserve son inertie et sa rotation. Les rebonds, les déviations, les contacts avec les montants et les franchissements de ligne sont résolus dans leur ordre d’arrivée. La conduite distingue davantage les petites touches à faible vitesse et celles du sprint. Le contrôle amortit les ballons descendants à portée.
