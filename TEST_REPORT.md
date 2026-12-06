@@ -1,5 +1,23 @@
 # Rapport de tests
 
+## Version 1.2.0 · 6 décembre 2026
+
+### Déplacements et appuis
+
+- Séquence Studio enregistrée en 17,2 s avec attente, marche, course, sprint, freinage, déplacement latéral, recul défensif et demi-tour. Le joueur a atteint 5,0 studs/s en marche, 12,4 en course et 25,8 en sprint, puis s’est arrêté. La première cadence observée était trop rapide. La version finale fait environ 1,6 foulée complète par seconde à 5,5 studs/s et 3,1 à 26 studs/s.
+- Les mesures Luau couvrent 27 combinaisons à 30 et 120 Hz sur trois gabarits. À 30 Hz, le gabarit de référence a présenté un déplacement maximal par image du pied posé de 0,018 stud en marche, 0,055 en course et 0,070 en sprint. Le pic sur un freinage suivi d’un demi-tour a atteint 0,157 stud tous gabarits confondus. La marche et les déplacements défensifs gardent un pied au sol.
+- Match rapide lancé par l’interface de la version locale 1.2.0 avec 22 joueurs et trois arbitres. Vesper Rive et Forge d’Onyx ont joué jusqu’à 96:00 (0–2). Sprint et changement de direction au clavier, pause, reprise après un but, mi-temps et retour au menu vérifiés. Aucune erreur des scripts de jeu. L’échantillon local de 361 images a donné une médiane de 16,8 ms et un 95e centile de 17,8 ms.
+
+### Gestes, expressions et sons
+
+- Dans la séquence dirigée en Studio, le serveur a relevé les touches de dribble, le départ de la passe et sa réception par le joueur visé, un tir et deux prises de balle sur tacle, une debout et l’autre glissée. La séquence suit les contacts de la simulation et son enregistrement contient l’audio. Le client a joué les sons des deux pieds, du dribble, de la réception, de la passe, du tir et du tacle.
+- Les contrôles ciblés valident le départ de la passe au moment de contact annoncé, le côté du pied à la réception, le tacle manqué sans faute à distance et la récupération après un tacle réussi. Les tacles debout et glissés résolvent le contact après quatre et sept pas serveur respectivement.
+- Le test Luau des visages a couvert 2 400 images, les clignements, les changements de regard et les transitions d’expression. Les tests audio ont vérifié le son unique de la reprise, la réception, l’atténuation selon la distance et la coupure des pas pendant la pause.
+
+### Régressions
+
+- Les 58 fichiers Luau compilent. StyLua et Selene passent. Trois matchs complets, 142 scénarios ciblés et les 23 entraînements au clavier et avec des commandes analogiques simulées ont été exécutés. Un banc tactique supplémentaire a terminé 18 matchs répartis sur les trois niveaux.
+
 ## Version 1.1.0 · 6 décembre 2026
 
 ### Modèle et animations dans Roblox Studio

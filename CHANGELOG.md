@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 1.2.0 · 6 décembre 2026
+
+- Marche, course, sprint, pas latéraux et recul défensif adaptés à la vitesse. Les pieds d’appui se stabilisent sur la pelouse et le bassin accompagne les accélérations, les freinages et les demi-tours.
+- Préparation, pied d’appui et accompagnement pour la passe et le tir. Le contrôle et le dribble montrent le pied qui prend le ballon. Les tacles debout et glissés vérifient la portée et la faute au moment du contact.
+- Clignements, regards vers le ballon et transitions d’expression. Les sons suivent les appuis et les contacts réels du ballon.
+
 ## 1.1.0 · 6 décembre 2026
 
 - Nouveau corps de footballeur partagé entre le match, l’accueil et la Carrière joueur. Les joueurs varient en taille et en carrure, avec des tenues et des accessoires propres aux joueurs de champ, aux gardiens et aux arbitres.

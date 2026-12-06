@@ -3,9 +3,9 @@ local GuiService = game:GetService("GuiService")
 local PitchEffects = {}
 PitchEffects.__index = PitchEffects
 
-local sampleInterval = 1 / 15
 local minimumBetweenBursts = 0.115
 local footNames = { [-1] = "Crampon gauche", [1] = "Crampon droit" }
+local quiet = { Menu = true, Paused = true, Fulltime = true, Halftime = true }
 
 local function grassEmitter(folder, index)
 	local part = Instance.new("Part")
@@ -48,9 +48,9 @@ function PitchEffects.new(audio, settings, constants)
 		field = constants.Field,
 		grass = grass,
 		grassSlot = 0,
-		elapsed = 0,
 		nextBurst = 0,
-		steps = setmetatable({}, { __mode = "k" }),
+		steps = {},
+		pendingSteps = {},
 	}, PitchEffects)
 end
 
@@ -68,44 +68,83 @@ function PitchEffects:emitGrass(position: Vector3, direction: Vector3, selected:
 	entry.emitter:Emit(if selected then 3 else 2)
 end
 
-function PitchEffects:update(state, camera, dt: number)
-	self.elapsed += dt
-	if self.elapsed < sampleInterval then
+function PitchEffects:watchFootballers(footballers)
+	if self.footballers == footballers then
 		return
 	end
-	self.elapsed %= sampleInterval
-	local ball = camera:getBall()
-	local sequence = if ball then ball:GetAttribute("ContactSequence") else nil
-	local contact = self.ball == ball
-		and sequence ~= nil
-		and self.ballContact ~= nil
-		and sequence ~= self.ballContact
-	self.ball, self.ballContact = ball, sequence
-	local footballers = camera:getFootballers()
+	for _, connection in self.steps do
+		connection:Disconnect()
+	end
+	table.clear(self.steps)
+	table.clear(self.pendingSteps)
+	if self.rosterAdded then
+		self.rosterAdded:Disconnect()
+		self.rosterRemoved:Disconnect()
+		self.rosterAdded, self.rosterRemoved = nil, nil
+	end
+	self.footballers = footballers
 	if not footballers then
 		return
 	end
-	local playing = state.phase == "Playing"
+	local function watch(model)
+		if not model:IsA("Model") or self.steps[model] then
+			return
+		end
+		self.steps[model] = model:GetAttributeChangedSignal("FootfallSequence"):Connect(function()
+			self.pendingSteps[model] = true
+		end)
+	end
+	self.rosterAdded = footballers.ChildAdded:Connect(watch)
+	self.rosterRemoved = footballers.ChildRemoved:Connect(function(model)
+		local connection = self.steps[model]
+		if connection then
+			connection:Disconnect()
+			self.steps[model], self.pendingSteps[model] = nil, nil
+		end
+	end)
+	for _, model in footballers:GetChildren() do
+		watch(model)
+	end
+end
+
+function PitchEffects:update(state, camera)
+	self:watchFootballers(camera:getFootballers())
+	local ball = camera:getBall()
+	local sequence = if ball then ball:GetAttribute("ContactSequence") else nil
+	local contact = self.ball == ball
+		and type(sequence) == "number"
+		and type(self.ballContact) == "number"
+		and sequence > self.ballContact
+	self.ball, self.ballContact = ball, sequence
+	local audible = not quiet[state.phase]
 		and not camera.replaying
 		and (not state.academy or (state.academy.phase == "Active" and not state.academy.resetIn))
-	if playing and contact then
-		local kind = ball:GetAttribute("ContactKind")
-		if type(kind) == "string" then
-			self.audio:contact(kind)
-		end
+	if not audible then
+		table.clear(self.pendingSteps)
+		return
+	end
+	if not contact and not next(self.pendingSteps) then
+		return
 	end
 	local selected = camera:getModel(state.selected)
 	local selectedRoot = selected and selected.PrimaryPart
-	local best, distance, footSide = nil, math.huge, nil
-	for _, model in footballers:GetChildren() do
-		if not model:IsA("Model") then
-			continue
+	if contact then
+		local kind = ball:GetAttribute("ContactKind")
+		if type(kind) == "string" then
+			local at = ball:GetAttribute("ContactPosition")
+			local position = if typeof(at) == "Vector3" then at else ball.Position
+			local distance = if selectedRoot then (position - selectedRoot.Position).Magnitude else 0
+			self.audio:contact(kind, 1 - math.clamp((distance - 6) / 95, 0, 0.69))
 		end
-		local step = model:GetAttribute("FootfallSequence")
-		local previous = self.steps[model]
-		self.steps[model] = step
+	end
+	if state.phase ~= "Playing" or not selectedRoot then
+		table.clear(self.pendingSteps)
+		return
+	end
+	local best, distance, footSide = nil, math.huge, nil
+	for model in self.pendingSteps do
 		local root = model.PrimaryPart
-		if not playing or not step or not previous or step == previous or not selectedRoot or not root then
+		if not root then
 			continue
 		end
 		local candidate = (root.Position - selectedRoot.Position).Magnitude
@@ -114,6 +153,7 @@ function PitchEffects:update(state, camera, dt: number)
 			best, distance, footSide = model, candidate, side
 		end
 	end
+	table.clear(self.pendingSteps)
 	if not best then
 		return
 	end
@@ -125,7 +165,9 @@ function PitchEffects:update(state, camera, dt: number)
 	if math.abs(position.X) > self.field.HalfLength or math.abs(position.Z) > self.field.HalfWidth then
 		return
 	end
-	self.audio:step(1 - distance / 24, footSide)
+	local strength = best:GetAttribute("FootfallStrength")
+	local impact = if type(strength) == "number" then math.clamp(strength, 0, 1) else 0.45
+	self.audio:step(1 - distance / 24, footSide, impact)
 	self:emitGrass(position, best.PrimaryPart.CFrame.LookVector, best == selected)
 end
 

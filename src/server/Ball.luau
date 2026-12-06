@@ -20,6 +20,8 @@ local kicks = {
 	header = { forward = 11.6, charged = 27.1, lift = 0.8, loft = 2.6 },
 }
 
+local shotContact = { shoot = true, finesse = true, lob = true }
+
 local function sweepCircle(ax: number, ay: number, bx: number, by: number, radius: number): number?
 	local dx, dy = bx - ax, by - ay
 	local distanceToRadius = ax * ax + ay * ay - radius * radius
@@ -119,7 +121,14 @@ function Ball:release(actor, velocity: Vector3, time: number, spin: number?)
 	self.spin = spin or 0
 end
 
-function Ball:kick(actor, kind: string, power: number, direction: Vector3, time: number): boolean
+function Ball:kick(
+	actor,
+	kind: string,
+	power: number,
+	direction: Vector3,
+	time: number,
+	contactKind: string?
+): boolean
 	local profile = kicks[kind]
 	if not profile then
 		return false
@@ -136,6 +145,7 @@ function Ball:kick(actor, kind: string, power: number, direction: Vector3, time:
 	local lift = liftImpulse / Tune.Mass
 	self:release(actor, planar * speed + Vector3.yAxis * lift, time, bend * footSign)
 	self.touchTime = time
+	self:recordContact(contactKind or (if shotContact[kind] then "shoot" else "pass"), actor)
 	return true
 end
 
@@ -153,14 +163,36 @@ function Ball:render(part: BasePart)
 	part.CFrame = CFrame.new(self.pos) * self.rotation
 	if self.renderedContact ~= self.contactSequence then
 		part:SetAttribute("ContactKind", self.contactKind)
+		part:SetAttribute("ContactPosition", self.contactPosition)
+		part:SetAttribute("ContactActor", self.contactActor)
 		part:SetAttribute("ContactSequence", self.contactSequence)
 		self.renderedContact = self.contactSequence
 	end
 end
 
-function Ball:recordContact(kind: string)
+function Ball:recordContact(kind: string, actor, position: Vector3?)
 	self.contactKind = kind
+	self.contactPosition = position or self.pos
+	self.contactActor = actor and actor.id
 	self.contactSequence += 1
+end
+
+function Ball:footContact(actor, kind: string, time: number, point: Vector3)
+	local preferred = if actor.foot == "G" or actor.foot == "Left" then -1 else 1
+	local right = Vector3.new(-actor.face.Z, 0, actor.face.X)
+	local offset = (point - actor.pos):Dot(right)
+	local last = actor.ballContact
+	local foot = if math.abs(offset) > 0.23
+		then math.sign(offset)
+		elseif kind == "dribble" and last and last.kind == "dribble" then -last.foot
+		else preferred
+	local contact = { kind = kind, time = time, position = point, foot = foot, reset = self.resetCount }
+	actor.ballContact = contact
+	if kind == "receive" then
+		actor.receiveContact = contact
+	end
+	self.touchTime = time
+	self:recordContact(kind, actor, point)
 end
 
 function Ball:moveFree(dt: number)
@@ -211,7 +243,7 @@ function Ball:moveOwned(time: number, dt: number)
 	end
 	local stride = math.clamp(speed / 25, 0, 1)
 	local cadence = 0.24 + stride * 0.092 - owner.stats.dribble * 0.052
-	local reach = if owner.protect then 0.64 + stride * 0.34 else 0.88 + stride * 1.26
+	local reach = if owner.protect then 0.64 + stride * 0.34 else Tune.CarryLead + stride * Tune.SprintLead
 	if correcting then
 		cadence *= 0.80
 		reach *= 0.85
@@ -225,7 +257,7 @@ function Ball:moveOwned(time: number, dt: number)
 	if change.Magnitude > 0.74 then
 		local limit = 15 + speed * 0.43 + owner.stats.dribble * 3
 		self.vel += Math.limit(change, limit * (if correcting then 1.18 else 1))
-		self.touchTime = time
+		self:footContact(owner, "dribble", time, self.pos)
 	end
 end
 
@@ -237,8 +269,8 @@ function Ball:frameCollision(previous: Vector3, point: Vector3, dt: number): Vec
 	self.vel -= normal * self.vel:Dot(normal) * (1 + Tune.PostRestitution)
 	self.vel *= 0.91
 	self.spin *= 0.53
-	self:recordContact("post")
 	local contact = center + normal * (Radius + Tune.PostRadius + 0.008)
+	self:recordContact("post", nil, contact)
 	return contact + self.vel * (dt * (1 - time))
 end
 
@@ -248,7 +280,7 @@ function Ball:ground(point: Vector3): Vector3
 	end
 	if self.vel.Y < -1.75 then
 		if self.vel.Y < -Tune.AudibleBounceSpeed then
-			self:recordContact("bounce")
+			self:recordContact("bounce", nil, Vector3.new(point.X, Radius, point.Z))
 		end
 		self.vel = Math.planar(self.vel) * Tune.PitchImpactGrip - Vector3.yAxis * self.vel.Y * Tune.Bounce
 	else
@@ -269,7 +301,7 @@ function Ball:playerCollision(actors, previous: Vector3, time: number, dt: numbe
 		if
 			actor.sentOff
 			or actor == self.preparingHeader
-			or (owner and actor.side == owner.side)
+			or (owner and (actor.side == owner.side or actor.pendingTackle))
 			or (actor == self.blockedActor and time < self.freeUntil)
 		then
 			continue
@@ -313,7 +345,8 @@ function Ball:playerCollision(actors, previous: Vector3, time: number, dt: numbe
 		self.vel = actorVelocity + Math.planar(relativeVelocity) * retained
 		self.pos = self:ground(impact + self.vel * (dt * (1 - closestTime)))
 		self:take(receiver, time)
-		self.touchTime = time
+		self.touchAt = time + Tune.ControlSettleTime
+		self:footContact(receiver, "receive", time, impact)
 		return receiver
 	elseif approach < 0 then
 		local rebound = (relativeVelocity - axis * approach * 1.29) * 0.74
@@ -322,7 +355,7 @@ function Ball:playerCollision(actors, previous: Vector3, time: number, dt: numbe
 		self:release(receiver, velocity, time, self.spin * 0.34)
 		self.pos = self:ground(impact + axis * 0.015 + velocity * (dt * (1 - closestTime)))
 		self.touchTime = time
-		self:recordContact("deflection")
+		self:recordContact("deflection", receiver, impact)
 	end
 	return nil
 end

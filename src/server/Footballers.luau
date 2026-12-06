@@ -5,10 +5,18 @@ local Math = require(Shared.FieldMath)
 local Field = Constants.Field
 local Footballers = {}
 
-function Footballers.action(actor, name: string, time: number, duration: number, contact: number?)
+function Footballers.action(
+	actor,
+	name: string,
+	time: number,
+	duration: number,
+	contact: number?,
+	direction: Vector3?
+)
 	actor.action = name
 	actor.actionStart = time
 	actor.actionEnd = time + duration
+	actor.actionDirection = direction or actor.face
 	actor.actionContact, actor.actionBall = contact, nil
 end
 
@@ -63,8 +71,9 @@ function Footballers.move(actor, dt: number, time: number)
 		math.clamp(position.X, -Field.HalfLength - 1, Field.HalfLength + 1),
 		math.clamp(position.Z, -Field.HalfWidth - 1, Field.HalfWidth + 1)
 	)
-	local facing = if actor.lookAt
-		then actor.lookAt
+	local facing = if actor.pendingTackle
+		then actor.actionDirection
+		elseif actor.lookAt then actor.lookAt
 		else if intent.Magnitude > 0.12 then intent.Unit else actor.face
 	actor.face = Math.unit(actor.face:Lerp(facing, 1 - math.exp(-dt * (11 + stats.agility * 5))), facing)
 	actor.lookAt = nil

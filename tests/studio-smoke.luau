@@ -106,7 +106,12 @@ completeWindup()
 check("passage du contrôle au destinataire", match.selected == teammate and match.ball.owner == nil)
 check(
 	"le son et la pose suivent le contact",
-	match.cue == "pass" and match.event == beforePass + 1 and player.actionBall
+	match.cue == "pass"
+		and match.event == beforePass + 1
+		and match.ball.contactKind == "pass"
+		and match.ball.contactActor == player.id
+		and (match.ball.contactPosition - player.actionBall).Magnitude < 0.00001
+		and math.abs(match.ball.touchTime - (player.actionStart + player.actionContact)) < 0.00001
 )
 match:changePlayer(Vector3.zAxis)
 check("changement manuel", match.selected ~= teammate)
@@ -225,16 +230,36 @@ check(
 	"réception comptée après déplacement effectif du ballon",
 	match.ball.owner == receiver and match.stats.passes[1] == 1
 )
+check(
+	"la réception amortie conserve le pied et le point réellement touchés",
+	receiver.receiveContact
+		and receiver.receiveContact.kind == "receive"
+		and math.abs(receiver.receiveContact.foot) == 1
+		and receiver.receiveContact.position.Y <= Constants.Ball.ControlHeight
+)
 local attacker = match.away[11]
 local defender = match.home[2]
 attacker.face = -Vector3.xAxis
 attacker.pos = Vector3.new(-86, 0, 24)
-defender.pos, defender.face = attacker.pos + Vector3.xAxis * 3, -Vector3.xAxis
+match.ball:reset(attacker.pos + attacker.face)
 match.ball:take(attacker, match.time)
+local distant = match.home[3]
+distant.pos, distant.face = attacker.pos + Vector3.xAxis * 7, -Vector3.xAxis
+assert(match:performTackle(distant, true))
+advance(Constants.Match.SlidingTackleWindupTicks)
+check(
+	"une glissade hors de portée laisse jouer sans faute",
+	match.ball.owner == attacker and match.stats.fouls[1] == 0
+)
+defender.pos, defender.face = attacker.pos + Vector3.xAxis * 3, -Vector3.xAxis
+check(
+	"le tacle amorce son geste avant tout contact",
+	match:performTackle(defender, true) and match.phase == "Playing" and defender.cards == 0
+)
+advance(Constants.Match.SlidingTackleWindupTicks)
 check(
 	"tacle par derrière sanctionné d’un penalty et d’un jaune",
-	match:performTackle(defender, true)
-		and match.phase == "Penalty"
+	match.phase == "Penalty"
 		and match.restart.kind == "Penalty"
 		and defender.cards == 1
 		and match.stats.fouls[1] == 1
@@ -584,7 +609,7 @@ local sliding = match.academy
 for _ = 1, 2 do
 	sliding.lead.pos = sliding.rival.pos - sliding.rival.face * 3
 	match:action("slide", 0, sliding.rival.face, 2)
-	advance(55)
+	advance(Constants.Match.SlidingTackleWindupTicks + 52)
 end
 check(
 	"deux tacles fautifs n’expulsent pas le seul joueur de l’exercice",
@@ -593,6 +618,7 @@ check(
 sliding.lead.pos = sliding.rival.pos + sliding.rival.face * 3.2
 match.ball.pos = sliding.rival.pos + sliding.rival.face + Vector3.yAxis * radius
 match:action("slide", 0, -sliding.rival.face, 2)
+advance(Constants.Match.SlidingTackleWindupTicks)
 check("le tacle glissé correct valide la tentative après deux fautes", sliding.progress == 1)
 
 defense.drill = "intercept"
@@ -924,9 +950,14 @@ do
 	match.ball:reset(carrier.pos + carrier.face)
 	match.ball:take(carrier, match.time)
 	match:action("tackle", 0, Vector3.xAxis, 2)
+	advance(Constants.Match.StandingTackleWindupTicks)
 	check(
 		"le tacle qui récupère le ballon compte pour son auteur",
-		match.ball.owner == fixed and match.playerCareerStats.tackles == 1
+		match.ball.owner == fixed
+			and match.playerCareerStats.tackles == 1
+			and match.ball.contactKind == "tackle"
+			and match.ball.contactActor == fixed.id
+			and (match.ball.contactPosition - fixed.actionBall).Magnitude < 0.00001
 	)
 	carrier.pos = Vector3.new(-24, 0, 44)
 	match.ball:reset(fixed.pos + Vector3.xAxis)

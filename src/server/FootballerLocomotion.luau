@@ -1,0 +1,233 @@
+local Locomotion = {}
+
+local TAU = 2 * math.pi
+
+local function smooth(alpha)
+	alpha = math.clamp(alpha, 0, 1)
+	return alpha * alpha * (3 - 2 * alpha)
+end
+
+local function damp(value, target, frequency, elapsed)
+	return value + (target - value) * (1 - math.exp(-frequency * elapsed))
+end
+
+function Locomotion.sample(visual, position: Vector3, face: Vector3, speed: number, time: number, motion)
+	local direction = Vector3.new(face.X, 0, face.Z)
+	direction = if direction.Magnitude > 0.01 then direction.Unit else Vector3.xAxis
+	local elapsed = if visual.lastTime then math.clamp(time - visual.lastTime, 0, 0.12) else 0
+	local reset = not visual.lastPosition
+		or not visual.lastTime
+		or time < visual.lastTime
+		or (position - visual.lastPosition).Magnitude > 4 + speed * elapsed
+	local state = visual.locomotion or {}
+	visual.locomotion = state
+	local scale = visual.scale or 1
+	local pace = speed / scale
+	local velocity = motion and motion.velocity
+	if not velocity or (velocity.Magnitude < 0.3 and speed > 1) then
+		velocity = if not reset and elapsed > 0.001
+			then (position - visual.lastPosition) / elapsed
+			else direction * speed
+	end
+	velocity = Vector3.new(velocity.X, 0, velocity.Z)
+	local previousDirection = if reset then direction else state.direction or direction
+	local turnAngle = math.atan2(previousDirection:Cross(direction).Y, previousDirection:Dot(direction))
+	direction = CFrame.Angles(0, damp(0, turnAngle, 18, elapsed), 0):VectorToWorldSpace(previousDirection)
+	local basis = CFrame.lookAt(position, position + direction)
+	local travel = if velocity.Magnitude > 0.4 then velocity.Unit else basis.LookVector
+	local lateral = travel:Dot(basis.RightVector)
+	local backward = smooth((-travel:Dot(basis.LookVector) - 0.1) / 0.75)
+	local targetMove = smooth((pace - 0.40) / 3.1)
+	local targetRun = smooth((pace - 5) / 10)
+	local targetSprint = smooth((pace - 16) / (if motion and motion.sprint then 10 else 14))
+	local targetJockey = if motion and motion.jockey then 1 else 0
+	local targetCarry = if motion and motion.carrying then 1 else 0
+	local targetDefense = math.max(
+		targetJockey * (0.56 + 0.44 * targetMove),
+		backward * 0.80 * targetMove,
+		math.abs(lateral) * 0.62 * targetMove
+	)
+	if reset then
+		state.move, state.run, state.sprint, state.defense, state.carrying =
+			targetMove, targetRun, targetSprint, targetDefense, targetCarry
+		state.accel, state.brake, state.lean, state.backward, state.drop = 0, 0, 0, backward, 0
+		visual.feet = { {}, {} }
+	elseif elapsed > 0.001 then
+		local accel = (velocity - state.velocity) / elapsed
+		local drive = math.clamp(accel:Dot(basis.LookVector) / 54, -1, 1)
+		local braking = math.clamp((state.pace - pace) / (elapsed * 59), 0, 1)
+		local sideDrive = math.clamp(accel:Dot(basis.RightVector) / 62, -1, 1)
+		state.move = damp(state.move, targetMove, 15, elapsed)
+		state.run = damp(state.run, targetRun, 12, elapsed)
+		state.sprint = damp(state.sprint, targetSprint, 9, elapsed)
+		state.defense = damp(state.defense, targetDefense, 12, elapsed)
+		state.carrying = damp(state.carrying, targetCarry, 12, elapsed)
+		state.backward = damp(state.backward, backward, 11, elapsed)
+		state.accel = damp(state.accel, drive, 11, elapsed)
+		state.brake = damp(state.brake, braking, 11, elapsed)
+		state.lean = damp(state.lean, sideDrive * 0.60 - math.clamp(turnAngle * 1.6, -1, 1) * 0.40, 10, elapsed)
+	end
+
+	local run, sprint, defense = state.run, state.sprint, state.defense
+	local support = 0.58 - run * 0.19 - sprint * 0.11 + defense * 0.14
+	local cycleLength = 2.5 + pace * 0.157 + run * 0.65 + sprint * 1.25 - defense * 0.76
+	local rate = math.min(pace / cycleLength, 4.45)
+	visual.gait = ((visual.gait or 0) + rate * elapsed) % 1
+	local wave = visual.gait * TAU
+	state.wave = wave
+	state.support, state.rate = support, rate
+	state.reach = math.min(1.14, pace * support / math.max(rate, 0.1) * 0.47) * state.move
+	state.direction, state.velocity, state.pace, state.speed = direction, velocity, pace, speed
+	state.basis, state.position, state.travel, state.scale = basis, position, travel, scale
+	state.elapsed, state.reset, state.time = elapsed, reset, time
+	state.lateral = lateral
+	state.advancing = state.move > 0.07 and speed > 0.52
+	visual.lastTime, visual.lastPosition = time, position
+	return state
+end
+
+function Locomotion.torso(visual, state, height, pitch, rise, roll, yaw, advance, brace)
+	local move, run, sprint, defense = state.move, state.run, state.sprint, state.defense
+	local swing = move * (1 - brace)
+	local stride = math.cos(state.wave) * swing
+	local bob = (0.5 - 0.5 * math.cos(2 * state.wave - 0.34)) * (0.028 + run * 0.035 + sprint * 0.027) * swing
+	local idle = state.time + visual.idleOffset
+	local breath = math.sin(idle * 2.0) * (1 - move) * (1 - brace)
+	local idleShift = math.sin(idle * 0.92) * (1 - move) * (1 - brace)
+	local lean = state.lean * (1 - brace)
+	local lower = (move * 0.091 + run * 0.106 + sprint * 0.045 + defense * 0.10 + state.brake * 0.075)
+		* (1 - brace)
+	local forward = advance + (run * 0.035 + sprint * 0.073 + state.accel * 0.062) * (1 - brace)
+	local torso = state.basis
+		* CFrame.new(
+			0.047 * stride + idleShift * 0.033 + lean * 0.06,
+			height + rise + bob + breath * 0.019 - lower,
+			-forward
+		)
+		* CFrame.Angles(
+			pitch
+				- swing * (0.04 + run * 0.08 + sprint * 0.16 + state.carrying * 0.04)
+				- state.accel * 0.15 * (1 - brace)
+				+ (defense * 0.08 + state.backward * 0.10) * swing,
+			yaw + (0.095 + 0.095 * run) * stride - lean * 0.11,
+			roll - 0.19 * lean + idleShift * 0.022 - state.lateral * defense * 0.07 * swing
+		)
+	return torso, swing, stride, breath
+end
+
+local function idleFoot(foot, state, neutral, phase, blocked)
+	local previous = foot.shoe or neutral
+	if
+		not foot.restFrom
+		and ((previous - neutral).Magnitude > 0.16 or (foot.lift or 0) > 0.015)
+		and not blocked
+	then
+		foot.restFrom = previous
+		foot.restAt = state.time
+		foot.restLift = foot.lift or 0
+	end
+	if not foot.restFrom then
+		return previous, 0, 0, false
+	end
+	local progress = math.clamp((state.time - foot.restAt) / (0.15 + phase * 0.03), 0, 1)
+	local shoe = foot.restFrom:Lerp(neutral, smooth(progress))
+	if progress >= 1 then
+		foot.restFrom = nil
+	end
+	return shoe, foot.restLift * (1 - smooth(progress)) + 0.105 * math.sin(progress * math.pi), 0, false
+end
+
+local function neutralPoint(state, side)
+	return state.position + state.basis.RightVector * (0.33 + state.defense * 0.10) * side * state.scale
+end
+
+local function placeShoe(visual, state, index: number, brace: number, tap: number, supportHold: number)
+	local side = if index == 1 then -1 else 1
+	local foot = visual.feet[index]
+	local basis, position, travel = state.basis, state.position, state.travel
+	local scale, support = state.scale, state.support
+	local phase = (visual.gait + (index - 1) * 0.5) % 1
+	local neutral = neutralPoint(state, side)
+	local forced = supportHold > 0.22
+	local strides = state.advancing and brace < 0.91
+	local shoe, lift, tilt, landing
+	if not foot.phase or phase < foot.phase then
+		foot.releasePhase = nil
+	end
+	if not strides and not forced then
+		if not foot.restFrom and not foot.shoe then
+			foot.shoe = neutral
+		end
+		local other = visual.feet[3 - index]
+		shoe, lift, tilt, landing = idleFoot(foot, state, neutral, phase, other.restFrom ~= nil or brace > 0.18)
+		foot.planted, foot.anchor = nil, nil
+	else
+		foot.restFrom = nil
+		if not forced and strides and foot.anchor and phase < support then
+			local offset = foot.anchor - neutral
+			local crossed = basis.RightVector:Dot(foot.anchor - position) * side < -0.12 * scale
+			if offset.Magnitude > 1.21 * scale or (crossed and math.abs(state.lean) > 0.1) then
+				foot.releasePhase = phase
+			end
+		end
+		local planted = forced or (phase < support and not foot.releasePhase and tap < 0.23)
+		if planted then
+			landing = foot.planted == false and strides and not state.reset and not forced
+			if not foot.anchor then
+				local offset = if forced then 0.04 else math.clamp(1 - 2 * phase / support, -1, 1) * state.reach
+				local target = neutral + travel * (offset * scale)
+				foot.anchor = if landing then target else foot.shoe or target
+			end
+			shoe, lift, tilt = foot.anchor, 0, 0
+		else
+			if foot.planted ~= false or not foot.swingFrom then
+				foot.swingFrom = foot.anchor or foot.shoe or neutral - travel * (state.reach * scale)
+			end
+			foot.anchor = nil
+			local from = foot.releasePhase or support
+			local progress = math.clamp((phase - from) / (1 - from), 0, 1)
+			local remaining = (1 - phase) / math.max(state.rate, 0.4)
+			local ahead = math.min(2.4, remaining * state.speed) + state.reach * scale
+			local target = neutral + travel * ahead
+			shoe = foot.swingFrom:Lerp(target, smooth(progress))
+			local gap = basis.RightVector:Dot(shoe - position) * side
+			shoe += basis.RightVector * side * math.max(0, 0.15 * scale - gap) * smooth(progress * 3)
+			local swing = math.sin(math.pi * progress) ^ 1.55
+			lift = swing
+				* (0.16 + state.run * 0.21 + state.sprint * 0.13)
+				* (1 - state.defense * 0.22)
+				* (1 - brace)
+			tilt = -math.sin(progress * TAU) * swing * (0.20 + state.run * 0.18)
+		end
+		foot.planted = planted
+	end
+	foot.shoe, foot.lift, foot.tilt, foot.landing, foot.phase = shoe, lift, tilt, landing, phase
+	foot.target = position + (shoe - position) / scale
+end
+
+function Locomotion.planFeet(visual, state, brace, touchSide, touch, support, supportSide)
+	local first = 1
+	if not state.advancing and support < 0.22 then
+		local left, right = visual.feet[1], visual.feet[2]
+		local leftHome, rightHome = neutralPoint(state, -1), neutralPoint(state, 1)
+		local leftDrift = ((left.shoe or leftHome) - leftHome).Magnitude + (left.lift or 0)
+		local rightDrift = ((right.shoe or rightHome) - rightHome).Magnitude + (right.lift or 0)
+		if right.restFrom or (not left.restFrom and rightDrift > leftDrift) then
+			first = 2
+		end
+	end
+	for step = 1, 2 do
+		local index = if step == 1 then first else 3 - first
+		local side = if index == 1 then -1 else 1
+		local supportHold = if side == supportSide and (touchSide ~= side or touch < 0.23) then support else 0
+		placeShoe(visual, state, index, brace, if touchSide == side then touch else 0, supportHold)
+	end
+end
+
+function Locomotion.drop(state, needed: number): number
+	local target = math.min(needed, 0.25)
+	state.drop = math.max(target, damp(state.drop, target, 16, state.elapsed))
+	return state.drop
+end
+
+return Locomotion

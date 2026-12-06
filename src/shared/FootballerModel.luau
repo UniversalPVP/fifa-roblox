@@ -501,13 +501,6 @@ function FootballerModel.new(actor)
 		preferredLeg = if actor.foot == "G" or actor.foot == "Left" then -1 else 1,
 		gait = (actor.number * 0.37) % 1,
 		idleOffset = actor.number * 1.37 + (if actor.side == "H" then 0 else 0.88),
-		strideBlend = 0,
-		sprintBlend = 0,
-		jockeyBlend = 0,
-		carryBlend = 0,
-		turnBlend = 0,
-		accelBlend = 0,
-		feet = { {}, {} },
 		footfall = 0,
 	}
 end

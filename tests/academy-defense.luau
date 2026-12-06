@@ -2,12 +2,12 @@ local function tackle(p, academy, slide)
 	local player, carrier = p.match.selected, academy.rival
 	local offset = carrier.pos - player.pos
 	local ballGap = (p.match.ball.pos - player.pos).Magnitude
-	local reach = if slide then p.constants.Player.SlidingReach else p.constants.Player.StandingReach
+	local reach = if slide then p.constants.Player.SlidingBallReach else p.constants.Player.StandingBallReach
 	local aim = p:towards(carrier.pos)
-	if offset.Magnitude < reach - 0.6 and ballGap < reach - 0.8 then
+	if offset.Magnitude <= p.constants.Player.StandingReach and ballGap <= reach then
 		p:act(if slide then "slide" else "tackle", 0, aim)
 	else
-		p:move(aim)
+		p:move(p:towards(p.match.ball.pos))
 	end
 end
 

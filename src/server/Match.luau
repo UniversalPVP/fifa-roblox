@@ -273,6 +273,11 @@ function Match:pause()
 		self.previousPhase = self.phase
 		self.phase = "Paused"
 		self:cancelKick()
+		for _, actor in self.actors do
+			if actor.pendingTackle then
+				actor.pendingTackle, actor.actionEnd, actor.slideUntil = nil, nil, nil
+			end
+		end
 		if self.shootout then
 			self.shootout:cancelStrike()
 		end
@@ -308,6 +313,7 @@ function Match:resetPositions()
 			actor.intent, actor.face = Vector3.zero, Vector3.xAxis * self.attackDir(actor.side)
 			actor.protect, actor.jockey = false, false
 			actor.lookAt = nil
+			actor.pendingTackle, actor.slideUntil = nil, nil
 		end
 	end
 end
@@ -499,7 +505,7 @@ function Match:performKick(
 		self.ball.preparingHeader = actor
 	end
 	actor.face = if self.restart then Restarts.direction(self.restart, direction) else direction
-	Footballers.action(actor, action, self.time, Tune.StrikeDuration, windup)
+	Footballers.action(actor, action, self.time, Tune.StrikeDuration, windup, actor.face)
 	return true
 end
 
@@ -592,10 +598,20 @@ function Match:releaseKick(kick)
 			ball.pos += Vector3.yAxis * 2.65
 		end
 	end
-	if not ball:kick(actor, if heading then "header" else kind, power, direction, self.time) then
+	if
+		not ball:kick(
+			actor,
+			if heading then "header" else kind,
+			power,
+			direction,
+			self.time,
+			if isShot then "shoot" else "pass"
+		)
+	then
 		return false
 	end
 	actor.face = direction
+	actor.actionDirection = direction
 	actor.kickAt = self.time + 0.35
 	actor.actionBall = ball.pos
 	self.shotSide = if isShot then actor.side else nil
@@ -644,16 +660,36 @@ function Match:releaseKick(kick)
 	return true
 end
 
-function Match:performTackle(actor, slide: boolean)
-	if self.phase ~= "Playing" or actor.sentOff or (actor.tackleAt or 0) > self.time then
+function Match:performTackle(actor, slide: boolean, fromPlayer: boolean?, direction: Vector3?)
+	if
+		self.phase ~= "Playing"
+		or actor.sentOff
+		or self.ball.owner == actor
+		or (actor.tackleAt or 0) > self.time
+	then
 		return false
 	end
+	local duration = if slide then Tune.SlidingTackleDuration else Tune.StandingTackleDuration
+	local ticks = if slide then Tune.SlidingTackleWindupTicks else Tune.StandingTackleWindupTicks
+	local windup = ticks * Tune.Step
+	local facing = if direction then Math.unit(Math.planar(direction), actor.face) else actor.face
 	actor.tackleAt = self.time + (if slide then 1.2 else 0.54)
-	Footballers.action(actor, if slide then "slide" else "tackle", self.time, if slide then 0.59 else 0.36)
+	Footballers.action(actor, if slide then "slide" else "tackle", self.time, duration, windup, facing)
+	actor.pendingTackle = {
+		at = self.time + windup,
+		start = self.time,
+		reset = self.ball.resetCount,
+		slide = slide,
+		fromPlayer = fromPlayer,
+	}
 	if slide then
-		actor.slideUntil, actor.slideDirection = self.time + 0.32, actor.face
+		actor.slideUntil, actor.slideDirection = self.time + 0.32, facing
 		actor.stamina = math.max(0, actor.stamina - 0.055)
 	end
+	return true
+end
+
+function Match:resolveTackle(actor, slide: boolean)
 	local victim = self.ball.owner
 	if not victim or victim.side == actor.side then
 		return false
@@ -661,13 +697,16 @@ function Match:performTackle(actor, slide: boolean)
 	local offset = victim.pos - actor.pos
 	local distance = offset.Magnitude
 	local reach = if slide then Constants.Player.SlidingReach else Constants.Player.StandingReach
-	if distance > reach or Math.unit(offset):Dot(actor.face) < -0.15 then
+	if distance > reach or Math.unit(offset):Dot(actor.actionDirection) < -0.15 then
 		return false
 	end
 	local behind = Math.unit(actor.pos - victim.pos):Dot(victim.face) < -0.35
-	local ballReach = Math.planar(self.ball.pos - actor.pos).Magnitude
-	local foul = (slide and behind)
-		or (slide and ballReach > reach - 0.6)
+	local ballOffset = Math.planar(self.ball.pos - actor.pos)
+	local playable = ballOffset.Magnitude
+			<= (if slide then Constants.Player.SlidingBallReach else Constants.Player.StandingBallReach)
+		and ballOffset:Dot(actor.actionDirection) >= -0.50
+		and self.ball.pos.Y <= Constants.Ball.ControlHeight
+	local foul = (slide and distance <= Constants.Player.SlidingBodyReach and (behind or not playable))
 		or (not slide and behind and victim.protect and distance < 3.2)
 	if foul then
 		self.stats.fouls[Rules.index(actor.side)] += 1
@@ -693,19 +732,51 @@ function Match:performTackle(actor, slide: boolean)
 		return true
 	end
 	local resistance = if victim.protect then 1.8 + victim.stats.strength * 1.5 else 0
-	if distance + resistance > reach + actor.stats.defense or ballReach > reach + 1.1 then
+	if not playable or distance + resistance > reach + actor.stats.defense then
 		return false
 	end
+	actor.actionBall = self.ball.pos
 	self.ball:take(actor, self.time)
+	self.ball.vel = actor.vel * 0.65 + Math.planar(self.ball.vel) * 0.20
+	self.ball.touchAt = self.time + Constants.Ball.ControlSettleTime
+	self.ball:footContact(actor, "tackle", self.time, actor.actionBall)
 	if actor == self.playerCareerActor then
 		self.playerCareerStats.tackles += 1
 	end
 	victim.stunUntil = self.time + 0.30
+	self.ball.blockedActor, self.ball.freeUntil = victim, victim.stunUntil
 	if actor.side == "H" then
 		self:select(actor, 0.9)
 	end
 	self:collected(actor)
 	return true
+end
+
+function Match:stepTackles()
+	for _, actor in self.actors do
+		local tackle = actor.pendingTackle
+		if not tackle then
+			continue
+		end
+		if
+			actor.sentOff
+			or tackle.reset ~= self.ball.resetCount
+			or tackle.start ~= actor.actionStart
+			or actor.action ~= (if tackle.slide then "slide" else "tackle")
+			or (self.academy and not self.academy:isActive())
+		then
+			actor.pendingTackle = nil
+		elseif self.time + 0.00001 >= tackle.at then
+			actor.pendingTackle = nil
+			local success = self:resolveTackle(actor, tackle.slide)
+			if self.academy and tackle.fromPlayer then
+				self.academy:onTackle(self, actor, tackle.slide, success)
+			end
+			if self.phase ~= "Playing" then
+				return
+			end
+		end
+	end
 end
 
 function Match:performSave(actor, catch: boolean, direction: Vector3?)
@@ -721,7 +792,7 @@ function Match:performSave(actor, catch: boolean, direction: Vector3?)
 	end
 	actor.saveAt = self.time + 0.85
 	actor.lookAt = Math.unit(Math.planar(ball.pos - actor.pos), actor.face)
-	Footballers.action(actor, "save", self.time, 0.49)
+	Footballers.action(actor, "save", self.time, 0.49, nil, actor.lookAt)
 	if catch then
 		ball:take(actor, self.time, true)
 		self:collected(actor)
@@ -905,7 +976,8 @@ function Match:nextPeriod()
 end
 
 function Match:render()
-	self.ball:render(self.arena.ball)
+	local ball = self.ball
+	ball:render(self.arena.ball)
 	if self.officials then
 		self.officials:render(self)
 	end
@@ -913,13 +985,28 @@ function Match:render()
 		if not actor.sentOff then
 			local performing = actor.actionEnd and actor.actionEnd > self.time
 			local speed = if self.phase == "Playing" or self.phase == "Shootout" then actor.vel.Magnitude else 0
-			local origin, face = actor.pos, actor.face
+			local origin, face, velocity = actor.pos, actor.face, actor.vel
 			local presentation = self.presentationStart and self.time - self.presentationStart
 			if self.phase == "Kickoff" and presentation and presentation <= 2.12 then
 				local lane = if actor.side == "H" then -2.05 else 2.05
 				local line = (actor.index - 1) * 2.02
 				origin = Math.point(lane, -77 + presentation * 8.2 - line)
 				face, speed = Vector3.zAxis, 8.2
+				velocity = face * speed
+			end
+			local contact, receive = actor.ballContact, actor.receiveContact
+			local dribbled = if contact
+					and contact.reset == ball.resetCount
+					and contact.kind == "dribble"
+				then contact
+				else nil
+			local received = if receive and receive.reset == ball.resetCount then receive else nil
+			local tackle = actor.action == "tackle" or actor.action == "slide"
+			local target = actor.actionBall
+			if performing and actor.actionContact and not target then
+				if not tackle or (actor.pendingTackle and ball.owner and ball.owner.side ~= actor.side) then
+					target = ball.pos
+				end
 			end
 			local mood
 			if self.restart and self.restart.offender == actor then
@@ -940,18 +1027,23 @@ function Match:render()
 				if performing then self.time - actor.actionStart else nil,
 				actor == self.selected and self.phase ~= "Menu",
 				{
-					velocity = actor.vel,
+					velocity = velocity,
 					mood = mood,
-					carrying = self.ball.owner == actor,
+					carrying = ball.owner == actor,
 					sprint = actor.sprint,
 					jockey = actor.jockey,
-					touchTime = self.ball.touchTime,
+					touchTime = dribbled and dribbled.time,
+					touchBall = dribbled and dribbled.position,
+					touchFoot = dribbled and dribbled.foot,
+					nextTouchTime = if ball.owner == actor then ball.touchAt else nil,
+					receiveTime = received and received.time,
+					receiveBall = received and received.position,
+					receiveFoot = received and received.foot,
 					footfalls = self.phase == "Playing",
 					contactTime = if performing then actor.actionContact else nil,
 					actionDuration = if performing then actor.actionEnd - actor.actionStart else nil,
-					ballPosition = if performing and actor.actionContact
-						then actor.actionBall or self.ball.pos
-						else nil,
+					actionDirection = if performing then actor.actionDirection else nil,
+					ballPosition = if performing then target elseif ball.owner == actor then ball.pos else nil,
 				}
 			)
 		end
@@ -995,6 +1087,9 @@ function Match:step(dt: number)
 		return
 	end
 	self:stepKick()
+	if self.phase == "Playing" then
+		self:stepTackles()
+	end
 	if self.phase ~= "Playing" then
 		if not self.academy and self.periodStarted and (self.restart or self.phase == "Goal") then
 			self:advanceClock(dt, true)
@@ -1100,13 +1195,7 @@ function Match:action(name: string, power: number, direction: Vector3, assist: n
 			self.academy:onSwitch(self, actor, self.selected, direction)
 		end
 	elseif name == "tackle" or name == "slide" then
-		if direction.Magnitude > 0.1 then
-			actor.face = direction
-		end
-		local success = self:performTackle(actor, name == "slide")
-		if self.academy then
-			self.academy:onTackle(self, actor, name == "slide", success)
-		end
+		self:performTackle(actor, name == "slide", true, direction)
 	elseif name == "press" then
 		self.pressUntil = self.time + 2.3
 	elseif name == "keeper" then

@@ -1,3 +1,4 @@
+local ContentProvider = game:GetService("ContentProvider")
 local SoundService = game:GetService("SoundService")
 
 local MatchAudio = {}
@@ -18,10 +19,14 @@ local cueSpecs = {
 	bounce = { "rbxassetid://9119322076", 1.36, 0.04 },
 	post = { "rbxassetid://9119322076", 1.62, 0.12 },
 	deflection = { "rbxassetid://9119322076", 0.93, 0.10 },
+	dribble = { "rbxassetid://9119322076", 1.41, 0.075 },
+	receive = { "rbxassetid://9119322076", 1.07, 0.13 },
+	tackle = { "rbxassetid://9119322076", 0.98, 0.20 },
 }
-local worldCues = { pass = true, shoot = true, save = true, whistle = true, goal = true }
+local worldCues = { save = true, whistle = true, goal = true }
 local uiCues = { hover = true, focus = true, confirm = false, back = false }
 local physicalContact = { bounce = true, post = true, deflection = true }
+local playerContact = { dribble = true, receive = true, pass = true, shoot = true, tackle = true }
 
 local function sound(parent, group, name, id, speed, volume): Sound
 	local track = Instance.new("Sound")
@@ -101,9 +106,13 @@ function MatchAudio.new(settings)
 		lastUI = -math.huge,
 		lastWorld = -math.huge,
 		lastContact = -math.huge,
+		lastBallCollision = -math.huge,
 		lastStep = -math.huge,
 	}, MatchAudio)
 	self:levels()
+	task.spawn(function()
+		ContentProvider:PreloadAsync({ sounds.pass, sounds.shoot, steps[1] })
+	end)
 	return self
 end
 
@@ -167,30 +176,39 @@ function MatchAudio:match(cue: string?, matchMode: boolean)
 	end
 end
 
-function MatchAudio:contact(kind: string)
+function MatchAudio:contact(kind: string, weight: number)
 	local now = os.clock()
-	if
-		not physicalContact[kind]
-		or now - self.lastContact < 0.14
-		or (kind ~= "post" and now - self.lastWorld < 0.15)
-		or gain(self.settings.sound, 3) == 0
-	then
+	if gain(self.settings.sound, 3) == 0 then
 		return
 	end
-	self.lastContact = now
-	play(self.sounds[kind])
+	if physicalContact[kind] then
+		if now - self.lastBallCollision < 0.12 or (kind ~= "post" and now - self.lastWorld < 0.11) then
+			return
+		end
+		self.lastBallCollision = now
+	elseif playerContact[kind] then
+		if now - self.lastContact < 0.038 then
+			return
+		end
+		self.lastContact, self.lastWorld = now, now
+	else
+		return
+	end
+	local cue = self.sounds[kind]
+	cue.Volume = cueSpecs[kind][3] * math.clamp(weight, 0, 1)
+	play(cue)
 end
 
-function MatchAudio:step(weight: number, side: number)
+function MatchAudio:step(weight: number, side: number, impact: number)
 	local now = os.clock()
-	if now - self.lastStep < 0.13 or gain(self.settings.sound, 3) == 0 then
+	if now - self.lastStep < 0.085 or gain(self.settings.sound, 3) == 0 then
 		return
 	end
 	self.lastStep = now
 	self.stepIndex = 3 - self.stepIndex
 	local foot = self.steps[self.stepIndex]
-	foot.PlaybackSpeed = 1.12 + side * 0.07
-	foot.Volume = 0.095 * weight
+	foot.PlaybackSpeed = 1.03 + impact * 0.14 + side * 0.048
+	foot.Volume = (0.046 + impact * 0.06) * weight
 	play(foot)
 end
 

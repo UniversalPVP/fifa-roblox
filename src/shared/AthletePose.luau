@@ -6,9 +6,9 @@ local SHOULDER_X, SHOULDER_Y = 0.66, 0.37
 local UPPER_ARM, LOWER_ARM = 0.49, 0.46
 local UPPER_LEG, LOWER_LEG = 0.82, 0.94
 local LEG_REACH = UPPER_LEG + LOWER_LEG - 0.009
-local BOOT_HEIGHT = 0.155
+local BOOT_HEIGHT = 0.134
 
-AthletePose.Height = 2.60
+AthletePose.Height = 2.58
 AthletePose.UpperArm = UPPER_ARM
 AthletePose.LowerArm = LOWER_ARM
 AthletePose.UpperLeg = UPPER_LEG
@@ -39,11 +39,24 @@ function AthletePose.arm(torso: CFrame, side: number, swing: number, spread: num
 		wrist * CFrame.Angles(-0.15 - flex * 0.12, side * 0.1, 0) * CFrame.new(0, -0.08, -0.012)
 end
 
+function AthletePose.supportDrop(torso: CFrame, facing: CFrame, side: number, shoe: Vector3)
+	local hip = torso * Vector3.new(side * HIP_X, HIP_Y, 0)
+	local rotation = facing.Rotation * CFrame.Angles(0, side * -0.09, 0)
+	local ankle = shoe + rotation:VectorToWorldSpace(Vector3.new(0, 0.13, 0.14))
+	local offset = ankle - hip
+	local vertical = math.sqrt(math.max(0, LEG_REACH ^ 2 - offset.X ^ 2 - offset.Z ^ 2))
+	return math.max(0, -offset.Y - vertical)
+end
+
 function AthletePose.leg(torso: CFrame, facing: CFrame, side: number, shoe: Vector3, tilt: number, inward: number)
 	local across = facing.RightVector
 	local forward = facing.LookVector
 	local hip = torso * Vector3.new(side * HIP_X, HIP_Y, 0)
-	local ankleOffset = UP * 0.13 - forward * 0.14
+	local bootRotation = facing.Rotation * CFrame.Angles(tilt, side * inward, 0)
+	local ankleOffset = bootRotation:VectorToWorldSpace(Vector3.new(0, 0.13, 0.14))
+	local soleReach = if tilt < 0 then 0.341 else 0.302
+	local ground = facing.Position.Y + BOOT_HEIGHT * math.cos(tilt) + soleReach * math.abs(math.sin(tilt))
+	shoe = Vector3.new(shoe.X, math.max(ground, shoe.Y), shoe.Z)
 	local offset = shoe + ankleOffset - hip
 	local length = offset.Magnitude
 	if length > LEG_REACH then
@@ -65,7 +78,7 @@ function AthletePose.leg(torso: CFrame, facing: CFrame, side: number, shoe: Vect
 	local height = (UPPER_LEG ^ 2 - LOWER_LEG ^ 2 + distance ^ 2) / (2 * distance)
 	local knee = hip + axis * height + bend.Unit * math.sqrt(math.max(0, UPPER_LEG ^ 2 - height ^ 2))
 	local ankle = hip + axis * distance
-	local boot = CFrame.new(ankle - ankleOffset) * facing.Rotation * CFrame.Angles(tilt, side * inward, 0)
+	local boot = CFrame.new(ankle - ankleOffset) * bootRotation
 	return segment(hip, knee, across), segment(knee, ankle, across), boot
 end
 

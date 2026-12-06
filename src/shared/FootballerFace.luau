@@ -218,35 +218,148 @@ local function buildHair(head, hair, style, sweep)
 	end
 end
 
-local expressions = setmetatable({}, { __mode = "k" })
+local faces = setmetatable({}, { __mode = "k" })
+local faceParts = {
+	["Blanc de l’œil"] = "white",
+	["Iris"] = "iris",
+	["Pupille"] = "pupil",
+	["Sourcil"] = "brow",
+	["Tête du sourcil"] = "innerBrow",
+}
 
-local function move(mesh: SpecialMesh, scale: Vector3, vertical: number)
-	mesh.Scale = scale
-	mesh.Offset = Vector3.new(0, vertical, 0)
+local function faceData(head: BasePart)
+	local face = faces[head]
+	if face then
+		return face
+	end
+	local seed = head:GetAttribute("FaceSeed")
+	if type(seed) ~= "number" then
+		return nil
+	end
+	local model = head:FindFirstAncestorOfClass("Model")
+	face = {
+		eyes = { {}, {} },
+		corners = {},
+		seed = seed,
+		factor = faceScale * (if model then model:GetScale() else 1),
+		pose = table.clone(poses.focus),
+		target = poses.focus,
+		gaze = Vector3.zero,
+	}
+	for _, part in head:GetChildren() do
+		if not part:IsA("BasePart") then
+			continue
+		end
+		local mesh = part:FindFirstChildOfClass("SpecialMesh")
+		local feature = faceParts[part.Name]
+		if feature then
+			local index = if head.CFrame:PointToObjectSpace(part.Position).X < 0 then 1 else 2
+			face.eyes[index][feature] = mesh
+		elseif part.Name == "Ligne de bouche" then
+			face.mouth = mesh
+		elseif part.Name == "Lèvre inférieure" then
+			face.lowerLip = mesh
+		elseif part.Name == "Commissure" and mesh then
+			table.insert(face.corners, mesh)
+		end
+	end
+	for _, eye in face.eyes do
+		if not (eye.white and eye.iris and eye.pupil and eye.brow and eye.innerBrow) then
+			return nil
+		end
+	end
+	if not (face.mouth and face.lowerLip) then
+		return nil
+	end
+	faces[head] = face
+	return face
 end
 
--- Morph the visual meshes so the head and its welds do not move independently of the rig.
+local function move(mesh: SpecialMesh, scale: Vector3, x: number, y: number)
+	mesh.Scale = scale
+	mesh.Offset = Vector3.new(x, y, 0)
+end
+
+local function morph(face)
+	local pose, factor = face.pose, face.factor
+	for _, eye in face.eyes do
+		move(eye.brow, neutralScale, 0, pose.brow * factor)
+		move(eye.innerBrow, neutralScale, 0, (pose.brow + pose.inner) * factor)
+	end
+	move(face.mouth, Vector3.new(pose.width, pose.mouth, 1), 0, pose.lip * factor * 0.58)
+	move(face.lowerLip, Vector3.new(pose.width, 1, 1), 0, pose.lip * factor)
+	for _, corner in face.corners do
+		move(corner, Vector3.new(1, math.min(1.13, pose.mouth + 0.21), 1), 0, pose.corner * factor)
+	end
+end
+
+local function smooth(value: number): number
+	local t = math.clamp(value, 0, 1)
+	return t * t * (3 - 2 * t)
+end
+
+local function blink(clock: number, seed: number): number
+	local period = 2.8 + (seed % 17) * 0.105
+	local offset = clock + (seed % 37) * 0.17
+	local cycle = math.floor(offset / period)
+	local t = offset % period - 0.62 - 0.31 * math.sin(cycle * 1.7)
+	return if t < 0.059 then smooth(t / 0.059) else 1 - smooth((t - 0.059) / 0.108)
+end
+
+local function eyes(face, cover: number)
+	local factor, gaze, pose = face.factor, face.gaze, face.pose
+	local opening = 1 - cover * 0.98
+	for _, eye in face.eyes do
+		move(eye.white, Vector3.new(1, pose.eye * opening, 1), 0, -0.003 * cover * factor)
+		local offsetY = (gaze.Y * opening - cover * 0.004 - 0.005 * (1 - pose.eye)) * factor
+		local offsetX = gaze.X * opening * factor
+		move(eye.iris, Vector3.new(1, math.min(1, pose.eye + 0.05) * opening, 1), offsetX, offsetY)
+		move(eye.pupil, Vector3.new(1, math.min(1, pose.eye + 0.07) * opening, 1), offsetX, offsetY)
+	end
+end
+
+-- The server publishes the emotion. Blinks, glances and blending run locally on nearby faces.
 function Face.expression(head: BasePart, mood: string?)
-	local face = expressions[head]
-	local pose = poses[mood] or poses.focus
-	if not face or face.pose == pose then
+	local valid = if mood and poses[mood] then mood else "focus"
+	if head:GetAttribute("FaceExpression") ~= valid then
+		head:SetAttribute("FaceExpression", valid)
+	end
+end
+
+function Face.step(head: BasePart, clock: number, dt: number, worldTarget: Vector3?, still: boolean?)
+	local face = faceData(head)
+	if not face then
 		return
 	end
-	face.pose = pose
-	local model = head:FindFirstAncestorOfClass("Model")
-	local factor = faceScale * (if model then model:GetScale() else 1)
-	for _, eye in face.eyes do
-		move(eye.white, Vector3.new(1, pose.eye, 1), 0)
-		move(eye.iris, Vector3.new(1, math.min(1, pose.eye + 0.05), 1), -0.005 * (1 - pose.eye) * factor)
-		move(eye.pupil, Vector3.new(1, math.min(1, pose.eye + 0.07), 1), -0.005 * (1 - pose.eye) * factor)
-		move(eye.brow, neutralScale, pose.brow * factor)
-		move(eye.innerBrow, neutralScale, (pose.brow + pose.inner) * factor)
+	local target = poses[head:GetAttribute("FaceExpression")] or poses.focus
+	if face.target ~= target then
+		face.target, face.blendLeft = target, 0.24
 	end
-	move(face.mouth, Vector3.new(pose.width, pose.mouth, 1), pose.lip * factor * 0.58)
-	move(face.lowerLip, Vector3.new(pose.width, 1, 1), pose.lip * factor)
-	for _, corner in face.corners do
-		move(corner, Vector3.new(1, math.min(1.13, pose.mouth + 0.21), 1), pose.corner * factor)
+	if face.blendLeft then
+		face.blendLeft -= dt
+		local blend = if face.blendLeft <= 0 or still then 1 else 1 - math.exp(-17 * dt)
+		for field, value in target do
+			face.pose[field] += (value - face.pose[field]) * blend
+		end
+		if blend == 1 then
+			face.blendLeft = nil
+		end
+		morph(face)
 	end
+	local gaze = if still then Vector3.zero else Vector3.new(0.005 * math.sin(clock * 1.6 + face.seed), 0, 0)
+	if worldTarget and not still then
+		local localTarget = head.CFrame:PointToObjectSpace(worldTarget)
+		local distance = localTarget.Magnitude
+		if distance > 0.1 and distance < 29 and -localTarget.Z > distance * 0.14 then
+			gaze = Vector3.new(
+				math.clamp(localTarget.X / distance * 0.034, -0.019, 0.019),
+				math.clamp(localTarget.Y / distance * 0.016, -0.009, 0.008),
+				0
+			)
+		end
+	end
+	face.gaze = if still then gaze else face.gaze:Lerp(gaze, 1 - math.exp(-21 * dt))
+	eyes(face, if still then 0 else blink(clock, face.seed))
 end
 
 function Face.make(model: Model, torso: BasePart, actor): BasePart
@@ -281,7 +394,7 @@ function Face.make(model: Model, torso: BasePart, actor): BasePart
 	local earTint = skin:Lerp(lipTint, 0.17)
 	local iris = irisColors[identity % #irisColors + 1]
 	local browTint = hairColor:Lerp(shadow, 0.62)
-	local face = { eyes = {}, corners = {} }
+	local face = { eyes = {}, corners = {}, pose = poses.focus, factor = faceScale, gaze = Vector3.zero }
 	for index, side in { -1, 1 } do
 		local rotation = if side == 1 then eyeBasis else eyeBasis:Inverse()
 		local earX = side * width * 0.482
@@ -370,7 +483,9 @@ function Face.make(model: Model, torso: BasePart, actor): BasePart
 		)
 		face.corners[index] = corner
 	end
-	expressions[head] = face
+	morph(face)
+	eyes(face, 0)
+	head:SetAttribute("FaceSeed", identity)
 	Face.expression(head, "focus")
 	return head
 end
