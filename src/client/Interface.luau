@@ -321,7 +321,7 @@ function Interface.new(parent, config, send, camera, settings, matchOptions, sav
 	}, Interface)
 
 	self:buildHud()
-	self.decisions = DecisionPresentation.new(self.hud)
+	self.decisions = DecisionPresentation.new(self.hud, send)
 	self:buildMenu()
 	self:buildOverlay()
 	self.academyView:buildMatch(self.hud, self.gui, send)
@@ -1091,6 +1091,7 @@ function Interface:buildHud()
 	self.hud = hud
 	local ticker = frame(hud, "Scoreboard", 0, 0, 264, 44, ink, 0.04)
 	self.ticker = ticker
+	ticker.ZIndex = 7
 	ticker.Position = UDim2.fromOffset(23, 19)
 	round(ticker, 4)
 	border(ticker, line, 0.19)
@@ -1831,14 +1832,16 @@ function Interface:updateState(state)
 				restart.seconds
 			)
 		elseif restart.canTake then
-			banner = caption .. "  ·  Attends le signal"
+			banner = caption .. "  ·  Préparation"
+		elseif restart.ready then
+			banner = caption .. "  ·  Remise en jeu disponible"
 		else
 			banner = caption .. "  ·  Ballon hors jeu"
 		end
 	elseif state.academy then
 		banner = nil
 	end
-	self.toast.Visible = banner ~= nil and not self.overlay.Visible and self.decisions.current == nil
+	self.toast.Visible = banner ~= nil and not self.overlay.Visible and not self.decisions.panel.Visible
 	if self.toast.Visible and banner ~= self.toastText.Text then
 		if self.toastTween then
 			self.toastTween:Cancel()
@@ -1989,6 +1992,7 @@ function Interface:layoutMenu(viewport)
 end
 
 function Interface:updateFrame(power, dt)
+	self.decisions:updateFrame(dt)
 	local camera = workspace.CurrentCamera
 	if not camera then
 		return

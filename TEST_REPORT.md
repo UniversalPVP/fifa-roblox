@@ -1,5 +1,22 @@
 # Rapport de tests
 
+## Version 1.4.0 · 6 décembre 2026
+
+### Chronomètre et remise en jeu
+
+| Reprise mesurée dans Studio | Temps réel | Temps au chrono |
+|---|---:|---:|
+| Corner | 10,003 s | 10,000 s |
+| Touche | 10,000 s | 10,000 s |
+
+- Les deux mesures ont été faites en match rapide avec 22 joueurs. Le chronomètre est passé de 10:00 à 10:10 pendant que la reprise et le ballon restaient en attente. Le contact autorisé conserve le dernier pas à vitesse réelle. Le premier pas de jeu suivant retrouve la cadence accélérée. La pause et le coup d’envoi d’ouverture sont testés séparément.
+- Deux corners avec le ballon loin ont mené au même placement et au même tireur H11. La version regardée était disponible après 1,48 s et la version passée par Entrée après 0,82 s. Le temps ajouté à l’horloge correspondait uniquement au temps écoulé. Les deux reprises ont produit un seul contact de départ. Le ballon restait le même objet du stade et sa position réglementaire était stable jusqu’à la remise en jeu.
+
+### Préparations et régressions
+
+- Reprise manuelle vérifiée en match sur un corner proche, une touche, un coup de pied de but, un coup franc et un hors-jeu préparé. Une touche jouée sans commande s’est déclenchée automatiquement, avec un seul contact de départ enregistré. La caméra rend la vue habituelle avant que la commande soit disponible. La vidéo de 14,4 s montre le corner, le chrono et la touche.
+- Les tests couvrent trois matchs complets, 181 scénarios ciblés et les 23 entraînements au clavier. Un essai de géométrie couvre 80 variantes de préparation, dont les deux côtés du terrain, les deux équipes, les ballons proches ou lointains et le passage de la scène. Compilation des 61 fichiers Luau, vérification StyLua et Selene.
+
 ## Version 1.3.0 · 6 décembre 2026
 
 ### Présentation en match dans Roblox Studio

@@ -893,6 +893,19 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, sel
 			armSpread,
 			elbowFlex
 		)
+		if motion and motion.heldBall and motion.holdWeight and motion.holdWeight > 0.01 then
+			local heldBall = position + (motion.heldBall - position) / scale
+			visual.frames[index + 1], visual.frames[index + 10], visual.frames[index + 12] = AthletePose.holdBall(
+				torso,
+				side,
+				heldBall,
+				basis.RightVector,
+				BALL_RADIUS / scale,
+				motion.holdWeight,
+				visual.frames[index + 10],
+				visual.frames[index + 12]
+			)
+		end
 		if foot.landing and speed > 1.8 and brace < 0.36 and tap < 0.21 and motion and motion.footfalls then
 			footfall = side
 		end

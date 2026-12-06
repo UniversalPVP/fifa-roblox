@@ -159,8 +159,8 @@ function Ball:groundPassCharge(actor, kind: string, target: Vector3, arrivalSpee
 	return math.clamp((impulse - profile.forward) / (profile.charged - profile.forward), 0.06, 1)
 end
 
-function Ball:render(part: BasePart)
-	part.CFrame = CFrame.new(self.pos) * self.rotation
+function Ball:render(part: BasePart, displayPosition: Vector3?)
+	part.CFrame = CFrame.new(displayPosition or self.pos) * self.rotation
 	if self.renderedContact ~= self.contactSequence then
 		part:SetAttribute("ContactKind", self.contactKind)
 		part:SetAttribute("ContactPosition", self.contactPosition)

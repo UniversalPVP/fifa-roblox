@@ -31,10 +31,14 @@ end
 
 local function reachReady()
 	local restart = assert(match.restart, "Reprise attendue")
-	while match.time < restart.readyAt do
+	for _ = 1, math.ceil(12 / Constants.Match.Step) do
+		if match.restart ~= restart or match.time >= restart.readyAt then
+			break
+		end
 		advance(1)
 	end
 	assert(match.restart == restart, "La remise en jeu doit rester réservée après l’autorisation")
+	assert(match.time >= restart.readyAt, "La remise en jeu doit devenir disponible")
 	return restart
 end
 
@@ -181,6 +185,8 @@ advance(1)
 check("deux minutes additionnelles annoncées", match.phase == "Playing" and match:snapshot().addedTime == 120)
 match.clock = 2819.98
 match:queueRestart("Touch", "H", Vector3.new(12, 0, field.HalfWidth), 1.1)
+advance(1)
+check("le pas réel d’une touche ne traverse pas prématurément la limite", match.phase == "ThrowIn")
 advance(1)
 check(
 	"mi-temps pendant une touche à la fin du temps additionnel",
@@ -976,7 +982,8 @@ do
 	check("le tir d’un coéquipier reste exclu des tirs du joueur", match.playerCareerStats.shots == 0)
 
 	careerReceiver.pos += Vector3.zAxis * 20
-	match:queueRestart("FreeKick", "H", Vector3.new(81, 0, 0), 0.3)
+	-- Keep the scoring fixture ahead of any legal wall. This case measures career attribution.
+	match:queueRestart("FreeKick", "H", Vector3.new(88, 0, 0), 0.3)
 	local direct = reachReady()
 	check(
 		"le joueur tire lui-même sa propre remise en jeu",
@@ -1148,6 +1155,176 @@ do
 	check(
 		"le hors-jeu siffle une seule fois après la levée du drapeau",
 		match.event == event + 1 and match.cue == "whistle"
+	)
+end
+
+do
+	local clockTune = Constants.Match
+	local step = clockTune.Step
+	local activeRate = clockTune.HalfSeconds * 2 / (options.duration * 60)
+	local function nearClock(expected: number): boolean
+		return math.abs(match.clock - expected) < 0.00001
+	end
+
+	match:start(options)
+	local opening = reachReady()
+	check(
+		"la présentation d’ouverture ne consomme aucun temps de match",
+		nearClock(0) and not match.periodStarted
+	)
+	match:action("pass", 0.32, opening.taker.face, 2)
+	completeWindup()
+	check(
+		"le premier coup d’envoi démarre au contact sans saut d’horloge",
+		nearClock(0) and match.periodStarted
+	)
+	advance(1)
+	check("le premier pas actif cumule seulement le rythme habituel", nearClock(step * activeRate))
+
+	for _, kind in { "Touch", "Corner" } do
+		match:start(options)
+		takeReady()
+		match.clock, match.stoppageSeconds = 120, 0
+		match.ball.owner = nil
+		match.ball.lastTouch = match.away[7]
+		if kind == "Touch" then
+			match.ball.pos = Vector3.new(30, radius, field.HalfWidth + radius - 0.1)
+			match.ball.vel = Vector3.zAxis * 60
+		else
+			match.ball.pos = Vector3.new(field.HalfLength + radius - 0.1, radius, 27)
+			match.ball.vel = Vector3.xAxis * 60
+		end
+		advance(1)
+		local deadBall = assert(match.restart, "Franchissement attendu pour " .. kind)
+		local firstTime, firstClock = match.time, match.clock
+		local selectedTaker = deadBall.taker
+		local uniqueBall = match.ball
+		check(kind .. " arrête au franchissement de la ligne", deadBall.kind == kind and deadBall.side == "H")
+		advance(210)
+		local pausedClock, pausedTime = match.clock, match.time
+		match:pause()
+		advance(120)
+		check(
+			kind .. " conserve le chrono et le tireur pendant la pause",
+			nearClock(pausedClock)
+				and match.time == pausedTime
+				and match.restart == deadBall
+				and deadBall.taker == selectedTaker
+		)
+		match:resume()
+		advance(390)
+		check(
+			kind .. " fait avancer le chronomètre de dix secondes réelles",
+			nearClock(firstClock + 10)
+				and math.abs(match.time - firstTime - 10) < 0.00001
+				and math.abs(match.stoppageSeconds - 10) < 0.00001
+		)
+		check(
+			kind .. " garde un seul ballon et la même attribution",
+			match.restart == deadBall
+				and match.ball == uniqueBall
+				and match.ball.owner == nil
+				and deadBall.taker == selectedTaker
+				and match:snapshot().restart.ready
+		)
+		local move, charge = Restarts.defaultKick(deadBall)
+		check(
+			kind .. " interdit la frappe d’un joueur adverse",
+			not match:performKick(match.away[3], move, charge, selectedTaker.face)
+		)
+		match:action(move, charge, selectedTaker.face, 2)
+		local prepared = assert(match.pendingKick, "Frappe préparée attendue")
+		check(
+			kind .. " refuse une commande en double pendant la préparation",
+			not match:performKick(selectedTaker, move, charge, selectedTaker.face)
+				and match.pendingKick == prepared
+				and match.ball.owner == nil
+		)
+		local startClock = match.clock
+		local armTime = prepared.at - match.time
+		completeWindup()
+		check(
+			kind .. " accélère seulement après le contact sans rattrapage",
+			nearClock(startClock + armTime)
+				and match.phase == "Playing"
+				and match.restart == nil
+				and match.ball.lastTouch == selectedTaker
+		)
+		local releaseClock = match.clock
+		advance(1)
+		check(kind .. " reprend ensuite le rythme du jeu actif", nearClock(releaseClock + step * activeRate))
+	end
+
+	match:start(options)
+	takeReady()
+	match.clock = 300
+	match:goal("H", Vector3.new(field.HalfLength, 0, 0))
+	advance(60)
+	check("la célébration avance aussi à la seconde réelle", match.phase == "Goal" and nearClock(301))
+	while match.phase == "Goal" do
+		advance(1)
+	end
+	local kickoffClock = match.clock
+	advance(30)
+	check(
+		"la remise au centre après but conserve la seconde réelle",
+		match.phase == "Kickoff" and nearClock(kickoffClock + 0.5)
+	)
+
+	local function startCornerForComparison()
+		match:start(options)
+		match.clock, match.periodStarted = 180, true
+		match.ball.pos = Vector3.new(field.HalfLength - 7, radius, field.HalfWidth - 10)
+		match:queueRestart("Corner", "H", Vector3.new(field.HalfLength - 1, 0, field.HalfWidth - 1), 1.1)
+		return assert(match.restart, "Corner attendu pour la comparaison")
+	end
+
+	local watched = startCornerForComparison()
+	reachReady()
+	local settledClock = match.clock
+	local settledBall = match.ball.pos
+	local settledPositions = {}
+	for index, athlete in match.actors do
+		settledPositions[index] = athlete.pos
+	end
+	local skipped = startCornerForComparison()
+	local restartId = match:snapshot().restart.id
+	check(
+		"le passage d’un corner exige l’identifiant courant et un début réel",
+		not match:skipPreparation(restartId)
+	)
+	advance(math.ceil(0.2 / step))
+	check("le passage refuse un identifiant périmé", not match:skipPreparation(restartId - 1))
+	local skipClock, skipTime, readyWithoutSkip = match.clock, match.time, skipped.readyAt
+	check(
+		"passer la préparation raccourcit le délai sans avancer le chronomètre",
+		match:skipPreparation(restartId)
+			and nearClock(skipClock)
+			and match.time == skipTime
+			and skipped.readyAt < readyWithoutSkip
+	)
+	reachReady()
+	local positionsAgree = true
+	for index, athlete in match.actors do
+		positionsAgree = positionsAgree and (athlete.pos - settledPositions[index]).Magnitude < 0.001
+	end
+	check(
+		"le corner passé garde le ballon, le tireur et le placement de la reprise regardée",
+		positionsAgree
+			and (match.ball.pos - settledBall).Magnitude < 0.001
+			and skipped.side == watched.side
+			and skipped.taker.id == watched.taker.id
+			and match.ball.owner == nil
+			and match.clock < settledClock
+			and nearClock(skipClock + match.time - skipTime)
+	)
+	takeReady()
+	check(
+		"un passage périmé ne peut pas rejouer le corner",
+		not match:skipPreparation(restartId)
+			and match.phase == "Playing"
+			and match.restart == nil
+			and match.ball.lastTouch == skipped.taker
 	)
 end
 

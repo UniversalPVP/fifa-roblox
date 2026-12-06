@@ -90,6 +90,7 @@ function Match.new(arena)
 		protect = false,
 		event = 0,
 		decisionId = 0,
+		restartId = 0,
 	}, Match)
 	self.kick = function(...)
 		return self:performKick(...)
@@ -335,6 +336,9 @@ function Match:queueRestart(
 	self.message = message or labels[kind]
 	self.cue = "whistle"
 	self.restart = Restarts.new(kind, side, point, self.time, delay)
+	self.restartId += 1
+	self.restart.id = self.restartId
+	local oldBall = self.ball.pos
 	self.penaltyFlightUntil = nil
 	self.shotSide = nil
 	self.event += 1
@@ -347,13 +351,14 @@ function Match:queueRestart(
 	end
 	self.ball:reset(point)
 	self:applyPendingChanges()
+	local target = if self.mode == "Match" then Restarts.recoveryTarget(self.restart, oldBall) else point
 	local taker
 	if kind == "GoalKick" and not self:team(side)[1].sentOff then
 		taker = self:team(side)[1]
 	else
-		taker = Footballers.nearest(self:team(side), point, nil, false)
+		taker = Footballers.nearest(self:team(side), target, nil, false)
 	end
-	taker = taker or Footballers.nearest(self:team(side), point, nil, true)
+	taker = taker or Footballers.nearest(self:team(side), target, nil, true)
 	if not taker then
 		self:finish()
 		return
@@ -362,10 +367,19 @@ function Match:queueRestart(
 	if self.playerCareerActor and taker ~= self.playerCareerActor then
 		self.restart.autoAt = self.restart.readyAt + Tune.AIRestartWait
 	end
+	Restarts.prepare(self, self.restart, oldBall)
 	Restarts.arrange(self, self.restart)
 	if taker.side == "H" then
 		self:select(taker, 1.65)
 	end
+end
+
+function Match:skipPreparation(id): boolean
+	local restart = self.restart
+	if not restart or restart.id ~= id or self.decision or self.phase ~= Restarts.Phases[restart.kind] then
+		return false
+	end
+	return Restarts.skipPreparation(restart, self.time)
 end
 
 function Match:newDecision(kind, side, point, offender, victim, card, slide, duration)
@@ -622,8 +636,11 @@ function Match:performKick(
 		elseif isShot then "shoot"
 		elseif authorized == "throw" then "throw"
 		else "pass"
-	local ticks = if heading or authorized == "throw"
-		then Tune.AerialWindupTicks
+	local ticks = if authorized == "throw"
+			and self.restart
+			and self.restart.preparation
+		then Tune.ThrowWindupTicks
+		elseif heading or authorized == "throw" then Tune.AerialWindupTicks
 		elseif authorized == "pass" or authorized == "through" then Tune.PassWindupTicks
 		else Tune.StrikeWindupTicks
 	local windup = Tune.Step * ticks
@@ -738,7 +755,8 @@ function Match:releaseKick(kick)
 	if deadBall then
 		direction = Restarts.direction(deadBall, direction)
 		if restart == "Touch" then
-			ball.pos += Vector3.yAxis * 2.65
+			local height = if deadBall.preparation then Restarts.releaseHeight() else 2.65
+			ball.pos += Vector3.yAxis * height
 		end
 	end
 	if
@@ -1084,7 +1102,7 @@ function Match:nominalLimit(): number
 end
 
 function Match:advanceClock(dt: number, stopped: boolean)
-	local elapsed = dt * (Tune.HalfSeconds * 2 / (self.duration * 60))
+	local elapsed = if stopped then dt else dt * (Tune.HalfSeconds * 2 / (self.duration * 60))
 	local limit = self:nominalLimit()
 	local previous = self.clock
 	if stopped and self.addedTime == nil and self.clock < limit then
@@ -1147,7 +1165,12 @@ end
 
 function Match:render()
 	local ball = self.ball
-	ball:render(self.arena.ball)
+	local restart = self.restart
+	local displayBall, holder, holdWeight
+	if restart then
+		displayBall, holder, holdWeight = Restarts.displayBall(restart, self.time, self.pendingKick)
+	end
+	ball:render(self.arena.ball, displayBall)
 	if self.officials then
 		self.officials:render(self)
 	end
@@ -1206,6 +1229,15 @@ function Match:render()
 				self.phase,
 				self.officials and self.officials.center.pos
 			)
+			if restart then
+				local stagedPos, stagedFace, stagedVel, stagedReaction =
+					Restarts.actorPose(restart, actor, self.time, self.pendingKick)
+				if stagedPos and not original then
+					origin, face, velocity = stagedPos, stagedFace, stagedVel
+					speed = math.min(22, stagedVel.Magnitude)
+				end
+				reaction = reaction or stagedReaction
+			end
 			Arena.pose(
 				actor.visual,
 				origin,
@@ -1219,6 +1251,8 @@ function Match:render()
 					velocity = velocity,
 					mood = mood,
 					reaction = reaction,
+					heldBall = if holder == actor then displayBall else nil,
+					holdWeight = if holder == actor then holdWeight else nil,
 					carrying = ball.owner == actor,
 					sprint = actor.sprint,
 					jockey = actor.jockey,
@@ -1264,6 +1298,14 @@ function Match:step(dt: number)
 	end
 	self.time += dt
 	self:updateDecision()
+	-- Account for the interval preceding the contact using the phase it actually occupied.
+	if not self.academy then
+		if self.phase == "Playing" then
+			self:advanceClock(dt, false)
+		elseif self.periodStarted and (self.restart or self.phase == "Goal") then
+			self:advanceClock(dt, true)
+		end
+	end
 	if self.academy and self.academy:checkTime(self) then
 		self:cancelKick()
 		return
@@ -1282,9 +1324,6 @@ function Match:step(dt: number)
 		self:stepTackles()
 	end
 	if self.phase ~= "Playing" then
-		if not self.academy and self.periodStarted and (self.restart or self.phase == "Goal") then
-			self:advanceClock(dt, true)
-		end
 		if self.restart then
 			if self.decision or not self:checkClock() then
 				self:stepRestart()
@@ -1304,7 +1343,6 @@ function Match:step(dt: number)
 		self.academy:step(self, dt)
 		return
 	end
-	self:advanceClock(dt, false)
 	local selected = self.selected
 	if self.time >= self.aiTime then
 		self.aiTime = self.time + Tune.AIInterval
@@ -1418,7 +1456,7 @@ function Match:snapshot()
 	local decision = self.decision
 	return {
 		phase = self.phase,
-		clock = math.floor(displayClock),
+		clock = math.floor(displayClock + 0.000001),
 		addedTime = self.addedTime or 0,
 		half = self.half,
 		presentation = if self.phase == "Kickoff"
@@ -1467,6 +1505,8 @@ function Match:snapshot()
 		restart = if restart
 			then {
 				kind = restart.kind,
+				id = restart.id,
+				preparation = Restarts.presentation(restart, self.time),
 				opening = restart.kind == "Kickoff" and self.half == 1 and not self.periodStarted,
 				side = restart.side,
 				takerId = restart.taker and restart.taker.id,

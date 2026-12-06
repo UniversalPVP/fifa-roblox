@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 1.4.0 · 6 décembre 2026
+
+- Préparation des corners, touches, coups francs, coups de pied de but et reprises après hors-jeu. Le tireur récupère le ballon et rejoint le point, ses partenaires se placent, puis la caméra rend la vue de jeu.
+- Le chronomètre avance à une seconde par seconde d’arrêt et reprend sa cadence habituelle au départ du ballon. La commande Passer raccourcit la préparation et conserve l’état de la reprise.
+
 ## 1.3.0 · 6 décembre 2026
 
 - Présentation des fautes et des hors-jeu avec sifflet synchronisé, signal de reprise, drapeau de l’assistant, rappel verbal ou carton selon la décision.

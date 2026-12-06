@@ -104,7 +104,26 @@ function Camera:decisionFocus(decision)
 	return Vector3.new(point.X, 2.7, point.Z)
 end
 
-function Camera:frameDecision(decision, state, dt)
+function Camera:preparationFocus(restart, preparation)
+	local point = preparation.point
+	local model = self:getModel(restart.takerId)
+	local player = model and model.PrimaryPart
+	if player then
+		local subject = player.Position
+		local ball = self.ball
+		if ball and (ball.Position - subject).Magnitude < 12 then
+			subject = subject:Lerp(ball.Position, 0.30)
+		end
+		local progress = if preparation.stage == "Recover"
+			then 0.10
+			elseif preparation.stage == "Approach" then 0.24
+			else 0.48
+		point = subject:Lerp(point, progress)
+	end
+	return Vector3.new(point.X, 2.2, point.Z)
+end
+
+function Camera:frameDecision(decision, state, dt, preparation)
 	local target = self.target
 	local eye = self.eye
 	local fov = self.field
@@ -115,21 +134,34 @@ function Camera:frameDecision(decision, state, dt)
 		and state.phase ~= "Paused"
 		and not GuiService.ReducedMotionEnabled
 	if not waiting then
-		self.decisionWeight, self.decisionPoint = nil, nil
+		self.decisionWeight, self.decisionPoint, self.decisionZoom = nil, nil, nil
 		return eye, target, fov
 	end
 	local ageWeight = 0
+	local targetZoom = 0
 	if decision and decision.kind ~= "Advantage" and typeof(decision.point) == "Vector3" then
 		self.decisionPoint = self:decisionFocus(decision)
 		ageWeight = math.clamp((decision.duration - decision.age) / 0.27, 0, 1)
+		targetZoom = 0.65
+	elseif preparation and typeof(preparation.point) == "Vector3" then
+		local focus = self:preparationFocus(state.restart, preparation)
+		if self.decisionPoint and (focus - self.decisionPoint).Magnitude < 18 then
+			self.decisionPoint = self.decisionPoint:Lerp(focus, blendRate(12, dt))
+		else
+			self.decisionPoint = focus
+		end
+		ageWeight = math.clamp((preparation.duration - preparation.elapsed - 0.06) / 0.38, 0, 1)
+		targetZoom = if state.restart.kind == "Corner" or state.restart.kind == "Touch" then 0.71 else 0.61
 	end
 	local previous = self.decisionWeight or 0
 	self.decisionWeight = previous
 		+ (ageWeight - previous) * blendRate(if ageWeight > previous then 11 else 17, dt)
+	local zoom = self.decisionZoom or 0
+	self.decisionZoom = zoom + (targetZoom - zoom) * blendRate(12, dt)
 	local weight = self.decisionWeight
 	if self.decisionPoint and weight > 0.01 then
 		local focused = target:Lerp(self.decisionPoint, weight)
-		return focused + (eye - target) * (1 - 0.65 * weight), focused, fov - 3 * weight
+		return focused + (eye - target) * (1 - self.decisionZoom * weight), focused, fov - 3 * weight
 	end
 	return eye, target, fov
 end
@@ -303,7 +335,7 @@ local function fitAcademy(eye, target, fov, ball, zone, aspect, strength)
 	return eye + offset, target + offset
 end
 
-function Camera:update(dt, phase, selected, mode, state, decision)
+function Camera:update(dt, phase, selected, mode, state, decision, preparation)
 	self.elapsed += dt
 	local camera = workspace.CurrentCamera
 	local ball = self:getBall()
@@ -390,7 +422,7 @@ function Camera:update(dt, phase, selected, mode, state, decision)
 		self.eye = self.target + angle
 		self.field += (fov - self.field) * rate
 	end
-	local visibleEye, visibleTarget, visibleField = self:frameDecision(decision, state, dt)
+	local visibleEye, visibleTarget, visibleField = self:frameDecision(decision, state, dt, preparation)
 	camera.CameraType = Enum.CameraType.Scriptable
 	camera.CFrame = CFrame.lookAt(visibleEye, visibleTarget)
 	camera.Focus = CFrame.new(visibleTarget)

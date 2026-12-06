@@ -40,6 +40,38 @@ function AthletePose.arm(torso: CFrame, side: number, swing: number, spread: num
 		wrist * CFrame.Angles(-0.15 - flex * 0.12, side * 0.1, 0) * CFrame.new(0, -0.08, -0.012)
 end
 
+function AthletePose.holdBall(
+	torso: CFrame,
+	side: number,
+	ball: Vector3,
+	across: Vector3,
+	radius: number,
+	weight: number,
+	lower: CFrame,
+	hand: CFrame
+)
+	local shoulder = torso * Vector3.new(side * SHOULDER_X, SHOULDER_Y, -0.015)
+	local previousWrist = lower * Vector3.new(0, -LOWER_ARM / 2, 0)
+	local grip = ball + across * (side * (radius + 0.017)) - torso.LookVector * 0.034
+	local reach = grip + lower.UpVector * 0.085 - shoulder
+	local offset = previousWrist:Lerp(shoulder + reach, weight) - shoulder
+	local distance = math.clamp(offset.Magnitude, 0.19, UPPER_ARM + LOWER_ARM - 0.008)
+	local axis = if offset.Magnitude > 0.001 then offset.Unit else -torso.UpVector
+	local elbowOut = across * side - torso.LookVector * 0.26 - torso.UpVector * 0.36
+	local bend = elbowOut - axis * elbowOut:Dot(axis)
+	if bend.Magnitude < 0.001 then
+		bend = torso.LookVector - axis * torso.LookVector:Dot(axis)
+	end
+	local along = (UPPER_ARM ^ 2 - LOWER_ARM ^ 2 + distance ^ 2) / (2 * distance)
+	local elbow = shoulder + axis * along + bend.Unit * math.sqrt(math.max(0, UPPER_ARM ^ 2 - along ^ 2))
+	local wrist = shoulder + axis * distance
+	local upperFrame, lowerFrame = segment(shoulder, elbow, across), segment(elbow, wrist, across)
+	local wristFrame = CFrame.new(wrist - lowerFrame.UpVector * 0.085) * lowerFrame.Rotation
+	return upperFrame,
+		lowerFrame,
+		CFrame.new(wristFrame.Position) * hand.Rotation:Lerp(wristFrame.Rotation, weight)
+end
+
 function AthletePose.supportDrop(torso: CFrame, facing: CFrame, side: number, shoe: Vector3)
 	local hip = torso * Vector3.new(side * HIP_X, HIP_Y, 0)
 	local rotation = facing.Rotation * CFrame.Angles(0, side * -0.09, 0)

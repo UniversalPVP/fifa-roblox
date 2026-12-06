@@ -110,7 +110,15 @@ task.spawn(function()
 end)
 
 RunService:BindToRenderStep("PleinAxe", Enum.RenderPriority.Camera.Value + 2, function(dt)
-	camera:update(dt, state.phase, state.selected, state.mode, state, interface.decisions.current)
+	camera:update(
+		dt,
+		state.phase,
+		state.selected,
+		state.mode,
+		state,
+		interface.decisions.current,
+		interface.decisions.currentPreparation
+	)
 	audio:decision(interface.decisions.current, Constants.Match.DecisionWarningTime)
 	audio:update(state, camera, dt)
 	effects:update(state, camera)

@@ -416,6 +416,8 @@ Command.OnServerEvent:Connect(function(player, verb, payload)
 		playerCareerCommand(player, verb, data, budget)
 	elseif verb == "RetryDrill" and match.academy then
 		match:start(match.options)
+	elseif verb == "SkipPrep" then
+		match:skipPreparation(data.id)
 	elseif verb == "Pause" then
 		match:pause()
 	elseif verb == "Resume" then

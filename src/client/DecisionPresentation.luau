@@ -1,13 +1,29 @@
 local GuiService = game:GetService("GuiService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Theme = require(script.Parent.Theme)
+local Prep = require(ReplicatedStorage:WaitForChild("PleinAxe"):WaitForChild("Constants")).RestartPreparation
 
 local DecisionPresentation = {}
 DecisionPresentation.__index = DecisionPresentation
 
 local headings = { FreeKick = "FAUTE", Penalty = "PENALTY", Offside = "HORS-JEU", Advantage = "AVANTAGE" }
 local restartNames = { FreeKick = "Coup franc", Penalty = "Penalty", Offside = "Coup franc" }
+local preparationNames = {
+	Corner = "CORNER",
+	Touch = "TOUCHE",
+	GoalKick = "SIX MÈTRES",
+	FreeKick = "COUP FRANC",
+	Offside = "HORS-JEU",
+}
+local stages = {
+	Recover = "Le tireur récupère le ballon",
+	Approach = "Le tireur rejoint le point de reprise",
+	Place = "Le tireur prépare le ballon",
+	Settle = "Derniers placements",
+}
+local skipTimeout = 0.65
 local danger = Color3.fromRGB(255, 114, 110)
 local width = 436
 
@@ -27,7 +43,7 @@ local function text(parent, name, x, y, w, h, size, color, bold)
 	return label
 end
 
-function DecisionPresentation.new(parent)
+function DecisionPresentation.new(parent, send)
 	local panel = Instance.new("CanvasGroup")
 	panel.Name = "DecisionArbitrale"
 	panel.AnchorPoint = Vector2.new(0.5, 0)
@@ -64,6 +80,16 @@ function DecisionPresentation.new(parent)
 	skip.TextSize = 12
 	skip.Selectable = false
 	skip.Parent = panel
+	local veil = Instance.new("Frame")
+	veil.Name = "TransitionReprise"
+	veil.Size = UDim2.fromScale(1, 1)
+	veil.BackgroundColor3 = Theme.ink
+	veil.BackgroundTransparency = 1
+	veil.BorderSizePixel = 0
+	veil.Interactable = false
+	veil.Visible = false
+	veil.ZIndex = 6
+	veil.Parent = parent
 	local self = setmetatable({
 		panel = panel,
 		scale = scale,
@@ -73,6 +99,8 @@ function DecisionPresentation.new(parent)
 		detail = detail,
 		sanction = sanction,
 		skipButton = skip,
+		veil = veil,
+		send = send,
 	}, DecisionPresentation)
 	skip.Activated:Connect(function()
 		self:skip()
@@ -111,13 +139,106 @@ end
 
 function DecisionPresentation:skip(): boolean
 	local decision = self.current
-	if not decision or decision.kind == "Advantage" then
+	if decision and decision.kind ~= "Advantage" then
+		self.skipped = decision.id
+		self.current = nil
+		self:show(false)
+		return true
+	end
+	if not self.canSkipPreparation or self.skipRequested then
 		return false
 	end
-	self.skipped = decision.id
-	self.current = nil
-	self:show(false)
+	self.skipRequested = os.clock()
+	self.currentPreparation = nil
+	self.skipButton.Visible = false
+	self.send("SkipPrep", { id = self.preparationId })
 	return true
+end
+
+function DecisionPresentation:readPreparation(state, restart)
+	local preparation = restart and restart.preparation
+	local present = preparation and not restart.ready and state.phase ~= "Paused" and not state.academy
+	local id = if present then restart.id else nil
+	if id ~= self.preparationId then
+		self.skipRequested = nil
+	end
+	if not present then
+		self.preparation, self.currentPreparation, self.preparationId = nil, nil, nil
+		self.canSkipPreparation = false
+		return
+	end
+	if self.preparationId ~= id or self.preparationElapsed ~= preparation.elapsed then
+		self.preparationReceived = os.clock()
+	end
+	self.preparation = preparation
+	self.preparationId = id
+	self.preparationElapsed = preparation.elapsed
+	self.canSkipPreparation = state.isHost ~= false
+		and not state.decision
+		and type(id) == "number"
+		and not preparation.skipped
+		and preparation.canSkip ~= false
+		and preparation.elapsed >= Prep.SkipAfter
+end
+
+function DecisionPresentation:showPreparation(restart, awarded, device)
+	local prep = self.preparation
+	local name = preparationNames[restart.kind]
+	if not name then
+		self.currentPreparation = nil
+		self:show(false)
+		return
+	end
+	self.currentPreparation = if self.skipRequested or prep.skipped then nil else prep
+	self.accent.BackgroundColor3 = Theme.gold
+	self.heading.Text, self.heading.TextColor3 = name, Theme.gold
+	self.sanction.Text = awarded.code
+	self.sanction.TextColor3 = Theme.gray
+	self.result.Text = if self.skipRequested
+		then "La reprise se prépare…"
+		elseif prep.stage == "Recover" and restart.kind == "Touch" then "Le lanceur récupère le ballon"
+		elseif prep.stage == "Place" and restart.kind == "Touch" then "Le lanceur ajuste son appui"
+		else stages[prep.stage] or "Préparation de la reprise"
+	self.detail.Text = if prep.stage == "Approach" and restart.kind == "Corner"
+		then "Les joueurs se placent dans la surface"
+		elseif prep.stage == "Approach" and restart.kind == "Touch" then "Les partenaires se démarquent"
+		else ""
+	self.detail.Visible = self.detail.Text ~= ""
+	self.panel.Size = UDim2.fromOffset(width, if self.detail.Visible then 84 else 64)
+	self.skipButton.Visible = self.canSkipPreparation and not self.skipRequested
+	self:setDevice(device)
+	self:show(true)
+end
+
+function DecisionPresentation:updateFrame(dt)
+	local now = os.clock()
+	local pending = self.skipRequested
+	if pending and now - pending >= skipTimeout then
+		self.skipRequested = nil
+		pending = nil
+	end
+	local preparation = self.preparation
+	local opacity = 0
+	if preparation and not GuiService.ReducedMotionEnabled then
+		if pending then
+			opacity = math.clamp((now - pending) / 0.08, 0, 1) * 0.97
+		elseif type(preparation.cutAt) == "number" and type(preparation.cutDuration) == "number" then
+			local elapsed = preparation.elapsed + math.min(0.10, now - self.preparationReceived)
+			local distance = elapsed - preparation.cutAt
+			local half = math.max(0.09, preparation.cutDuration * 0.5)
+			local weight = math.clamp((half - math.abs(distance)) / math.max(0.02, half - 0.047), 0, 1)
+			opacity = weight * weight * (3 - 2 * weight) * 0.97
+		end
+	end
+	local previous = self.veilOpacity or 0
+	if not preparation and previous > 0.002 then
+		opacity = previous * math.exp(-24 * dt)
+	end
+	self.veilOpacity = opacity
+	self.veil.Visible = opacity > 0.002
+	if self.veil.Visible then
+		self.veil.BackgroundTransparency = 1 - opacity
+	end
 end
 
 function DecisionPresentation:update(state, home, away, device)
@@ -125,6 +246,8 @@ function DecisionPresentation:update(state, home, away, device)
 	if state.phase == "Menu" then
 		self.skipped = nil
 	end
+	local restart = state.restart
+	self:readPreparation(state, restart)
 	local active = decision ~= nil
 		and headings[decision.kind] ~= nil
 		and decision.id ~= self.skipped
@@ -137,10 +260,15 @@ function DecisionPresentation:update(state, home, away, device)
 		)
 	if not active then
 		self.current = nil
-		self:show(false)
+		if self.preparation then
+			self:showPreparation(restart, if restart.side == "H" then home else away, device)
+		else
+			self:show(false)
+		end
 		return
 	end
 	self.current = decision
+	self.currentPreparation = nil
 	local advantage = decision.kind == "Advantage"
 	local awarded = if decision.side == "H" then home else away
 	local card = decision.card
