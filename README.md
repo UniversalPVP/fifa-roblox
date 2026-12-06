@@ -1,0 +1,44 @@
+# PLEIN AXE
+
+Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en passant d’un footballeur à l’autre depuis une caméra télévisée. L’ordinateur anime les autres joueurs. Le Stade du Méridien accueille quatre clubs fictifs, avec deux tenues par club.
+
+## Jouer dans Studio
+
+Ouvrir `build/PleinAxe-v0.3.1.rbxl` dans Roblox Studio et appuyer sur **F5**. Le menu donne accès au match rapide, au centre d’entraînement, à l’arène libre, à la gestion d’équipe, aux statistiques et aux paramètres. Le format **Coupe** départage les égalités en prolongation, puis aux tirs au but.
+
+En match rapide, **Initiation** laisse plus de temps pour fermer les lignes de passe. **Club** déclenche ses appels plus tôt. **Élite** libère le ballon plus vite sous pression et cherche plus souvent à entrer dans la surface avant de frapper.
+
+Le centre propose 23 exercices avec consignes, résultats, médailles et meilleur temps. L’arène libre permet de s’entraîner devant un gardien sans limite de temps. Dans **Équipe**, glisser un joueur du banc vers un poste ou sélectionner deux cartes. Une consigne individuelle peut accompagner chaque joueur de champ. Les commandes se modifient dans **Paramètres → Configurer les commandes**.
+
+| Action | Clavier et souris | Manette |
+|---|---|---|
+| Déplacer, orienter | ZQSD ou WASD, flèches | Stick gauche, visée au stick droit |
+| Sprinter, protéger et cadrer | Maj, Ctrl | RT / R2, LT / L2 |
+| Passe, profondeur, centre | E, R, F | A / Croix, Y / Triangle, X / Carré |
+| Tir, tir placé, ballon piqué | Espace, X, C | B / Rond, RB + B / R1 + Rond, RB + X / R1 + Carré |
+| Tacle debout, tacle glissé | V, B | B / Rond et X / Carré en défense, ou clics des sticks |
+| Changer de footballeur | Tab ou L | LB / L1 |
+| Pressing, appel, sortie du gardien, feinte | H, G, T, Y | Croix directionnelle |
+| Pause, reprise | P, ou Entrée sur l’écran de pause | Menu / Options |
+
+Maintenir une commande de frappe pour doser la puissance. Lors d’une reprise, le bandeau indique le moment où le tireur peut jouer et le délai avant la relance automatique. Le tactile utilise un joystick et des pages d’actions. La visée à la souris, l’entraîneur visuel et les ralentis se règlent séparément. Trois angles, trois hauteurs et trois niveaux de zoom sont disponibles.
+
+Dans **Pause → Remplacements**, choisir un titulaire et un remplaçant, puis confirmer. Le banc compte quatre joueurs de champ et un gardien. Les changements s’appliquent à l’arrêt de jeu suivant. En séance de tirs au but, viser avec la direction de déplacement ou le stick droit, puis utiliser une commande de tir. Lors des tentatives adverses, utiliser la direction latérale pour déplacer le gardien.
+
+## Développer
+
+```powershell
+rojo build -o build/PleinAxe-v0.3.1.rbxl
+rojo serve default.project.json --port 34873
+pwsh -NoProfile -File tests/match-smoke.ps1
+pwsh -NoProfile -File tests/match-smoke.ps1 -AttackBenchmark
+```
+
+Les outils et leurs versions sont définis dans `rokit.toml`. Le compilateur Luau autonome sert aux tests. Les trois dossiers `src/shared`, `src/server` et `src/client` alimentent les conteneurs déclarés dans `default.project.json`. Le stade se construit au démarrage de la partie. Le plugin Rojo peut se connecter au port 34873. Pour synchroniser ponctuellement depuis MCP, exécuter [`scripts/sync-studio.luau`](scripts/sync-studio.luau) dans le DataModel `Edit` de la place locale.
+
+- [Architecture](ARCHITECTURE.md)
+- [Rapport de tests](TEST_REPORT.md)
+- [Feuille de route](ROADMAP.md)
+- [Registre des ressources](ASSET_LICENSES.md)
+
+La composition, les raccourcis et les statistiques générales sont disponibles pendant la session. Les médailles et les records d’entraînement sont préparés pour la sauvegarde par profil dans une place publiée via `DataStoreService`. Le développement et les vérifications de cette version ont eu lieu dans Studio. Le match en ligne et la carrière restent planifiés.
