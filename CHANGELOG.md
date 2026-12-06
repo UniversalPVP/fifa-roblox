@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 0.2.0 · 6 décembre 2026
+
+- Cinq remplaçants par club. Les changements demandés en pause peuvent être annulés avant le prochain arrêt de jeu.
+- Le chronomètre avance pendant les interruptions. Le temps additionnel dépend des arrêts observés dans chaque période.
+- Format Coupe facultatif avec deux périodes de prolongation et une séance de tirs au but.
+- Un arbitre et deux assistants suivent le jeu, indiquent les reprises et signalent les cartons.
+
 ## 0.1.0 · 6 décembre 2026
 
 - Projet Luau modulaire, construction Rojo, synchronisation depuis MCP et place Roblox locale.

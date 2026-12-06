@@ -1,9 +1,11 @@
 # Rapport de tests
 
+Version `0.2.0`, vérifiée le 6 décembre 2026.
+
 ## Infrastructure et contrôle statique
 
-- Roblox Studio sur Windows, Rojo 7.6.1 et connexion MCP. La place locale a été détectée, inspectée, modifiée, lancée, arrêtée et sauvegardée avec MCP. Les 14 sources servies par Rojo ont été vérifiées dans Studio. Une seconde synchronisation immédiate a donné zéro modification.
-- `rojo build` a produit `build/PleinAxe-v0.1.0.rbxl`. Le compilateur Luau a contrôlé les 16 fichiers Luau. StyLua et Selene ont passé leurs contrôles sans erreur ni avertissement.
+- Roblox Studio sur Windows, Rojo 7.6.1 et connexion MCP. Une copie locale de contrôle a été ouverte, synchronisée, lancée, arrêtée et sauvegardée. La synchronisation vérifie les 17 scripts du jeu.
+- `rojo build` a produit `build/PleinAxe-v0.2.0.rbxl`. Le compilateur Luau a contrôlé 19 fichiers. StyLua et Selene ont passé leurs contrôles sans erreur ni avertissement.
 
 ## Simulation complète
 
@@ -11,18 +13,19 @@
 
 | Difficulté | Score domicile–extérieur | Tirs de l’IA | Passes réussies de l’IA | Arrêts de l’IA |
 |---|---:|---:|---:|---:|
-| 1 | 2–1 | 4 | 16 | 2 |
-| 2 | 4–1 | 4 | 20 | 11 |
-| 3 | 2–1 | 4 | 16 | 5 |
+| 1 | 2–1 | 3 | 12 | 2 |
+| 2 | 4–1 | 2 | 24 | 9 |
+| 3 | 2–0 | 5 | 15 | 5 |
 
 Les scores correspondent à un pilote déterministe. Ils ne mesurent pas la difficulté pour un joueur humain.
 
 ## Vérification dans Roblox Studio
 
-- Le client affiche le menu, 22 personnages, le ballon, la caméra télévisée, le radar et les informations du joueur sélectionné. Le clavier a déclenché un tir et une passe complète, tous deux comptés côté serveur. Les commandes de pause et de reprise ont répondu. Après le résultat, Entrée a relancé le coup d’envoi avec le chronomètre et les compteurs remis à zéro.
-- Un match Bordaz–Solstice, configuré à une minute, a poursuivi le jeu après la mi-temps et affiché le résultat 0–2 avec les statistiques du match.
-- `tests/studio-smoke.luau`, exécuté dans le DataModel `Server`, a validé 21 assertions avec les types et instances réels de Roblox. Les cas couvrent le coup d’envoi, le déplacement, l’endurance, la passe et sa réception, la sélection, le gardien, les buts, le hors-jeu, la touche, le corner, le six mètres, le penalty, le carton jaune, la mi-temps, la pause, la fin et la relance.
-- Captures locales de contrôle dans `build` : `PleinAxe-menu.jpg`, `PleinAxe-match.jpg`, `PleinAxe-resultat.jpg`.
+- Dans le menu **Pause → Remplacements**, une demande pour faire entrer Tiago Renac à la place de Nils Ravelin a été programmée à la souris. Le titulaire jouait toujours à la reprise de la pause. Renac est entré au coup d’envoi suivant, après un but. Le terrain comptait toujours 22 footballeurs.
+- Le format **Coupe** a été sélectionné à la souris. Une préparation de test sur la copie locale a placé le match à la fin de chaque période avec une égalité. Le client a affiché `+2 min`, puis enchaîné deux périodes de prolongation et une séance de tirs au but. Un tir réussi a été déclenché au clavier. Le résultat a affiché la victoire de Forge d’Onyx 3–1 aux tirs au but sur un score de match de 0–0. Entrée a relancé une partie avec 22 joueurs et un chronomètre de première mi-temps. La préparation temporaire a ensuite été retirée de la copie Studio.
+- L’arbitre central et les deux assistants sont présents dans Studio. Les captures montrent l’arbitre au centre de l’action et un assistant le long de la touche.
+- `tests/studio-smoke.luau`, exécuté dans le DataModel `Server`, a validé 38 assertions. Aux contrôles des règles et des commandes s’ajoutent le banc, la réservation et l’annulation de changements, leur application à l’arrêt de jeu et le refus d’une rentrée. Les cas Coupe couvrent les deux prolongations, le tir physique, le score séparé et la mort subite.
+- Captures locales dans `build`. `PleinAxe-v020-remplacements.jpg`, `PleinAxe-v020-additionnel.jpg` et `PleinAxe-v020-tirs-au-but.jpg`.
 
 ## Points à vérifier avant diffusion
 

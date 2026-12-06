@@ -4,7 +4,7 @@ Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en pa
 
 ## Jouer dans Studio
 
-Ouvrir [`build/PleinAxe-v0.1.0.rbxl`](build/PleinAxe-v0.1.0.rbxl), appuyer sur **F5**, choisir les clubs et lancer **Jouer**. Le match rapide se joue face à l’ordinateur, en deux mi-temps. Il propose trois difficultés et des durées totales de 1, 2, 4 ou 6 minutes. Le mode **Entraînement** ouvre le même terrain face à l’ordinateur sans limite de temps.
+Ouvrir [`build/PleinAxe-v0.2.0.rbxl`](build/PleinAxe-v0.2.0.rbxl), appuyer sur **F5**, choisir les clubs et lancer **Jouer**. Le match rapide se joue face à l’ordinateur, en deux mi-temps avec temps additionnel. Il propose trois difficultés et des durées de 1, 2, 4 ou 6 minutes pour le temps réglementaire. Le format **Coupe** départage les égalités en prolongation, puis aux tirs au but. Le mode **Entraînement** ouvre le même terrain face à l’ordinateur sans limite de temps.
 
 | Action | Clavier et souris | Manette |
 |---|---|---|
@@ -20,10 +20,12 @@ Ouvrir [`build/PleinAxe-v0.1.0.rbxl`](build/PleinAxe-v0.1.0.rbxl), appuyer sur *
 
 Maintenir une commande de passe ou de tir pour doser la puissance. En mode tactile, utiliser le joystick et les pages d’actions. Les réglages couvrent la caméra, le zoom, l’assistance, la densité du public, les sons et la disposition du clavier. Le tableau tactique couvre cinq formations, la largeur, la profondeur, le pressing et la mentalité.
 
+Dans **Pause → Remplacements**, choisir un titulaire et un remplaçant, puis confirmer. Le banc compte quatre joueurs de champ et un gardien. Les changements s’appliquent à l’arrêt de jeu suivant. En séance de tirs au but, viser avec la direction de déplacement ou le stick droit, puis utiliser une commande de tir. Lors des tentatives adverses, utiliser la direction latérale pour déplacer le gardien.
+
 ## Développer
 
 ```powershell
-rojo build -o build/PleinAxe-v0.1.0.rbxl
+rojo build -o build/PleinAxe-v0.2.0.rbxl
 rojo serve default.project.json --port 34873
 powershell -NoProfile -File tests/match-smoke.ps1
 ```
@@ -35,4 +37,4 @@ Les outils et leurs versions sont définis dans `rokit.toml`. Le compilateur Lua
 - [Feuille de route](ROADMAP.md)
 - [Registre des ressources](ASSET_LICENSES.md)
 
-Cette version correspond au premier jalon jouable local. Le match en ligne à deux utilisateurs, la carrière, la progression persistante et les formats de coupe sont planifiés.
+Cette version complète le match rapide local avec le banc, les arbitres et le format Coupe. Le match en ligne à deux utilisateurs, la carrière et la progression persistante restent planifiés.

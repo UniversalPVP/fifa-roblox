@@ -19,6 +19,8 @@ Le terrain utilise X pour la longueur et Z pour la largeur. L’axe Y représent
 
 Le serveur intègre à pas fixe de 1/60 s et recalcule les décisions de l’IA à environ 8 Hz. Le ballon garde un état propre. Son contrôle emploie un ressort amorti vers l’avant du joueur, puis la libération conserve la vitesse et applique friction, gravité et rebonds. Le serveur compare également le segment parcouru aux poteaux et aux joueurs.
 
+Le chronomètre compte les interruptions à l’intérieur d’une période et annonce la compensation à sa limite nominale. `Substitutions` réserve et applique les changements au premier arrêt de jeu autorisé, en conservant la place et le rôle du titulaire sorti. `Shootout` gère les tentatives de départage avec un score séparé. `Officials` pose l’arbitre et les assistants d’après l’état du match.
+
 Les joueurs occupent les positions de formation, réagissent aux transitions et n’engagent qu’un sous-ensemble de joueurs en pressing. Le joueur humain envoie l’intention du footballeur actuellement choisi. Les autres poursuivent leur comportement tactique.
 
 ## Entrées et rendu

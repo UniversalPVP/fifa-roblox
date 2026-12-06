@@ -10,7 +10,9 @@
 
 ## Prochaine extension
 
-- [ ] Ajouter le banc, le choix du onze, les remplacements et les consignes individuelles.
+- [x] Ajouter le banc et les remplacements pendant le match.
+- [x] Ajouter le temps additionnel, le départage de coupe et l’équipe arbitrale.
+- [ ] Ajouter le choix du onze et les consignes individuelles. Faire utiliser le banc par l’IA.
 - [ ] Étendre l’entraînement à des exercices reproductibles.
 - [ ] Ajouter une ambiance de stade réactive, des sons de contact et de filet, puis compléter les effets selon le registre des licences.
 - [ ] Prototyper la prise en charge d’un deuxième joueur humain. Séparer les affectations d’équipe, l’état de pause et les reprises. Ajouter un scénario à deux clients et des tests de déconnexion.
