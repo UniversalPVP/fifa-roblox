@@ -2,6 +2,7 @@ local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Replay = require(script.Parent.Replay)
+local ReplayCamera = require(script.Parent.ReplayCamera)
 local MatchSceneCamera = require(script.Parent.MatchSceneCamera)
 local Constants = require(ReplicatedStorage:WaitForChild("PleinAxe"):WaitForChild("Constants"))
 local Field = Constants.Field
@@ -200,15 +201,6 @@ local function cinematic(elapsed)
 	local eye = Vector3.new(-69 + pan * 29, 42 + lift * 9, 61 - 8 * pan)
 	local target = Vector3.new(12 + pan * 13, 4.3 + lift * 1.8, -14)
 	return eye, target, 56
-end
-
-local function replayView(ball: Vector3, goalSide: number, lateral: number, aspect: number, angle: string?)
-	local target = Vector3.new(math.clamp(ball.X, -Field.HalfLength, Field.HalfLength), 1.9, ball.Z * 0.78)
-	local width = 29 * math.clamp(1.48 / math.max(aspect, 0.7), 1, 1.35)
-	local near = angle == "touchline"
-	local eye = target
-		+ Vector3.new(-goalSide * (if near then 12 else 19), if near then 13 else 25, lateral * width)
-	return eye, target, if near then 35 else 40
 end
 
 function Camera:followPlayer(ball: Vector3, player: Vector3?, dt: number, academy: boolean, discontinuity: boolean)
@@ -441,7 +433,7 @@ function Camera:setPieceView(state, ball: Vector3, aspect: number)
 	return restartView(eye, target, fov, if flight then ball else spot, goal, aspect)
 end
 
-function Camera:update(dt, phase, selected, mode, state, decision, preparation)
+function Camera:update(dt, phase, selected, mode, state, decision, preparation, replayWorld)
 	self.elapsed += dt
 	local camera = workspace.CurrentCamera
 	local ball = self:getBall()
@@ -453,9 +445,18 @@ function Camera:update(dt, phase, selected, mode, state, decision, preparation)
 	local menuHandoff = phaseChanged and (self.phase == "Menu" or phase == "Menu")
 	self.phase = phase
 	local active = phase ~= "Menu"
-	local playback, goalSide, lateral =
-		self.replay:update(dt, phase, ball, self:getFootballers(), self.replayEnabled and not academy, state)
-	local replaying = playback ~= nil
+	local _, _, _, playback = self.replay:update(
+		dt,
+		phase,
+		ball,
+		self:getFootballers(),
+		self.replayEnabled and not academy,
+		state,
+		self.arena and self.arena:FindFirstChild("Officiels"),
+		replayWorld
+	)
+	self.playback = playback
+	local replaying = playback ~= nil and playback.fullScreen == true
 	local enterReplay = replaying and not self.replaying
 	local leaveReplay = not replaying and self.replaying
 	self.replaying = replaying
@@ -472,9 +473,11 @@ function Camera:update(dt, phase, selected, mode, state, decision, preparation)
 		movingPhases[phase] == true,
 		phaseChanged
 	)
-	if playback then
+	local previousAngle = self.replayAngle
+	self.replayAngle = nil
+	if replaying then
 		self.setPiece = nil
-		eye, target, fov = replayView(playback, goalSide, lateral, aspect, self.replay.angle)
+		eye, target, fov, self.replayAngle = ReplayCamera.frame(playback, aspect)
 	elseif tracked then
 		local restart = state and state.restart
 		local career = state and state.isPlayerCareer
@@ -526,7 +529,13 @@ function Camera:update(dt, phase, selected, mode, state, decision, preparation)
 		elseif active then (if wide then 5.2 else 6.3)
 		else 3.5
 	local rate = blendRate(speed, dt)
-	if not self.target or enterReplay or menuHandoff or sceneCut then
+	if
+		not self.target
+		or enterReplay
+		or (replaying and previousAngle ~= self.replayAngle)
+		or menuHandoff
+		or sceneCut
+	then
 		self.target = target
 		self.eye = eye
 		self.field = fov
@@ -547,7 +556,7 @@ function Camera:update(dt, phase, selected, mode, state, decision, preparation)
 		self.field += (fov - self.field) * rate
 	end
 	local visibleEye, visibleTarget, visibleField = self.eye, self.target, self.field
-	if not playback and not sceneKey then
+	if not replaying and not sceneKey then
 		visibleEye, visibleTarget, visibleField = self:frameDecision(decision, state, dt, preparation)
 	end
 	camera.CameraType = Enum.CameraType.Scriptable

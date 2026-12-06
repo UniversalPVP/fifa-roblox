@@ -189,12 +189,6 @@ local function buildMessages(self, hud)
 	end
 	self.toastText = text(toast, "Message", "", 49, 0, 341, 44, 14, Theme.ice)
 	self.toastText.TextTruncate = Enum.TextTruncate.AtEnd
-	local replay = panel(hud, "Ralenti", 246, 30)
-	replay.AnchorPoint = Vector2.new(0.5, 0)
-	UIIcons.mount(replay, "Play", 10, 7, 16, Theme.mint)
-	self.replayLabel = text(replay, "Message", "", 34, 0, 205, 30, 11, Theme.ice)
-	self.replay = replay
-	replay.Visible = false
 end
 
 local function buildPlayer(self, hud)
@@ -287,9 +281,7 @@ function MatchHud.new(parent, squadSize, pause, cue)
 	buildCoach(self, hud)
 	buildRadar(self, hud, squadSize)
 	self.scales = {}
-	for _, control in
-		{ self.ticker, self.pauseButton, self.toast, self.replay, self.selectedCard, self.powerBox, self.coach }
-	do
+	for _, control in { self.ticker, self.pauseButton, self.toast, self.selectedCard, self.powerBox, self.coach } do
 		table.insert(self.scales, scale(control))
 	end
 	return self
@@ -404,14 +396,13 @@ function MatchHud:showCoach(mode, device, settings)
 	end
 end
 
-function MatchHud:showLive(entrance, replaying, academy, skip)
-	self.ticker.Visible = not entrance and not academy
-	self.radar.Visible, self.selectedCard.Visible = not entrance and not replaying, not entrance and not replaying
-	self.replay.Visible = replaying
+function MatchHud:showLive(replaying, academy)
+	self.ticker.Visible = not replaying and not academy
+	self.radar.Visible, self.selectedCard.Visible = not replaying, not replaying
 	if replaying then
-		self.replayLabel.Text = "RALENTI   ·   " .. skip .. " pour passer"
+		self.toast.Visible = false
 	end
-	local extra = if self.shootoutStrip.Visible then 36 elseif replaying then 32 else 0
+	local extra = if self.shootoutStrip.Visible then 36 else 0
 	self.toast.Position =
 		UDim2.new(0.5, 0, 0, self.top + math.ceil(71 * self.hudScale) + math.ceil(extra * self.hudScale))
 end
@@ -426,7 +417,6 @@ function MatchHud:resize(viewport)
 	self.ticker.Position = UDim2.fromOffset(self.margin, self.top)
 	self.pauseButton.Position = UDim2.new(1, -self.margin, 0, self.top)
 	self.coach.Position = UDim2.new(1, -self.margin, 1, -self.bottom)
-	self.replay.Position = UDim2.new(0.5, 0, 0, self.top + math.ceil(70 * amount))
 	self.radar.Position = UDim2.new(0.5, 0, 1, -self.bottom - self.radarClearance)
 	self.powerBox.Position = UDim2.new(0.5, 0, 1, -self.bottom - self.radarClearance - math.ceil(95 * amount))
 	self.touch = nil

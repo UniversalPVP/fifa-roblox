@@ -880,7 +880,7 @@ function Interface:buildSettings(parent)
 				{ "zoom", "Recul de caméra", { "Proche", "Standard", "Éloigné" } },
 				{ "height", "Hauteur de caméra", { "Basse", "Standard", "Haute" } },
 				{ "quality", "Détails du stade", { "Réduits", "Complets" } },
-				{ "replay", "Ralenti des buts", { "Désactivé", "Activé" } },
+				{ "replay", "Replays de match", { "Désactivé", "Activé" } },
 			},
 		},
 		{
@@ -2577,14 +2577,9 @@ end
 function Interface:updateCoach(camera)
 	local state = self.activeState
 	local replaying = self.camera.replaying == true
-	local entrance = state.presentation ~= nil and state.restart and not state.restart.ready
 	local matchHud = self.matchHud
 	local device = ControlGlyphs.activeDevice()
-	local gamepad = device == "gamepad"
-	local skip = if gamepad
-		then (if ControlGlyphs.family(self.settings) == "PlayStation" then "Rond" else "B")
-		else "Entrée"
-	matchHud:showLive(entrance, replaying, state.academy, skip)
+	matchHud:showLive(replaying, state.academy)
 	local scene = state.scene
 	if setPieceViewActive(state) or (scene and scene.kind ~= "Miss") then
 		matchHud.radar.Visible = false

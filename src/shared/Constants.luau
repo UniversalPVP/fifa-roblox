@@ -218,7 +218,6 @@ local Constants = {
 	}),
 	Celebration = table.freeze({
 		SceneDuration = 3.65,
-		ReplayDuration = 1.65,
 		MinimumRemaining = 1.15,
 		Poses = table.freeze({
 			Arms = table.freeze({ action = "victoryArms", duration = 1.55 }),
@@ -231,6 +230,22 @@ local Constants = {
 		MissRange = 67,
 		MissLateralMargin = 10,
 		JoinRange = 19,
+	}),
+	Replay = table.freeze({
+		Rate = 24,
+		HistorySeconds = 8,
+		MaxRigs = 34,
+		MaxPoseParts = 16,
+		MaxFullscreenRigs = 20,
+		MaxInsetRigs = 9,
+		LeadIn = 2.15,
+		PostRoll = 0.28,
+		GoalWindow = 3.35,
+		LiveWindow = 2.7,
+		MinimumSaveSpeed = 38,
+		ChanceMargin = 8.0,
+		ChanceMaxHeightAboveBar = 4,
+		ConflictWindow = 1.15,
 	}),
 	Academy = table.freeze({
 		GatePost = 3.1,

@@ -120,6 +120,18 @@ local function fakeTransform()
 	return transform
 end
 local CFrame = { identity = transform, new = fakeTransform, fromAxisAngle = fakeTransform }
+local orientation = {}
+orientation.__index = orientation
+orientation.__add = function(frame, point)
+	return setmetatable({ X = frame.X + point.X, Y = frame.Y + point.Y, Z = frame.Z + point.Z,
+		rx = frame.rx, ry = frame.ry, rz = frame.rz }, orientation)
+end
+function orientation:ToOrientation()
+	return self.rx, self.ry, self.rz
+end
+function CFrame.fromOrientation(rx, ry, rz)
+	return setmetatable({ X = 0, Y = 0, Z = 0, rx = rx, ry = ry, rz = rz }, orientation)
+end
 local Instance = {}
 function Instance.new()
 	local object = { children = {}, attributes = {} }
@@ -343,6 +355,16 @@ print(string.format("%d goalkeeper scenarios passed.", #results))
     [void] $program.AppendLine($scenarios)
     [void] $program.AppendLine('end)()')
     [void] $program.AppendLine('print(string.format("%d targeted gameplay scenarios passed.", #checks))')
+    $bufferSource = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $repoRoot 'src/client/ReplayBuffer.luau')
+    [void] $program.AppendLine('local ReplayBuffer = (function()')
+    [void] $program.AppendLine($bufferSource)
+    [void] $program.AppendLine('end)()')
+    $bufferCases = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $PSScriptRoot 'replay-buffer.luau')
+    [void] $program.AppendLine('local replayCases = (function()')
+    [void] $program.AppendLine($bufferCases)
+    [void] $program.AppendLine('end)()')
+    [void] $program.AppendLine('local passed, frames, bytes = replayCases(ReplayBuffer, Constants.Replay)')
+    [void] $program.AppendLine('print(string.format("%d replay buffer checks passed (%d frames, %d bytes).", passed, frames, bytes))')
 }
 
 $temporaryScript = Join-Path ([System.IO.Path]::GetTempPath()) ([System.IO.Path]::GetRandomFileName() + '.luau')

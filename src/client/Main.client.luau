@@ -13,6 +13,7 @@ local MatchSceneView = require(script.Parent.MatchSceneView)
 local MatchFaces = require(script.Parent.MatchFaces)
 local PitchEffects = require(script.Parent.PitchEffects)
 local PlayerIndicators = require(script.Parent.PlayerIndicators)
+local ReplayView = require(script.Parent.ReplayView)
 local SetPieceHUD = require(script.Parent.SetPieceHUD)
 
 local resources = ReplicatedStorage:WaitForChild("PleinAxe")
@@ -42,6 +43,9 @@ settings.uiCue = function(kind, source)
 	audio:ui(kind, source)
 end
 local camera = Camera.new()
+local replayView = ReplayView.new(playerGui, function()
+	camera.replay:skip()
+end)
 local function send(name, data)
 	command:FireServer(name, data)
 end
@@ -60,11 +64,13 @@ end, function()
 end, function()
 	interface:togglePause()
 end, function(code)
-	return cinematics:skip(code == Enum.KeyCode.ButtonB and state.phase == "Playing")
-		or camera.replay:skip()
+	return ((code ~= Enum.KeyCode.ButtonB or camera.replaying) and camera.replay:skip())
+		or cinematics:skip(code == Enum.KeyCode.ButtonB and state.phase == "Playing")
 		or interface.decisions:skip()
 end, function(control, processed)
-	return cinematics:handle(control) or interface:navigationInput(control, processed)
+	return cinematics:handle(control)
+		or ReplayView.handle(control, camera.playback, camera.replay)
+		or interface:navigationInput(control, processed)
 end)
 interface:bindTouch(input)
 
@@ -134,7 +140,8 @@ RunService:BindToRenderStep("PleinAxe", Enum.RenderPriority.Camera.Value + 2, fu
 		state.mode,
 		state,
 		interface.decisions.current,
-		interface.decisions.currentPreparation
+		interface.decisions.currentPreparation,
+		replayView.world
 	)
 	indicators:update(state, camera)
 	audio:decision(interface.decisions.current, Constants.Match.DecisionWarningTime)
@@ -142,13 +149,16 @@ RunService:BindToRenderStep("PleinAxe", Enum.RenderPriority.Camera.Value + 2, fu
 	crowd:update(state, dt)
 	commentary:contact(camera:getBall(), state)
 	effects:update(state, camera)
-	faces:update(state, camera, dt)
+	if not camera.replaying then
+		faces:update(state, camera, dt)
+	end
 	input:update(dt)
 	setPiece:update(camera:getBall(), input, camera.replaying or interface.decisions.current ~= nil)
 	interface:updateFrame(input:power(), dt)
 	local view = workspace.CurrentCamera
 	if view then
 		cinematics:update(view.ViewportSize, settings)
+		replayView:update(view.ViewportSize, camera.arena, camera.playback, camera.replayAngle, settings, dt)
 	end
 end)
 

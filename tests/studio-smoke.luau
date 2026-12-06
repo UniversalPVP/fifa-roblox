@@ -2112,6 +2112,189 @@ do
 	check("revenir au menu efface la scène et la reprise", not match:snapshot().scene and not match.restart)
 end
 
+do
+	local featured = table.clone(options)
+	featured.presentation = true
+	local function replaySetup()
+		match:start(featured)
+		match:clearScene()
+		match.phase, match.restart, match.periodStarted = "Playing", nil, true
+		match.aiTime, match.selectionLock = match.time + 10, match.time + 10
+		for idx, member in match.actors do
+			member.pos = Vector3.new(-38 + (idx % 11) * 7.1, 0, if member.side == "H" then 35 else -34)
+			member.vel, member.intent = Vector3.zero, Vector3.zero
+		end
+		return match.home[11], match.away[11], match.home[1]
+	end
+
+	local function strike(shooter, point, velocity)
+		local ball = match.ball
+		ball:reset(point)
+		ball.pos = point
+		ball:release(shooter, velocity, match.time)
+		ball.touchTime = match.time
+		ball:recordContact("shoot", shooter)
+		match.shotSide = shooter.side
+		match.shotReaction = {
+			actor = shooter,
+			attack = match.attackDir(shooter.side),
+			time = match.time,
+			sequence = ball.contactSequence,
+			reset = ball.resetCount,
+		}
+	end
+
+	local scorer = replaySetup()
+	local shotPoint = Vector3.new(85.5, radius, 3.5)
+	local shotVelocity = Vector3.new(78, 4.8, 0)
+	strike(scorer, shotPoint, shotVelocity)
+	advance(24)
+	local goal = assert(match:snapshot().replay, "Le but physique doit marquer un replay")
+	check(
+		"le franchissement de ligne marque un replay de but avant la fin de la célébration",
+		match.score[1] == 1
+			and goal.kind == "Goal"
+			and goal.actorId == scorer.id
+			and not goal.ready
+			and goal.fullScreen
+	)
+	local regularRestartAt = match.phaseAt
+	local periodClock = match.clock
+	local ticksToReady = math.ceil((Constants.Celebration.SceneDuration - goal.age + 0.06) / dt)
+	advance(ticksToReady)
+	local playback = assert(match:snapshot().replay, "Le replay du but doit survivre à la célébration")
+	check(
+		"le replay de but est disponible après la célébration avec un identifiant stable",
+		playback.id == goal.id and playback.ready and playback.availableFor > 2 and not match.scene
+	)
+	check(
+		"pendant le replay, l’horloge d’arrêt et la date du coup d’envoi ne changent pas de régime",
+		match.phaseAt == regularRestartAt and math.abs(match.clock - periodClock - ticksToReady * dt) < 0.0001
+	)
+	advance(math.ceil((regularRestartAt - match.time) / dt) + 1)
+	check(
+		"la lecture disparaît au coup d’envoi adverse avec le même score",
+		match.restart and match.restart.side == "A" and match.score[1] == 1 and not match:snapshot().replay
+	)
+	match:menu()
+	check("le retour au menu efface le replay et la reprise", not match:snapshot().replay and not match.restart)
+
+	scorer = replaySetup()
+	strike(scorer, Vector3.new(85.5, radius, field.GoalHalfWidth), shotVelocity)
+	advance(24)
+	local woodwork = assert(match:snapshot().replay, "Un véritable impact sur le montant doit être retenu")
+	check(
+		"le montant est rejoué en incrustation pendant le rebond sans bloquer le jeu",
+		woodwork.kind == "Post"
+			and woodwork.ready
+			and not woodwork.fullScreen
+			and woodwork.actorId == scorer.id
+			and math.abs(woodwork.point.Z - field.GoalHalfWidth) < 0.1
+			and match.phase == "Playing"
+			and match.ball.vel.X < 0
+	)
+	local postClock = match.clock
+	advance(5)
+	check(
+		"l’incrustation laisse le ballon poursuivre sa trajectoire et l’horloge avancer",
+		match.phase == "Playing" and match.clock > postClock + 0.12 and match:snapshot().replay.id == woodwork.id
+	)
+	match.ball.lastTouch = scorer
+	match:goal("H", shotPoint)
+	check(
+		"un but qui suit le montant supplante le replay de l’impact",
+		match:snapshot().replay.kind == "Goal" and match:snapshot().replay.id > woodwork.id
+	)
+
+	scorer = replaySetup()
+	strike(scorer, Vector3.new(85.5, radius, field.GoalHalfWidth + 1.65), shotVelocity)
+	advance(24)
+	local chance = assert(match:snapshot().replay, "Le tir près du poteau doit être retenu")
+	local restart = assert(match.restart, "Le six mètres doit rester disponible")
+	check(
+		"une frappe de peu à côté garde le six mètres adverse pendant le replay",
+		chance.kind == "Chance" and not chance.fullScreen and restart.kind == "GoalKick" and restart.side == "A"
+	)
+	local goalKickTime = restart.autoAt
+	advance(6)
+	check(
+		"le replay ne décale pas la prise du six mètres",
+		match.restart == restart and restart.autoAt == goalKickTime
+	)
+	advance(math.ceil(Constants.Replay.LiveWindow / dt) + 1)
+	check(
+		"le replay d’une occasion expire sans changer le score ni avancer la reprise",
+		not match:snapshot().replay
+			and match.score[1] == 0
+			and (match.restart == restart or (match.phase == "Playing" and match.time >= goalKickTime))
+	)
+
+	scorer = replaySetup()
+	strike(scorer, Vector3.new(85.5, radius, field.GoalHalfWidth + 16), shotVelocity)
+	advance(24)
+	check("un tir largement dévissé ne déclenche pas de replay", not match:snapshot().replay and match.restart)
+
+	local _, shooter, goalkeeper = replaySetup()
+	goalkeeper.pos, goalkeeper.face = Vector3.new(-99, 0, 0), Vector3.xAxis
+	strike(shooter, Vector3.new(-86, 2.4, 3.2), Vector3.new(-53, 12, 0))
+	advance(28)
+	local save = assert(match:snapshot().replay, "Le plongeon avec déviation doit être retenu")
+	check(
+		"le plongeon du gardien lance un replay du vrai contact et laisse le jeu actif",
+		save.kind == "Save"
+			and save.actorId == goalkeeper.id
+			and save.otherId == shooter.id
+			and match.stats.saves[1] == 1
+			and match.phase == "Playing"
+			and not match.restart
+	)
+	_, shooter, goalkeeper = replaySetup()
+	goalkeeper.pos, goalkeeper.face = Vector3.new(-99, 0, 0), Vector3.xAxis
+	strike(shooter, Vector3.new(-87, radius, 0), -Vector3.xAxis * 46)
+	advance(28)
+	check(
+		"un arrêt bas de routine ne déclenche pas de replay",
+		match.stats.saves[1] == 1 and not match:snapshot().replay
+	)
+
+	local victim, tackler = replaySetup()
+	local contact = Vector3.new(22, 0, -6.5)
+	tackler.pos, tackler.face, tackler.actionDirection = contact, Vector3.xAxis, Vector3.xAxis
+	tackler.vel = Vector3.xAxis * (Constants.Tackle.RecklessSpeed + 2)
+	victim.pos, victim.face = contact + Vector3.xAxis * 1.15, -Vector3.xAxis
+	match.ball:reset(contact + Vector3.xAxis * 2.42)
+	match.ball:take(victim, match.time)
+	assert(match:resolveTackle(tackler, true))
+	local foul = assert(match:snapshot().replay, "Une faute avec carton doit être retenue")
+	check(
+		"la faute avec carton montre l’auteur et la victime sans changer la décision",
+		foul.kind == "Foul"
+			and foul.actorId == tackler.id
+			and foul.otherId == victim.id
+			and match.decision.card == "Yellow"
+			and match.restart.kind == "FreeKick"
+			and match.restart.side == "H"
+	)
+	local sameRestart = match.restart
+	local foulsBefore = match.stats.fouls[2]
+	advance(math.ceil(Constants.Replay.LiveWindow / dt) + 1)
+	check(
+		"la fin de l’incrustation conserve le coup franc et la faute n’est comptée qu’une fois",
+		not match:snapshot().replay and match.restart == sameRestart and match.stats.fouls[2] == foulsBefore
+	)
+
+	victim, tackler = replaySetup()
+	tackler.pos, tackler.face, tackler.actionDirection = contact, Vector3.xAxis, Vector3.xAxis
+	victim.pos, victim.face = contact + Vector3.xAxis * 2.15, -Vector3.xAxis
+	match.ball:reset(contact + Vector3.xAxis * 3.9)
+	match.ball:take(victim, match.time)
+	assert(match:resolveTackle(tackler, true))
+	check(
+		"un coup franc sans sanction importante ne lance pas de replay",
+		match.decision.card == nil and not match:snapshot().replay
+	)
+end
+
 footballers:Destroy()
 ballPart:Destroy()
 return passed

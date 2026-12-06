@@ -4,7 +4,7 @@ Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en pa
 
 ## Jouer dans Studio
 
-Ouvrir `build/PleinAxe-v2.0.0.rbxl` dans Roblox Studio et appuyer sur **F5**. **Lancer le match** utilise l’affiche et les réglages indiqués à l’accueil. **Configurer** ouvre le choix des clubs, des tenues, de la difficulté, de la durée et du format. Le format **Coupe** départage les égalités en prolongation, puis aux tirs au but.
+Ouvrir `build/PleinAxe-v2.1.0.rbxl` dans Roblox Studio et appuyer sur **F5**. **Lancer le match** utilise l’affiche et les réglages indiqués à l’accueil. **Configurer** ouvre le choix des clubs, des tenues, de la difficulté, de la durée et du format. Le format **Coupe** départage les égalités en prolongation, puis aux tirs au but.
 
 La colonne de gauche donne accès au match rapide, aux deux carrières, à l’équipe, à l’entraînement et aux paramètres. Le multijoueur est indiqué « À venir ». **Entraînement** donne aussi accès à l’arène libre et aux statistiques. Les flèches du clavier, la croix directionnelle et le stick gauche déplacent la sélection. **Entrée** et **A / Croix** valident. Les boutons d’épaule changent de section ou de périphérique dans **Commandes**. **Retour arrière** ou **B / Rond** ramène à l’écran parent, ferme les remplacements ou reprend le match depuis la pause.
 
@@ -43,14 +43,16 @@ En conduite, **J** ou le clic du stick droit arrête la balle sous la semelle. O
 
 Dans **Pause → Remplacements**, choisir un titulaire et un remplaçant, puis confirmer. Le banc compte quatre joueurs de champ et un gardien. Les changements s’appliquent à l’arrêt de jeu suivant, avec le passage de relais au bord du terrain. En séance de tirs au but, viser avec la direction de déplacement ou le stick droit, puis utiliser une commande de tir. Lors des tentatives adverses, utiliser la direction latérale pour déplacer le gardien.
 
-Le match présente l’entrée depuis le tunnel, l’alignement des équipes et le coup d’envoi. À la mi-temps les joueurs repartent vers le banc. La fin montre des réactions différentes selon le résultat. Pendant le panneau de but de ton équipe, choisis **Bras ouverts**, **Poing levé**, **Saut** ou **Salut** avec **1 à 4**, la croix directionnelle (**gauche**, **haut**, **droite**, **bas**) ou un clic. Le choix reste disponible jusqu’à la fin du délai indiqué par le panneau. Le réglage **Ralenti des buts** détermine si l’action enregistrée est rejouée après la célébration.
+Le match présente l’entrée depuis le tunnel, l’alignement des équipes et le coup d’envoi. À la mi-temps les joueurs repartent vers le banc. La fin montre des réactions différentes selon le résultat. Pendant le panneau de but de ton équipe, choisis **Bras ouverts**, **Poing levé**, **Saut** ou **Salut** avec **1 à 4**, la croix directionnelle (**gauche**, **haut**, **droite**, **bas**) ou un clic. Le choix reste disponible jusqu’à la fin du délai indiqué par le panneau.
+
+Le réglage **Replays de match** active le ralenti automatique, en plein écran après la célébration d’un but et dans une fenêtre pour les arrêts spectaculaires, occasions franches, montants et fautes importantes. Le ralenti restitue les mouvements enregistrés sous deux angles. **Entrée** ou **Passer** ferment le replay. À la manette, utilise **B / Rond** en plein écran et maintiens **RB / R1**, puis appuie sur **LB / L1** pour fermer la fenêtre pendant le jeu.
 
 **Entrée**, **B / Rond** ou le bouton **Passer** écourtent une présentation interrompant le jeu. Une décision d’arbitrage peut d’abord jouer le signal du sifflet ou du drapeau. Le bandeau de reprise indique ensuite quand jouer. Le chrono avance en secondes réelles pendant l’arrêt, puis reprend sa vitesse habituelle au contact qui remet le ballon en jeu. Sur un avantage, le jeu continue et l’arbitre peut revenir à la faute initiale si l’équipe perd l’occasion.
 
 ## Développer
 
 ```powershell
-rojo build -o build/PleinAxe-v2.0.0.rbxl
+rojo build -o build/PleinAxe-v2.1.0.rbxl
 rojo serve default.project.json --port 34873
 pwsh -NoProfile -File tests/match-smoke.ps1
 pwsh -NoProfile -File tests/match-smoke.ps1 -AISituations

@@ -22,6 +22,7 @@ local Field, Tune, Piece = Constants.Field, Constants.Match, Constants.SetPiece
 local Skill, Selection, BallTune = Constants.Skill, Constants.Selection, Constants.Ball
 local Celebration = Constants.Celebration
 local Scenes = Constants.Cinematics
+local ReplayTune = Constants.Replay
 local Match = {}
 Match.__index = Match
 
@@ -42,6 +43,7 @@ local pass = { pass = true, through = true, cross = true, throw = true }
 local careerCalls = { call = "pass", askThrough = "through", askCross = "cross", askShot = "shoot" }
 local celebrations = { "Arms", "Fist", "Jump", "Salute" }
 local noOffside = { Touch = true, Corner = true, GoalKick = true }
+local replayPriority = { Chance = 1, Save = 2, Post = 3, Foul = 4, Goal = 5 }
 local kickoffPause = 1.15
 
 local function newStats()
@@ -317,6 +319,7 @@ function Match:start(options)
 	self.penaltyFlightUntil = nil
 	self.penaltyShot = nil
 	self.goalCelebration, self.missReaction, self.shotReaction = nil, nil, nil
+	self.replayIncident = nil
 	self.score, self.stats = { 0, 0 }, newStats()
 	self.pressUntil, self.keeperUntil, self.callUntil = 0, 0, 0
 	self.ai = FootballAI.new()
@@ -353,6 +356,7 @@ function Match:menu()
 	end
 	self.phase, self.message = "Menu", ""
 	self.goalCelebration, self.missReaction, self.shotReaction = nil, nil, nil
+	self.replayIncident = nil
 	self.restart, self.offside, self.decision, self.advantage = nil, nil, nil, nil
 	self.shootout = nil
 	self.penaltyFlightUntil = nil
@@ -638,6 +642,9 @@ function Match:newDecision(kind, side, point, offender, victim, card, slide, dur
 end
 
 function Match:stopForDecision(decision)
+	if decision.card or decision.kind == "Penalty" then
+		self:markReplay("Foul", decision.contactPoint, decision.offender, decision.victim, decision.side)
+	end
 	local message = labels[decision.kind]
 	if decision.card then
 		message ..= if decision.card == "Red" then "  •  Carton rouge" else "  •  Carton jaune"
@@ -1569,6 +1576,17 @@ function Match:stepKeeperSave(actor, plan, predictedContact: Vector3?)
 	actor.actionBall = ball.pos
 	local keeperTune = Constants.Keeper
 	local speed = ball.vel.Magnitude
+	local defendedShot = self.shotSide and self.shotSide ~= actor.side
+	if
+		defendedShot
+		and (
+			plan.dive
+			or plan.style == "saveJump"
+			or speed >= ReplayTune.MinimumSaveSpeed and (plan.smother or plan.style == "saveHigh")
+		)
+	then
+		self:markReplay("Save", ball.pos, actor, ball.lastTouch, actor.side)
+	end
 	if plan.grip and (speed < 48 + actor.stats.keeping * 13 or plan.smother) then
 		plan.caught = ball.pos
 		actor.keeperHoldPoint = ball.pos
@@ -1663,6 +1681,65 @@ local function celebrationCameraSide(pos: Vector3): Vector3
 	return Math.unit(Math.point(inside, flank * 0.78))
 end
 
+function Match:markReplay(kind: string, point: Vector3, actor, other, side: string?)
+	if self.mode ~= "Match" or not self.options or not self.options.presentation then
+		return
+	end
+	local previous = self.replayIncident
+	if
+		previous
+		and self.time - previous.at < ReplayTune.ConflictWindow
+		and replayPriority[previous.kind] >= replayPriority[kind]
+	then
+		return
+	end
+	self.replayId = (self.replayId or 0) + 1
+	self.replayIncident = {
+		id = self.replayId,
+		kind = kind,
+		at = self.time,
+		point = point,
+		ballPoint = self.ball.pos,
+		actorId = actor and actor.id,
+		otherId = other and other.id,
+		side = side,
+	}
+end
+
+local function replaySnapshot(match)
+	local incident = match.replayIncident
+	if
+		not incident
+		or match.phase == "Menu"
+		or match.phase == "Paused"
+		or match.phase == "Fulltime"
+		or match.phase == "Halftime"
+	then
+		return nil
+	end
+	local age = math.max(0, match.time - incident.at)
+	local goal = incident.kind == "Goal"
+	local duration = if goal then ReplayTune.GoalWindow else ReplayTune.LiveWindow
+	local remaining = if goal then match.phaseAt - match.time else duration - age
+	if remaining <= 0 or (goal and match.phase ~= "Goal") then
+		return nil
+	end
+	return {
+		id = incident.id,
+		kind = incident.kind,
+		age = age,
+		point = incident.point,
+		ballPoint = incident.ballPoint,
+		actorId = incident.actorId,
+		otherId = incident.otherId,
+		side = incident.side,
+		ready = not goal or age >= Celebration.SceneDuration,
+		fullScreen = goal,
+		duration = duration,
+		availableFor = remaining,
+	}
+end
+
 function Match:goal(side: string, position: Vector3)
 	self:cancelKick()
 	self.decision, self.advantage = nil, nil
@@ -1692,8 +1769,9 @@ function Match:goal(side: string, position: Vector3)
 	local duration = Celebration.SceneDuration
 	self.phaseAt = self.time
 		+ duration
-		+ (if self.options and self.options.presentation then Celebration.ReplayDuration else 0)
+		+ (if self.options and self.options.presentation then ReplayTune.GoalWindow else 0)
 	local leader = self.goalScorer or Footballers.nearest(self:team(side), position, nil, false)
+	self:markReplay("Goal", position, scorer or leader, self:team(self.goalNext)[1], side)
 	local emote = celebrations[(self.score[1] + self.score[2] - 1) % #celebrations + 1]
 	local scene = self:beginScene("Goal", {
 		duration = duration,
@@ -2298,6 +2376,7 @@ function Match:step(dt: number)
 	if not penalty then
 		self.ai:reactKeepers(self)
 	end
+	local contact = self.ball.contactSequence
 	local _, collected, kind, side, point =
 		self.ball:step(self.actors, self.time, dt, Rules.boundary, if self.attackDir("H") == 1 then "H" else "A")
 	if self.playerCareerAssist and self.ball.lastTouch and self.ball.lastTouch.side ~= "H" then
@@ -2305,10 +2384,24 @@ function Match:step(dt: number)
 	end
 	if self:resolveAdvantage(kind, side) then
 		return
-	elseif kind == "Goal" then
+	end
+	if kind ~= "Goal" and self.ball.contactSequence > contact and self.ball.contactKind == "post" then
+		local shooter = (self.shotReaction and self.shotReaction.actor) or self.ball.lastTouch
+		self:markReplay("Post", self.ball.contactPosition, shooter, nil, shooter and shooter.side)
+	end
+	if kind == "Goal" then
 		self:goal(side, point)
 	elseif kind then
 		local miss = self:resolveMiss(kind, side, collected)
+		local crossing = self.ball.pos
+		if
+			miss
+			and miss.cause == "Wide"
+			and math.abs(crossing.Z) <= Field.GoalHalfWidth + ReplayTune.ChanceMargin
+			and crossing.Y <= Field.GoalHeight + ReplayTune.ChanceMaxHeightAboveBar
+		then
+			self:markReplay("Chance", crossing, miss.actor, self:team(side)[1], miss.actor.side)
+		end
 		self:queueRestart(kind, side, point, 1.1)
 		self:presentMiss(miss)
 		self.cue = "whistle"
@@ -2468,6 +2561,7 @@ function Match:snapshot()
 		addedTime = self.addedTime or 0,
 		half = self.half,
 		scene = scene and MatchScenes.snapshot(scene, self.time),
+		replay = replaySnapshot(self),
 		breakSeconds = if self.phase == "Halftime" then math.ceil(math.max(0, self.phaseAt - self.time)) else nil,
 		score = self.score,
 		home = self.homeClub,

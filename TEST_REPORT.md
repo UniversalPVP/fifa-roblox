@@ -1,5 +1,25 @@
 # Rapport de tests
 
+## Version 2.1.0 · Replays de match · 7 décembre 2026
+
+### But, lecture et passage
+
+- Dans Roblox Studio, lancement d’un match rapide depuis le menu, puis tir au clavier après placement du ballon sur une copie de recette. Le tir franchit la ligne et porte le score à **1–0**. Après la célébration, le replay plein écran montre la préparation et la frappe en vue latérale, puis la trajectoire à hauteur du but. Le coup d’envoi revient à l’adversaire.
+- Deuxième essai avec **Entrée** pendant le replay. Le ballon enregistré se trouvait encore devant le tireur pendant que le ballon réel était déjà dans le filet. Le passage restaure immédiatement la caméra et la visibilité du ballon réel. Il ne transmet aucune commande au serveur et conserve le score, la position du ballon réel et l’équipe qui reprend au terme de la présentation.
+- La construction `.rbxl` livrée a également été ouverte dans Studio. Le match rapide et le coup d’envoi se lancent depuis le menu, avec 22 joueurs et sans les commandes de recette.
+
+### Arrêt, poteau, occasion et faute
+
+- Les quatre situations ont déclenché leur replay en incrustation dans Studio. Le gardien a réalisé un plongeon haut à droite, le ballon a rebondi sur le montant, un tir est passé juste à côté et un tacle a entraîné un carton jaune. Les ralentis ont affiché leurs angles dédiés.
+- Pendant le replay du poteau, le joueur contrôlé s’est déplacé d’environ **5 studs** à la commande et le ballon réel a continué sa course. **Entrée** a fermé le replay. Le bouton **Passer** a aussi fermé le replay de l’occasion franche, en conservant le six mètres adverse. Le retour depuis la pause a supprimé la fenêtre et vidé la sélection de replay côté serveur.
+
+### Mémoire et régressions
+
+- L’historique circulaire vise **24 échantillons par seconde** sur huit secondes, pour un maximum de **194 échantillons** et **1 909 736 octets** de données d’enregistrement par client. Les copies visuelles n’existent que pendant la lecture. Cette mesure couvre le tampon compact des poses et du ballon.
+- Les trois matchs complets, **289 scénarios de match** et **14 vérifications du tampon** passent en Luau. Les **15 situations de gardien**, les **23 exercices** et les **huit étapes du tutoriel** au clavier passent aussi. Compilation Luau, Selene, StyLua et Rojo réussies.
+- Les essais Studio au clavier et à la souris n’ont signalé aucune erreur Luau du jeu. L’avertissement Roblox connu pour l’asset `203785492` est toujours présent. La commande de passage sur manette physique reste à essayer.
+- Montage des cinq situations enregistré dans Studio sous `build/PleinAxe-v2.1.0-Replays.mp4`.
+
 ## Version 2.0.0 · Cinématiques de match · 7 décembre 2026
 
 ### Entrée, mi-temps et fin du match
