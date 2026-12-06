@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 1.5.1 · 6 décembre 2026
+
+- L’aperçu de la Carrière joueur actualise la silhouette si le nom change et utilise le nom normalisé du joueur, comme en match.
+
 ## 1.5.0 · 6 décembre 2026
 
 - Accueil remanié avec une navigation en texte, une affiche compacte et un centre d’entraînement 3D au crépuscule. Le footballeur du jeu change d’appui et la caméra se déplace lentement.

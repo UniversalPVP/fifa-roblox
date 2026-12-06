@@ -1,5 +1,34 @@
 # Rapport de tests
 
+## Version 1.5.1 · Validation intégrée avant le multijoueur · 6 décembre 2026
+
+### Match rapide en conditions de jeu dans Studio
+
+- Depuis l’accueil, navigation vers Mon équipe, retour au match rapide et lancement d’un match d’une minute via la configuration. Vesper Rive et Forge d’Onyx ont joué jusqu’à 91:00 (0–4). Le retour depuis l’écran de résultat réaffiche l’accueil et son terrain annexe. Les commandes de déplacement, sprint, changement d’appui et d’action ont été envoyées au clavier. Le joueur contrôlé a atteint 27,4 studs/s lors de l’échantillon local.
+- Le client a relevé 130 contacts de dribble, 32 de passe, 38 de réception, six de tir et cinq de tacle, toutes équipes confondues. Le ballon est resté le même objet. Les sons de passe, des deux pieds, du tir et du tacle ont joué pendant ce match. Les sons de proximité et les contacts rapprochés passent par le filtrage audio du jeu. Les expressions relevées incluent concentration, effort, satisfaction et déception.
+- Caméra télévisée avec 22 joueurs et trois arbitres. Sur 3 530 images pendant le jeu à 1 990 × 1 153, le temps médian est de 16,7 ms et le 95e centile de 20,9 ms sur le poste de test. Captures du joueur en pleine partie, de face et de profil. Les essais de rapprochement n’utilisent pas la caméra habituelle du match.
+
+### Personnages et appuis
+
+- Le banc de poses dans Studio couvre 244 poses d’aperçu et 1 560 poses de dix gestes. Les 18 040 contrôles ciblés portent sur les raccords du torse, des membres et des vêtements. Les 1 934 liens de détail observés sur les modèles présents dans le stade sont restés solidaires. La vérification géométrique porte sur les points mesurés. Les intersections de vêtements peuvent encore dépendre de l’angle, du gabarit et de la pose.
+- Les 48 demi-tours en moteur ont conservé l’appui, avec une dérive horizontale inférieure à 0,001 stud et un écart vertical maximal de 0,0053 stud. La vitesse a réagi à l’inversion dès le premier pas serveur dans les 48 cas.
+
+### Arbitrage et chronomètre dans Studio
+
+- Six cas préparés, dont le contact régulier, l’avantage maintenu, l’avantage rappelé, le carton jaune et le hors-jeu après une passe. L’arbitre a calmé la contestation, montré le carton jaune et indiqué la reprise. L’assistant a levé puis orienté le drapeau. Selon le cas, le sifflet a été enregistré entre 267 et 300 ms après la décision, avec le geste visible.
+- Deux corners, dont un passé, deux touches, un coup franc, une relance de gardien et une remise après hors-jeu ont atteint le jeu actif. Le même objet ballon a donné un seul contact de départ pour chaque reprise. Une prise de balle régulière a continué le jeu. L’avantage rappelé a rendu le coup franc au point prévu.
+- Corner mesuré à 10,001 s réelles pour +10,000 s à l’horloge et touche à 10,002 s réelles pour +10,000 s à l’horloge. Lors du contact, le dernier pas a ajouté 0,0167 s. Le premier pas de jeu actif suivant a ajouté 0,375 s à la cadence ×22,5 de ce match préparé. La capture des reprises a signalé des images d’acquisition manquées. L’écart maximal entre deux images d’origine de la vidéo est de 90 ms. Le script de mesure a aussi signalé une erreur de télémétrie après avoir enregistré la remise en jeu. Le match rapide a ensuite tourné avec les scripts standards.
+
+### Carrière joueur et reconnexion
+
+- Un changement de nom laissait parfois la silhouette du nom précédent dans l’aperçu. Le modèle d’aperçu est maintenant actualisé à la fin de la saisie et utilise le nom normalisé. La correction a été reproduite et vérifiée en test isolé puis dans Studio. Le n° 19 gaucher, le teint mat et la houppette blonde concordent entre l’aperçu et le match. Les dimensions et couleurs de 59 pièces distinguées par leur nom ont également concordé.
+- Première journée de Mathis Nérac, avant-centre de Vesper Rive, contre Aube Solaire. Score 0–0 à 90:00, une passe réussie, note de 6,0/10 et 122 XP. La sélection est restée sur le même joueur à la mi-temps et lors des demandes de changement. Le point gagné a été investi en vitesse.
+- Après arrêt de Play et redémarrage du serveur de stockage local sur disque, un nouveau serveur et client Studio ont retrouvé quatorze champs d’identité, d’apparence et de progression. La deuxième journée a démarré face à Marée Boréale avec le bon joueur et le point de vitesse. Ce parcours utilise un profil de test isolé. Le DataStore d’une expérience publiée et le filtrage des noms en ligne restent à vérifier.
+
+### Régressions automatisées
+
+- Les 181 scénarios ciblés passent dans le serveur Studio, dont la concordance entre la pose, le son et le contact de passe. Ils passent aussi en Luau autonome, avec trois matchs complets, 23 entraînements au clavier et 18 matchs du banc tactique. Les 61 fichiers Luau compilent et les vérifications Selene et StyLua réussissent. La console Studio a signalé des avertissements d’authentification de ressources et l’avertissement historique sur `203785492`. Les sons de jeu contrôlés ont été observés en lecture.
+
 ## Version 1.5.0 · 6 décembre 2026
 
 ### Accueil et commandes dans Studio

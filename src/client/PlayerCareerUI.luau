@@ -123,6 +123,9 @@ function PlayerCareerUI.new(parent, config, send, getHomeClub, onNavigate)
 	self.name = place(name, editor, 18, 41, 535, 42)
 	self.name:GetPropertyChangedSignal("Text"):Connect(function()
 		self.draft.name = self.name.Text
+		self.previewName.Text = Identity.cleanName(self.draft.name) or Identity.FallbackName
+	end)
+	self.name.FocusLost:Connect(function()
 		self:renderPreview()
 	end)
 	self.nameFocus = button(editor, "SaisirNom", "Saisir", 566, 41, 121, 42, function()
@@ -236,11 +239,21 @@ function PlayerCareerUI:renderPreview()
 	self.previewName.Text = name
 	self.previewNumber.Text = string.format("%02d", data.number)
 	self.previewRole.Text = (Identity.roleLabel(data.position) or "") .. "  ·  " .. self.clubs[data.club].code
-	local key =
-		string.format("%d/%d/%d/%d/%d/%s", data.club, data.number, data.skin, data.hair, data.hairStyle, data.foot)
+	local key = string.format(
+		"%d/%d/%d/%d/%d/%s/%s",
+		data.club,
+		data.number,
+		data.skin,
+		data.hair,
+		data.hairStyle,
+		data.foot,
+		name
+	)
 	if self.active and key ~= self.previewKey then
 		self.previewKey = key
-		self.preview:show(Identity.actor(data))
+		local appearance = table.clone(data)
+		appearance.name = name
+		self.preview:show(Identity.actor(appearance))
 	end
 end
 
