@@ -152,6 +152,7 @@ function Arena.spawnFootballer(arena, actor)
 	return { model = model }
 end
 function Arena.pose() end
+local RefereeReactions = { sample = function() end }
 local stadium = { ball = Instance.new(), footballers = Instance.new() }
 '@
 

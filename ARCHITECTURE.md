@@ -47,4 +47,6 @@ Les modèles 3D suivent les poses calculées côté serveur. Les articulations e
 
 En demi-tour après un freinage, le crampon conserve sa position et son orientation pendant la rotation du bassin. L’ajustement du bassin appartient au rendu. La simulation répond à l’entrée dans le sens opposé dès le pas suivant et fait progresser l’orientation même sur un demi-tour exact.
 
+Une décision d’arbitrage datée partage le point du contact, les participants et la reprise avec le rendu. Le serveur fixe l’instant du sifflet et le moment de la remise en jeu. Les transformations posées le temps de la décision sont visuelles. Passer la présentation côté client rend la caméra habituelle et conserve les mêmes données de reprise. La ligne de hors-jeu est mémorisée à la libération de la passe. Un avantage perdu reprend au point de la faute initiale, comptée une seule fois.
+
 `MenuScene` prend la caméra durant l’accueil. `MenuVenue` construit un terrain annexe client et `MenuPlayer` y place un double local du personnage original. Le terrain annexe et son atmosphère sont retirés de la scène active au lancement du match.

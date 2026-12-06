@@ -74,6 +74,11 @@ local Constants = {
 		KeeperSaveReach = 3.6,
 		KeeperDiveReach = 4.8,
 		PresentationTime = 3.05,
+		DecisionWhistleTime = 0.26,
+		DecisionWarningTime = 0.68,
+		FoulPresentationTime = 1.55,
+		OffsidePresentationTime = 1.35,
+		AdvantageTime = 1.15,
 	}),
 }
 

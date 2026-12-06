@@ -54,14 +54,15 @@ function Rules.offsideList(actor, team, opponents, ballX: number, attack: number
 			end
 		end
 	end
-	local limit = math.max(0, second, ballX * attack) + 0.65
+	local line = math.max(0, second, ballX * attack)
+	local limit = line + 0.65
 	local marked = {}
 	for _, teammate in team do
 		if teammate ~= actor and not teammate.sentOff and teammate.pos.X * attack > limit then
 			marked[teammate] = true
 		end
 	end
-	return marked
+	return marked, line * attack
 end
 
 function Rules.foulRestart(point: Vector3, attack: number)

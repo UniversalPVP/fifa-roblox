@@ -1,3 +1,4 @@
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Replay = require(script.Parent.Replay)
@@ -79,6 +80,58 @@ end
 function Camera:getModel(id)
 	local footballers = self:getFootballers()
 	return footballers and id and footballers:FindFirstChild(id)
+end
+
+function Camera:decisionFocus(decision)
+	local point = decision.point
+	local officials = self.arena and self.arena:FindFirstChild("Officiels")
+	if decision.kind == "Offside" then
+		local official = officials
+			and officials:FindFirstChild(if decision.assistantSide == 1 then "Assistant bas" else "Assistant haut")
+		local actor = official and official.PrimaryPart
+		if actor then
+			local signal = math.clamp((0.79 - decision.age) / 0.27, 0, 1)
+			point = point:Lerp(actor.Position, 0.84 * signal)
+		end
+	elseif officials then
+		local referee = officials:FindFirstChild("Arbitre")
+		local actor = referee and referee.PrimaryPart
+		if actor then
+			local offset = actor.Position - point
+			point += offset * math.min(0.39, 12 / math.max(1, offset.Magnitude))
+		end
+	end
+	return Vector3.new(point.X, 2.7, point.Z)
+end
+
+function Camera:frameDecision(decision, state, dt)
+	local target = self.target
+	local eye = self.eye
+	local fov = self.field
+	-- Before the restart is playable, the view can move without rotating the controls.
+	local waiting = state
+		and state.restart
+		and not state.restart.ready
+		and state.phase ~= "Paused"
+		and not GuiService.ReducedMotionEnabled
+	if not waiting then
+		self.decisionWeight, self.decisionPoint = nil, nil
+		return eye, target, fov
+	end
+	local ageWeight = 0
+	if decision and decision.kind ~= "Advantage" and typeof(decision.point) == "Vector3" then
+		self.decisionPoint = self:decisionFocus(decision)
+		ageWeight = math.clamp((decision.duration - decision.age) / 0.27, 0, 1)
+	end
+	local previous = self.decisionWeight or 0
+	self.decisionWeight = previous
+		+ (ageWeight - previous) * blendRate(if ageWeight > previous then 11 else 17, dt)
+	local weight = self.decisionWeight
+	if self.decisionPoint and weight > 0.01 then
+		local focused = target:Lerp(self.decisionPoint, weight)
+		return focused + (eye - target) * (1 - 0.65 * weight), focused, fov - 3 * weight
+	end
+	return eye, target, fov
 end
 
 function Camera:trackBall(position: Vector3?, dt: number, moving: boolean, discontinuity: boolean?): Vector3?
@@ -250,7 +303,7 @@ local function fitAcademy(eye, target, fov, ball, zone, aspect, strength)
 	return eye + offset, target + offset
 end
 
-function Camera:update(dt, phase, selected, mode, state)
+function Camera:update(dt, phase, selected, mode, state, decision)
 	self.elapsed += dt
 	local camera = workspace.CurrentCamera
 	local ball = self:getBall()
@@ -337,10 +390,11 @@ function Camera:update(dt, phase, selected, mode, state)
 		self.eye = self.target + angle
 		self.field += (fov - self.field) * rate
 	end
+	local visibleEye, visibleTarget, visibleField = self:frameDecision(decision, state, dt)
 	camera.CameraType = Enum.CameraType.Scriptable
-	camera.CFrame = CFrame.lookAt(self.eye, self.target)
-	camera.Focus = CFrame.new(self.target)
-	camera.FieldOfView = self.field
+	camera.CFrame = CFrame.lookAt(visibleEye, visibleTarget)
+	camera.Focus = CFrame.new(visibleTarget)
+	camera.FieldOfView = visibleField
 end
 
 function Camera:worldDirection(screenVector)

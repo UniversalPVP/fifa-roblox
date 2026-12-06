@@ -9,6 +9,7 @@ local FootballerModel = require(Shared.FootballerModel)
 local FootballerFace = require(Shared.FootballerFace)
 local FootballModel = require(Shared.FootballModel)
 local FootballGesture = require(script.Parent.FootballGesture)
+local RefereeReactions = require(script.Parent.RefereeReactions)
 local Locomotion = require(script.Parent.FootballerLocomotion)
 local Arena = {}
 
@@ -760,9 +761,27 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, sel
 		motion and motion.contactTime,
 		visual.preferredLeg
 	)
+	local reaction = (motion and motion.reaction) or RefereeReactions.Neutral
+	local lookYaw = 0
+	if reaction.lookAt then
+		local towards = reaction.lookAt - position
+		local lateral, ahead = basis.RightVector:Dot(towards), basis.LookVector:Dot(towards)
+		if math.abs(lateral) + math.abs(ahead) > 0.1 then
+			if math.abs(lateral) < 0.15 and ahead < 0 then
+				lateral = reaction.mirror * 0.15
+			end
+			lookYaw = -math.atan2(lateral, ahead) * reaction.lookWeight
+		end
+	end
+	local previousLook = visual.reactionLookYaw or 0
+	if not locomotion.reset and (math.abs(previousLook) > 0.001 or math.abs(lookYaw) > 0.001) then
+		lookYaw = previousLook + (lookYaw - previousLook) * (1 - math.exp(-17 * locomotion.elapsed))
+	end
+	visual.reactionLookYaw = if math.abs(lookYaw) > 0.001 then lookYaw else nil
+	local mirror = reaction.mirror or 1
 	local touch, touchSide, touchBall, receiving =
 		ballTouchPose(motion, time, position, basis, visual.preferredLeg)
-	local brace, raise = gesture.brace, gesture.raise
+	local brace, raise = math.max(gesture.brace, reaction.brace), gesture.raise
 	local touchWeight = touch * (1 - brace)
 	local cushion = if receiving then touchWeight else 0
 	local sideOfBall = touchSide or visual.preferredLeg
@@ -773,11 +792,11 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, sel
 		visual,
 		locomotion,
 		RIG_HEIGHT,
-		gesture.pitch + cushion * 0.09,
-		gesture.rise - touchWeight * 0.06 - cushion * 0.095,
-		gesture.roll - cushion * sideOfBall * 0.06,
-		gesture.yaw - cushion * sideOfBall * 0.16,
-		gesture.advance,
+		gesture.pitch + cushion * 0.09 + reaction.pitch,
+		gesture.rise - touchWeight * 0.06 - cushion * 0.095 + reaction.rise,
+		gesture.roll - cushion * sideOfBall * 0.06 + reaction.roll * mirror,
+		gesture.yaw - cushion * sideOfBall * 0.16 + math.clamp(lookYaw * 0.55, -0.56, 0.56),
+		gesture.advance + reaction.advance,
 		brace
 	)
 	local pivot = locomotion.pivotFoot
@@ -802,7 +821,7 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, sel
 	local armSwing = stride
 		* (0.29 + locomotion.run * 0.25 + sprint * 0.28)
 		* (1 - jockey * 0.53 - locomotion.backward * 0.22)
-	local armSpread = 0.17 + raise * 0.28 + jockey * 0.28 + math.abs(locomotion.lean) * 0.13
+	local armSpread = 0.17 + raise * 0.28 + jockey * 0.28 + math.abs(locomotion.lean) * 0.13 + reaction.spread
 	visual.frames[1] = torso
 	visual.frames[6] = CFrame.new(position.X, 0.023, position.Z)
 		* basis.Rotation
@@ -810,9 +829,15 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, sel
 	visual.frames[15] = torso
 		* CFrame.new(0, 0.64, 0)
 		* CFrame.Angles(
-			-run * (0.04 + sprint * 0.09) - gesture.pitch * 0.32 - cushion * 0.17,
-			gesture.headYaw - 0.12 * stride + breath * 0.07 - locomotion.lean * 0.1 - cushion * sideOfBall * 0.14,
-			-gesture.roll * 0.22
+			-run * (0.04 + sprint * 0.09) - gesture.pitch * 0.32 - cushion * 0.17 + reaction.headPitch,
+			gesture.headYaw
+				- 0.12 * stride
+				+ breath * 0.07
+				- locomotion.lean * 0.1
+				- cushion * sideOfBall * 0.14
+				+ reaction.headYaw * mirror
+				+ math.clamp(lookYaw * 0.61, -0.79, 0.79),
+			-gesture.roll * 0.22 + reaction.headRoll * mirror
 		)
 		* CFrame.new(0, 0.38, 0)
 	local footfall
@@ -852,6 +877,7 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, sel
 				+ run * (0.12 + locomotion.run * 0.22 + sprint * 0.49)
 				+ side * armSwing * 0.24
 				+ jockey * 0.22
+				+ reaction.flex
 				- raise * 0.21,
 			0.11,
 			1.27
@@ -859,7 +885,11 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, sel
 		visual.frames[index + 1], visual.frames[index + 10], visual.frames[index + 12] = AthletePose.arm(
 			torso,
 			side,
-			side * (armSwing - gesture.arm * visual.preferredLeg) + raise * 1.65 + breath * 0.053 - jockey * 0.14,
+			side * (armSwing - gesture.arm * visual.preferredLeg)
+				+ raise * 1.65
+				+ breath * 0.053
+				- jockey * 0.14
+				+ (if side == mirror then reaction.arm else reaction.counterArm),
 			armSpread,
 			elbowFlex
 		)
@@ -882,7 +912,8 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, sel
 		and motion.contactTime
 		and (actionTime or 0) < motion.contactTime
 	local effort = speed > 14.5 or action == "tackle" or action == "slide" or action == "dive" or contact > 0.6
-	local mood = (motion and motion.mood)
+	local mood = reaction.mood
+		or (motion and motion.mood)
 		or (
 			if action == "celebrate"
 				then "satisfied"

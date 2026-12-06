@@ -9,6 +9,7 @@ local FootballAI = require(script.Parent.FootballAI)
 local Footballers = require(script.Parent.Footballers)
 local Lineup = require(script.Parent.Lineup)
 local Officials = require(script.Parent.Officials)
+local RefereeReactions = require(script.Parent.RefereeReactions)
 local Restarts = require(script.Parent.Restarts)
 local Rules = require(script.Parent.Rules)
 local Shootout = require(script.Parent.Shootout)
@@ -88,6 +89,7 @@ function Match.new(arena)
 		sprint = false,
 		protect = false,
 		event = 0,
+		decisionId = 0,
 	}, Match)
 	self.kick = function(...)
 		return self:performKick(...)
@@ -190,6 +192,7 @@ end
 
 function Match:start(options)
 	self:cancelKick()
+	self.decision, self.advantage = nil, nil
 	if self.academy then
 		self.academy:destroy()
 		self.academy = nil
@@ -250,7 +253,7 @@ function Match:menu()
 		self:createTeams()
 	end
 	self.phase, self.message = "Menu", ""
-	self.restart, self.offside = nil, nil
+	self.restart, self.offside, self.decision, self.advantage = nil, nil, nil, nil
 	self.shootout = nil
 	self.penaltyFlightUntil = nil
 	self.ball:reset(Vector3.zero)
@@ -327,6 +330,7 @@ function Match:queueRestart(
 	message: string?
 )
 	self:cancelKick()
+	self.decision, self.advantage = nil, nil
 	self.phase = assert(Restarts.Phases[kind], "Reprise inconnue")
 	self.message = message or labels[kind]
 	self.cue = "whistle"
@@ -362,6 +366,145 @@ function Match:queueRestart(
 	if taker.side == "H" then
 		self:select(taker, 1.65)
 	end
+end
+
+function Match:newDecision(kind, side, point, offender, victim, card, slide, duration)
+	self.decisionId += 1
+	local contact = if victim then victim.pos elseif offender then offender.pos else point
+	local facing = if offender then offender.face else Vector3.xAxis
+	local positions = {}
+	if kind ~= "Advantage" then
+		for _, actor in self.actors do
+			if
+				not actor.sentOff
+				and (actor == offender or actor == victim or (actor.pos - contact).Magnitude < 10)
+			then
+				positions[actor] = { pos = actor.pos, face = actor.face }
+			end
+		end
+	end
+	local style = (self.decisionId + (if offender then offender.index or 0 else 0)) % 3 + 1
+	local direction = self.attackDir(side)
+	return {
+		id = self.decisionId,
+		kind = kind,
+		side = side,
+		direction = direction,
+		assistantSide = -direction,
+		point = point,
+		restartPoint = point,
+		contactPoint = contact,
+		foulPoint = contact,
+		offenderPoint = offender and offender.pos,
+		victimPoint = victim and victim.pos,
+		contactDirection = Math.unit(if offender then contact - offender.pos else facing, facing),
+		positions = positions,
+		at = self.time,
+		duration = duration,
+		offender = offender,
+		victim = victim,
+		card = card,
+		slide = slide,
+		warning = kind == "FreeKick" and not card and style ~= 2,
+		exchange = kind == "FreeKick" and victim ~= nil and offender ~= nil and card ~= "Red" and style == 3,
+		style = style,
+	}
+end
+
+function Match:stopForDecision(decision)
+	local message = labels[decision.kind]
+	if decision.card then
+		message ..= if decision.card == "Red" then "  •  Carton rouge" else "  •  Carton jaune"
+	end
+	self:queueRestart(decision.kind, decision.side, decision.restartPoint, decision.duration, false, message)
+	if self.restart then
+		self.restart.offender, self.restart.card = decision.offender, decision.card
+		self.decision, self.cue = decision, nil
+	end
+end
+
+function Match:updateDecision()
+	local decision = self.decision
+	if not decision then
+		return
+	end
+	local age = self.time - decision.at
+	if
+		decision.kind ~= "Advantage"
+		and self.restart
+		and not decision.whistled
+		and age + 0.00001 >= Tune.DecisionWhistleTime
+	then
+		decision.whistled = true
+		self.cue, self.event = "whistle", self.event + 1
+	end
+	if age >= decision.duration then
+		self.decision = nil
+	end
+end
+
+function Match:canPlayAdvantage(victim, offender, kind, playable, card)
+	local direction = self.attackDir(victim.side)
+	if
+		self.mode ~= "Match"
+		or self.advantage
+		or kind ~= "FreeKick"
+		or not playable
+		or card
+		or victim.pos.X * direction < 3
+		or victim.vel.X * direction < 6
+	then
+		return false
+	end
+	for _, opponent in self:team(offender.side) do
+		local gap = opponent.pos - victim.pos
+		if
+			opponent ~= offender
+			and not opponent.sentOff
+			and gap.X * direction > -1
+			and math.abs(gap.Z) < 5
+			and gap.Magnitude < 9
+		then
+			return false
+		end
+	end
+	return true
+end
+
+function Match:resolveAdvantage(boundary, side)
+	local pending = self.advantage
+	if not pending then
+		return false
+	end
+	if (boundary == "Goal" and side == pending.side) or pending.played then
+		self.advantage = nil
+		return false
+	end
+	local owner = self.ball.owner
+	local contested = owner and owner.side ~= pending.side
+	local expired = self.time >= pending.at + Tune.AdvantageTime
+	if boundary or contested or expired then
+		local advanced = not contested and (self.ball.pos.X - pending.point.X) * pending.direction >= 3
+		self.advantage = nil
+		if contested or boundary or not advanced then
+			local recall = self:newDecision(
+				"FreeKick",
+				pending.side,
+				pending.point,
+				pending.offender,
+				pending.victim,
+				nil,
+				false,
+				Tune.FoulPresentationTime
+			)
+			recall.contactPoint, recall.foulPoint, recall.offenderPoint =
+				pending.contactPoint, pending.foulPoint, pending.offenderPoint
+			recall.exchange, recall.recalled = false, true
+			self:stopForDecision(recall)
+			return true
+		end
+	end
+	return false
 end
 
 function Match:applyPendingChanges()
@@ -615,6 +758,14 @@ function Match:releaseKick(kick)
 	actor.kickAt = self.time + 0.35
 	actor.actionBall = ball.pos
 	self.shotSide = if isShot then actor.side else nil
+	if
+		self.advantage
+		and self.advantage.side == actor.side
+		and isShot
+		and direction.X * self.advantage.direction > 0.25
+	then
+		self.advantage.played = true
+	end
 	local careerAssist = self.playerCareerAssist
 	if careerAssist and (not isShot or actor ~= careerAssist.receiver) then
 		self.playerCareerAssist = nil
@@ -637,18 +788,17 @@ function Match:releaseKick(kick)
 	self.reception = if pass[kind] or aerialPass
 		then { side = actor.side, from = actor, target = target, untilTime = self.time + 4 }
 		else nil
-	self.offside = if not self.academy and not noOffside[restart]
-		then {
-			side = actor.side,
-			marked = Rules.offsideList(
-				actor,
-				self:team(actor.side),
-				self:team(Rules.other(actor.side)),
-				ball.pos.X,
-				self.attackDir(actor.side)
-			),
-		}
-		else nil
+	self.offside = nil
+	if not self.academy and not noOffside[restart] then
+		local marked, line = Rules.offsideList(
+			actor,
+			self:team(actor.side),
+			self:team(Rules.other(actor.side)),
+			ball.pos.X,
+			self.attackDir(actor.side)
+		)
+		self.offside = { side = actor.side, marked = marked, line = line }
+	end
 	if target and actor.side == "H" and target.side == "H" and actor == self.selected then
 		self:select(target, 1.8)
 	end
@@ -714,6 +864,17 @@ function Match:resolveTackle(actor, slide: boolean)
 		if carded then
 			actor.cards += 1
 		end
+		local kind, point = Rules.foulRestart(victim.pos, self.attackDir(victim.side))
+		local card = if actor.cards >= 2 then "Red" elseif carded then "Yellow" else nil
+		if self:canPlayAdvantage(victim, actor, kind, playable, card) then
+			local advantage =
+				self:newDecision("Advantage", victim.side, point, actor, victim, nil, slide, Tune.AdvantageTime)
+			self.advantage, self.decision = advantage, advantage
+			return true
+		end
+		local decision = if not self.academy
+			then self:newDecision(kind, victim.side, point, actor, victim, card, slide, Tune.FoulPresentationTime)
+			else nil
 		if actor.cards >= 2 then
 			actor.sentOff = true
 			actor.visual.model:Destroy()
@@ -721,14 +882,11 @@ function Match:resolveTackle(actor, slide: boolean)
 				self:select(Footballers.nearest(self.home, victim.pos, actor, true))
 			end
 		end
-		local kind, point = Rules.foulRestart(victim.pos, self.attackDir(victim.side))
-		local card = if actor.sentOff then "  •  Carton rouge" elseif carded then "  •  Carton jaune" else ""
-		self:queueRestart(kind, victim.side, point, 1.55, false, labels[kind] .. card)
-		if self.restart and carded then
-			self.restart.offender = actor
-			self.restart.card = if actor.sentOff then "Red" else "Yellow"
+		if decision then
+			self:stopForDecision(decision)
+		else
+			self:queueRestart(kind, victim.side, point, Tune.FoulPresentationTime)
 		end
-		self.cue = "whistle"
 		return true
 	end
 	local resistance = if victim.protect then 1.8 + victim.stats.strength * 1.5 else 0
@@ -812,8 +970,18 @@ end
 function Match:collected(actor)
 	local offside = self.offside
 	if offside and actor.side == offside.side and offside.marked[actor] then
-		self:queueRestart("Offside", Rules.other(actor.side), actor.pos, 1.35)
-		self.cue = "whistle"
+		local decision = self:newDecision(
+			"Offside",
+			Rules.other(actor.side),
+			actor.pos,
+			actor,
+			nil,
+			nil,
+			false,
+			Tune.OffsidePresentationTime
+		)
+		decision.offsideLine = offside.line
+		self:stopForDecision(decision)
 		return
 	end
 	self.offside = nil
@@ -840,6 +1008,7 @@ end
 
 function Match:goal(side: string, position: Vector3)
 	self:cancelKick()
+	self.decision, self.advantage = nil, nil
 	local index = Rules.index(side)
 	self.score[index] += 1
 	local scorer = self.ball.lastTouch
@@ -886,6 +1055,7 @@ function Match:computePlayerCareerRating()
 end
 
 function Match:finish()
+	self.decision, self.advantage = nil, nil
 	self:cancelKick()
 	if self.playerCareerStats then
 		self:computePlayerCareerRating()
@@ -942,7 +1112,7 @@ function Match:checkClock()
 		return false
 	end
 	self.clock = limit
-	self.restart = nil
+	self.restart, self.decision, self.advantage = nil, nil, nil
 	local drawnCup = self.overtime and self.score[1] == self.score[2]
 	if self.half == 1 or self.half == 3 or (self.half == 2 and drawnCup) then
 		local message = if self.half == 2
@@ -981,11 +1151,25 @@ function Match:render()
 	if self.officials then
 		self.officials:render(self)
 	end
+	local decision = self.decision
 	for _, actor in self.actors do
 		if not actor.sentOff then
 			local performing = actor.actionEnd and actor.actionEnd > self.time
 			local speed = if self.phase == "Playing" or self.phase == "Shootout" then actor.vel.Magnitude else 0
 			local origin, face, velocity = actor.pos, actor.face, actor.vel
+			local original = decision and decision.positions[actor]
+			if original then
+				local move = math.clamp(
+					(self.time - decision.at - decision.duration * 0.43) / (decision.duration * 0.53),
+					0,
+					1
+				)
+				local ease = move * move * (3 - 2 * move)
+				origin = original.pos:Lerp(actor.pos, ease)
+				face = Math.unit(original.face:Lerp(actor.face, ease), actor.face)
+				velocity = (actor.pos - original.pos) * (6 * move * (1 - move) / (decision.duration * 0.53))
+				speed = math.min(22, velocity.Magnitude)
+			end
 			local presentation = self.presentationStart and self.time - self.presentationStart
 			if self.phase == "Kickoff" and presentation and presentation <= 2.12 then
 				local lane = if actor.side == "H" then -2.05 else 2.05
@@ -1009,14 +1193,19 @@ function Match:render()
 				end
 			end
 			local mood
-			if self.restart and self.restart.offender == actor then
-				mood = "protest"
-			elseif self.phase == "Goal" then
+			if self.phase == "Goal" then
 				mood = if self.goalNext == actor.side then "disappointed" else "satisfied"
 			elseif self.phase == "Fulltime" then
 				local margin = (self.score[1] - self.score[2]) * (if actor.side == "H" then 1 else -1)
 				mood = if margin > 0 then "satisfied" elseif margin < 0 then "disappointed" else nil
 			end
+			local reaction = RefereeReactions.sample(
+				decision,
+				actor,
+				self.time,
+				self.phase,
+				self.officials and self.officials.center.pos
+			)
 			Arena.pose(
 				actor.visual,
 				origin,
@@ -1029,6 +1218,7 @@ function Match:render()
 				{
 					velocity = velocity,
 					mood = mood,
+					reaction = reaction,
 					carrying = ball.owner == actor,
 					sprint = actor.sprint,
 					jockey = actor.jockey,
@@ -1073,6 +1263,7 @@ function Match:step(dt: number)
 		return
 	end
 	self.time += dt
+	self:updateDecision()
 	if self.academy and self.academy:checkTime(self) then
 		self:cancelKick()
 		return
@@ -1095,7 +1286,7 @@ function Match:step(dt: number)
 			self:advanceClock(dt, true)
 		end
 		if self.restart then
-			if not self:checkClock() then
+			if self.decision or not self:checkClock() then
 				self:stepRestart()
 			end
 		elseif self.phase == "Goal" then
@@ -1157,7 +1348,9 @@ function Match:step(dt: number)
 		self.ball.lastTouch and self.ball.lastTouch.side,
 		if self.attackDir("H") == 1 then "H" else "A"
 	)
-	if kind == "Goal" then
+	if self:resolveAdvantage(kind, side) then
+		return
+	elseif kind == "Goal" then
 		self:goal(side, point)
 	elseif kind then
 		self:queueRestart(kind, side, point, 1.1)
@@ -1222,6 +1415,7 @@ function Match:snapshot()
 		else self.clock
 	local restart = self.restart
 	local careerStats = self:computePlayerCareerRating()
+	local decision = self.decision
 	return {
 		phase = self.phase,
 		clock = math.floor(displayClock),
@@ -1247,6 +1441,26 @@ function Match:snapshot()
 		message = self.message,
 		event = self.event,
 		cue = self.cue,
+		decision = if decision
+			then {
+				id = decision.id,
+				kind = decision.kind,
+				side = decision.side,
+				direction = decision.direction,
+				assistantSide = decision.assistantSide,
+				point = decision.contactPoint,
+				restartPoint = decision.restartPoint,
+				age = self.time - decision.at,
+				duration = decision.duration,
+				card = decision.card,
+				warning = decision.warning,
+				offender = decision.offender and decision.offender.name,
+				offenderId = decision.offender and decision.offender.id,
+				victim = decision.victim and decision.victim.name,
+				victimId = decision.victim and decision.victim.id,
+				exchange = decision.exchange,
+			}
+			else nil,
 		mode = self.mode,
 		records = if self.phase == "Menu" then self.academyRecords else nil,
 		matchRecords = if self.phase == "Menu" or self.phase == "Fulltime" then self.matchRecords else nil,

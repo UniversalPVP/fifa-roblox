@@ -1,5 +1,18 @@
 # Rapport de tests
 
+## Version 1.3.0 · 6 décembre 2026
+
+### Présentation en match dans Roblox Studio
+
+- Match rapide lancé depuis le menu avec les deux équipes. Les situations placées pour l’essai ont couvert une faute debout et un avertissement, une contestation interrompue par l’arbitre, un tacle glissé avec carton jaune, un penalty, un contact régulier et un hors-jeu après une passe réellement jouée. Sur les trois décisions filmées avec arrêt du jeu, le sifflet était visible à la bouche de l’arbitre au premier rendu après le signal à 0,267 s. Le client a joué un sifflet par décision. Le carton est apparu pendant la levée du bras, et l’assistant a levé le drapeau puis indiqué la reprise.
+- Le rappel « Attention. » a été chargé et joué sur le client. Le réglage des effets contrôle son volume. La séquence filmée dure 9,3 s et inclut le son.
+- L’avantage a gardé le ballon et le chronomètre actifs sans sifflet. Un essai serveur dans Studio a vérifié le retour au point initial après perte de possession, une seule faute enregistrée et un seul sifflet. Le contact régulier a changé le porteur sans présentation.
+- Trois coups francs identiques ont été lancés en regardant la scène, en appuyant sur Entrée et en cliquant sur Passer. Dans les deux essais où elle a été passée, la carte a disparu localement. Le serveur a gardé un délai de 1,55 s et la même échéance de reprise. Après la passe jouée au clavier, les trois cas ont donné le même hors-jeu suivant. Le libellé et l’entrée manette ont été vérifiés au niveau du code et du test client isolé.
+
+### Régressions
+
+- Trois matchs automatisés, 154 scénarios ciblés et les 23 entraînements au clavier. Compilation de 61 fichiers Luau, StyLua et Selene. Les tests de pose ont parcouru 6 984 images, sur trois gabarits, pour les réactions, les chutes et les retours au repos.
+
 ## Version 1.2.1 · 6 décembre 2026
 
 ### Appui après sprint et réponse des commandes

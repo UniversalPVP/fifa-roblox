@@ -65,6 +65,25 @@ local function play(track: Sound)
 	track:Play()
 end
 
+local function makeRefereeVoice(folder: Folder): AudioTextToSpeech
+	local voice = Instance.new("AudioTextToSpeech")
+	voice.Name, voice.Text, voice.VoiceId = "RappelArbitre", "Attention.", "401"
+	voice.AutoLocalize, voice.Speed = false, 1.18
+	voice.Parent = folder
+	local output = Instance.new("AudioDeviceOutput")
+	output.Name = "SortieArbitre"
+	output.Parent = folder
+	local wire = Instance.new("Wire")
+	wire.SourceInstance, wire.TargetInstance = voice, output
+	wire.Parent = output
+	task.spawn(function()
+		pcall(function()
+			voice:LoadAsync()
+		end)
+	end)
+	return voice
+end
+
 function MatchAudio.new(settings)
 	local folder = Instance.new("Folder")
 	folder.Name = "PleinAxeAudio"
@@ -108,12 +127,31 @@ function MatchAudio.new(settings)
 		lastContact = -math.huge,
 		lastBallCollision = -math.huge,
 		lastStep = -math.huge,
+		refereeVoice = makeRefereeVoice(folder),
 	}, MatchAudio)
 	self:levels()
 	task.spawn(function()
 		ContentProvider:PreloadAsync({ sounds.pass, sounds.shoot, steps[1] })
 	end)
 	return self
+end
+
+function MatchAudio:decision(decision, warningTime: number)
+	local voice = self.refereeVoice
+	if not decision or not decision.warning then
+		if self.refereeSpeaking then
+			voice:Pause()
+			self.refereeSpeaking = false
+		end
+		return
+	end
+	voice.Volume = 0.22 * gain(self.settings.sound, 3)
+	local afterSignal = decision.age - warningTime
+	if self.lastWarning ~= decision.id and voice.IsLoaded and afterSignal >= 0 and afterSignal < 0.25 then
+		self.lastWarning, self.refereeSpeaking = decision.id, true
+		voice.TimePosition = 0
+		voice:Play()
+	end
 end
 
 function MatchAudio:levels()

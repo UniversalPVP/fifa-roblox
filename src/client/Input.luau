@@ -91,13 +91,14 @@ local function chargeContext(state)
 	return state.phase, state.selected, nil
 end
 
-function Input.new(camera, send, getState, getSettings, togglePause)
+function Input.new(camera, send, getState, getSettings, togglePause, skipDecision)
 	local self = setmetatable({
 		camera = camera,
 		send = send,
 		getState = getState,
 		getSettings = getSettings,
 		togglePause = togglePause,
+		skipDecision = skipDecision,
 		buttons = {},
 		held = {},
 		charging = {},
@@ -363,6 +364,9 @@ function Input:beginInput(input, processed)
 		return
 	end
 	if UIS:GetFocusedTextBox() then
+		return
+	end
+	if (code == key.Return or code == key.ButtonB) and self.skipDecision() then
 		return
 	end
 	local name = if device then Controls.resolve(self.getSettings(), device, code.Name) else nil

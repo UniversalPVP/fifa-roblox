@@ -1018,6 +1018,139 @@ do
 	)
 end
 
+local function decisionSetup()
+	match:start(options)
+	match.phase, match.restart = "Playing", nil
+	match.aiTime = math.huge
+	for index, footballer in match.actors do
+		footballer.pos = Vector3.new(-75 + (index % 10) * 5, 0, if footballer.side == "H" then 29 else -30)
+		footballer.vel, footballer.intent = Vector3.zero, Vector3.zero
+	end
+	return match.home[11], match.away[11]
+end
+
+local function placeContact(fouledPlayer, challenger, origin, offset, protect, running)
+	fouledPlayer.pos, fouledPlayer.face, fouledPlayer.protect = origin, Vector3.xAxis, protect
+	fouledPlayer.vel = if running then Vector3.xAxis * 11 else Vector3.zero
+	challenger.pos, challenger.face =
+		origin + Vector3.xAxis * offset, if offset > 0 then -Vector3.xAxis else Vector3.xAxis
+	challenger.actionDirection = challenger.face
+	match.ball:reset(origin + Vector3.xAxis * 0.6)
+	match.ball:take(fouledPlayer, match.time)
+end
+
+do
+	local fouledPlayer, challenger = decisionSetup()
+	placeContact(fouledPlayer, challenger, Vector3.new(10, 0, 0), 2.25, false, false)
+	check(
+		"un tacle régulier récupère le ballon sans séquence ni sifflet",
+		match:resolveTackle(challenger, false)
+			and match.ball.owner == challenger
+			and not match.decision
+			and not match.restart
+			and match.stats.fouls[2] == 0
+	)
+end
+
+do
+	local fouledPlayer, challenger = decisionSetup()
+	local point = Vector3.new(10, 0, 0)
+	placeContact(fouledPlayer, challenger, point, -1.65, true, false)
+	check(
+		"faute debout et coup franc capturent les joueurs concernés avant replacement",
+		match:resolveTackle(challenger, false)
+			and match.decision.kind == "FreeKick"
+			and match.decision.victim == fouledPlayer
+			and math.abs(match.decision.positions[challenger].pos.X - 8.35) < 0.001
+			and (match.restart.point - point).Magnitude < 0.001
+			and not match.decision.card
+			and match.cue == nil
+	)
+	local event, decisionId, readyAt = match.event, match.decision.id, match.restart.readyAt
+	advance(math.floor(Constants.Match.DecisionWhistleTime / Constants.Match.Step))
+	check("la présentation s’amorce avant le sifflet", match.event == event and match.cue == nil)
+	advance(1)
+	check(
+		"un seul événement siffle à l’instant du geste",
+		match.event == event + 1 and match.cue == "whistle" and match.decision.id == decisionId
+	)
+	advance(30)
+	check(
+		"le carton et le délai de reprise ne sont pas rejoués",
+		match.event == event + 1 and match.restart.readyAt == readyAt
+	)
+	takeReady()
+	check("le coup franc reprend selon le délai serveur", not match.decision and match.phase == "Playing")
+end
+
+do
+	local fouledPlayer, challenger = decisionSetup()
+	local point = Vector3.new(11, 0, 0)
+	placeContact(fouledPlayer, challenger, point, -1.65, true, true)
+	local event = match.event
+	check(
+		"l’avantage garde la possession et ne siffle pas",
+		match:resolveTackle(challenger, false)
+			and match.decision.kind == "Advantage"
+			and match.phase == "Playing"
+			and match.ball.owner == fouledPlayer
+			and match.event == event
+			and match.stats.fouls[2] == 1
+	)
+	match.ball:take(challenger, match.time)
+	check(
+		"l’avantage perdu revient à la faute initiale sans compter une seconde faute",
+		match:resolveAdvantage(nil, nil)
+			and (match.restart.point - point).Magnitude < 0.001
+			and match.decision.kind == "FreeKick"
+			and match.stats.fouls[2] == 1
+	)
+	local nextAttacker, nextDefender = decisionSetup()
+	placeContact(nextAttacker, nextDefender, point, -1.65, true, true)
+	assert(match:resolveTackle(nextDefender, false))
+	match.ball.pos += Vector3.xAxis * 5
+	match.time += Constants.Match.AdvantageTime + 0.02
+	match:updateDecision()
+	check(
+		"l’avantage obtenu se termine en laissant jouer",
+		not match:resolveAdvantage(nil, nil)
+			and not match.advantage
+			and not match.restart
+			and not match.decision
+			and match.phase == "Playing"
+	)
+end
+
+do
+	local offsidePasserQA = decisionSetup()
+	local offsideReceiverQA = match.home[10]
+	offsidePasserQA.pos, offsideReceiverQA.pos = Vector3.new(26, 0, 0), Vector3.new(48, 0, 0)
+	match.away[1].pos, match.away[2].pos = Vector3.new(98, 0, 0), Vector3.new(42, 0, -13)
+	match.ball:reset(offsidePasserQA.pos + Vector3.xAxis)
+	match.ball:take(offsidePasserQA, match.time)
+	assert(match:performKick(offsidePasserQA, "pass", 0.4, Vector3.xAxis, offsideReceiverQA, 1))
+	completeWindup()
+	check(
+		"la ligne de hors-jeu provient de la passe réellement jouée",
+		match.offside.line == 42 and match.offside.marked[offsideReceiverQA]
+	)
+	match:collected(offsideReceiverQA)
+	check(
+		"le hors-jeu indique l’équipe et le sens de la reprise",
+		match.decision.kind == "Offside"
+			and match.decision.offsideLine == 42
+			and match.decision.direction == -1
+			and match.decision.assistantSide == 1
+			and match.restart.side == "A"
+	)
+	local event = match.event
+	advance(16)
+	check(
+		"le hors-jeu siffle une seule fois après la levée du drapeau",
+		match.event == event + 1 and match.cue == "whistle"
+	)
+end
+
 footballers:Destroy()
 ballPart:Destroy()
 return passed

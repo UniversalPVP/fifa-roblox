@@ -49,6 +49,8 @@ end, function()
 	return settings
 end, function()
 	interface:togglePause()
+end, function()
+	return interface.decisions:skip()
 end)
 interface:bindTouch(input)
 
@@ -108,7 +110,8 @@ task.spawn(function()
 end)
 
 RunService:BindToRenderStep("PleinAxe", Enum.RenderPriority.Camera.Value + 2, function(dt)
-	camera:update(dt, state.phase, state.selected, state.mode, state)
+	camera:update(dt, state.phase, state.selected, state.mode, state, interface.decisions.current)
+	audio:decision(interface.decisions.current, Constants.Match.DecisionWarningTime)
 	audio:update(state, camera, dt)
 	effects:update(state, camera)
 	faces:update(state, camera, dt)

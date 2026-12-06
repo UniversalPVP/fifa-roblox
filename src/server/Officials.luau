@@ -7,7 +7,7 @@ local Math = require(Shared.FieldMath)
 local FootballerModel = require(Shared.FootballerModel)
 local Arena = require(script.Parent.Arena)
 
-local Field = Constants.Field
+local Field, Tune = Constants.Field, Constants.Match
 local SIDE_LINE = Field.HalfWidth + 2.0
 local TRACK_INTERVAL = 0.125
 
@@ -27,11 +27,24 @@ local gesturePoses = {
 	Point = { swing = 1.52, spread = 0.18, flex = 0.10 },
 	Whistle = { swing = 1.17, spread = -1.23, flex = 1.10 },
 	Card = { swing = 2.91, spread = 0.15, flex = 0.13 },
+	Warn = { swing = 0.62, spread = -0.07, flex = 0.98 },
+	Calm = { swing = 1.08, spread = 0.64, flex = 0.43 },
+	Advantage = { swing = 1.42, spread = 0.31, flex = 0.15 },
 	FlagUp = { swing = 2.89, spread = 0.21, flex = 0.17 },
 	FlagSide = { swing = 1.45, spread = 0.16, flex = 0.15 },
 	FlagLow = { swing = 0.65, spread = 0.23, flex = 0.12 },
 }
-local gestureHold = { Whistle = 0.64, Card = 2.15, Point = 2.4, FlagUp = 2.4, FlagSide = 2.4, FlagLow = 2.4 }
+local gestureHold = {
+	Whistle = 0.64,
+	Card = 2.15,
+	Point = 2.4,
+	Warn = 1.2,
+	Calm = 1.2,
+	Advantage = 1.2,
+	FlagUp = 2.4,
+	FlagSide = 2.4,
+	FlagLow = 2.4,
+}
 
 local function accessory(
 	parent: Instance,
@@ -77,19 +90,16 @@ local function putFlag(add, side: number)
 	end
 end
 
-local function adjustArms(official, visual)
-	local blend = official.gestureBlend
-	if blend <= 0.002 then
+local function adjustArm(visual, index, pose, blend)
+	if blend <= 0.002 or not pose then
 		return
 	end
 	local torso = visual.frames[1]
-	local index = official.handIndex
 	local side = if index == 1 then -1 else 1
 	local upper = visual.frames[index + 1]
 	local forearm = visual.frames[index + 10]
 	local swing, _, roll = torso:ToObjectSpace(upper):ToEulerAnglesXYZ()
 	local flex = upper:ToObjectSpace(forearm):ToEulerAnglesXYZ()
-	local pose = official.armPose
 	-- Interpolate angles before solving so the elbow and wrist remain connected.
 	visual.frames[index + 1], visual.frames[index + 10], visual.frames[index + 12] = AthletePose.arm(
 		torso,
@@ -98,6 +108,20 @@ local function adjustArms(official, visual)
 		roll * side + (pose.spread - roll * side) * blend,
 		flex + (pose.flex - flex) * blend
 	)
+end
+
+local function adjustArms(official, visual)
+	adjustArm(visual, official.handIndex, official.armPose, official.gestureBlend)
+	adjustArm(visual, 3 - official.handIndex, official.supportPose, official.supportBlend)
+	local lookAt = official.lookAt
+	if lookAt then
+		local head = visual.frames[15]
+		local toward = head:VectorToObjectSpace(Math.planar(lookAt - head.Position))
+		if toward.Magnitude > 0.1 then
+			local yaw = math.atan2(-toward.X, -toward.Z)
+			visual.frames[15] = head * CFrame.Angles(0, math.clamp(yaw, -0.31, 0.31), 0)
+		end
+	end
 end
 
 local function makeOfficial(folder: Folder, name: string, index: number, flank: number, skin: Color3, hair: Color3)
@@ -183,6 +207,7 @@ local function makeOfficial(folder: Folder, name: string, index: number, flank: 
 		aim = Vector3.xAxis,
 		gesture = nil,
 		gestureBlend = 0,
+		supportBlend = 0,
 		card = card,
 		whistle = whistle,
 		cardColor = nil,
@@ -260,12 +285,69 @@ local function cardColor(match)
 	return nil
 end
 
-function Officials:targets(match)
+local function towardParticipants(center, decision)
+	local victim = decision.victimPoint or decision.foulPoint or decision.point
+	local offender = decision.offenderPoint or victim
+	local meeting = victim:Lerp(offender, 0.5)
+	local approach = Math.unit(center.pos - meeting, -Vector3.zAxis)
+	local gathering = meeting + approach * (if decision.exchange then 2.8 else 4.2)
+	if decision.kind == "Offside" then
+		local direction = decision.direction
+		gathering = meeting - Vector3.xAxis * direction * 5 + Vector3.zAxis * (if approach.Z < 0 then -5 else 5)
+	end
+	return Math.point(
+		math.clamp(gathering.X, -Field.HalfLength + 3, Field.HalfLength - 3),
+		math.clamp(gathering.Z, -Field.HalfWidth + 3, Field.HalfWidth - 3)
+	),
+		offender,
+		meeting
+end
+
+local function decisionTarget(center, decision, age)
+	if decision.kind == "Advantage" then
+		if age < decision.duration - 0.18 then
+			center.gesture, center.supportGesture = "Advantage", "Advantage"
+			center.aim = Math.unit(Vector3.xAxis * decision.direction, center.face)
+			center.lookAt = decision.victim and decision.victim.pos or decision.victimPoint
+		end
+		return
+	end
+
+	local approach, offender, meeting = towardParticipants(center, decision)
+	center.target = approach
+	center.lookAt = meeting
+	center.aim = Math.unit(meeting - center.pos, center.face)
+	if age >= decision.duration - 0.12 then
+		return
+	end
+	if age <= Tune.DecisionWhistleTime + 0.13 then
+		center.gesture = "Whistle"
+		center.lookAt = nil
+	elseif decision.exchange and age >= 0.63 and age < 0.88 then
+		center.gesture, center.supportGesture = "Calm", "Calm"
+	elseif decision.card and age >= 0.88 then
+		center.gesture = "Card"
+		center.cardColor = if decision.card == "Red" then RED else FLAG_YELLOW
+		center.aim = Math.unit(offender - center.pos, center.face)
+		center.lookAt = offender
+	elseif decision.warning and age >= Tune.DecisionWarningTime then
+		center.gesture = "Warn"
+		center.aim = Math.unit(offender - center.pos, center.face)
+		center.lookAt = offender
+	else
+		center.gesture = "Point"
+		center.aim = if decision.kind == "Penalty"
+			then Math.unit(decision.point - center.pos, center.aim)
+			else Vector3.xAxis * decision.direction
+	end
+end
+
+function Officials:targets(match, decision, age, handledRestart)
 	local center = self.center
 	local ball = Math.planar(match.ball.pos)
 	local restart = match.restart
 	local attack = if restart then match.attackDir(restart.side) else match.attackDir("H")
-	center.gesture, center.cardColor = nil, nil
+	center.gesture, center.supportGesture, center.cardColor, center.lookAt = nil, nil, nil, nil
 	if match.phase == "Playing" then
 		center.target = playingCenterTarget(match)
 	elseif restart then
@@ -275,11 +357,12 @@ function Officials:targets(match)
 			math.clamp(spot.X - attack * 8, -Field.HalfLength + 6, Field.HalfLength - 6),
 			math.clamp(spot.Z + offset, -Field.HalfWidth + 6, Field.HalfWidth - 6)
 		)
-		if restart.kind == "FreeKick" or restart.kind == "Penalty" then
+		if not handledRestart and (restart.kind == "FreeKick" or restart.kind == "Penalty") then
 			center.cardColor = cardColor(match)
 		end
-		center.gesture = if center.cardColor
-			then "Card"
+		center.gesture = if handledRestart
+			then nil
+			elseif center.cardColor then "Card"
 			elseif restart.kind == "Kickoff" then "Whistle"
 			else "Point"
 	elseif match.phase == "Goal" then
@@ -298,20 +381,33 @@ function Officials:targets(match)
 	else
 		center.aim = Math.unit(ball - center.pos, center.face)
 	end
+	if decision then
+		-- An expired decision still owns its restart so a gesture is never repeated.
+		center.gesture, center.cardColor = nil, nil
+		decisionTarget(center, decision, age)
+	end
 
 	for _, assistant in { self.near, self.far } do
 		local flank = assistant.flank
 		local progress = offsideLine(match, flank)
 		assistant.gesture = nil
 		assistant.aim = -flank * Vector3.zAxis
-		if restart and (restart.kind == "Touch" or restart.kind == "Corner") then
+		if decision and decision.kind == "Offside" and decision.assistantSide == flank then
+			progress = decision.point.X * flank
+			assistant.aim = Math.unit(decision.point - assistant.pos, assistant.aim)
+			if age < 0.64 then
+				assistant.gesture = "FlagUp"
+			elseif age < decision.duration - 0.16 then
+				assistant.gesture = "FlagSide"
+			end
+		elseif restart and (restart.kind == "Touch" or restart.kind == "Corner") then
 			local point = restart.point
 			if math.sign(point.Z) == flank then
 				progress = point.X * flank
 				assistant.gesture = if restart.kind == "Corner" then "FlagLow" else "FlagSide"
 				assistant.aim = Math.unit(Vector3.xAxis * attack - Vector3.zAxis * flank * 0.34)
 			end
-		elseif restart and restart.kind == "Offside" and restart.point.X * flank > 0 then
+		elseif not handledRestart and restart and restart.kind == "Offside" and restart.point.X * flank > 0 then
 			progress = restart.point.X * flank
 			assistant.gesture = "FlagUp"
 		end
@@ -329,18 +425,40 @@ function Officials:reset(match)
 		official.target, official.aim = official.pos, official.face
 		official.vel, official.gesture = Vector3.zero, nil
 		official.gestureBlend, official.cardColor = 0, nil
+		official.supportBlend, official.supportPose, official.supportGesture = 0, nil, nil
 		official.gestureAt, official.lastGesture, official.signaling = nil, nil, false
+		official.lookAt = nil
 		official.visual.gait, official.visual.lastTime = 0, nil
 	end
 	self.nextUpdate, self.phase, self.event = 0, nil, nil
+	self.handledRestart, self.lastDecision = nil, nil
 	self:render(match)
 end
 
 function Officials:step(match, dt: number)
-	if self.phase ~= match.phase or self.event ~= match.event or match.time >= self.nextUpdate then
+	local decision = match.decision
+	local age = if decision then math.max(0, match.time - decision.at) else 0
+	local activeDecision = decision ~= nil and age < decision.duration
+	if activeDecision and self.lastDecision ~= decision.id then
+		self.lastDecision = decision.id
+		-- A new decision may reuse the previous signal, such as a foul just after kick-off.
+		for _, official in self.all do
+			official.lastGesture = nil
+		end
+	end
+	if decision and decision.kind ~= "Advantage" then
+		self.handledRestart = match.restart
+	end
+	local handledRestart = match.restart ~= nil and match.restart == self.handledRestart
+	if
+		self.phase ~= match.phase
+		or self.event ~= match.event
+		or match.time >= self.nextUpdate
+		or activeDecision
+	then
 		self.phase, self.event = match.phase, match.event
 		self.nextUpdate = match.time + TRACK_INTERVAL
-		self:targets(match)
+		self:targets(match, if activeDecision then decision else nil, age, handledRestart)
 	end
 	for _, official in self.all do
 		local gesture = official.gesture
@@ -353,19 +471,27 @@ function Officials:step(match, dt: number)
 		local signaling = gesture ~= nil and match.time - official.gestureAt < gestureHold[gesture]
 		official.signaling = signaling
 		local offset = official.target - official.pos
-		local speed = if signaling then 8 elseif official.flank == 0 then 20 else 22
+		local continuing = activeDecision and decision.kind == "Advantage"
+		local speed = if signaling and not continuing then 8 elseif official.flank == 0 then 20 else 22
 		local desired = Math.limit(offset * 2.35, speed)
 		official.vel = official.vel:Lerp(desired, 1 - math.exp(-7 * dt))
 		official.pos += official.vel * dt
 		local facing = if official.vel.Magnitude > 9 and not signaling then official.vel.Unit else official.aim
-		official.face = Math.unit(official.face:Lerp(facing, 1 - math.exp(-8 * dt)), facing)
-		local ease = 1 - math.exp(-11 * dt)
+		local dot = official.face:Dot(facing)
+		local turn = math.atan2(official.face:Cross(facing).Y, dot) * (1 - math.exp(-8 * dt))
+		official.face = CFrame.Angles(0, turn, 0):VectorToWorldSpace(official.face)
+		local ease = 1 - math.exp(-(if gesture == "Whistle" then 17 else 11) * dt)
 		official.gestureBlend += ((if signaling then 1 else 0) - official.gestureBlend) * ease
 		if signaling then
 			local target = gesturePoses[gesture]
 			for angle, value in target do
 				official.armPose[angle] += (value - official.armPose[angle]) * ease
 			end
+		end
+		local support = official.supportGesture
+		official.supportBlend += ((if support then 1 else 0) - official.supportBlend) * ease
+		if support then
+			official.supportPose = gesturePoses[support]
 		end
 	end
 end
@@ -397,7 +523,11 @@ function Officials:render(match)
 			if color and card.Color ~= color then
 				card.Color = color
 			end
-			showProp(card, color ~= nil and official.gesture == "Card" and official.gestureBlend > 0.45)
+			local showingCard = color ~= nil
+				and official.gesture == "Card"
+				and official.gestureBlend > 0.45
+				and match.time - official.gestureAt >= 0.09
+			showProp(card, showingCard)
 			showProp(official.whistle, official.gesture == "Whistle" and official.gestureBlend > 0.40)
 		end
 	end

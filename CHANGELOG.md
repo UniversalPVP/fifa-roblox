@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 1.3.0 · 6 décembre 2026
+
+- Présentation des fautes et des hors-jeu avec sifflet synchronisé, signal de reprise, drapeau de l’assistant, rappel verbal ou carton selon la décision.
+- Réactions des joueurs adaptées au contact et séquences que l’on peut passer depuis le clavier, la manette ou le bouton à l’écran.
+- L’arbitre peut laisser un avantage sur une faute légère quand l’équipe conserve une occasion et revenir au coup franc si elle la perd.
+
 ## 1.2.1 · 6 décembre 2026
 
 - Stabilisation du crampon d’appui au freinage et en demi-tour. Le pied reste orienté dans son axe tandis que le bassin accompagne la rotation. La commande de déplacement opposée est prise en compte dès le premier pas de simulation.

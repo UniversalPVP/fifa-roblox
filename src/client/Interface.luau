@@ -7,6 +7,7 @@ local Shared = ReplicatedStorage.PleinAxe
 local Catalog = require(Shared.AcademyCatalog)
 local Inputs = require(Shared.Controls)
 local AcademyUI = require(script.Parent.AcademyUI)
+local DecisionPresentation = require(script.Parent.DecisionPresentation)
 local ManagerCareerUI = require(script.Parent.ManagerCareerUI)
 local PlayerCareerUI = require(script.Parent.PlayerCareerUI)
 local MenuNavigation = require(script.Parent.MenuNavigation)
@@ -320,6 +321,7 @@ function Interface.new(parent, config, send, camera, settings, matchOptions, sav
 	}, Interface)
 
 	self:buildHud()
+	self.decisions = DecisionPresentation.new(self.hud)
 	self:buildMenu()
 	self:buildOverlay()
 	self.academyView:buildMatch(self.hud, self.gui, send)
@@ -333,6 +335,7 @@ function Interface.new(parent, config, send, camera, settings, matchOptions, sav
 	UIS.LastInputTypeChanged:Connect(function(inputType)
 		self:refreshMenuHint()
 		self:refreshAcademyGuide()
+		self.decisions:setDevice(academyDevice())
 		if self.menu.Visible then
 			local selected = GuiService.SelectedObject
 			if MenuNavigation.isGamepad(inputType) and not MenuNavigation.canFocus(selected) then
@@ -354,6 +357,7 @@ function Interface.new(parent, config, send, camera, settings, matchOptions, sav
 	end)
 	UIS:GetPropertyChangedSignal("PreferredInput"):Connect(function()
 		self:refreshAcademyGuide()
+		self.decisions:setDevice(academyDevice())
 	end)
 	GuiService:GetPropertyChangedSignal("ReducedMotionEnabled"):Connect(function()
 		self.menuScene:show(self.menuPage, GuiService.ReducedMotionEnabled)
@@ -1710,6 +1714,9 @@ function Interface:updateState(state)
 		self:showSubstitutions(false)
 	end
 	self.pauseButton.Visible = not self.overlay.Visible and not self.academyView.result.Visible
+	local home = self.clubs[state.home or self.config.home]
+	local away = self.clubs[state.away or self.config.away]
+	self.decisions:update(state, home, away, academyDevice())
 	if self.menu.Visible then
 		self.academyView:updateMenu(state.records, state.matchRecords)
 		if self.careerRevision ~= state.careerRevision or state.career then
@@ -1755,8 +1762,6 @@ function Interface:updateState(state)
 		return
 	end
 
-	local home = self.clubs[state.home or self.config.home]
-	local away = self.clubs[state.away or self.config.away]
 	local homeColor = kit(home, state.homeKit or self.config.homeKit)
 	local awayColor = kit(away, state.awayKit or self.config.awayKit)
 	self.homeBand.BackgroundColor3 = homeColor
@@ -1809,7 +1814,8 @@ function Interface:updateState(state)
 	local banner = state.message and state.message ~= "" and state.message or messages[phase]
 	local restart = state.restart
 	if restart and not state.academy then
-		local caption = banner or "Remise en jeu"
+		local awarded = if restart.side == "H" then home else away
+		local caption = (banner or "Remise en jeu") .. (if state.decision then "  ·  " .. awarded.code else "")
 		local device = if inputIsGamepad() then "gamepad" else "keyboard"
 		if restart.opening and not restart.ready then
 			banner = home.name .. "   /   " .. away.name
@@ -1832,7 +1838,7 @@ function Interface:updateState(state)
 	elseif state.academy then
 		banner = nil
 	end
-	self.toast.Visible = banner ~= nil and not self.overlay.Visible
+	self.toast.Visible = banner ~= nil and not self.overlay.Visible and self.decisions.current == nil
 	if self.toast.Visible and banner ~= self.toastText.Text then
 		if self.toastTween then
 			self.toastTween:Cancel()
@@ -1991,6 +1997,7 @@ function Interface:updateFrame(power, dt)
 	if resolution ~= self.resolution then
 		self.resolution = resolution
 		self:layoutMenu(resolution)
+		self.decisions:resize(resolution)
 		local scale =
 			math.max(0.25, math.min((resolution.X - 20) / overlayWidth, (resolution.Y - 31) / overlayHeight, 1.1))
 		self.overlayScale.Scale = scale
