@@ -31,8 +31,12 @@ Les joueurs occupent les positions de formation, réagissent aux transitions et 
 
 Dans une place publiée, `Profiles` charge les préférences et les records dans le DataStore existant `PleinAxeAcademy1`. Il regroupe les modifications, fusionne les records et les champs modifiés via `UpdateAsync`, et tente de terminer les écritures au départ du joueur et à la fermeture du serveur. Un échec de lecture suspend les écritures de préférences jusqu’au rétablissement du chargement. Les plans sont enregistrés par club. [Documentation Roblox DataStore](https://create.roblox.com/docs/cloud-services/data-stores)
 
+`ManagerCareer` génère un calendrier aller-retour, calcule le classement et conserve les résultats des clubs pour chaque journée. Le serveur fixe l’adversaire et la composition au lancement. Seul un score pris au coup de sifflet final ou une simulation serveur valide une journée. Le profil conserve la carrière dans son propre champ et préserve la progression déjà enregistrée si deux serveurs tentent une mise à jour concurrente.
+
 ## Entrées et rendu
 
 Le client convertit sa direction à l’écran en mouvement sur X/Z selon l’angle de caméra. Il transmet ses intentions et la durée de charge normalisée. L’état serveur sert au score, au chronomètre, aux statistiques, au radar, à la sélection et aux écrans de phase. La caméra suit le ballon répliqué et le joueur sélectionné avec anticipation et lissage.
 
 Les modèles 3D suivent les poses calculées côté serveur. Les articulations et les appuis sont déplacés en bloc pour chaque avatar. Le ralenti capture un court historique de transforms et l’affiche localement sur des copies du ballon et des joueurs proches, puis restaure leur affichage. Les paramètres et rebonds physiques restent sous l’autorité du serveur.
+
+`MenuScene` prend la caméra durant l’accueil. `MenuVenue` construit un terrain annexe client et `MenuPlayer` y place un double local du personnage original. Le terrain annexe et son atmosphère sont retirés de la scène active au lancement du match.

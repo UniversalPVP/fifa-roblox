@@ -1,5 +1,24 @@
 # Rapport de tests
 
+## Version 0.8.0 · 6 décembre 2026
+
+### Accueil et équipe dans Roblox Studio
+
+- La page 2 du catalogue a servi à placer la colonne à gauche, le contexte du match au centre et le joueur à droite. Après la première capture Studio, la colonne a été rapprochée du bord, les options remontées et la caméra réorientée pour cadrer le joueur et le ballon jusqu’au sol. La pelouse, la tribune, les cages et le joueur ressortent du rendu 3D Roblox.
+- La référence de composition de la page 4 a guidé le terrain en perspective, le banc sous les titulaires et la fiche de droite. L’échange du remplaçant n° 13 avec un titulaire a été sauvegardé puis restauré. Les cinq formations ont été contrôlées pour éviter le chevauchement des onze cartes.
+- La souris a permis de sélectionner les sections, modifier l’équipe et lancer un match. Les flèches et Entrée ont ouvert la carrière dans la construction locale.
+
+### Gameplay et interface de match
+
+- Les références R086 et R088 en page 18, et R122 en page 20 ont servi au cadrage Télévision, à la lisibilité des équipes et à la position du score et du radar. La capture Studio en cours de jeu montre les deux lignes de touche au milieu du terrain. Le repère du joueur sélectionné a été agrandi.
+- Mise en jeu avec la touche de passe, déplacement, pause et reprise contrôlés dans Studio. Le match de carrière a atteint la fin avec un score de 0–0. Le retour depuis l’écran de résultat a ouvert le calendrier de la carrière.
+- Trois matchs complets, 112 scénarios ciblés et les 23 exercices au clavier repassent dans le banc Luau. Les tests de commandes analogiques utilisent des entrées simulées.
+
+### Première carrière manager et reconnexion
+
+- Création de la carrière depuis l’accueil, première journée simulée, deuxième jouée, puis arrêt de Studio et redémarrage du service de stockage de test. La nouvelle session a restauré les deux scores, le classement, le titulaire modifié et le réglage de durée. Les quatre rencontres restantes ont été simulées. L’action **Saison suivante** a ouvert un nouveau calendrier.
+- Les tests de carrière contrôlent les douze rencontres du championnat, le classement, le rejet des scores incohérents et des doubles validations, et la reprise de la saison. Le stockage utilisé pour la reconnexion était la copie locale sur disque.
+
 ## Version 0.7.0 · 6 décembre 2026
 
 ### Sauvegarde des réglages et de l’équipe

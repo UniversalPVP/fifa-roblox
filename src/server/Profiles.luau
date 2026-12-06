@@ -4,6 +4,7 @@ local RunService = game:GetService("RunService")
 
 local Catalog = require(ReplicatedStorage.PleinAxe.AcademyCatalog)
 local Preferences = require(ReplicatedStorage.PleinAxe.Preferences)
+local ManagerCareer = require(script.Parent.ManagerCareer)
 
 local grades = { bronze = 1, silver = 2, gold = 3 }
 local retryDelays = { 0, 0.6, 1.8 }
@@ -86,6 +87,12 @@ local function new(store, readOptions)
 	local active = {}
 	local closing = false
 
+	local function setCareer(profile, career)
+		profile.career = career
+		profile.careerSnapshot = if career then ManagerCareer.snapshot(career) else nil
+		profile.careerRevision = (profile.careerRevision or 0) + 1
+	end
+
 	local function clearReleased(userId, profile)
 		if store and profile.released and active[userId] == profile then
 			active[userId] = nil
@@ -124,6 +131,8 @@ local function new(store, readOptions)
 					profile.savedAcademy = records
 					local preferences = Preferences.sanitize(stored)
 					profile.preferences, profile.savedPreferences = preferences, preferences
+					setCareer(profile, ManagerCareer.load(stored.manager))
+					profile.savedCareer = profile.career
 					profile.preferenceStatus, profile.preferenceRevision = "ready", 1
 					profile.persistence = "clean"
 					if not equal(profile.academy, records) then
@@ -196,6 +205,19 @@ local function new(store, readOptions)
 		return true, profile
 	end
 
+	function profiles.updateCareer(userId: number, career)
+		local profile = profiles.get(userId)
+		if not career or profile.preferenceStatus ~= "ready" or profile.released or closing then
+			return false
+		end
+		setCareer(profile, career)
+		if store then
+			profile.persistence = "dirty"
+			queueSave(userId, profile, saveDelay)
+		end
+		return true
+	end
+
 	function profiles.save(userId: number): boolean
 		local profile = active[userId]
 		if not store or not profile then
@@ -217,6 +239,7 @@ local function new(store, readOptions)
 		local function pending()
 			return not equal(profile.preferences, profile.savedPreferences)
 				or not equal(profile.academy, profile.savedAcademy)
+				or profile.career ~= profile.savedCareer
 		end
 		if not pending() then
 			profile.persistence = "clean"
@@ -236,6 +259,10 @@ local function new(store, readOptions)
 			local recordChanged = not equal(records, profile.savedAcademy)
 			local settingsChanged = not equal(previous.settings, current.settings)
 			local teamChanged = not equal(previous.team, current.team)
+			local career, savedCareer = profile.career, profile.savedCareer
+			local careerChanged = career ~= savedCareer
+			local previousManager = if savedCareer then ManagerCareer.serialize(savedCareer) else nil
+			local nextManager = if careerChanged then ManagerCareer.serialize(career) else nil
 			local ok, committed = pcall(store.UpdateAsync, store, tostring(userId), function(stored, keyInfo)
 				if stored ~= nil and type(stored) ~= "table" then
 					return nil
@@ -256,6 +283,9 @@ local function new(store, readOptions)
 					team.lineup, team.instructions = nil, nil
 					updated.team = team
 				end
+				if careerChanged and equal(updated.manager, previousManager) then
+					updated.manager = nextManager
+				end
 				if keyInfo then
 					return updated, keyInfo:GetUserIds(), keyInfo:GetMetadata()
 				end
@@ -263,6 +293,13 @@ local function new(store, readOptions)
 			end)
 			if ok then
 				if type(committed) == "table" then
+					if careerChanged then
+						if not equal(committed.manager, nextManager) then
+							career = ManagerCareer.load(committed.manager)
+							setCareer(profile, career)
+						end
+						profile.savedCareer = career
+					end
 					profile.savedPreferences, profile.savedAcademy = current, records
 					saved = true
 				end

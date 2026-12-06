@@ -16,6 +16,7 @@ local movingPhases = { Playing = true, Shootout = true, Goal = true }
 local BALL_SAMPLE_INTERVAL = 1 / 20
 local BALL_JUMP_DISTANCE = 23
 local BALL_SPEED_LIMIT = 140
+local TV_PAN_SPEED = 120
 local PRESENTATION_WALK_END = 2.12
 local PRESENTATION_BLEND_START = 1.63
 local PRESENTATION_PREDICTION = 0.12
@@ -189,6 +190,35 @@ function Camera:broadcast(ball: Vector3, focusOffset: Vector3, spread: number, a
 	return eye, target, fov
 end
 
+local function television(ball, selected, focusOffset, spread, velocity, aspect, zoom, height)
+	local anchor = ball + focusOffset
+	local lead = math.clamp(velocity.X * 0.24, -15, 15)
+	local target = Vector3.new(
+		math.clamp(anchor.X + lead, -Field.HalfLength + 16, Field.HalfLength - 16),
+		1.8 + math.clamp(ball.Y * 0.10, 0, 1.4),
+		22 + math.clamp((anchor.Z + velocity.Z * 0.10) * 0.17, -10, 10)
+	)
+	local scale = zoom * math.clamp(1.50 / math.max(aspect, 0.65), 1, 1.52)
+	local follow = math.clamp((spread - 12) * 0.10, 0, 6)
+	local eye = target + Vector3.new(0, (81 + height + follow) * scale, (98 + follow) * scale)
+	local fov = 46 + math.clamp(math.abs(velocity.X) * 0.018, 0, 2)
+
+	-- Leave room for the visible play when the ball and selected player separate.
+	local view = CFrame.lookAt(eye, target)
+	local slope = math.tan(math.rad(fov * 0.5))
+	local horizontal = slope * math.max(0.55, aspect) * 0.82
+	local function roomFor(point)
+		local localPoint = view:PointToObjectSpace(point)
+		local vertical = slope * (if localPoint.Y > 0 then 0.84 else 0.70)
+		return math.max(math.abs(localPoint.X) / horizontal, math.abs(localPoint.Y) / vertical) + localPoint.Z
+	end
+	local backing = roomFor(ball)
+	if selected and (selected - ball).Magnitude <= 54 then
+		backing = math.max(backing, roomFor(selected))
+	end
+	return eye - view.LookVector * math.clamp(backing, 0, 29), target, fov
+end
+
 local function fitAcademy(eye, target, fov, ball, zone, aspect, strength)
 	local view = CFrame.lookAt(eye, target)
 	local slope = math.tan(math.rad(fov * 0.5))
@@ -229,6 +259,7 @@ function Camera:update(dt, phase, selected, mode, state)
 	end
 	local aspect = camera.ViewportSize.X / math.max(camera.ViewportSize.Y, 1)
 	local eye, target, fov
+	local wide = self.view == 1 and not academy and phase ~= "Penalty" and not (state and state.shootout)
 	local tracked = self:trackBall(
 		if active and ball then ball.Position else nil,
 		dt,
@@ -252,7 +283,12 @@ function Camera:update(dt, phase, selected, mode, state)
 		end
 		local offset, spread =
 			self:followPlayer(point, focusPosition, dt, academy, phaseChanged and restart ~= nil)
-		eye, target, fov = self:broadcast(point, offset, spread, aspect, academy)
+		if wide then
+			eye, target, fov =
+				television(point, focusPosition, offset, spread, self.velocity, aspect, self.zoom, self.height)
+		else
+			eye, target, fov = self:broadcast(point, offset, spread, aspect, academy)
+		end
 		if drill and not drill.free and drill.zone and (drill.zone - point).Magnitude < 66 then
 			local compact = math.clamp((600 - camera.ViewportSize.Y) / 110, 0, 1)
 			if compact > 0 then
@@ -266,15 +302,24 @@ function Camera:update(dt, phase, selected, mode, state)
 		eye, target, fov = cinematic(self.elapsed)
 	end
 
-	local speed = if replaying then 12 elseif leaveReplay or presentation then 8.5 elseif active then 6.3 else 3.5
+	local speed = if replaying
+		then 12
+		elseif leaveReplay or presentation then 8.5
+		elseif active then (if wide then 5.2 else 6.3)
+		else 3.5
 	local rate = blendRate(speed, dt)
 	if not self.target or enterReplay or menuHandoff then
 		self.target = target
 		self.eye = eye
 		self.field = fov
 	else
-		self.target = self.target:Lerp(target, rate)
-		self.eye = self.eye:Lerp(eye, rate)
+		local movement = (target - self.target) * rate
+		if wide and phase == "Playing" and not leaveReplay and movement.Magnitude > TV_PAN_SPEED * dt then
+			movement = movement.Unit * TV_PAN_SPEED * dt
+		end
+		local angle = (self.eye - self.target):Lerp(eye - target, rate)
+		self.target += movement
+		self.eye = self.target + angle
 		self.field += (fov - self.field) * rate
 	end
 	camera.CameraType = Enum.CameraType.Scriptable

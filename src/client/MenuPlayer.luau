@@ -1,5 +1,7 @@
 local Workspace = game:GetService("Workspace")
 
+type Scene = { parent: Instance, transform: CFrame }
+
 local MenuPlayer = {}
 MenuPlayer.__index = MenuPlayer
 
@@ -39,12 +41,12 @@ local function sourcePlayer()
 	return fallback
 end
 
-local function prepareRig(model)
+local function prepareRig(model, transform, worldSpace)
 	local root, head = part(model, "Root"), part(model, "Tête")
 	if not root or not head then
 		return nil
 	end
-	local rig = { model = model, root = root, head = head, limbs = {}, details = {} }
+	local rig = { model = model, root = root, head = head, limbs = {}, details = {}, transform = transform }
 	for _, side in ipairs(SIDES) do
 		local arm = part(model, "Bras" .. side.suffix)
 		local thigh = part(model, "Cuisse" .. side.suffix)
@@ -83,6 +85,9 @@ local function prepareRig(model)
 			if item.Material == Enum.Material.Fabric then
 				item.Material = Enum.Material.SmoothPlastic
 			end
+			if worldSpace then
+				item.CastShadow = true
+			end
 		elseif item:IsA("BillboardGui") or item:IsA("BaseScript") then
 			item:Destroy()
 		end
@@ -90,9 +95,13 @@ local function prepareRig(model)
 
 	local shadow = part(model, "Ombre de contact")
 	if shadow then
-		shadow.CFrame = CFrame.new(0, 0.014, 0) * CFrame.Angles(0, 0, math.pi / 2)
-		shadow.Color = Color3.fromRGB(6, 14, 18)
-		shadow.Transparency = 0.81
+		if worldSpace then
+			shadow:Destroy()
+		else
+			shadow.CFrame = CFrame.new(0, 0.014, 0) * CFrame.Angles(0, 0, math.pi / 2)
+			shadow.Color = Color3.fromRGB(6, 14, 18)
+			shadow.Transparency = 0.81
+		end
 	end
 	return rig
 end
@@ -103,7 +112,7 @@ local function segment(first: Vector3, last: Vector3)
 	return CFrame.fromMatrix((first + last) / 2, right, up)
 end
 
-local function poseLeg(limb, torso)
+local function poseLeg(limb, torso, transform)
 	local boot = Vector3.new(limb.side * 0.36, 0.165, limb.bootZ)
 	local hip = torso * Vector3.new(limb.side * 0.33, -0.77, 0)
 	local ankleOffset = Vector3.new(0, 0.12, 0.16)
@@ -116,27 +125,28 @@ local function poseLeg(limb, torso)
 	local bend = (FRONT - axis * FRONT:Dot(axis)).Unit
 	local knee = hip + axis * apex + bend * math.sqrt(math.max(0, upper ^ 2 - apex ^ 2))
 	ankle = hip + axis * distance
-	limb.thigh.CFrame = segment(hip, knee)
-	limb.shin.CFrame = segment(knee, ankle)
-	limb.boot.CFrame = CFrame.new(ankle - ankleOffset) * CFrame.Angles(0, -limb.side * 0.105, 0)
+	limb.thigh.CFrame = transform * segment(hip, knee)
+	limb.shin.CFrame = transform * segment(knee, ankle)
+	limb.boot.CFrame = transform * CFrame.new(ankle - ankleOffset) * CFrame.Angles(0, -limb.side * 0.105, 0)
 end
 
 local function pose(rig, time)
 	local breath = math.sin(time * 1.65)
 	local shift = math.sin(time * 0.93)
 	local torso = CFrame.new(0.04 * shift, 2.52 + 0.018 * breath, 0.02)
-		* CFrame.Angles(0.035 + breath * 0.025, 0.035 * shift, -0.045 + 0.038 * shift)
-	rig.root.CFrame = torso
-	rig.head.CFrame = torso
+		* CFrame.Angles(0.022 + breath * 0.018, 0.06 + 0.032 * shift, -0.022 + 0.022 * shift)
+	local worldTorso = rig.transform * torso
+	rig.root.CFrame = worldTorso
+	rig.head.CFrame = worldTorso
 		* CFrame.new(0, 0.65, 0)
 		* CFrame.Angles(0.02 + breath * 0.034, -0.16 + 0.09 * shift, -0.04 * shift)
 		* CFrame.new(0, 0.36, 0)
 	for _, limb in ipairs(rig.limbs) do
 		local side = limb.side
-		limb.arm.CFrame = torso
+		limb.arm.CFrame = worldTorso
 			* CFrame.new(side * 0.82, 0.31, 0)
 			* CFrame.Angles(side * (0.18 + 0.09 * shift), 0, side * (0.20 + 0.023 * breath))
-		poseLeg(limb, torso)
+		poseLeg(limb, torso, rig.transform)
 	end
 	for _, link in ipairs(rig.details) do
 		link.part.CFrame = link.driver.CFrame * link.offset
@@ -152,31 +162,44 @@ local function fit(view, camera)
 	camera.CFrame = CFrame.lookAt(target + direction * distance, target)
 end
 
-function MenuPlayer.new(parent: GuiObject)
-	local view = Instance.new("ViewportFrame")
+function MenuPlayer.new(parent: GuiObject, scene: Scene?)
+	local view = if scene then Instance.new("Frame") else Instance.new("ViewportFrame")
 	view.Name = "Joueur"
 	view.Size = UDim2.fromScale(1, 1)
 	view.BackgroundTransparency = 1
 	view.BorderSizePixel = 0
-	view.Ambient = Color3.fromRGB(161, 176, 179)
-	view.LightColor = Color3.fromRGB(252, 227, 185)
-	view.LightDirection = Vector3.new(-0.9, -1.2, -0.75).Unit
 	view.Interactable, view.Visible = false, false
 	view.Parent = parent
 
-	local camera = Instance.new("Camera")
-	camera.FieldOfView = 30
-	camera.Parent = view
-	view.CurrentCamera = camera
-	fit(view, camera)
-	view:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-		fit(view, camera)
-	end)
-
-	local world = Instance.new("WorldModel")
-	world.Name = "Presentation"
-	world.Parent = view
-	local self = setmetatable({ view = view, world = world, time = 0, elapsed = 0, retry = 0 }, MenuPlayer)
+	local world
+	if scene then
+		world = scene.parent
+	else
+		local viewport = view :: ViewportFrame
+		viewport.Ambient = Color3.fromRGB(161, 176, 179)
+		viewport.LightColor = Color3.fromRGB(252, 227, 185)
+		viewport.LightDirection = Vector3.new(-0.9, -1.2, -0.75).Unit
+		local camera = Instance.new("Camera")
+		camera.FieldOfView = 30
+		camera.Parent = viewport
+		viewport.CurrentCamera = camera
+		fit(viewport, camera)
+		viewport:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+			fit(viewport, camera)
+		end)
+		world = Instance.new("WorldModel")
+		world.Name = "Presentation"
+		world.Parent = viewport
+	end
+	local self = setmetatable({
+		view = view,
+		world = world,
+		scene = scene,
+		visible = false,
+		time = 0,
+		elapsed = 0,
+		retry = 0,
+	}, MenuPlayer)
 	view.Destroying:Once(function()
 		self:clearRig()
 	end)
@@ -246,7 +269,8 @@ function MenuPlayer:loadRig()
 		return
 	end
 	local model = source:Clone()
-	local rig = prepareRig(model)
+	local scene = self.scene
+	local rig = prepareRig(model, if scene then scene.transform else CFrame.identity, scene ~= nil)
 	if not rig then
 		model:Destroy()
 		return
@@ -254,7 +278,9 @@ function MenuPlayer:loadRig()
 	self.rig, self.source = rig, source
 	self:applyKit()
 	pose(rig, if self.reducedMotion then 0 else self.time)
-	model.Parent = self.world
+	if self.visible or not scene then
+		model.Parent = self.world
+	end
 	self.sourceConnection = source.AncestryChanged:Connect(function()
 		if not source:IsDescendantOf(Workspace) then
 			self:clearRig()
@@ -263,20 +289,29 @@ function MenuPlayer:loadRig()
 end
 
 function MenuPlayer:setVisible(visible: boolean, reducedMotion: boolean)
-	local becameVisible = visible and not self.view.Visible
+	local becameVisible = visible and not self.visible
 	local motionChanged = reducedMotion ~= self.reducedMotion
-	self.view.Visible, self.reducedMotion = visible, reducedMotion
+	self.visible, self.reducedMotion = visible, reducedMotion
+	self.view.Visible = visible and not self.scene
 	if visible and not self.rig then
 		if becameVisible then
 			self:loadRig()
 		end
-	elseif visible and reducedMotion and motionChanged then
-		pose(self.rig, 0)
+	elseif self.rig then
+		if visible and reducedMotion and motionChanged then
+			pose(self.rig, 0)
+		end
+		if self.scene then
+			local parent = if visible then self.world else nil
+			if self.rig.model.Parent ~= parent then
+				self.rig.model.Parent = parent
+			end
+		end
 	end
 end
 
 function MenuPlayer:update(dt: number)
-	if not self.view.Visible then
+	if not self.visible then
 		return
 	end
 	if not self.rig then

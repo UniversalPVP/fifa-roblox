@@ -4,9 +4,11 @@ Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en pa
 
 ## Jouer dans Studio
 
-Ouvrir `build/PleinAxe-v0.7.0.rbxl` dans Roblox Studio et appuyer sur **F5**. **Lancer le match** utilise l’affiche et les réglages indiqués à l’accueil. **Configurer** ouvre le choix des clubs, des tenues, de la difficulté, de la durée et du format. Le format **Coupe** départage les égalités en prolongation, puis aux tirs au but.
+Ouvrir `build/PleinAxe-v0.8.0.rbxl` dans Roblox Studio et appuyer sur **F5**. **Lancer le match** utilise l’affiche et les réglages indiqués à l’accueil. **Configurer** ouvre le choix des clubs, des tenues, de la difficulté, de la durée et du format. Le format **Coupe** départage les égalités en prolongation, puis aux tirs au but.
 
-La colonne de gauche donne accès au match, à l’entraînement, à l’arène libre, à l’équipe, aux statistiques et aux paramètres. Au clavier, utiliser les flèches et **Entrée**. À la manette, les boutons d’épaule changent de section. **Retour arrière** au clavier et **B / Rond** à la manette reviennent à l’écran précédent depuis la configuration du match ou les commandes.
+La colonne de gauche donne accès au match, à la carrière manager, à l’équipe, à l’entraînement, à l’arène libre, aux statistiques et aux paramètres. Au clavier, utiliser les flèches et **Entrée**. À la manette, les boutons d’épaule changent de section. **Retour arrière** au clavier et **B / Rond** à la manette reviennent à l’écran précédent depuis la configuration du match ou les commandes.
+
+Dans **Carrière manager**, choisir un club et créer une saison. Le championnat comporte six journées. Chaque journée avance après le coup de sifflet final ou après une simulation. L’écran affiche le calendrier, le classement, le dernier résultat et l’objectif de fin de saison. Une nouvelle saison devient disponible après la dernière journée. Le budget, les transferts, les contrats, la carrière joueur et le multijoueur restent à développer.
 
 En match rapide, **Initiation** laisse plus de temps pour fermer les lignes de passe. **Club** déclenche ses appels plus tôt. **Élite** libère le ballon plus vite sous pression et cherche plus souvent à entrer dans la surface avant de frapper.
 
@@ -30,7 +32,7 @@ Dans **Pause → Remplacements**, choisir un titulaire et un remplaçant, puis c
 ## Développer
 
 ```powershell
-rojo build -o build/PleinAxe-v0.7.0.rbxl
+rojo build -o build/PleinAxe-v0.8.0.rbxl
 rojo serve default.project.json --port 34873
 pwsh -NoProfile -File tests/match-smoke.ps1
 pwsh -NoProfile -File tests/match-smoke.ps1 -AttackBenchmark
@@ -39,13 +41,13 @@ pwsh -NoProfile -File tests/match-smoke.ps1 -Academy -Keyboard
 
 Les outils et leurs versions sont définis dans `rokit.toml`. Le compilateur Luau autonome sert aux tests. Les trois dossiers `src/shared`, `src/server` et `src/client` alimentent les conteneurs déclarés dans `default.project.json`. Le stade se construit au démarrage de la partie. Le plugin Rojo peut se connecter au port 34873. Pour synchroniser ponctuellement depuis MCP, exécuter [`scripts/sync-studio.luau`](scripts/sync-studio.luau) dans le DataModel `Edit` de la place locale.
 
-Le panorama de l’accueil est embarqué dans la construction locale. Pour mettre à jour le module d’image après une modification de la source, lancer `python scripts/pack-menu-art.py` dans un environnement Python avec Pillow 13 et zstandard. [Panorama source](assets/menu-stade.png) · [Registre des ressources](ASSET_LICENSES.md)
+Le terrain annexe de l’accueil est généré en 3D par `MenuVenue`. Les tribunes, le ballon, l’éclairage et le footballeur sont rendus ensemble par la caméra Roblox. [Registre des ressources](ASSET_LICENSES.md)
 
 - [Architecture](ARCHITECTURE.md)
 - [Rapport de tests](TEST_REPORT.md)
 - [Feuille de route](ROADMAP.md)
 - [Registre des ressources](ASSET_LICENSES.md)
 
-Dans une place publiée, le profil Roblox conserve automatiquement les réglages, les raccourcis du clavier et de la manette, les choix du match rapide, le onze de chaque club modifié, les consignes individuelles et les records d’entraînement. Les statistiques générales des matchs restent liées à la session.
+Dans une place publiée, le profil Roblox conserve automatiquement les réglages, les raccourcis du clavier et de la manette, les choix du match rapide, le onze de chaque club modifié, les consignes individuelles, les records d’entraînement et la progression de la carrière manager. Les statistiques générales des matchs restent liées à la session.
 
 La construction locale standard utilise un profil en mémoire pour chaque session Studio. Pour vérifier une reconnexion sur disque, créer une copie de test avec `pwsh -NoProfile -File tests/build-profile-studio.ps1`, lancer `python tests/profile-studio-store.py` et ouvrir `build/PleinAxe-profile-test.rbxlx`. Modifier les réglages et l’équipe, arrêter Play puis relancer la même place et contrôler les choix dans les menus. Le processus de test écoute sur la boucle locale et sauvegarde dans `build/studio-profile-qa.json`.

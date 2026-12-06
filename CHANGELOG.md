@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 0.8.0 · 6 décembre 2026
+
+- Accueil intégré à une scène 3D Roblox avec tribune, pelouse, ballon et joueur animé. Navigation rapprochée du bord gauche et boutons de match plus visibles.
+- Terrain de composition en perspective, remplaçants en dessous et fiche joueur 3D avec ses attributs et sa consigne.
+- Caméra Télévision élargie, suivi du jeu plus progressif, commandes analogiques plus réactives, score compact et radar plus discret.
+- Première carrière manager avec quatre clubs, six journées jouables ou simulables, classement, objectif de saison, historique et reprise du profil.
+
 ## 0.7.0 · 6 décembre 2026
 
 - Sauvegarde automatique des réglages, des commandes personnalisées, du match rapide et du onze de chaque club modifié dans le profil Roblox.

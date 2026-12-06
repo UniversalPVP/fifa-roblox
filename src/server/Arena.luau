@@ -711,10 +711,16 @@ local function detail(parent, root, name, size, offset, color)
 	return piece
 end
 
+local function roundedDetail(part)
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.Sphere
+	mesh.Parent = part
+end
+
 local function selectionMarker(root)
 	local marker = Instance.new("BillboardGui")
 	marker.Name = "Selected"
-	marker.Size = UDim2.fromOffset(15, 15)
+	marker.Size = UDim2.fromOffset(19, 19)
 	marker.StudsOffsetWorldSpace = Vector3.new(0, 2.52, 0)
 	marker.AlwaysOnTop = true
 	marker.Enabled = false
@@ -753,9 +759,22 @@ local function makeFace(model, torso, actor)
 	headMesh.Parent = head
 	if style == 0 or style == 3 then
 		local cap = detail(model, head, "Cheveux", Vector3.new(0.99, 0.40, 0.91), CFrame.new(0, 0.35, 0.035), hair)
-		cap.Shape = Enum.PartType.Ball
+		roundedDetail(cap)
 	elseif style == 5 then
-		detail(model, head, "Coupe courte", Vector3.new(0.94, 0.16, 0.87), CFrame.new(0, 0.415, 0.025), hair)
+		local cap =
+			detail(model, head, "Coupe courte", Vector3.new(0.98, 0.34, 0.91), CFrame.new(0, 0.34, 0.040), hair)
+		roundedDetail(cap)
+		for i = 0, 2 do
+			local lock = detail(
+				model,
+				head,
+				"Mèche courte",
+				Vector3.new(0.49 - i * 0.05, 0.20, 0.48),
+				CFrame.new(-0.20 + i * 0.18, 0.37 + i * 0.011, -0.18 + i * 0.033) * CFrame.Angles(0, -0.38, 0.19),
+				hair:Lerp(WHITE, 0.02 + i * 0.024)
+			)
+			roundedDetail(lock)
+		end
 	else
 		local swept = if style == 1 then -1 else 1
 		detail(model, head, "Dessus coiffé", Vector3.new(0.97, 0.27, 0.88), CFrame.new(0, 0.36, 0.02), hair)
@@ -785,10 +804,10 @@ local function makeFace(model, torso, actor)
 		head,
 		"Bouche",
 		Vector3.new(0.19 + style * 0.015, 0.049, 0.035),
-		CFrame.new(0, -0.193, -0.438) * CFrame.Angles(0, 0, (style - 2) * 0.058),
+		CFrame.new(0, -0.177, -0.453) * CFrame.Angles(0, 0, (style - 2) * 0.045),
 		skin:Lerp(INK, 0.52)
 	)
-	mouth.Shape = Enum.PartType.Ball
+	roundedDetail(mouth)
 end
 
 local function dressTorso(model, torso, actor, shorts)

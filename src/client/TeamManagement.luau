@@ -1,3 +1,4 @@
+local GuiService = game:GetService("GuiService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Theme = require(script.Parent.Theme)
@@ -7,11 +8,16 @@ local TeamManagement = {}
 TeamManagement.__index = TeamManagement
 
 local ink, panel, raised = Theme.ink, Theme.panel, Theme.raised
-local turf = Color3.fromRGB(26, 60, 53)
-local stripe = Color3.fromRGB(28, 67, 58)
-local paint = Color3.fromRGB(142, 194, 176)
+local turf = Color3.fromRGB(24, 58, 49)
+local stripe = Color3.fromRGB(32, 71, 58)
+local paint = Color3.fromRGB(145, 189, 166)
 local ice, gray, gold, mint = Theme.ice, Theme.gray, Theme.gold, Theme.mint
-local accent = Color3.fromRGB(85, 72, 39)
+local selection = Color3.fromRGB(76, 62, 33)
+local line = Theme.line
+local STARTERS = 11
+local PITCH_DEPTH = 140
+local PITCH_HALF_WIDTH = 59
+local roleDepthAdjustment = { MDC = -6 }
 
 local fieldTraits = {
 	{ "speed", "Vitesse" },
@@ -94,68 +100,147 @@ local function action(parent, name, text, x, y, w, h, callback)
 	rounded(gui, 8)
 	Navigation.bind(gui, callback)
 	gui.MouseEnter:Connect(function()
-		TweenService:Create(gui, TweenInfo.new(0.13), { TextColor3 = gold }):Play()
+		if GuiService.ReducedMotionEnabled then
+			gui.TextColor3 = gold
+		else
+			TweenService:Create(gui, TweenInfo.new(0.13), { TextColor3 = gold }):Play()
+		end
 	end)
 	gui.MouseLeave:Connect(function()
-		TweenService:Create(gui, TweenInfo.new(0.13), { TextColor3 = ice }):Play()
+		if GuiService.ReducedMotionEnabled then
+			gui.TextColor3 = ice
+		else
+			TweenService:Create(gui, TweenInfo.new(0.13), { TextColor3 = ice }):Play()
+		end
 	end)
 	return gui
 end
 
-local function fieldLine(parent, x, y, w, h)
-	local gui = box(parent, "Ligne", x, y, w, h, paint)
-	gui.BackgroundTransparency = 0.62
-	return gui
-end
-
-local function outline(parent, x, y, w, h, radius)
-	local gui = box(parent, "Tracé", x, y, w, h, turf, radius)
-	gui.BackgroundTransparency = 1
+local function edge(gui, color, transparency)
 	local stroke = Instance.new("UIStroke")
-	stroke.Color, stroke.Transparency = paint, 0.66
+	stroke.Color, stroke.Transparency = color, transparency
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	stroke.Parent = gui
+	return stroke
 end
 
-local function kitPreview(parent)
+local function surface(parent, name, x, y, w, h)
+	local result = box(parent, name, x, y, w, h, panel, 12)
+	edge(result, line, 0.54)
+	return result
+end
+
+local function pitchPoint(depth, flank)
+	local fraction = (depth + PITCH_DEPTH / 2) / PITCH_DEPTH
+	local halfWidth = 339 - fraction * 66
+	return Vector2.new(353 + flank / PITCH_HALF_WIDTH * halfWidth, 245 - fraction * 230)
+end
+
+local function pitchLine(parent, a, b)
+	local center = (a + b) / 2
+	local delta = b - a
+	local rule = box(parent, "Ligne", center.X, center.Y, delta.Magnitude + 0.76, 1.5, paint)
+	rule.AnchorPoint = Vector2.new(0.5, 0.5)
+	rule.Rotation = math.deg(math.atan2(delta.Y, delta.X))
+	rule.BackgroundTransparency = 0.39
+end
+
+local function pitchBox(parent, near, far, halfWidth)
+	local a, b = pitchPoint(near, -halfWidth), pitchPoint(near, halfWidth)
+	local c, d = pitchPoint(far, halfWidth), pitchPoint(far, -halfWidth)
+	pitchLine(parent, a, b)
+	pitchLine(parent, b, c)
+	pitchLine(parent, c, d)
+	pitchLine(parent, d, a)
+end
+
+local function paintPitch(parent)
+	local wash = Instance.new("UIGradient")
+	wash.Rotation = 90
+	wash.Color = ColorSequence.new(stripe, turf)
+	wash.Parent = parent
+	for index = 0, 7 do
+		local depth = -PITCH_DEPTH / 2 + (index + 0.5) * PITCH_DEPTH / 8
+		local a, b = pitchPoint(depth, -PITCH_HALF_WIDTH), pitchPoint(depth, PITCH_HALF_WIDTH)
+		local ribbon = box(parent, "Bande", a.X, a.Y - 14, b.X - a.X, 28, stripe)
+		ribbon.BackgroundTransparency = if index % 2 == 0 then 0.39 else 0.77
+	end
+	pitchBox(parent, -70, 70, PITCH_HALF_WIDTH)
+	pitchBox(parent, -70, -47, 28)
+	pitchBox(parent, 48, 70, 28)
+	pitchBox(parent, -70, -62, 12)
+	pitchBox(parent, 62, 70, 12)
+	pitchLine(parent, pitchPoint(0, -PITCH_HALF_WIDTH), pitchPoint(0, PITCH_HALF_WIDTH))
+	local previous = pitchPoint(14, 0)
+	for step = 1, 24 do
+		local angle = step * (2 * math.pi) / 24
+		local nextPoint = pitchPoint(math.cos(angle) * 14, math.sin(angle) * 15)
+		pitchLine(parent, previous, nextPoint)
+		previous = nextPoint
+	end
+end
+
+local function kitPreview(parent, x, y, width, height)
 	local viewport = Instance.new("ViewportFrame")
 	viewport.Name = "ApercuMaillot"
-	viewport.BackgroundColor3, viewport.BackgroundTransparency = ink, 0.35
-	viewport.Ambient, viewport.LightColor = gray, ice
-	viewport.LightDirection = Vector3.new(-2, -3, -4)
-	place(viewport, 239, 13, 88, 98)
+	viewport.BackgroundTransparency = 1
+	viewport.Ambient, viewport.LightColor = Color3.fromRGB(160, 176, 173), Color3.fromRGB(252, 228, 185)
+	viewport.LightDirection = Vector3.new(-2, -2, -4)
+	viewport.Interactable = false
+	place(viewport, x, y, width, height)
 	viewport.Parent = parent
-	rounded(viewport, 8)
 	local camera = Instance.new("Camera")
-	camera.CFrame, camera.FieldOfView = CFrame.lookAt(Vector3.new(2.5, 2.6, -6.1), Vector3.new(0, 1.65, 0)), 31
+	camera.CFrame = CFrame.lookAt(Vector3.new(1.43, 2.55, -4.7), Vector3.new(0, 1.84, 0))
+	camera.FieldOfView = 31
 	camera.Parent = viewport
 	viewport.CurrentCamera = camera
 	local world = Instance.new("WorldModel")
 	world.Parent = viewport
-	local function piece(name, size, position, color)
+	local function piece(name, size, transform, color)
 		local part = Instance.new("Part")
-		part.Name, part.Size, part.Position, part.Color = name, size, position, color
+		part.Name, part.Size, part.CFrame, part.Color = name, size, transform, color
 		part.Anchored, part.CanCollide, part.CastShadow = true, false, false
 		part.Material = Enum.Material.SmoothPlastic
 		part.Parent = world
 		return part
 	end
-	local shirt = piece("Maillot", Vector3.new(1.13, 0.96, 0.55), Vector3.new(0, 1.59, 0), mint)
-	local logo = piece("Écusson", Vector3.new(0.15, 0.17, 0.024), Vector3.new(0.21, 1.78, -0.28), gold)
-	local head = piece("Visage", Vector3.new(0.65, 0.65, 0.60), Vector3.new(0, 2.42, 0), gray)
-	local hair = piece("Cheveux", Vector3.new(0.69, 0.21, 0.65), Vector3.new(0, 2.73, 0), ink)
+	local shirt = piece("Maillot", Vector3.new(1.28, 0.95, 0.58), CFrame.new(0, 1.57, 0), mint)
+	local logo = piece(
+		"Écusson",
+		Vector3.new(0.16, 0.16, 0.024),
+		CFrame.new(0.29, 1.81, -0.3) * CFrame.Angles(0, 0, math.pi / 4),
+		gold
+	)
+	local numberBand = piece(
+		"Bande",
+		Vector3.new(0.11, 0.76, 0.025),
+		CFrame.new(-0.31, 1.59, -0.3) * CFrame.Angles(0, 0, -0.46),
+		gold
+	)
+	local neck = piece("Cou", Vector3.new(0.35, 0.34, 0.34), CFrame.new(0, 2.04, 0), gray)
+	local head = piece("Visage", Vector3.new(0.83, 0.83, 0.78), CFrame.new(0, 2.54, 0), gray)
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.Head
+	mesh.Parent = head
+	local hair = piece("Cheveux", Vector3.new(0.86, 0.28, 0.81), CFrame.new(0, 2.86, 0.015), ink)
+	hair.Shape = Enum.PartType.Ball
+	piece("Bouche", Vector3.new(0.17, 0.035, 0.024), CFrame.new(0, 2.39, -0.393), ink)
 	local limbs = {}
 	for _, direction in { -1, 1 } do
-		local x = direction * 0.74
+		local shoulderX = direction * 0.78
+		piece("Œil", Vector3.new(0.05, 0.085, 0.025), CFrame.new(direction * 0.16, 2.60, -0.39), ink)
+		local shoulder = CFrame.new(shoulderX, 1.81, 0) * CFrame.Angles(0.075, 0, direction * 0.12)
 		table.insert(limbs, {
-			piece("Manche", Vector3.new(0.32, 0.39, 0.48), Vector3.new(x, 1.83, 0), mint),
-			piece("Bras", Vector3.new(0.27, 0.51, 0.37), Vector3.new(x, 1.39, 0), gray),
-			piece("Short", Vector3.new(0.49, 0.56, 0.47), Vector3.new(direction * 0.26, 0.84, 0), gold),
+			piece("Manche", Vector3.new(0.38, 0.43, 0.44), shoulder, mint),
+			piece("Bras", Vector3.new(0.30, 0.59, 0.35), shoulder * CFrame.new(0, -0.45, -0.04), gray),
+			piece("Short", Vector3.new(0.56, 0.57, 0.50), CFrame.new(direction * 0.34, 0.89, 0), gold),
 		})
 	end
 	return function(actor)
-		shirt.Color, logo.Color, head.Color, hair.Color = actor.color, actor.accent, actor.skin, actor.hair
+		shirt.Color, logo.Color, numberBand.Color = actor.color, actor.accent, actor.accent
+		head.Color, neck.Color, hair.Color = actor.skin, actor.skin, actor.hair
 		for _, row in limbs do
-			row[1].Color, row[2].Color, row[3].Color = actor.color, actor.skin, actor.accent
+			row[1].Color, row[2].Color, row[3].Color = actor.color, actor.skin, actor.color:Lerp(ink, 0.70)
 		end
 	end
 end
@@ -189,29 +274,25 @@ function TeamManagement.new(parent, sharedConfig, matchOptions, changedCallback)
 end
 
 function TeamManagement:buildPitch()
-	local board = box(self.parent, "Composition", 0, 7, 573, 375, panel, 12)
-	self.clubHeading = label(board, "Club", "", 15, 8, 539, 35, ice, 24, true)
-	local field = box(board, "Terrain", 13, 48, 547, 267, turf, 8)
+	local board = surface(self.parent, "Composition", 0, 7, 735, 335)
+	self.clubHeading = label(board, "Club", "", 17, 7, 515, 38, ice, 27, true)
+	self.formationHeading = label(board, "Systeme", "", 550, 12, 168, 29, gold, 15, true)
+	self.formationHeading.TextXAlignment = Enum.TextXAlignment.Right
+	local field = box(board, "Terrain", 14, 46, 706, 260, turf, 8)
+	field.ClipsDescendants = true
 	self.field = field
-	for i = 0, 7 do
-		box(field, "Bande", 10 + i * 66, 10, 33, 247, stripe)
+	paintPitch(field)
+	for slot = 1, STARTERS do
+		self:makeCard(field, slot, 108, 37)
 	end
-	outline(field, 10, 10, 527, 247)
-	outline(field, 230, 91, 86, 86, 48)
-	fieldLine(field, 273, 10, 1, 247)
-	outline(field, 10, 65, 90, 137)
-	outline(field, 447, 65, 90, 137)
-	outline(field, 10, 97, 37, 73)
-	outline(field, 500, 97, 37, 73)
-	for slot = 1, 11 do
-		self:makeCard(field, slot, 79, 41)
-	end
-	self.help = label(board, "Conseil", "", 15, 328, 539, 29, gray, 14, false)
-	local bench = box(self.parent, "Banc", 585, 7, 190, 375, panel, 12)
-	label(bench, "Titre", "Remplaçants", 13, 9, 164, 34, ice, 19, true)
-	for index = 1, self.config.SquadSize - 11 do
-		local card = self:makeCard(bench, 11 + index, 166, 54)
-		card.gui.Position = UDim2.fromOffset(12, 54 + (index - 1) * 62)
+	self.help = label(board, "Conseil", "", 17, 309, 695, 23, gray, 14, false)
+	local bench = surface(self.parent, "Banc", 0, 352, 735, 79)
+	label(bench, "Titre", "Remplaçants", 14, 3, 688, 22, ice, 16, true)
+	local count = self.config.SquadSize - STARTERS
+	local gap, step = 9, math.floor(707 / count)
+	for index = 1, count do
+		local card = self:makeCard(bench, STARTERS + index, step - gap, 42)
+		card.gui.Position = UDim2.fromOffset(14 + (index - 1) * step, 27)
 	end
 end
 
@@ -222,13 +303,17 @@ function TeamManagement:makeCard(parent, slot, width, height)
 		end
 	end
 	local gui = action(parent, "Joueur" .. slot, "", 0, 0, width, height, choose)
-	local bench = slot > 11
-	local name = label(gui, "Nom", "", 6, 4, width - 12, 17, ice, if bench then 13 else 11, true)
-	local meta = label(gui, "Poste", "", 6, if bench then 25 else 20, width - 12, 16, gray, 10, true)
+	gui.ZIndex = 2
+	local bench = slot > STARTERS
+	local marker = box(gui, "Tenue", 6, 5, if bench then 28 else 26, height - 10, ink, 5)
+	local number = label(marker, "Numero", "", 0, 0, marker.Size.X.Offset, height - 10, ice, 14, true)
+	number.TextXAlignment = Enum.TextXAlignment.Center
+	local name = label(gui, "Nom", "", 40, if bench then 4 else 3, width - 45, 17, ice, 13, true)
+	local meta = label(gui, "Poste", "", 40, if bench then 23 else 19, width - 45, 14, gray, 11, true)
 	if not bench then
 		gui.AnchorPoint = Vector2.new(0.5, 0.5)
-		name.TextXAlignment, meta.TextXAlignment = Enum.TextXAlignment.Center, Enum.TextXAlignment.Center
 	end
+	local border = edge(gui, line, if bench then 0.68 else 0.52)
 	gui.InputBegan:Connect(function(input)
 		local kind = input.UserInputType
 		if kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch then
@@ -236,27 +321,38 @@ function TeamManagement:makeCard(parent, slot, width, height)
 			self.drag = { slot = slot, input = input, start = Vector2.new(p.X, p.Y), active = false }
 		end
 	end)
-	local card = { gui = gui, name = name, meta = meta }
+	local card = { gui = gui, name = name, meta = meta, number = number, marker = marker, border = border }
 	self.cards[slot] = card
 	return card
 end
 
 function TeamManagement:buildProfile()
-	local profile = box(self.parent, "Profil", 787, 7, 329, 375, panel, 12)
-	self.profileName = label(profile, "Nom", "", 15, 14, 213, 37, ice, 23, true)
-	self.profileRole = label(profile, "Poste", "", 15, 53, 211, 24, mint, 13, true)
-	self.profileRating = label(profile, "Note", "", 15, 82, 212, 24, gold, 14, true)
-	self.updateKit = kitPreview(profile)
+	local profile = surface(self.parent, "Profil", 751, 7, 365, 424)
+	local hero = box(profile, "CarteJoueur", 13, 13, 339, 145, raised, 8)
+	hero.ClipsDescendants = true
+	local shade = Instance.new("UIGradient")
+	shade.Color = ColorSequence.new(raised, Color3.fromRGB(57, 83, 79))
+	shade.Parent = hero
+	self.updateKit = kitPreview(hero, 192, 4, 137, 137)
+	self.profileRole = label(hero, "Poste", "", 15, 8, 184, 20, mint, 13, true)
+	self.profileName = label(hero, "Nom", "", 14, 31, 190, 45, ice, 23, true)
+	self.profileName.TextWrapped = true
+	self.profileName.TextTruncate = Enum.TextTruncate.None
+	self.profileRating = label(hero, "Note", "", 12, 79, 74, 56, gold, 47, true)
+	self.profileRating.Font = Enum.Font.GothamBlack
+	self.profileFoot = label(hero, "Pied", "", 91, 88, 98, 36, gray, 12, true)
+	label(profile, "Attributs", "Attributs", 14, 171, 339, 24, ice, 16, true)
 	for index = 1, 6 do
-		local x, y = 15 + (index - 1) % 2 * 157, 125 + math.floor((index - 1) / 2) * 43
-		local name = label(profile, "Stat" .. index, "", x, y, 115, 18, ice, 12, false)
-		local value = label(profile, "Valeur" .. index, "", x + 117, y, 27, 18, gold, 12, true)
+		local x, y = 14 + (index - 1) % 2 * 175, 206 + math.floor((index - 1) / 2) * 43
+		local name = label(profile, "Stat" .. index, "", x, y, 123, 19, ice, 13, false)
+		local value = label(profile, "Valeur" .. index, "", x + 126, y, 35, 19, gold, 14, true)
 		value.TextXAlignment = Enum.TextXAlignment.Right
-		local rail = box(profile, "Jauge", x, y + 22, 142, 4, raised, 2)
+		local rail = box(profile, "Jauge", x, y + 24, 161, 4, raised, 2)
 		local fill = box(rail, "Valeur", 0, 0, 0, 4, mint, 2)
 		self.stats[index] = { name = name, value = value, fill = fill }
 	end
-	label(profile, "Consigne", "CONSIGNE INDIVIDUELLE", 15, 270, 293, 26, gray, 12, true)
+	box(profile, "Filet", 14, 333, 337, 1, line).BackgroundTransparency = 0.52
+	label(profile, "Consigne", "Consigne individuelle", 14, 340, 338, 23, gray, 13, true)
 	local function changeInstruction()
 		local actor = self.roster[self.focusNumber]
 		if not actor or actor.keeper then
@@ -274,14 +370,19 @@ function TeamManagement:buildProfile()
 		self.options.instructions[id] = instructions[cycle(index, 1, #instructions)][1]
 		self:changed()
 	end
-	self.instruction = action(profile, "ChangerConsigne", "", 15, 301, 299, 49, changeInstruction)
+	self.instruction = action(profile, "ChangerConsigne", "", 14, 371, 337, 40, changeInstruction)
+	self.instruction.TextSize = 15
 end
 
 function TeamManagement:buildTactics()
-	local controls = box(self.parent, "TactiqueCollective", 0, 395, 1116, 90, panel, 12)
+	local controls = surface(self.parent, "TactiqueCollective", 0, 441, 1116, 59)
 	for i, option in tacticalOptions do
 		local x = 14 + (i - 1) * 222
-		label(controls, "Nom" .. i, option.title, x, 7, 202, 25, gray, 12, true)
+		local title = label(controls, "Nom" .. i, option.title, x, 4, 201, 15, gray, 11, true)
+		title.TextXAlignment = Enum.TextXAlignment.Center
+		if i > 1 then
+			box(controls, "Separation", x - 11, 12, 1, 35, line).BackgroundTransparency = 0.52
+		end
 		for _, step in { -1, 1 } do
 			local function changeSetting()
 				local choices = if option.key == "formation"
@@ -302,13 +403,13 @@ function TeamManagement:buildTactics()
 				option.key .. tostring(step),
 				if step < 0 then "‹" else "›",
 				x + (if step < 0 then 0 else 178),
-				37,
+				22,
 				27,
-				36,
+				29,
 				changeSetting
 			)
 		end
-		local value = label(controls, "Valeur" .. i, "", x + 30, 37, 145, 36, ice, 15, true)
+		local value = label(controls, "Valeur" .. i, "", x + 30, 22, 145, 29, ice, 15, true)
 		value.TextXAlignment = Enum.TextXAlignment.Center
 		self.settings[option.key] = value
 	end
@@ -382,7 +483,7 @@ end
 
 function TeamManagement:swap(first, second)
 	self.pending = nil
-	if first > 11 and second > 11 then
+	if first > STARTERS and second > STARTERS then
 		self.focusNumber = self.numbers[second]
 		self:refresh()
 		return
@@ -393,13 +494,13 @@ function TeamManagement:swap(first, second)
 		self.help.Text = "Le poste de gardien est réservé aux gardiens."
 		return
 	end
-	if first <= 11 then
+	if first <= STARTERS then
 		self.options.lineup[first] = b.number
 	end
-	if second <= 11 then
+	if second <= STARTERS then
 		self.options.lineup[second] = a.number
 	end
-	self.focusNumber = if second <= 11 then a.number else b.number
+	self.focusNumber = if second <= STARTERS then a.number else b.number
 	self:changed()
 end
 
@@ -432,8 +533,8 @@ function TeamManagement:refresh()
 		self.home, self.pending, self.focusNumber = options.home, nil, nil
 	end
 	if not options.lineup then
-		options.lineup = table.create(11)
-		for number = 1, 11 do
+		options.lineup = table.create(STARTERS)
+		for number = 1, STARTERS do
 			options.lineup[number] = number
 		end
 	end
@@ -450,6 +551,7 @@ function TeamManagement:refresh()
 		self.kit, self.rosterHome = options.homeKit, options.home
 	end
 	self.clubHeading.Text = self.config.Clubs[options.home].name
+	self.formationHeading.Text = options.formation
 	self.numbers = table.clone(options.lineup)
 	for number = 1, self.config.SquadSize do
 		if not table.find(options.lineup, number) then
@@ -461,28 +563,32 @@ function TeamManagement:refresh()
 	for slot, card in self.cards do
 		local actor, position = self.roster[self.numbers[slot]], lineup[slot]
 		if position then
-			card.gui.Position = UDim2.fromOffset(56 + (position.x + 98) * 3.48, 134 + position.z * 2.16)
+			local depth = -63 + (position.x + 97) * 0.99 + (roleDepthAdjustment[position.role] or 0)
+			local point = pitchPoint(depth, position.z)
+			card.gui.Position = UDim2.fromOffset(point.X, point.Y)
 		end
-		card.name.Text = if position then string.match(actor.name, "(%S+)$") or actor.name else actor.name
-		card.meta.Text = string.format(
-			"%02d  ·  %s  ·  %d",
-			actor.number,
-			if position then position.role else actor.preferredRole,
-			rating(actor)
-		)
+		card.name.Text = string.match(actor.name, "(%S+)$") or actor.name
+		card.meta.Text =
+			string.format("%s  ·  %d", if position then position.role else actor.preferredRole, rating(actor))
+		card.number.Text = tostring(actor.number)
+		card.marker.BackgroundColor3 = actor.color
+		card.number.TextColor3 = if actor.color.R + actor.color.G + actor.color.B > 1.65 then ink else ice
+		local focused = actor.number == self.focusNumber
 		card.gui.BackgroundColor3 = if self.pending == slot
-			then accent
-			elseif actor.number == self.focusNumber then turf
-			else raised
+			then selection
+			elseif focused then raised:Lerp(turf, 0.40)
+			else ink
+		card.border.Color = if self.pending == slot or focused then gold else line
+		card.border.Transparency = if self.pending == slot then 0.04 elseif focused then 0.30 else 0.55
 	end
 	local actor = self.roster[self.focusNumber]
 	local activeSlot = table.find(options.lineup, actor.number)
 	local role = if activeSlot then lineup[activeSlot].role else actor.preferredRole
 	self.profileName.Text = actor.name
 	self.profileRole.Text =
-		string.format("%02d  ·  %s  ·  %s", actor.number, role, if activeSlot then "Titulaire" else "Banc")
-	self.profileRating.Text =
-		string.format("NOTE %d  ·  PIED %s", rating(actor), if actor.foot == "G" then "GAUCHE" else "DROIT")
+		string.format("N° %d  ·  %s  ·  %s", actor.number, role, if activeSlot then "Titulaire" else "Banc")
+	self.profileRating.Text = tostring(rating(actor))
+	self.profileFoot.Text = if actor.foot == "G" then "Pied gauche" else "Pied droit"
 	self.updateKit(actor)
 	for i, trait in if actor.keeper then keeperTraits else fieldTraits do
 		local row, value = self.stats[i], actor.stats[trait[1]]
@@ -504,8 +610,8 @@ function TeamManagement:refresh()
 		self.settings[key].Text = if key == "formation" then options.formation else option.values[index]
 	end
 	self.help.Text = if self.pending
-		then "Sélectionne le deuxième joueur pour effectuer l’échange."
-		else "Glisse ou sélectionne deux postes. Clavier · flèches et Entrée."
+		then "Choisis le joueur à échanger."
+		else "Glisse une carte ou sélectionne deux joueurs pour les échanger."
 end
 
 return TeamManagement

@@ -10,6 +10,7 @@ local Math = require(Shared.FieldMath)
 local Arena = require(script.Parent.Arena)
 local Match = require(script.Parent.Match)
 local Profiles = require(script.Parent.Profiles)
+local ManagerCareer = require(script.Parent.ManagerCareer)
 local Net = Shared:WaitForChild("Net")
 local Command, State, Profile = Net.Command, Net.State, Net.Profile
 
@@ -19,6 +20,7 @@ local arena = Arena.build()
 local match = Match.new(arena)
 local host, budgets = nil, {}
 local pendingMove
+local careerMatch
 local accumulator, snapshotTime, renderTime = 0, 0, 0
 local MatchTune = Constants.Match
 
@@ -133,10 +135,17 @@ local function sendState(player)
 		end
 		if data.phase == "Menu" then
 			current.records, current.matchRecords = profile.academy, profile.matches
+			current.careerRevision = profile.careerRevision or 0
+			current.careerStatus = profile.preferenceStatus
+			if player or budget.careerRevision ~= current.careerRevision then
+				budget.careerRevision = current.careerRevision
+				current.career = profile.careerSnapshot
+			end
 		elseif not current.isHost and data.restart then
 			current.restart = table.clone(data.restart)
 			current.restart.canTake = false
 		end
+		current.careerMatch = careerMatch ~= nil
 		State:FireClient(user, current)
 	end
 	if player then
@@ -175,6 +184,7 @@ Players.PlayerRemoving:Connect(function(player)
 	task.spawn(Profiles.release, player.UserId)
 	if player == host then
 		pendingMove = nil
+		careerMatch = nil
 		host = nil
 		for _, candidate in Players:GetPlayers() do
 			if candidate ~= player then
@@ -187,6 +197,35 @@ Players.PlayerRemoving:Connect(function(player)
 		match:menu()
 	end
 end)
+
+local function careerCommand(player, verb, data)
+	local profile = Profiles.get(player.UserId)
+	if profile.preferenceStatus ~= "ready" or match.phase ~= "Menu" then
+		return
+	end
+	local career = profile.career
+	if verb == "CareerNew" and not career then
+		Profiles.updateCareer(player.UserId, ManagerCareer.new(data.club))
+	elseif career then
+		if verb == "CareerSim" then
+			Profiles.updateCareer(player.UserId, ManagerCareer.advance(career))
+		elseif verb == "CareerSeason" then
+			Profiles.updateCareer(player.UserId, ManagerCareer.newSeason(career))
+		elseif verb == "CareerPlay" then
+			local fixture = ManagerCareer.nextFixture(career)
+			if not fixture then
+				return
+			end
+			local team = table.clone(profile.preferences.team)
+			local plan = team.plans[tostring(career.club)]
+			team.lineup, team.instructions =
+				if plan then plan.lineup else nil, if plan then plan.instructions else nil
+			team.home, team.away, team.overtime = career.club, fixture.opponent, false
+			careerMatch = { userId = player.UserId, fixture = fixture.id, career = career }
+			match:start(options(team, match))
+		end
+	end
+end
 
 Profile.OnServerEvent:Connect(function(player, verb, payload)
 	local budget = budgets[player]
@@ -278,7 +317,10 @@ Command.OnServerEvent:Connect(function(player, verb, payload)
 	budget.control = now
 	local previousPhase = match.phase
 	if verb == "Start" and (match.phase == "Menu" or match.phase == "Fulltime") then
+		careerMatch = nil
 		match:start(options(data, match))
+	elseif verb == "CareerNew" or verb == "CareerPlay" or verb == "CareerSim" or verb == "CareerSeason" then
+		careerCommand(player, verb, data)
 	elseif verb == "RetryDrill" and match.academy then
 		match:start(match.options)
 	elseif verb == "Pause" then
@@ -288,6 +330,7 @@ Command.OnServerEvent:Connect(function(player, verb, payload)
 	elseif verb == "Tactics" and match.phase == "Paused" and not match.shootout and not match.academy then
 		match:applyTactics(options(data, match))
 	elseif verb == "Menu" then
+		careerMatch = nil
 		match:menu()
 	end
 	if match.phase ~= previousPhase or verb == "RetryDrill" then
@@ -302,6 +345,15 @@ RunService.Heartbeat:Connect(function(frameTime)
 	while accumulator >= MatchTune.Step do
 		accumulator -= MatchTune.Step
 		match:step(MatchTune.Step)
+	end
+	if careerMatch and not careerMatch.recorded and match.phase == "Fulltime" then
+		careerMatch.recorded = true
+		local profile = Profiles.get(careerMatch.userId)
+		if profile.career == careerMatch.career then
+			local result =
+				ManagerCareer.advance(profile.career, careerMatch.fixture, match.score[1], match.score[2])
+			Profiles.updateCareer(careerMatch.userId, result)
+		end
 	end
 	local drill = match.academy
 	if host and drill and drill.phase == "Completed" and not drill.savedRecord then

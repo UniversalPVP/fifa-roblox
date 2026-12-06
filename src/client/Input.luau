@@ -13,6 +13,7 @@ local key = Enum.KeyCode
 local kind = Enum.UserInputType
 local moveInterval = 1 / Constants.Player.MaxInputHz
 local keepAliveInterval = Constants.Player.InputTimeout / 3
+local stickDeadzone = 0.14
 local movementButtons = {
 	moveUp = true,
 	moveDown = true,
@@ -46,10 +47,10 @@ local setPieces = {
 }
 local function deadzone(vector)
 	local magnitude = vector.Magnitude
-	if magnitude <= 0.17 then
+	if magnitude <= stickDeadzone then
 		return Vector2.zero
 	end
-	return vector.Unit * (math.min(magnitude, 1) - 0.17) / 0.83
+	return vector.Unit * (math.min(magnitude, 1) - stickDeadzone) / (1 - stickDeadzone)
 end
 
 local function mouseKind(input): boolean
@@ -405,6 +406,10 @@ function Input:endInput(input)
 		self:finish(input.UserInputType, UIS:GetMouseLocation())
 		return
 	end
+	if input.KeyCode == key.Thumbstick1 or input.KeyCode == key.Thumbstick2 then
+		self:changeInput(input, true)
+		return
+	end
 	local identifier = buttonIdentifier(input)
 	local action = self:releaseButton(identifier)
 	if action and movementButtons[action] then
@@ -414,12 +419,12 @@ function Input:endInput(input)
 	end
 end
 
-function Input:changeInput(input)
+function Input:changeInput(input, released: boolean?)
 	local code = input.KeyCode
 	if code ~= key.Thumbstick1 and code ~= key.Thumbstick2 then
 		return
 	end
-	local vector = Vector2.new(input.Position.X, input.Position.Y)
+	local vector = if released then Vector2.zero else Vector2.new(input.Position.X, input.Position.Y)
 	local capture = self.capture
 	if capture then
 		if
@@ -440,10 +445,12 @@ function Input:changeInput(input)
 	if Controls.get(settings, "gamepad", "moveStick") == code.Name then
 		if direction.Magnitude > 0 or self.stickSource == source then
 			self.stick, self.stickSource = direction, source
+			self:updateMovement()
 		end
 	elseif Controls.get(settings, "gamepad", "aimStick") == code.Name then
 		if direction.Magnitude > 0 or self.aimSource == source then
 			self.aim, self.aimSource = direction, source
+			self:updateMovement()
 		end
 	end
 end
@@ -495,15 +502,15 @@ function Input:updateMovement(immediate: boolean?)
 	local sprint = liveMovement and (self:isHeld("sprint") or self.touchSprint) == true or false
 	local protect = liveMovement and (self:isHeld("protect") or self.touchProtect) == true or false
 	local moving = movement.Magnitude > 0
-	local stopped = not moving and self.lastMove.Magnitude > 0
-	local changed = stopped
-		or (movement - self.lastMove).Magnitude > 0.02
-		or sprint ~= self.lastSprint
-		or protect ~= self.lastProtect
+	local wasMoving = self.lastMove.Magnitude > 0
+	local stopped = wasMoving and not moving
+	local flagsChanged = sprint ~= self.lastSprint or protect ~= self.lastProtect
+	local changed = stopped or (movement - self.lastMove).Magnitude > 0.02 or flagsChanged
+	local edge = immediate or moving ~= wasMoving or flagsChanged
 	local now = os.clock()
 	local elapsed = now - self.moveSentAt
 	if
-		(changed and (immediate or stopped or not liveMovement or elapsed >= moveInterval))
+		(changed and (edge or elapsed >= moveInterval))
 		or ((moving or sprint or protect) and elapsed >= keepAliveInterval)
 	then
 		self:sendMove(movement, sprint, protect, now)
