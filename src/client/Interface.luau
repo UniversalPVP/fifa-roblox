@@ -1292,8 +1292,6 @@ function Interface:updateState(state)
 	local halftime = phase == "Halftime"
 	self.academyView:updateMatch(state.academy, phase)
 	self.ticker.Visible = state.academy == nil
-	local entrance = state.presentation and state.presentation <= 2.12
-	self.radar.Visible, self.selectedCard.Visible = not entrance, not entrance
 	self.overlay.Visible = paused or fulltime or halftime
 	if self.subPanel.Visible and (not paused or not state.substitutions) then
 		self:showSubstitutions(false)
@@ -1451,6 +1449,12 @@ end
 function Interface:updateCoach(camera)
 	local state = self.activeState
 	local replaying = self.camera.replaying == true
+	local entrance = state.presentation and state.presentation <= 2.12
+	self.radar.Visible = not entrance and not replaying
+	self.selectedCard.Visible = not entrance and not replaying
+	if state.phase == "Goal" then
+		self.toast.Position = UDim2.new(0.5, 0, 0, if replaying then 117 else 99)
+	end
 	self.replayLabel.Visible = replaying and state.phase == "Goal"
 	self.coach.Visible = self.settings.coach
 		and state.phase == "Playing"
