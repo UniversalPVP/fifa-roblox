@@ -206,37 +206,90 @@ local gestures = {
 	save = {
 		length = 0.47,
 		peak = 0.12,
-		prepare = { rise = -0.17, raise = 0.27, brace = 0.65 },
-		impact = { pitch = -0.22, rise = -0.30, raise = 0.62, brace = 1 },
-		follow = { pitch = -0.10, rise = -0.18, raise = 0.44, brace = 0.74 },
+		prepare = { pitch = -0.15, rise = -0.27, raise = 0.35, brace = 0.74 },
+		impact = { pitch = -0.31, rise = -0.46, advance = 0.25, raise = 0.80, brace = 1 },
+		follow = { pitch = -0.18, rise = -0.35, advance = 0.17, raise = 0.59, brace = 0.85 },
 	},
 	saveLow = {
 		length = 0.50,
 		peak = 0.08,
-		prepare = { pitch = -0.26, rise = -0.28, raise = 0.16, brace = 0.71 },
-		impact = { pitch = -0.56, rise = -0.81, advance = 0.19, raise = 0.22, brace = 1 },
-		follow = { pitch = -0.36, rise = -0.54, advance = 0.10, raise = 0.30, brace = 0.94 },
+		prepare = { pitch = -0.31, rise = -0.46, raise = 0.14, brace = 0.77 },
+		impact = { pitch = -0.81, rise = -1.27, advance = 0.38, arm = 0.38, raise = 0.23, brace = 1 },
+		follow = { pitch = -0.68, rise = -1.19, advance = 0.33, brace = 1 },
 	},
 	saveHigh = {
 		length = 0.53,
 		peak = 0.09,
-		prepare = { rise = -0.19, raise = 0.53, brace = 0.64 },
-		impact = { pitch = 0.18, rise = 0.48, leg = 0.11, lift = 0.16, raise = 1.21, brace = 1 },
-		follow = { pitch = 0.06, rise = 0.22, raise = 0.72, brace = 0.84 },
+		prepare = { rise = -0.22, raise = 0.53, brace = 0.74 },
+		impact = { pitch = -0.11, rise = 0.17, raise = 1.44, brace = 1 },
+		follow = { pitch = -0.07, rise = -0.15, raise = 0.74, brace = 0.88 },
+	},
+	saveJump = {
+		length = 0.81,
+		peak = 0.16,
+		prepare = { pitch = -0.24, rise = -0.40, raise = 0.44, brace = 0.88 },
+		impact = { pitch = 0.04, rise = 1.03, lift = 0.29, leg = 0.29, raise = 1.46, brace = 1 },
+		follow = { pitch = -0.25, rise = -0.30, leg = 0.09, raise = 0.67, brace = 1 },
 	},
 	dive = {
 		length = 0.61,
 		peak = 0.16,
-		prepare = { rise = -0.21, roll = 0.26, raise = 0.31, brace = 0.71 },
-		impact = { pitch = 0.13, rise = -0.67, arm = -0.36, roll = 1.04, raise = 0.88, brace = 1 },
-		follow = { rise = -0.71, roll = 0.79, raise = 0.65, brace = 0.91 },
+		prepare = { pitch = -0.18, rise = -0.35, roll = -0.18, raise = 0.35, brace = 0.85 },
+		impact = { pitch = -0.14, rise = -1.05, leg = 0.16, roll = 1.14, raise = 1.1, brace = 1 },
+		follow = { rise = -1.70, roll = 1.29, leg = 0.34, trailing = -0.25, raise = 0.40, brace = 1 },
 	},
 	diveHigh = {
 		length = 0.63,
 		peak = 0.12,
-		prepare = { rise = -0.18, roll = 0.19, raise = 0.50, brace = 0.69 },
-		impact = { pitch = 0.16, rise = 0.30, roll = 0.92, raise = 1.16, lift = 0.12, brace = 1 },
-		follow = { rise = -0.39, roll = 0.78, raise = 0.66, brace = 0.92 },
+		prepare = { rise = -0.29, roll = -0.18, raise = 0.53, brace = 0.82 },
+		impact = { pitch = -0.09, rise = 0.62, roll = 0.98, raise = 1.39, lift = 0.29, brace = 1 },
+		follow = { rise = -1.48, roll = 1.20, leg = 0.28, trailing = -0.21, raise = 0.52, brace = 1 },
+	},
+	smother = {
+		length = 0.92,
+		peak = 0.18,
+		prepare = { pitch = -0.24, rise = -0.41, advance = 0.17, brace = 0.83 },
+		impact = { pitch = -1.02, rise = -1.42, advance = 0.52, roll = 0.12, raise = 0.64, brace = 1 },
+		follow = { pitch = -0.92, rise = -1.72, advance = 0.48, roll = 0.30, raise = 0.37, brace = 1 },
+	},
+	keeperThrow = {
+		length = 0.74,
+		peak = 0.38,
+		prepare = { pitch = 0.26, yaw = -0.44, raise = 0.72, brace = 0.68, support = 0.48 },
+		impact = { pitch = -0.32, yaw = 0.19, advance = 0.20, arm = -0.61, raise = 1.39, brace = 0.83 },
+		follow = { pitch = -0.39, yaw = 0.40, arm = -0.65, raise = 0.77, brace = 0.58 },
+	},
+	keeperPunt = {
+		length = 0.74,
+		peak = 0.38,
+		footContact = true,
+		prepare = { pitch = 0.18, leg = -0.53, lift = 0.20, raise = 0.38, brace = 0.68, support = 0.86 },
+		impact = {
+			pitch = -0.14,
+			leg = 0.98,
+			lift = 0.29,
+			ankle = -0.15,
+			arm = 0.40,
+			brace = 0.87,
+			support = 0.98,
+		},
+		follow = { pitch = 0.16, leg = 0.70, lift = 0.53, arm = 0.57, brace = 0.64, support = 0.79 },
+	},
+	keeperClear = {
+		length = 0.74,
+		peak = 0.24,
+		footContact = true,
+		prepare = { pitch = 0.14, leg = -0.61, lift = 0.22, raise = 0.15, brace = 0.62, support = 0.84 },
+		impact = {
+			pitch = -0.18,
+			leg = 0.84,
+			lift = 0.12,
+			ankle = -0.16,
+			yaw = 0.29,
+			brace = 0.94,
+			support = 0.99,
+		},
+		follow = { pitch = 0.18, leg = 0.62, lift = 0.47, yaw = 0.40, brace = 0.73, support = 0.83 },
 	},
 	celebrate = {
 		length = 0.88,
@@ -353,6 +406,26 @@ local diveAliases = {
 	diveHighLeft = { name = "diveHigh", side = 1 },
 	diveHighRight = { name = "diveHigh", side = -1 },
 }
+local gloveActions = {
+	save = true,
+	saveLow = true,
+	saveHigh = true,
+	saveJump = true,
+	smother = true,
+	keeperThrow = true,
+}
+
+function FootballGesture.keeperReach(action: string?, elapsed: number, contact: number?): (number, boolean)
+	local dive = action and diveAliases[action] ~= nil
+	if not dive and not (action and gloveActions[action]) then
+		return 0, false
+	end
+	local impact = contact or 0.15
+	return smooth((elapsed - impact * 0.28) / math.max(0.026, impact * 0.72)) * (1 - smooth(
+		(elapsed - impact - 0.031) / 0.19
+	)),
+		dive == true
+end
 
 function FootballGesture.sample(
 	action: string?,
@@ -373,7 +446,9 @@ function FootballGesture.sample(
 	end
 	local impact = math.clamp(contactTime or gesture.peak, 0.015, length - 0.015)
 	local preload = impact * 0.47
-	local recovery = impact + (length - impact) * (if action == "slide" then 0.36 else 0.25)
+	local recovery = impact
+		+ (length - impact)
+			* (if dive or action == "smother" then 0.55 elseif action == "slide" then 0.36 else 0.25)
 	local from, to, start, finish
 	if elapsed < preload then
 		from, to, start, finish = neutral, gesture.prepare, 0, preload

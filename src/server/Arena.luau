@@ -785,6 +785,13 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, sel
 		motion and motion.contactTime,
 		gestureFoot
 	)
+	local reach, diving = FootballGesture.keeperReach(action, actionTime or 0, motion and motion.contactTime)
+	local gloveBall = if reach > 0
+			and motion
+			and motion.ballPosition
+		then position + (motion.ballPosition - position) / scale
+		else nil
+	local ready = motion and motion.keeperReady and (1 - math.clamp(speed / 15, 0, 1)) or 0
 	local reaction = (motion and motion.reaction) or RefereeReactions.Neutral
 	local lookYaw = 0
 	if reaction.lookAt then
@@ -816,8 +823,8 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, sel
 		visual,
 		locomotion,
 		RIG_HEIGHT,
-		gesture.pitch + cushion * 0.09 + reaction.pitch,
-		gesture.rise - touchWeight * 0.06 - cushion * 0.095 + reaction.rise,
+		gesture.pitch + cushion * 0.09 + reaction.pitch - ready * 0.11,
+		gesture.rise - touchWeight * 0.06 - cushion * 0.095 + reaction.rise - ready * 0.19,
 		gesture.roll - cushion * sideOfBall * 0.06 + reaction.roll * mirror,
 		gesture.yaw - cushion * sideOfBall * 0.16 + math.clamp(lookYaw * 0.55, -0.56, 0.56),
 		gesture.advance + reaction.advance,
@@ -842,10 +849,25 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, sel
 		end
 	end
 	torso -= UP * Locomotion.drop(locomotion, neededDrop)
+	if gloveBall then
+		local side = if diving or action == "keeperThrow" then gestureFoot else 0
+		local shoulder = torso * Vector3.new(side * 0.66, 0.37, -0.015)
+		local offset = gloveBall - shoulder
+		local distance = offset.Magnitude
+		if distance > 0.76 then
+			local shiftToBall = offset.Unit * math.min(1.05, distance - 0.76) * reach
+			torso += Vector3.new(shiftToBall.X, math.max(0.82 - torso.Position.Y, shiftToBall.Y), shiftToBall.Z)
+		end
+	end
 	local armSwing = stride
 		* (0.29 + locomotion.run * 0.25 + sprint * 0.28)
 		* (1 - jockey * 0.53 - locomotion.backward * 0.22)
-	local armSpread = 0.17 + raise * 0.28 + jockey * 0.28 + math.abs(locomotion.lean) * 0.13 + reaction.spread
+	local armSpread = 0.17
+		+ raise * 0.28
+		+ jockey * 0.28
+		+ math.abs(locomotion.lean) * 0.13
+		+ reaction.spread
+		+ ready * 0.23
 	visual.frames[1] = torso
 	visual.frames[6] = CFrame.new(position.X, 0.023, position.Z)
 		* basis.Rotation
@@ -875,6 +897,11 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, sel
 		local elevation = SHOE_HEIGHT + foot.lift + math.max(0, gesture.rise) * 0.75
 		elevation += (if preferred then gesture.lift else 0) + tap * (if receiving then 0.11 else 0.075)
 		shoe += travel * (tap * (if receiving then 0.07 else 0.22)) + basis.LookVector * kick + UP * elevation
+		if diving then
+			local extension = math.abs(gesture.roll)
+			shoe -= basis.RightVector * (gestureFoot * extension * (if preferred then 0.44 else 0.68))
+			shoe += UP * (extension * (if preferred then 0.19 else 0.38))
+		end
 		if preferred then
 			shoe += basis.RightVector * (side * gesture.across)
 		end
@@ -902,7 +929,8 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, sel
 				+ side * armSwing * 0.24
 				+ jockey * 0.22
 				+ reaction.flex
-				- raise * 0.21,
+				- raise * 0.21
+				+ ready * 0.20,
 			0.11,
 			1.27
 		)
@@ -912,6 +940,7 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, sel
 			side * (armSwing - gesture.arm * visual.preferredLeg)
 				+ raise * 1.65
 				+ breath * 0.053
+				+ ready * 0.32
 				- jockey * 0.14
 				+ (if side == mirror then reaction.arm else reaction.counterArm),
 			armSpread,
@@ -919,13 +948,31 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, sel
 		)
 		if motion and motion.heldBall and motion.holdWeight and motion.holdWeight > 0.01 then
 			local heldBall = position + (motion.heldBall - position) / scale
+			local weight = motion.holdWeight
+			if action == "keeperThrow" and not preferred then
+				weight *= 1 - 0.94 * smoothStep((actionTime or 0) / 0.18)
+			end
+			if action == "keeperPunt" then
+				weight *= 1 - smoothStep(((actionTime or 0) - 0.165) / 0.13)
+			end
 			visual.frames[index + 1], visual.frames[index + 10], visual.frames[index + 12] = AthletePose.holdBall(
 				torso,
 				side,
 				heldBall,
 				basis.RightVector,
 				BALL_RADIUS / scale,
-				motion.holdWeight,
+				weight,
+				visual.frames[index + 10],
+				visual.frames[index + 12]
+			)
+		elseif gloveBall and (not (diving or action == "keeperThrow") or preferred) then
+			visual.frames[index + 1], visual.frames[index + 10], visual.frames[index + 12] = AthletePose.holdBall(
+				torso,
+				side,
+				gloveBall,
+				basis.RightVector,
+				BALL_RADIUS / scale,
+				reach,
 				visual.frames[index + 10],
 				visual.frames[index + 12]
 			)
@@ -948,7 +995,7 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, sel
 		and motion
 		and motion.contactTime
 		and (actionTime or 0) < motion.contactTime
-	local effort = speed > 14.5 or action == "tackle" or action == "slide" or action == "dive" or contact > 0.6
+	local effort = speed > 14.5 or action == "tackle" or action == "slide" or reach > 0.3 or contact > 0.6
 	local mood = reaction.mood
 		or (motion and motion.mood)
 		or (

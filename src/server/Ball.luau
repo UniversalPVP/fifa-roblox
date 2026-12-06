@@ -127,7 +127,7 @@ end
 function Ball:take(actor, time: number, caught: boolean?)
 	self.owner = actor
 	self.lastTouch = actor
-	self.catchUntil = if caught then time + 1.15 else 0
+	self.catchUntil = if caught then time + Constants.Keeper.ControlTime else 0
 	self.touchAt = time
 	self.spin *= 0.4
 end
@@ -226,9 +226,8 @@ function Ball:moveOwned(time: number, dt: number)
 		return
 	end
 	if self.catchUntil > time then
-		local desired = owner.pos + owner.face * 0.89 + Vector3.yAxis * 2.82
-		local targetVelocity = owner.vel + Math.limit((desired - self.pos) * 12, 45)
-		self.vel = self.vel:Lerp(targetVelocity, 1 - math.exp(-22 * dt))
+		local desired = owner.keeperHoldPoint or owner.pos + owner.face * 0.68 + Vector3.yAxis * 2.56
+		self.vel = (desired - self.pos) * ((1 - math.exp(-23 * dt)) / dt)
 		return
 	end
 	local offset = Math.planar(self.pos - owner.pos)
@@ -399,7 +398,8 @@ function Ball:playerHit(actors, finish: Vector3, velocity: Vector3, at: number, 
 		local controlTime
 		local vertical = relativeVelocity.Y
 		if
-			Math.planar(relativeVelocity).Magnitude < 34 + dribble * 19
+			not actor.keeperPlay
+			and Math.planar(relativeVelocity).Magnitude < 34 + dribble * 19
 			and vertical < 13
 			and vertical > -18 - 7 * dribble
 		then

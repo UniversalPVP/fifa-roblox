@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 1.6.3 · 6 décembre 2026
+
+- Les gardiens ferment l’angle, s’orientent vers la menace et choisissent leur intervention selon la vitesse, le côté et la hauteur du ballon. Une préparation précède la prise ou la déviation. Un tir hors de portée peut battre le gardien.
+- Plongeons bas et hauts des deux côtés, ramassage au sol, prises à hauteur du corps, arrêt bras levés, saut et sortie dans les pieds. Les gants rejoignent le ballon et la réception au sol se prolonge par un mouvement de récupération.
+- Après la prise, relance à une main ou dégagement de volée. Un ballon au sol reçoit une animation de dégagement dédiée. Les tirs au but réutilisent les mouvements de plongeon et la vérification du contact.
+
 ## 1.6.2 · 6 décembre 2026
 
 - Les porteurs comparent la conduite, la frappe et les différentes passes selon la pression, les couloirs libres et le temps d’arrivée des joueurs. Une passe en profondeur vise l’espace devant un partenaire qui peut recevoir en jeu.

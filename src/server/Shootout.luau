@@ -2,6 +2,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("PleinAxe")
 local Constants = require(Shared.Constants)
 local Math = require(Shared.FieldMath)
 local Footballers = require(script.Parent.Footballers)
+local Goalkeeper = require(script.Parent.Goalkeeper)
 local Rules = require(script.Parent.Rules)
 
 local Field, Tune = Constants.Field, Constants.Match
@@ -13,7 +14,6 @@ local goalX = Field.HalfLength
 local spot = Math.point(goalX - Field.PenaltyDistance, 0)
 local keeperX = goalX - 0.75
 local cornerAim = Field.GoalHalfWidth - 1.65
-local diveTime = 0.46
 local resultTime = 1.30
 local shots = { shoot = true, finesse = true, lob = true }
 local dives = { keeper = true, tackle = true, slide = true }
@@ -98,6 +98,7 @@ function Shootout:prepare(match)
 			actor.pos = Math.point(lineX, (lines[actor.side] - 6) * 2.7)
 			actor.vel, actor.intent, actor.face = Vector3.zero, Vector3.zero, Vector3.xAxis
 			actor.actionEnd = nil
+			actor.keeperPlay = nil
 		end
 	end
 	taker.pos, taker.face = spot - Vector3.xAxis * 1.7, Vector3.xAxis
@@ -112,7 +113,6 @@ function Shootout:prepare(match)
 	self.stageUntil = match.time + delay
 	self.seconds = math.ceil(delay)
 	self.pendingStrike = nil
-	self.diveAt, self.diveDirection = nil, 0
 	announce(
 		match,
 		if localShot then "Tirs au but  •  Vise et charge ton tir" else "Tirs au but  •  Déplace ton gardien",
@@ -177,33 +177,61 @@ local function projectedZ(ball, x: number): number
 	return ball.pos.Z + ball.vel.Z * math.max(x - ball.pos.X, 0) / vx
 end
 
+local function projectedContact(ball, x: number)
+	local linear = (x - ball.pos.X) / ball.vel.X
+	local tune = Constants.Ball
+	local grounded = ball.pos.Y <= tune.Radius + 0.00001 and ball.vel.Y <= 0.001
+	local drag = if grounded then tune.Friction else tune.Drag
+	local time = -math.log(math.max(0.01, 1 - linear * drag)) / drag
+	local y = if grounded
+		then tune.Radius
+		else math.max(tune.Radius, ball.pos.Y + time * (ball.vel.Y - tune.Gravity * time * 0.5))
+	return time, Vector3.new(x, y, ball.pos.Z + ball.vel.Z * linear)
+end
+
 function Shootout:dive(match, direction: number): boolean
-	if self.diveAt or math.abs(direction) <= 0.08 then
+	if self.keeper.keeperPlay or match.ball.vel.X <= 1 then
 		return false
 	end
-	self.diveAt = match.time
-	self.diveDirection = math.sign(direction)
-	Footballers.action(self.keeper, if direction > 0 then "diveLeft" else "diveRight", match.time, 0.63)
+	local keeper, ball = self.keeper, match.ball
+	local time, projected = projectedContact(ball, keeperX - 1.64)
+	if time < 0 or time > Constants.Keeper.MaximumLead + 0.06 then
+		return false
+	end
+	local z = keeper.pos.Z
+		+ math.clamp(direction, -Constants.Keeper.DiveReach + 0.14, Constants.Keeper.DiveReach - 0.14)
+	local point = Vector3.new(projected.X, projected.Y, z)
+	local plan = Goalkeeper.plan(keeper, point, -1)
+	if not plan then
+		return false
+	end
+	Goalkeeper.begin(
+		keeper,
+		plan,
+		match.time,
+		math.clamp(time, Constants.Keeper.MinimumLead, Constants.Keeper.MaximumLead),
+		ball
+	)
 	return true
 end
 
 function Shootout:moveKeeper(match, dt: number)
 	local keeper = self.keeper
+	if keeper.keeperPlay and Goalkeeper.move(keeper, keeper.keeperPlay, match.time, dt) then
+		return
+	end
 	local move = 0
 	if self.side == "A" and match.time - match.inputAt < Constants.Player.InputTimeout then
 		move = match.input.Z
 	elseif self.side == "H" and self.stage == "Flight" and match.time >= self.reactAt then
 		local separation = projectedZ(match.ball, keeperX) + self.readError - keeper.pos.Z
 		move = math.clamp(separation / 2.7, -1, 1)
-		if math.abs(separation) > 3.15 then
-			self:dive(match, separation)
+		self:dive(match, separation)
+		if keeper.keeperPlay then
+			return
 		end
 	end
 	local speed = 10 + self.keeper.stats.agility * 6
-	if self.diveAt and match.time < self.diveAt + diveTime then
-		move = self.diveDirection
-		speed = 23 + keeper.stats.keeping * 8
-	end
 	local bound = Field.GoalHalfWidth - 0.5
 	local nextZ = math.clamp(keeper.pos.Z + move * speed * dt, -bound, bound)
 	keeper.vel = Vector3.zAxis * ((nextZ - keeper.pos.Z) / dt)
@@ -217,8 +245,11 @@ function Shootout:result(match, scored: boolean, label: string, cue: string)
 	if scored then
 		self.score[sideIndex] += 1
 		Footballers.action(self.taker, "celebrate", match.time, 0.9)
-	elseif cue == "save" and not self.diveAt then
-		Footballers.action(self.keeper, "save", match.time, 0.63)
+	elseif cue == "save" and not self.keeper.keeperPlay then
+		local plan = Goalkeeper.plan(self.keeper, match.ball.pos, -1)
+		if plan then
+			Goalkeeper.begin(self.keeper, plan, match.time - 0.076, 0.076, match.ball)
+		end
 	end
 	match.ball.owner, match.ball.vel = nil, Vector3.zero
 	self.keeper.vel = Vector3.zero
@@ -233,24 +264,25 @@ end
 function Shootout:advanceBall(match, dt: number)
 	local ball = match.ball
 	local keeper = self.keeper
-	local previous, _, boundary = ball:step(self.defending, match.time, dt, Rules.boundary, self.side)
-	local caught = ball.owner == keeper
-	local plane = keeperX - 0.65
-	if
-		not caught
-		and self.diveAt
-		and match.time < self.diveAt + diveTime
-		and previous.X < plane
-		and ball.pos.X >= plane
-	then
-		local point = previous:Lerp(ball.pos, (plane - previous.X) / (ball.pos.X - previous.X))
-		caught = math.abs(point.Z - keeper.pos.Z) < 2.35 + keeper.stats.keeping * 1.2
-			and point.Y < 4.4 + keeper.stats.keeping * 1.15
-		if caught then
+	local plan = keeper.keeperPlay
+	if plan and not plan.attempted and ball.vel.X > 1 then
+		local before = ball.pos
+		local time, point = projectedContact(ball, plan.point.X)
+		if time >= 0 and time <= dt then
 			ball.pos = point
+			if Goalkeeper.contact(plan, keeper, ball, match.time, -1) then
+				keeper.actionBall = ball.pos
+				ball:recordContact("save", keeper)
+				self:result(match, false, "Arrêt du gardien", "save")
+				return
+			end
+			ball.pos = before
 		end
 	end
-	if caught then
+	local _, _, boundary = ball:step(self.defending, match.time, dt, Rules.boundary, self.side)
+	if ball.owner == keeper then
+		keeper.actionBall = ball.pos
+		ball:recordContact("save", keeper)
 		self:result(match, false, "Arrêt du gardien", "save")
 		return
 	end
@@ -278,6 +310,8 @@ function Shootout:action(match, name: string, power: number, direction: Vector3)
 		local aim = if math.abs(direction.Z) > 0.08 then direction.Z else match.input.Z
 		if math.abs(aim) <= 0.08 then
 			aim = projectedZ(match.ball, keeperX) - self.keeper.pos.Z
+		else
+			aim *= 3.65
 		end
 		return self:dive(match, aim)
 	end

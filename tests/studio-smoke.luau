@@ -137,12 +137,16 @@ local freeKick = Rules.foulRestart(Vector3.new(94, 0, 44), 1)
 check("limites latérales du penalty", penalty == "Penalty" and spot.X == 83 and freeKick == "FreeKick")
 
 local keeper = match.home[1]
-match.ball.pos = keeper.pos + Vector3.new(2.4, 1.4, 0)
-match.ball.vel = Vector3.new(-38, 0, 0)
+keeper.pos, keeper.face = Vector3.new(-field.HalfLength + 5, 0, 0), Vector3.xAxis
+match.ball:reset(keeper.pos + Vector3.xAxis * 6)
+match.ball:release(match.away[11], -Vector3.xAxis * 25, match.time)
+match.ball.touchTime = match.time - 1
 match.shotSide = "A"
+match.aiTime = match.time + 0.4
+advance(25)
 check(
 	"ballon capté par le gardien",
-	match:performSave(keeper, true) and match.ball.owner == keeper and match.stats.saves[1] == 1
+	match.ball.owner == keeper and match.stats.saves[1] == 1 and keeper.action == "saveLow"
 )
 
 match.offside = nil
@@ -1350,14 +1354,14 @@ do
 	check("le gardien ne prend pas à la main hors de sa surface", not match:performSave(sweeper, true))
 
 	sweeper.pos = Vector3.new(goalX + 4, 0, 0)
-	match.ball:reset(sweeper.pos + Vector3.xAxis * 1.8)
+	match.ball:reset(sweeper.pos + Vector3.xAxis * 12)
 	match.ball:release(opposing, -Vector3.xAxis * 64, match.time)
 	match.ball.touchTime = match.time
 	local contact = match.ball.contactSequence
 	match.ai:reactKeepers(match)
 	check("le gardien observe un temps de réaction sur une frappe proche", match.ball.contactSequence == contact)
-	match.time += 0.35
-	match.ai:reactKeepers(match)
+	match.aiTime = match.time + 1
+	advance(26)
 	check(
 		"un tir au ras du sol déclenche un arrêt bas et une seule déviation",
 		match.ball.contactSequence == contact + 1
@@ -1367,16 +1371,21 @@ do
 	)
 
 	for _, lateral in { -1, 1 } do
-		match.time += Constants.Keeper.Recovery
-		local point = sweeper.pos + Vector3.new(0.9, 3.28, 2.45 * lateral)
+		advance(60)
+		sweeper.pos, sweeper.vel = Vector3.new(goalX + 6, 0, 0), Vector3.zero
+		sweeper.face = Vector3.xAxis
+		local point = sweeper.pos + Vector3.new(10.4, 2.3, 3.2 * lateral)
 		match.ball:reset(point)
 		match.ball.pos = point
-		match.ball:release(opposing, -Vector3.xAxis * 58, match.time)
+		match.ball:release(opposing, Vector3.new(-49, 12, 0), match.time)
+		match.ball.touchTime = match.time - 1
+		match.aiTime = match.time + 2
+		advance(23)
 		check(
 			if lateral < 0 then "le plongeon haut se fait à gauche" else "le plongeon haut se fait à droite",
-			match:performSave(sweeper, false)
-				and sweeper.action == (if lateral < 0 then "diveHighLeft" else "diveHighRight")
-				and sweeper.actionBall == point
+			sweeper.action == (if lateral < 0 then "diveHighLeft" else "diveHighRight")
+				and match.ball.contactKind == "save"
+				and match.ball.contactActor == sweeper.id
 		)
 	end
 end

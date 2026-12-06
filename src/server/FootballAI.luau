@@ -1,6 +1,7 @@
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("PleinAxe")
 local Constants = require(Shared.Constants)
 local Ball = require(script.Parent.Ball)
+local Goalkeeper = require(script.Parent.Goalkeeper)
 local pitch, ballTune, matchTune = Constants.Field, Constants.Ball, Constants.Match
 local aiTune, keeperTune = Constants.AI, Constants.Keeper
 local shapeTune = aiTune.Shape
@@ -1115,6 +1116,9 @@ local function planRuns(side, owner, outlet, level, retained)
 end
 
 local function keeper(ctx, side, actor, memory, level)
+	if actor.keeperPlay then
+		return
+	end
 	local ball = ctx.ball
 	local goalX = -pitch.HalfLength * side.dir
 	local depth = ball.pos.X * side.dir
@@ -1127,9 +1131,15 @@ local function keeper(ctx, side, actor, memory, level)
 		and math.abs(trajectory.Z) < pitch.GoalHalfWidth + 1.15
 		and trajectory.Y < pitch.GoalHeight + ballTune.Radius
 	local depthFromLine = math.max(0, pitch.HalfLength + depth)
-	local stepOut = math.clamp(depthFromLine * 0.13 + 1.3, keeperTune.ReadyDepth, keeperTune.MaximumDepth)
+	local near = math.clamp(1 - depthFromLine / 41, 0, 1)
+	local stepOut = math.clamp(depthFromLine * 0.105 + 2.1, keeperTune.ReadyDepth, keeperTune.MaximumDepth)
 	local x = -pitch.HalfLength + stepOut
-	local z = math.clamp(ball.pos.Z * stepOut / math.max(stepOut + 2, depthFromLine), -10.3, 10.3)
+	local farPost = if ball.pos.Z >= 0 then -pitch.GoalHalfWidth else pitch.GoalHalfWidth
+	local nearPost = -farPost
+	local nearAngle = math.atan2(nearPost - ball.pos.Z, math.max(depthFromLine, 1))
+	local farAngle = math.atan2(farPost - ball.pos.Z, math.max(depthFromLine, 1))
+	local z = ball.pos.Z + (depthFromLine - stepOut) * math.tan((nearAngle + farAngle) * 0.5)
+	z = math.clamp(z, -pitch.GoalHalfWidth + 1, pitch.GoalHalfWidth - 1)
 	local unguarded = not ball.owner or ball.owner.side ~= side.id
 	local horizon = keeperTune.SweepLead * level.reads
 	local projected = projectBall(ball, horizon)
@@ -1140,12 +1150,16 @@ local function keeper(ctx, side, actor, memory, level)
 		and claimArea
 		and projected.Y <= keeperTune.MaximumBallHeight
 		and arrival < math.min(racer - keeperTune.SweepComfort, horizon + keeperTune.SweepComfort)
-	local closeCarrier = ball.owner and claimArea and depthFromLine < 15 and math.abs(ball.pos.Z) < 15
+	local closeCarrier = ball.owner
+		and claimArea
+		and depthFromLine < 20
+		and math.abs(ball.pos.Z) < 18
+		and (side.keepCall or flat(ball.pos - actor.pos).Magnitude < 8 + near * 4)
 	local sweeping = unguarded and ball.lastTouch ~= actor and (side.keepCall or loose or closeCarrier)
 	if shot then
-		x = -pitch.HalfLength + (if flight < 0.48 then 3.8 else stepOut)
+		x = -pitch.HalfLength + (if flight < 0.48 then math.min(stepOut, 4.2) else stepOut)
 		local interception = projectPlane(ball, x * side.dir)
-		z = math.clamp(z + ((interception or trajectory).Z - z) * level.keeperAccuracy, -11.1, 11.1)
+		z = math.clamp(z + ((interception or trajectory).Z - z) * level.keeperAccuracy, -10.5, 10.5)
 	elseif sweeping then
 		x = math.clamp(
 			projected.X * side.dir - 0.8,
@@ -1154,13 +1168,13 @@ local function keeper(ctx, side, actor, memory, level)
 		)
 		z = math.clamp(projected.Z, -33, 33)
 	end
-	moveTo(actor, field(x * side.dir, z, 1), (shot or sweeping) and actor.stamina > 0.2)
 	if ball.owner == actor then
+		moveTo(actor, field((actor.pos.X * side.dir + 2.5) * side.dir, actor.pos.Z * 0.69, 3), false)
 		memory.possessionSince = memory.possessionSince or ctx.time
 		if ctx.time - memory.possessionSince > 0.62 and ctx.time >= memory.nextAction then
 			memory.nextAction = ctx.time + 0.45
 			local pass = pickPass(actor, side, level, ball, nearestDistance(actor.pos, side.opponents))
-			if pass and pass.distance < 41 and pass.score > 0.75 then
+			if pass and pass.distance < 35 and pass.score > 0.82 and pass.lane > 3.8 then
 				local kind = if pass.distance < 30
 						and pass.lane > 4
 						and ball.catchUntil <= ctx.time
@@ -1168,7 +1182,7 @@ local function keeper(ctx, side, actor, memory, level)
 					else "throw"
 				local power = if kind == "pass"
 					then ball:groundPassCharge(actor, kind, pass.point, 18)
-					else 0.25 + pass.distance / 111
+					else math.clamp((pass.distance - 11) / 81, 0.07, 0.58)
 				local kicked = ctx.kick(
 					actor,
 					kind,
@@ -1189,21 +1203,7 @@ local function keeper(ctx, side, actor, memory, level)
 		return
 	end
 	memory.possessionSince = nil
-	if not unguarded or ctx.time < memory.nextAction then
-		return
-	end
-	local gap = flat(ball.pos - actor.pos).Magnitude
-	if
-		not shot
-		and sweeping
-		and ball.owner
-		and gap < 2.3 + level.reads * 0.4
-		and actor.pos.X * side.dir < -pitch.HalfLength + 20
-		and actor.face:Dot(unit(flat(ball.pos - actor.pos))) > 0.3
-	then
-		memory.nextAction = ctx.time + 0.40
-		ctx.tackle(actor, false)
-	end
+	moveTo(actor, field(x * side.dir, z, 1), sweeping and actor.stamina > 0.2)
 end
 
 function AI.new(seed)
@@ -1217,22 +1217,24 @@ function AI.new(seed)
 end
 
 function AI:faceKeeper(ctx, actor)
+	if actor.keeperPlay then
+		actor.lookAt = actor.keeperPlay.face
+		return
+	end
 	local forward = Vector3.xAxis * ctx.attackDir(actor.side)
 	local relative = flat(ctx.ball.pos - actor.pos)
-	local view = unit(relative)
-	if view:Dot(forward) < 0.22 or relative.Magnitude < 0.55 then
-		view = unit(view + forward * 1.32)
-	end
-	actor.lookAt = view
+	local depth = relative:Dot(forward)
+	local side = math.clamp(relative.Z / math.max(3, depth), -1.35, 1.35)
+	actor.lookAt = if relative.Magnitude < 0.55 or depth < -0.5
+		then forward
+		else unit(forward + Vector3.zAxis * side)
 end
 
 function AI:reactKeepers(ctx)
 	local ball = ctx.ball
 	if
-		ball.owner
-		or ball.pos.Y > keeperTune.MaximumBallHeight
-		or math.abs(ball.pos.X) < pitch.HalfLength - pitch.PenaltyDepth
-		or math.abs(ball.pos.Z) > pitch.PenaltyHalfWidth
+		math.abs(ball.pos.X) < pitch.HalfLength - pitch.PenaltyDepth - 6
+		or math.abs(ball.pos.Z) > pitch.PenaltyHalfWidth + 3
 	then
 		return
 	end
@@ -1240,46 +1242,69 @@ function AI:reactKeepers(ctx)
 	local teamSide = if ctx.attackDir("H") == -goalSide then "H" else "A"
 	local team = if teamSide == "H" then ctx.home else ctx.away
 	local actor = team[1]
-	local backpass = ball.lastTouch
+	local backpass = not ball.owner
+		and ball.lastTouch
 		and ball.lastTouch.side == teamSide
 		and ball.contactKind == "pass"
 		and ball.lastTouch.action ~= "header"
-	if not actor or actor.sentOff or (actor.saveAt or 0) > ctx.time or backpass then
+	if
+		not actor
+		or actor.sentOff
+		or actor.keeperPlay
+		or (actor.saveAt or 0) > ctx.time
+		or backpass
+		or (ball.owner and ball.owner.side == teamSide)
+		or (actor == ball.blockedActor and ball.freeUntil > ctx.time)
+		or flat(ball.pos - actor.pos).Magnitude > 23
+	then
 		return
 	end
 	local level = levels[teamSide == "H" and 2 or ctx.difficulty] or levels[2]
-	local handling = actor.stats.keeping
-	local offset = ball.pos - actor.pos
-	local gap = offset.Magnitude
-	local reach = (if ball.pos.Y > 1.7 then matchTune.KeeperDiveReach else matchTune.KeeperSaveReach)
-		+ handling * 0.7
-	reach *= level.keeperAccuracy
-	if gap > reach then
-		return
-	end
 	local speed = ball.vel.Magnitude
-	local shot = ball.vel.X * goalSide > keeperTune.GoalwardSpeed
-		and math.abs(ball.pos.Z) < pitch.GoalHalfWidth + 5.2
 	local reaction = level.reaction * (1.04 - actor.stats.reactions * 0.64)
 	if speed > 30 and ctx.time - ball.touchTime < reaction then
 		return
 	end
-	local movingCloser = (actor.pos - ball.pos):Dot(ball.vel) > 0
-	if not movingCloser and (if shot then offset.X * goalSide > 0.9 else gap > 1.95) then
+	local facing = Goalkeeper.facing(actor, -goalSide)
+	local across = Vector3.new(-facing.Z, 0, facing.X)
+	local goalward = ball.vel.X * goalSide
+	local claim = speed < 37 and ball.pos.Y > 0.85 and ball.vel.Y < 8
+	local smother = ball.pos.Y < 0.95
+		and (
+			ball.owner ~= nil
+			or (speed < 14 and nearestDistance(ball.pos, if teamSide == "H" then ctx.away else ctx.home) < 6)
+		)
+	if not smother and not claim and goalward <= keeperTune.GoalwardSpeed then
 		return
 	end
-	local contactHeight = ball.pos.Y
-	local facing = if actor.face.X * -goalSide > 0.15 then actor.face else Vector3.xAxis * -goalSide
-	local lateral = offset:Dot(Vector3.new(-facing.Z, 0, facing.X))
-	local catch = speed < 40 + handling * 22
-		and contactHeight < 3.9
-		and math.abs(lateral) < 2.0 + handling * 0.44
-		and gap <= reach * 0.91
-	local direction = math.sign(ball.pos.Z - actor.pos.Z)
-	if direction == 0 then
-		direction = if ball.vel.Z < 0 then -1 else 1
+	if ball.owner and not smother then
+		return
 	end
-	ctx.save(actor, catch, unit(Vector3.new(-goalSide * 0.82, 0, direction)))
+	local lead = keeperTune.MinimumLead + (1 - level.keeperAccuracy) * 0.035
+	local point, selectedTime, best = nil, nil, math.huge
+	local modifier = 0.81 + level.keeperAccuracy * 0.19
+	for index = 0, 9 do
+		local time = lead + index * 0.021
+		local sample = projectBall(ball, time)
+		local approach = (sample - actor.pos):Dot(facing)
+		local lateral = (sample - actor.pos):Dot(across)
+		local targetDepth = if smother then 1.65 else 1.64
+		local delay = if math.abs(lateral) > 2.7 then 0.15 elseif math.abs(lateral) > 1.5 then 0.105 else 0
+		if time >= delay and Goalkeeper.plan(actor, sample, -goalSide, smother, modifier) then
+			local cost = math.abs(approach - targetDepth) + time * 0.7
+			if cost < best then
+				point, selectedTime, best = sample, time, cost
+			end
+		end
+	end
+	if not point then
+		return
+	end
+	local lateral = (point - actor.pos):Dot(across)
+	local catch = smother or claim or (speed < 43 + actor.stats.keeping * 17 and math.abs(lateral) < 2.45)
+	local wing = if math.abs(point.Z) > 0.45 then math.sign(point.Z) else math.sign(ball.vel.Z + 0.05)
+	local parry = unit(Vector3.new(-goalSide * (if math.abs(point.Z) > 6 then 0.40 else 0.65), 0, wing))
+	ctx.save(actor, catch, parry, point, selectedTime, smother, modifier)
 end
 
 local function updateTransition(self, ctx)

@@ -1,5 +1,19 @@
 # Rapport de tests
 
+## Version 1.6.3 · 6 décembre 2026
+
+### Situations de gardien dans Roblox Studio
+
+- **15 situations dirigées réussies** dans le serveur Studio et en Luau autonome. Prises au sol, à hauteur du corps, bras levés et en saut. Les quatre plongeons bas et hauts, à gauche et à droite, dévient le ballon une seule fois. La sortie dans les pieds récupère le ballon porté par l’attaquant. Un tir hors de portée marque. Les deux plongeons commandés aux tirs au but empêchent le but.
+- Les animations ont aussi été jouées dans le match avec les modèles 3D actifs. Sur les neuf interceptions observées, la distance minimale entre le centre d’un gant et le centre du ballon dans les 45 ms suivant le contact est de **0,17 à 0,23 stud**, pour un ballon de **0,26 stud de rayon**. Après chaque intervention observée, la pose revient à la locomotion. La prise sautée a eu lieu à **4,37 studs** du sol.
+- Relance à la main avec **E** et dégagement de volée avec **F**. Dégagement au sol par la commande réseau habituelle. Le premier essai de relance à la main laissait le gant à 0,96 stud du ballon. Après correction, le gant passe à 0,18 stud du centre autour du lâcher à **3,20 studs** de hauteur. Les frappes de volée et au sol libèrent le ballon respectivement à **0,46** et **0,26 stud**.
+- Avec le ballon porté tour à tour à gauche et à droite, le gardien s’oriente et se décale du côté menacé. Il reste face au terrain quand le ballon se retrouve derrière sa ligne d’appui.
+
+### Match complet et régressions
+
+- Match rapide Élite lancé normalement dans Studio avec 22 joueurs. **Vesper Rive 0–3 Forge d’Onyx** à **90:00**, cinq tirs adverses et un arrêt enregistré. Les engagements après but et la seconde période ont repris. Le bouton **Retour au menu** a rouvert le match rapide.
+- Trois matchs de fumée, 214 scénarios généraux, 27 situations d’IA et 23 exercices au clavier réussis en Luau autonome. Compilation, Selene et StyLua réussis. Aucune erreur Luau relevée dans Studio. L’avertissement de type d’asset Roblox `203785492` déjà présent en 1.6.2 reste dans la console.
+
 ## Version 1.6.2 · 6 décembre 2026
 
 ### Match rapide en Élite dans Roblox Studio

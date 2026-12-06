@@ -14,6 +14,8 @@
 .EXAMPLE
   pwsh -NoProfile -File tests/match-smoke.ps1 -AISituations
 .EXAMPLE
+  pwsh -NoProfile -File tests/match-smoke.ps1 -KeeperSituations
+.EXAMPLE
   pwsh -NoProfile -File tests/match-smoke.ps1 -Academy
 .EXAMPLE
   pwsh -NoProfile -File tests/match-smoke.ps1 -Academy -Keyboard -AcademyClub 3
@@ -28,6 +30,7 @@ param(
     [string] $Luau,
     [switch] $AttackBenchmark,
     [switch] $AISituations,
+    [switch] $KeeperSituations,
     [switch] $Academy,
     [string] $Reference,
     [int] $SeedOffset = 0,
@@ -39,7 +42,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent $PSScriptRoot
-if (@($AttackBenchmark, $AISituations, $Academy).Where({ $_ }).Count -gt 1 -or
+if (@($AttackBenchmark, $AISituations, $KeeperSituations, $Academy).Where({ $_ }).Count -gt 1 -or
     ($Reference -and -not ($AttackBenchmark -or $AISituations -or $Academy))) {
     throw 'Select only one test mode. -Reference requires a selected test mode.'
 }
@@ -251,6 +254,7 @@ $modules = [ordered]@{
     Catalog = 'src/shared/AcademyCatalog.luau'
     Ball = 'src/server/Ball.luau'
     Footballers = 'src/server/Footballers.luau'
+    Goalkeeper = 'src/server/Goalkeeper.luau'
     Rules = 'src/server/Rules.luau'
     FootballAI = 'src/server/FootballAI.luau'
     Restarts = 'src/server/Restarts.luau'
@@ -309,6 +313,18 @@ if ($Academy) {
     [void] $program.AppendLine('end)()')
     [void] $program.AppendLine('local results = situations({ Match = Match, FootballAI = FootballAI, Constants = Constants, arena = stadium })')
     [void] $program.AppendLine('print(string.format("%d focused AI scenarios passed.", #results))')
+} elseif ($KeeperSituations) {
+    $keeperCases = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $PSScriptRoot 'keeper-situations.luau')
+    [void] $program.AppendLine('local keeperCases = (function()')
+    [void] $program.AppendLine($keeperCases)
+    [void] $program.AppendLine('end)()')
+    [void] $program.AppendLine(@'
+local results = keeperCases.run({ Match = Match, Constants = Constants, Shootout = Shootout, arena = stadium })
+for _, result in results do
+	print(result.situation, result.expected, result.pose, result.touches, result.owner, result.phase, result.starts)
+end
+print(string.format("%d goalkeeper scenarios passed.", #results))
+'@)
 } else {
     [void] $program.AppendLine($matches)
     $scenarios = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $PSScriptRoot 'studio-smoke.luau')
