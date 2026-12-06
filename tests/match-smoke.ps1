@@ -1,0 +1,202 @@
+<#
+.SYNOPSIS
+  Runs three deterministic quick matches against the production Luau server modules.
+.EXAMPLE
+  powershell -NoProfile -File tests/match-smoke.ps1
+.EXAMPLE
+  pwsh -File tests/match-smoke.ps1 -Luau C:/tools/luau.exe
+.NOTES
+  Uses the repo's .tools/luau/luau.exe or a luau executable on PATH. The test
+  supplies small stand-ins for Roblox values and visuals. Run Studio separately
+  to verify real input, replication, models, camera and user interface.
+#>
+param([string] $Luau)
+
+$ErrorActionPreference = 'Stop'
+$repoRoot = Split-Path -Parent $PSScriptRoot
+if (-not $Luau) {
+    $bundledLuau = Join-Path $repoRoot '.tools/luau/luau.exe'
+    if (Test-Path -LiteralPath $bundledLuau -PathType Leaf) {
+        $Luau = $bundledLuau
+    } else {
+        $Luau = (Get-Command luau -ErrorAction Stop).Source
+    }
+}
+
+$standIns = @'
+local Vector = {}
+local function vec(x, y, z)
+	return setmetatable({ X = x, Y = y, Z = z }, Vector)
+end
+Vector.__index = function(self, key)
+	if key == "Magnitude" then
+		return math.sqrt(self.X ^ 2 + self.Y ^ 2 + self.Z ^ 2)
+	elseif key == "Unit" then
+		return self / self.Magnitude
+	end
+	return Vector[key]
+end
+function Vector.__add(a, b)
+	return vec(a.X + b.X, a.Y + b.Y, a.Z + b.Z)
+end
+function Vector.__sub(a, b)
+	return vec(a.X - b.X, a.Y - b.Y, a.Z - b.Z)
+end
+function Vector.__mul(a, b)
+	if type(a) == "number" then
+		a, b = b, a
+	end
+	return vec(a.X * b, a.Y * b, a.Z * b)
+end
+function Vector.__div(a, b)
+	return vec(a.X / b, a.Y / b, a.Z / b)
+end
+function Vector.__unm(a)
+	return vec(-a.X, -a.Y, -a.Z)
+end
+function Vector:Dot(b)
+	return self.X * b.X + self.Y * b.Y + self.Z * b.Z
+end
+function Vector:Lerp(b, alpha)
+	return self + (b - self) * alpha
+end
+local Vector3 = {
+	new = vec, zero = vec(0, 0, 0), xAxis = vec(1, 0, 0), yAxis = vec(0, 1, 0), zAxis = vec(0, 0, 1),
+}
+local Color3 = { fromRGB = function(r, g, b)
+	return table.freeze({ r, g, b })
+end }
+local Random = {}
+function Random.new(seed)
+	seed = seed or 7123
+	local function nextNumber(_, low, high)
+		low, high = low or 0, high or 1
+		seed = seed * 16807 % 2147483647
+		return low + (high - low) * seed / 2147483647
+	end
+	return { NextNumber = nextNumber, NextInteger = function(self, low, high)
+		return math.floor(nextNumber(self, low, high + 1))
+	end }
+end
+local transform = {}
+setmetatable(transform, { __mul = function() return transform end })
+local function fakeTransform()
+	return transform
+end
+local CFrame = { identity = transform, new = fakeTransform, fromAxisAngle = fakeTransform }
+local Arena = {}
+function Arena.spawnFootballer()
+	return { model = {} }
+end
+function Arena.pose() end
+local stadium = { ball = {}, footballers = { ClearAllChildren = function() end } }
+'@
+
+$matches = @'
+local total = { goals = 0, passes = 0, saves = 0, restarts = 0 }
+for difficulty = 1, 3 do
+	local options = {
+		home = 1, away = difficulty + 1, homeKit = 1, awayKit = 2,
+		difficulty = difficulty, duration = 2, formation = "4-3-3",
+		tactic = "Balanced", width = 2, depth = 2, press = 2, mode = "Match",
+	}
+	local match = Match.new(stadium)
+	match:start(options)
+	assert(#match.home == 11 and #match.away == 11 and match.home[1].keeper and match.away[1].keeper)
+	local phases = { Kickoff = 1 }
+	local lastPhase = match.phase
+	local nextAction = 0
+	local pauseChecked = false
+	for _ = 1, 12000 do
+		if match.phase == "Playing" then
+			if not pauseChecked then
+				match:pause()
+				local time = match.time
+				match:step(1 / 60)
+				assert(match.phase == "Paused" and match.time == time)
+				match:resume()
+				assert(match.phase == "Playing")
+				pauseChecked = true
+			end
+			local player = match.selected
+			local attack = match.attackDir("H")
+			local carrying = match.ball.owner == player
+			local target = if carrying then vec(attack * 105, 0, 0) else match.ball.pos
+			local aim = Math.unit(Math.planar(target - player.pos))
+			match.input, match.inputAt, match.sprint = aim, match.time, true
+			if match.time >= nextAction then
+				nextAction = match.time + 0.12
+				if carrying and player.pos.X * attack > 56 then
+					match:action("shoot", 0.79, aim, 2)
+				elseif match.ball.owner and match.ball.owner.side == "A"
+					and (match.ball.owner.pos - player.pos).Magnitude < 4.7
+				then
+					match:action("tackle", 0, aim, 2)
+				end
+			end
+		end
+		match:step(1 / 60)
+		if lastPhase ~= match.phase then
+			phases[match.phase] = (phases[match.phase] or 0) + 1
+			lastPhase = match.phase
+		end
+		if match.phase == "Fulltime" then
+			break
+		end
+	end
+	local snap = match:snapshot()
+	assert(snap.phase == "Fulltime" and snap.clock == 5400 and snap.half == 2, "Match did not finish")
+	assert(phases.Halftime == 1 and phases.Kickoff >= 2, "Halftime must lead to a second kickoff")
+	local shots, passes, saves = snap.stats.shots, snap.stats.passes, snap.stats.saves
+	total.goals += snap.score[1] + snap.score[2]
+	total.passes += passes[1] + passes[2]
+	total.saves += saves[1] + saves[2]
+	total.restarts += phases.Restart or 0
+	print(string.format(
+		"Difficulty %d | %d-%d | %d-%d shots | %d-%d completed passes | %d-%d saves | %d restarts",
+		difficulty, snap.score[1], snap.score[2], shots[1], shots[2],
+		passes[1], passes[2], saves[1], saves[2], phases.Restart or 0
+	))
+	match:menu()
+	match:start(options)
+	local replay = match:snapshot()
+	assert(replay.phase == "Kickoff" and replay.clock == 0 and replay.half == 1)
+	assert(replay.score[1] == 0 and replay.score[2] == 0 and replay.stats.shots[1] == 0)
+end
+assert(total.goals > 0 and total.passes > 0 and total.saves > 0 and total.restarts > 0, "Incomplete match event coverage")
+print("Three complete matches verified, with halftime, saves, goals, restarts, pause and replay.")
+'@
+
+$modules = [ordered]@{
+    Constants = 'src/shared/Constants.luau'
+    Math = 'src/shared/FieldMath.luau'
+    Config = 'src/shared/Config.luau'
+    Ball = 'src/server/Ball.luau'
+    Footballers = 'src/server/Footballers.luau'
+    Rules = 'src/server/Rules.luau'
+    FootballAI = 'src/server/FootballAI.luau'
+    Match = 'src/server/Match.luau'
+}
+
+$program = [System.Text.StringBuilder]::new()
+[void] $program.AppendLine($standIns)
+foreach ($module in $modules.GetEnumerator()) {
+    $source = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $repoRoot $module.Value)
+    # Bind the same modules above as locals in CLI Luau, where Studio's game and script objects are absent.
+    $source = $source -replace '(?m)^local (Shared.*game:GetService|\w+ = require\().*\r?\n', ''
+    [void] $program.AppendLine("local " + $module.Key + " = (function()")
+    [void] $program.AppendLine($source)
+    [void] $program.AppendLine("end)()")
+}
+[void] $program.AppendLine($matches)
+
+$temporaryScript = Join-Path ([System.IO.Path]::GetTempPath()) ([System.IO.Path]::GetRandomFileName() + '.luau')
+try {
+    [System.IO.File]::WriteAllText($temporaryScript, $program.ToString(), [System.Text.UTF8Encoding]::new($false))
+    & $Luau $temporaryScript
+    if ($LASTEXITCODE -ne 0) {
+        throw "Match smoke tests exited with code $LASTEXITCODE."
+    }
+} finally {
+    Remove-Item -LiteralPath $temporaryScript -ErrorAction SilentlyContinue
+}

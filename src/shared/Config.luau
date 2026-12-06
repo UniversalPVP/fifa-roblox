@@ -1,0 +1,333 @@
+local Config = {}
+
+local rgb = Color3.fromRGB
+
+Config.Clubs = {
+	{
+		name = "Vesper Rive",
+		code = "VES",
+		city = "Belrive",
+		color = rgb(91, 44, 192),
+		accent = rgb(207, 183, 255),
+		awayColor = rgb(234, 224, 248),
+		awayAccent = rgb(83, 49, 146),
+		motto = "Le jeu entre les lignes",
+		style = "Technique",
+		talent = { passing = 0.07, dribble = 0.045 },
+		roster = {
+			"Maël Ternoy",
+			"Nils Ravelin",
+			"Sami Kerval",
+			"Eliott Sombreuil",
+			"Yanis Tolmar",
+			"Naël Corven",
+			"Aymen Rocherac",
+			"Ilan Dumes",
+			"Lucas Seranne",
+			"Noé Lavène",
+			"Ismaël Dorviel",
+			"Jules Harmel",
+			"Tiago Renac",
+			"Rayan Ménor",
+			"Adem Lioran",
+		},
+	},
+	{
+		name = "Forge d’Onyx",
+		code = "ONY",
+		city = "Rochefer",
+		color = rgb(202, 68, 42),
+		accent = rgb(255, 195, 91),
+		awayColor = rgb(40, 48, 62),
+		awayAccent = rgb(255, 131, 79),
+		motto = "Le bloc, puis la brèche",
+		style = "Impact",
+		talent = { strength = 0.065, defense = 0.045, power = 0.035 },
+		roster = {
+			"Abel Rohac",
+			"Esteban Varmont",
+			"Milan Castelin",
+			"Dario Marnet",
+			"Amin Ferrac",
+			"Dylan Laroque",
+			"Téo Valeir",
+			"Omar Darnac",
+			"Ruben Marlot",
+			"Kenzo Armant",
+			"Eden Sorec",
+			"Marin Chevro",
+			"Riad Belcourt",
+			"Gabin Pradel",
+			"Rafael Solères",
+		},
+	},
+	{
+		name = "Marée Boréale",
+		code = "BOR",
+		city = "Port-Silex",
+		color = rgb(27, 131, 177),
+		accent = rgb(127, 244, 224),
+		awayColor = rgb(214, 242, 237),
+		awayAccent = rgb(27, 105, 129),
+		motto = "Toujours un appel d’avance",
+		style = "Vitesse",
+		talent = { speed = 0.065, acceleration = 0.055, stamina = 0.027 },
+		roster = {
+			"Siméon Veyrac",
+			"Anton Kortel",
+			"Hugo Dével",
+			"Idris Keroun",
+			"Ezra Calor",
+			"Enzo Norois",
+			"Isaac Vernier",
+			"Yassine Molène",
+			"Luan Kersac",
+			"Célian Torvel",
+			"Sofiane Taldec",
+			"Mathis Laour",
+			"Aksel Delmaste",
+			"Sohan Riouan",
+			"Matéo Sorlen",
+		},
+	},
+	{
+		name = "Aube Solaire",
+		code = "SOL",
+		city = "Valméridien",
+		color = rgb(244, 177, 42),
+		accent = rgb(51, 36, 76),
+		awayColor = rgb(101, 34, 69),
+		awayAccent = rgb(252, 216, 112),
+		motto = "Le retour par le jeu",
+		style = "Placement",
+		talent = { positioning = 0.07, reactions = 0.045, shooting = 0.035 },
+		roster = {
+			"Elio Orvan",
+			"Noam Parvès",
+			"Louka Valès",
+			"Malik Castelune",
+			"Milo Cordas",
+			"Ilyes Benrane",
+			"Victor Auradet",
+			"Enis Solvane",
+			"Alban Meyrial",
+			"Aloïs Roudan",
+			"Sacha Elvan",
+			"Ibrahim Ladour",
+			"Nino Valquin",
+			"Paco Aubrias",
+			"Livio Mirapel",
+		},
+	},
+}
+
+local function slot(role: string, x: number, z: number)
+	return { role = role, x = x, z = z }
+end
+
+local function fourBack()
+	return {
+		slot("GB", -97, 0),
+		slot("DG", -56, -43),
+		slot("DC", -65, -16),
+		slot("DC", -65, 16),
+		slot("DD", -56, 43),
+	}
+end
+
+local function extend(line, further)
+	for _, entry in ipairs(further) do
+		table.insert(line, entry)
+	end
+	return line
+end
+
+Config.FormationOrder = { "4-3-3", "4-4-2", "4-2-3-1", "3-5-2", "5-3-2" }
+Config.Formations = {
+	["4-3-3"] = extend(fourBack(), {
+		slot("MDC", -31, 0),
+		slot("MC", -16, -24),
+		slot("MC", -16, 24),
+		slot("AG", 12, -48),
+		slot("BU", 28, 0),
+		slot("AD", 12, 48),
+	}),
+	["4-4-2"] = extend(fourBack(), {
+		slot("MC", -27, -17),
+		slot("MC", -27, 17),
+		slot("MD", -15, 47),
+		slot("MG", -15, -47),
+		slot("BU", 23, -15),
+		slot("BU", 23, 15),
+	}),
+	["4-2-3-1"] = extend(fourBack(), {
+		slot("MDC", -36, -19),
+		slot("MDC", -36, 19),
+		slot("MOC", 4, 0),
+		slot("AG", 4, -44),
+		slot("BU", 28, 0),
+		slot("AD", 4, 44),
+	}),
+	["3-5-2"] = {
+		slot("GB", -97, 0),
+		slot("DC", -58, -28),
+		slot("DC", -66, 0),
+		slot("DC", -58, 28),
+		slot("MD", -16, 49),
+		slot("MDC", -29, 0),
+		slot("MC", -12, -19),
+		slot("MC", -12, 19),
+		slot("MG", -16, -49),
+		slot("BU", 24, -16),
+		slot("BU", 24, 16),
+	},
+	["5-3-2"] = {
+		slot("GB", -97, 0),
+		slot("DG", -49, -47),
+		slot("DC", -64, -22),
+		slot("DC", -68, 0),
+		slot("DC", -64, 22),
+		slot("DD", -49, 47),
+		slot("MC", -21, -25),
+		slot("MDC", -29, 0),
+		slot("MC", -21, 25),
+		slot("BU", 23, -17),
+		slot("BU", 23, 17),
+	},
+}
+
+local defaultStats = {
+	speed = 0.68,
+	acceleration = 0.68,
+	stamina = 0.73,
+	strength = 0.65,
+	agility = 0.67,
+	balance = 0.68,
+	passing = 0.67,
+	shooting = 0.59,
+	power = 0.67,
+	dribble = 0.65,
+	defense = 0.63,
+	reactions = 0.69,
+	positioning = 0.71,
+	keeping = 0.13,
+}
+local profiles = {
+	GB = { speed = -0.07, reactions = 0.13, keeping = 0.67, strength = 0.05, shooting = -0.12 },
+	DC = { strength = 0.13, defense = 0.13, positioning = 0.08, agility = -0.04, shooting = -0.08 },
+	DG = { speed = 0.07, stamina = 0.1, defense = 0.07 },
+	DD = { speed = 0.07, stamina = 0.1, defense = 0.07 },
+	MDC = { defense = 0.085, positioning = 0.085, passing = 0.1, balance = 0.04 },
+	MC = { passing = 0.12, stamina = 0.072, balance = 0.055 },
+	AG = { speed = 0.12, acceleration = 0.12, agility = 0.1, dribble = 0.11, defense = -0.07 },
+	AD = { speed = 0.12, acceleration = 0.12, agility = 0.1, dribble = 0.11, defense = -0.07 },
+	BU = { shooting = 0.18, power = 0.095, positioning = 0.08, defense = -0.11 },
+}
+local statKeys = {
+	"speed",
+	"acceleration",
+	"stamina",
+	"strength",
+	"agility",
+	"balance",
+	"passing",
+	"shooting",
+	"power",
+	"dribble",
+	"defense",
+	"reactions",
+	"positioning",
+	"keeping",
+}
+local skinTones = {
+	rgb(226, 179, 143),
+	rgb(175, 118, 79),
+	rgb(115, 73, 52),
+	rgb(239, 194, 165),
+	rgb(92, 56, 42),
+	rgb(201, 143, 101),
+	rgb(140, 91, 59),
+	rgb(219, 167, 127),
+}
+local hairTones = {
+	rgb(38, 29, 32),
+	rgb(55, 37, 27),
+	rgb(23, 21, 29),
+	rgb(163, 106, 52),
+	rgb(229, 176, 89),
+	rgb(90, 50, 37),
+	rgb(61, 43, 41),
+}
+
+function Config.applyFormation(team, formation: string, attackDirection: number?)
+	local positions = Config.Formations[formation] or Config.Formations["4-3-3"]
+	for index, actor in ipairs(team) do
+		local entry = positions[index]
+		if entry then
+			local direction = attackDirection or (actor.side == "H" and 1 or -1)
+			actor.role = entry.role
+			actor.base = Vector3.new(entry.x * direction, 0, entry.z * direction)
+		end
+	end
+end
+
+function Config.newTeam(side: string, clubIndex: number, kit: number, formation: string)
+	local club = Config.Clubs[clubIndex] or Config.Clubs[1]
+	local squad = {}
+	local origin = Config.Formations["4-3-3"]
+	for index, entry in ipairs(origin) do
+		local random = Random.new((clubIndex or 1) * 317 + index * 149)
+		local role = entry.role
+		local profile = profiles[role]
+		local stats = {}
+		for _, stat in ipairs(statKeys) do
+			stats[stat] = math.clamp(
+				defaultStats[stat]
+					+ (profile[stat] or 0)
+					+ (club.talent[stat] or 0)
+					+ random:NextNumber(-0.049, 0.049),
+				0.04,
+				0.98
+			)
+		end
+		local keeper = index == 1
+		local color = kit == 2 and club.awayColor or club.color
+		local accent = kit == 2 and club.awayAccent or club.accent
+		if keeper then
+			if clubIndex == 4 then
+				color = kit == 2 and rgb(106, 188, 94) or rgb(26, 108, 91)
+			else
+				color = kit == 2 and rgb(204, 89, 143) or rgb(136, 182, 59)
+			end
+			accent = rgb(237, 247, 232)
+		end
+		local foot = random:NextNumber() < 0.27 and "G" or "D"
+		squad[index] = {
+			id = string.format("%s%02d", side, index),
+			side = side,
+			index = index,
+			name = club.roster[index],
+			number = index,
+			keeper = keeper,
+			color = color,
+			accent = accent,
+			skin = skinTones[random:NextInteger(1, #skinTones)],
+			hair = hairTones[random:NextInteger(1, #hairTones)],
+			role = role,
+			preferredRole = role,
+			foot = foot,
+			vel = Vector3.zero,
+			face = Vector3.new(side == "H" and 1 or -1, 0, 0),
+			intent = Vector3.zero,
+			stamina = 1,
+			stats = stats,
+		}
+	end
+	Config.applyFormation(squad, formation)
+	for _, actor in ipairs(squad) do
+		actor.pos = actor.base
+	end
+	return squad
+end
+
+return Config

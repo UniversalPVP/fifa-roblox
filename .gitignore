@@ -1,0 +1,6 @@
+.tools/
+build/*
+!build/.gitkeep
+*.rbxl.lock
+*.rbxlx.lock
+sourcemap.json
