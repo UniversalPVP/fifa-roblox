@@ -154,7 +154,7 @@ RunService:BindToRenderStep("PleinAxe", Enum.RenderPriority.Camera.Value + 2, fu
 	camera:update(dt, state.phase, state.selected, state.mode, state)
 	mixCrowd(state, camera, dt)
 	input:update(dt)
-	interface:updateFrame(input:power())
+	interface:updateFrame(input:power(), dt)
 end)
 
 send("Ready")

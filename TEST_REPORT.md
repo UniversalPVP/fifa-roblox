@@ -1,5 +1,26 @@
 # Rapport de tests
 
+## Version 0.6.0 · 6 décembre 2026
+
+### Comparaison visuelle des captures
+
+La composition a été confrontée à la capture FC 27 jointe et à l’écran « Kick Off » fourni précédemment. La capture Studio a été contrôlée à 710 × 675. Les positions sont rapportées à la hauteur de chaque image afin de tenir compte des formats différents.
+
+| Repère | PLEIN AXE v0.5.0 | PLEIN AXE v0.6.0 |
+|---|---:|---:|
+| Centre du nom du jeu | 30 % | 7 % |
+| Centre de la première option | 39 % | 20 % |
+| Centre du titre du match rapide | 54 % | 22 % |
+
+Après la première capture v0.6.0, le titre a été remonté, la colonne légèrement décalée et le cadrage d’Ismaël Dorviel resserré autour d’une silhouette plus droite. Sa hauteur à l’écran est passée d’environ 65 % à 60 %. Le fond, les tenues, le joueur et les couleurs gardent l’identité de PLEIN AXE.
+
+### Interactions et parcours
+
+- Survol mesuré dans Studio à 1,00 puis 1,04, avec un retour à 1,00. L’interpolation est réglée à 150 ms. Le bord gauche du texte, la zone de clic et la position de la ligne suivante restent fixes. La pression donne un éclair de couleur. Le clavier et les boutons de manette simulés produisent le même état de focus.
+- Le joueur est une copie locale du modèle original. La pose change au repos pendant que le modèle du terrain conserve sa position. La tenue sélectionnée change sur le joueur d’accueil. Le panorama bouge pendant la navigation. L’essai du mode mouvement réduit confirme que le fond et la pose restent statiques et que le voile change immédiatement.
+- Les six entrées ouvrent leurs écrans. **Les premiers appuis** a été lancé au clavier depuis l’accueil. Le match rapide d’une minute a utilisé la tenue choisie, atteint le résultat, puis rendu le menu et son joueur animé. Les essais sur manette physique et tactile restent à faire.
+- Les 112 vérifications ciblées et les 23 entraînements passent en Luau autonome. La console Studio reproduit l’avertissement historique sur l’identifiant `203785492`.
+
 ## Version 0.5.0 · 6 décembre 2026
 
 ### Navigation de l’accueil dans Roblox Studio

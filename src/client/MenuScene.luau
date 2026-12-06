@@ -1,16 +1,14 @@
 local TweenService = game:GetService("TweenService")
 
 local MenuArtwork = require(script.Parent.MenuArtwork)
+local MenuPlayer = require(script.Parent.MenuPlayer)
 local Theme = require(script.Parent.Theme)
 
 local MenuScene = {}
 MenuScene.__index = MenuScene
 
-local HOME_POSITION = UDim2.fromScale(1.02, 0.51)
-local DETAIL_POSITION = UDim2.fromScale(1.045, 0.49)
-local HOME_TINT = Color3.new(1, 1, 1)
-local DETAIL_TINT = Color3.fromRGB(178, 203, 211)
-local TRANSITION = TweenInfo.new(0.42, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+local TRANSITION = TweenInfo.new(0.23, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
+local center = UDim2.fromScale(0.5, 0.5)
 
 local function layer(parent, name, color, transparency)
 	local result = Instance.new("Frame")
@@ -36,11 +34,12 @@ local function shade(frame, rotation, stops)
 end
 
 function MenuScene.new(parent)
-	local canvas = layer(parent, "ArrierePlan", Theme.ink, 0.21)
+	local canvas = layer(parent, "ArrierePlan", Theme.ink, 0.60)
 	canvas.ClipsDescendants = true
 	local art = layer(canvas, "Panorama", Theme.ink, 1)
-	art.AnchorPoint = Vector2.new(1, 0.5)
-	art.Position = HOME_POSITION
+	art.AnchorPoint = Vector2.new(0.5, 0.5)
+	art.Position = center
+	art.Size = UDim2.fromScale(1.045, 1.045)
 
 	local picture = Instance.new("ImageLabel")
 	picture.Name = "Illustration"
@@ -51,77 +50,79 @@ function MenuScene.new(parent)
 	picture.Parent = art
 	MenuArtwork.attach(picture)
 
-	local join = layer(art, "BordDuStade", Theme.ink, 0)
-	shade(join, 0, {
-		{ 0, 0.02 },
-		{ 0.08, 0.18 },
-		{ 0.27, 0.84 },
-		{ 0.44, 1 },
-		{ 1, 1 },
-	})
 	local left = layer(canvas, "OmbreNavigation", Theme.ink, 0)
+	left.ZIndex = 2
 	shade(left, 0, {
-		{ 0, 0.02 },
-		{ 0.17, 0.17 },
-		{ 0.34, 0.56 },
-		{ 0.55, 0.94 },
+		{ 0, 0.10 },
+		{ 0.23, 0.24 },
+		{ 0.43, 0.47 },
+		{ 0.66, 0.85 },
 		{ 1, 1 },
 	})
 	local edges = layer(canvas, "OmbreVerticale", Theme.ink, 0)
+	edges.ZIndex = 2
 	shade(edges, 90, {
-		{ 0, 0.32 },
-		{ 0.16, 0.96 },
-		{ 0.58, 1 },
-		{ 0.79, 0.65 },
-		{ 1, 0.09 },
+		{ 0, 0.48 },
+		{ 0.20, 0.85 },
+		{ 0.50, 1 },
+		{ 0.75, 0.78 },
+		{ 1, 0.07 },
 	})
+	local player = MenuPlayer.new(canvas)
+	player.view.AnchorPoint = Vector2.new(0.5, 0.5)
+	player.view.Position = UDim2.fromScale(0.79, 0.51)
+	player.view.Size = UDim2.fromScale(0.36, 0.67)
+	player.view.ZIndex = 3
 	local veil = layer(canvas, "VoileInterieur", Theme.ink, 1)
-
-	local function fit()
-		local viewport = canvas.AbsoluteSize
-		if viewport.Y > 0 then
-			-- At 16:9 and wider, preserve the player's head above the tighter crop.
-			local width = math.ceil(math.min(viewport.X * 1.07, viewport.Y * 1.58))
-			art.Size = UDim2.new(0, width, 1.06, 0)
-		end
-	end
-	fit()
-	canvas:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	veil.ZIndex = 4
 
 	return setmetatable({
 		art = art,
-		picture = picture,
+		player = player,
 		veil = veil,
-		transitions = {},
+		time = 0,
+		visible = true,
 	}, MenuScene)
 end
 
 function MenuScene:show(pageKey: string, reducedMotion: boolean)
-	local home = pageKey == "Match"
-	local transparency = if home then 1 elseif pageKey == "MatchSetup" then 0.67 else 0.48
+	local transparency = if pageKey == "Match" then 1 elseif pageKey == "MatchSetup" then 0.63 else 0.47
 	if transparency == self.transparency and reducedMotion == self.reducedMotion then
 		return
 	end
 	local animate = self.transparency ~= nil and not reducedMotion
 	self.transparency, self.reducedMotion = transparency, reducedMotion
-	for _, tween in ipairs(self.transitions) do
-		tween:Cancel()
+	if self.transition then
+		self.transition:Cancel()
 	end
-	table.clear(self.transitions)
-	local position = if home then HOME_POSITION else DETAIL_POSITION
-	local tint = if home then HOME_TINT else DETAIL_TINT
 	if animate then
-		self.transitions[1] = TweenService:Create(self.art, TRANSITION, { Position = position })
-		self.transitions[2] = TweenService:Create(self.picture, TRANSITION, { ImageColor3 = tint })
-		self.transitions[3] = TweenService:Create(self.veil, TRANSITION, { BackgroundTransparency = transparency })
-		for _, tween in ipairs(self.transitions) do
-			tween:Play()
-		end
+		self.transition = TweenService:Create(self.veil, TRANSITION, { BackgroundTransparency = transparency })
+		self.transition:Play()
 	else
-		self.art.Position = position
-		self.picture.ImageColor3 = tint
 		self.veil.BackgroundTransparency = transparency
 	end
+	if reducedMotion then
+		self.art.Position = center
+	end
+	self.player:setVisible(self.visible, reducedMotion)
+end
+
+function MenuScene:setVisible(visible: boolean)
+	self.visible = visible
+	self.player:setVisible(visible, self.reducedMotion == true)
+end
+
+function MenuScene:update(dt: number)
+	if not self.visible then
+		return
+	end
+	self.player:update(dt)
+	if self.reducedMotion then
+		return
+	end
+	self.time = (self.time + dt) % 70
+	local phase = self.time * math.pi / 35
+	self.art.Position = UDim2.fromScale(0.5 + 0.007 * math.sin(phase), 0.5 + 0.005 * math.sin(phase * 2))
 end
 
 return MenuScene

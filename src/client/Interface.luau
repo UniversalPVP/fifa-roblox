@@ -9,6 +9,7 @@ local Inputs = require(Shared.Controls)
 local AcademyUI = require(script.Parent.AcademyUI)
 local MenuNavigation = require(script.Parent.MenuNavigation)
 local MenuScene = require(script.Parent.MenuScene)
+local MenuTextOption = require(script.Parent.MenuTextOption)
 local TeamManagement = require(script.Parent.TeamManagement)
 local Theme = require(script.Parent.Theme)
 
@@ -21,8 +22,8 @@ local white = Color3.new(1, 1, 1)
 
 local menuSize = Vector2.new(1344, 676)
 local pageOrder = { "Match", "Academy", "FreeArena", "Tactics", "Stats", "Settings" }
-local pageLabels = { "Jouer", "Entraînement", "Arène libre", "Équipe", "Statistiques", "Paramètres" }
-local railX, railWidth, railTop, railStep = 25, 218, 164, 61
+local pageLabels = { "JOUER", "ENTRAÎNEMENT", "ARÈNE LIBRE", "ÉQUIPE", "STATISTIQUES", "PARAMÈTRES" }
+local railX, railWidth, railTop, railStep = 54, 225, 146, 59
 local subpageParent = { MatchSetup = "Match", Controls = "Settings" }
 local keyboardDirections = {
 	[Enum.KeyCode.Up] = "NextSelectionUp",
@@ -352,8 +353,6 @@ function Interface.new(parent, config, send, camera, settings)
 		self.menuScene:show(self.menuPage, GuiService.ReducedMotionEnabled)
 		if GuiService.ReducedMotionEnabled then
 			self:stopMenuTransition()
-			self.tabIndicator.Position =
-				UDim2.fromOffset(railX + 3, self.tabs[self.activeTab].Position.Y.Offset + 10)
 		end
 	end)
 	GuiService:GetPropertyChangedSignal("SelectedObject"):Connect(function()
@@ -444,18 +443,14 @@ function Interface:buildMenu()
 	self.menu = shade
 	local base = frame(shade, "Ecran", 0, 0, menuSize.X, menuSize.Y, ink, 1)
 	base.ZIndex = 2
-	base.Position = UDim2.fromScale(0.5, 0.5)
-	base.AnchorPoint = Vector2.new(0.5, 0.5)
+	base.Position = UDim2.fromScale(0.5, 0.045)
+	base.AnchorPoint = Vector2.new(0.5, 0)
 	self.menuScale = Instance.new("UIScale")
 	self.menuScale.Parent = base
 
-	local rail = frame(base, "Navigation", 13, 27, 242, 583, ink, 0.18)
-	round(rail, 15)
-	border(rail, line, 0.48)
-	emblem(base, 36, 52, 47)
-	local wordmark = label(base, "Marque", "PLEIN AXE", 94, 53, 146, 44, 23, ice, true)
+	emblem(base, railX, 15, 43)
+	local wordmark = label(base, "Marque", "PLEIN AXE", railX + 57, 14, 215, 45, 28, ice, true)
 	wordmark.Font = Enum.Font.GothamBlack
-	frame(base, "Separation", 37, 125, 193, 1, line, 0.32)
 	self.tabs = {}
 	self.tabStyles = {}
 	self.railButtons = {}
@@ -473,44 +468,45 @@ function Interface:buildMenu()
 				self:selectPage(key)
 			end
 		)
-		tab.TextSize = 22
+		tab.TextSize = 25
+		tab.Font = Enum.Font.GothamBlack
 		tab.TextXAlignment = Enum.TextXAlignment.Left
-		local padding = Instance.new("UIPadding")
-		padding.PaddingLeft = UDim.new(0, 23)
-		padding.Parent = tab
-		tab.BackgroundTransparency = 0.16
 		self.tabs[key] = tab
 		self.railButtons[index] = tab
-		self.tabStyles[key] = polishButton(tab, ink, raised:Lerp(line, 0.21))
+		self.tabStyles[key] = MenuTextOption.attach(tab)
 	end
-	self.tabIndicator = frame(base, "OngletActif", railX + 3, railTop + 10, 4, 31, gold)
-	self.tabIndicator.ZIndex = 3
-	round(self.tabIndicator, 2)
-	local footer = frame(base, "Pied", 13, 622, 1318, 41, ink, 0.2)
-	round(footer, 9)
-	self.menuHint = label(footer, "NavigationClavier", "", 20, 0, 615, 41, 16, ice, true)
-	self.startStatus = label(footer, "Etat", "", 578, 0, 718, 41, 16, ice, true, Enum.TextXAlignment.Right)
+	local footer = frame(base, "Pied", railX, 622, 1240, 41, ink, 1)
+	self.menuFooter = footer
+	self.menuHint = label(footer, "NavigationClavier", "", 0, 0, 710, 41, 18, ice, true)
+	self.startStatus = label(footer, "Etat", "", 690, 0, 550, 41, 19, ice, true, Enum.TextXAlignment.Right)
 	self.startStatus.TextTruncate = Enum.TextTruncate.AtEnd
 
-	local content = frame(base, "Contenu", 275, 65, 1116, 580, ink, 1)
+	local content = frame(base, "Contenu", 289, 65, 1116, 580, ink, 1)
 	local contentScale = Instance.new("UIScale")
-	contentScale.Scale = 0.93
+	contentScale.Scale = 0.915
 	contentScale.Parent = content
 	local match = frame(content, "Match", 0, 0, 1116, 580, ink, 1)
-	local title = label(match, "Titre", "Match rapide", 25, 300, 1030, 101, 82, ice, true)
+	local feature = frame(match, "AvantMatch", 102, 70, 480, 265, ink, 1)
+	self.menuFeature = feature
+	local accent = frame(feature, "Accent", 0, 0, 35, 3, gold)
+	accent.BackgroundTransparency = 0.05
+	local title = label(feature, "Titre", "MATCH RAPIDE", 0, 12, 476, 61, 52, ice, true)
 	title.Font = Enum.Font.GothamBlack
-	self.matchup = label(match, "Affiche", "", 30, 409, 988, 30, 24, ice, true)
-	self.matchFacts = label(match, "ReglagesActifs", "", 31, 450, 979, 28, 18, gray)
-	self.play = button(match, "Jouer", "Lancer le match", 30, 497, 290, 61, true, function()
+	self.matchup = label(feature, "Affiche", "", 0, 83, 478, 37, 23, ice, true)
+	self.matchup.TextTruncate = Enum.TextTruncate.AtEnd
+	self.matchFacts = label(feature, "ReglagesActifs", "", 0, 121, 474, 34, 22, gray)
+	self.play = button(feature, "Jouer", "Lancer le match  ›", 0, 174, 237, 53, false, function()
 		self:start()
 	end)
-	self.play.TextSize = 22
-	polishButton(self.play, gold, Color3.fromRGB(255, 237, 165))
-	self.configure = button(match, "Configurer", "Configurer", 336, 497, 201, 61, false, function()
+	self.play.TextSize = 25
+	self.play.TextXAlignment = Enum.TextXAlignment.Left
+	MenuTextOption.attach(self.play)(true)
+	self.configure = button(feature, "Configurer", "Configurer", 244, 174, 192, 53, false, function()
 		self:selectPage("MatchSetup", "content")
 	end)
-	self.configure.TextSize = 19
-	polishButton(self.configure, panel, raised:Lerp(line, 0.28))
+	self.configure.TextSize = 23
+	self.configure.TextXAlignment = Enum.TextXAlignment.Left
+	MenuTextOption.attach(self.configure)
 
 	local setup = frame(content, "MatchSetup", 0, 0, 1116, 580, ink, 1)
 	local options = frame(setup, "Configuration", 14, 9, 1087, 548, panel, 0.02)
@@ -792,6 +788,8 @@ function Interface:refreshConfig()
 		then "Coupe  ·  Prolongation et tirs au but"
 		else "Match simple  ·  Match nul possible"
 	self.matchup.Text = self.clubs[self.config.home].name .. "   —   " .. self.clubs[self.config.away].name
+	local shirt, trim = kit(self.clubs[self.config.home], self.config.homeKit)
+	self.menuScene.player:setKit(shirt, trim)
 	self.matchFacts.Text = string.format(
 		"%s  ·  %d min  ·  %s",
 		difficultyNames[self.config.difficulty],
@@ -886,9 +884,6 @@ function Interface:menuInput(input, processed)
 end
 
 function Interface:stopMenuTransition()
-	if self.tabTransition then
-		self.tabTransition:Cancel()
-	end
 	if self.menuTransition then
 		self.menuTransition:Cancel()
 	end
@@ -911,40 +906,25 @@ function Interface:selectPage(page, focus)
 	end
 	self.menuPage = page
 	local tabKey = subpageParent[page] or page
-	local previousTab = self.activeTab
 	self.activeTab = tabKey
 	for key, layer in self.pages do
 		layer.Visible = key == page
 	end
-	for key, tab in self.tabs do
-		local selected = key == tabKey
-		tab.TextColor3 = if selected then gold else ice
-		self.tabStyles[key](selected)
+	for key, style in self.tabStyles do
+		style(key == tabKey)
 	end
 	local layer = self.pages[page]
 	local reducedMotion = GuiService.ReducedMotionEnabled
 	self.menuScene:show(page, reducedMotion)
-	local tab = self.tabs[tabKey]
-	local indicatorPosition = UDim2.fromOffset(railX + 3, tab.Position.Y.Offset + 10)
-	if previousTab and previousTab ~= tabKey and not reducedMotion then
-		self.tabTransition = TweenService:Create(
-			self.tabIndicator,
-			TweenInfo.new(0.20, Enum.EasingStyle.Quart),
-			{ Position = indicatorPosition }
-		)
-		self.tabTransition:Play()
-	else
-		self.tabIndicator.Position = indicatorPosition
-	end
 	self:refreshMenuHint()
 	if changed then
 		layer.Position = UDim2.fromOffset(0, 0)
 		if not reducedMotion then
-			layer.Position = UDim2.fromOffset(12, 0)
-			self.pageFade = fade(self.pageShade, 0.73, 0.18)
+			layer.Position = UDim2.fromOffset(7, 0)
+			self.pageFade = fade(self.pageShade, 0.88, 0.15)
 			self.menuTransition = TweenService:Create(
 				layer,
-				TweenInfo.new(0.23, Enum.EasingStyle.Quart),
+				TweenInfo.new(0.19, Enum.EasingStyle.Sine, Enum.EasingDirection.Out),
 				{ Position = UDim2.fromOffset(0, 0) }
 			)
 			self.menuTransition:Play()
@@ -1552,6 +1532,7 @@ function Interface:updateState(state)
 	self.menu.Visible = phase == "Menu"
 	self.hud.Visible = phase ~= "Menu"
 	if menuHandoff then
+		self.menuScene:setVisible(self.menu.Visible)
 		self.startPending = false
 		if self.curtainFade then
 			self.curtainFade:Cancel()
@@ -1800,7 +1781,25 @@ function Interface:updateCoach(camera)
 	self.coachLine.Visible, self.coachArrow.Visible = true, true
 end
 
-function Interface:updateFrame(power)
+function Interface:layoutMenu(viewport)
+	local scale = math.max(0.18, math.min((viewport.X - 30) / menuSize.X, (viewport.Y - 38) / menuSize.Y, 1.24))
+	self.menuScale.Scale = scale
+	local height = viewport.Y / scale
+	local firstRow = math.max(106, height * 0.116)
+	local rowHeight = math.clamp(height * 0.071, 53, 97)
+	for index, option in self.railButtons do
+		option.Position = UDim2.fromOffset(railX, firstRow + (index - 1) * rowHeight)
+		option.Size = UDim2.fromOffset(railWidth, rowHeight - 3)
+	end
+	self.menuFeature.Position = UDim2.fromOffset(102, math.max(29, (height * 0.145 - 65) / 0.915))
+	self.menuFooter.Position = UDim2.fromOffset(railX, height * 0.91 - 28)
+	self.menuHint.TextSize = math.clamp(math.ceil(11 / scale), 17, 24)
+	if self.menu.Visible then
+		self:queueMenuNavigation()
+	end
+end
+
+function Interface:updateFrame(power, dt)
 	local camera = workspace.CurrentCamera
 	if not camera then
 		return
@@ -1808,11 +1807,7 @@ function Interface:updateFrame(power)
 	local resolution = camera.ViewportSize
 	if resolution ~= self.resolution then
 		self.resolution = resolution
-		self.menuScale.Scale =
-			math.max(0.18, math.min((resolution.X - 30) / menuSize.X, (resolution.Y - 38) / menuSize.Y, 1.24))
-		if self.menu.Visible then
-			self:queueMenuNavigation()
-		end
+		self:layoutMenu(resolution)
 		local scale =
 			math.max(0.25, math.min((resolution.X - 20) / overlayWidth, (resolution.Y - 31) / overlayHeight, 1.1))
 		self.overlayScale.Scale = scale
@@ -1826,6 +1821,7 @@ function Interface:updateFrame(power)
 		self:refreshSettings()
 	end
 	if not self.hud.Visible then
+		self.menuScene:update(dt)
 		if self.startPending and os.clock() > self.nextStart + 1 then
 			self.startStatus.Text = "Le lancement prend du temps. Réessaie."
 			self.startPending = false

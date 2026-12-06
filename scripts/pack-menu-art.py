@@ -9,9 +9,9 @@ from zstandard import ZstdCompressor
 
 
 root = Path(__file__).resolve().parents[1]
-source = root / "assets" / "match-rapide.png"
+source = root / "assets" / "menu-stade.png"
 output = root / "src" / "client" / "MatchArtworkPixels.luau"
-size = (720, 522)
+size = (960, 540)
 
 with Image.open(source) as image:
     cropped = ImageOps.fit(image.convert("RGB"), size, Image.Resampling.LANCZOS)
@@ -26,7 +26,7 @@ for index, (red, green, blue) in enumerate(cropped.get_flattened_data()):
 encoded = b64encode(ZstdCompressor(level=16).compress(pixels)).decode("ascii")
 lines = "\n".join(f'\t\t"{line}",' for line in wrap(encoded, 112))
 output.write_text(
-    "-- Generated from assets/match-rapide.png by scripts/pack-menu-art.py.\n"
+    f"-- Generated from assets/{source.name} by scripts/pack-menu-art.py.\n"
     f"return {{\n\twidth = {size[0]},\n\theight = {size[1]},\n\tchunks = {{\n{lines}\n\t}},\n}}\n",
     encoding="utf-8",
     newline="\n",

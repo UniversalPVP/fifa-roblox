@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 0.6.0 · 6 décembre 2026
+
+- Accueil en texte libre, avec une navigation verticale à gauche, l’affiche du match plus haut et un joueur 3D en tenue du club à droite.
+- Panorama original du Stade du Méridien avec un assombrissement progressif derrière les libellés, un déplacement discret du fond et un joueur qui respire au repos.
+- Les libellés grandissent de 4 % en 150 ms au survol ou à la prise de focus. La zone de clic reste fixe et la pression change brièvement la couleur. La réduction des mouvements laisse les indications de couleur actives.
+
 ## 0.5.0 · 6 décembre 2026
 
 - Accueil panoramique, six sections dans une colonne latérale et lancement direct du match affiché.
