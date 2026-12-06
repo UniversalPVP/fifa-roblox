@@ -4,7 +4,8 @@
 
 - Rojo a construit `build/PleinAxe-partage.rbxl`. Le compilateur Luau a contrôlé 28 fichiers. Selene a terminé avec zéro erreur et zéro avertissement.
 - `tests/match-smoke.ps1` a validé trois matchs complets et 94 scénarios ciblés, dont les remises en jeu, la pause et la relance.
-- StyLua signale un écart de mise en forme dans `tests/studio-smoke.luau`. La suite Studio reste à rejouer sur la construction de partage. La session Studio consultée a quitté le mode Play avant l’exécution des assertions serveur.
+- Sur la place locale `PleinAxe-v030-essai.rbxl`, `tests/studio-smoke.luau` a validé 95 assertions dans le DataModel `Server`. La construction de partage reste à ouvrir pour vérifier ses réglages d’entrée.
+- StyLua signale un écart de mise en forme dans `tests/studio-smoke.luau`.
 
 ## Version 0.2.0
 

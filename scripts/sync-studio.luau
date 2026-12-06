@@ -53,5 +53,8 @@ apply(childOf(shared, "PleinAxe"), game:GetService("ReplicatedStorage"))
 apply(childOf(server, "PleinAxeServer"), game:GetService("ServerScriptService"))
 apply(childOf(starter, "PleinAxeClient"), game:GetService("StarterPlayer"):WaitForChild("StarterPlayerScripts"))
 workspace.StreamingEnabled = false
+local playerOptions = game:GetService("StarterPlayer")
+playerOptions.DevComputerMovementMode = Enum.DevComputerMovementMode.Scriptable
+playerOptions.DevTouchMovementMode = Enum.DevTouchMovementMode.Scriptable
 
 return { scripts = visited, changed = changed, rojo = manifest.serverVersion }
