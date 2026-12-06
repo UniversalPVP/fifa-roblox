@@ -194,13 +194,15 @@ end
 
 function Input:completeRebind(code: string, unassign: boolean?)
 	local capture = self.capture
-	self.capture = nil
 	local settings = self.getSettings()
 	local success, message
 	if unassign then
 		success, message = Controls.unassign(settings, capture.device, capture.action)
 	else
 		success, message = Controls.assign(settings, capture.device, capture.action, code)
+	end
+	if success then
+		self.capture = nil
 	end
 	capture.callback(success, message)
 end
@@ -344,6 +346,12 @@ function Input:beginInput(input, processed)
 	local code = input.KeyCode
 	local capture = self.capture
 	if capture then
+		self.captureInput = input
+		task.defer(function()
+			if self.captureInput == input then
+				self.captureInput = nil
+			end
+		end)
 		if code == key.Escape then
 			self:cancelRebind()
 		elseif code == key.Delete then

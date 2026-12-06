@@ -1,7 +1,7 @@
-local GuiService = game:GetService("GuiService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Theme = require(script.Parent.Theme)
+local Navigation = require(script.Parent.MenuNavigation)
 
 local TeamManagement = {}
 TeamManagement.__index = TeamManagement
@@ -47,13 +47,6 @@ local tacticalOptions = {
 		keys = { "Defend", "Balanced", "Attack" },
 	},
 }
-local keyboardDirections = {
-	[Enum.KeyCode.Up] = Vector2.new(0, -1),
-	[Enum.KeyCode.Down] = Vector2.new(0, 1),
-	[Enum.KeyCode.Left] = Vector2.new(-1, 0),
-	[Enum.KeyCode.Right] = Vector2.new(1, 0),
-}
-
 local function cycle(index, step, count)
 	return (index + step - 1) % count + 1
 end
@@ -99,7 +92,7 @@ local function action(parent, name, text, x, y, w, h, callback)
 	place(gui, x, y, w, h)
 	gui.Parent = parent
 	rounded(gui, 8)
-	gui.Activated:Connect(callback)
+	Navigation.bind(gui, callback)
 	gui.MouseEnter:Connect(function()
 		TweenService:Create(gui, TweenInfo.new(0.13), { TextColor3 = gold }):Play()
 	end)
@@ -182,7 +175,6 @@ function TeamManagement.new(parent, sharedConfig, matchOptions, changedCallback)
 		options = matchOptions,
 		onChanged = changedCallback,
 		cards = {},
-		activate = {},
 		plans = {},
 		settings = {},
 		stats = {},
@@ -192,7 +184,6 @@ function TeamManagement.new(parent, sharedConfig, matchOptions, changedCallback)
 	self:buildProfile()
 	self:buildTactics()
 	self:bindDrag()
-	self:bindKeyboard()
 	self:refresh()
 	return self
 end
@@ -231,7 +222,6 @@ function TeamManagement:makeCard(parent, slot, width, height)
 		end
 	end
 	local gui = action(parent, "Joueur" .. slot, "", 0, 0, width, height, choose)
-	self.activate[gui] = choose
 	local bench = slot > 11
 	local name = label(gui, "Nom", "", 6, 4, width - 12, 17, ice, if bench then 13 else 11, true)
 	local meta = label(gui, "Poste", "", 6, if bench then 25 else 20, width - 12, 16, gray, 10, true)
@@ -285,7 +275,6 @@ function TeamManagement:buildProfile()
 		self:changed()
 	end
 	self.instruction = action(profile, "ChangerConsigne", "", 15, 301, 299, 49, changeInstruction)
-	self.activate[self.instruction] = changeInstruction
 end
 
 function TeamManagement:buildTactics()
@@ -308,7 +297,7 @@ function TeamManagement:buildTactics()
 					else nextValue
 				self:changed()
 			end
-			local button = action(
+			action(
 				controls,
 				option.key .. tostring(step),
 				if step < 0 then "‹" else "›",
@@ -318,7 +307,6 @@ function TeamManagement:buildTactics()
 				36,
 				changeSetting
 			)
-			self.activate[button] = changeSetting
 		end
 		local value = label(controls, "Valeur" .. i, "", x + 30, 37, 145, 36, ice, 15, true)
 		value.TextXAlignment = Enum.TextXAlignment.Center
@@ -390,64 +378,6 @@ function TeamManagement:cardAt(point)
 		end
 	end
 	return nil
-end
-
-function TeamManagement:bindKeyboard()
-	UserInputService.InputBegan:Connect(function(input, processed)
-		if
-			processed
-			or input.UserInputType ~= Enum.UserInputType.Keyboard
-			or UserInputService:GetFocusedTextBox()
-		then
-			return
-		end
-		local ancestor = self.parent
-		while ancestor and ancestor:IsA("GuiObject") do
-			if not ancestor.Visible then
-				return
-			end
-			ancestor = ancestor.Parent
-		end
-		if not ancestor or (ancestor:IsA("LayerCollector") and not ancestor.Enabled) then
-			return
-		end
-		local current = GuiService.SelectedObject
-		local activate = current and self.activate[current]
-		if input.KeyCode == Enum.KeyCode.Return and activate and current.Selectable then
-			activate()
-			return
-		end
-		local direction = keyboardDirections[input.KeyCode]
-		if not direction then
-			return
-		end
-		if not activate then
-			if input.KeyCode == Enum.KeyCode.Down then
-				GuiService.SelectedObject = self.cards[1].gui
-			end
-			return
-		end
-		local position = current.AbsolutePosition + current.AbsoluteSize / 2
-		local closest, distance = nil, math.huge
-		for button in self.activate do
-			if button == current or not button.Selectable then
-				continue
-			end
-			local delta = button.AbsolutePosition + button.AbsoluteSize / 2 - position
-			local forward = delta:Dot(direction)
-			if forward <= 0 then
-				continue
-			end
-			local lateral = (delta - direction * forward).Magnitude
-			local score = forward + lateral * 2.15
-			if score < distance then
-				closest, distance = button, score
-			end
-		end
-		if closest then
-			GuiService.SelectedObject = closest
-		end
-	end)
 end
 
 function TeamManagement:swap(first, second)

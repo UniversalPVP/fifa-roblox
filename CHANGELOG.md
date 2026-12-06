@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 0.5.0 · 6 décembre 2026
+
+- Accueil panoramique, six sections dans une colonne latérale et lancement direct du match affiché.
+- Écran de configuration dédié pour les clubs, tenues, difficulté, durée et format. L’affiche de l’accueil reprend les réglages actifs.
+- Transitions courtes entre les sections et fond panoramique animé. Le réglage Roblox de réduction des mouvements rend les transitions du menu immédiates.
+- Navigation au clavier et à la manette avec contour de focus lisible. Dans les commandes, un raccourci réaffecté reprend le focus après la mise à jour.
+
 ## 0.4.2 · 6 décembre 2026
 
 - Les 23 exercices sont vérifiés jusqu’à la médaille, à la relance et au retour au centre, avec visée analogique et directions au clavier.

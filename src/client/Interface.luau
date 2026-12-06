@@ -7,7 +7,8 @@ local Shared = ReplicatedStorage.PleinAxe
 local Catalog = require(Shared.AcademyCatalog)
 local Inputs = require(Shared.Controls)
 local AcademyUI = require(script.Parent.AcademyUI)
-local MenuArtwork = require(script.Parent.MenuArtwork)
+local MenuNavigation = require(script.Parent.MenuNavigation)
+local MenuScene = require(script.Parent.MenuScene)
 local TeamManagement = require(script.Parent.TeamManagement)
 local Theme = require(script.Parent.Theme)
 
@@ -18,8 +19,17 @@ local ink, panel, raised = Theme.ink, Theme.panel, Theme.raised
 local ice, gray, gold, line = Theme.ice, Theme.gray, Theme.gold, Theme.line
 local white = Color3.new(1, 1, 1)
 
-local menuSize = Vector2.new(1160, 644)
+local menuSize = Vector2.new(1344, 676)
 local pageOrder = { "Match", "Academy", "FreeArena", "Tactics", "Stats", "Settings" }
+local pageLabels = { "Jouer", "Entraînement", "Arène libre", "Équipe", "Statistiques", "Paramètres" }
+local railX, railWidth, railTop, railStep = 25, 218, 164, 61
+local subpageParent = { MatchSetup = "Match", Controls = "Settings" }
+local keyboardDirections = {
+	[Enum.KeyCode.Up] = "NextSelectionUp",
+	[Enum.KeyCode.Down] = "NextSelectionDown",
+	[Enum.KeyCode.Left] = "NextSelectionLeft",
+	[Enum.KeyCode.Right] = "NextSelectionRight",
+}
 local tacticNames = { "Équilibrée", "Offensive", "Défensive" }
 local tacticKeys = { "Balanced", "Attack", "Defend" }
 local cameraNames = { "Télévision", "Tactique", "Tribune" }
@@ -98,7 +108,7 @@ local function button(parent, name, value, x, y, w, h, primary, handler)
 	if not primary then
 		border(obj, line, 0.6)
 	end
-	obj.Activated:Connect(handler)
+	MenuNavigation.bind(obj, handler)
 	obj.Parent = parent
 	return obj
 end
@@ -111,14 +121,6 @@ local function fullFrame(parent, name, color, transparency)
 	local obj = frame(parent, name, 0, 0, 0, 0, color, transparency)
 	obj.Size = UDim2.fromScale(1, 1)
 	return obj
-end
-
-local function gradient(parent, rotation, transparency)
-	local shade = Instance.new("UIGradient")
-	shade.Rotation = rotation
-	shade.Transparency = NumberSequence.new(transparency)
-	shade.Parent = parent
-	return shade
 end
 
 local function fade(shade, transparency, seconds)
@@ -258,7 +260,7 @@ local function percent(value)
 end
 
 local function inputIsGamepad()
-	return string.find(UIS:GetLastInputType().Name, "Gamepad", 1, true) ~= nil
+	return MenuNavigation.isGamepad()
 end
 
 local function academyDevice()
@@ -321,13 +323,22 @@ function Interface.new(parent, config, send, camera, settings)
 	self.curtain.Visible = false
 	self:selectPage("Match")
 	self:refreshConfig()
-	UIS.LastInputTypeChanged:Connect(function()
+	UIS.LastInputTypeChanged:Connect(function(inputType)
 		self:refreshMenuHint()
 		self:refreshAcademyGuide()
-		if inputIsGamepad() and not GuiService.SelectedObject then
-			if self.menu.Visible then
-				self:selectPage(self.menuPage)
-			elseif self.subPanel.Visible then
+		if self.menu.Visible then
+			local selected = GuiService.SelectedObject
+			if MenuNavigation.isGamepad(inputType) and not MenuNavigation.canFocus(selected) then
+				self:queueMenuNavigation("rail")
+			elseif
+				selected
+				and selected:IsDescendantOf(self.menu)
+				and (inputType == Enum.UserInputType.MouseButton1 or inputType == Enum.UserInputType.Touch)
+			then
+				GuiService.SelectedObject = nil
+			end
+		elseif inputIsGamepad() and not GuiService.SelectedObject then
+			if self.subPanel.Visible then
 				GuiService.SelectedObject = self.subReturn
 			elseif self.overlay.Visible then
 				GuiService.SelectedObject = self.overlayPrimary
@@ -336,6 +347,20 @@ function Interface.new(parent, config, send, camera, settings)
 	end)
 	UIS:GetPropertyChangedSignal("PreferredInput"):Connect(function()
 		self:refreshAcademyGuide()
+	end)
+	GuiService:GetPropertyChangedSignal("ReducedMotionEnabled"):Connect(function()
+		self.menuScene:show(self.menuPage, GuiService.ReducedMotionEnabled)
+		if GuiService.ReducedMotionEnabled then
+			self:stopMenuTransition()
+			self.tabIndicator.Position =
+				UDim2.fromOffset(railX + 3, self.tabs[self.activeTab].Position.Y.Offset + 10)
+		end
+	end)
+	GuiService:GetPropertyChangedSignal("SelectedObject"):Connect(function()
+		local selected = GuiService.SelectedObject
+		if selected and self.menu.Visible and selected:IsDescendantOf(self.menu) then
+			MenuNavigation.reveal(selected)
+		end
 	end)
 	UIS.InputBegan:Connect(function(control, processed)
 		if UIS:GetFocusedTextBox() then
@@ -358,15 +383,9 @@ function Interface.new(parent, config, send, camera, settings)
 			end
 			return
 		end
-		if not self.menu.Visible then
-			return
-		end
-		if key == Enum.KeyCode.ButtonL1 or key == Enum.KeyCode.ButtonR1 then
-			local current = table.find(pageOrder, self.menuPage) or 1
-			local direction = key == Enum.KeyCode.ButtonL1 and -1 or 1
-			self:selectPage(pageOrder[cycle(current, direction, #pageOrder)])
-		elseif key == Enum.KeyCode.Return and not processed and self.menuPage == "Match" then
-			self:start()
+		local rebinding = self.input and (self.input.capture or self.input.captureInput == control)
+		if self.menu.Visible and not rebinding then
+			self:menuInput(control, processed)
 		end
 	end)
 	return self
@@ -382,29 +401,30 @@ function Interface:changeClub(field, other, step)
 	self:refreshConfig()
 end
 
-function Interface:makeClubCard(parent, side, caption, y)
-	local slot = frame(parent, side .. "Club", 24, y, 396, 85, raised)
-	round(slot, 9)
-	local swatch = frame(slot, "Maillot", 51, 15, 54, 54, gold)
+function Interface:makeClubCard(parent, side, caption, x, y)
+	local slot = frame(parent, side .. "Club", x, y, 482, 112, raised)
+	round(slot, 11)
+	border(slot, line, 0.6)
+	local swatch = frame(slot, "Maillot", 68, 28, 54, 54, gold)
 	round(swatch, 9)
 	local mark = frame(swatch, "Blason", 0, 0, 54, 38, ink, 1)
 	local code = centered(swatch, "Code", "", 0, 35, 54, 17, 11, ice, true)
-	local detail = label(slot, "Role", caption, 118, 11, 177, 19, 11, gray, true)
-	local name = label(slot, "Nom", "", 118, 30, 235, 27, 21, ice, true)
+	local detail = label(slot, "Role", caption, 139, 14, 228, 22, 12, gray, true)
+	local name = label(slot, "Nom", "", 139, 36, 272, 31, 23, ice, true)
 	name.TextTruncate = Enum.TextTruncate.AtEnd
 	local indexField = side == "Home" and "home" or "away"
 	local otherField = side == "Home" and "away" or "home"
 	local kitField = indexField .. "Kit"
 	local kitButton
-	kitButton = button(slot, "Tenue", "Tenue 01", 118, 58, 84, 23, false, function()
+	kitButton = button(slot, "Tenue", "Tenue 01", 139, 73, 104, 29, false, function()
 		self.config[kitField] = cycle(self.config[kitField], 1, 2)
 		self:refreshConfig()
 	end)
-	kitButton.TextSize = 11
-	button(slot, "Precedent", "‹", 9, 20, 34, 45, false, function()
+	kitButton.TextSize = 13
+	button(slot, "Precedent", "‹", 14, 34, 41, 46, false, function()
 		self:changeClub(indexField, otherField, -1)
 	end)
-	button(slot, "Suivant", "›", 352, 20, 34, 45, false, function()
+	button(slot, "Suivant", "›", 427, 34, 41, 46, false, function()
 		self:changeClub(indexField, otherField, 1)
 	end)
 	return {
@@ -419,132 +439,158 @@ function Interface:makeClubCard(parent, side, caption, y)
 end
 
 function Interface:buildMenu()
-	local shade = fullFrame(self.gui, "Menu", ink, 0.04)
-	gradient(shade, 22, {
-		NumberSequenceKeypoint.new(0, 0.03),
-		NumberSequenceKeypoint.new(0.44, 0.24),
-		NumberSequenceKeypoint.new(1, 0.06),
-	})
+	local shade = fullFrame(self.gui, "Menu", ink, 0.24)
+	self.menuScene = MenuScene.new(shade)
 	self.menu = shade
 	local base = frame(shade, "Ecran", 0, 0, menuSize.X, menuSize.Y, ink, 1)
+	base.ZIndex = 2
 	base.Position = UDim2.fromScale(0.5, 0.5)
 	base.AnchorPoint = Vector2.new(0.5, 0.5)
 	self.menuScale = Instance.new("UIScale")
 	self.menuScale.Parent = base
 
-	local header = frame(base, "Navigation", 22, 16, 1116, 70, panel, 0.04)
-	round(header, 13)
-	border(header, line, 0.52)
-	emblem(base, 38, 29, 42)
-	label(base, "Plein", "PLEIN", 94, 24, 84, 52, 26, ice, true)
-	label(base, "Axe", "AXE", 177, 24, 82, 52, 26, gold, true)
-	frame(base, "Separation", 280, 35, 1, 32, line, 0.35)
+	local rail = frame(base, "Navigation", 13, 27, 242, 583, ink, 0.18)
+	round(rail, 15)
+	border(rail, line, 0.48)
+	emblem(base, 36, 52, 47)
+	local wordmark = label(base, "Marque", "PLEIN AXE", 94, 53, 146, 44, 23, ice, true)
+	wordmark.Font = Enum.Font.GothamBlack
+	frame(base, "Separation", 37, 125, 193, 1, line, 0.32)
 	self.tabs = {}
 	self.tabStyles = {}
-	local pages = {
-		{ "Match", "Jouer" },
-		{ "Academy", "Entraînement" },
-		{ "FreeArena", "Arène libre" },
-		{ "Tactics", "Équipe" },
-		{ "Stats", "Statistiques" },
-		{ "Settings", "Paramètres" },
-	}
-	for index, descriptor in ipairs(pages) do
+	self.railButtons = {}
+	for index, key in pageOrder do
 		local tab = button(
 			base,
-			descriptor[1],
-			descriptor[2],
-			305 + (index - 1) * 136,
-			28,
-			132,
-			44,
+			key,
+			pageLabels[index],
+			railX,
+			railTop + (index - 1) * railStep,
+			railWidth,
+			51,
 			false,
 			function()
-				self:selectPage(descriptor[1])
+				self:selectPage(key)
 			end
 		)
-		self.tabs[descriptor[1]] = tab
-		self.tabStyles[descriptor[1]] = polishButton(tab, panel, raised:Lerp(line, 0.25))
+		tab.TextSize = 22
+		tab.TextXAlignment = Enum.TextXAlignment.Left
+		local padding = Instance.new("UIPadding")
+		padding.PaddingLeft = UDim.new(0, 23)
+		padding.Parent = tab
+		tab.BackgroundTransparency = 0.16
+		self.tabs[key] = tab
+		self.railButtons[index] = tab
+		self.tabStyles[key] = polishButton(tab, ink, raised:Lerp(line, 0.21))
 	end
-	self.tabIndicator = frame(base, "OngletActif", 351, 74, 40, 3, gold)
+	self.tabIndicator = frame(base, "OngletActif", railX + 3, railTop + 10, 4, 31, gold)
+	self.tabIndicator.ZIndex = 3
 	round(self.tabIndicator, 2)
-	self.menuHint = label(base, "NavigationClavier", "", 24, 609, 480, 23, 13, gray, true)
+	local footer = frame(base, "Pied", 13, 622, 1318, 41, ink, 0.2)
+	round(footer, 9)
+	self.menuHint = label(footer, "NavigationClavier", "", 20, 0, 615, 41, 16, ice, true)
+	self.startStatus = label(footer, "Etat", "", 578, 0, 718, 41, 16, ice, true, Enum.TextXAlignment.Right)
+	self.startStatus.TextTruncate = Enum.TextTruncate.AtEnd
 
-	local content = frame(base, "Contenu", 22, 106, 1116, 503, ink, 1)
-	local match = frame(content, "Match", 0, 0, 1116, 503, ink, 1)
-	local hero = Instance.new("ImageLabel")
-	hero.Name = "Illustration"
-	hero.BackgroundColor3 = Color3.fromRGB(9, 32, 38)
-	hero.BackgroundTransparency = 0.42
-	hero.BorderSizePixel = 0
-	hero.ScaleType = Enum.ScaleType.Crop
-	place(hero, 0, 6, 647, 469)
-	round(hero, 16)
-	border(hero, line, 0.3)
-	hero.Parent = match
-	MenuArtwork.attach(hero)
-
-	local caption = frame(hero, "Legende", 0, 274, 647, 195, ink)
-	round(caption, 16)
-	gradient(caption, 90, {
-		NumberSequenceKeypoint.new(0, 1),
-		NumberSequenceKeypoint.new(0.52, 0.37),
-		NumberSequenceKeypoint.new(1, 0.10),
-	})
-	local dash = frame(hero, "Accent", 30, 343, 35, 4, gold)
-	round(dash, 2)
-	local title = label(hero, "Titre", "Match rapide", 27, 351, 586, 71, 58, ice, true)
+	local content = frame(base, "Contenu", 275, 65, 1116, 580, ink, 1)
+	local contentScale = Instance.new("UIScale")
+	contentScale.Scale = 0.93
+	contentScale.Parent = content
+	local match = frame(content, "Match", 0, 0, 1116, 580, ink, 1)
+	local title = label(match, "Titre", "Match rapide", 25, 300, 1030, 101, 82, ice, true)
 	title.Font = Enum.Font.GothamBlack
-	label(hero, "Lieu", "Stade du Méridien   ·   11 contre 11", 31, 419, 541, 27, 18, ice)
+	self.matchup = label(match, "Affiche", "", 30, 409, 988, 30, 24, ice, true)
+	self.matchFacts = label(match, "ReglagesActifs", "", 31, 450, 979, 28, 18, gray)
+	self.play = button(match, "Jouer", "Lancer le match", 30, 497, 290, 61, true, function()
+		self:start()
+	end)
+	self.play.TextSize = 22
+	polishButton(self.play, gold, Color3.fromRGB(255, 237, 165))
+	self.configure = button(match, "Configurer", "Configurer", 336, 497, 201, 61, false, function()
+		self:selectPage("MatchSetup", "content")
+	end)
+	self.configure.TextSize = 19
+	polishButton(self.configure, panel, raised:Lerp(line, 0.28))
 
-	local options = frame(match, "Configuration", 671, 6, 445, 469, panel, 0.01)
+	local setup = frame(content, "MatchSetup", 0, 0, 1116, 580, ink, 1)
+	local options = frame(setup, "Configuration", 14, 9, 1087, 548, panel, 0.02)
 	round(options, 15)
 	border(options, line, 0.42)
-	label(options, "Intitule", "Configurer le match", 24, 19, 399, 38, 25, ice, true)
-	frame(options, "Filet", 24, 64, 396, 1, line, 0.42)
-	self.homeCard = self:makeClubCard(options, "Home", "VOTRE CLUB", 78)
-	self.awayCard = self:makeClubCard(options, "Away", "ADVERSAIRE IA", 171)
-	self.difficulty = choose(options, "Difficulte", "DIFFICULTÉ", 24, 275, 190, function(step)
+	label(options, "Intitule", "Configurer le match", 31, 25, 745, 63, 39, ice, true)
+	frame(options, "Filet", 31, 108, 1025, 1, line, 0.42)
+	button(options, "Retour", "‹  Retour", 894, 36, 162, 46, false, function()
+		self:selectPage("Match", self.configure)
+	end)
+	self.homeCard = self:makeClubCard(options, "Home", "VOTRE CLUB", 31, 137)
+	self.awayCard = self:makeClubCard(options, "Away", "ADVERSAIRE IA", 574, 137)
+	centered(options, "Versus", "–", 514, 137, 59, 112, 31, gold, true)
+	self.difficulty = choose(options, "Difficulte", "DIFFICULTÉ", 31, 299, 227, function(step)
 		self.config.difficulty = cycle(self.config.difficulty, step, #difficultyNames)
 		self:refreshConfig()
 	end)
-	self.duration = choose(options, "Duree", "DURÉE TOTALE", 230, 275, 190, function(step)
+	self.duration = choose(options, "Duree", "DURÉE TOTALE", 286, 299, 227, function(step)
 		local index = table.find(durations, self.config.duration) or 2
 		self.config.duration = durations[cycle(index, step, #durations)]
 		self:refreshConfig()
 	end)
-	self.format = button(options, "Format", "", 24, 347, 396, 33, false, function()
+	label(options, "FormatLabel", "FORMAT", 574, 299, 482, 18, 12, gray, true)
+	self.format = button(options, "Format", "", 574, 321, 482, 40, false, function()
 		self.config.overtime = not self.config.overtime
 		self:refreshConfig()
 	end)
-	self.format.TextSize = 12
-	self.play = button(options, "Jouer", "Lancer le match   ›", 24, 390, 396, 55, true, function()
+	self.format.TextSize = 16
+	frame(options, "Pied", 31, 441, 1025, 1, line, 0.42)
+	label(options, "Stade", "Stade du Méridien", 31, 468, 536, 51, 19, gray, true)
+	self.setupPlay = button(options, "Jouer", "Lancer le match", 722, 461, 334, 57, true, function()
 		self:start()
 	end)
-	self.play.TextSize = 19
-	polishButton(self.play, gold, Color3.fromRGB(255, 237, 165))
-	self.startStatus = label(match, "Etat", "", 673, 478, 439, 24, 13, ice, true)
+	self.setupPlay.TextSize = 21
+	polishButton(self.setupPlay, gold, Color3.fromRGB(255, 237, 165))
 
 	local tactics = frame(content, "Tactics", 0, 0, 1116, 503, ink, 1)
-	self.teamManagement = TeamManagement.new(tactics, self.sharedConfig, self.config)
+	self.teamManagement = TeamManagement.new(tactics, self.sharedConfig, self.config, function()
+		self:queueMenuNavigation()
+	end)
 	local academy = frame(content, "Academy", 0, 0, 1116, 503, ink, 1)
 	local freeArena = frame(content, "FreeArena", 0, 0, 1116, 503, ink, 1)
 	local stats = frame(content, "Stats", 0, 0, 1116, 503, ink, 1)
-	self.academyView = AcademyUI.new(academy, freeArena, stats, Catalog, function(mode, drill)
-		self:start(mode, drill)
-	end, self.settings)
+	self.academyView = AcademyUI.new(
+		academy,
+		freeArena,
+		stats,
+		Catalog,
+		function(mode, drill)
+			self:start(mode, drill)
+		end,
+		self.settings,
+		function()
+			if self.pages and self.menuPage == "Academy" then
+				self:queueMenuNavigation()
+			end
+		end
+	)
 	local settingsPanel = frame(content, "Settings", 0, 0, 1116, 503, ink, 1)
 	self:buildSettings(settingsPanel)
 	local controls = frame(content, "Controls", 0, 0, 1116, 503, ink, 1)
 	self:buildControls(controls)
 	self.pages = {
 		Match = match,
+		MatchSetup = setup,
 		Tactics = tactics,
 		Academy = academy,
 		FreeArena = freeArena,
 		Stats = stats,
 		Settings = settingsPanel,
 		Controls = controls,
+	}
+	self.pageEntry = {
+		Match = self.play,
+		MatchSetup = self.setupPlay,
+		Academy = academy.Disciplines.Categorie1,
+		FreeArena = freeArena.Espace.Entrer,
+		Tactics = self.teamManagement.cards[1].gui,
+		Settings = settingsPanel.Panneau.Modifier,
+		Controls = controls.Panneau.keyboard,
 	}
 	self.pageShade = fullFrame(content, "FonduOnglet", ink, 1)
 	self.pageShade.Interactable = false
@@ -598,7 +644,7 @@ function Interface:buildSettings(parent)
 		self.settingValues[index] = { display, values, selectedIndex }
 	end
 	button(box, "Modifier", "Configurer les commandes  ›", 35, 361, 338, 48, true, function()
-		self:selectPage("Controls")
+		self:selectPage("Controls", "content")
 	end)
 end
 
@@ -637,7 +683,7 @@ function Interface:buildControls(parent)
 		self:refreshControls()
 	end)
 	button(box, "Retour", "Retour", 986, 72, 94, 34, false, function()
-		self:selectPage("Settings")
+		self:selectPage("Settings", "content")
 	end)
 	local rows = Instance.new("ScrollingFrame")
 	rows.Name = "Actions"
@@ -650,6 +696,8 @@ end
 
 function Interface:refreshControls()
 	local rows = self.controlRows
+	local selected = GuiService.SelectedObject
+	local actionId = selected and selected:IsDescendantOf(rows) and selected.Parent.Name or nil
 	rows:ClearAllChildren()
 	local device = self.controlDevice
 	local actions = Inputs.actions(device)
@@ -685,6 +733,10 @@ function Interface:refreshControls()
 			end
 		)
 		binding.TextSize = 13
+	end
+	if self.pages and self.menuPage == "Controls" then
+		local restored = actionId and rows:FindFirstChild(actionId)
+		self:queueMenuNavigation(if restored then restored:FindFirstChild("Raccourci") else nil)
 	end
 end
 
@@ -739,26 +791,126 @@ function Interface:refreshConfig()
 	self.format.Text = if self.config.overtime
 		then "Coupe  ·  Prolongation et tirs au but"
 		else "Match simple  ·  Match nul possible"
+	self.matchup.Text = self.clubs[self.config.home].name .. "   —   " .. self.clubs[self.config.away].name
+	self.matchFacts.Text = string.format(
+		"%s  ·  %d min  ·  %s",
+		difficultyNames[self.config.difficulty],
+		self.config.duration,
+		if self.config.overtime then "Coupe" else "Match simple"
+	)
 	self.teamManagement:refresh()
 	self:refreshSettings()
 end
 
 function Interface:refreshMenuHint()
+	local back = subpageParent[self.menuPage] ~= nil
 	self.menuHint.Text = if inputIsGamepad()
-		then "LB / RB   Changer d’onglet"
-		elseif
-			self.menuPage == "Match" and UIS:GetLastInputType() ~= Enum.UserInputType.Touch
-		then "Entrée   Lancer le match"
-		else ""
+		then "LB / RB   Sections   ·   A / Croix   Valider" .. (if back then "   ·   B / Rond   Retour" else "")
+		elseif UIS.PreferredInput == Enum.PreferredInput.Touch then ""
+		else "↑ ↓ ← →   Naviguer   ·   Entrée   Valider" .. (if back
+			then "   ·   Retour arrière"
+			else "")
 end
 
-function Interface:selectPage(page)
+function Interface:queueMenuNavigation(preferred)
+	if preferred then
+		self.menuFocus = preferred
+	end
+	if self.navigationQueued then
+		return
+	end
+	self.navigationQueued = true
+	task.defer(function()
+		self.navigationQueued = false
+		local focus = self.menuFocus
+		self.menuFocus = nil
+		if not self.menu.Visible then
+			return
+		end
+		local tab = self.tabs[self.activeTab]
+		local first = MenuNavigation.linkContent(self.pages[self.menuPage], tab)
+		local primary = self.pageEntry[self.menuPage]
+		if not MenuNavigation.canFocus(primary) then
+			primary = first
+		end
+		MenuNavigation.linkRail(self.railButtons, function(entry)
+			return if entry == tab then primary else nil
+		end)
+		if focus then
+			local destination = if focus == "rail" then tab elseif focus == "content" then primary else focus
+			GuiService.SelectedObject = if MenuNavigation.canFocus(destination) then destination else tab
+		end
+	end)
+end
+
+function Interface:menuInput(input, processed)
+	local key = input.KeyCode
+	local current = GuiService.SelectedObject
+	if not MenuNavigation.canFocus(current) or not current:IsDescendantOf(self.menu) then
+		current = nil
+	end
+	local rail = current and self.tabs[current.Name] == current
+	if key == Enum.KeyCode.ButtonL1 or key == Enum.KeyCode.ButtonR1 then
+		local index = table.find(pageOrder, self.activeTab) or 1
+		local direction = if key == Enum.KeyCode.ButtonL1 then -1 else 1
+		self:selectPage(pageOrder[cycle(index, direction, #pageOrder)], "rail")
+	elseif key == Enum.KeyCode.Backspace or key == Enum.KeyCode.Escape or key == Enum.KeyCode.ButtonB then
+		local parent = subpageParent[self.menuPage]
+		if parent then
+			self:selectPage(parent, if parent == "Match" then self.configure else "content")
+		elseif current and not rail then
+			self:queueMenuNavigation("rail")
+		end
+	elseif
+		(key == Enum.KeyCode.Right or key == Enum.KeyCode.DPadRight)
+		and rail
+		and current.Name ~= self.activeTab
+	then
+		self:selectPage(current.Name, "content")
+	elseif input.UserInputType == Enum.UserInputType.Keyboard and not processed then
+		if keyboardDirections[key] then
+			current = current or self.tabs[self.activeTab]
+			if key == Enum.KeyCode.Right and self.tabs[current.Name] == current then
+				self:selectPage(if current.Name == self.activeTab then self.menuPage else current.Name, "content")
+			else
+				GuiService.SelectedObject = current[keyboardDirections[key]] or current
+			end
+		elseif key == Enum.KeyCode.Return then
+			if current then
+				MenuNavigation.activate(current)
+			elseif self.menuPage == "Match" or self.menuPage == "MatchSetup" then
+				self:start()
+			end
+		end
+	end
+end
+
+function Interface:stopMenuTransition()
+	if self.tabTransition then
+		self.tabTransition:Cancel()
+	end
+	if self.menuTransition then
+		self.menuTransition:Cancel()
+	end
+	if self.pageFade then
+		self.pageFade:Cancel()
+	end
+	self.pageShade.Visible = false
+	self.pages[self.menuPage].Position = UDim2.fromOffset(0, 0)
+end
+
+function Interface:selectPage(page, focus)
 	if self.menuPage == "Controls" and page ~= "Controls" and self.input then
 		self.input:cancelRebind()
 	end
 	local changed = page ~= self.menuPage
+	local current = GuiService.SelectedObject
+	local hadMenuFocus = current and current:IsDescendantOf(self.menu)
+	if changed then
+		self:stopMenuTransition()
+	end
 	self.menuPage = page
-	local tabKey = if page == "Controls" then "Settings" else page
+	local tabKey = subpageParent[page] or page
 	local previousTab = self.activeTab
 	self.activeTab = tabKey
 	for key, layer in self.pages do
@@ -771,11 +923,9 @@ function Interface:selectPage(page)
 	end
 	local layer = self.pages[page]
 	local reducedMotion = GuiService.ReducedMotionEnabled
+	self.menuScene:show(page, reducedMotion)
 	local tab = self.tabs[tabKey]
-	local indicatorPosition = UDim2.fromOffset(tab.Position.X.Offset + 46, 74)
-	if self.tabTransition then
-		self.tabTransition:Cancel()
-	end
+	local indicatorPosition = UDim2.fromOffset(railX + 3, tab.Position.Y.Offset + 10)
 	if previousTab and previousTab ~= tabKey and not reducedMotion then
 		self.tabTransition = TweenService:Create(
 			self.tabIndicator,
@@ -788,20 +938,13 @@ function Interface:selectPage(page)
 	end
 	self:refreshMenuHint()
 	if changed then
-		if self.menuTransition then
-			self.menuTransition:Cancel()
-		end
-		if self.pageFade then
-			self.pageFade:Cancel()
-		end
-		self.pageShade.Visible = false
 		layer.Position = UDim2.fromOffset(0, 0)
 		if not reducedMotion then
-			layer.Position = UDim2.fromOffset(0, 7)
-			self.pageFade = fade(self.pageShade, 0.63, 0.19)
+			layer.Position = UDim2.fromOffset(12, 0)
+			self.pageFade = fade(self.pageShade, 0.73, 0.18)
 			self.menuTransition = TweenService:Create(
 				layer,
-				TweenInfo.new(0.20, Enum.EasingStyle.Quart),
+				TweenInfo.new(0.23, Enum.EasingStyle.Quart),
 				{ Position = UDim2.fromOffset(0, 0) }
 			)
 			self.menuTransition:Play()
@@ -810,9 +953,8 @@ function Interface:selectPage(page)
 			self.settings.uiCue()
 		end
 	end
-	if inputIsGamepad() and self.menu.Visible then
-		GuiService.SelectedObject = if page == "Match" then self.play else self.tabs[page] or self.tabs.Settings
-	end
+	local target = focus or (if inputIsGamepad() or (changed and hadMenuFocus) then "rail" else nil)
+	self:queueMenuNavigation(target)
 end
 
 function Interface:start(mode, drill)
@@ -820,7 +962,11 @@ function Interface:start(mode, drill)
 		return
 	end
 	self.nextStart = os.clock() + 1.5
-	self.startStatus.Text = "Préparation du match…"
+	self.startStatus.Text = if mode == "Academy"
+		then "Chargement de l’exercice…"
+		elseif mode == "FreeArena" then "Chargement de l’arène…"
+		else "Préparation du match…"
+	self.startPending = self.menu.Visible
 	local config = table.clone(self.config)
 	config.mode = mode or "Match"
 	config.drill = drill
@@ -1406,6 +1552,7 @@ function Interface:updateState(state)
 	self.menu.Visible = phase == "Menu"
 	self.hud.Visible = phase ~= "Menu"
 	if menuHandoff then
+		self.startPending = false
 		if self.curtainFade then
 			self.curtainFade:Cancel()
 		end
@@ -1453,6 +1600,7 @@ function Interface:updateState(state)
 					else "Match"
 			)
 		elseif state.message and state.message ~= "" then
+			self.startPending = false
 			self.startStatus.Text = state.message
 		end
 		return
@@ -1662,6 +1810,9 @@ function Interface:updateFrame(power)
 		self.resolution = resolution
 		self.menuScale.Scale =
 			math.max(0.18, math.min((resolution.X - 30) / menuSize.X, (resolution.Y - 38) / menuSize.Y, 1.24))
+		if self.menu.Visible then
+			self:queueMenuNavigation()
+		end
 		local scale =
 			math.max(0.25, math.min((resolution.X - 20) / overlayWidth, (resolution.Y - 31) / overlayHeight, 1.1))
 		self.overlayScale.Scale = scale
@@ -1675,8 +1826,9 @@ function Interface:updateFrame(power)
 		self:refreshSettings()
 	end
 	if not self.hud.Visible then
-		if self.startStatus.Text == "Préparation du match…" and os.clock() > self.nextStart + 1 then
-			self.startStatus.Text = "Le serveur attend une nouvelle demande."
+		if self.startPending and os.clock() > self.nextStart + 1 then
+			self.startStatus.Text = "Le lancement prend du temps. Réessaie."
+			self.startPending = false
 		end
 		return
 	end

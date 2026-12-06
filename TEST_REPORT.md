@@ -1,5 +1,20 @@
 # Rapport de tests
 
+## Version 0.5.0 · 6 décembre 2026
+
+### Navigation de l’accueil dans Roblox Studio
+
+- Les six sections s’ouvrent à la souris. L’illustration embarquée s’affiche en panoramique. Le parcours au clavier a lancé **Les premiers appuis** à partir de la colonne latérale, puis le retour a réaffiché **Entraînement**.
+- Les boutons d’épaule simulés dans Studio parcourent la colonne. Depuis **Commandes**, le défilement reprend à partir de **Paramètres**. Une saisie rejetée pendant la réaffectation conserve l’écran ouvert. La touche de passe a ensuite été changée de **E** à **J** et le focus est revenu sur la ligne de passe.
+- Une succession rapide de changements laisse un seul écran visible. Les panneaux reviennent à leur position de repos et le fondu se masque. Un test du fond dans Studio vérifie que la réduction des mouvements applique l’état final et annule les interpolations en cours.
+- La manette physique et le tactile restent à essayer sur leurs appareils.
+
+### Configuration et lancement
+
+- La configuration permet de choisir Marée Boréale, sa deuxième tenue, Élite et une minute. L’accueil reprend l’affiche et les réglages. Le serveur reçoit le club et la tenue choisis au lancement direct.
+- Le match rapide a été lancé, engagé au clavier et joué jusqu’au résultat. Après **Retour au menu**, l’accueil reprend les choix de la session.
+- StyLua, Selene et la compilation Luau passent. Les 112 vérifications ciblées et les 23 entraînements du banc d’essai terminent en Luau autonome. La console Studio reproduit l’avertissement historique sur l’identifiant `203785492`.
+
 ## Version 0.4.2 · 6 décembre 2026
 
 ### Les 23 exercices jusqu’au résultat

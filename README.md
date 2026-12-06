@@ -4,7 +4,9 @@ Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en pa
 
 ## Jouer dans Studio
 
-Ouvrir `build/PleinAxe-v0.4.2.rbxl` dans Roblox Studio et appuyer sur **F5**. Dans **Jouer**, choisir les clubs, les tenues, la difficulté et la durée depuis le même écran. Les onglets donnent accès au centre d’entraînement, à l’arène libre, à la gestion d’équipe, aux statistiques et aux paramètres. Le format **Coupe** départage les égalités en prolongation, puis aux tirs au but.
+Ouvrir `build/PleinAxe-v0.5.0.rbxl` dans Roblox Studio et appuyer sur **F5**. **Lancer le match** utilise l’affiche et les réglages indiqués à l’accueil. **Configurer** ouvre le choix des clubs, des tenues, de la difficulté, de la durée et du format. Le format **Coupe** départage les égalités en prolongation, puis aux tirs au but.
+
+La colonne de gauche donne accès au match, à l’entraînement, à l’arène libre, à l’équipe, aux statistiques et aux paramètres. Au clavier, utiliser les flèches et **Entrée**. À la manette, les boutons d’épaule changent de section. **Retour arrière** au clavier et **B / Rond** à la manette reviennent à l’écran précédent depuis la configuration du match ou les commandes.
 
 En match rapide, **Initiation** laisse plus de temps pour fermer les lignes de passe. **Club** déclenche ses appels plus tôt. **Élite** libère le ballon plus vite sous pression et cherche plus souvent à entrer dans la surface avant de frapper.
 
@@ -28,7 +30,7 @@ Dans **Pause → Remplacements**, choisir un titulaire et un remplaçant, puis c
 ## Développer
 
 ```powershell
-rojo build -o build/PleinAxe-v0.4.2.rbxl
+rojo build -o build/PleinAxe-v0.5.0.rbxl
 rojo serve default.project.json --port 34873
 pwsh -NoProfile -File tests/match-smoke.ps1
 pwsh -NoProfile -File tests/match-smoke.ps1 -AttackBenchmark

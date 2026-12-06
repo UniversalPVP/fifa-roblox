@@ -2,6 +2,7 @@ local GuiService = game:GetService("GuiService")
 local TweenService = game:GetService("TweenService")
 local Controls = require(game:GetService("ReplicatedStorage").PleinAxe.Controls)
 local Theme = require(script.Parent.Theme)
+local Navigation = require(script.Parent.MenuNavigation)
 
 local AcademyUI = {}
 AcademyUI.__index = AcademyUI
@@ -90,7 +91,7 @@ local function action(parent, name, text, x, y, w, h, callback)
 	item.BackgroundColor3, item.TextColor3, item.AutoButtonColor = raised, ice, false
 	item.Parent = parent
 	rounded(item, 8)
-	item.Activated:Connect(callback)
+	Navigation.bind(item, callback)
 	item.MouseEnter:Connect(function()
 		TweenService:Create(item, TweenInfo.new(0.13), { TextColor3 = gold }):Play()
 	end)
@@ -110,7 +111,7 @@ local function medalLine(record)
 		else "Aucun record"
 end
 
-function AcademyUI.new(parent, freePage, statsPage, catalog, launch, settings)
+function AcademyUI.new(parent, freePage, statsPage, catalog, launch, settings, onRefresh)
 	local self = setmetatable({
 		catalog = catalog,
 		records = {},
@@ -118,6 +119,7 @@ function AcademyUI.new(parent, freePage, statsPage, catalog, launch, settings)
 		rows = {},
 		categories = {},
 		settings = settings,
+		onRefresh = onRefresh,
 	}, AcademyUI)
 	write(parent, "Titre", "Centre d’entraînement", 0, 3, 780, 54, 36, ice, true)
 	local overview = box(parent, "Disciplines", 0, 76, 222, 399, panel)
@@ -232,6 +234,9 @@ function AcademyUI:refresh()
 		self.drillTitle.Text, self.drillGoal.Text = drill.title, drill.goal
 		self.drillInstructions.Text = drill.instructions
 		self.drillRecord.Text = medalLine(self.records[drill.id])
+	end
+	if self.onRefresh then
+		self.onRefresh()
 	end
 end
 
