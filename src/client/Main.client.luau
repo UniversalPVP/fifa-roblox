@@ -9,6 +9,7 @@ local Input = require(script.Parent.Input)
 local Interface = require(script.Parent.Interface)
 local MatchAudio = require(script.Parent.MatchAudio)
 local MatchCommentary = require(script.Parent.MatchCommentary)
+local MatchSceneView = require(script.Parent.MatchSceneView)
 local MatchFaces = require(script.Parent.MatchFaces)
 local PitchEffects = require(script.Parent.PitchEffects)
 local PlayerIndicators = require(script.Parent.PlayerIndicators)
@@ -44,6 +45,7 @@ local camera = Camera.new()
 local function send(name, data)
 	command:FireServer(name, data)
 end
+local cinematics = MatchSceneView.new(playerGui, config, send)
 local profileLoaded = false
 local interface = Interface.new(playerGui, config, send, camera, settings, defaults.team, function(changes)
 	if profileLoaded then
@@ -57,10 +59,12 @@ end, function()
 	return settings
 end, function()
 	interface:togglePause()
-end, function()
-	return camera.replay:skip() or interface.decisions:skip()
+end, function(code)
+	return cinematics:skip(code == Enum.KeyCode.ButtonB and state.phase == "Playing")
+		or camera.replay:skip()
+		or interface.decisions:skip()
 end, function(control, processed)
-	return interface:navigationInput(control, processed)
+	return cinematics:handle(control) or interface:navigationInput(control, processed)
 end)
 interface:bindTouch(input)
 
@@ -92,6 +96,7 @@ incoming.OnClientEvent:Connect(function(update)
 	local resetInput = update.phase ~= state.phase
 		and (update.phase == "Menu" or update.phase == "Paused" or update.phase == "Fulltime")
 	state = update
+	cinematics:present(state)
 	commentary:update(update)
 	setPiece:onState(update)
 	if resetInput then
@@ -141,6 +146,10 @@ RunService:BindToRenderStep("PleinAxe", Enum.RenderPriority.Camera.Value + 2, fu
 	input:update(dt)
 	setPiece:update(camera:getBall(), input, camera.replaying or interface.decisions.current ~= nil)
 	interface:updateFrame(input:power(), dt)
+	local view = workspace.CurrentCamera
+	if view then
+		cinematics:update(view.ViewportSize, settings)
+	end
 end)
 
 send("Ready")

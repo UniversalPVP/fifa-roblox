@@ -2365,6 +2365,9 @@ function Interface:updateState(state)
 	local paused = phase == "Paused"
 	local fulltime = phase == "Fulltime"
 	local halftime = phase == "Halftime"
+	local scene = state.scene
+	local sceneOwnsScreen = scene ~= nil and scene.kind ~= "Miss" and not paused
+	local overlayWasVisible = self.overlay.Visible
 	local previousDrill = prior and prior.academy
 	local drill = state.academy
 	if self.updateTouchActions and (previousDrill and previousDrill.id) ~= (drill and drill.id) then
@@ -2382,11 +2385,13 @@ function Interface:updateState(state)
 		self.updateTouchActions()
 	end
 	self:refreshAcademyGuide()
-	self.overlay.Visible = paused or fulltime or halftime
+	self.overlay.Visible = paused or ((fulltime or halftime) and not sceneOwnsScreen)
 	if self.subPanel.Visible and (not paused or not state.substitutions) then
 		self:showSubstitutions(false)
 	end
-	self.matchHud.pauseButton.Visible = not self.overlay.Visible and not self.academyView.result.Visible
+	self.matchHud.pauseButton.Visible = not self.overlay.Visible
+		and not self.academyView.result.Visible
+		and not sceneOwnsScreen
 	local home = self.clubs[state.home or self.config.home]
 	local away = self.clubs[state.away or self.config.away]
 	self.decisions:update(state, home, away, academyDevice())
@@ -2455,7 +2460,7 @@ function Interface:updateState(state)
 	}
 	local banner = state.message and state.message ~= "" and state.message or messages[phase]
 	local restart = state.restart
-	if phase == "Goal" and state.canCelebrate and banner then
+	if phase == "Goal" and state.canCelebrate and not state.goalCelebration and banner then
 		banner ..= "  ·  " .. ControlGlyphs.label(self.settings, academyDevice(), "celebrate") .. "  Célébrer"
 	elseif restart and not state.academy then
 		local awarded = if restart.side == "H" then home else away
@@ -2486,7 +2491,10 @@ function Interface:updateState(state)
 	end
 	local hasAimPanel = setPieceViewActive(state)
 		and (if state.shootout then state.shootout.stage == "Aim" else restart ~= nil)
-	local showBanner = not self.overlay.Visible and not self.decisions.panel.Visible and not hasAimPanel
+	local showBanner = not self.overlay.Visible
+		and not self.decisions.panel.Visible
+		and not hasAimPanel
+		and not sceneOwnsScreen
 	self.matchHud:showBanner(if showBanner then banner else nil, phase)
 	if self.overlay.Visible then
 		self.overlayMode.Text = if state.mode == "Training" then "ENTRAÎNEMENT" else self.matchHud.tickerKind.Text
@@ -2543,7 +2551,7 @@ function Interface:updateState(state)
 			end
 			self:queueMatchNavigation()
 		end
-		if changed then
+		if changed or not overlayWasVisible then
 			self:animateInterruption(self.overlaySummary)
 		end
 		self:refreshOverlayControls()
@@ -2561,7 +2569,7 @@ function Interface:updateState(state)
 			row[3].Size, row[4].Size = UDim2.fromScale(first / total, 1), UDim2.fromScale(second / total, 1)
 		end
 	end
-	if changed then
+	if changed or overlayWasVisible ~= self.overlay.Visible then
 		self:queueMatchNavigation()
 	end
 end
@@ -2577,9 +2585,13 @@ function Interface:updateCoach(camera)
 		then (if ControlGlyphs.family(self.settings) == "PlayStation" then "Rond" else "B")
 		else "Entrée"
 	matchHud:showLive(entrance, replaying, state.academy, skip)
-	if setPieceViewActive(state) then
+	local scene = state.scene
+	if setPieceViewActive(state) or (scene and scene.kind ~= "Miss") then
 		matchHud.radar.Visible = false
 		matchHud.selectedCard.Visible = false
+	end
+	if scene and scene.kind ~= "Miss" then
+		matchHud.ticker.Visible = false
 	end
 	matchHud.coach.Visible = self.settings.coach
 		and state.phase == "Playing"
@@ -2735,6 +2747,7 @@ function Interface:updateFrame(power, dt)
 		and UIS.PreferredInput == Enum.PreferredInput.Touch
 		and not self.overlay.Visible
 		and not self.academyView.result.Visible
+		and not (state.scene and state.scene.kind ~= "Miss")
 	if self.touch then
 		self.touch.Visible = touch
 	end

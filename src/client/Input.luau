@@ -615,7 +615,7 @@ function Input:beginInput(input, processed)
 	if UIS:GetFocusedTextBox() or self.navigate(input, processed) then
 		return
 	end
-	if (code == key.Return or code == key.ButtonB) and self.skipDecision() then
+	if (code == key.Return or code == key.KeypadEnter or code == key.ButtonB) and self.skipDecision(code) then
 		return
 	end
 	local settings = self.getSettings()

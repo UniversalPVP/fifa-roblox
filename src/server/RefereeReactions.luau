@@ -1,3 +1,8 @@
+local Shared = game:GetService("ReplicatedStorage").PleinAxe
+local Math = require(Shared.FieldMath)
+local Constants = require(Shared.Constants)
+local Tune = Constants.Match
+
 local RefereeReactions = {}
 
 local neutral = table.freeze({
@@ -194,6 +199,25 @@ local exchange = {
 	},
 	{ 1, neutral },
 }
+local pointing = {
+	{ 0.20, { arm = 0.98, counterArm = 0.28, spread = 0.41, flex = 0.14, headPitch = 0.16 } },
+	{ 0.42, { arm = 1.57, counterArm = 0.38, spread = 0.25, flex = 0.12, headPitch = 0.03 } },
+	{ 0.63, { arm = 0.78, counterArm = 0.57, spread = 0.38, flex = 0.41, headYaw = -0.13 } },
+	{ 0.80, { arm = 0.33, counterArm = 0.39, spread = 0.24, flex = 0.34, headYaw = 0.10 } },
+	{ 1, neutral },
+}
+local retreat = {
+	{ 0.19, { arm = 1.28, counterArm = 1.11, spread = 0.44, flex = 0.44, pitch = -0.15, rise = -0.06 } },
+	{ 0.48, { arm = 0.82, counterArm = 0.80, spread = 0.39, flex = 0.40, pitch = -0.11, headYaw = -0.13 } },
+	{ 0.76, { arm = 0.21, counterArm = 0.15, spread = 0.18, headPitch = 0.13 } },
+	{ 1, neutral },
+}
+local dismiss = {
+	{ 0.20, { arm = 0.76, counterArm = 0.43, spread = 0.37, flex = 0.41, headPitch = -0.18 } },
+	{ 0.47, { arm = 0.49, counterArm = 0.35, spread = 0.27, flex = 0.38, headYaw = -0.18, pitch = -0.08 } },
+	{ 0.71, { arm = 0.19, counterArm = 0.24, spread = 0.12, headPitch = 0.29, pitch = 0.11 } },
+	{ 1, neutral },
+}
 local offside = {
 	{
 		0.27,
@@ -233,9 +257,70 @@ local function smooth(x)
 	return x * x * (3 - 2 * x)
 end
 
+local function slope(x, duration)
+	local phase = math.clamp(x / duration, 0, 1)
+	return 6 * phase * (1 - phase) / duration
+end
+
 local function positionOf(decision, actor)
 	local recorded = decision.positions and decision.positions[actor]
 	return recorded and recorded.pos or actor.pos
+end
+
+function RefereeReactions.stage(decision, age: number): string
+	if decision.kind == "Advantage" then
+		return "Advantage"
+	elseif decision.kind == "Offside" then
+		return if age < 0.64 then "Flag" else "Signal"
+	elseif age <= Tune.DecisionWhistleTime + 0.10 then
+		return "Whistle"
+	elseif decision.slide and age < 0.53 then
+		return "Contact"
+	elseif decision.exchange and age >= 0.54 and age < 1.06 then
+		return "Appeal"
+	elseif decision.exchange and age >= 1.06 and age < 1.71 then
+		return "Settle"
+	elseif decision.card and age >= 0.95 and age < decision.duration - 0.15 then
+		return "Card"
+	elseif decision.warning and age >= Tune.DecisionWarningTime and age < 1.45 then
+		return "Warning"
+	elseif decision.offender and decision.style ~= 2 and age > 0.37 and age < 1.02 then
+		return "Appeal"
+	end
+	return "Signal"
+end
+
+-- This blocking moves the presentation rig only. The taker, restart and ball
+-- remain at their already validated locations in the simulation.
+function RefereeReactions.blocking(
+	decision,
+	actor,
+	time: number,
+	position: Vector3,
+	face: Vector3,
+	velocity: Vector3?
+)
+	velocity = velocity or Vector3.zero
+	if not decision or not decision.exchange or not (actor == decision.victim or actor == decision.offender) then
+		return position, face, velocity
+	end
+	local age = time - decision.at
+	local entry, exit = smooth((age - 0.49) / 0.31), smooth((1.91 - age) / 0.31)
+	local weight = entry * exit
+	if weight <= 0 then
+		return position, face, velocity
+	end
+	local first, second = decision.victimPoint, decision.offenderPoint
+	local axis = Math.unit(Math.planar(second - first), Vector3.zAxis)
+	local center = first:Lerp(second, 0.5)
+	local side = if actor == decision.offender then 1 else -1
+	local spread = 1.44 + smooth((age - 1.09) / 0.57) * 1.36
+	local target = center + axis * (side * spread)
+	local weightRate = slope(age - 0.49, 0.31) * exit - slope(1.91 - age, 0.31) * entry
+	local targetVelocity = axis * (side * 1.36 * slope(age - 1.09, 0.57))
+	return position:Lerp(target, weight),
+		Math.unit(face:Lerp(axis * -side, weight), axis * -side),
+		velocity:Lerp(targetVelocity, weight) + (target - position) * weightRate
 end
 
 local function sampleProfile(profile, start, duration, age, endAt, mirror, mood, lookAt)
@@ -268,7 +353,13 @@ local function sampleProfile(profile, start, duration, age, endAt, mirror, mood,
 end
 
 function RefereeReactions.sample(decision, actor, time: number, phase: string, officialPosition: Vector3?)
-	if not decision or actor.sentOff or phase == "Menu" or phase == "Fulltime" or phase == "Halftime" then
+	if
+		not decision
+		or (actor.sentOff and actor ~= decision.offender)
+		or phase == "Menu"
+		or phase == "Fulltime"
+		or phase == "Halftime"
+	then
 		return nil
 	end
 	local age, duration = time - decision.at, decision.duration
@@ -309,16 +400,42 @@ function RefereeReactions.sample(decision, actor, time: number, phase: string, o
 			)
 		end
 		local start = if decision.slide then 0.40 else 0.16
-		if decision.exchange and age < 0.91 and decision.victim then
+		if decision.card == "Red" and age > 0.88 then
+			return sampleProfile(
+				dismiss,
+				0.88,
+				1.24,
+				age,
+				duration,
+				mirror,
+				"disappointed",
+				officialPosition or spot
+			)
+		end
+		if decision.exchange and age < 1.10 and decision.victim then
 			local look = positionOf(decision, decision.victim)
-			return sampleProfile(exchange, start, 0.91 - start, age, duration, mirror, "protest", look)
+			return sampleProfile(exchange, start, 1.10 - start, age, duration, mirror, "protest", look)
 		end
 		if decision.exchange then
-			return sampleProfile(headShake, 0.91, 0.50, age, duration, mirror, "protest", officialPosition or spot)
+			return sampleProfile(retreat, 1.10, 0.86, age, duration, mirror, "protest", officialPosition or spot)
 		end
-		local profile = if style % 3 == 0 then watch elseif style % 3 == 1 then headShake else openHands
+		local profile = if style == 1
+			then headShake
+			elseif style == 2 then watch
+			elseif style == 3 then openHands
+			else pointing
 		local mood = if profile == watch then "focus" else "protest"
-		return sampleProfile(profile, start, 0.91, age, duration, mirror, mood, officialPosition or spot)
+		local look = if profile == pointing and age < 0.62 then decision.restartPoint else officialPosition or spot
+		return sampleProfile(
+			profile,
+			start,
+			if decision.card then 1.28 else 1.02,
+			age,
+			duration,
+			mirror,
+			mood,
+			look
+		)
 	end
 	if actor == decision.victim then
 		if decision.recalled then
@@ -341,8 +458,11 @@ function RefereeReactions.sample(decision, actor, time: number, phase: string, o
 		end
 		if decision.exchange and decision.offender then
 			local look =
-				positionOf(decision, decision.offender):Lerp(officialPosition or spot, smooth((age - 0.90) / 0.24))
-			return sampleProfile(exchange, 0.59, 0.76, age, duration, -mirror, "protest", look)
+				positionOf(decision, decision.offender):Lerp(officialPosition or spot, smooth((age - 1.08) / 0.24))
+			if age < 1.13 then
+				return sampleProfile(pointing, 0.59, 0.54, age, duration, -mirror, "protest", look)
+			end
+			return sampleProfile(retreat, 1.13, 0.82, age, duration, -mirror, "focus", look)
 		end
 		return sampleProfile(
 			watch,

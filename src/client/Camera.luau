@@ -2,6 +2,7 @@ local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Replay = require(script.Parent.Replay)
+local MatchSceneCamera = require(script.Parent.MatchSceneCamera)
 local Constants = require(ReplicatedStorage:WaitForChild("PleinAxe"):WaitForChild("Constants"))
 local Field = Constants.Field
 
@@ -18,9 +19,6 @@ local BALL_SAMPLE_INTERVAL = 1 / 20
 local BALL_JUMP_DISTANCE = 23
 local BALL_SPEED_LIMIT = 140
 local TV_PAN_SPEED = 120
-local PRESENTATION_WALK_END = 2.12
-local PRESENTATION_BLEND_START = 1.63
-local PRESENTATION_PREDICTION = 0.12
 local FREE_KICK_FLIGHT = 0.72
 local PENALTY_FLIGHT = 0.84
 
@@ -144,7 +142,12 @@ function Camera:frameDecision(decision, state, dt, preparation)
 	if decision and decision.kind ~= "Advantage" and typeof(decision.point) == "Vector3" then
 		self.decisionPoint = self:decisionFocus(decision)
 		ageWeight = math.clamp((decision.duration - decision.age) / 0.27, 0, 1)
-		targetZoom = 0.65
+		targetZoom = if decision.stage == "Card"
+				or decision.stage == "Appeal"
+				or decision.stage == "Settle"
+			then 0.86
+			elseif decision.stage == "Contact" then 0.76
+			else 0.68
 	elseif preparation and typeof(preparation.point) == "Vector3" then
 		local focus = self:preparationFocus(state.restart, preparation)
 		if self.decisionPoint and (focus - self.decisionPoint).Magnitude < 18 then
@@ -191,26 +194,6 @@ function Camera:trackBall(position: Vector3?, dt: number, moving: boolean, disco
 	return self.smoothedBall
 end
 
-function Camera:trackPresentation(observed: number?, phase: string, dt: number): number?
-	if phase == "Paused" then
-		return self.presentation
-	end
-	if phase ~= "Kickoff" or type(observed) ~= "number" then
-		self.presentation, self.observedPresentation = nil, nil
-		return nil
-	end
-	if not self.presentation or observed < self.observedPresentation - 0.16 then
-		self.presentation = observed
-	else
-		local drift = self.presentation - observed
-		local pace = math.clamp(1 - drift * 3, 0.76, 1.34)
-		local predicted = math.min(self.presentation + dt * pace, observed + PRESENTATION_PREDICTION)
-		self.presentation = math.max(self.presentation, predicted)
-	end
-	self.observedPresentation = observed
-	return self.presentation
-end
-
 local function cinematic(elapsed)
 	local pan = math.sin(elapsed / 16)
 	local lift = math.sin(elapsed / 21 + 0.8)
@@ -226,17 +209,6 @@ local function replayView(ball: Vector3, goalSide: number, lateral: number, aspe
 	local eye = target
 		+ Vector3.new(-goalSide * (if near then 12 else 19), if near then 13 else 25, lateral * width)
 	return eye, target, if near then 35 else 40
-end
-
-local function presentationView(presentation, broadcastEye, broadcastTarget, broadcastFov)
-	local walk = math.min(presentation, PRESENTATION_WALK_END)
-	local target = Vector3.new(0, 2.7, -76 + walk * 6.9)
-	local eye = target + Vector3.new(-15 + walk * 2.4, 9.3 + walk * 1.3, 22)
-	local blendEnd = math.max(PRESENTATION_WALK_END + 0.1, Constants.Match.PresentationTime - 0.33)
-	local progress =
-		math.clamp((presentation - PRESENTATION_BLEND_START) / (blendEnd - PRESENTATION_BLEND_START), 0, 1)
-	local blend = progress * progress * (3 - 2 * progress)
-	return eye:Lerp(broadcastEye, blend), target:Lerp(broadcastTarget, blend), 48 + (broadcastFov - 48) * blend
 end
 
 function Camera:followPlayer(ball: Vector3, player: Vector3?, dt: number, academy: boolean, discontinuity: boolean)
@@ -474,7 +446,6 @@ function Camera:update(dt, phase, selected, mode, state, decision, preparation)
 	local camera = workspace.CurrentCamera
 	local ball = self:getBall()
 	local academy = mode == "Academy" or mode == "FreeArena"
-	local presentation = self:trackPresentation(state and state.presentation, phase, dt)
 	if phase == "Paused" and self.setPiece and self.setPiece.flightAt then
 		self.setPiece.flightAt += dt
 	end
@@ -515,9 +486,6 @@ function Camera:update(dt, phase, selected, mode, state, decision, preparation)
 		if focus and drill and (drill.id == "movement" or drill.id == "sprint" or drill.id == "switch") then
 			point = if drill.zone then focus.Position:Lerp(drill.zone, 0.49) else focus.Position
 		end
-		if presentation and presentation <= PRESENTATION_WALK_END then
-			focusPosition = nil
-		end
 		local offset, spread =
 			self:followPlayer(point, focusPosition, dt, academy, phaseChanged and restart ~= nil)
 		eye, target, fov = self:setPieceView(state, tracked, aspect)
@@ -537,22 +505,28 @@ function Camera:update(dt, phase, selected, mode, state, decision, preparation)
 				eye, target = fitAcademy(eye, target, fov, point, drill.zone, aspect, compact)
 			end
 		end
-		if presentation then
-			eye, target, fov = presentationView(presentation, eye, target, fov)
-		end
 	else
 		self.setPiece = nil
 		eye, target, fov = cinematic(self.elapsed)
 	end
 
-	local speed = if replaying
+	local sceneEye, sceneTarget, sceneFov, sceneKey
+	if not replaying then
+		sceneEye, sceneTarget, sceneFov, sceneKey = MatchSceneCamera.frame(self, state, aspect)
+	end
+	local sceneCut = sceneKey ~= nil and self.sceneKey ~= sceneKey
+	if sceneKey then
+		eye, target, fov = sceneEye, sceneTarget, sceneFov
+	end
+	self.sceneKey = sceneKey
+	local speed = if replaying or sceneKey
 		then 12
-		elseif leaveReplay or presentation then 8.5
+		elseif leaveReplay then 8.5
 		elseif dedicated then 8.8
 		elseif active then (if wide then 5.2 else 6.3)
 		else 3.5
 	local rate = blendRate(speed, dt)
-	if not self.target or enterReplay or menuHandoff then
+	if not self.target or enterReplay or menuHandoff or sceneCut then
 		self.target = target
 		self.eye = eye
 		self.field = fov
@@ -573,7 +547,7 @@ function Camera:update(dt, phase, selected, mode, state, decision, preparation)
 		self.field += (fov - self.field) * rate
 	end
 	local visibleEye, visibleTarget, visibleField = self.eye, self.target, self.field
-	if not playback then
+	if not playback and not sceneKey then
 		visibleEye, visibleTarget, visibleField = self:frameDecision(decision, state, dt, preparation)
 	end
 	camera.CameraType = Enum.CameraType.Scriptable

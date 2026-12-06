@@ -75,7 +75,7 @@ function Substitutions:cancel(match, outId: string, side: string?): boolean
 	return false
 end
 
-local function enter(match, team, teamIndex: number, actorIndex: number, outgoing, incoming)
+local function enter(match, team, teamIndex: number, actorIndex: number, outgoing, incoming, keepVisual: boolean?)
 	incoming.index = teamIndex
 	incoming.role, incoming.base = outgoing.role, outgoing.base
 	incoming.pos, incoming.face = outgoing.pos, outgoing.face
@@ -95,14 +95,17 @@ local function enter(match, team, teamIndex: number, actorIndex: number, outgoin
 	if match.restart and match.restart.taker == outgoing then
 		match.restart.taker = incoming
 	end
-	outgoing.visual.model:Destroy()
+	if not keepVisual then
+		outgoing.visual.model:Destroy()
+	end
 end
 
-function Substitutions:atStoppage(match): number
+function Substitutions:atStoppage(match, keepVisual: boolean?)
 	if not stoppages[match.phase] then
-		return 0
+		return 0, nil
 	end
 	local count = 0
+	local changes = if keepVisual then {} else nil
 	for _, side in sides do
 		local teamState = self[side]
 		local team = match:team(side)
@@ -114,7 +117,10 @@ function Substitutions:atStoppage(match): number
 			end
 			local actorIndex = table.find(match.actors, outgoing)
 			if actorIndex then
-				enter(match, team, teamIndex, actorIndex, outgoing, incoming)
+				enter(match, team, teamIndex, actorIndex, outgoing, incoming, keepVisual)
+				if changes then
+					table.insert(changes, { outgoing = outgoing, incoming = incoming })
+				end
 				table.remove(teamState.bench, benchIndex)
 				teamState.used += 1
 				count += 1
@@ -122,7 +128,7 @@ function Substitutions:atStoppage(match): number
 		end
 		table.clear(teamState.pending)
 	end
-	return count
+	return count, changes
 end
 
 local function describe(players)

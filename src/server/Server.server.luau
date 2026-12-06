@@ -56,6 +56,10 @@ local function level(value, fallback: number, maximum: number): number
 	return math.round(number(value, fallback, 1, maximum))
 end
 
+local function sceneId(value): boolean
+	return Math.finite(value) and value > 0 and value % 1 == 0
+end
+
 local function homePlayerId(value): boolean
 	return type(value) == "string" and #value == 3 and string.match(value, "^H%d%d$") ~= nil
 end
@@ -430,6 +434,12 @@ Command.OnServerEvent:Connect(function(player, verb, payload)
 		playerCareerCommand(player, verb, data, budget)
 	elseif verb == "RetryDrill" and match.academy then
 		match:start(match.options)
+	elseif verb == "SkipScene" and sceneId(data.id) then
+		match:skipScene(data.id)
+	elseif verb == "SkipDecision" and sceneId(data.id) then
+		match:skipDecision(data.id)
+	elseif verb == "Celebration" and sceneId(data.id) and type(data.emote) == "string" and #data.emote <= 12 then
+		match:chooseCelebration(data.id, data.emote)
 	elseif verb == "SkipPrep" then
 		match:skipPreparation(data.id)
 	elseif verb == "Pause" then

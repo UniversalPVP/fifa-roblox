@@ -1,5 +1,30 @@
 # Rapport de tests
 
+## Version 2.0.0 · Cinématiques de match · 7 décembre 2026
+
+### Entrée, mi-temps et fin du match
+
+- Depuis **Match rapide → Jouer** dans Roblox Studio, les deux équipes sortent du tunnel, se présentent puis prennent position pour le coup d’envoi. En passant l’entrée avec **Entrée**, la même remise en jeu devient disponible à **00:00**, score **0–0**.
+- À la mi-temps, les joueurs prennent la direction du tunnel. Le passage au clavier conserve le score **2–1**, laisse le chronomètre à **45:00** et rend le coup d’envoi à l’équipe attendue.
+- La scène de fin de match présente la victoire et la réaction adverse. En regardant la scène ou en la passant, la feuille de match conserve le résultat **2–1**. Le bouton **Retour** affiche le menu et désactive la présentation.
+
+### Remplacements, célébrations et occasion manquée
+
+- Une touche sert à vérifier l’entrée de **Tiago Renac** et la sortie de **Yanis Tolmar**. La reprise reste indisponible pendant le remplacement puis revient au même tireur, avec le même identifiant et la même équipe.
+- Un tir dirigé franchit la ligne en Studio et fait passer le score à **1–0**. Les touches **3** et **4** ont déclenché les gestes **Saut** et **Salut** sur deux essais. Le jeu reprend au coup d’envoi adverse. Les tests Luau couvrent les quatre gestes, leur délai de sélection, les commandes en double et les demandes liées à une ancienne scène.
+- Un tir qui passe à l’extérieur du montant déclenche la réaction du tireur et laisse le six mètres à l’adversaire. Les tests Luau couvrent également les réactions après un montant et un arrêt.
+
+### Arbitrage
+
+- Un tacle mis en situation dans Studio déclenche une contestation où l’arbitre sépare les joueurs. Une lecture complète et un passage au clavier aboutissent à la même reprise, avec un seul sifflet dans les deux cas. Un second avertissement montre le carton rouge avant la sortie du joueur.
+- L’assistant lève le drapeau sur un hors-jeu préparé et la reprise est un coup franc. Les situations d’avantage et de contact régulier ont été testées en simulation Luau.
+
+### Contrôles de régression
+
+- La suite Luau a terminé trois matchs complets et **272 scénarios ciblés**. Les **15 situations de gardien**, les **23 exercices** et les **huit étapes du tutoriel** au clavier passent également. Compilation Luau, Selene, StyLua et construction Rojo réussies.
+- L’entrée depuis le menu a également été relancée dans la construction livrée. Les scènes ciblées ont été contrôlées dans une copie locale de recette. La console des deux constructions ne remonte aucune erreur Luau du jeu. L’avertissement Roblox connu pour l’asset `203785492` est toujours présent. Les raccourcis de célébration restent à essayer sur une manette physique.
+- Captures et clips enregistrés dans Studio sous `build/PleinAxe-v2.0.0-*`, avec un montage dans `build/PleinAxe-v2.0.0-Cinematiques.mp4`.
+
 ## Version 1.9.0 · Coups francs et penalties
 
 ### Coups francs

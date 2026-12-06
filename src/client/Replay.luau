@@ -1,4 +1,5 @@
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("PleinAxe")
+local Constants = require(Shared.Constants)
 local Skeleton = require(Shared.FootballerSkeleton)
 local Replay = {}
 Replay.__index = Replay
@@ -111,7 +112,7 @@ function Replay:skip(): boolean
 	return true
 end
 
-function Replay:begin(ball: BasePart, players: Instance)
+function Replay:begin(ball: BasePart, players: Instance, duration: number?, history: number?)
 	local first, last = self.frames[1], self.frames[#self.frames]
 	if not first or last.time - first.time < 0.18 then
 		return
@@ -177,6 +178,8 @@ function Replay:begin(ball: BasePart, players: Instance)
 	self.destinations, self.sources, self.transforms = destinations, sources, table.create(#destinations)
 	self.rigs = rigs
 	self.startedAt, self.cursor = self.time, 1
+	self.playbackDuration = duration or PLAYBACK_SECONDS
+	self.playbackFrom = if history then math.max(first.time, last.time - history) else first.time
 	self.goalSide = if last.ball.Position.X >= 0 then 1 else -1
 	self.cameraSide = if first.ball.Position.Z >= 40 then -1 else 1
 	scene.Parent = workspace
@@ -184,13 +187,13 @@ end
 
 function Replay:play()
 	local elapsed = self.time - self.startedAt
-	if elapsed >= PLAYBACK_SECONDS then
+	if elapsed >= self.playbackDuration then
 		self:release()
 		return nil
 	end
 	local frames = self.frames
-	local first, last = frames[1], frames[#frames]
-	local timestamp = first.time + (last.time - first.time) * (elapsed / PLAYBACK_SECONDS)
+	local last = frames[#frames]
+	local timestamp = self.playbackFrom + (last.time - self.playbackFrom) * (elapsed / self.playbackDuration)
 	local cursor = self.cursor
 	while cursor < #frames - 1 and frames[cursor + 1].time < timestamp do
 		cursor += 1
@@ -219,11 +222,26 @@ function Replay:update(dt: number, phase: string, ball: BasePart?, players: Inst
 	if not enabled or not ball or not players then
 		self:release()
 		table.clear(self.frames)
-		self.startAt, self.phase, self.highlightAt, self.chanceAt = nil, phase, nil, nil
+		self.startAt, self.phase, self.highlightAt, self.chanceAt, self.goalWaiting = nil, phase, nil, nil, nil
 		return nil
 	end
 	local previousPhase = self.phase
 	self.phase = phase
+	local goalScene = phase == "Goal" and state and state.scene and state.scene.kind == "Goal"
+	if goalScene then
+		if previousPhase == "Playing" then
+			self:record(ball, players, true)
+		end
+		self.goalWaiting, self.angle, self.startAt = true, "goal", nil
+		return nil
+	elseif self.goalWaiting then
+		self.goalWaiting = nil
+		if phase == "Goal" then
+			-- Use only the frames recorded during the play that produced the goal.
+			local duration = Constants.Celebration.ReplayDuration - 0.14
+			self:begin(ball, players, duration, duration * 0.82)
+		end
+	end
 	if phase == "Playing" then
 		if previousPhase ~= phase then
 			self:release()
@@ -251,11 +269,14 @@ function Replay:update(dt: number, phase: string, ball: BasePart?, players: Inst
 		phase == "Goal" or (state and state.restart and not state.restart.ready and not state.restart.opening)
 	then
 		if previousPhase == "Playing" then
+			local decision = state and state.decision
+			local blocked = (decision and decision.kind ~= "Advantage")
+				or (state and state.scene and state.scene.kind == "Miss")
 			local important = phase == "Goal"
-				or (state and state.decision and state.decision.card ~= nil)
-				or (self.highlightAt and self.time - self.highlightAt < 1.4)
+				or (not blocked and self.highlightAt and self.time - self.highlightAt < 1.4)
 				or (
-					state
+					not blocked
+					and state
 					and state.restart
 					and state.restart.kind == "GoalKick"
 					and self.chanceAt

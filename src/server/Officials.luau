@@ -6,6 +6,7 @@ local Constants = require(Shared.Constants)
 local Math = require(Shared.FieldMath)
 local FootballerModel = require(Shared.FootballerModel)
 local Arena = require(script.Parent.Arena)
+local RefereeReactions = require(script.Parent.RefereeReactions)
 
 local Field, Tune = Constants.Field, Constants.Match
 local SIDE_LINE = Field.HalfWidth + 2.0
@@ -291,10 +292,14 @@ local function towardParticipants(center, decision)
 	local offender = decision.offenderPoint or victim
 	local meeting = victim:Lerp(offender, 0.5)
 	local approach = Math.unit(center.pos - meeting, -Vector3.zAxis)
-	local gathering = meeting + approach * (if decision.exchange then 2.8 else 4.2)
+	local gathering = meeting + approach * (if decision.exchange then 2.65 else 4.2)
 	if decision.kind == "Offside" then
 		local direction = decision.direction
 		gathering = meeting - Vector3.xAxis * direction * 5 + Vector3.zAxis * (if approach.Z < 0 then -5 else 5)
+	elseif decision.exchange and (victim - offender).Magnitude > 0.1 then
+		local across = Math.unit(Math.planar(victim - offender))
+		local flank = Vector3.new(-across.Z, 0, across.X)
+		gathering = meeting + flank * (if approach:Dot(flank) < 0 then -1.7 else 1.7)
 	end
 	return Math.point(
 		math.clamp(gathering.X, -Field.HalfLength + 3, Field.HalfLength - 3),
@@ -321,21 +326,22 @@ local function decisionTarget(center, decision, age)
 	if age >= decision.duration - 0.12 then
 		return
 	end
-	if age <= Tune.DecisionWhistleTime + 0.13 then
+	local stage = RefereeReactions.stage(decision, age)
+	if age <= Tune.DecisionWhistleTime + 0.10 then
 		center.gesture = "Whistle"
 		center.lookAt = nil
-	elseif decision.exchange and age >= 0.63 and age < 0.88 then
+	elseif stage == "Settle" then
 		center.gesture, center.supportGesture = "Calm", "Calm"
-	elseif decision.card and age >= 0.88 then
+	elseif stage == "Card" then
 		center.gesture = "Card"
 		center.cardColor = if decision.card == "Red" then RED else FLAG_YELLOW
 		center.aim = Math.unit(offender - center.pos, center.face)
 		center.lookAt = offender
-	elseif decision.warning and age >= Tune.DecisionWarningTime then
+	elseif stage == "Warning" then
 		center.gesture = "Warn"
 		center.aim = Math.unit(offender - center.pos, center.face)
 		center.lookAt = offender
-	else
+	elseif stage ~= "Appeal" or not decision.exchange then
 		center.gesture = "Point"
 		center.aim = if decision.kind == "Penalty"
 			then Math.unit(decision.point - center.pos, center.aim)
@@ -364,7 +370,7 @@ function Officials:targets(match, decision, age, handledRestart)
 		center.gesture = if handledRestart
 			then nil
 			elseif center.cardColor then "Card"
-			elseif restart.kind == "Kickoff" then "Whistle"
+			elseif restart.kind == "Kickoff" then (if match:sceneBlocksRestart() then nil else "Whistle")
 			else "Point"
 	elseif match.phase == "Goal" then
 		center.target = Math.point(ball.X - math.sign(ball.X) * 21, math.clamp(ball.Z - 14, -52, 52))
@@ -473,7 +479,13 @@ function Officials:step(match, dt: number)
 		official.signaling = signaling
 		local offset = official.target - official.pos
 		local continuing = activeDecision and decision.kind == "Advantage"
-		local speed = if signaling and not continuing then 8 elseif official.flank == 0 then 20 else 22
+		local gathering = activeDecision and decision.exchange and official.flank == 0
+		local speed = if signaling
+				and not continuing
+				and not gathering
+			then 8
+			elseif official.flank == 0 then 20
+			else 22
 		local desired = Math.limit(offset * 2.35, speed)
 		official.vel = official.vel:Lerp(desired, 1 - math.exp(-7 * dt))
 		official.pos += official.vel * dt

@@ -551,7 +551,9 @@ local function stands(model)
 	local northBoards = makeFolder(venue, "Panneaux piste")
 	for index = 1, 11 do
 		local x = -100 + 20 * (index - 1)
-		advert(northBoards, Vector3.new(x, 1.06, -74), math.pi, 20, index)
+		if index ~= 6 then
+			advert(northBoards, Vector3.new(x, 1.06, -74), math.pi, 20, index)
+		end
 		advert(northBoards, Vector3.new(x, 1.06, 74), 0, 20, index + 2)
 	end
 	for index = 1, 7 do
@@ -589,8 +591,19 @@ local function stands(model)
 	end
 
 	local entrance = makeFolder(venue, "Tunnel central")
-	local void = block(entrance, "Entrée du tunnel", Vector3.new(16, 8, 23), Vector3.new(0, 4, -99.5), INK)
-	void.CastShadow = true
+	block(entrance, "Fond du tunnel", Vector3.new(16, 8, 0.6), Vector3.new(0, 4, -112), INK)
+	block(entrance, "Plafond du tunnel", Vector3.new(16, 0.5, 25), Vector3.new(0, 8, -99.5), INK)
+	for _, side in { -1, 1 } do
+		block(entrance, "Paroi du tunnel", Vector3.new(0.65, 8, 25), Vector3.new(side * 7.7, 4, -99.5), INK)
+		block(
+			entrance,
+			"Balisage du tunnel",
+			Vector3.new(0.12, 0.13, 24),
+			Vector3.new(side * 7.29, 1.95, -99.5),
+			MINT,
+			Enum.Material.Neon
+		)
+	end
 	block(
 		entrance,
 		"Cadre du tunnel",
@@ -865,6 +878,7 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 		* (1 - jockey * 0.53 - locomotion.backward * 0.22)
 	local armSpread = 0.17
 		+ raise * 0.28
+		+ gesture.spread
 		+ jockey * 0.28
 		+ math.abs(locomotion.lean) * 0.13
 		+ reaction.spread
@@ -876,7 +890,11 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 	visual.frames[15] = torso
 		* CFrame.new(0, 0.64, 0)
 		* CFrame.Angles(
-			-run * (0.04 + sprint * 0.09) - gesture.pitch * 0.32 - cushion * 0.17 + reaction.headPitch,
+			-run * (0.04 + sprint * 0.09)
+				- gesture.pitch * 0.32
+				- cushion * 0.17
+				+ reaction.headPitch
+				+ gesture.headPitch,
 			gesture.headYaw
 				- 0.12 * stride
 				+ breath * 0.07
@@ -896,7 +914,9 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 		local foot = visual.feet[index]
 		local shoe = foot.target
 		local elevation = SHOE_HEIGHT + foot.lift + math.max(0, gesture.rise) * 0.75
-		elevation += (if preferred then gesture.lift else 0) + tap * (if receiving then 0.11 else 0.075)
+		elevation += (if preferred then gesture.lift else gesture.trailingLift) + tap * (if receiving
+			then 0.11
+			else 0.075)
 		shoe += travel * (tap * (if receiving then 0.07 else 0.22)) + basis.LookVector * kick + UP * elevation
 		if diving then
 			local extension = math.abs(gesture.roll)
@@ -930,6 +950,8 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 				+ side * armSwing * 0.24
 				+ jockey * 0.22
 				+ reaction.flex
+				+ gesture.flex
+				+ (if side == 1 then gesture.rightFlex else 0)
 				- raise * 0.21
 				+ ready * 0.20,
 			0.11,
@@ -940,6 +962,7 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 			side,
 			side * (armSwing - gesture.arm * visual.preferredLeg)
 				+ raise * 1.65
+				+ (if side == 1 then gesture.rightArm else gesture.leftArm)
 				+ breath * 0.053
 				+ ready * 0.32
 				- jockey * 0.14

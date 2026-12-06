@@ -7,6 +7,8 @@ local Config = require(Shared.Config)
 local Ball = require(Server.Ball)
 local Footballers = require(Server.Footballers)
 local Match = require(Server.Match)
+local MatchScenes = require(Server.MatchScenes)
+local RefereeReactions = require(Server.RefereeReactions)
 local Restarts = require(Server.Restarts)
 local Rules = require(Server.Rules)
 local field, radius = Constants.Field, Constants.Ball.Radius
@@ -198,7 +200,7 @@ match.ball.owner = nil
 match.ball.pos, match.ball.vel = Vector3.new(field.HalfLength + radius - 0.1, radius, 0), Vector3.new(102, 0, 0)
 advance(1)
 check("but et score", match.phase == "Goal" and match.score[1] == 1)
-advance(160)
+advance(math.ceil((match.phaseAt - match.time) / Constants.Match.Step) + 1)
 check("coup d’envoi après but", match.phase == "Kickoff" and match.restart.side == "A")
 takeReady()
 
@@ -1142,6 +1144,88 @@ end
 
 do
 	local fouledPlayer, challenger = decisionSetup()
+	local point = Vector3.new(10, 0, 0)
+	placeContact(fouledPlayer, challenger, point, -1.65, true, false)
+	match.decisionId = (3 - challenger.index) % 5
+	assert(match:resolveTackle(challenger, false))
+	local decision, restart = match.decision, match.restart
+	local referee = point + 2 * Vector3.zAxis
+	check("les contestations occasionnelles sont liées à la faute", decision.exchange and not decision.card)
+	check(
+		"une décision ne peut pas être passée au début du signal",
+		not match:skipDecision(decision.id) and not match:skipDecision(decision.id + 1)
+	)
+	local a = RefereeReactions.sample(decision, challenger, decision.at + 0.79, match.phase, referee)
+	local b = RefereeReactions.sample(decision, fouledPlayer, decision.at + 1.44, match.phase, referee)
+	local origin, facing = RefereeReactions.blocking(
+		decision,
+		challenger,
+		decision.at + 1.44,
+		decision.offenderPoint,
+		challenger.face
+	)
+	check(
+		"les joueurs contestent, puis achèvent la prise de distance en laissant l’arbitre intervenir",
+		a
+			and b
+			and a.arm > 0.35
+			and b.counterArm > 0.35
+			and (origin - decision.offenderPoint).Magnitude > 0.8
+			and facing:Dot(Vector3.xAxis) > 0.95
+	)
+	local whistles = match.event
+	advance(math.ceil(1.48 / Constants.Match.Step))
+	local readyAt, wait = restart.readyAt, restart.autoAt - restart.readyAt
+	local clock, elapsedTime, ballPosition = match.clock, match.time, match.ball.pos
+	check(
+		"passer la scène raccourcit le placement sans avancer le chrono, la balle ou les sanctions",
+		match:skipDecision(decision.id)
+			and not match:skipDecision(decision.id)
+			and not match.decision
+			and match.restart == restart
+			and match.ball.pos == ballPosition
+			and match.clock == clock
+			and match.time == elapsedTime
+			and match.event == whistles + 1
+			and restart.readyAt < readyAt
+			and math.abs(restart.autoAt - restart.readyAt - wait) < 0.00001
+	)
+	takeReady()
+	check(
+		"le coup franc passé et saisi reprend avec la même équipe",
+		match.phase == "Playing" and match.ball.lastTouch.side == decision.side
+	)
+end
+
+do
+	local fouledPlayer, challenger = decisionSetup()
+	challenger.pos, challenger.face, challenger.actionDirection = Vector3.zero, Vector3.xAxis, Vector3.xAxis
+	challenger.cards, challenger.vel = 1, Vector3.xAxis * (Constants.Tackle.RecklessSpeed + 2)
+	fouledPlayer.pos, fouledPlayer.face = Vector3.new(1.15, 0, 0), -Vector3.xAxis
+	match.ball:reset(Vector3.new(2.42, 0, 0))
+	match.ball:take(fouledPlayer, match.time)
+	assert(match:resolveTackle(challenger, true))
+	local decision = match.decision
+	local model = challenger.visual.model
+	local pose = RefereeReactions.sample(decision, challenger, decision.at + 1.16, match.phase, Vector3.zAxis)
+	check(
+		"le joueur est exclu des règles immédiatement et son modèle réagit au carton",
+		decision.card == "Red"
+			and challenger.sentOff
+			and model.Parent ~= nil
+			and RefereeReactions.stage(decision, 1.16) == "Card"
+			and pose
+			and pose.arm > 0.12
+	)
+	advance(math.ceil(decision.duration / Constants.Match.Step))
+	check(
+		"le modèle expulsé quitte le terrain une seule fois après la scène",
+		not match.decision and model.Parent == nil
+	)
+end
+
+do
+	local fouledPlayer, challenger = decisionSetup()
 	local point = Vector3.new(11, 0, 0)
 	placeContact(fouledPlayer, challenger, point, -1.65, true, true)
 	local event = match.event
@@ -1759,7 +1843,14 @@ do
 	)
 	match:cancelKick()
 	match.time = penaltyRestart.readyAt + Constants.SetPiece.PenaltyPeriod
+	local previousRandom = match.random
+	match.random = {
+		NextNumber = function(_, lower, upper)
+			return (lower + upper) * 0.5
+		end,
+	}
 	match:action("shoot", 0.96, Vector3.new(0, 0, 0.73), 2)
+	match.random = previousRandom
 	local mistimed = match.pendingKick.penalty
 	check(
 		"un tir puissant mal synchronisé utilise la fenêtre de dispersion",
@@ -1831,6 +1922,194 @@ do
 		"un demi-tour freine dès le premier pas avant la reprise de vitesse",
 		firstBrakingStep > 0.8 and firstBrakingStep < 1.4 and movementProbe.vel.X < -8
 	)
+end
+
+do
+	local celebrationOptions = table.clone(options)
+	celebrationOptions.presentation = true
+	local function stageGoal(side)
+		match:start(celebrationOptions)
+		match.restart, match.phase = nil, "Playing"
+		match.ball.lastTouch = match:team(side)[8]
+		match:goal(side, Vector3.new(field.HalfLength, 1, 0))
+		return assert(match:snapshot().goalCelebration, "Célébration attendue")
+	end
+
+	for _, style in { "Arms", "Fist", "Jump", "Salute" } do
+		local goal = stageGoal("H")
+		local score = match.score[1]
+		local expires = match.phaseAt
+		check(
+			"une ancienne scène ne déclenche pas la célébration " .. style,
+			not match:chooseCelebration(goal.id - 1, style) and not match:chooseCelebration(goal.id, "inconnue")
+		)
+		check(
+			"la célébration " .. style .. " anime le buteur une seule fois",
+			match:chooseCelebration(goal.id, style)
+				and match.goalScorer.action == Constants.Celebration.Poses[style].action
+				and not match:chooseCelebration(goal.id, "Fist")
+				and match.score[1] == score
+				and match.phaseAt == expires
+		)
+	end
+	local opponentGoal = stageGoal("A")
+	check(
+		"le choix de l'emote est réservé à un buteur local",
+		not opponentGoal.canChoose and not match:chooseCelebration(opponentGoal.id, "Jump")
+	)
+	local endingGoal = stageGoal("H")
+	advance(math.ceil((endingGoal.duration - Constants.Celebration.MinimumRemaining + 0.1) / Constants.Match.Step))
+	check(
+		"le menu de célébration expire avant la fin de la scène",
+		not match:chooseCelebration(endingGoal.id, "Arms")
+	)
+	check("le passage du but emprunte la même reprise", match:skipScene(endingGoal.id))
+	advance(1)
+	check(
+		"passer la célébration conserve le score et le coup d’envoi adverse",
+		match.phase == "Kickoff" and match.restart.side == "A" and match.score[1] == 1
+	)
+
+	match:start(options)
+	takeReady()
+	local shooter = match.home[8]
+	shooter.pos, shooter.face = Vector3.new(field.HalfLength - 19, 0, 0), Vector3.xAxis
+	match.ball:reset(shooter.pos + Vector3.xAxis)
+	match.ball:take(shooter, match.time)
+	assert(match:performKick(shooter, "shoot", 0.56, shooter.face, nil, 2))
+	completeWindup()
+	match.ball.pos = Vector3.new(field.HalfLength + radius - 0.04, radius, field.GoalHalfWidth + 3)
+	match.ball.vel = Vector3.xAxis * 60
+	advance(1)
+	local miss = match:snapshot().missReaction
+	check(
+		"une frappe qui sort près du montant produit une réaction sans modifier la décision",
+		miss
+			and miss.cause == "Wide"
+			and miss.actorId == shooter.id
+			and match.phase == "GoalKick"
+			and match.restart.side == "A"
+	)
+	local restart = match.restart
+	local point = match.ball.pos
+	check(
+		"passer une réaction ne change ni la remise en jeu ni le ballon",
+		match:skipScene(miss.id) and match.restart == restart and match.ball.pos == point
+	)
+end
+
+do
+	local featured = table.clone(options)
+	featured.presentation = true
+	local scenes = Constants.Cinematics
+	match:start(featured)
+	local entry = assert(match:snapshot().scene, "La scène d’entrée doit être présente")
+	local kickoff, initialTime = match.restart, match.time
+	local openingPose, _, stride = MatchScenes.pose(match.scene, match.home[2], initialTime + 1)
+	check(
+		"entrée des équipes en file depuis le tunnel avant la composition",
+		entry.kind == "Intro"
+			and entry.stage == "Walkout"
+			and entry.skippable
+			and not match:snapshot().restart.ready
+			and openingPose.Z < -60
+			and stride.Z > 7
+	)
+	advance(math.ceil((scenes.WalkoutTime + 0.21) / dt))
+	local lineupPose, facing = MatchScenes.pose(match.scene, match.home[2], match.time)
+	check(
+		"présentation de la composition face aux tribunes",
+		match:snapshot().scene.stage == "Lineup" and lineupPose.Z == scenes.LineupZ and facing.Z == -1
+	)
+	advance(math.ceil((scenes.LineupTime - (match.time - initialTime) + 0.12) / dt))
+	check(
+		"le dernier plan montre les joueurs à leur poste avant le coup d’envoi",
+		match:snapshot().scene.stage == "Kickoff"
+	)
+	local placed = kickoff.taker.pos
+	check(
+		"passer l’entrée garde un seul coup d’envoi et le même tireur",
+		match:skipScene(entry.id)
+			and not match:skipScene(entry.id)
+			and match.restart == kickoff
+			and kickoff.taker.pos == placed
+			and match.clock == 0
+			and match.ball.vel == Vector3.zero
+			and match:snapshot().restart.ready
+	)
+	takeReady()
+	check("le coup d’envoi après passage mène au jeu actif", match.phase == "Playing" and not match.scene)
+
+	match.clock = match:nominalLimit()
+	check("la mi-temps ouvre une scène", match:checkClock() and match:snapshot().scene.kind == "Halftime")
+	local breakLeader = match.home[5]
+	local walkOff = MatchScenes.pose(match.scene, breakLeader, match.time + 1.65)
+	local halfClock = match.clock
+	check("le joueur se replie sans déplacer le placement du prochain engagement", walkOff.Z < breakLeader.pos.Z)
+	check(
+		"passer la mi-temps n’avance pas le chrono",
+		match:skipScene(match.scene.id) and match.clock == halfClock
+	)
+	advance(1)
+	check("la seconde période garde le coup d’envoi adverse", match.half == 2 and match.restart.side == "A")
+
+	match:queueRestart("FreeKick", "H", Vector3.new(77, 0, 3), 0.58)
+	match:pause()
+	local out = match.home[4]
+	local replacement = match:snapshot().substitutions.bench[2]
+	assert(match.substitutions:request(match, out.id, replacement.id), "Le remplacement doit être accepté")
+	local readyAt, autoAt = match.restart.readyAt, match.restart.autoAt
+	match:resume()
+	local change = assert(match:snapshot().scene, "La scène de remplacement doit être présente")
+	check(
+		"remplacement présenté depuis la ligne avec les deux joueurs visibles",
+		change.kind == "Substitution"
+			and change.otherId == out.id
+			and change.actorId == replacement.id
+			and #change.changes == 1
+			and change.point.Z == -field.HalfWidth
+			and footballers:FindFirstChild(out.id) ~= nil
+			and footballers:FindFirstChild(replacement.id) ~= nil
+			and match.home[4].id == replacement.id
+	)
+	match:action("shoot", 0.7, Vector3.xAxis, 2)
+	check(
+		"le remplacement ne libère ni la balle ni le sortant avant sa sortie",
+		not match.pendingKick
+			and not match:snapshot().restart.ready
+			and match:skipScene(change.id)
+			and not match:skipScene(change.id)
+			and not footballers:FindFirstChild(out.id)
+			and match.restart.readyAt == readyAt
+			and match.restart.autoAt == autoAt
+	)
+	takeReady()
+
+	match.score, match.clock = { 2, 1 }, match:nominalLimit()
+	check(
+		"le coup de sifflet final ouvre la scène du vainqueur",
+		match:checkClock() and match:snapshot().scene.side == "H"
+	)
+	local _, _, _, winningPose = MatchScenes.pose(match.scene, match.home[4], match.time + 0.89)
+	local _, _, _, losingPose = MatchScenes.pose(match.scene, match.away[4], match.time + 0.89)
+	local recorded, finalClock = match.matchRecords.played, match.clock
+	check(
+		"vainqueur et perdant jouent deux poses distinctes",
+		winningPose.mood == "satisfied" and losingPose.mood == "disappointed" and winningPose.arm > losingPose.arm
+	)
+	check("passer la fin de match laisse le résultat accessible", match:skipScene(match.scene.id))
+	advance(math.ceil((scenes.FulltimeTime + 0.5) / dt))
+	check(
+		"la fin ne rejoue ni le résultat ni le chrono",
+		match.phase == "Fulltime"
+			and match.score[1] == 2
+			and match.score[2] == 1
+			and match.clock == finalClock
+			and match.matchRecords.played == recorded
+			and not match.scene
+	)
+	match:menu()
+	check("revenir au menu efface la scène et la reprise", not match:snapshot().scene and not match.restart)
 end
 
 footballers:Destroy()

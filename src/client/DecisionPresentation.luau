@@ -10,6 +10,10 @@ local DecisionPresentation = {}
 DecisionPresentation.__index = DecisionPresentation
 
 local headings = { FreeKick = "FAUTE", Penalty = "PENALTY", Offside = "HORS-JEU", Advantage = "AVANTAGE" }
+local decisionStages = {
+	Appeal = "Contestation",
+	Settle = "L’arbitre calme les joueurs",
+}
 local restartNames = { FreeKick = "Coup franc", Penalty = "Penalty", Offside = "Coup franc" }
 local preparationNames = {
 	Corner = "CORNER",
@@ -157,9 +161,14 @@ end
 function DecisionPresentation:skip(): boolean
 	local decision = self.current
 	if decision and decision.kind ~= "Advantage" then
+		if not self.canSkipDecision then
+			return true
+		end
+		self.decisionSkipAt = os.clock()
 		self.skipped = decision.id
 		self.current = nil
 		self:show(false)
+		self.send("SkipDecision", { id = decision.id })
 		return true
 	end
 	if not self.canSkipPreparation or self.skipRequested then
@@ -261,8 +270,12 @@ end
 
 function DecisionPresentation:update(state, home, away, device)
 	local decision = state.decision
-	if state.phase == "Menu" then
-		self.skipped = nil
+	if
+		not decision
+		or state.phase == "Menu"
+		or (self.decisionSkipAt and os.clock() - self.decisionSkipAt >= skipTimeout)
+	then
+		self.skipped, self.decisionSkipAt = nil, nil
 	end
 	local restart = state.restart
 	self:readPreparation(state, restart)
@@ -278,6 +291,7 @@ function DecisionPresentation:update(state, home, away, device)
 		)
 	if not active then
 		self.current = nil
+		self.canSkipDecision = false
 		if self.preparation then
 			self:showPreparation(restart, if restart.side == "H" then home else away, device)
 		else
@@ -288,6 +302,7 @@ function DecisionPresentation:update(state, home, away, device)
 	self.current = decision
 	self.currentPreparation = nil
 	local advantage = decision.kind == "Advantage"
+	self.canSkipDecision = not advantage and state.isHost ~= false and decision.canSkip ~= false
 	local awarded = if decision.side == "H" then home else away
 	local card = decision.card
 	local accent = if card == "Red" then danger elseif advantage then Theme.mint else Theme.gold
@@ -299,7 +314,7 @@ function DecisionPresentation:update(state, home, away, device)
 	self.sanction.Text = if card == "Yellow"
 		then "CARTON JAUNE"
 		elseif card == "Red" then "CARTON ROUGE"
-		elseif decision.warning then "« ATTENTION. »"
+		elseif decision.warning and decision.stage == "Warning" then "« ATTENTION. »"
 		else ""
 	self.result.Text = if advantage
 		then "Le jeu continue pour " .. awarded.name
@@ -313,13 +328,14 @@ function DecisionPresentation:update(state, home, away, device)
 	local victim = decision.victim
 	local namedOffender = type(offender) == "string" and offender ~= ""
 	local namedVictim = type(victim) == "string" and victim ~= ""
-	self.detail.Text = if namedOffender and namedVictim
-		then offender .. " sur " .. victim
+	self.detail.Text = if decisionStages[decision.stage] and namedOffender
+		then decisionStages[decision.stage] .. " · " .. offender
+		elseif namedOffender and namedVictim then offender .. " sur " .. victim
 		elseif namedOffender then offender
 		else ""
 	self.detail.Visible = self.detail.Text ~= ""
 	self.panel.Size = UDim2.fromOffset(width, if self.detail.Visible then 84 else 64)
-	self.skipButton.Visible = not advantage
+	self.skipButton.Visible = self.canSkipDecision
 	self:setDevice(device)
 	self:show(true)
 end

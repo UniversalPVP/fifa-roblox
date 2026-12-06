@@ -159,7 +159,6 @@ function Arena.spawnFootballer(arena, actor)
 	return { model = model }
 end
 function Arena.pose() end
-local RefereeReactions = { sample = function() end }
 local stadium = { ball = Instance.new(), footballers = Instance.new() }
 '@
 
@@ -250,6 +249,7 @@ print("Three complete matches verified, with halftime, saves, goals, restarts, p
 $modules = [ordered]@{
     Constants = 'src/shared/Constants.luau'
     Math = 'src/shared/FieldMath.luau'
+    RefereeReactions = 'src/server/RefereeReactions.luau'
     Config = 'src/shared/Config.luau'
     Catalog = 'src/shared/AcademyCatalog.luau'
     Ball = 'src/server/Ball.luau'
@@ -263,6 +263,7 @@ $modules = [ordered]@{
     Academy = 'src/server/Academy.luau'
     Substitutions = 'src/server/Substitutions.luau'
     Shootout = 'src/server/Shootout.luau'
+    MatchScenes = 'src/server/MatchScenes.luau'
     Match = 'src/server/Match.luau'
 }
 
@@ -270,6 +271,14 @@ $program = [System.Text.StringBuilder]::new()
 [void] $program.AppendLine($standIns)
 foreach ($module in $modules.GetEnumerator()) {
     if ($Reference) {
+        if ($module.Key -eq 'RefereeReactions') {
+            # Older comparison trees may predate match presentation entirely.
+            git -C $repoRoot cat-file -e "${Reference}:$($module.Value)" 2>$null
+            if ($LASTEXITCODE -ne 0) {
+                [void] $program.AppendLine('local RefereeReactions = { sample = function() end }')
+                continue
+            }
+        }
         $source = git -C $repoRoot show "${Reference}:$($module.Value)"
         if ($LASTEXITCODE -ne 0) {
             throw "Could not read $Reference version of $($module.Value)."
