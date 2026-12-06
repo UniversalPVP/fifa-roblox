@@ -1,0 +1,22 @@
+# Travailler sur PLEIN AXE
+
+PLEIN AXE est une simulation de football Roblox originale. Le cœur du jeu est le contrôle d’une équipe de onze face à une équipe pilotée par l’IA, depuis une caméra de télévision. Le match rapide prime sur l’ajout de nouveaux modes.
+
+## Code et édition
+
+- Utiliser Luau et conserver les modules dans `src/shared`, `src/server` et `src/client` selon leur responsabilité.
+- Conserver `default.project.json` comme configuration de référence Rojo. Les scripts et modules sont gérés par Git et Rojo. Le stade, les joueurs et les interfaces sont construits au lancement à partir des sources.
+- Utiliser Studio et MCP pour inspecter les objets, jouer, simuler les commandes et lire la console. Travailler dans le place local du projet. Les modifications du mode Play disparaissent à l’arrêt.
+- Centraliser les dimensions et paramètres de simulation dans `Constants.luau` et les clubs, données, compositions et statistiques dans `Config.luau`. Un changement de géométrie doit garder les marques peintes, les remises en jeu et la physique cohérentes.
+- Conserver l’autorité du serveur sur le chrono, la balle, les déplacements, les gestes et le score. Les remotes transmettent des intentions validées. Vérifier les bornes, la fréquence, l’équipe, la phase et l’état du ballon.
+- Garder la simulation et les décisions de l’IA découplées de la fréquence de rendu. Préserver la vision collective, le changement de joueur et la distinction visuelle des maillots.
+
+## Validation et historique
+
+Compiler et analyser les nouveaux modules. Ouvrir une construction locale dans Studio, effectuer l’action depuis le point d’entrée normal, puis relire la console. Quand un correctif a une incidence sur le protocole ou l’état du match, rejouer aussi la reprise de jeu et le retour au menu. Consigner les résultats et les cas encore à vérifier dans `TEST_REPORT.md`.
+
+Créer des commits locaux cohérents. Conserver une copie du place local ou un point de restauration Git avant les changements majeurs. Mettre à jour la documentation de reprise avec les changements fonctionnels. Les exécutables d’outillage et les constructions générées restent dans les répertoires locaux ignorés par Git.
+
+## Identité et autorisations
+
+Créer des clubs, joueurs, emblèmes, tenues, sons et décors propres au projet. Utiliser les captures du cahier des charges pour le cadrage et la lisibilité. Inscrire la provenance et les droits des médias ajoutés dans `ASSET_LICENSES.md`. L’expérience reste gratuite et exclut le pay-to-win et les achats aléatoires. Toute publication publique et tout achat exigent une autorisation du propriétaire.

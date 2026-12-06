@@ -1,0 +1,33 @@
+# Journal des versions
+
+## 0.3.1 · 6 décembre 2026
+
+- L’IA propose un soutien latéral et un appel en profondeur. Elle évalue les lignes de passe, dose le ballon pour le receveur et anticipe la réception.
+- Les profils Initiation, Club et Élite ajustent le délai de décision, la prise de risque vers l’avant et le choix entre poursuivre l’action et tirer. Élite exploite aussi les espaces libres près de la surface.
+- Une remise en jeu en attente est annulée au coup de sifflet de fin de période, après traitement des penalties. La seconde mi-temps peut démarrer normalement.
+- Le banc d’essai compare les trois difficultés sur les mêmes confrontations complètes, avec des pilotes qui pressent ou reculent en bloc bas.
+
+## 0.3.0 · 6 décembre 2026
+
+- Les remises en jeu restent hors jeu jusqu’à la frappe ou au lancer autorisé. Les distances, les demi-terrains et le délai maximal sont contrôlés côté serveur.
+- Ballon de 0,52 stud, conduite par touches successives, rebonds amortis, frappes dosées et collisions continues avec les joueurs et les cages.
+- Commandes modifiables, conduite défensive, assistance contextuelle, centre de 23 exercices et arène avec gardien.
+- Menu à six sections, gestion du onze par glisser-déposer, consignes individuelles et aperçu des joueurs.
+- Personnages et gestes refaits, ouverture au tunnel, ambiance du public, ralentis facultatifs, caméra réglable et statistiques de mi-temps.
+
+## 0.2.0 · 6 décembre 2026
+
+- Cinq remplaçants par club. Les changements demandés en pause peuvent être annulés avant le prochain arrêt de jeu.
+- Le chronomètre avance pendant les interruptions. Le temps additionnel dépend des arrêts observés dans chaque période.
+- Format Coupe facultatif avec deux périodes de prolongation et une séance de tirs au but.
+- Un arbitre et deux assistants suivent le jeu, indiquent les reprises et signalent les cartons.
+
+## 0.1.0 · 6 décembre 2026
+
+- Projet Luau modulaire, construction Rojo, synchronisation depuis MCP et place Roblox locale.
+- Match rapide 11 contre 11, entraînement sans limite de temps, quatre clubs et cinq formations.
+- Contrôle d’équipe, caméra latérale, changement automatique ou manuel, passes et frappes dosées, pressing et tacles.
+- Simulation du ballon, IA de soutien et de couverture, gardiens et ajustements tactiques.
+- Deux mi-temps, score, statistiques, buts, remises en jeu, fautes, cartons, hors-jeu et penalties.
+- Stade du Méridien, tenues et écussons originaux, menu français, radar, écrans de pause et de résultat.
+- Tests reproductibles dans Studio et simulation de trois matchs complets en ligne de commande.

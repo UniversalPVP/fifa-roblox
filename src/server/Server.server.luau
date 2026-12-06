@@ -1,0 +1,257 @@
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("PleinAxe")
+local Config = require(Shared.Config)
+local Catalog = require(Shared.AcademyCatalog)
+local Constants = require(Shared.Constants)
+local Math = require(Shared.FieldMath)
+local Arena = require(script.Parent.Arena)
+local Match = require(script.Parent.Match)
+local Profiles = require(script.Parent.Profiles)
+local Net = Shared:WaitForChild("Net")
+local Command, State = Net.Command, Net.State
+
+Players.CharacterAutoLoads = false
+
+local arena = Arena.build()
+local match = Match.new(arena)
+local host, budgets = nil, {}
+local accumulator, snapshotTime, renderTime = 0, 0, 0
+local MatchTune = Constants.Match
+
+local tactics = { Balanced = true, Attack = true, Defend = true }
+local actionNames = {
+	pass = true,
+	through = true,
+	cross = true,
+	shoot = true,
+	finesse = true,
+	lob = true,
+	tackle = true,
+	slide = true,
+	switch = true,
+	press = true,
+	keeper = true,
+	call = true,
+	feint = true,
+	clear = true,
+}
+local function number(value, fallback: number, lower: number, upper: number): number
+	return if Math.finite(value) then math.clamp(value, lower, upper) else fallback
+end
+
+local function level(value, fallback: number, maximum: number): number
+	return math.round(number(value, fallback, 1, maximum))
+end
+
+local function homePlayerId(value): boolean
+	return type(value) == "string" and #value == 3 and string.match(value, "^H%d%d$") ~= nil
+end
+
+local function options(data, existing)
+	local home = level(data.home, existing.homeClub, #Config.Clubs)
+	local away = level(data.away, existing.awayClub, #Config.Clubs)
+	local homeKit, awayKit = level(data.homeKit, existing.homeKit, 2), level(data.awayKit, existing.awayKit, 2)
+	if home == away and homeKit == awayKit then
+		awayKit = 3 - homeKit
+	end
+	local duration = data.duration
+	if duration ~= 1 and duration ~= 2 and duration ~= 4 and duration ~= 6 then
+		duration = existing.duration
+	end
+	local mode, drill = "Match", nil
+	if data.mode == "FreeArena" or data.mode == "Training" then
+		mode, drill = "FreeArena", Catalog.FreeId
+	elseif data.mode == "Academy" and type(data.drill) == "string" and Catalog.ById[data.drill] then
+		mode, drill = "Academy", data.drill
+	end
+	return {
+		home = home,
+		away = away,
+		homeKit = homeKit,
+		awayKit = awayKit,
+		duration = duration,
+		difficulty = level(data.difficulty, existing.difficulty, 3),
+		formation = if type(data.formation) == "string" and Config.Formations[data.formation]
+			then data.formation
+			else existing.formation,
+		tactic = if type(data.tactic) == "string" and tactics[data.tactic]
+			then data.tactic
+			else existing.homeTactic,
+		width = level(data.width, existing.width, 3),
+		depth = level(data.depth, existing.depth, 3),
+		press = level(data.press, existing.press, 3),
+		mode = mode,
+		drill = drill,
+		lineup = data.lineup,
+		instructions = data.instructions,
+		overtime = data.overtime == true,
+		presentation = mode == "Match",
+	}
+end
+
+local function sendState(player)
+	local data = match:snapshot()
+	local function to(user)
+		local current = table.clone(data)
+		current.isHost = user == host
+		if data.phase == "Menu" then
+			local profile = Profiles.get(user.UserId)
+			current.records, current.matchRecords = profile.academy, profile.matches
+		elseif not current.isHost and data.restart then
+			current.restart = table.clone(data.restart)
+			current.restart.canTake = false
+		end
+		State:FireClient(user, current)
+	end
+	if player then
+		to(player)
+	else
+		for _, user in Players:GetPlayers() do
+			to(user)
+		end
+	end
+end
+
+local function considerPlayer(player)
+	local profile = Profiles.get(player.UserId)
+	if not host then
+		host = player
+		match.academyRecords, match.matchRecords = profile.academy, profile.matches
+	end
+	budgets[player] =
+		{ move = -math.huge, action = -math.huge, control = -math.huge, squad = -math.huge, ready = -math.huge }
+end
+
+for _, player in Players:GetPlayers() do
+	considerPlayer(player)
+end
+Players.PlayerAdded:Connect(considerPlayer)
+Players.PlayerRemoving:Connect(function(player)
+	budgets[player] = nil
+	task.spawn(Profiles.save, player.UserId)
+	if player == host then
+		host = nil
+		for _, candidate in Players:GetPlayers() do
+			if candidate ~= player then
+				host = candidate
+				local profile = Profiles.get(candidate.UserId)
+				match.academyRecords, match.matchRecords = profile.academy, profile.matches
+				break
+			end
+		end
+		match:menu()
+	end
+end)
+
+Command.OnServerEvent:Connect(function(player, verb, payload)
+	if type(verb) ~= "string" or #verb > 12 then
+		return
+	end
+	local budget = budgets[player]
+	if not budget then
+		return
+	end
+	local now = os.clock()
+	if verb == "Ready" then
+		if now - budget.ready > 0.3 then
+			budget.ready = now
+			sendState(player)
+		end
+		return
+	end
+	if player ~= host then
+		return
+	end
+	local data = if type(payload) == "table" then payload else {}
+	if verb == "Move" then
+		if
+			now - budget.move < 1 / Constants.Player.MaxInputHz
+			or (match.phase ~= "Playing" and match.phase ~= "Shootout")
+		then
+			return
+		end
+		budget.move = now
+		match.input = Math.limit(Math.point(number(data.x, 0, -1, 1), number(data.z, 0, -1, 1)), 1)
+		match.inputAt, match.sprint, match.protect = match.time, data.sprint == true, data.protect == true
+		return
+	end
+	if verb == "Action" then
+		if now - budget.action < 0.085 or type(data.name) ~= "string" or not actionNames[data.name] then
+			return
+		end
+		budget.action = now
+		local direction = Math.unit(Math.point(number(data.x, 0, -1, 1), number(data.z, 0, -1, 1)))
+		match:action(data.name, number(data.power, 0.4, 0, 1), direction, level(data.assist, 2, 3))
+		return
+	end
+	if verb == "Substitute" or verb == "CancelSub" then
+		if
+			match.phase ~= "Paused"
+			or match.shootout
+			or match.academy
+			or now - budget.squad < 0.18
+			or not homePlayerId(data.outId)
+			or (verb == "Substitute" and not homePlayerId(data.inId))
+		then
+			return
+		end
+		budget.squad = now
+		if verb == "Substitute" then
+			match.substitutions:request(match, data.outId, data.inId)
+		else
+			match.substitutions:cancel(match, data.outId)
+		end
+		sendState(player)
+		return
+	end
+	if now - budget.control < 0.13 then
+		return
+	end
+	budget.control = now
+	if verb == "Start" and (match.phase == "Menu" or match.phase == "Fulltime") then
+		match:start(options(data, match))
+	elseif verb == "RetryDrill" and match.academy then
+		match:start(match.options)
+	elseif verb == "Pause" then
+		match:pause()
+	elseif verb == "Resume" then
+		match:resume()
+	elseif verb == "Tactics" and match.phase == "Paused" and not match.shootout and not match.academy then
+		match:applyTactics(options(data, match))
+	elseif verb == "Menu" then
+		match:menu()
+	end
+	sendState()
+end)
+
+RunService.Heartbeat:Connect(function(frameTime)
+	accumulator = math.min(accumulator + frameTime, 0.14)
+	while accumulator >= MatchTune.Step do
+		accumulator -= MatchTune.Step
+		match:step(MatchTune.Step)
+	end
+	local drill = match.academy
+	if host and drill and drill.phase == "Completed" and not drill.savedRecord then
+		drill.savedRecord = true
+		task.spawn(Profiles.save, host.UserId)
+	end
+	renderTime += frameTime
+	if renderTime >= 1 / 30 and match.phase ~= "Menu" and match.phase ~= "Paused" then
+		renderTime %= 1 / 30
+		match:render()
+	end
+	snapshotTime += frameTime
+	if snapshotTime >= MatchTune.SnapshotInterval then
+		snapshotTime %= MatchTune.SnapshotInterval
+		sendState()
+	end
+end)
+
+game:BindToClose(function()
+	if host then
+		Profiles.save(host.UserId)
+	end
+end)
