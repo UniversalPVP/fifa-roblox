@@ -9,10 +9,10 @@ local interfaceCue = "rbxasset://sounds/volume_slider.ogg"
 local stadiumBed = "rbxassetid://1847279317"
 local stadiumMusic = "rbxassetid://9042040977"
 local uiSpecs = {
-	hover = { speed = 1.24, volume = 0.057, low = -7, mid = -1, high = -10, passive = true },
-	focus = { speed = 1.24, volume = 0.057, low = -7, mid = -1, high = -10, passive = true },
-	confirm = { speed = 1.06, volume = 0.112, low = -2, mid = 2, high = -6, passive = false },
-	back = { speed = 0.77, volume = 0.095, low = 1, mid = -3, high = -14, passive = false },
+	hover = { speed = 1.42, volume = 0.062, low = -10, mid = -2, high = -12, passive = true },
+	focus = { speed = 1.30, volume = 0.074, low = -8, mid = 0, high = -11, passive = true },
+	confirm = { speed = 1.06, volume = 0.14, low = 2, mid = 1, high = -7, passive = false },
+	back = { speed = 0.73, volume = 0.105, low = 1, mid = -4, high = -16, passive = false },
 }
 local cueSpecs = {
 	pass = { "rbxassetid://9119322076", 1.14, 0.29 },
@@ -195,7 +195,7 @@ function MatchAudio:ui(name: string?, source)
 		end
 		self.lastPassive, self.lastSource = now, source
 	else
-		if cue == self.lastActionCue and now - self.lastAction < 0.08 then
+		if cue == self.lastActionCue and now - self.lastAction < 0.12 then
 			return
 		end
 		self.lastAction, self.lastActionCue = now, cue

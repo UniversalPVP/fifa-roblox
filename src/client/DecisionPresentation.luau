@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Theme = require(script.Parent.Theme)
+local UIIcons = require(script.Parent.UIIcons)
 local Prep = require(ReplicatedStorage:WaitForChild("PleinAxe"):WaitForChild("Constants")).RestartPreparation
 
 local DecisionPresentation = {}
@@ -25,7 +26,11 @@ local stages = {
 }
 local skipTimeout = 0.65
 local danger = Color3.fromRGB(255, 114, 110)
-local width = 436
+local width = 438
+local function corner(obj, radius)
+	local curve = Instance.new("UICorner")
+	curve.CornerRadius, curve.Parent = UDim.new(0, radius), obj
+end
 
 local function text(parent, name, x, y, w, h, size, color, bold)
 	local label = Instance.new("TextLabel")
@@ -49,29 +54,36 @@ function DecisionPresentation.new(parent, send)
 	panel.AnchorPoint = Vector2.new(0.5, 0)
 	panel.Position = UDim2.new(0.5, 0, 0, 76)
 	panel.Size = UDim2.fromOffset(width, 70)
-	panel.BackgroundColor3 = Theme.ink
+	panel.BackgroundColor3 = Theme.panel
 	panel.BackgroundTransparency = 0.1
 	panel.BorderSizePixel = 0
 	panel.Visible = false
 	panel.ZIndex = 8
 	panel.Parent = parent
+	corner(panel, 7)
 	local scale = Instance.new("UIScale")
 	scale.Parent = panel
 	local cut = Instance.new("Frame")
-	cut.Name = "Marque"
-	cut.Size = UDim2.new(0, 4, 1, 0)
+	cut.Name = "Signal"
+	cut.Size, cut.Position = UDim2.fromOffset(35, 40), UDim2.fromOffset(9, 10)
 	cut.BackgroundColor3 = Theme.gold
-	cut.BorderSizePixel = 0
+	cut.BorderSizePixel, cut.Interactable = 0, false
 	cut.Parent = panel
+	corner(cut, 4)
+	local icons = {
+		restart = UIIcons.mount(cut, "Flag", 8, 10, 19, Theme.ink),
+		decision = UIIcons.mount(cut, "Whistle", 8, 10, 19, Theme.ink),
+	}
 
-	local heading = text(panel, "Decision", 16, 8, 177, 24, 19, Theme.ice, true)
-	local result = text(panel, "Reprise", 16, 35, 405, 20, 15, Theme.ice, true)
-	local detail = text(panel, "Joueurs", 16, 57, 405, 20, 13, Theme.gray, false)
-	local sanction = text(panel, "Sanction", 189, 10, 106, 19, 12, Theme.gold, true)
+	local heading = text(panel, "Decision", 55, 7, 126, 26, 19, Theme.ice, true)
+	heading.FontFace = Theme.display
+	local result = text(panel, "Reprise", 55, 35, 372, 20, 14, Theme.ice, true)
+	local detail = text(panel, "Joueurs", 55, 57, 372, 20, 12, Theme.gray, false)
+	local sanction = text(panel, "Sanction", 185, 11, 112, 19, 11, Theme.gold, true)
 	local skip = Instance.new("TextButton")
 	skip.Name = "Passer"
 	skip.Size = UDim2.fromOffset(128, 27)
-	skip.Position = UDim2.fromOffset(298, 6)
+	skip.Position = UDim2.fromOffset(301, 7)
 	skip.BackgroundColor3 = Theme.raised
 	skip.BackgroundTransparency = 0.22
 	skip.BorderSizePixel = 0
@@ -80,6 +92,7 @@ function DecisionPresentation.new(parent, send)
 	skip.TextSize = 12
 	skip.Selectable = false
 	skip.Parent = panel
+	corner(skip, 4)
 	local veil = Instance.new("Frame")
 	veil.Name = "TransitionReprise"
 	veil.Size = UDim2.fromScale(1, 1)
@@ -94,6 +107,7 @@ function DecisionPresentation.new(parent, send)
 		panel = panel,
 		scale = scale,
 		accent = cut,
+		icons = icons,
 		heading = heading,
 		result = result,
 		detail = detail,
@@ -117,7 +131,10 @@ end
 
 function DecisionPresentation:resize(viewport)
 	self.scale.Scale = math.clamp((viewport.X - 30) / width, 0.2, 1)
-	self.panel.Position = UDim2.new(0.5, 0, 0, if viewport.Y < 465 then 66 else 76)
+	local scoreboardTop = if viewport.Y < 465 then 45 else 61
+	local hudScale = math.clamp(math.min(viewport.X / 1030, viewport.Y / 640), 0.56, 1.16)
+	self.panel.Position =
+		UDim2.new(0.5, 0, 0, if viewport.X < 1260 then scoreboardTop + math.ceil(71 * hudScale) else scoreboardTop)
 end
 
 function DecisionPresentation:show(visible: boolean)
@@ -191,6 +208,7 @@ function DecisionPresentation:showPreparation(restart, awarded, device)
 	end
 	self.currentPreparation = if self.skipRequested or prep.skipped then nil else prep
 	self.accent.BackgroundColor3 = Theme.gold
+	self.icons.restart.Visible, self.icons.decision.Visible = true, false
 	self.heading.Text, self.heading.TextColor3 = name, Theme.gold
 	self.sanction.Text = awarded.code
 	self.sanction.TextColor3 = Theme.gray
@@ -274,6 +292,7 @@ function DecisionPresentation:update(state, home, away, device)
 	local card = decision.card
 	local accent = if card == "Red" then danger elseif advantage then Theme.mint else Theme.gold
 	self.accent.BackgroundColor3 = accent
+	self.icons.restart.Visible, self.icons.decision.Visible = false, true
 	self.heading.Text = headings[decision.kind]
 	self.heading.TextColor3 = accent
 	self.sanction.TextColor3 = accent

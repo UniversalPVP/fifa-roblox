@@ -107,7 +107,7 @@ local function chargeContext(state)
 	return state.phase, state.selected, nil
 end
 
-function Input.new(camera, send, getState, getSettings, togglePause, skipDecision)
+function Input.new(camera, send, getState, getSettings, togglePause, skipDecision, navigate)
 	local self = setmetatable({
 		camera = camera,
 		send = send,
@@ -115,6 +115,7 @@ function Input.new(camera, send, getState, getSettings, togglePause, skipDecisio
 		getSettings = getSettings,
 		togglePause = togglePause,
 		skipDecision = skipDecision,
+		navigate = navigate,
 		buttons = {},
 		held = {},
 		charging = {},
@@ -139,6 +140,9 @@ function Input.new(camera, send, getState, getSettings, togglePause, skipDecisio
 		self:changeInput(input)
 	end)
 	UIS.WindowFocusReleased:Connect(function()
+		self:clear()
+	end)
+	GuiService.MenuOpened:Connect(function()
 		self:clear()
 	end)
 	UIS.TextBoxFocused:Connect(function()
@@ -230,6 +234,7 @@ function Input:active(): boolean
 	if
 		state.isHost == false
 		or self.capture
+		or GuiService.MenuIsOpen
 		or UIS:GetFocusedTextBox()
 		or academyResult(state)
 		or (state.academy and state.academy.resetIn ~= nil)
@@ -387,16 +392,13 @@ function Input:finish(identifier, pointer)
 end
 
 function Input:beginInput(input, processed)
+	if GuiService.MenuIsOpen then
+		return
+	end
 	local device = deviceFor(input)
 	local code = input.KeyCode
 	local capture = self.capture
 	if capture then
-		self.captureInput = input
-		task.defer(function()
-			if self.captureInput == input then
-				self.captureInput = nil
-			end
-		end)
 		if code == key.Escape then
 			self:cancelRebind()
 		elseif code == key.Delete then
@@ -408,7 +410,7 @@ function Input:beginInput(input, processed)
 		end
 		return
 	end
-	if UIS:GetFocusedTextBox() then
+	if UIS:GetFocusedTextBox() or self.navigate(input, processed) then
 		return
 	end
 	if (code == key.Return or code == key.ButtonB) and self.skipDecision() then
@@ -499,7 +501,7 @@ function Input:changeInput(input, released: boolean?)
 		end
 		return
 	end
-	if UIS:GetFocusedTextBox() then
+	if not self:active() then
 		return
 	end
 	local settings = self.getSettings()

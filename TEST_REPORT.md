@@ -1,5 +1,24 @@
 # Rapport de tests
 
+## Version 1.7.0 · Direction artistique des interfaces · 6 décembre 2026
+
+### Accueil, paramètres et commandes
+
+- Dans le client Roblox Studio, survol de deux rubriques successives à la souris. Le texte en survol passe de 1 à **1,04**, revient à 1 en quittant la zone et conserve les dimensions du bouton. Les états de survol, de sélection, de validation et de retour déclenchent les sons attendus.
+- Navigation vers Paramètres puis Commandes, retour sur « Configurer les commandes » et changement de rubrique par le raccourci d’épaule. Studio transmet les touches MCP d’épaule avec le type clavier. L’émulateur de contrôleur a séparément transmis des entrées directionnelles réelles `Gamepad1` et `Gamepad2`. La croix et le stick ont déplacé la sélection, qui est restée dans les commandes disponibles. Le parcours exhaustif des boutons sur une manette physique reste à vérifier.
+- Sur grand écran puis dans le simulateur **iPhone 17 Pro en paysage** (**750 × 381**), contrôle du cadrage et du défilement. En version compacte, la feuille de paramètres apparaît dans les limites de l’écran. Accéder à la dernière option déplace le canevas de **430 px** et garde la sélection visible. Ouverture puis retour de Commandes confirmés au clavier. Le jeu reste configuré en paysage. Le simulateur a été remis au format par défaut.
+
+### Match rapide, pause, résultat et HUD
+
+- Match rapide dans Studio, du coup d’envoi à la fin de partie à **91:00**, **Vesper Rive 0–9 Forge d’Onyx**. Ouverture de la pause, accès aux remplacements, fermeture avec retour du focus, changement de caméra, reprise puis retour au menu depuis le résultat. Le serveur a reçu une seule commande par action parmi `Start`, `Pause`, `Resume` et `Menu`.
+- Sur iPhone simulé, le score, le chronomètre, le coach et le radar ont été observés pendant le jeu actif, puis lors d’une touche et d’un six mètres. Le radar a affiché les 22 joueurs et le ballon. Les contrôles dirigés dans Studio ont aussi couvert le panneau de penalty, le hors-jeu, l’avantage et la présentation de corner avec passage unique.
+- Console Studio sans erreur Luau du jeu. L’avertissement Roblox déjà connu pour l’asset `203785492` est toujours présent.
+
+### Contrôles de régression
+
+- Construction Rojo, compilation des modules modifiés, Selene et StyLua réussis. En Luau autonome, les trois matchs de fumée et 214 scénarios généraux passent.
+- Captures locales dans `build` de l’accueil, des paramètres sur ordinateur et mobile, de la pause et du HUD. Courte vidéo des transitions entre l’accueil, les paramètres et les commandes.
+
 ## Version 1.6.4 · 6 décembre 2026
 
 ### Modèle 3D et personnalisation dans Roblox Studio

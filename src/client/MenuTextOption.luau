@@ -30,17 +30,6 @@ local function pointerMode(): boolean
 		and not Navigation.isGamepad(inputType)
 end
 
-UserInputService.InputBegan:Connect(function(input)
-	local key = input.KeyCode
-	if key ~= Enum.KeyCode.Return and key ~= Enum.KeyCode.KeypadEnter and key ~= Enum.KeyCode.ButtonA then
-		return
-	end
-	local option = options[GuiService.SelectedObject]
-	if option and not UserInputService:GetFocusedTextBox() then
-		option.press()
-	end
-end)
-
 UserInputService.LastInputTypeChanged:Connect(function()
 	local cue = if pointerMode() then "hover" else nil
 	for _, option in options do
@@ -54,8 +43,10 @@ GuiService:GetPropertyChangedSignal("ReducedMotionEnabled"):Connect(function()
 	end
 end)
 
-function MenuTextOption.attach(button: TextButton, cue): (boolean) -> ()
+function MenuTextOption.attach(button: TextButton, cue, inset: number, marker: Frame): (boolean) -> ()
+	button:SetAttribute("PleinAxeFeedback", true)
 	button.AutoButtonColor = false
+	button.BackgroundColor3 = Theme.raised
 	button.BackgroundTransparency = 1
 	button.BorderSizePixel = 0
 	button.TextTransparency = 1
@@ -70,19 +61,19 @@ function MenuTextOption.attach(button: TextButton, cue): (boolean) -> ()
 	caption.Name = "Libelle"
 	caption.Active, caption.Selectable, caption.Interactable = false, false, false
 	caption.AnchorPoint = Vector2.new(0, 0.5)
-	caption.Position = UDim2.fromScale(0, 0.5)
-	caption.Size = UDim2.fromScale(1 / hoverScale, 1)
+	caption.Position = UDim2.new(0, inset, 0.5, 0)
+	caption.Size = UDim2.new(1 / hoverScale, -inset, 1, 0)
 	caption.BackgroundTransparency = 1
 	caption.BorderSizePixel = 0
 	caption.FontFace, caption.TextSize, caption.Text = button.FontFace, button.TextSize, button.Text
 	caption.TextXAlignment = Enum.TextXAlignment.Left
 	caption.TextTruncate = Enum.TextTruncate.AtEnd
-	caption.ZIndex = button.ZIndex
+	caption.ZIndex = button.ZIndex + 1
 	caption.Parent = button
 	local focus = Instance.new("Frame")
 	focus.Name = "Focus"
-	focus.Position = UDim2.new(0, 0, 1, -3)
-	focus.Size = UDim2.fromOffset(23, 1)
+	focus.Position = UDim2.new(1, -25, 0.5, 0)
+	focus.Size = UDim2.fromOffset(12, 2)
 	focus.BackgroundColor3, focus.BackgroundTransparency = Theme.mint, 0.12
 	focus.BorderSizePixel, focus.Interactable = 0, false
 	focus.ZIndex = button.ZIndex
@@ -92,8 +83,8 @@ function MenuTextOption.attach(button: TextButton, cue): (boolean) -> ()
 	scale.Parent = caption
 	local active, hovered, clicked, destroyed = false, false, false, false
 	local highlighted = false
-	local targetScale, targetColor
-	local scaleTween: Tween?, colorTween: Tween?
+	local targetScale, targetColor, targetShade
+	local scaleTween: Tween?, colorTween: Tween?, shadeTween: Tween?
 	local function paint(immediate: boolean?, sound: string?)
 		local still = GuiService.ReducedMotionEnabled
 		local hasFocus = if pointerMode()
@@ -105,7 +96,22 @@ function MenuTextOption.attach(button: TextButton, cue): (boolean) -> ()
 			cue(sound, button)
 		end
 		highlighted = hasFocus
-		focus.Visible = highlighted and not active
+		focus.Visible = highlighted
+		marker.Visible = active
+		local shade = if clicked then 0.19 elseif highlighted then 0.29 elseif active then 0.44 else 1
+		if shade ~= targetShade or immediate then
+			targetShade = shade
+			if shadeTween then
+				shadeTween:Cancel()
+				shadeTween = nil
+			end
+			if immediate or still then
+				button.BackgroundTransparency = shade
+			else
+				shadeTween = TweenService:Create(button, focusTiming, { BackgroundTransparency = shade })
+				shadeTween:Play()
+			end
+		end
 		local color = if clicked
 			then clickColor
 			elseif highlighted then focusColor
@@ -158,7 +164,8 @@ function MenuTextOption.attach(button: TextButton, cue): (boolean) -> ()
 		end)
 	end
 
-	options[button] = { paint = paint, press = press }
+	options[button] = { paint = paint }
+	Navigation.onActivate(button, press)
 	button.MouseEnter:Connect(function()
 		if not hovered and UserInputService:GetLastInputType() ~= Enum.UserInputType.Touch then
 			hovered = true
@@ -197,6 +204,9 @@ function MenuTextOption.attach(button: TextButton, cue): (boolean) -> ()
 		end
 		if colorTween then
 			colorTween:Cancel()
+		end
+		if shadeTween then
+			shadeTween:Cancel()
 		end
 	end)
 	paint(true)

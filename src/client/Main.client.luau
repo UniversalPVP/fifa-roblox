@@ -59,6 +59,8 @@ end, function()
 	interface:togglePause()
 end, function()
 	return camera.replay:skip() or interface.decisions:skip()
+end, function(control, processed)
+	return interface:navigationInput(control, processed)
 end)
 interface:bindTouch(input)
 

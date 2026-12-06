@@ -6,6 +6,7 @@ local Constants = require(Shared.Constants)
 local Controls = require(Shared.Controls)
 local Math = require(Shared.FieldMath)
 local Theme = require(script.Parent.Theme)
+local UIIcons = require(script.Parent.UIIcons)
 
 local SetPieceHUD = {}
 SetPieceHUD.__index = SetPieceHUD
@@ -13,35 +14,54 @@ SetPieceHUD.__index = SetPieceHUD
 local function frame(parent, name, size, color, transparency)
 	local result = Instance.new("Frame")
 	result.Name, result.Size = name, size
-	result.BackgroundColor3, result.BackgroundTransparency = color, transparency
+	result.BackgroundColor3, result.BackgroundTransparency = color, transparency or 0
 	result.BorderSizePixel, result.Interactable = 0, false
 	result.Parent = parent
 	return result
+end
+
+local function corner(obj, radius)
+	local curve = Instance.new("UICorner")
+	curve.CornerRadius, curve.Parent = UDim.new(0, radius), obj
+end
+
+local function label(parent, name, height, size, color)
+	local obj = Instance.new("TextLabel")
+	obj.Name, obj.TextSize, obj.Font = name, size, Enum.Font.GothamMedium
+	obj.Size = UDim2.new(1, -60, 0, height)
+	obj.BackgroundTransparency, obj.Interactable = 1, false
+	obj.TextColor3, obj.TextXAlignment = color, Enum.TextXAlignment.Left
+	obj.Parent = parent
+	return obj
 end
 
 function SetPieceHUD.new(parent, settings)
 	local gui = Instance.new("ScreenGui")
 	gui.Name, gui.DisplayOrder, gui.IgnoreGuiInset = "PleinAxeCoupsDePiedArretes", 22, true
 	gui.ResetOnSpawn, gui.Enabled, gui.Parent = false, false, parent
-	local panel = frame(gui, "Aide", UDim2.fromOffset(490, 73), Theme.ink, 0.19)
-	panel.AnchorPoint, panel.Position = Vector2.new(0.5, 1), UDim2.fromScale(0.5, 0.86)
-	local corners = Instance.new("UICorner")
-	corners.CornerRadius, corners.Parent = UDim.new(0, 6), panel
-	local caption = Instance.new("TextLabel")
-	caption.Name, caption.TextSize, caption.Font = "Commandes", 15, Enum.Font.GothamMedium
-	caption.Size, caption.Position = UDim2.new(1, -24, 1, -13), UDim2.fromOffset(12, 0)
-	caption.BackgroundTransparency, caption.TextWrapped, caption.TextColor3 = 1, true, Theme.ice
-	caption.Parent = panel
+	local panel = frame(gui, "Aide", UDim2.fromOffset(408, 76), Theme.panel, 0.1)
+	panel.AnchorPoint = Vector2.new(0.5, 1)
+	corner(panel, 7)
+	local badge = frame(panel, "Signal", UDim2.fromOffset(35, 38), Theme.mint)
+	badge.Position = UDim2.fromOffset(9, 10)
+	corner(badge, 4)
+	UIIcons.mount(badge, "Target", 7, 9, 20, Theme.ink)
+	local title = label(panel, "Action", 23, 18, Theme.ice)
+	title.Position, title.FontFace = UDim2.fromOffset(54, 6), Theme.display
+	local caption = label(panel, "Commandes", 35, 12, Theme.gray)
+	caption.Position, caption.TextWrapped = UDim2.fromOffset(54, 27), true
 	local power = frame(panel, "Puissance", UDim2.new(1, -20, 0, 3), Theme.line, 0.33)
-	power.Position = UDim2.new(0, 10, 1, -10)
+	power.Position = UDim2.new(0, 10, 1, -11)
+	corner(power, 2)
 	local fill = frame(power, "Charge", UDim2.fromScale(0, 1), Theme.mint, 0)
+	corner(fill, 2)
 
 	local ballRing = frame(gui, "Timing", UDim2.fromOffset(60, 60), Theme.ink, 1)
 	ballRing.AnchorPoint = Vector2.new(0.5, 0.5)
 	local circle = Instance.new("UICorner")
 	circle.CornerRadius, circle.Parent = UDim.new(0.5, 0), ballRing
 	local stroke = Instance.new("UIStroke")
-	stroke.Color, stroke.Thickness, stroke.Parent = Theme.mint, 3, ballRing
+	stroke.Color, stroke.Thickness, stroke.Parent = Theme.mint, 2, ballRing
 	local marks = {}
 	for index = 1, 7 do
 		local marker = frame(gui, "Visée", UDim2.fromOffset(5, 5), Theme.mint, index * 0.055)
@@ -53,6 +73,7 @@ function SetPieceHUD.new(parent, settings)
 	return setmetatable({
 		gui = gui,
 		panel = panel,
+		title = title,
 		caption = caption,
 		ring = ballRing,
 		stroke = stroke,
@@ -63,6 +84,10 @@ function SetPieceHUD.new(parent, settings)
 end
 
 function SetPieceHUD:onState(state)
+	if state.phase == "Paused" or state.phase == "Menu" or state.phase == "Fulltime" then
+		self.aim = nil
+		return
+	end
 	local restart = state.restart
 	local shootout = state.shootout
 	self.aim = if restart
@@ -85,8 +110,12 @@ function SetPieceHUD:update(ball, input, hidden)
 	if not active then
 		return
 	end
-	local width = math.min(camera.ViewportSize.X * 0.52, 490)
-	self.panel.Size = UDim2.fromOffset(width, if width < 330 then 92 else 73)
+	local viewport = camera.ViewportSize
+	local width = math.clamp(viewport.X * 0.65, 245, 408)
+	local offset = if viewport.X < 438 then 111 else 126
+	self.panel.Position = UDim2.new(0.5, 0, 1, -offset)
+	self.panel.Size = UDim2.fromOffset(width, if width < 315 then 86 else 76)
+	self.caption.Size = UDim2.new(1, -65, 1, -43)
 	self.power.Size = UDim2.fromScale(input:power(), 1)
 	local preferred = UserInputService.PreferredInput
 	local device = if preferred == Enum.PreferredInput.Gamepad
@@ -95,13 +124,14 @@ function SetPieceHUD:update(ball, input, hidden)
 		else "keyboard"
 	local shoot = Controls.label(self.settings, device, "shoot")
 	if self.penalty then
-		self.caption.Text = "PENALTY\nVise et relâche " .. shoot .. " quand le cercle est vert"
+		self.title.Text = "PENALTY"
+		self.caption.Text = "Vise puis relâche " .. shoot .. " quand le cercle est vert."
 	else
 		local pass = Controls.label(self.settings, device, "pass")
 		local cross = Controls.label(self.settings, device, "cross")
 		local effect = if device == "touch" then "Tir placé" else Controls.label(self.settings, device, "finesse")
-		self.caption.Text = "COUP FRANC\n"
-			.. shoot
+		self.title.Text = "COUP FRANC"
+		self.caption.Text = shoot
 			.. " Tir   ·   "
 			.. effect
 			.. " Effet   ·   "

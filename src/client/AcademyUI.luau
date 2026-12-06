@@ -1,4 +1,3 @@
-local GuiService = game:GetService("GuiService")
 local TweenService = game:GetService("TweenService")
 local Controls = require(game:GetService("ReplicatedStorage").PleinAxe.Controls)
 local Theme = require(script.Parent.Theme)
@@ -290,7 +289,7 @@ function AcademyUI:buildMatch(hud, gui, send)
 	self.retry = action(result, "Recommencer", "Recommencer", 29, 228, 219, 45, function()
 		send("RetryDrill")
 	end)
-	action(result, "Retour", "Retour au centre", 266, 228, 222, 45, function()
+	self.returnButton = action(result, "Retour", "Retour au centre", 266, 228, 222, 45, function()
 		send("Menu")
 	end)
 	self.resultScale, self.guideScale = Instance.new("UIScale"), Instance.new("UIScale")
@@ -302,13 +301,6 @@ function AcademyUI:updateMatch(drill, phase, device, touchPage, restart)
 	local completed = drill and (drill.phase == "Completed" or drill.phase == "Failed")
 	self.guide.Visible = drill ~= nil and not completed and phase ~= "Paused"
 	self.result.Visible = completed == true and phase ~= "Paused"
-	local selected = GuiService.SelectedObject
-	local resultSelected = selected and selected:IsDescendantOf(self.result)
-	if self.result.Visible and device == "gamepad" and not resultSelected then
-		GuiService.SelectedObject = self.retry
-	elseif not self.result.Visible and resultSelected then
-		GuiService.SelectedObject = nil
-	end
 	if not drill then
 		return
 	end

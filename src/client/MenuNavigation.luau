@@ -22,19 +22,44 @@ focusLine.BorderSizePixel = 0
 focusLine.Interactable = false
 focusLine.Parent = focusImage
 
+local function isAvailable(button: GuiButton): boolean
+	local ancestor: Instance? = button
+	while ancestor do
+		if ancestor:IsA("GuiObject") and (not ancestor.Visible or not ancestor.Interactable) then
+			return false
+		elseif ancestor:IsA("LayerCollector") then
+			return ancestor.Enabled and ancestor.Parent ~= nil
+		end
+		ancestor = ancestor.Parent
+	end
+	return false
+end
+
 function Navigation.bind(button: GuiButton, handler: () -> ())
-	actions[button] = handler
+	actions[button] = { run = handler }
 	button.SelectionImageObject = focusImage
-	button.Activated:Connect(handler)
+	button.Activated:Connect(function()
+		Navigation.activate(button, true)
+	end)
 	button.Destroying:Once(function()
 		actions[button] = nil
 	end)
 end
 
-function Navigation.activate(button: GuiButton)
-	local handler = actions[button]
-	if handler and Navigation.canFocus(button) then
-		handler()
+function Navigation.onActivate(button: GuiButton, feedback: () -> ())
+	local action = actions[button]
+	if action then
+		action.feedback = feedback
+	end
+end
+
+function Navigation.activate(button: GuiButton, native: boolean?)
+	local action = actions[button]
+	if action and (native or button.Selectable) and isAvailable(button) then
+		if action.feedback then
+			action.feedback()
+		end
+		action.run()
 	end
 end
 
@@ -50,19 +75,28 @@ function Navigation.isGamepad(inputType: Enum.UserInputType?): boolean
 end
 
 function Navigation.canFocus(button: Instance?): boolean
-	if not button or not button:IsA("GuiButton") or not button.Selectable then
+	return button ~= nil and button:IsA("GuiButton") and button.Selectable and isAvailable(button)
+end
+
+function Navigation.inScope(button: Instance?, scope: Instance): boolean
+	return Navigation.canFocus(button) and button:IsDescendantOf(scope)
+end
+
+function Navigation.confine(scope: GuiObject)
+	scope.SelectionGroup = true
+	scope.SelectionBehaviorUp = Enum.SelectionBehavior.Stop
+	scope.SelectionBehaviorDown = Enum.SelectionBehavior.Stop
+	scope.SelectionBehaviorLeft = Enum.SelectionBehavior.Stop
+	scope.SelectionBehaviorRight = Enum.SelectionBehavior.Stop
+end
+
+function Navigation.focus(button: GuiButton?, scope: Instance): boolean
+	if not Navigation.inScope(button, scope) then
 		return false
 	end
-	local ancestor: Instance? = button
-	while ancestor do
-		if ancestor:IsA("GuiObject") and (not ancestor.Visible or not ancestor.Interactable) then
-			return false
-		elseif ancestor:IsA("LayerCollector") then
-			return ancestor.Enabled and ancestor.Parent ~= nil
-		end
-		ancestor = ancestor.Parent
-	end
-	return false
+	Navigation.reveal(button, true)
+	GuiService.SelectedObject = button
+	return true
 end
 
 function Navigation.linkRail(buttons: { GuiButton }, focusForPage: (GuiButton, number) -> GuiButton?)
@@ -99,8 +133,15 @@ local function canvasCenter(button: GuiButton, container: GuiObject): Vector2
 	return center
 end
 
-local function nearest(items: { FocusItem }, from: FocusItem, direction: Vector2, across: Vector2): GuiButton?
+local function nearest(
+	items: { FocusItem },
+	from: FocusItem,
+	direction: Vector2,
+	across: Vector2,
+	fallback: GuiButton?
+): GuiButton?
 	local chosen, best = nil, math.huge
+	local diagonal, diagonalScore = nil, math.huge
 	for _, candidate in items do
 		local offset = candidate.center - from.center
 		local forward = offset:Dot(direction)
@@ -111,15 +152,18 @@ local function nearest(items: { FocusItem }, from: FocusItem, direction: Vector2
 		local shoulders = (from.halfSize + candidate.halfSize):Dot(across)
 		local gap = math.max(0, lateral - shoulders)
 		-- Prefer neighbors in the same row or column before reaching diagonally.
+		local score = forward + lateral * 0.4 + gap * 2.4
 		if gap > forward * 0.65 then
+			if score < diagonalScore then
+				diagonal, diagonalScore = candidate.button, score
+			end
 			continue
 		end
-		local score = forward + lateral * 0.4 + gap * 2.4
 		if score < best then
 			chosen, best = candidate.button, score
 		end
 	end
-	return chosen
+	return chosen or fallback or diagonal
 end
 
 -- Call after layout and when a page rebuilds its controls. This owns the page's directional links.
@@ -152,7 +196,7 @@ function Navigation.linkContent(container: GuiObject, railTab: GuiButton?): GuiB
 		local button = item.button
 		button.NextSelectionUp = nearest(items, item, -down, right) or button
 		button.NextSelectionDown = nearest(items, item, down, right) or button
-		button.NextSelectionLeft = nearest(items, item, -right, down) or back or button
+		button.NextSelectionLeft = nearest(items, item, -right, down, back) or button
 		button.NextSelectionRight = nearest(items, item, right, down) or button
 	end
 	return if items[1] then items[1].button else nil
@@ -165,7 +209,7 @@ local function revealAxis(leading: number, size: number, window: number): number
 	return math.max(0, leading + size - window)
 end
 
-function Navigation.reveal(button: GuiObject)
+function Navigation.reveal(button: GuiObject, beforeFocus: boolean?)
 	local ancestor = button.Parent
 	while ancestor do
 		if ancestor:IsA("ScrollingFrame") and ancestor.ScrollingEnabled then
@@ -184,7 +228,11 @@ function Navigation.reveal(button: GuiObject)
 				pending:Cancel()
 				scrollTweens[ancestor] = nil
 			end
-			if GuiService.ReducedMotionEnabled then
+			local outside = leading.X + size.X <= 0
+				or leading.Y + size.Y <= 0
+				or leading.X >= window.X
+				or leading.Y >= window.Y
+			if GuiService.ReducedMotionEnabled or (beforeFocus and outside) then
 				ancestor.CanvasPosition = position
 			elseif (position - ancestor.CanvasPosition).Magnitude > 1 then
 				local tween = TweenService:Create(ancestor, scrollTime, { CanvasPosition = position })
