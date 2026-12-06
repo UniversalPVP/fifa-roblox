@@ -122,6 +122,25 @@ check(
 	match.phase == "Kickoff" and match.score[1] == 0 and #footballers:GetChildren() == 22
 )
 advance(71)
+local passer, receiver = match.selected, match.home[2]
+match.aiTime = match.time + 5
+for _, actor in match.actors do
+	actor.pos = Vector3.new(if actor.side == "H" then -48 else 68, 0, (actor.index - 6) * 7)
+	actor.vel, actor.intent = Vector3.zero, Vector3.zero
+end
+passer.pos, passer.face = Vector3.new(10, 0, 0), Vector3.xAxis
+receiver.pos, receiver.vel, receiver.intent = Vector3.new(21, 0, 5), Vector3.zero, Vector3.zero
+match.ball:reset(Vector3.new(11.55, 0, 0))
+match.ball:take(passer, match.time)
+check(
+	"passe assistée jouée vers un receveur",
+	match:performKick(passer, "pass", 0.32, Vector3.xAxis, receiver, 2)
+)
+advance(54)
+check(
+	"réception comptée après déplacement effectif du ballon",
+	match.ball.owner == receiver and match.stats.passes[1] == 1
+)
 local attacker = match.away[11]
 local defender = match.home[2]
 attacker.face = -Vector3.xAxis

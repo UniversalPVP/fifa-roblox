@@ -357,7 +357,8 @@ function Match:performKick(actor, kind: string, power: number, wanted: Vector3?,
 	local aerialPass = kind == "lob" and target ~= nil
 	if pass[kind] or aerialPass then
 		target = target or self:getTarget(actor, kind, direction)
-		if kind == "pass" and restart == "Kickoff" and not target then
+		local kickoffSupport = kind == "pass" and restart == "Kickoff" and not target
+		if kickoffSupport then
 			target = Footballers.nearest(self:team(actor.side), actor.pos, actor, false)
 		end
 		if target and not target.sentOff then
@@ -366,7 +367,9 @@ function Match:performKick(actor, kind: string, power: number, wanted: Vector3?,
 			if kind == "through" then
 				goal += Vector3.xAxis * self.attackDir(actor.side) * 3.4
 			end
-			direction = Math.unit(direction:Lerp(Math.unit(goal - actor.pos), 0.44 + help * 0.54), direction)
+			local assistance = if kickoffSupport then 1 else math.min(1, 0.62 + help * 0.55)
+			local fromBall = Math.unit(Math.planar(goal - ball.pos), direction)
+			direction = Math.unit(direction:Lerp(fromBall, assistance), direction)
 			power = math.clamp(power * 0.75 + (goal - actor.pos).Magnitude / 210, 0, 1)
 		end
 	elseif shot[kind] then
