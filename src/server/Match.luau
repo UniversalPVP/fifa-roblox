@@ -384,7 +384,8 @@ function Match:performKick(
 	wanted: Vector3?,
 	target,
 	assist: number?,
-	automatic: boolean?
+	automatic: boolean?,
+	plannedPass: Vector3?
 )
 	local deadBall = self.restart
 	local restart = deadBall and deadBall.kind
@@ -433,7 +434,7 @@ function Match:performKick(
 		if kickoffSupport then
 			target = Footballers.nearest(self:team(actor.side), actor.pos, actor, false)
 		end
-		if target and not target.sentOff then
+		if target and not target.sentOff and not plannedPass then
 			local lead = if kind == "through" then 0.72 elseif kind == "cross" then 0.42 else 0.24
 			local goal = target.pos + target.vel * lead
 			if kind == "through" then
@@ -456,7 +457,13 @@ function Match:performKick(
 	end
 	local isShot = shot[kind] and not aerialPass
 	local quality = if isShot then actor.stats.shooting else actor.stats.passing
-	local error = (1 - quality) * (if actor.side == "A" then (4 - self.difficulty) * 0.066 else 0.12 - 0.07 * help)
+	local error = (1 - quality)
+		* (
+			if plannedPass
+				then 0.032
+				elseif actor.side == "A" then (4 - self.difficulty) * 0.052
+				else 0.12 - 0.07 * help
+		)
 	local jitter = self.random:NextNumber(-error, error)
 	direction = Math.unit(direction + Vector3.new(-direction.Z, 0, direction.X) * jitter, direction)
 	if deadBall then
@@ -490,7 +497,7 @@ function Match:performKick(
 		self.stats.shots[Rules.index(actor.side)] += 1
 	end
 	self.reception = if pass[kind] or aerialPass
-		then { side = actor.side, from = actor, untilTime = self.time + 4 }
+		then { side = actor.side, from = actor, target = target, untilTime = self.time + 4 }
 		else nil
 	self.offside = if not self.academy and not noOffside[restart]
 		then {
@@ -696,6 +703,7 @@ function Match:checkClock()
 		return false
 	end
 	self.clock = limit
+	self.restart = nil
 	local drawnCup = self.overtime and self.score[1] == self.score[2]
 	if self.half == 1 or self.half == 3 or (self.half == 2 and drawnCup) then
 		local message = if self.half == 2

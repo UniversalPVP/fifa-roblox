@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 0.3.1 · 6 décembre 2026
+
+- L’IA propose un soutien latéral et un appel en profondeur. Elle évalue les lignes de passe, dose le ballon pour le receveur et anticipe la réception.
+- Les profils Initiation, Club et Élite ajustent le délai de décision, la prise de risque vers l’avant et le choix entre poursuivre l’action et tirer. Élite exploite aussi les espaces libres près de la surface.
+- Une remise en jeu en attente est annulée au coup de sifflet de fin de période, après traitement des penalties. La seconde mi-temps peut démarrer normalement.
+- Le banc d’essai compare les trois difficultés sur les mêmes confrontations complètes, avec des pilotes qui pressent ou reculent en bloc bas.
+
 ## 0.3.0 · 6 décembre 2026
 
 - Les remises en jeu restent hors jeu jusqu’à la frappe ou au lancer autorisé. Les distances, les demi-terrains et le délai maximal sont contrôlés côté serveur.

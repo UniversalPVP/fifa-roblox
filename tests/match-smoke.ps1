@@ -5,15 +5,24 @@
   powershell -NoProfile -File tests/match-smoke.ps1
 .EXAMPLE
   pwsh -File tests/match-smoke.ps1 -Luau C:/tools/luau.exe
+.EXAMPLE
+  pwsh -NoProfile -File tests/match-smoke.ps1 -AttackBenchmark
+.EXAMPLE
+  pwsh -NoProfile -File tests/match-smoke.ps1 -AttackBenchmark -Reference v0.3.0
+.EXAMPLE
+  pwsh -NoProfile -File tests/match-smoke.ps1 -AttackBenchmark -SeedOffset 10000
 .NOTES
   Uses the repo's .tools/luau/luau.exe or a luau executable on PATH. The test
   supplies small stand-ins for Roblox values and visuals. Run Studio separately
   to verify real input, replication, models, camera and user interface.
 #>
-param([string] $Luau)
+param([string] $Luau, [switch] $AttackBenchmark, [string] $Reference, [int] $SeedOffset = 0)
 
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent $PSScriptRoot
+if (($Reference -or $PSBoundParameters.ContainsKey('SeedOffset')) -and -not $AttackBenchmark) {
+    throw '-Reference and -SeedOffset require -AttackBenchmark.'
+}
 if (-not $Luau) {
     $bundledLuau = Join-Path $repoRoot '.tools/luau/luau.exe'
     if (Test-Path -LiteralPath $bundledLuau -PathType Leaf) {
@@ -224,20 +233,36 @@ $modules = [ordered]@{
 $program = [System.Text.StringBuilder]::new()
 [void] $program.AppendLine($standIns)
 foreach ($module in $modules.GetEnumerator()) {
-    $source = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $repoRoot $module.Value)
+    if ($Reference) {
+        $source = git -C $repoRoot show "${Reference}:$($module.Value)"
+        if ($LASTEXITCODE -ne 0) {
+            throw "Could not read $Reference version of $($module.Value)."
+        }
+        $source = $source -join "`n"
+    } else {
+        $source = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $repoRoot $module.Value)
+    }
     # Bind the same modules above as locals in CLI Luau, where Studio's game and script objects are absent.
     $source = $source -replace '(?m)^local (Shared.*game:GetService|\w+ = require\().*\r?\n', ''
     [void] $program.AppendLine("local " + $module.Key + " = (function()")
     [void] $program.AppendLine($source)
     [void] $program.AppendLine("end)()")
 }
-[void] $program.AppendLine($matches)
-$scenarios = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $PSScriptRoot 'studio-smoke.luau')
-$scenarios = $scenarios -replace '(?m)^local (Server|Shared|\w+(?= = require\()) = .*\r?\n', ''
-[void] $program.AppendLine('local checks = (function()')
-[void] $program.AppendLine($scenarios)
-[void] $program.AppendLine('end)()')
-[void] $program.AppendLine('print(string.format("%d targeted gameplay scenarios passed.", #checks))')
+if ($AttackBenchmark) {
+    $benchmark = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $PSScriptRoot 'attack-benchmark.luau')
+    [void] $program.AppendLine('local benchmark = (function()')
+    [void] $program.AppendLine($benchmark)
+    [void] $program.AppendLine('end)()')
+    [void] $program.AppendLine("benchmark({ Match = Match, FootballAI = FootballAI, Constants = Constants, arena = stadium, seedOffset = $SeedOffset })")
+} else {
+    [void] $program.AppendLine($matches)
+    $scenarios = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $PSScriptRoot 'studio-smoke.luau')
+    $scenarios = $scenarios -replace '(?m)^local (Server|Shared|\w+(?= = require\()) = .*\r?\n', ''
+    [void] $program.AppendLine('local checks = (function()')
+    [void] $program.AppendLine($scenarios)
+    [void] $program.AppendLine('end)()')
+    [void] $program.AppendLine('print(string.format("%d targeted gameplay scenarios passed.", #checks))')
+}
 
 $temporaryScript = Join-Path ([System.IO.Path]::GetTempPath()) ([System.IO.Path]::GetRandomFileName() + '.luau')
 try {

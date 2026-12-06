@@ -135,6 +135,16 @@ function Ball:kick(actor, kind: string, power: number, direction: Vector3, time:
 	return true
 end
 
+function Ball:groundPassCharge(actor, kind: string, target: Vector3, arrivalSpeed: number): number
+	local profile = kicks[kind]
+	local offset = Math.planar(target - self.pos)
+	local technique = 0.84 + actor.stats.power * 0.25
+	local retained = math.clamp(self.vel:Dot(Math.unit(offset)), 0, 32) * 0.09
+	-- Rolling resistance removes friction × distance from the initial speed.
+	local impulse = (arrivalSpeed + Tune.Friction * offset.Magnitude - retained) * Tune.Mass / technique
+	return math.clamp((impulse - profile.forward) / (profile.charged - profile.forward), 0.06, 1)
+end
+
 function Ball:render(part: BasePart)
 	part.CFrame = CFrame.new(self.pos) * self.rotation
 end

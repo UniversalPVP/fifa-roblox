@@ -152,8 +152,12 @@ match.stoppageSeconds = 92
 advance(1)
 check("deux minutes additionnelles annoncées", match.phase == "Playing" and match:snapshot().addedTime == 120)
 match.clock = 2819.98
+match:queueRestart("Touch", "H", Vector3.new(12, 0, field.HalfWidth), 1.1)
 advance(1)
-check("mi-temps à la fin du temps additionnel", match.phase == "Halftime" and match.clock == 2820)
+check(
+	"mi-temps pendant une touche à la fin du temps additionnel",
+	match.phase == "Halftime" and match.clock == 2820 and match.restart == nil
+)
 match:pause()
 local time = match.time
 advance(5)
