@@ -96,6 +96,18 @@ local shoot = {
 	},
 }
 
+local function freeKickGesture(preparation: number, prepare, impact, follow)
+	local result = { length = 0.88, peak = 0.58, footContact = true, preparation = preparation }
+	for phase, changes in { prepare = prepare, impact = impact, follow = follow } do
+		local values = table.clone(shoot[phase])
+		for channel, value in changes do
+			values[channel] = value
+		end
+		result[phase] = values
+	end
+	return result
+end
+
 local gestures = {
 	pass = pass,
 	through = pass,
@@ -104,6 +116,25 @@ local gestures = {
 	clear = shoot,
 	cross = shoot,
 	finesse = shoot,
+	freeKickStraight = freeKickGesture(0.61, {}, {}, {}),
+	freeKickCurl = freeKickGesture(
+		0.54,
+		{ yaw = -0.48, roll = -0.20, arm = -0.52, across = -0.19 },
+		{ yaw = 0.40, roll = 0.15, across = 0.11, ankle = 0.12 },
+		{ yaw = 0.60, across = 0.36, lift = 0.37 }
+	),
+	freeKickDrive = freeKickGesture(
+		0.63,
+		{ pitch = -0.02, rise = -0.17, leg = -0.71, lift = 0.22 },
+		{ pitch = -0.36, advance = 0.32, leg = 1.06, lift = 0.015, ankle = -0.27 },
+		{ pitch = -0.44, advance = 0.32, lift = 0.24, across = -0.14 }
+	),
+	freeKickChip = freeKickGesture(
+		0.57,
+		{ pitch = 0.20, leg = -0.34, lift = 0.10, ankle = 0.13 },
+		{ pitch = 0.02, leg = 0.74, lift = 0.08, ankle = 0.33, arm = 0.33 },
+		{ pitch = 0.04, leg = 0.57, lift = 0.39, ankle = 0.28, across = 0.10 }
+	),
 	lob = {
 		length = 0.40,
 		peak = 0.083,
@@ -377,6 +408,86 @@ local gestures = {
 		impact = { yaw = 0.29, leg = 0.48, across = 0.48, pitch = -0.17, brace = 0.63, support = 0.87 },
 		follow = { yaw = 0.27, leg = 0.28, across = 0.15, arm = 0.28, brace = 0.42, support = 0.56 },
 	},
+	penaltyDrive = {
+		length = 0.87,
+		peak = 0.55,
+		preparation = 0.56,
+		footContact = true,
+		prepare = {
+			pitch = 0.20,
+			rise = -0.15,
+			yaw = -0.37,
+			roll = -0.14,
+			leg = -0.56,
+			lift = 0.25,
+			arm = -0.35,
+			support = 0.93,
+		},
+		impact = {
+			pitch = -0.23,
+			yaw = 0.28,
+			leg = 0.96,
+			ankle = -0.16,
+			advance = 0.22,
+			arm = 0.34,
+			brace = 0.90,
+			support = 1,
+		},
+		follow = { pitch = -0.29, yaw = 0.42, leg = 0.72, lift = 0.30, across = -0.22, arm = 0.34, support = 0.65 },
+	},
+	penaltySideFoot = {
+		length = 0.87,
+		peak = 0.55,
+		preparation = 0.59,
+		footContact = true,
+		prepare = {
+			yaw = -0.30,
+			rise = -0.11,
+			leg = -0.27,
+			across = 0.20,
+			lift = 0.13,
+			ankle = 0.27,
+			arm = -0.21,
+			support = 0.91,
+		},
+		impact = {
+			pitch = -0.11,
+			yaw = 0.28,
+			leg = 0.77,
+			across = -0.17,
+			ankle = 0.33,
+			arm = 0.19,
+			brace = 0.74,
+			support = 1,
+		},
+		follow = { yaw = 0.40, leg = 0.53, across = -0.25, lift = 0.12, arm = 0.19, support = 0.67 },
+	},
+	penaltyChip = {
+		length = 0.87,
+		peak = 0.55,
+		preparation = 0.64,
+		footContact = true,
+		prepare = {
+			pitch = 0.18,
+			yaw = -0.13,
+			leg = -0.19,
+			lift = 0.12,
+			ankle = 0.12,
+			arm = -0.18,
+			support = 0.87,
+		},
+		impact = {
+			pitch = 0.06,
+			yaw = 0.11,
+			leg = 0.57,
+			ankle = 0.37,
+			lift = 0.12,
+			arm = 0.21,
+			brace = 0.66,
+			support = 0.95,
+		},
+		follow = { pitch = -0.04, yaw = 0.17, leg = 0.39, lift = 0.27, ankle = 0.30, arm = 0.16, support = 0.66 },
+	},
 	soleStop = {
 		length = 0.39,
 		peak = 0.10,
@@ -445,13 +556,17 @@ function FootballGesture.sample(
 		return neutral, 0
 	end
 	local impact = math.clamp(contactTime or gesture.peak, 0.015, length - 0.015)
-	local preload = impact * 0.47
+	local preparation = impact * (gesture.preparation or 0)
+	if elapsed <= preparation then
+		return neutral, 0
+	end
+	local preload = preparation + (impact - preparation) * 0.47
 	local recovery = impact
 		+ (length - impact)
 			* (if dive or action == "smother" then 0.55 elseif action == "slide" then 0.36 else 0.25)
 	local from, to, start, finish
 	if elapsed < preload then
-		from, to, start, finish = neutral, gesture.prepare, 0, preload
+		from, to, start, finish = neutral, gesture.prepare, preparation, preload
 	elseif elapsed < impact then
 		from, to, start, finish = gesture.prepare, gesture.impact, preload, impact
 	elseif elapsed < recovery then

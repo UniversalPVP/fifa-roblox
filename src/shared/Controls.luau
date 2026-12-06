@@ -68,7 +68,7 @@ add(
 	movement,
 	"protect",
 	"Protection / cadrage",
-	"Fais écran avec ton corps en possession. En défense, cadre le porteur avec des appuis plus courts."
+	"Protège le ballon ou cadre le porteur. Sur coup franc, maintiens et vise latéralement pour régler l’effet."
 )
 
 add(
@@ -125,7 +125,7 @@ add(
 	attack,
 	"call",
 	"Appel de balle",
-	"Déclenche un appel. En Carrière joueur, demande le ballon à un partenaire."
+	"Déclenche un appel ou demande le ballon en carrière. Sur coup franc, change de technique de frappe."
 )
 
 add(

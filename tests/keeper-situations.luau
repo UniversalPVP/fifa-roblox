@@ -144,9 +144,13 @@ local function run(deps)
 			match.shootout = shootout
 			shootout.side = "A"
 			shootout:prepare(match)
-			shootout.stage, shootout.stageUntil = "Flight", match.time + 3
-			match.ball:reset(shootout.keeper.pos - Vector3.xAxis * 14 + Vector3.zAxis * sign * 3.2)
-			match.ball:release(shootout.taker, Vector3.xAxis * 72, match.time)
+			assert(shootout:kick(match, "shoot", 0.65, 0))
+			shootout:releaseStrike(match)
+			match.ball.pos = shootout.keeper.pos
+				- Vector3.xAxis * 14
+				+ Vector3.zAxis * sign * 3.2
+				+ Vector3.yAxis * deps.Constants.Ball.Radius
+			match.ball.vel = Vector3.xAxis * 72
 			match:action("keeper", 0, Vector3.zAxis * sign, 2)
 			local pose = if sign < 0 then "diveRight" else "diveLeft"
 			assert(shootout.keeper.action == pose, "Manual shootout dive")

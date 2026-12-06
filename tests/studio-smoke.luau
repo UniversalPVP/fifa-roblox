@@ -2,6 +2,7 @@
 local Server = game:GetService("ServerScriptService"):WaitForChild("PleinAxeServer")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("PleinAxe")
 local Constants = require(Shared.Constants)
+local Math = require(Shared.FieldMath)
 local Config = require(Shared.Config)
 local Ball = require(Server.Ball)
 local Footballers = require(Server.Footballers)
@@ -390,7 +391,7 @@ check(
 )
 match:action("shoot", 0.9, Vector3.new(0.8, 0, 0.6), 2)
 local strikeEvent = match.event
-advance(Constants.Match.StrikeWindupTicks - 1)
+advance(Constants.SetPiece.PenaltyRunupTicks - 1)
 check(
 	"le ballon immobile attend le contact du tireur",
 	match.ball.vel.Magnitude == 0 and match.event == strikeEvent
@@ -540,7 +541,8 @@ local pausedAt = match.time
 advance(120)
 check("la pause suspend le délai de reprise automatique", match.time == pausedAt and match.restart == timed)
 match:resume()
-while match.restart == timed and match.time < timed.autoAt + 0.1 do
+local deadline = timed.autoAt + (Constants.SetPiece.PenaltyRunupTicks + 2) * Constants.Match.Step
+while match.restart == timed and match.time < deadline do
 	advance(1)
 end
 check(
@@ -1497,6 +1499,102 @@ do
 end
 
 do
+	local point = Vector3.new(72, 0, 9)
+	local facing = (Vector3.new(field.HalfLength, 0, 0) - point).Unit
+	local wanted = Math.freeKickAim(facing, 0.48)
+	local function setup()
+		match:start(options)
+		match:queueRestart("FreeKick", "H", point, 0.3)
+		return reachReady()
+	end
+
+	local restart = setup()
+	check("le mur axial aligne cinq joueurs à distance réglementaire", #restart.wall == 5)
+	for _, blocker in restart.wall do
+		assert((blocker.pos - point).Magnitude >= field.CenterCircleRadius, "Un joueur du mur est trop proche")
+	end
+	local first, last = restart.wall[1].pos, restart.wall[#restart.wall].pos
+	local wallSegment = last - first
+	local intruder = if match.home[5] == restart.taker then match.home[4] else match.home[5]
+	intruder.pos = first:Lerp(last, 0.5)
+	Restarts.arrange(match, restart)
+	local clear = true
+	for _, attackingPlayer in match.home do
+		local along =
+			math.clamp((attackingPlayer.pos - first):Dot(wallSegment) / wallSegment:Dot(wallSegment), 0, 1)
+		if
+			attackingPlayer ~= restart.taker
+			and (attackingPlayer.pos - (first + wallSegment * along)).Magnitude
+				< Constants.SetPiece.FreeKick.WallAttackerClearance
+		then
+			clear = false
+		end
+	end
+	check("les attaquants laissent un espace réglementaire devant le mur", clear)
+	check(
+		"la visée du coup franc est réversible et bornée",
+		math.abs(Math.freeKickLateral(facing, wanted) - 0.48) < 0.0001
+	)
+	local startRunup = restart.taker.pos
+	local stationary = match.ball.pos
+	match:action("finesse", 0.66, wanted, 2, -0.75)
+	local pending = assert(match.pendingKick, "Une course d’élan doit précéder la frappe")
+	advance(math.floor((pending.at - match.time) / Constants.Match.Step * 0.65))
+	check(
+		"le tireur avance avant le contact en conservant la balle immobile",
+		match.restart == restart
+			and match.ball.pos == stationary
+			and (restart.taker.pos - startRunup).Magnitude > 1
+	)
+	completeWindup()
+	local curl = match.ball.spin
+	check(
+		"la courbe du coup franc suit l’effet choisi indépendamment de la direction",
+		match.restart == nil and curl < -15 and Math.freeKickLateral(facing, match.ball.vel) > 0.30
+	)
+	local blocker = restart.wall[1]
+	check(
+		"le mur décolle seulement après la frappe puis retombe",
+		blocker.wallJumpAt ~= nil
+			and Math.freeKickWallLift(blocker.wallJumpAt, blocker.wallJumpAt + 0.2) > 0.8
+			and Math.freeKickWallLift(blocker.wallJumpAt, blocker.wallJumpAt + 0.5) == 0
+	)
+
+	setup()
+	match:action("finesse", 0.66, wanted, 2, 0.75)
+	completeWindup()
+	check("le sens de rotation peut être inversé sans changer la visée", match.ball.spin > 15)
+
+	setup()
+	match:action("shoot", 0.66, wanted, 2, 0, "Drive")
+	completeWindup()
+	local driven, drivenSpeed = match.ball.vel.Y, Math.planar(match.ball.vel).Magnitude
+	setup()
+	match:action("lob", 0.66, wanted, 2, 0)
+	completeWindup()
+	check(
+		"la frappe rasante est plus rapide et la frappe levée gagne en hauteur",
+		driven < 2.5 and match.ball.vel.Y > 18 and drivenSpeed > Math.planar(match.ball.vel).Magnitude + 20
+	)
+
+	local probe = Ball.new()
+	local wallPlayer = { pos = Vector3.zero, face = -Vector3.xAxis, side = "A", stats = { dribble = 0.4 } }
+	probe:reset(Vector3.new(-3, 0, 0))
+	local lowFinish = Vector3.new(2, radius, 0)
+	local speed = Vector3.xAxis * 100
+	local standingHit = probe:playerHit({ wallPlayer }, lowFinish, speed, 1.20, 0.05, 1.25)
+	wallPlayer.wallJumpAt = 1
+	local jumpingHit = probe:playerHit({ wallPlayer }, lowFinish, speed, 1.20, 0.05, 1.25)
+	local high = Constants.Ball.BodyHeight + radius + 0.24
+	probe.pos = Vector3.new(-3, high, 0)
+	local jumpingHighHit = probe:playerHit({ wallPlayer }, Vector3.new(2, high, 0), speed, 1.20, 0.05, 1.25)
+	check(
+		"le saut du mur laisse passer sous les pieds et peut intercepter plus haut",
+		standingHit == wallPlayer and jumpingHit == nil and jumpingHighHit == wallPlayer
+	)
+end
+
+do
 	local carrier, tackler = decisionSetup()
 	tackler.pos, tackler.face, tackler.actionDirection = Vector3.zero, Vector3.xAxis, Vector3.xAxis
 	carrier.pos, carrier.face = Vector3.new(2.15, 0, 0), -Vector3.xAxis
@@ -1650,6 +1748,48 @@ do
 		"le serveur évalue le tir dans la fenêtre verte d’après son heure de départ",
 		match.pendingKick and match.pendingKick.placementPulse < 0.001 and match.ball.vel.Magnitude == 0
 	)
+	local perfect = match.pendingKick.penalty
+	local locked = match:snapshot().restart.aim
+	check(
+		"le timing vert et la direction restent verrouillés pendant la course",
+		locked.runup
+			and locked.grade == "Perfect"
+			and locked.pulse == perfect.pulse
+			and locked.direction == perfect.direction
+	)
+	match:cancelKick()
+	match.time = penaltyRestart.readyAt + Constants.SetPiece.PenaltyPeriod
+	match:action("shoot", 0.96, Vector3.new(0, 0, 0.73), 2)
+	local mistimed = match.pendingKick.penalty
+	check(
+		"un tir puissant mal synchronisé utilise la fenêtre de dispersion",
+		mistimed.grade == "Off"
+			and mistimed.velocity.Magnitude > perfect.velocity.Magnitude
+			and mistimed.direction.Z > 0.22
+	)
+	match:cancelKick()
+	match:queueRestart("Penalty", "A", Vector3.new(-field.HalfLength + field.PenaltyDistance, 0, 0), 0.15)
+	local defending = reachReady()
+	check(
+		"le gardien local est sélectionné pour le penalty adverse",
+		match:penaltyDefender() == match.home[1] and match:snapshot().restart.aim.defending
+	)
+	match.input, match.inputAt = Vector3.zAxis, match.time
+	local line = match.home[1].pos.X
+	advance(8)
+	check(
+		"le gardien garde sa ligne pendant son déplacement latéral",
+		match.home[1].pos.X == line and match.home[1].pos.Z > 0.6
+	)
+	match.time = defending.autoAt
+	advance(Constants.SetPiece.PenaltyRunupTicks + 2)
+	local flight = match:snapshot().penaltyFlight
+	check(
+		"la défense du penalty reste active jusqu'au premier contact",
+		flight and flight.defending and flight.keeperId == match.home[1].id and flight.facing.X < 0
+	)
+	match.ball:recordContact("post", nil)
+	check("le premier rebond rend les commandes et la caméra au match", match:snapshot().penaltyFlight == nil)
 end
 
 do

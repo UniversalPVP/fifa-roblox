@@ -10,6 +10,21 @@ local UIIcons = require(script.Parent.UIIcons)
 local SetPieceHUD = {}
 SetPieceHUD.__index = SetPieceHUD
 
+local Piece, Field, Ball = Constants.SetPiece, Constants.Field, Constants.Ball
+local optimal = Color3.fromRGB(143, 239, 133)
+local warning = Color3.fromRGB(253, 139, 120)
+local grades = {
+	Perfect = { "TIMING OPTIMAL", optimal },
+	Good = { "BON TIMING", Theme.gold },
+	Off = { "HORS TIMING", warning },
+}
+local techniques = {
+	Straight = "Frappe droite",
+	Curl = "Frappe enroulée",
+	Drive = "Frappe rasante",
+	Chip = "Frappe levée",
+}
+
 local function frame(parent, name, size, color, transparency)
 	local result = Instance.new("Frame")
 	result.Name, result.Size = name, size
@@ -24,145 +39,447 @@ local function corner(obj, radius)
 	curve.CornerRadius, curve.Parent = UDim.new(0, radius), obj
 end
 
+local function outline(parent, hue, thickness, transparency)
+	local stroke = Instance.new("UIStroke")
+	stroke.Color, stroke.Thickness, stroke.Transparency = hue, thickness, transparency or 0
+	stroke.Parent = parent
+	return stroke
+end
+
 local function label(parent, name, height, size, color)
 	local obj = Instance.new("TextLabel")
 	obj.Name, obj.TextSize, obj.Font = name, size, Enum.Font.GothamMedium
-	obj.Size = UDim2.new(1, -60, 0, height)
+	obj.Size = UDim2.new(1, 0, 0, height)
 	obj.BackgroundTransparency, obj.Interactable = 1, false
 	obj.TextColor3, obj.TextXAlignment = color, Enum.TextXAlignment.Left
 	obj.Parent = parent
 	return obj
 end
 
+local function ring(parent, name, color, thickness, transparency)
+	local circle = frame(parent, name, UDim2.fromOffset(1, 1), Theme.ink, 1)
+	circle.AnchorPoint = Vector2.new(0.5, 0.5)
+	local rounded = Instance.new("UICorner")
+	rounded.CornerRadius, rounded.Parent = UDim.new(0.5, 0), circle
+	return circle, outline(circle, color, thickness, transparency)
+end
+
+local function meter(panel, name)
+	local container = frame(panel, name, UDim2.fromOffset(1, 30), Theme.ink, 1)
+	local value = label(container, "Valeur", 18, 12, Theme.ice)
+	local track = frame(container, "Rail", UDim2.new(1, 0, 0, 4), Theme.line, 0.31)
+	track.Position = UDim2.fromOffset(0, 21)
+	corner(track, 2)
+	local fill = frame(track, "Niveau", UDim2.fromScale(0, 1), Theme.mint)
+	corner(fill, 2)
+	return container, value, fill, track
+end
+
+local function touchButton(parent, name, title, size)
+	local button = Instance.new("TextButton")
+	button.Name, button.Text, button.Size = name, title, size
+	button.TextColor3, button.BackgroundColor3 = Theme.ice, Theme.raised
+	button.Font, button.TextSize = Enum.Font.GothamBold, 14
+	button.AutoButtonColor, button.Selectable, button.BorderSizePixel = true, false, 0
+	corner(button, 6)
+	button.Parent = parent
+	return button
+end
+
 function SetPieceHUD.new(parent, settings)
 	local gui = Instance.new("ScreenGui")
 	gui.Name, gui.DisplayOrder, gui.IgnoreGuiInset = "PleinAxeCoupsDePiedArretes", 22, true
 	gui.ResetOnSpawn, gui.Enabled, gui.Parent = false, false, parent
-	local panel = frame(gui, "Aide", UDim2.fromOffset(408, 76), Theme.panel, 0.1)
-	panel.AnchorPoint = Vector2.new(0.5, 1)
-	corner(panel, 7)
-	local badge = frame(panel, "Signal", UDim2.fromOffset(35, 38), Theme.mint)
-	badge.Position = UDim2.fromOffset(9, 10)
-	corner(badge, 4)
-	UIIcons.mount(badge, "Target", 7, 9, 20, Theme.ink)
-	local title = label(panel, "Action", 23, 18, Theme.ice)
-	title.Position, title.FontFace = UDim2.fromOffset(54, 6), Theme.display
-	local caption = label(panel, "Commandes", 35, 12, Theme.gray)
-	caption.Position, caption.TextWrapped = UDim2.fromOffset(54, 27), true
-	local power = frame(panel, "Puissance", UDim2.new(1, -20, 0, 3), Theme.line, 0.33)
-	power.Position = UDim2.new(0, 10, 1, -11)
-	corner(power, 2)
-	local fill = frame(power, "Charge", UDim2.fromScale(0, 1), Theme.mint, 0)
-	corner(fill, 2)
 
-	local ballRing = frame(gui, "Timing", UDim2.fromOffset(60, 60), Theme.ink, 1)
-	ballRing.AnchorPoint = Vector2.new(0.5, 0.5)
-	local circle = Instance.new("UICorner")
-	circle.CornerRadius, circle.Parent = UDim.new(0.5, 0), ballRing
-	local stroke = Instance.new("UIStroke")
-	stroke.Color, stroke.Thickness, stroke.Parent = Theme.mint, 2, ballRing
+	local guides = frame(gui, "Visée", UDim2.fromScale(1, 1), Theme.ink, 1)
 	local marks = {}
-	for index = 1, 7 do
-		local marker = frame(gui, "Visée", UDim2.fromOffset(5, 5), Theme.mint, index * 0.055)
-		marker.AnchorPoint = Vector2.new(0.5, 0.5)
-		local rounded = Instance.new("UICorner")
-		rounded.CornerRadius, rounded.Parent = UDim.new(0.5, 0), marker
-		marks[index] = marker
+	for index = 1, 11 do
+		local dot = frame(guides, "Point", UDim2.fromOffset(5, 5), Theme.ice, 0.15)
+		dot.AnchorPoint = Vector2.new(0.5, 0.5)
+		corner(dot, 6)
+		outline(dot, Theme.ink, 1, 0.45)
+		marks[index] = dot
 	end
-	return setmetatable({
+	local reticle = ring(guides, "Cible", Theme.mint, 2, 0)
+	UIIcons.mount(reticle, "Target", 1, 1, 16, Theme.ice)
+	local timing = frame(gui, "Timing", UDim2.fromScale(1, 1), Theme.ink, 1)
+	local zone, zoneStroke = ring(timing, "ZoneOptimale", optimal, 3, 0.10)
+	local pulse, pulseStroke = ring(timing, "Pulsation", Theme.ice, 2, 0.06)
+	local marker = frame(timing, "Centre", UDim2.fromOffset(5, 5), Theme.ice, 0.14)
+	marker.AnchorPoint = Vector2.new(0.5, 0.5)
+	corner(marker, 3)
+	outline(marker, Theme.ink, 1, 0.35)
+
+	local panel = frame(gui, "Aide", UDim2.fromOffset(468, 109), Theme.panel, 0.08)
+	panel.Interactable = true
+	panel.AnchorPoint = Vector2.new(0.5, 1)
+	corner(panel, 8)
+	outline(panel, Theme.line, 1, 0.28)
+	local badge = frame(panel, "Signal", UDim2.fromOffset(31, 31), Theme.mint)
+	badge.Position = UDim2.fromOffset(10, 9)
+	corner(badge, 5)
+	UIIcons.mount(badge, "Target", 6, 6, 19, Theme.ink)
+
+	local title = label(panel, "Action", 26, 19, Theme.ice)
+	title.Position, title.FontFace = UDim2.fromOffset(51, 10), Theme.display
+	local status = label(panel, "État", 26, 13, Theme.mint)
+	status.Position, status.Size = UDim2.new(0.5, 0, 0, 11), UDim2.new(0.5, -12, 0, 26)
+	status.TextXAlignment, status.Font = Enum.TextXAlignment.Right, Enum.Font.GothamBold
+	local rule = frame(panel, "Séparateur", UDim2.new(1, -22, 0, 1), Theme.line, 0.48)
+	rule.Position = UDim2.fromOffset(11, 45)
+	local caption = label(panel, "Commandes", 33, 12, Theme.gray)
+	caption.Position, caption.Size = UDim2.fromOffset(11, 74), UDim2.new(1, -22, 0, 29)
+	caption.TextWrapped = true
+	local powerCard, powerValue, power = meter(panel, "Puissance")
+	local spinCard, spinValue, spin, spinTrack = meter(panel, "Effet")
+	local zero = frame(spinTrack, "Centre", UDim2.fromOffset(2, 7), Theme.ice, 0.15)
+	zero.AnchorPoint, zero.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+
+	local touchControls = frame(panel, "RéglagesTactiles", UDim2.new(1, -22, 0, 44), Theme.ink, 1)
+	touchControls.Position = UDim2.fromOffset(11, 101)
+	touchControls.Interactable = true
+	touchControls.Visible = false
+	local minus = touchButton(touchControls, "EffetGauche", "−", UDim2.fromOffset(44, 44))
+	local plus = touchButton(touchControls, "EffetDroite", "+", UDim2.fromOffset(44, 44))
+	plus.AnchorPoint, plus.Position = Vector2.new(1, 0), UDim2.fromScale(1, 0)
+	local cycle = touchButton(touchControls, "Technique", "Technique", UDim2.new(1, -100, 0, 44))
+	cycle.Position = UDim2.fromOffset(50, 0)
+
+	local self = setmetatable({
 		gui = gui,
 		panel = panel,
 		title = title,
+		status = status,
 		caption = caption,
-		ring = ballRing,
-		stroke = stroke,
+		timing = timing,
+		zone = zone,
+		zoneStroke = zoneStroke,
+		pulse = pulse,
+		pulseStroke = pulseStroke,
+		marker = marker,
+		guides = guides,
 		marks = marks,
+		reticle = reticle,
 		settings = settings,
-		power = fill,
+		powerCard = powerCard,
+		powerValue = powerValue,
+		power = power,
+		spinCard = spinCard,
+		spinValue = spinValue,
+		spin = spin,
+		touchControls = touchControls,
+		cycle = cycle,
+		shownPower = 0,
 	}, SetPieceHUD)
+	minus.Activated:Connect(function()
+		if self.input and self.input.adjustSetPieceSpin then
+			self.input:adjustSetPieceSpin(-0.2)
+		end
+	end)
+	plus.Activated:Connect(function()
+		if self.input and self.input.adjustSetPieceSpin then
+			self.input:adjustSetPieceSpin(0.2)
+		end
+	end)
+	cycle.Activated:Connect(function()
+		if self.input and self.input.cycleSetPieceTechnique then
+			self.input:cycleSetPieceTechnique(1)
+		end
+	end)
+	return self
+end
+
+local function readContext(state)
+	local restart, shootout = state.restart, state.shootout
+	if restart and restart.ready and restart.aim then
+		local penalty = restart.kind == "Penalty"
+		if restart.canTake or (penalty and restart.aim.defending) then
+			return {
+				id = restart.id,
+				penalty = penalty,
+				defending = not restart.canTake,
+				detail = restart.aim,
+				seconds = restart.seconds,
+			}
+		end
+	elseif shootout and (shootout.stage == "Aim" or shootout.stage == "Flight") then
+		return {
+			id = "Shootout" .. shootout.side,
+			penalty = true,
+			defending = shootout.side == "A",
+			detail = shootout,
+			seconds = shootout.seconds,
+			flying = shootout.stage == "Flight",
+		}
+	elseif state.penaltyFlight and state.penaltyFlight.defending then
+		return {
+			id = "Défense",
+			penalty = true,
+			defending = true,
+			detail = state.penaltyFlight,
+			flying = true,
+		}
+	end
+	return nil
 end
 
 function SetPieceHUD:onState(state)
-	if state.phase == "Paused" or state.phase == "Menu" or state.phase == "Fulltime" then
-		self.aim = nil
+	if state.isHost == false or state.phase == "Paused" or state.phase == "Menu" or state.phase == "Fulltime" then
+		self.piece, self.feedbackUntil = nil, nil
+		self.shownPower = 0
 		return
 	end
-	local restart = state.restart
-	local shootout = state.shootout
-	self.aim = if restart
-			and restart.ready
-			and restart.canTake
-		then restart.aim
-		elseif shootout and shootout.side == "H" and shootout.stage == "Aim" and shootout.age then {
-			facing = Vector3.xAxis,
-			age = shootout.age,
-		}
-		else nil
-	self.penalty = state.phase == "Penalty" or state.phase == "Shootout"
-	self.receivedAt = os.clock()
+	local piece = readContext(state)
+	local previous = self.piece
+	local now = os.clock()
+	if not piece then
+		if
+			previous
+			and self.feedbackUntil
+			and now < self.feedbackUntil
+			and (state.phase == "Playing" or state.phase == "Goal")
+			and not state.restart
+		then
+			previous.flying = true
+		else
+			self.piece = nil
+		end
+		return
+	end
+	if not previous or previous.id ~= piece.id then
+		self.shownPower, self.feedbackUntil = 0, nil
+	end
+	self.piece = piece
+	if not piece.defending and piece.detail.grade and not self.feedbackUntil then
+		self.feedbackUntil = now + 1.15
+	end
+	self.receivedAt = now
+	self.sentAt = state.sentAt
+end
+
+local function viewLabel(settings, device, defending)
+	if device == "touch" then
+		return "Joystick"
+	elseif device == "gamepad" then
+		return ControlGlyphs.label(settings, device, if defending then "moveStick" else "aimStick")
+	elseif device == "mouse" and settings.mouseAim and not defending then
+		return "Souris"
+	end
+	return ControlGlyphs.label(settings, "keyboard", "moveLeft")
+		.. " ←   "
+		.. ControlGlyphs.label(settings, "keyboard", "moveRight")
+		.. " →"
+end
+
+function SetPieceHUD:layout(viewport, touch, hasTouchControls)
+	local desktopWidth = math.clamp(viewport.X * 0.72, 254, 470)
+	local touchRoom = viewport.X - 414
+	local compactTouch = touch and touchRoom < 230
+	local width = if compactTouch
+		then math.clamp(viewport.X * 0.58, 192, 315)
+		elseif touch then math.clamp(touchRoom, 232, 420)
+		else desktopWidth
+	local height = if hasTouchControls then 153 else 109
+	self.panel.Size = UDim2.fromOffset(width, height)
+	if compactTouch then
+		self.panel.AnchorPoint, self.panel.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 8)
+	elseif touch then
+		self.panel.AnchorPoint = Vector2.new(0, 1)
+		self.panel.Position = UDim2.fromOffset(145 + (touchRoom - width) / 2, viewport.Y - 12)
+	else
+		self.panel.AnchorPoint, self.panel.Position = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -15)
+	end
+	local half = math.floor(width / 2)
+	self.powerCard.Position, self.powerCard.Size = UDim2.fromOffset(11, 49), UDim2.fromOffset(half - 19, 26)
+	self.spinCard.Position, self.spinCard.Size = UDim2.fromOffset(half + 6, 49), UDim2.fromOffset(half - 17, 26)
+	self.title.TextSize = if width < 285 then 17 else 19
+	self.status.TextSize = if width < 285 then 11 else 13
+	self.caption.TextSize = if width < 306 then 11 else 12
+end
+
+local function project(view, widget, at)
+	local point, visible = view:WorldToViewportPoint(at)
+	widget.Visible = visible and point.Z > 0
+	widget.Position = UDim2.fromOffset(point.X, point.Y)
+end
+
+function SetPieceHUD:showTiming(view, ball, grade, pulse, scale)
+	local function diameter(value)
+		return (26 + 76 * value) * scale
+	end
+	-- The fixed green ring is the actual optimal radius, also visible before reaching it.
+	local optimalSize, pulseSize = diameter(Piece.PenaltyPerfectRadius), diameter(pulse)
+	self.zone.Size, self.pulse.Size =
+		UDim2.fromOffset(optimalSize, optimalSize), UDim2.fromOffset(pulseSize, pulseSize)
+	self.pulseStroke.Color = (grades[grade] or grades.Off)[2]
+	self.pulseStroke.Thickness = if grade == "Perfect" then 3 else 2
+	self.zoneStroke.Transparency = if grade == "Perfect" then 0.05 else 0.18
+	project(view, self.zone, ball)
+	project(view, self.pulse, ball)
+	project(view, self.marker, ball)
+end
+
+local function shortFreeKickGuide(origin, direction, spin, technique, power, fraction)
+	local layout = Piece.FreeKick and Piece.FreeKick.Profiles
+	local shot = layout and (layout[technique] or layout.Straight)
+	local speed, lift, bend = 56, 9, spin * 25
+	if shot then
+		local charge = math.max(0.16, power)
+		speed = (shot.forward + (shot.charged - shot.forward) * charge) / Ball.Mass * 0.96
+		lift = (shot.lift + (shot.loft - shot.lift) * charge) / Ball.Mass
+		bend = (shot.curve or 0) * (0.63 + 0.62 * charge) * spin
+	end
+	local time = math.min(0.38, (Piece.AimDistance or 32) / speed) * fraction
+	local right = Vector3.new(-direction.Z, 0, direction.X)
+	local travel = speed * (1 - math.exp(-Ball.Drag * time)) / Ball.Drag
+	local damping = Ball.AirSpinDamping
+	local spinTravel = time / damping - (1 - math.exp(-damping * time)) / damping ^ 2
+	local curve = bend * spinTravel * math.min(1, speed / 44)
+	local height = math.max(0.06, lift * time - 0.5 * Ball.Gravity * time ^ 2)
+	return origin + direction * travel + right * curve + Vector3.yAxis * height
+end
+
+function SetPieceHUD:showGuide(view, origin, piece, direction, spin, technique, power, kind)
+	local target, arc
+	if piece.penalty then
+		local facing = piece.detail.facing or Vector3.xAxis
+		local attack = if facing.X >= 0 then 1 else -1
+		local aim = Math.penaltyAim(direction, attack)
+		direction = Math.penaltyDirection(origin, attack, aim)
+		local distance = (attack * Field.HalfLength - origin.X) / direction.X
+		local profile = Piece.PenaltyProfiles[kind] or Piece.PenaltyProfiles.shoot
+		local charge = math.max(0.16, power)
+		local height = profile.height + profile.rise * charge
+		local speed = profile.speed + profile.gain * charge
+		local duration = -math.log(math.max(0.04, 1 - Ball.Drag * distance / speed)) / Ball.Drag
+		arc = 0.5 * Ball.Gravity * duration ^ 2
+		target = Math.planar(origin) + direction * distance + Vector3.yAxis * height
+	end
+	for index, dot in self.marks do
+		local fraction = (index + 1.35) / (#self.marks + 2.3)
+		local point = if target
+			then origin:Lerp(target, fraction) + Vector3.yAxis * (arc * fraction * (1 - fraction))
+			else shortFreeKickGuide(origin, direction, spin, technique, power, fraction)
+		local size = if index % 3 == 0 then 5 else 3
+		dot.Size = UDim2.fromOffset(size, size)
+		dot.BackgroundColor3 = if index % 3 == 0 then Theme.mint else Theme.ice
+		project(view, dot, point)
+	end
+	self.reticle.Size = UDim2.fromOffset(18, 18)
+	project(view, self.reticle, target or shortFreeKickGuide(origin, direction, spin, technique, power, 1))
 end
 
 function SetPieceHUD:update(ball, input, hidden)
-	local camera = workspace.CurrentCamera
-	local active = self.aim and ball and camera and not hidden
+	local camera, piece = workspace.CurrentCamera, self.piece
+	local feedback = piece and piece.detail.grade
+	local releaseVisible = feedback and (not self.feedbackUntil or os.clock() <= self.feedbackUntil)
+	local active = piece ~= nil
+		and ball ~= nil
+		and camera ~= nil
+		and not hidden
+		and (not piece.flying or piece.defending or releaseVisible)
 	self.gui.Enabled = active == true
 	if not active then
+		self.input = nil
 		return
 	end
-	local viewport = camera.ViewportSize
-	local width = math.clamp(viewport.X * 0.65, 245, 408)
-	local offset = if viewport.X < 438 then 111 else 126
-	self.panel.Position = UDim2.new(0.5, 0, 1, -offset)
-	self.panel.Size = UDim2.fromOffset(width, if width < 315 then 86 else 76)
-	self.caption.Size = UDim2.new(1, -65, 1, -43)
-	self.power.Size = UDim2.fromScale(input:power(), 1)
-	local device = ControlGlyphs.activeDevice()
+	self.input = input
+	local device, detail = ControlGlyphs.activeDevice(), piece.detail
+	local runup = detail.runup or detail.windup
+	local touch = device == "touch"
+	local preview = input.setPiecePreview and input:setPiecePreview()
+	local power = if preview and preview.power then preview.power else input:power()
+	local spin = math.clamp(preview and preview.spin or detail.spin or 0, -1, 1)
+	local technique = (if runup then detail.technique else nil)
+		or (preview and preview.technique)
+		or detail.technique
+		or "Straight"
+	if not runup and not piece.flying then
+		self.shownPower = math.clamp(power, 0, 1)
+	elseif preview and preview.power then
+		self.shownPower = math.clamp(preview.power, 0, 1)
+	end
+	power = self.shownPower
+	local aimLabel = viewLabel(self.settings, device, piece.defending)
 	local shoot = ControlGlyphs.label(self.settings, device, "shoot")
-	if self.penalty then
-		self.title.Text = "PENALTY"
-		self.caption.Text = "Vise puis relâche " .. shoot .. " quand le cercle est vert."
-	else
-		local pass = ControlGlyphs.label(self.settings, device, "pass")
-		local cross = ControlGlyphs.label(self.settings, device, "cross")
-		local effect = if device == "touch"
-			then "Tir placé"
-			else ControlGlyphs.label(self.settings, device, "finesse")
-		self.title.Text = "COUP FRANC"
-		self.caption.Text = shoot
-			.. " Tir   ·   "
-			.. effect
-			.. " Effet   ·   "
-			.. cross
-			.. " Centre   ·   "
-			.. pass
-			.. " Passe"
+	local hasTouchControls = touch and not piece.penalty and not runup
+
+	self:layout(camera.ViewportSize, touch, hasTouchControls)
+	self.touchControls.Visible = hasTouchControls
+	self.guides.Visible = not piece.defending and not runup and not piece.flying
+	self.timing.Visible = piece.penalty and not piece.defending and not piece.flying
+	self.powerCard.Visible = not piece.defending
+	self.spinCard.Visible = not piece.penalty and not piece.defending
+	self.caption.Visible = true
+	self.title.Text = if piece.penalty then "PENALTY" else "COUP FRANC"
+	self.status.TextColor3 = Theme.mint
+	self.power.Size = UDim2.fromScale(power, 1)
+	self.powerValue.Text = string.format("PUISSANCE  %d %%", math.round(power * 100))
+	if piece.defending then
+		self.status.Text = "GARDIEN"
+		local dive = ControlGlyphs.label(self.settings, device, "keeper")
+		self.caption.Text = if runup or piece.flying
+			then aimLabel .. "   Déplace-toi   ·   " .. (if touch
+				then "Tir pour plonger"
+				else dive .. "   Plonge")
+			else aimLabel .. "   Place-toi sur la ligne"
+		self.caption.Position = UDim2.fromOffset(11, 55)
+		return
 	end
-	local age = self.aim.age + math.clamp(os.clock() - self.receivedAt, 0, 0.22)
-	local pulse = Math.penaltyPulse(age, Constants.SetPiece.PenaltyPeriod)
-	local point, visible = camera:WorldToViewportPoint(ball.Position)
-	self.ring.Visible = visible and self.penalty
-	self.ring.Position = UDim2.fromOffset(point.X, point.Y)
-	local diameter = (32 + 73 * pulse) * math.clamp(camera.ViewportSize.Y / 800, 0.63, 1.24)
-	self.ring.Size = UDim2.fromOffset(diameter, diameter)
-	self.stroke.Color = if pulse <= Constants.SetPiece.PenaltyPerfectRadius
-		then Theme.mint
-		elseif pulse <= Constants.SetPiece.PenaltyAcceptableRadius then Theme.gold
-		else Color3.fromRGB(245, 120, 115)
-	local direction =
-		Math.unit(Math.planar(if input.rawAim then input:rawAim() else input:visualAim()), self.aim.facing)
-	local side = Vector3.new(-self.aim.facing.Z, 0, self.aim.facing.X)
-	if self.penalty then
-		local angle = math.clamp(direction.Z / math.max(0.55, math.abs(direction.X)), -1, 1)
-		direction = Math.unit(self.aim.facing + Vector3.zAxis * angle * 0.44, self.aim.facing)
+
+	self.caption.Position = UDim2.fromOffset(11, 75)
+	local aim = if preview and preview.direction then preview.direction else input:rawAim()
+	local facing = detail.facing or Vector3.xAxis
+	if piece.penalty then
+		local elapsed = if Math.finite(self.sentAt)
+			then workspace:GetServerTimeNow() - self.sentAt
+			else os.clock() - (self.receivedAt or os.clock())
+		local age = (detail.age or 0) + math.clamp(elapsed, 0, 0.28)
+		local pulse = detail.pulse or Math.penaltyPulse(age, Piece.PenaltyPeriod)
+		local grade = feedback or Math.penaltyGrade(pulse)
+		local timing = grades[grade] or grades.Off
+		self.status.Text = if feedback
+			then timing[1]
+			elseif piece.seconds then string.format("%d s", math.max(0, piece.seconds))
+			else ""
+		self.status.TextColor3 = if feedback then timing[2] else Theme.mint
+		self.caption.Text = if feedback
+			then (if grade == "Perfect"
+				then "Précision maximale"
+				elseif grade == "Good" then "Légère dispersion"
+				else "Dispersion plus forte")
+			else aimLabel .. "   Vise   ·   Relâche " .. shoot .. " dans le vert"
+		self:showTiming(camera, ball.Position, grade, pulse, math.clamp(camera.ViewportSize.Y / 650, 0.71, 1.23))
+	elseif runup then
+		self.status.Text = techniques[technique] or techniques.Straight
+		self.caption.Text = "Course d’élan"
 	else
-		direction = Math.unit(self.aim.facing + side * direction:Dot(side) * 0.42, self.aim.facing)
+		self.status.Text = techniques[technique] or techniques.Straight
+		self.caption.Text = if touch
+			then "Joystick pour viser   ·   Maintiens Tir"
+			else aimLabel
+				.. "   Visée   ·   "
+				.. ControlGlyphs.label(self.settings, device, "call")
+				.. "   Technique\n"
+				.. ControlGlyphs.label(self.settings, device, "protect")
+				.. " + direction   Effet   ·   Maintiens "
+				.. shoot
+		self.cycle.Text = self.status.Text
 	end
-	for index, mark in self.marks do
-		local progress = index / #self.marks
-		local aim = ball.Position + direction * (progress * Constants.SetPiece.AimDistance)
-		local image, onScreen = camera:WorldToViewportPoint(aim + Vector3.yAxis * progress * 0.20)
-		mark.Position = UDim2.fromOffset(image.X, image.Y)
-		mark.Visible = onScreen and (not self.penalty or index >= 3)
+	if not piece.penalty then
+		self.spinValue.Text = if math.abs(spin) < 0.025
+			then "EFFET  Neutre"
+			else string.format(
+				"EFFET  %s %d %%",
+				if spin < 0 then "←" else "→",
+				math.round(math.abs(spin) * 100)
+			)
+		self.spin.Position = UDim2.fromScale(math.min(0.5, 0.5 + spin * 0.5), 0)
+		self.spin.Size = UDim2.fromScale(math.abs(spin) * 0.5, 1)
+	end
+	if self.guides.Visible then
+		local direction = if piece.penalty then aim else Math.unit(Math.planar(aim), facing)
+		self:showGuide(camera, ball.Position, piece, direction, spin, technique, power, preview and preview.kind)
 	end
 end
 

@@ -3,6 +3,7 @@ local Constants = require(Shared.Constants)
 local Math = require(Shared.FieldMath)
 local Footballers = require(script.Parent.Footballers)
 local Goalkeeper = require(script.Parent.Goalkeeper)
+local Penalty = require(script.Parent.Penalty)
 local Rules = require(script.Parent.Rules)
 
 local Field, Tune = Constants.Field, Constants.Match
@@ -12,8 +13,6 @@ Shootout.__index = Shootout
 local regulationKicks = 5
 local goalX = Field.HalfLength
 local spot = Math.point(goalX - Field.PenaltyDistance, 0)
-local keeperX = goalX - 0.75
-local cornerAim = Field.GoalHalfWidth - 1.65
 local resultTime = 1.30
 local shots = { shoot = true, finesse = true, lob = true }
 local dives = { keeper = true, tackle = true, slide = true }
@@ -101,8 +100,9 @@ function Shootout:prepare(match)
 			actor.keeperPlay = nil
 		end
 	end
-	taker.pos, taker.face = spot - Vector3.xAxis * 1.7, Vector3.xAxis
-	keeper.pos, keeper.face = Math.point(keeperX, 0), -Vector3.xAxis
+	taker.pos = Penalty.takerSpot(taker, spot, 1)
+	taker.face = Math.unit(spot - taker.pos, Vector3.xAxis)
+	keeper.pos, keeper.face = Penalty.keeperSpot(1), -Vector3.xAxis
 	match.ball:reset(spot)
 	match:clearInput()
 	match:select(if self.side == "H" then taker else keeper)
@@ -113,6 +113,7 @@ function Shootout:prepare(match)
 	self.stageUntil = match.time + delay
 	self.seconds = math.ceil(delay)
 	self.pendingStrike = nil
+	self.read = nil
 	announce(
 		match,
 		if localShot then "Tirs au but  •  Vise et charge ton tir" else "Tirs au but  •  Déplace ton gardien",
@@ -124,28 +125,19 @@ function Shootout:kick(match, kind: string, power: number, aim: number, timed: b
 	if self.pendingStrike then
 		return false
 	end
-	local shooter = self.taker
-	local accuracy = shooter.stats.shooting
-	local difficulty = match.difficulty
-	local random = match.random
-	local error = (1 - accuracy) * (if self.side == "H" then 3.8 else (4 - difficulty) * 2.55)
-	if timed then
-		local piece = Constants.SetPiece
-		local pulse = Math.penaltyPulse(match.time - self.aimAt, piece.PenaltyPeriod)
-		error += math.max(0, pulse - piece.PenaltyPerfectRadius) * 8.5
-	end
-	local placement = math.clamp(aim, -1, 1) * cornerAim + random:NextNumber(-error, error)
-	local direction = Math.unit(Math.point(goalX - spot.X, placement))
-	local windup = Tune.Step * Tune.StrikeWindupTicks
-	shooter.face = direction
-	Footballers.action(shooter, "shoot", match.time, Tune.StrikeDuration, windup)
-	self.pendingStrike = {
-		at = match.time + windup,
-		direction = direction,
-		kind = kind,
-		power = math.clamp(power, 0.2, 1),
-	}
-	return true
+	self.pendingStrike = Penalty.commit(
+		self.taker,
+		match.ball.pos,
+		1,
+		aim,
+		kind,
+		power,
+		match.time,
+		if timed then match.time - self.aimAt else nil,
+		match.random,
+		match.difficulty
+	)
+	return self.pendingStrike ~= nil
 end
 
 function Shootout:cancelStrike()
@@ -158,61 +150,13 @@ end
 function Shootout:releaseStrike(match)
 	local strike = self.pendingStrike
 	self.pendingStrike = nil
-	local shooter = self.taker
-	shooter.actionBall = match.ball.pos
-	match.ball:kick(shooter, strike.kind, strike.power, strike.direction, match.time)
+	Penalty.release(strike, match.ball, match.time)
 	self.stage = "Flight"
 	self.stageUntil = match.time + Tune.PenaltyFlightLimit
 	self.seconds = 0
-	local reaction = self.keeper.stats.reactions
-	self.reactAt = match.time + 0.13 + (3 - match.difficulty) * 0.035 - reaction * 0.075
-	self.readError = match.random:NextNumber(-1, 1)
-		* (4 - match.difficulty)
-		* (1.3 - self.keeper.stats.keeping * 0.72)
+	self.read =
+		Penalty.read(strike, self.keeper, self.side == "A", match.ball, match.time, match.difficulty, match.random)
 	announce(match, if self.side == "H" then "Frappe" else "Frappe  •  Plonge pour arrêter le ballon", "shoot")
-end
-
-local function projectedZ(ball, x: number): number
-	local vx = math.max(ball.vel.X, 1)
-	return ball.pos.Z + ball.vel.Z * math.max(x - ball.pos.X, 0) / vx
-end
-
-local function projectedContact(ball, x: number)
-	local linear = (x - ball.pos.X) / ball.vel.X
-	local tune = Constants.Ball
-	local grounded = ball.pos.Y <= tune.Radius + 0.00001 and ball.vel.Y <= 0.001
-	local drag = if grounded then tune.Friction else tune.Drag
-	local time = -math.log(math.max(0.01, 1 - linear * drag)) / drag
-	local y = if grounded
-		then tune.Radius
-		else math.max(tune.Radius, ball.pos.Y + time * (ball.vel.Y - tune.Gravity * time * 0.5))
-	return time, Vector3.new(x, y, ball.pos.Z + ball.vel.Z * linear)
-end
-
-function Shootout:dive(match, direction: number): boolean
-	if self.keeper.keeperPlay or match.ball.vel.X <= 1 then
-		return false
-	end
-	local keeper, ball = self.keeper, match.ball
-	local time, projected = projectedContact(ball, keeperX - 1.64)
-	if time < 0 or time > Constants.Keeper.MaximumLead + 0.06 then
-		return false
-	end
-	local z = keeper.pos.Z
-		+ math.clamp(direction, -Constants.Keeper.DiveReach + 0.14, Constants.Keeper.DiveReach - 0.14)
-	local point = Vector3.new(projected.X, projected.Y, z)
-	local plan = Goalkeeper.plan(keeper, point, -1)
-	if not plan then
-		return false
-	end
-	Goalkeeper.begin(
-		keeper,
-		plan,
-		match.time,
-		math.clamp(time, Constants.Keeper.MinimumLead, Constants.Keeper.MaximumLead),
-		ball
-	)
-	return true
 end
 
 function Shootout:moveKeeper(match, dt: number)
@@ -220,22 +164,19 @@ function Shootout:moveKeeper(match, dt: number)
 	if keeper.keeperPlay and Goalkeeper.move(keeper, keeper.keeperPlay, match.time, dt) then
 		return
 	end
-	local move = 0
-	if self.side == "A" and match.time - match.inputAt < Constants.Player.InputTimeout then
-		move = match.input.Z
-	elseif self.side == "H" and self.stage == "Flight" and match.time >= self.reactAt then
-		local separation = projectedZ(match.ball, keeperX) + self.readError - keeper.pos.Z
-		move = math.clamp(separation / 2.7, -1, 1)
-		self:dive(match, separation)
-		if keeper.keeperPlay then
+	if
+		self.side == "H"
+		and Penalty.isInFlight(self.read, match.ball, match.time)
+		and match.time >= self.read.reactAt
+	then
+		if Penalty.dive(self.read, match.ball, match.time) then
 			return
 		end
 	end
-	local speed = 10 + self.keeper.stats.agility * 6
-	local bound = Field.GoalHalfWidth - 0.5
-	local nextZ = math.clamp(keeper.pos.Z + move * speed * dt, -bound, bound)
-	keeper.vel = Vector3.zAxis * ((nextZ - keeper.pos.Z) / dt)
-	keeper.pos = Math.point(keeperX, nextZ)
+	local lateral = if self.side == "A" and match.time - match.inputAt < Constants.Player.InputTimeout
+		then match.input.Z
+		else 0
+	Penalty.keeperShuffle(keeper, 1, lateral, dt)
 end
 
 function Shootout:result(match, scored: boolean, label: string, cue: string)
@@ -265,10 +206,10 @@ function Shootout:advanceBall(match, dt: number)
 	local ball = match.ball
 	local keeper = self.keeper
 	local plan = keeper.keeperPlay
-	if plan and not plan.attempted and ball.vel.X > 1 then
+	if self.read and plan and not plan.attempted then
 		local before = ball.pos
-		local time, point = projectedContact(ball, plan.point.X)
-		if time >= 0 and time <= dt then
+		local point = Penalty.atPlane(self.read, ball, plan.point.X, dt)
+		if point then
 			ball.pos = point
 			if Goalkeeper.contact(plan, keeper, ball, match.time, -1) then
 				keeper.actionBall = ball.pos
@@ -303,17 +244,13 @@ end
 
 function Shootout:action(match, name: string, power: number, direction: Vector3): boolean
 	if self.side == "H" and self.stage == "Aim" and shots[name] then
-		local aim = direction.Z / math.max(0.55, math.abs(direction.X))
-		return self:kick(match, name, power, aim, true)
+		return self:kick(match, name, power, Math.penaltyAim(direction, 1), true)
 	end
 	if self.side == "A" and self.stage == "Flight" and dives[name] then
 		local aim = if math.abs(direction.Z) > 0.08 then direction.Z else match.input.Z
-		if math.abs(aim) <= 0.08 then
-			aim = projectedZ(match.ball, keeperX) - self.keeper.pos.Z
-		else
-			aim *= 3.65
+		if self.read then
+			return Penalty.dive(self.read, match.ball, match.time, math.clamp(aim, -1, 1))
 		end
-		return self:dive(match, aim)
 	end
 	return false
 end
@@ -343,8 +280,7 @@ function Shootout:step(match, dt: number)
 	elseif self.side == "H" then
 		self:result(match, false, "Délai de tir dépassé", "whistle")
 	else
-		local spread = match.difficulty * 0.11 + 0.61
-		local aim = match.random:NextNumber(-spread, spread)
+		local aim = Penalty.computerAim(match.difficulty, match.random)
 		local power = match.random:NextNumber(0.55, 0.88)
 		self:kick(match, "shoot", power, aim)
 	end
@@ -352,6 +288,7 @@ function Shootout:step(match, dt: number)
 end
 
 function Shootout:snapshot(time: number)
+	local kick = self.pendingStrike or self.read
 	return {
 		score = self.score,
 		attempts = self.attempts,
@@ -360,6 +297,11 @@ function Shootout:snapshot(time: number)
 		seconds = self.seconds,
 		winner = self.winner,
 		age = if self.stage == "Aim" and not self.pendingStrike then time - self.aimAt else nil,
+		facing = Vector3.xAxis,
+		runup = self.pendingStrike ~= nil,
+		direction = self.pendingStrike and self.pendingStrike.direction,
+		pulse = kick and kick.pulse,
+		grade = kick and kick.grade,
 	}
 end
 

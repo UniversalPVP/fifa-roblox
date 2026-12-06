@@ -4,7 +4,7 @@ Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en pa
 
 ## Jouer dans Studio
 
-Ouvrir `build/PleinAxe-v1.8.0.rbxl` dans Roblox Studio et appuyer sur **F5**. **Lancer le match** utilise l’affiche et les réglages indiqués à l’accueil. **Configurer** ouvre le choix des clubs, des tenues, de la difficulté, de la durée et du format. Le format **Coupe** départage les égalités en prolongation, puis aux tirs au but.
+Ouvrir `build/PleinAxe-v1.9.0.rbxl` dans Roblox Studio et appuyer sur **F5**. **Lancer le match** utilise l’affiche et les réglages indiqués à l’accueil. **Configurer** ouvre le choix des clubs, des tenues, de la difficulté, de la durée et du format. Le format **Coupe** départage les égalités en prolongation, puis aux tirs au but.
 
 La colonne de gauche donne accès au match rapide, aux deux carrières, à l’équipe, à l’entraînement et aux paramètres. Le multijoueur est indiqué « À venir ». **Entraînement** donne aussi accès à l’arène libre et aux statistiques. Les flèches du clavier, la croix directionnelle et le stick gauche déplacent la sélection. **Entrée** et **A / Croix** valident. Les boutons d’épaule changent de section ou de périphérique dans **Commandes**. **Retour arrière** ou **B / Rond** ramène à l’écran parent, ferme les remplacements ou reprend le match depuis la pause.
 
@@ -33,7 +33,13 @@ Dans **Paramètres → Configurer les commandes**, chaque action montre son rôl
 
 Maintenir une commande de frappe pour doser la puissance. Le pied d’appui se place pendant la préparation de la frappe. Pour défendre, cadrer le porteur avec **Ctrl**, puis lancer le tacle à portée du ballon. La récupération se décide au moment du contact. Avec le gardien, après avoir sécurisé un ballon, **E** relance à la main et **F** dégage de volée. Lors d’une reprise, le bandeau indique le moment où le tireur peut jouer et le délai avant la relance automatique. Le tactile utilise un joystick et des pages d’actions. La visée à la souris, l’entraîneur visuel et les ralentis se règlent séparément. Trois angles, trois hauteurs et trois niveaux de zoom sont disponibles. La musique, les effets sonores et l’ambiance du stade ont chacun leur volume dans **Paramètres**.
 
-Sur coup franc, suivre le guide de visée pour tirer, enrouler, centrer ou passer. Au penalty, charger la frappe puis relâcher quand le cercle est vert pour réduire la dispersion. En conduite, **J** ou le clic du stick droit arrête la balle sous la semelle. Orienter la feinte par rapport au joueur pour faire un râteau vers l’arrière, un roulement sur le côté, un passement de jambe en diagonale ou une feinte de corps vers l’avant. Une inclinaison progressive du stick droit ou son maintien pendant la charge d’une frappe conserve la visée. Le modificateur de gestes facultatif réserve toute la course du stick à la visée quand il est relâché. Après un but de ton équipe, l’arrêt semelle déclenche une célébration. En Carrière joueur, les commandes de passe, profondeur, centre et tir deviennent des demandes quand un partenaire a le ballon.
+### Coups francs et penalties
+
+Sur coup franc, oriente la visée avec les commandes latérales ou le stick droit. La visée reste en place au relâchement. **G** ou **croix bas** fait défiler la frappe droite, l’enroulée, la frappe rasante et la frappe levée. Maintiens la commande de protection (**Ctrl** ou **LT / L2**) et oriente latéralement pour régler l’effet. Maintiens puis relâche la commande de tir pour doser la puissance. Passe et centre restent disponibles. Sur écran tactile, les boutons du panneau changent la technique et l’effet.
+
+Au penalty et pendant une séance, place la cible, charge la frappe, puis relâche quand le cercle mobile entre dans la zone verte. Le timing optimal réduit la dispersion. La puissance, la direction et la technique restent actives après la validation, pendant la prise d’élan. Pour défendre, place le gardien sur sa ligne et déclenche son plongeon au départ du ballon. Les deux reprises se pratiquent aussi depuis **Entraînement → Reprises**.
+
+En conduite, **J** ou le clic du stick droit arrête la balle sous la semelle. Oriente la feinte par rapport au joueur pour faire un râteau vers l’arrière, un roulement sur le côté, un passement de jambe en diagonale ou une feinte de corps vers l’avant. Une inclinaison progressive du stick droit ou son maintien pendant la charge d’une frappe conserve la visée. Le modificateur de gestes facultatif réserve toute la course du stick à la visée quand il est relâché. Après un but de ton équipe, l’arrêt semelle déclenche une célébration. En Carrière joueur, les commandes de passe, profondeur, centre et tir deviennent des demandes quand un partenaire a le ballon.
 
 Dans **Pause → Remplacements**, choisir un titulaire et un remplaçant, puis confirmer. Le banc compte quatre joueurs de champ et un gardien. Les changements s’appliquent à l’arrêt de jeu suivant. En séance de tirs au but, viser avec la direction de déplacement ou le stick droit, puis utiliser une commande de tir. Lors des tentatives adverses, utiliser la direction latérale pour déplacer le gardien.
 
@@ -42,7 +48,7 @@ Pendant une décision d’arbitrage, **Entrée**, **B / Rond** ou le bouton **Pa
 ## Développer
 
 ```powershell
-rojo build -o build/PleinAxe-v1.8.0.rbxl
+rojo build -o build/PleinAxe-v1.9.0.rbxl
 rojo serve default.project.json --port 34873
 pwsh -NoProfile -File tests/match-smoke.ps1
 pwsh -NoProfile -File tests/match-smoke.ps1 -AISituations

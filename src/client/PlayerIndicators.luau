@@ -73,7 +73,11 @@ function PlayerIndicators:update(state, camera)
 	local view = workspace.CurrentCamera
 	local visible = view ~= nil and not camera.replaying and state.isHost ~= false
 	local live = visible and state.phase == "Playing" and not (state.academy and state.academy.phase ~= "Active")
-	local takingRestart = visible and state.restart and state.restart.ready and state.restart.canTake
+	local restart = state.restart
+	local takingRestart = visible
+		and restart
+		and restart.ready
+		and (restart.canTake or (restart.aim and restart.aim.defending))
 	local shootout = visible and state.phase == "Shootout"
 	local current = if live or takingRestart or shootout then camera:getModel(state.selected) else nil
 	local upcoming = if live

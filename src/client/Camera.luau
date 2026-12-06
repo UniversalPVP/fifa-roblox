@@ -21,6 +21,8 @@ local TV_PAN_SPEED = 120
 local PRESENTATION_WALK_END = 2.12
 local PRESENTATION_BLEND_START = 1.63
 local PRESENTATION_PREDICTION = 0.12
+local FREE_KICK_FLIGHT = 0.72
+local PENALTY_FLIGHT = 0.84
 
 local function blendRate(speed: number, dt: number): number
 	return 1 - math.exp(-speed * dt)
@@ -337,12 +339,145 @@ local function fitAcademy(eye, target, fov, ball, zone, aspect, strength)
 	return eye + offset, target + offset
 end
 
+local function restartView(eye, target, fov, ball, goal, aspect)
+	local view = CFrame.lookAt(eye, target)
+	local slope = math.tan(math.rad(fov * 0.5))
+	local sideLimit = slope * math.max(0.55, aspect) * 0.89
+	local function roomFor(point)
+		local localPoint = view:PointToObjectSpace(point)
+		local heightLimit = slope * (if localPoint.Y > 0 then 0.83 else 0.66)
+		return math.max(math.abs(localPoint.X) / sideLimit, math.abs(localPoint.Y) / heightLimit) + localPoint.Z
+	end
+	local post = Vector3.zAxis * Field.GoalHalfWidth + Vector3.yAxis * Field.GoalHeight
+	local backing = math.max(roomFor(ball), roomFor(goal + post), roomFor(goal + post * Vector3.new(1, 1, -1)))
+	return eye - view.LookVector * math.clamp(backing, 0, 27), target, fov
+end
+
+local function setPieceContext(state, ball)
+	if not state or state.phase == "Menu" or state.phase == "Fulltime" then
+		return nil
+	end
+	local shootout = state.shootout
+	if shootout and (shootout.stage == "Aim" or shootout.stage == "Flight") then
+		return {
+			key = "Shootout" .. shootout.side,
+			penalty = true,
+			defending = shootout.side == "A",
+			forward = shootout.facing or Vector3.xAxis,
+			runup = shootout.runup,
+			flying = shootout.stage == "Flight",
+		}
+	end
+	local restart = state.restart
+	if restart and restart.ready and (restart.kind == "FreeKick" or restart.kind == "Penalty") then
+		local penalty = restart.kind == "Penalty"
+		local aim = restart.aim
+		if not penalty and (not restart.canTake or not aim) then
+			return nil
+		end
+		return {
+			key = restart.id,
+			penalty = penalty,
+			defending = restart.side == "A",
+			taker = restart.takerId,
+			forward = aim and aim.facing or Vector3.xAxis * (if ball.X >= 0 then 1 else -1),
+			runup = aim and (aim.runup or aim.windup),
+		}
+	end
+	return nil
+end
+
+function Camera:setPieceView(state, ball: Vector3, aspect: number)
+	local phase = state and state.phase
+	local nextPiece = setPieceContext(state, ball)
+	local piece = self.setPiece
+	if nextPiece then
+		if not piece or piece.key ~= nextPiece.key then
+			nextPiece.spot = Vector3.new(ball.X, ball.Y, ball.Z)
+			piece = nextPiece
+		else
+			piece.runup = piece.runup or nextPiece.runup
+		end
+		if nextPiece.flying then
+			piece.flightAt = piece.flightAt or self.elapsed
+		end
+		self.setPiece = piece
+	elseif piece and not (state and state.restart) and (phase == "Playing" or phase == "Goal") then
+		if piece.runup or (state and state.kickCue) then
+			piece.flightAt = piece.flightAt or self.elapsed
+		end
+	elseif phase ~= "Paused" and not (state and state.shootout and state.shootout.stage == "Result") then
+		self.setPiece = nil
+		return nil
+	elseif piece and phase ~= "Paused" then
+		piece.flightAt = piece.flightAt or self.elapsed
+	end
+	if not piece then
+		return nil
+	end
+	local flight = piece.flightAt and self.elapsed - piece.flightAt
+	if
+		(flight and not nextPiece and flight > (if piece.penalty then PENALTY_FLIGHT else FREE_KICK_FLIGHT))
+		or (flight and not nextPiece and GuiService.ReducedMotionEnabled)
+		or (not nextPiece and phase ~= "Paused" and not flight)
+	then
+		self.setPiece = nil
+		return nil
+	end
+	-- A paused camera retains its angle, while the match UI receives focus.
+	local spot = piece.spot
+	local attack = if piece.forward.X >= 0 then 1 else -1
+	local goal = Vector3.new(Field.HalfLength * attack, 0, 0)
+	local offset = goal - Vector3.new(spot.X, 0, spot.Z)
+	local forward = if offset.Magnitude > 0.001 then offset.Unit else Vector3.xAxis * attack
+	local right = Vector3.new(-forward.Z, 0, forward.X)
+	local fit = math.clamp(1.40 / math.max(aspect, 0.65), 1, 1.50)
+	local eye, target, fov
+	if piece.penalty and piece.defending then
+		-- Behind the keeper, the two screen directions match the goal line.
+		eye = goal + forward * (8.5 * fit) + Vector3.yAxis * (6.6 * fit) + right * 1.4
+		target = goal:Lerp(spot, 0.48) + Vector3.yAxis * 0.90
+		fov = 46
+	elseif piece.penalty then
+		eye = spot - forward * (14.2 * fit) + Vector3.yAxis * (6.5 * fit) - right * 0.46
+		target = spot + forward * 11.6 + Vector3.yAxis * 1.4
+		fov = 42
+	else
+		if not piece.shoulder then
+			local taker = self:getModel(piece.taker)
+			local root = taker and taker.PrimaryPart
+			local lateral = if root then (root.Position - spot):Dot(right) else 0
+			piece.shoulder = if math.abs(lateral) > 0.18
+				then -math.sign(lateral)
+				elseif spot.Z * attack >= 0 then -1
+				else 1
+		end
+		eye = spot - forward * (20.6 * fit) + Vector3.yAxis * (8.4 * fit) + right * (4.4 * piece.shoulder)
+		target = spot + forward * math.clamp(offset.Magnitude * 0.47, 10.1, 24.5) + Vector3.yAxis * 1.7
+		fov = 47
+	end
+	if flight and phase ~= "Paused" and not GuiService.ReducedMotionEnabled then
+		local follow = math.clamp(flight / 0.45, 0, 1)
+		local travel = ball - spot
+		if travel.Magnitude < 68 then
+			target += travel * (0.32 * follow)
+			eye += travel * (0.13 * follow)
+		end
+	elseif piece.runup then
+		target += forward * 1.15
+	end
+	return restartView(eye, target, fov, if flight then ball else spot, goal, aspect)
+end
+
 function Camera:update(dt, phase, selected, mode, state, decision, preparation)
 	self.elapsed += dt
 	local camera = workspace.CurrentCamera
 	local ball = self:getBall()
 	local academy = mode == "Academy" or mode == "FreeArena"
 	local presentation = self:trackPresentation(state and state.presentation, phase, dt)
+	if phase == "Paused" and self.setPiece and self.setPiece.flightAt then
+		self.setPiece.flightAt += dt
+	end
 	local phaseChanged = phase ~= self.phase
 	local menuHandoff = phaseChanged and (self.phase == "Menu" or phase == "Menu")
 	self.phase = phase
@@ -359,6 +494,7 @@ function Camera:update(dt, phase, selected, mode, state, decision, preparation)
 	local aspect = camera.ViewportSize.X / math.max(camera.ViewportSize.Y, 1)
 	local eye, target, fov
 	local wide = self.view == 1 and not academy and phase ~= "Penalty" and not (state and state.shootout)
+	local dedicated = false
 	local tracked = self:trackBall(
 		if active and ball then ball.Position else nil,
 		dt,
@@ -366,6 +502,7 @@ function Camera:update(dt, phase, selected, mode, state, decision, preparation)
 		phaseChanged
 	)
 	if playback then
+		self.setPiece = nil
 		eye, target, fov = replayView(playback, goalSide, lateral, aspect, self.replay.angle)
 	elseif tracked then
 		local restart = state and state.restart
@@ -383,16 +520,9 @@ function Camera:update(dt, phase, selected, mode, state, decision, preparation)
 		end
 		local offset, spread =
 			self:followPlayer(point, focusPosition, dt, academy, phaseChanged and restart ~= nil)
-		local piece = restart and restart.ready and restart.canTake and restart.aim
-		local shootout = state and state.shootout
-		if piece or (shootout and shootout.side == "H" and shootout.stage == "Aim") then
-			local forward = if piece then piece.facing else Vector3.xAxis
-			local side = Vector3.new(-forward.Z, 0, forward.X)
-			local distance = if phase == "FreeKick" then 21 else 17
-			local fit = math.clamp(1.48 / math.max(aspect, 0.65), 1, 1.45)
-			eye = point - forward * (distance * fit) + Vector3.yAxis * (7.2 * fit) - side * 0.9
-			target = point + forward * 13 + Vector3.yAxis * 0.9
-			fov = if phase == "FreeKick" then 47 else 43
+		eye, target, fov = self:setPieceView(state, tracked, aspect)
+		if eye then
+			dedicated = true
 		elseif career and focusPosition then
 			eye, target, fov = self:playerView(focusPosition, tracked, aspect)
 		elseif wide then
@@ -411,12 +541,14 @@ function Camera:update(dt, phase, selected, mode, state, decision, preparation)
 			eye, target, fov = presentationView(presentation, eye, target, fov)
 		end
 	else
+		self.setPiece = nil
 		eye, target, fov = cinematic(self.elapsed)
 	end
 
 	local speed = if replaying
 		then 12
 		elseif leaveReplay or presentation then 8.5
+		elseif dedicated then 8.8
 		elseif active then (if wide then 5.2 else 6.3)
 		else 3.5
 	local rate = blendRate(speed, dt)
@@ -426,7 +558,13 @@ function Camera:update(dt, phase, selected, mode, state, decision, preparation)
 		self.field = fov
 	else
 		local movement = (target - self.target) * rate
-		if wide and phase == "Playing" and not leaveReplay and movement.Magnitude > TV_PAN_SPEED * dt then
+		if
+			wide
+			and phase == "Playing"
+			and not dedicated
+			and not leaveReplay
+			and movement.Magnitude > TV_PAN_SPEED * dt
+		then
 			movement = movement.Unit * TV_PAN_SPEED * dt
 		end
 		local angle = (self.eye - self.target):Lerp(eye - target, rate)

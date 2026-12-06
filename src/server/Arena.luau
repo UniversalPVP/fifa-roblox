@@ -991,6 +991,14 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 			visual.frames[i] = AthletePose.scaleFrame(frame, position, scale)
 		end
 	end
+	if motion and motion.wallLift and motion.wallLift > 0 then
+		local jumpOffset = UP * motion.wallLift
+		for i, frame in visual.frames do
+			if i ~= 6 then
+				visual.frames[i] = frame + jumpOffset
+			end
+		end
+	end
 	FootballerSkeleton.move(visual)
 	local preparingStrike = action ~= nil
 		and motion

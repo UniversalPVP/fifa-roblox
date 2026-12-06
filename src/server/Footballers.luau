@@ -144,13 +144,17 @@ function Footballers.separate(actors)
 		end
 		for j = i + 1, #actors do
 			local second = actors[j]
-			if not second.sentOff then
+			if not second.sentOff and not (first.wallJumpAt and second.wallJumpAt) then
 				local offset = second.pos - first.pos
 				local distance = offset.Magnitude
 				if distance < 2.5 then
 					local separation = Math.unit(offset, Vector3.zAxis) * ((2.5 - distance) * 0.17)
-					first.pos -= separation
-					second.pos += separation
+					if not first.wallJumpAt then
+						first.pos -= separation
+					end
+					if not second.wallJumpAt then
+						second.pos += separation
+					end
 				end
 			end
 		end

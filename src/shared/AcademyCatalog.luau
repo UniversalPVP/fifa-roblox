@@ -201,11 +201,11 @@ local drills = {
 		"free_kick",
 		"Reprises",
 		"Coup franc direct",
-		"Après le signal, vise une ouverture près du mur. Dose un tir placé ou piqué.",
+		"Après le signal, règle la direction, choisis une technique et dose la puissance. Ajuste l’effet pour contourner le mur.",
 		"Marquer sur coup franc",
 		1,
 		20,
-		{ "finesse", "lob" }
+		{ "call", "shoot" }
 	),
 	drill(
 		"corner",
@@ -221,12 +221,11 @@ local drills = {
 		"penalty",
 		"Reprises",
 		"Penalty",
-		"Après le signal, vise un côté du but et dose ton tir. Garde la direction jusqu’au relâchement.",
+		"Vise un côté du but, charge la frappe puis relâche quand le cercle mobile entre dans la zone verte.",
 		"Marquer deux penalties",
 		2,
 		22,
-		{ "shoot", "move" },
-		"Après le signal, maintiens deux directions en diagonale vers le but. Garde-les jusqu’au relâchement du tir."
+		{ "shoot", "move" }
 	),
 	drill(
 		"throw_in",

@@ -259,6 +259,21 @@ end
 
 local academyDevice = ControlGlyphs.activeDevice
 
+local function setPieceViewActive(state): boolean
+	if state.isHost == false or state.phase == "Paused" then
+		return false
+	end
+	local restart, shootout = state.restart, state.shootout
+	return (
+		restart ~= nil
+		and restart.ready
+		and restart.aim ~= nil
+		and (restart.canTake or restart.aim.defending == true)
+	)
+		or (shootout ~= nil and (shootout.stage == "Aim" or shootout.stage == "Flight"))
+		or state.penaltyFlight ~= nil
+end
+
 function Interface.new(parent, config, send, camera, settings, matchOptions, savePreferences)
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "PleinAxe"
@@ -2469,7 +2484,9 @@ function Interface:updateState(state)
 	elseif state.academy then
 		banner = nil
 	end
-	local showBanner = not self.overlay.Visible and not self.decisions.panel.Visible
+	local hasAimPanel = setPieceViewActive(state)
+		and (if state.shootout then state.shootout.stage == "Aim" else restart ~= nil)
+	local showBanner = not self.overlay.Visible and not self.decisions.panel.Visible and not hasAimPanel
 	self.matchHud:showBanner(if showBanner then banner else nil, phase)
 	if self.overlay.Visible then
 		self.overlayMode.Text = if state.mode == "Training" then "ENTRAÎNEMENT" else self.matchHud.tickerKind.Text
@@ -2560,9 +2577,14 @@ function Interface:updateCoach(camera)
 		then (if ControlGlyphs.family(self.settings) == "PlayStation" then "Rond" else "B")
 		else "Entrée"
 	matchHud:showLive(entrance, replaying, state.academy, skip)
+	if setPieceViewActive(state) then
+		matchHud.radar.Visible = false
+		matchHud.selectedCard.Visible = false
+	end
 	matchHud.coach.Visible = self.settings.coach
 		and state.phase == "Playing"
 		and not state.academy
+		and not state.penaltyFlight
 		and not replaying
 		and UIS.PreferredInput ~= Enum.PreferredInput.Touch
 	matchHud.coachLine.Visible, matchHud.coachArrow.Visible = false, false

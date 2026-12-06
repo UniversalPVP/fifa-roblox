@@ -3,6 +3,7 @@ local Constants = require(Shared.Constants)
 local Math = require(Shared.FieldMath)
 
 local Field, Tune = Constants.Field, Constants.Ball
+local FreeKick = Constants.SetPiece.FreeKick
 local Radius = Tune.Radius
 local Ball = {}
 Ball.__index = Ball
@@ -150,9 +151,10 @@ function Ball:kick(
 	direction: Vector3,
 	time: number,
 	contactKind: string?,
-	curveSide: number?
+	curveSide: number?,
+	launchProfile
 ): boolean
-	local profile = kicks[kind]
+	local profile = launchProfile or kicks[kind]
 	if not profile then
 		return false
 	end
@@ -357,7 +359,10 @@ end
 function Ball:playerHit(actors, finish: Vector3, velocity: Vector3, at: number, duration: number, frameEnd: number)
 	local previous = self.pos
 	local owner = self.owner
-	if self.catchUntil > at or math.min(finish.Y, previous.Y) > Tune.BodyHeight + Radius then
+	if
+		self.catchUntil > at
+		or math.min(finish.Y, previous.Y) > Tune.BodyHeight + Radius + FreeKick.WallJumpHeight
+	then
 		return nil
 	end
 	local closestTime, closestDistance = math.huge, math.huge
@@ -384,10 +389,13 @@ function Ball:playerHit(actors, finish: Vector3, velocity: Vector3, at: number, 
 		then
 			continue
 		end
-		local startingFeet = feet - actorMotion * math.max(0, frameEnd - at)
+		local lift = if actor.wallJumpAt then Math.freeKickWallLift(actor.wallJumpAt, at) else 0
+		local nextLift = if actor.wallJumpAt then Math.freeKickWallLift(actor.wallJumpAt, at + duration) else 0
+		local rise = (nextLift - lift) / math.max(0.00001, duration)
+		local startingFeet = feet - actorMotion * math.max(0, frameEnd - at) + Vector3.yAxis * lift
 		local start = previous - startingFeet
-		local ending = finish - startingFeet - actorMotion * duration
-		local relativeVelocity = velocity - actorMotion
+		local ending = finish - startingFeet - actorMotion * duration - Vector3.yAxis * (nextLift - lift)
+		local relativeVelocity = velocity - actorMotion - Vector3.yAxis * rise
 		local bodyTime = cylinderHit(start, ending, 0.57 + Radius, 0, 1.45)
 		local torsoTime = cylinderHit(start, ending, 0.73 + Radius, 1.45, Tune.BodyHeight + Radius)
 		if torsoTime and (bodyTime == nil or torsoTime < bodyTime) then
@@ -398,7 +406,9 @@ function Ball:playerHit(actors, finish: Vector3, velocity: Vector3, at: number, 
 		local controlTime
 		local vertical = relativeVelocity.Y
 		if
-			not actor.keeperPlay
+			lift == 0
+			and nextLift == 0
+			and not actor.keeperPlay
 			and Math.planar(relativeVelocity).Magnitude < 34 + dribble * 19
 			and vertical < 13
 			and vertical > -18 - 7 * dribble

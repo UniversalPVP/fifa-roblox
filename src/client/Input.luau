@@ -5,6 +5,7 @@ local UIS = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("PleinAxe")
 local Constants = require(Shared:WaitForChild("Constants"))
 local Controls = require(Shared:WaitForChild("Controls"))
+local Math = require(Shared:WaitForChild("FieldMath"))
 
 local Input = {}
 Input.__index = Input
@@ -51,6 +52,12 @@ local defending = { pass = "press", shoot = "tackle", cross = "slide", through =
 local careerRequests = { pass = "call", shoot = "askShot", cross = "askCross", through = "askThrough" }
 local penaltyShots = { shoot = true, finesse = true, lob = true }
 local penaltySaves = { keeper = true, tackle = true, slide = true }
+local techniques = {
+	{ name = "Straight", shot = "shoot" },
+	{ name = "Curl", shot = "finesse" },
+	{ name = "Drive", shot = "shoot" },
+	{ name = "Chip", shot = "lob" },
+}
 local setPieces = {
 	Kickoff = true,
 	GoalKick = true,
@@ -108,6 +115,34 @@ local function chargeContext(state)
 		return state.phase, state.selected, attempt
 	end
 	return state.phase, state.selected, nil
+end
+
+local function aimingContext(state)
+	local restart = state.restart
+	if restart and restart.ready and restart.canTake and restart.aim and state.phase == restart.kind then
+		return "reprise/" .. tostring(restart.id),
+			restart.kind,
+			restart.aim.facing,
+			restart.aim.runup or restart.aim.windup
+	end
+	local shootout = state.shootout
+	if state.phase == "Shootout" and shootout and shootout.side == "H" and shootout.stage == "Aim" then
+		return "séance", "Penalty", Vector3.xAxis, shootout.runup
+	end
+	return nil
+end
+
+local function defendingPenalty(state): boolean
+	local restart = state.restart
+	return (
+		state.phase == "Penalty"
+		and restart
+		and restart.ready
+		and restart.aim
+		and restart.aim.defending == true
+	)
+		or (state.phase == "Playing" and state.penaltyFlight and state.penaltyFlight.defending == true)
+		or false
 end
 
 function Input.new(camera, send, getState, getSettings, togglePause, skipDecision, navigate)
@@ -265,9 +300,15 @@ function Input:canAct(name: string): boolean
 	if state.phase == "Goal" then
 		return name == "celebrate"
 	end
+	if defendingPenalty(state) then
+		return state.phase == "Playing" and penaltySaves[name] == true
+	end
 	if setPieces[state.phase] then
 		local restart = state.restart
 		if not restart or not (restart.canTake and restart.ready) then
+			return false
+		end
+		if restart.aim and (restart.aim.runup or restart.aim.windup) then
 			return false
 		end
 		return if state.phase == "Penalty" then penaltyShots[name] == true else chargeTime[name] ~= nil
@@ -276,8 +317,12 @@ function Input:canAct(name: string): boolean
 		local shootout = state.shootout
 		return shootout ~= nil
 			and (
-				(shootout.side == "H" and shootout.stage == "Aim" and penaltyShots[name] == true)
-				or (shootout.side == "A" and shootout.stage == "Flight" and penaltySaves[name] == true)
+				(
+					shootout.side == "H"
+					and shootout.stage == "Aim"
+					and not shootout.runup
+					and penaltyShots[name] == true
+				) or (shootout.side == "A" and shootout.stage == "Flight" and penaltySaves[name] == true)
 			)
 	end
 	return true
@@ -310,12 +355,112 @@ function Input:visualAim(): Vector3
 	return if aim.Magnitude > 0.05 then aim else self.lastAim
 end
 
+function Input:aimingPiece()
+	local state = self.getState()
+	local id, phase, facing, locked = aimingContext(state)
+	if not id then
+		if state.phase ~= "Paused" then
+			self.pieceAim = nil
+		end
+		return nil
+	end
+	local piece = self.pieceAim
+	if not piece or piece.id ~= id then
+		piece = { id = id, phase = phase, facing = facing, lateral = 0, technique = 1 }
+		self.pieceAim = piece
+	end
+	piece.locked = locked
+	return piece
+end
+
+local function pieceDirection(piece): Vector3
+	if piece.phase == "FreeKick" then
+		return Math.freeKickAim(piece.facing, piece.lateral)
+	end
+	local right = Vector3.new(-piece.facing.Z, 0, piece.facing.X)
+	return right * piece.lateral
+end
+
+local function pieceSpin(piece, technique): number
+	return piece.spin or (if technique == "Curl" then 0.65 else 0)
+end
+
+function Input:cycleSetPieceTechnique(step: number?): boolean
+	local piece = self:aimingPiece()
+	if not piece or piece.phase ~= "FreeKick" then
+		return false
+	end
+	if not piece.locked and self:active() then
+		local direction = step or (if self:isHeld("protect") or self.touchProtect then -1 else 1)
+		piece.technique = (piece.technique + direction - 1) % #techniques + 1
+	end
+	return true
+end
+
+function Input:adjustSetPieceSpin(delta: number)
+	local piece = self:aimingPiece()
+	if piece and piece.phase == "FreeKick" and not piece.locked and self:active() then
+		piece.spin = math.clamp(pieceSpin(piece, techniques[piece.technique].name) + delta, -1, 1)
+	end
+end
+
+function Input:setPiecePreview()
+	local piece = self:aimingPiece()
+	if not piece then
+		return nil
+	end
+	if piece.locked and piece.release then
+		return piece.release
+	end
+	local technique = techniques[piece.technique].name
+	local shot = "shoot"
+	for _, charge in self.charging do
+		technique, shot = charge.technique or technique, charge.name
+		break
+	end
+	return {
+		direction = pieceDirection(piece),
+		power = self:power(),
+		spin = pieceSpin(piece, technique),
+		technique = technique,
+		kind = shot,
+	}
+end
+
+function Input:updateSetPiece(dt: number)
+	local piece = self:aimingPiece()
+	if not piece or piece.locked or not self:active() then
+		return
+	end
+	local viewAim = if self.aim.Magnitude > 0.08 then self.aim else self:screenMove()
+	local lateral = viewAim.X
+	local tuning = Constants.SetPiece
+	if math.abs(lateral) > 0.05 then
+		if piece.phase == "FreeKick" and (self:isHeld("protect") or self.touchProtect) then
+			self:adjustSetPieceSpin(lateral * dt * tuning.SpinRate)
+		else
+			piece.lateral = math.clamp(piece.lateral + lateral * dt * tuning.AimRate, -1, 1)
+		end
+	elseif self.getSettings().mouseAim and string.find(UIS:GetLastInputType().Name, "^Mouse") then
+		local ball = self.camera:getBall()
+		if ball then
+			local right = Vector3.new(-piece.facing.Z, 0, piece.facing.X)
+			local wanted = self.camera:aimAt(UIS:GetMouseLocation(), ball.Position)
+			if wanted.Magnitude > 0.05 then
+				piece.lateral = math.clamp(wanted:Dot(right) * tuning.MouseAimScale, -1, 1)
+			end
+		end
+	end
+end
+
 function Input:context(name: string, device: string?, source): string
 	local state = self.getState()
 	if state.phase == "Goal" and (name == "shoot" or name == "feint" or name == "sole") then
 		return "celebrate"
 	end
-	if state.phase == "Shootout" and state.shootout and state.shootout.side == "A" then
+	if
+		defendingPenalty(state) or (state.phase == "Shootout" and state.shootout and state.shootout.side == "A")
+	then
 		return if name == "shoot" or name == "pass" or name == "through" or name == "cross" then "keeper" else name
 	end
 	if state.phase == "Playing" and state.possession == "A" then
@@ -351,15 +496,16 @@ function Input:context(name: string, device: string?, source): string
 	return name
 end
 
-function Input:action(name: string, power: number, pointer, wanted: Vector3?)
+function Input:action(name: string, power: number, pointer, wanted: Vector3?, technique: string?)
 	if name == "sole" then
 		name, wanted = "feint", Vector3.zero
 	end
 	if not self:canAct(name) then
 		return
 	end
-	local aim = wanted or self:rawAim()
-	if not wanted and pointer and self.getSettings().mouseAim then
+	local piece = self:aimingPiece()
+	local aim = wanted or (if piece then pieceDirection(piece) else self:rawAim())
+	if not piece and not wanted and pointer and self.getSettings().mouseAim then
 		local model = self.camera:getModel(self.getState().selected)
 		local point = Vector2.new(pointer.X, pointer.Y)
 		aim = self.camera:aimAt(point, model and model.PrimaryPart and model.PrimaryPart.Position)
@@ -367,6 +513,7 @@ function Input:action(name: string, power: number, pointer, wanted: Vector3?)
 	local assist = self.getSettings().assist or 2
 	if
 		aim.Magnitude < 0.05
+		and not piece
 		and assist == 1
 		and name ~= "switch"
 		and name ~= "feint"
@@ -377,16 +524,43 @@ function Input:action(name: string, power: number, pointer, wanted: Vector3?)
 	if aim.Magnitude > 1 then
 		aim = aim.Unit
 	end
-	self.send("Action", { name = name, power = power, x = aim.X, z = aim.Z, assist = assist })
+	local spin = if piece and technique then pieceSpin(piece, technique) else nil
+	if piece and penaltyShots[name] then
+		piece.release = { direction = aim, power = power, technique = technique, spin = spin or 0, kind = name }
+	end
+	self.send("Action", {
+		name = name,
+		power = power,
+		x = aim.X,
+		z = aim.Z,
+		assist = assist,
+		curve = spin,
+		style = if technique == "Drive" then "Drive" else nil,
+	})
 end
 
 function Input:begin(name: string, identifier, pointer, device: string?, source)
+	if name == "call" and self:cycleSetPieceTechnique() then
+		return
+	end
 	name = self:context(name, device, source)
 	if not self:canAct(name) then
 		return
 	end
 	local duration = chargeTime[name]
 	if duration then
+		local piece = self:aimingPiece()
+		if piece and next(self.charging) then
+			return
+		end
+		local technique
+		if piece and piece.phase == "FreeKick" and penaltyShots[name] then
+			local selected = techniques[piece.technique]
+			technique = if name == "finesse" then "Curl" elseif name == "lob" then "Chip" else selected.name
+			if name == "shoot" then
+				name = selected.shot
+			end
+		end
 		local phase, actor, stage = chargeContext(self.getState())
 		self.charging[identifier] = {
 			name = name,
@@ -396,6 +570,7 @@ function Input:begin(name: string, identifier, pointer, device: string?, source)
 			phase = phase,
 			actor = actor,
 			stage = stage,
+			technique = technique,
 		}
 	elseif direct[name] then
 		local academy = self.getState().academy
@@ -415,7 +590,7 @@ function Input:finish(identifier, pointer)
 		return
 	end
 	local power = math.clamp((os.clock() - charge.start) / charge.duration, 0.16, 1)
-	self:action(charge.name, power, pointer or charge.pointer)
+	self:action(charge.name, power, pointer or charge.pointer, nil, charge.technique)
 end
 
 function Input:beginInput(input, processed)
@@ -657,6 +832,7 @@ function Input:updateMovement(immediate: boolean?)
 	local liveMovement = active
 		and (
 			state.phase == "Playing"
+			or defendingPenalty(state)
 			or (state.phase == "Shootout" and state.shootout and state.shootout.side == "A")
 		)
 	local movement = if liveMovement then world else Vector3.zero
@@ -678,7 +854,8 @@ function Input:updateMovement(immediate: boolean?)
 	end
 end
 
-function Input:update()
+function Input:update(dt: number)
+	self:updateSetPiece(math.min(dt or 0, 0.08))
 	self:updateMovement()
 end
 

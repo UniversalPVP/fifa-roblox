@@ -255,6 +255,7 @@ $modules = [ordered]@{
     Ball = 'src/server/Ball.luau'
     Footballers = 'src/server/Footballers.luau'
     Goalkeeper = 'src/server/Goalkeeper.luau'
+    Penalty = 'src/server/Penalty.luau'
     Rules = 'src/server/Rules.luau'
     FootballAI = 'src/server/FootballAI.luau'
     Restarts = 'src/server/Restarts.luau'

@@ -1,5 +1,24 @@
 # Rapport de tests
 
+## Version 1.9.0 · Coups francs et penalties
+
+### Coups francs
+
+- Depuis un match rapide lancé dans Roblox Studio, placement d’un coup franc à 30 studs du but et décalé à droite. La caméra spécifique, les cinq joueurs du mur, la courbe de visée et les barres d’effet et de puissance ont été observés en jeu. Les entrées clavier ont sélectionné l’enroulée, décalé la visée et réglé l’effet opposé à **−68 %**, à **60 %** de puissance. Le serveur a enregistré une seule frappe. Le ballon est resté immobile pendant l’élan, puis le jeu a repris au contact.
+- Depuis **Entraînement → Reprises → Coup franc direct**, deux changements de technique au clavier ont sélectionné la frappe rasante. La console et l’affichage ont confirmé le lancement. Les tests de simulation comparent les quatre techniques, l’espace devant le mur et sa collision quand il saute.
+
+### Penalties et gardiens
+
+- Deux penalties réglementaires dans Studio, avec visée latérale et puissance chargée au clavier. Le serveur a confirmé **Perfect** pour un cercle à **0,035** et **Off** pour un cercle à **0,993**. La note est figée pendant l’élan. La simulation compare la dispersion à puissance et direction égales.
+- Le même timing a été confirmé en séance de tirs au but et depuis l’exercice **Penalty** de l’Académie. La séance dirigée s’est achevée et le retour à l’accueil a fonctionné.
+- Sur un penalty adverse dans Studio, le gardien a été sélectionné et déplacé de **5 studs** sans quitter sa ligne, depuis la caméra défensive. Sur un deuxième tir, la commande au clavier à droite après le contact a déclenché `diveHighRight` en jeu. Les **15 situations de gardien** passent en Luau, dont les plongeons manuels des deux côtés en séance. La sensation de jeu sur manette physique reste à vérifier.
+
+### Contrôles de régression
+
+- Les trois matchs de fumée et **235 scénarios ciblés** passent. Les **23 exercices** et les **huit étapes du tutoriel** passent également avec le pilote clavier. Compilation Luau, Selene et StyLua réussis. Les situations dirigées utilisent une copie Studio locale. La construction livrée utilise les entrées normales du projet.
+- Aucune erreur Luau du jeu pendant les essais. L’avertissement Roblox connu pour l’asset `203785492` reste présent.
+- Clips locaux `build/PleinAxe-v1.9.0-Coup-franc.mp4`, `build/PleinAxe-v1.9.0-Penalty.mp4` et `build/PleinAxe-v1.9.0-Gardien.mp4`.
+
 ## Version 1.8.0 · Commandes et tutoriel
 
 ### Commandes, pictogrammes et personnalisation

@@ -62,6 +62,7 @@ end
 
 local function canMove(): boolean
 	return (match.phase == "Playing" and (not match.academy or match.academy.phase == "Active"))
+		or (match.phase == "Penalty" and match:penaltyDefender() ~= nil)
 		or (match.phase == "Shootout" and match.shootout.side == "A")
 end
 
@@ -130,6 +131,7 @@ end
 
 local function sendState(player)
 	local data = match:snapshot()
+	data.sentAt = workspace:GetServerTimeNow()
 	local function to(user)
 		local current = table.clone(data)
 		current.isHost = user == host
@@ -376,8 +378,14 @@ Command.OnServerEvent:Connect(function(player, verb, payload)
 			return
 		end
 		budget.action = now
-		local direction = Math.unit(Math.point(number(data.x, 0, -1, 1), number(data.z, 0, -1, 1)))
-		match:action(data.name, number(data.power, 0.4, 0, 1), direction, level(data.assist, 2, 3))
+		local direction = Math.point(number(data.x, 0, -1, 1), number(data.z, 0, -1, 1))
+		local shot = data.name == "shoot" or data.name == "finesse" or data.name == "lob"
+		local penalty = shot and (match.phase == "Penalty" or match.phase == "Shootout")
+		direction = if penalty then Math.limit(direction, 1) else Math.unit(direction)
+		local freeKick = shot and match.restart and match.restart.kind == "FreeKick" and match.phase == "FreeKick"
+		local curve = if freeKick and Math.finite(data.curve) then math.clamp(data.curve, -1, 1) else nil
+		local style = if freeKick and data.name == "shoot" and data.style == "Drive" then "Drive" else nil
+		match:action(data.name, number(data.power, 0.4, 0, 1), direction, level(data.assist, 2, 3), curve, style)
 		return
 	end
 	if verb == "Substitute" or verb == "CancelSub" then

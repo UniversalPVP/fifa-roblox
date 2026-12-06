@@ -325,6 +325,7 @@ function AcademyUI:updateMatch(drill, phase, device, touchPage, restart)
 				math.ceil(drill.remaining)
 			)
 		local directionalSwitch = drill.id == "switch" and device == "gamepad"
+		local setPieceGuide = drill.id == "penalty" or drill.id == "free_kick"
 		local keyboardHelp = (device == "keyboard" or device == "mouse") and item.keyboardInstructions
 		local gamepadHelp = device == "gamepad" and item.gamepadInstructions
 		local touchHelp = device == "touch" and item.touchInstructions
@@ -337,21 +338,32 @@ function AcademyUI:updateMatch(drill, phase, device, touchPage, restart)
 			elseif gamepadHelp then item.gamepadInstructions
 			elseif touchHelp then item.touchInstructions
 			else item.instructions
+		self.guideHelp.Visible = not setPieceGuide
 		for i, chip in self.guideControls do
 			local command = if directionalSwitch
 				then (if i == 1 then "directionSwitch" else nil)
 				else item.controls[i]
-			chip.Parent.Visible = command ~= nil
-			if command then
+			chip.Parent.Visible = not setPieceGuide and command ~= nil
+			if command and not setPieceGuide then
 				chip.Text = controlHint(self.settings, device, drill, command, touchPage)
 			end
 		end
-		local feedback = if restart and restart.canTake
-			then (if restart.ready then "À toi de jouer." else "Attends le signal pour jouer.")
+		local feedback = if setPieceGuide
+				and restart
+				and restart.ready
+			then ""
+			elseif restart and restart.canTake then (if restart.ready
+				then "À toi de jouer."
+				else "Attends le signal pour jouer.")
 			else drill.feedback
 		self.guideFeedback.Text = feedback or ""
 		self.guideFeedback.Visible = self.guideFeedback.Text ~= ""
-		self.guide.Size = UDim2.fromOffset(516, if self.guideFeedback.Visible then 184 else 152)
+		self.guideFeedback.Position = UDim2.fromOffset(16, if setPieceGuide then 59 else 148)
+		local height = if setPieceGuide
+			then (if self.guideFeedback.Visible then 91 else 66)
+			elseif self.guideFeedback.Visible then 184
+			else 152
+		self.guide.Size = UDim2.fromOffset(516, height)
 	end
 	if self.result.Visible then
 		self.resultTitle.Text = drill.title
