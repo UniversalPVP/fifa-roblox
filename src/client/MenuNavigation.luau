@@ -4,23 +4,23 @@ local Theme = require(script.Parent.Theme)
 local Navigation = {}
 local right, down = Vector2.new(1, 0), Vector2.new(0, 1)
 local actions = setmetatable({}, { __mode = "k" })
-local focusRing = Instance.new("Frame")
-focusRing.Name = "CadreSelection"
-focusRing.Size = UDim2.fromScale(1, 1)
-focusRing.BackgroundTransparency = 1
-focusRing.Interactable = false
-local corners = Instance.new("UICorner")
-corners.CornerRadius = UDim.new(0, 7)
-corners.Parent = focusRing
-local stroke = Instance.new("UIStroke")
-stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-stroke.Color = Theme.ice
-stroke.Thickness = 2
-stroke.Parent = focusRing
+local focusImage = Instance.new("Frame")
+focusImage.Name = "RepereSelection"
+focusImage.Size = UDim2.fromScale(1, 1)
+focusImage.BackgroundTransparency = 1
+focusImage.Interactable = false
+local focusLine = Instance.new("Frame")
+focusLine.AnchorPoint = Vector2.new(0, 0.5)
+focusLine.Position = UDim2.new(0, 2, 0.5, 0)
+focusLine.Size = UDim2.new(0, 2, 0.60, 0)
+focusLine.BackgroundColor3 = Theme.mint
+focusLine.BorderSizePixel = 0
+focusLine.Interactable = false
+focusLine.Parent = focusImage
 
 function Navigation.bind(button: GuiButton, handler: () -> ())
 	actions[button] = handler
-	button.SelectionImageObject = focusRing
+	button.SelectionImageObject = focusImage
 	button.Activated:Connect(handler)
 	button.Destroying:Once(function()
 		actions[button] = nil
@@ -67,7 +67,8 @@ function Navigation.linkRail(buttons: { GuiButton }, focusForPage: (GuiButton, n
 		if Navigation.canFocus(button) then
 			table.insert(available, { button = button, index = index })
 		else
-			button.NextSelectionUp, button.NextSelectionDown, button.NextSelectionRight = nil, nil, nil
+			button.NextSelectionUp, button.NextSelectionDown, button.NextSelectionLeft, button.NextSelectionRight =
+				nil, nil, nil, nil
 		end
 	end
 	local count = #available

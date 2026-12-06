@@ -3,8 +3,9 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("PleinAxe")
 local AthletePose = require(Shared.AthletePose)
+local Face = require(Shared.FootballerFace)
 
-type Scene = { parent: Instance, transform: CFrame }
+type Scene = { parent: Instance, transform: CFrame, ball: BasePart? }
 
 local MenuPlayer = {}
 MenuPlayer.__index = MenuPlayer
@@ -118,12 +119,23 @@ local function prepareRig(model, transform, worldSpace)
 	return rig
 end
 
-local function pose(rig, time)
-	local breath = math.sin(time * 1.72)
-	local shift = math.sin(time * 0.77)
-	local look = math.sin(time * 0.58)
-	local torso = CFrame.new(0.075 + 0.065 * shift, AthletePose.Height + 0.024 * breath, 0.015 - 0.044 * shift)
-		* CFrame.Angles(0.023 + breath * 0.026, 0.10 + 0.06 * shift, -0.043 + 0.029 * shift)
+local function beat(time: number, beginning: number, ending: number): number
+	local t = math.clamp((time - beginning) / (ending - beginning), 0, 1)
+	return math.sin(t * math.pi) ^ 2
+end
+
+local function pose(rig, time, dt, ball, still)
+	local breath = math.sin(time * 1.52)
+	local shift = math.sin(time * 0.53 + 0.6) * 0.78 + math.sin(time * 0.93) * 0.22
+	local cycle = time % 12.6
+	local glance = beat(cycle, 4.1, 6.7)
+	local adjust = beat(cycle, 9.0, 11.6)
+	local look = math.sin(time * 0.47)
+	local torso = CFrame.new(
+		0.048 + 0.085 * shift - adjust * 0.028,
+		AthletePose.Height + 0.020 * breath - adjust * 0.027,
+		0.014 - 0.032 * shift
+	) * CFrame.Angles(0.028 + breath * 0.017 - glance * 0.046, 0.08 + 0.08 * shift, -0.033 + 0.036 * shift)
 	local function world(frame)
 		return rig.transform * AthletePose.scaleFrame(frame, Vector3.zero, rig.scale)
 	end
@@ -131,7 +143,11 @@ local function pose(rig, time)
 	rig.head.CFrame = world(
 		torso
 			* CFrame.new(0, 0.64, 0)
-			* CFrame.Angles(0.018 + breath * 0.04, -0.22 + 0.13 * look + 0.024 * shift, -0.05 * shift)
+			* CFrame.Angles(
+				0.017 + breath * 0.019 - glance * 0.29,
+				-0.24 + 0.09 * look + 0.023 * shift + glance * 0.34,
+				-0.046 * shift
+			)
 			* CFrame.new(0, 0.38, 0)
 	)
 	for _, limb in ipairs(rig.limbs) do
@@ -139,18 +155,20 @@ local function pose(rig, time)
 		local arm, forearm, hand = AthletePose.arm(
 			torso,
 			side,
-			side * (0.13 + 0.12 * shift) + 0.058 * breath,
-			0.27 + side * 0.046 + breath * 0.025,
-			0.38 + side * 0.16 + 0.10 * shift
+			side * (0.12 + 0.105 * shift) + 0.037 * breath + adjust * 0.06,
+			0.22 + side * 0.054 + breath * 0.019,
+			0.31 + side * 0.12 + 0.083 * shift
 		)
 		limb.arm.CFrame, limb.forearm.CFrame, limb.hand.CFrame = world(arm), world(forearm), world(hand)
-		local shoe = Vector3.new(side * 0.365, AthletePose.BootHeight, limb.bootZ)
-		local thigh, shin, boot = AthletePose.leg(torso, CFrame.identity, side, shoe, 0, -0.18)
+		local heel = if side == 1 then adjust else 0
+		local shoe = Vector3.new(side * 0.36, AthletePose.BootHeight, limb.bootZ + heel * 0.026)
+		local thigh, shin, boot = AthletePose.leg(torso, CFrame.identity, side, shoe, heel * 0.085, -0.15)
 		limb.thigh.CFrame, limb.shin.CFrame, limb.boot.CFrame = world(thigh), world(shin), world(boot)
 	end
 	for _, link in ipairs(rig.details) do
 		link.part.CFrame = link.driver.CFrame * link.offset
 	end
+	Face.step(rig.head, time, dt, if ball and glance > 0.15 then ball.Position else nil, still)
 end
 
 local function fit(view, camera)
@@ -263,7 +281,8 @@ function MenuPlayer:loadRig()
 	end
 	self.rig, self.source = rig, source
 	self:applyKit()
-	pose(rig, if self.reducedMotion then 0 else self.time)
+	Face.expression(rig.head, "focus")
+	pose(rig, if self.reducedMotion then 0 else self.time, POSE_INTERVAL, scene and scene.ball, self.reducedMotion)
 	if self.visible or not scene then
 		model.Parent = self.world
 	end
@@ -285,7 +304,7 @@ function MenuPlayer:setVisible(visible: boolean, reducedMotion: boolean)
 		end
 	elseif self.rig then
 		if visible and reducedMotion and motionChanged then
-			pose(self.rig, 0)
+			pose(self.rig, 0, POSE_INTERVAL, self.scene and self.scene.ball, true)
 		end
 		if self.scene then
 			local parent = if visible then self.world else nil
@@ -310,8 +329,8 @@ function MenuPlayer:update(dt: number)
 		self.time += math.min(dt, 0.1)
 		self.elapsed += dt
 		if self.elapsed >= POSE_INTERVAL then
+			pose(self.rig, self.time, self.elapsed, self.scene and self.scene.ball, false)
 			self.elapsed %= POSE_INTERVAL
-			pose(self.rig, self.time)
 		end
 	end
 end

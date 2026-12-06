@@ -4,9 +4,9 @@ Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en pa
 
 ## Jouer dans Studio
 
-Ouvrir `build/PleinAxe-v1.4.0.rbxl` dans Roblox Studio et appuyer sur **F5**. **Lancer le match** utilise l’affiche et les réglages indiqués à l’accueil. **Configurer** ouvre le choix des clubs, des tenues, de la difficulté, de la durée et du format. Le format **Coupe** départage les égalités en prolongation, puis aux tirs au but.
+Ouvrir `build/PleinAxe-v1.5.0.rbxl` dans Roblox Studio et appuyer sur **F5**. **Lancer le match** utilise l’affiche et les réglages indiqués à l’accueil. **Configurer** ouvre le choix des clubs, des tenues, de la difficulté, de la durée et du format. Le format **Coupe** départage les égalités en prolongation, puis aux tirs au but.
 
-La colonne de gauche donne accès au match rapide, aux deux carrières, à l’équipe, à l’entraînement et aux paramètres. **Entraînement** donne aussi accès à l’arène libre et aux statistiques. Au clavier, utiliser les flèches et **Entrée**. À la manette, les boutons d’épaule changent de section. **Retour arrière** au clavier et **B / Rond** à la manette reviennent à l’écran précédent depuis un écran secondaire.
+La colonne de gauche donne accès au match rapide, aux deux carrières, à l’équipe, à l’entraînement et aux paramètres. Le multijoueur est indiqué « À venir ». **Entraînement** donne aussi accès à l’arène libre et aux statistiques. Au clavier, utiliser les flèches et **Entrée**. À la manette, les boutons d’épaule changent de section. **Retour arrière** au clavier et **B / Rond** à la manette reviennent à l’écran précédent depuis un écran secondaire.
 
 Dans **Carrière manager**, choisir un club et créer une saison. Le championnat comporte six journées. Chaque journée avance après le coup de sifflet final ou après une simulation. L’écran affiche le calendrier, le classement, le dernier résultat et l’objectif de fin de saison. Une nouvelle saison devient disponible après la dernière journée. Le budget, les transferts et les contrats restent à développer.
 
@@ -36,7 +36,7 @@ Pendant une décision d’arbitrage, **Entrée**, **B / Rond** ou le bouton **Pa
 ## Développer
 
 ```powershell
-rojo build -o build/PleinAxe-v1.4.0.rbxl
+rojo build -o build/PleinAxe-v1.5.0.rbxl
 rojo serve default.project.json --port 34873
 pwsh -NoProfile -File tests/match-smoke.ps1
 pwsh -NoProfile -File tests/match-smoke.ps1 -AttackBenchmark
@@ -45,7 +45,7 @@ pwsh -NoProfile -File tests/match-smoke.ps1 -Academy -Keyboard
 
 Les outils et leurs versions sont définis dans `rokit.toml`. Le compilateur Luau autonome sert aux tests. Les trois dossiers `src/shared`, `src/server` et `src/client` alimentent les conteneurs déclarés dans `default.project.json`. Le stade se construit au démarrage de la partie. Le plugin Rojo peut se connecter au port 34873. Pour synchroniser ponctuellement depuis MCP, exécuter [`scripts/sync-studio.luau`](scripts/sync-studio.luau) dans le DataModel `Edit` de la place locale.
 
-Le terrain annexe de l’accueil est généré en 3D par `MenuVenue`. Les tribunes, le ballon, l’éclairage et le footballeur sont rendus ensemble par la caméra Roblox. [Registre des ressources](ASSET_LICENSES.md)
+Le centre d’entraînement de l’accueil, son éclairage, son footballeur et son ballon sont rendus en 3D par Roblox. Dans les paramètres, **Musique** règle la bande-son, **Effets** règle les retours des commandes et **Ambiance** règle le fond sonore du centre et les tribunes en match. [Registre des ressources](ASSET_LICENSES.md)
 
 - [Architecture](ARCHITECTURE.md)
 - [Rapport de tests](TEST_REPORT.md)

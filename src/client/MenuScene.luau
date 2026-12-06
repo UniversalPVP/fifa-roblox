@@ -9,14 +9,16 @@ local MenuScene = {}
 MenuScene.__index = MenuScene
 
 local TRANSITION = TweenInfo.new(0.19, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
-local ground = Venue.origin + Vector3.new(-3.22, 0.016, -2.7)
-local playerOrientation = CFrame.lookAt(ground, ground + Vector3.new(0.20, 0, -1))
+local ground = Venue.origin + Venue.playerPosition
+local playerOrientation = CFrame.lookAt(ground, ground + Vector3.new(0.58, 0, -1))
 local dusk = {
-	ClockTime = 17.72,
-	Brightness = 1.7,
-	ExposureCompensation = 0.06,
-	Ambient = Color3.fromRGB(128, 132, 150),
-	OutdoorAmbient = Color3.fromRGB(111, 130, 148),
+	ClockTime = 17.79,
+	Brightness = 2.1,
+	ExposureCompensation = 0.28,
+	Ambient = Color3.fromRGB(143, 149, 164),
+	OutdoorAmbient = Color3.fromRGB(144, 153, 180),
+	EnvironmentDiffuseScale = 0.37,
+	EnvironmentSpecularScale = 0.29,
 }
 
 local function layer(parent, name, transparency)
@@ -42,43 +44,50 @@ function MenuScene.new(parent)
 	local canvas = layer(parent, "ArrierePlan", 1)
 	local left = layer(canvas, "OmbreNavigation", 0)
 	shade(left, 0, {
-		NumberSequenceKeypoint.new(0, 0.05),
-		NumberSequenceKeypoint.new(0.24, 0.27),
-		NumberSequenceKeypoint.new(0.43, 0.60),
-		NumberSequenceKeypoint.new(0.68, 0.93),
+		NumberSequenceKeypoint.new(0, 0.16),
+		NumberSequenceKeypoint.new(0.25, 0.33),
+		NumberSequenceKeypoint.new(0.44, 0.63),
+		NumberSequenceKeypoint.new(0.69, 0.97),
 		NumberSequenceKeypoint.new(1, 1),
 	})
 	local edges = layer(canvas, "OmbreVerticale", 0)
 	shade(edges, 90, {
-		NumberSequenceKeypoint.new(0, 0.54),
-		NumberSequenceKeypoint.new(0.40, 0.91),
-		NumberSequenceKeypoint.new(0.68, 1),
-		NumberSequenceKeypoint.new(1, 0.18),
+		NumberSequenceKeypoint.new(0, 0.74),
+		NumberSequenceKeypoint.new(0.32, 0.97),
+		NumberSequenceKeypoint.new(0.66, 1),
+		NumberSequenceKeypoint.new(1, 0.32),
 	})
-	local venue = Venue.new()
-	local player = MenuPlayer.new(canvas, { parent = venue, transform = playerOrientation })
+	local venue, flags = Venue.new()
+	local ball = venue:FindFirstChild("Ballon de présentation")
+	local player = MenuPlayer.new(canvas, { parent = venue, transform = playerOrientation, ball = ball })
 	local atmosphere = Instance.new("Atmosphere")
 	atmosphere.Name = "AtmosphereAccueil"
-	atmosphere.Color = Color3.fromRGB(179, 207, 240)
-	atmosphere.Decay = Color3.fromRGB(124, 150, 195)
-	atmosphere.Density, atmosphere.Offset, atmosphere.Haze, atmosphere.Glare = 0.25, 0.13, 1.22, 0.13
+	atmosphere.Color = Color3.fromRGB(185, 204, 244)
+	atmosphere.Decay = Color3.fromRGB(157, 145, 174)
+	atmosphere.Density, atmosphere.Offset, atmosphere.Haze, atmosphere.Glare = 0.285, 0.16, 1.88, 0.20
 	local grade = Instance.new("ColorCorrectionEffect")
 	grade.Name = "ÉtalonnageAccueil"
-	grade.Saturation, grade.Contrast = -0.085, 0.075
-	grade.TintColor = Color3.fromRGB(219, 238, 255)
+	grade.Saturation, grade.Contrast = -0.11, 0.045
+	grade.TintColor = Color3.fromRGB(248, 246, 255)
 	local bloom = Instance.new("BloomEffect")
 	bloom.Name = "HalosAccueil"
-	bloom.Intensity, bloom.Threshold, bloom.Size = 0.25, 0.86, 22
+	bloom.Intensity, bloom.Threshold, bloom.Size = 0.20, 1.8, 23
+	local focus = Instance.new("DepthOfFieldEffect")
+	focus.Name = "ProfondeurAccueil"
+	focus.FocusDistance, focus.InFocusRadius, focus.FarIntensity = 9.5, 16, 0.10
 	local veil = layer(canvas, "VoileInterieur", 1)
 	local self = setmetatable({
 		venue = venue,
+		flags = flags,
 		player = player,
-		ball = venue:FindFirstChild("Ballon de présentation"),
+		ball = ball,
 		atmosphere = atmosphere,
 		grade = grade,
 		bloom = bloom,
+		focus = focus,
 		veil = veil,
 		time = 0,
+		ambientSample = 0,
 		home = true,
 	}, MenuScene)
 	self:setVisible(true)
@@ -91,12 +100,13 @@ function MenuScene.new(parent)
 		atmosphere:Destroy()
 		grade:Destroy()
 		bloom:Destroy()
+		focus:Destroy()
 	end)
 	return self
 end
 
 function MenuScene:show(pageKey: string, reducedMotion: boolean)
-	local transparency = if pageKey == "Match" then 1 elseif pageKey == "MatchSetup" then 0.57 else 0.42
+	local transparency = if pageKey == "Match" then 1 elseif pageKey == "MatchSetup" then 0.55 else 0.43
 	if transparency == self.transparency and reducedMotion == self.reducedMotion then
 		return
 	end
@@ -124,6 +134,7 @@ function MenuScene:setVisible(visible: boolean)
 	self.atmosphere.Parent = if visible then Lighting else nil
 	self.grade.Parent = if visible then Lighting else nil
 	self.bloom.Parent = if visible then Lighting else nil
+	self.focus.Parent = if visible then Lighting else nil
 	if visible then
 		self.matchLighting = {}
 		for property, value in dusk do
@@ -146,15 +157,24 @@ function MenuScene:update(dt: number)
 	end
 	self.player:update(dt)
 	if not self.reducedMotion then
-		self.time = (self.time + dt) % 60
+		self.time += math.min(dt, 0.1)
+		self.ambientSample += dt
+		if self.ambientSample >= 1 / 20 then
+			self.ambientSample %= 1 / 20
+			Venue.animate(self.flags, self.time)
+		end
 	end
-	local drift = if self.reducedMotion then 0 else math.sin(self.time * math.pi / 30)
+	local angle = self.time * math.pi / 22
+	local drift = math.sin(angle)
 	local aspect = camera.ViewportSize.X / math.max(camera.ViewportSize.Y, 1)
 	local fov = 39
-	local shift = math.tan(math.rad(fov / 2)) * (ground.Z + 13.2) * math.min(aspect, 2.45) * 0.55
-	local x = (ground - Venue.origin).X + shift + drift * 0.20
-	local eye = Venue.origin + Vector3.new(x, 2.37, -13.33 - drift * 0.11)
-	local subject = Venue.origin + Vector3.new(x + drift * 0.1, 1.88, 5)
+	local portrait = aspect < 1
+	local distance = if portrait then 14.8 else 9.6 + math.clamp((1.22 - aspect) * 2.2, 0, 1.5)
+	local offset = if portrait then 0.21 else math.clamp(0.135 + aspect * 0.064, 0.17, 0.249)
+	local shift = math.tan(math.rad(fov / 2)) * distance * math.min(aspect, 3.2) * offset * 2
+	local x = ground.X + shift + drift * 0.22
+	local eye = Vector3.new(x, 2.24 + math.sin(angle * 0.74) * 0.095, ground.Z - distance - drift * 0.14)
+	local subject = Vector3.new(x + drift * 0.13, if portrait then 0.72 else 1.98, ground.Z + 0.25)
 	camera.CFrame = CFrame.lookAt(eye, subject)
 	camera.Focus = CFrame.new(subject)
 	camera.FieldOfView = fov

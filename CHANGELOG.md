@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 1.5.0 · 6 décembre 2026
+
+- Accueil remanié avec une navigation en texte, une affiche compacte et un centre d’entraînement 3D au crépuscule. Le footballeur du jeu change d’appui et la caméra se déplace lentement.
+- Survol et sélection animés à 104 %, transitions courtes et sous-menus aux surfaces plus sobres. Retours sonores distincts pour le survol, la validation et le retour, avec des volumes indépendants pour la musique, les effets et l’ambiance.
+
 ## 1.4.0 · 6 décembre 2026
 
 - Préparation des corners, touches, coups francs, coups de pied de but et reprises après hors-jeu. Le tireur récupère le ballon et rejoint le point, ses partenaires se placent, puis la caméra rend la vue de jeu.

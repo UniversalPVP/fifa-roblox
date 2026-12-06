@@ -6,16 +6,20 @@ MatchAudio.__index = MatchAudio
 
 local levelGain = { 0, 0.48, 1 }
 local interfaceCue = "rbxasset://sounds/volume_slider.ogg"
+local stadiumBed = "rbxassetid://1847279317"
+local stadiumMusic = "rbxassetid://9042040977"
+local uiSpecs = {
+	hover = { speed = 1.24, volume = 0.057, low = -7, mid = -1, high = -10, passive = true },
+	focus = { speed = 1.24, volume = 0.057, low = -7, mid = -1, high = -10, passive = true },
+	confirm = { speed = 1.06, volume = 0.112, low = -2, mid = 2, high = -6, passive = false },
+	back = { speed = 0.77, volume = 0.095, low = 1, mid = -3, high = -14, passive = false },
+}
 local cueSpecs = {
 	pass = { "rbxassetid://9119322076", 1.14, 0.29 },
 	shoot = { "rbxassetid://9119327493", 1.04, 0.52 },
 	save = { "rbxassetid://9119322076", 0.86, 0.34 },
 	whistle = { "rbxassetid://9117260246", 1.08, 0.37 },
 	goal = { "rbxassetid://242796405", 1, 0.48 },
-	hover = { interfaceCue, 1.30, 0.055 },
-	focus = { interfaceCue, 1.44, 0.065 },
-	confirm = { interfaceCue, 1.17, 0.105 },
-	back = { interfaceCue, 0.81, 0.095 },
 	bounce = { "rbxassetid://9119322076", 1.36, 0.04 },
 	post = { "rbxassetid://9119322076", 1.62, 0.12 },
 	deflection = { "rbxassetid://9119322076", 0.93, 0.10 },
@@ -24,7 +28,6 @@ local cueSpecs = {
 	tackle = { "rbxassetid://9119322076", 0.98, 0.20 },
 }
 local worldCues = { save = true, whistle = true, goal = true }
-local uiCues = { hover = true, focus = true, confirm = false, back = false }
 local physicalContact = { bounce = true, post = true, deflection = true }
 local playerContact = { dribble = true, receive = true, pass = true, shoot = true, tackle = true }
 
@@ -41,6 +44,12 @@ local function makeGroup(name): SoundGroup
 	group.Name = name
 	group.Parent = SoundService
 	return group
+end
+
+local function equalize(track: Sound, low: number, mid: number, high: number)
+	local filter = Instance.new("EqualizerSoundEffect")
+	filter.LowGain, filter.MidGain, filter.HighGain = low, mid, high
+	filter.Parent = track
 end
 
 local function gain(value, default): number
@@ -96,24 +105,31 @@ function MatchAudio.new(settings)
 		sounds[name] =
 			sound(folder, if name == "goal" then ambienceGroup else soundGroup, name, data[1], data[2], data[3])
 	end
-	local crowd = sound(folder, ambienceGroup, "Tribunes", "rbxassetid://1847279317", 1, 0)
-	local music = sound(folder, musicGroup, "MusiqueAccueil", "rbxassetid://9042040977", 1, 0)
-	crowd.Looped, music.Looped = true, true
+	for name, spec in uiSpecs do
+		local voice = sound(folder, soundGroup, name, interfaceCue, spec.speed, spec.volume)
+		equalize(voice, spec.low, spec.mid, spec.high)
+		sounds[name] = voice
+	end
+	local crowd = sound(folder, ambienceGroup, "Tribunes", stadiumBed, 1, 0)
+	local trainingBed = sound(folder, ambienceGroup, "AmbianceCentre", stadiumBed, 0.91, 0)
+	local music = sound(folder, musicGroup, "MusiqueAccueil", stadiumMusic, 1, 0)
+	crowd.Looped, trainingBed.Looped, music.Looped = true, true, true
+	-- The distant stands stay behind the menu music, even at full ambience volume.
+	equalize(trainingBed, -4, -7, -21)
 	local steps = {}
 	for index = 1, 2 do
 		local step =
 			sound(folder, soundGroup, "Pas" .. index, "rbxasset://sounds/action_footsteps_plastic.mp3", 1.08, 0)
 		step.PlaybackRegionsEnabled = true
 		step.PlaybackRegion = NumberRange.new(0, 0.15)
-		local filter = Instance.new("EqualizerSoundEffect")
-		filter.LowGain, filter.MidGain, filter.HighGain = 1, -3, -13
-		filter.Parent = step
+		equalize(step, 1, -3, -13)
 		steps[index] = step
 	end
 	local self = setmetatable({
 		settings = settings,
 		sounds = sounds,
 		crowd = crowd,
+		trainingBed = trainingBed,
 		music = music,
 		steps = steps,
 		musicGroup = musicGroup,
@@ -122,7 +138,7 @@ function MatchAudio.new(settings)
 		lift = 0,
 		stepIndex = 2,
 		lastPassive = -math.huge,
-		lastUI = -math.huge,
+		lastAction = -math.huge,
 		lastWorld = -math.huge,
 		lastContact = -math.huge,
 		lastBallCollision = -math.huge,
@@ -131,7 +147,7 @@ function MatchAudio.new(settings)
 	}, MatchAudio)
 	self:levels()
 	task.spawn(function()
-		ContentProvider:PreloadAsync({ sounds.pass, sounds.shoot, steps[1] })
+		ContentProvider:PreloadAsync({ sounds.hover, sounds.pass, sounds.shoot, steps[1], trainingBed, music })
 	end)
 	return self
 end
@@ -163,27 +179,27 @@ end
 
 function MatchAudio:ui(name: string?, source)
 	local cue = name or "confirm"
-	local isPassive = uiCues[cue]
-	if isPassive == nil or gain(self.settings.sound, 3) == 0 then
+	local spec = uiSpecs[cue]
+	if not spec or gain(self.settings.sound, 3) == 0 then
 		return
 	end
 	local now = os.clock()
-	if isPassive then
+	if spec.passive then
 		if
-			now - self.lastUI < 0.17
-			or now - self.lastPassive < 0.10
-			or (source ~= nil and source == self.lastSource and now - self.lastPassive < 0.25)
+			now - self.lastAction < 0.19
+			or now - self.lastPassive < 0.105
+			or (source ~= nil and source == self.lastSource and now - self.lastPassive < 0.23)
 		then
 			return
 		end
 		self.lastPassive, self.lastSource = now, source
 	else
-		if now - self.lastUI < 0.085 then
+		if cue == self.lastActionCue and now - self.lastAction < 0.08 then
 			return
 		end
-		self.lastUI = now
+		self.lastAction, self.lastActionCue = now, cue
 	end
-	if self.uiVoice and self.uiVoice.Playing then
+	if self.uiVoice then
 		self.uiVoice:Stop()
 	end
 	self:levels()
@@ -257,22 +273,20 @@ function MatchAudio:update(state, camera, dt: number)
 	local menu = phase == "Menu"
 	local matchMode = state.mode == "Match"
 	local target = 0
-	if self.ambienceGroup.Volume > 0 then
-		if menu then
-			target = 0.038
-		elseif matchMode then
-			local ball = camera:getBall()
-			local chance = if ball and phase == "Playing"
-				then math.clamp((math.abs(ball.Position.X) - 48) / 57, 0, 1)
-				else 0
-			target = 0.105 + chance * 0.12 + self.lift
-			if phase == "Paused" or phase == "Halftime" or phase == "Fulltime" then
-				target *= 0.36
-			end
+	local ambience = self.ambienceGroup.Volume > 0
+	if ambience and matchMode and not menu then
+		local ball = camera:getBall()
+		local chance = if ball and phase == "Playing"
+			then math.clamp((math.abs(ball.Position.X) - 48) / 57, 0, 1)
+			else 0
+		target = 0.105 + chance * 0.12 + self.lift
+		if phase == "Paused" or phase == "Halftime" or phase == "Fulltime" then
+			target *= 0.36
 		end
 	end
 	mix(self.crowd, target, dt, 3.2)
-	mix(self.music, if menu and self.musicGroup.Volume > 0 then 0.13 else 0, dt, 2.4)
+	mix(self.trainingBed, if menu and ambience then 0.065 else 0, dt, if menu then 3.2 else 4.8)
+	mix(self.music, if menu and self.musicGroup.Volume > 0 then 0.15 else 0, dt, if menu then 2.6 else 5.2)
 	if menu then
 		self.lift = 0
 	end

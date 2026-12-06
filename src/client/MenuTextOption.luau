@@ -2,16 +2,18 @@ local GuiService = game:GetService("GuiService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
+local Navigation = require(script.Parent.MenuNavigation)
 local Theme = require(script.Parent.Theme)
 
 local MenuTextOption = {}
 local hoverScale = 1.04
 local clickScale = 1.015
-local clickDuration = 0.09
-local scaleTiming = TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-local idleColor = Theme.gray:Lerp(Theme.ice, 0.25)
-local hoverColor = Color3.new(1, 1, 1)
-local clickColor = Theme.mint:Lerp(Theme.ice, 0.2)
+local touchScale = 0.985
+local clickDuration = 0.085
+local focusTiming = TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local idleColor = Theme.gray:Lerp(Theme.ice, 0.28)
+local focusColor = Color3.new(1, 1, 1)
+local clickColor = Theme.mint:Lerp(Theme.ice, 0.48)
 
 local selectionImage = Instance.new("Frame")
 selectionImage.Name = "SelectionTexte"
@@ -21,6 +23,13 @@ selectionImage.Interactable = false
 
 local options = {}
 
+local function pointerMode(): boolean
+	local inputType = UserInputService:GetLastInputType()
+	return inputType ~= Enum.UserInputType.Touch
+		and inputType ~= Enum.UserInputType.Keyboard
+		and not Navigation.isGamepad(inputType)
+end
+
 UserInputService.InputBegan:Connect(function(input)
 	local key = input.KeyCode
 	if key ~= Enum.KeyCode.Return and key ~= Enum.KeyCode.KeypadEnter and key ~= Enum.KeyCode.ButtonA then
@@ -28,7 +37,14 @@ UserInputService.InputBegan:Connect(function(input)
 	end
 	local option = options[GuiService.SelectedObject]
 	if option and not UserInputService:GetFocusedTextBox() then
-		option.click()
+		option.press()
+	end
+end)
+
+UserInputService.LastInputTypeChanged:Connect(function()
+	local cue = if pointerMode() then "hover" else nil
+	for _, option in options do
+		option.paint(false, cue)
 	end
 end)
 
@@ -58,110 +74,129 @@ function MenuTextOption.attach(button: TextButton, cue): (boolean) -> ()
 	caption.Size = UDim2.fromScale(1 / hoverScale, 1)
 	caption.BackgroundTransparency = 1
 	caption.BorderSizePixel = 0
-	caption.FontFace = button.FontFace
-	caption.Text = button.Text
+	caption.FontFace, caption.TextSize, caption.Text = button.FontFace, button.TextSize, button.Text
 	caption.TextXAlignment = Enum.TextXAlignment.Left
 	caption.TextTruncate = Enum.TextTruncate.AtEnd
 	caption.ZIndex = button.ZIndex
 	caption.Parent = button
 	local focus = Instance.new("Frame")
 	focus.Name = "Focus"
-	focus.Position = UDim2.new(0, 0, 0.5, 15)
+	focus.Position = UDim2.new(0, 0, 1, -3)
 	focus.Size = UDim2.fromOffset(23, 1)
-	focus.BackgroundColor3, focus.BackgroundTransparency = Theme.mint, 0.13
+	focus.BackgroundColor3, focus.BackgroundTransparency = Theme.mint, 0.12
 	focus.BorderSizePixel, focus.Interactable = 0, false
+	focus.ZIndex = button.ZIndex
 	focus.Parent = button
 
 	local scale = Instance.new("UIScale")
 	scale.Parent = caption
 	local active, hovered, clicked, destroyed = false, false, false, false
-	local focused = GuiService.SelectedObject == button
-	local clickNumber = 0
-	local targetScale = 1
-	local transition: Tween?
-	local function paint(immediate: boolean?)
+	local highlighted = false
+	local targetScale, targetColor
+	local scaleTween: Tween?, colorTween: Tween?
+	local function paint(immediate: boolean?, sound: string?)
 		local still = GuiService.ReducedMotionEnabled
-		local highlighted = hovered or focused
+		local hasFocus = if pointerMode()
+			then hovered
+			else GuiService.SelectedObject == button
+				and UserInputService:GetLastInputType() ~= Enum.UserInputType.Touch
+		hasFocus = hasFocus and Navigation.canFocus(button)
+		if hasFocus and not highlighted and sound and cue then
+			cue(sound, button)
+		end
+		highlighted = hasFocus
 		focus.Visible = highlighted and not active
-		caption.TextSize = button.TextSize + (if active and not still then 1 else 0)
-		caption.TextColor3 = if clicked
+		local color = if clicked
 			then clickColor
-			elseif highlighted then hoverColor
+			elseif highlighted then focusColor
 			elseif active then Theme.ice
 			else idleColor
-		local target = if still or not highlighted then 1 elseif clicked then clickScale else hoverScale
-		if target == targetScale and not immediate then
-			return
+		if color ~= targetColor or immediate then
+			targetColor = color
+			if colorTween then
+				colorTween:Cancel()
+			end
+			if immediate or still then
+				caption.TextColor3 = color
+				colorTween = nil
+			else
+				colorTween = TweenService:Create(caption, focusTiming, { TextColor3 = color })
+				colorTween:Play()
+			end
 		end
-		targetScale = target
-		if transition then
-			transition:Cancel()
-			transition = nil
-		end
-		if still or immediate then
-			scale.Scale = targetScale
-		else
-			transition = TweenService:Create(scale, scaleTiming, { Scale = targetScale })
-			transition:Play()
+		local size = if still
+			then 1
+			elseif clicked then (if highlighted then clickScale else touchScale)
+			elseif highlighted then hoverScale
+			else 1
+		if size ~= targetScale or immediate then
+			targetScale = size
+			if scaleTween then
+				scaleTween:Cancel()
+			end
+			if immediate or still then
+				scale.Scale = size
+				scaleTween = nil
+			else
+				scaleTween = TweenService:Create(scale, focusTiming, { Scale = size })
+				scaleTween:Play()
+			end
 		end
 	end
 
-	local function click()
-		if destroyed or not button.Visible or not button.Interactable then
+	local function press()
+		if destroyed or clicked or not Navigation.canFocus(button) then
 			return
 		end
-		clickNumber += 1
-		local number = clickNumber
 		clicked = true
 		paint(true)
 		task.delay(clickDuration, function()
-			if not destroyed and clickNumber == number then
+			if not destroyed then
 				clicked = false
 				paint()
 			end
 		end)
 	end
 
-	options[button] = { paint = paint, click = click }
+	options[button] = { paint = paint, press = press }
 	button.MouseEnter:Connect(function()
-		hovered = UserInputService:GetLastInputType() ~= Enum.UserInputType.Touch
-		if hovered and cue then
-			cue("hover", button)
+		if not hovered and UserInputService:GetLastInputType() ~= Enum.UserInputType.Touch then
+			hovered = true
+			paint(false, if pointerMode() then "hover" else nil)
 		end
-		paint()
 	end)
 	button.MouseLeave:Connect(function()
 		hovered = false
 		paint()
 	end)
 	button.SelectionGained:Connect(function()
-		focused = true
-		if cue then
-			cue("focus", button)
-		end
-		paint()
+		paint(false, "focus")
 	end)
 	button.SelectionLost:Connect(function()
-		focused = false
 		paint()
 	end)
 	button.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.Touch then
 			hovered = false
-			click()
+			press()
 		elseif input.UserInputType == Enum.UserInputType.MouseButton1 then
-			click()
+			press()
 		end
 	end)
-	button.Activated:Connect(click)
 	button:GetPropertyChangedSignal("Text"):Connect(function()
 		caption.Text = button.Text
+	end)
+	button:GetPropertyChangedSignal("TextSize"):Connect(function()
+		caption.TextSize = button.TextSize
 	end)
 	button.Destroying:Once(function()
 		destroyed = true
 		options[button] = nil
-		if transition then
-			transition:Cancel()
+		if scaleTween then
+			scaleTween:Cancel()
+		end
+		if colorTween then
+			colorTween:Cancel()
 		end
 	end)
 	paint(true)

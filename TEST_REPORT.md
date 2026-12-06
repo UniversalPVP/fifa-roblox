@@ -1,5 +1,19 @@
 # Rapport de tests
 
+## Version 1.5.0 · 6 décembre 2026
+
+### Accueil et commandes dans Studio
+
+- Capture et vidéo de l’accueil en grand format. La référence a servi à placer la colonne à gauche, l’affiche entre les deux et le footballeur à droite. Après la première capture, l’éclairage a été relevé, le projecteur derrière le visage déplacé et l’affiche remontée.
+- Les six entrées disponibles ouvrent leur écran depuis le menu. Le multijoueur est signalé « À venir ». Le survol a mesuré 1,04 puis 1,00 au départ du pointeur, avec des dimensions et une position identiques pour le bouton et son voisin. Les flèches et Entrée, le changement de section par RB simulé et le retour depuis la configuration ont été vérifiés.
+- Un match rapide d’une minute a été lancé depuis la configuration et engagé avec une passe au clavier. L’écran de résultat s’est affiché à 90:00, sur le score de 0–4. Le bouton **Retour au menu** a réaffiché l’accueil et son décor 3D. Le retour depuis la pause a également été essayé.
+- Contrôle de la disposition dans le client Studio à 1 920 × 1 080, 1 280 × 720, 1 024 × 768, 844 × 390, 710 × 675 et 390 × 844. Les libellés de la colonne, les deux actions de l’accueil et les points d’entrée de huit sous-écrans restent dans le cadre. Le bouton de lancement mesure au moins 30 px de haut sur ces tailles. Les contrôles compacts sont simulés dans Studio. Le jeu oriente les appareils mobiles en paysage.
+
+### Son et régressions
+
+- Le client a chargé la musique, l’ambiance et les sons de navigation. Un seul son de navigation était actif à la fois pendant les essais, avec des profils distincts pour le survol, la validation et le retour. La vidéo de 11,35 s inclut la piste audio du jeu. Les trois réglages de volume et le fondu entre l’accueil et le match ont été vérifiés.
+- Trois matchs complets, 181 scénarios ciblés et les 23 entraînements au clavier passent en Luau autonome. Compilation des 61 fichiers Luau, vérification StyLua et Selene. La console Studio reproduit l’avertissement historique sur l’identifiant `203785492`, absent des sources.
+
 ## Version 1.4.0 · 6 décembre 2026
 
 ### Chronomètre et remise en jeu

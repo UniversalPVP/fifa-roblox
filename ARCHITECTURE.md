@@ -51,4 +51,6 @@ Une décision d’arbitrage datée partage le point du contact, les participants
 
 `Restarts` conserve la position réglementaire du ballon et le tireur pendant la préparation. La trajectoire de récupération utilise le même objet visible, piloté pour le rendu. Les cibles des joueurs sont fixées avant que la reprise soit autorisée. Une demande `SkipPrep` valide fait avancer la préparation jusqu’à ces mêmes cibles après une courte transition. Le chrono compte chaque intervalle selon la phase qui l’a occupé. Il reste à vitesse réelle jusqu’au contact autorisé, puis accélère au pas suivant. Le temps de la simulation reste commun aux déplacements, à la physique et aux animations.
 
-`MenuScene` prend la caméra durant l’accueil. `MenuVenue` construit un terrain annexe client et `MenuPlayer` y place un double local du personnage original. Le terrain annexe et son atmosphère sont retirés de la scène active au lancement du match.
+`MenuScene` prend la caméra à l’accueil. `MenuVenue` construit le centre d’entraînement côté client et `MenuPlayer` y anime un double du footballeur tiré de l’équipe à domicile. Au départ du match, `MenuScene` retire le décor et restaure les réglages d’éclairage du match. `MenuTextOption` anime le libellé à l’intérieur de sa zone interactive fixe. `MenuNavigation` gère les cibles au clavier et à la manette.
+
+`MatchAudio` fond l’ambiance entre le centre et les tribunes. Une voix active à la fois joue les sons de navigation. Les réglages de musique, d’effets et d’ambiance sont ceux des préférences du profil.
