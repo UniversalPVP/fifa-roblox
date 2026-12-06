@@ -10,25 +10,17 @@ local Interface = require(script.Parent.Interface)
 
 local resources = ReplicatedStorage:WaitForChild("PleinAxe")
 local config = require(resources:WaitForChild("Config"))
+local Preferences = require(resources:WaitForChild("Preferences"))
 local net = resources:WaitForChild("Net")
 local command = net:WaitForChild("Command")
 local incoming = net:WaitForChild("State")
+local profile = net:WaitForChild("Profile")
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 playerGui.ScreenOrientation = Enum.ScreenOrientation.LandscapeSensor
 
-local settings = {
-	view = 1,
-	zoom = 2,
-	height = 2,
-	assist = 2,
-	layout = "Auto",
-	audio = 3,
-	quality = 2,
-	mouseAim = false,
-	coach = true,
-	replay = true,
-}
+local defaults = Preferences.defaults()
+local settings = defaults.settings
 
 local signals = {
 	pass = { "rbxassetid://9119322076", 1.14, 0.29 },
@@ -99,7 +91,12 @@ local camera = Camera.new()
 local function send(name, data)
 	command:FireServer(name, data)
 end
-local interface = Interface.new(playerGui, config, send, camera, settings)
+local profileLoaded = false
+local interface = Interface.new(playerGui, config, send, camera, settings, defaults.team, function(changes)
+	if profileLoaded then
+		profile:FireServer("Write", Preferences.patch(changes))
+	end
+end)
 interface:updateState(state)
 local input = Input.new(camera, send, function()
 	return state
@@ -109,6 +106,24 @@ end, function()
 	interface:togglePause()
 end)
 interface:bindTouch(input)
+
+profile.OnClientEvent:Connect(function(verb, status, snapshot)
+	if verb == "Load" and not profileLoaded then
+		if snapshot then
+			interface:restorePreferences(Preferences.sanitize(snapshot))
+			profileLoaded = true
+		end
+		interface:setProfileStatus(status, profileLoaded)
+	elseif verb == "Status" and profileLoaded then
+		interface:setProfileStatus(status, true)
+	end
+end)
+task.spawn(function()
+	while not profileLoaded do
+		profile:FireServer("Read")
+		task.wait(0.8)
+	end
+end)
 
 local lastEvent
 incoming.OnClientEvent:Connect(function(update)

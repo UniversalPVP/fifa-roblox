@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 0.7.0 · 6 décembre 2026
+
+- Sauvegarde automatique des réglages, des commandes personnalisées, du match rapide et du onze de chaque club modifié dans le profil Roblox.
+- La reconnexion restaure les réglages, les tenues, les consignes individuelles et les choix tactiques. Le menu indique quand le profil charge ou quand la sauvegarde est indisponible.
+
 ## 0.6.0 · 6 décembre 2026
 
 - Accueil en texte libre, avec une navigation verticale à gauche, l’affiche du match plus haut et un joueur 3D en tenue du club à droite.

@@ -1,0 +1,224 @@
+local Config = require(script.Parent.Config)
+local Controls = require(script.Parent.Controls)
+
+local Preferences = {}
+
+local settingsDefaults = table.freeze({
+	view = 1,
+	zoom = 2,
+	height = 2,
+	assist = 2,
+	layout = "Auto",
+	audio = 3,
+	quality = 2,
+	mouseAim = false,
+	coach = true,
+	replay = true,
+})
+local teamDefaults = table.freeze({
+	home = 1,
+	away = 2,
+	homeKit = 1,
+	awayKit = 1,
+	formation = "4-3-3",
+	tactic = "Balanced",
+	width = 2,
+	depth = 2,
+	press = 2,
+	difficulty = 2,
+	duration = 4,
+	overtime = false,
+})
+local levelLimits = { view = 3, zoom = 3, height = 3, assist = 3, audio = 3, quality = 2 }
+local teamLimits = {
+	home = #Config.Clubs,
+	away = #Config.Clubs,
+	homeKit = 2,
+	awayKit = 2,
+	width = 3,
+	depth = 3,
+	press = 3,
+	difficulty = 3,
+}
+local layouts = { Auto = true, AZERTY = true, QWERTY = true }
+local tactics = { Balanced = true, Attack = true, Defend = true }
+local notes = { Balanced = true, Stay = true, Run = true, Mark = true }
+local durations = { [1] = true, [2] = true, [4] = true, [6] = true }
+local lineupDefaults, keepers = {}, {}
+
+for index, member in Config.newTeam("H", teamDefaults.home, teamDefaults.homeKit, teamDefaults.formation) do
+	lineupDefaults[index] = member.number
+	keepers[member.number] = member.keeper
+end
+for _, member in Config.newBench("H", teamDefaults.home, teamDefaults.homeKit) do
+	keepers[member.number] = member.keeper
+end
+
+local function integer(value, maximum)
+	return type(value) == "number" and value >= 1 and value <= maximum and value % 1 == 0
+end
+
+local function option(value, choices, fallback)
+	return if type(value) == "string" and choices[value] then value else fallback
+end
+
+local function bindingCode(value, device)
+	if type(value) ~= "string" or #value > 32 then
+		return false
+	end
+	if device == "keyboard" then
+		return not (
+			value:find("^Mouse")
+			or value:find("^Button")
+			or value:find("^DPad")
+			or value:find("^Thumbstick")
+		)
+	end
+	return true
+end
+
+local function applyBindings(settings, bindings)
+	if type(bindings) ~= "table" then
+		return
+	end
+	for _, device in { "keyboard", "gamepad" } do
+		local profile = bindings[device]
+		if type(profile) ~= "table" then
+			continue
+		end
+		settings.bindings[device] = {}
+		for _, row in Controls.actions(device) do
+			local code = profile[row.id]
+			if code == false then
+				Controls.unassign(settings, device, row.id)
+			elseif bindingCode(code, device) and Controls.assign(settings, device, row.id, code) then
+				-- Keep explicit choices even if the current layout already has this key.
+				settings.bindings[device][row.id] = code
+			end
+		end
+		if next(settings.bindings[device]) == nil then
+			settings.bindings[device] = nil
+		end
+	end
+end
+
+local function sanitizeSettings(raw)
+	local settings = table.clone(settingsDefaults)
+	settings.bindings = {}
+	if type(raw) ~= "table" then
+		return settings
+	end
+	for key, maximum in levelLimits do
+		if integer(raw[key], maximum) then
+			settings[key] = raw[key]
+		end
+	end
+	for _, key in { "mouseAim", "coach", "replay" } do
+		if type(raw[key]) == "boolean" then
+			settings[key] = raw[key]
+		end
+	end
+	settings.layout = option(raw.layout, layouts, settings.layout)
+	applyBindings(settings, raw.bindings)
+	return settings
+end
+
+local function sanitizeLineup(raw)
+	if type(raw) ~= "table" or #raw ~= #lineupDefaults then
+		return table.clone(lineupDefaults)
+	end
+	local lineup, listed = {}, {}
+	for index = 1, #lineupDefaults do
+		local number = raw[index]
+		if not integer(number, Config.SquadSize) or keepers[number] ~= (index == 1) or listed[number] then
+			return table.clone(lineupDefaults)
+		end
+		lineup[index], listed[number] = number, true
+	end
+	return lineup
+end
+
+local function sanitizeInstructions(raw)
+	local instructions = {}
+	if type(raw) ~= "table" then
+		return instructions
+	end
+	for number = 1, Config.SquadSize do
+		local key = tostring(number)
+		local note = raw[key]
+		if keepers[number] == false and type(note) == "string" and notes[note] then
+			instructions[key] = note
+		end
+	end
+	return instructions
+end
+
+local function sanitizePlan(raw)
+	return {
+		lineup = sanitizeLineup(raw.lineup),
+		instructions = sanitizeInstructions(raw.instructions),
+	}
+end
+
+local function sanitizeTeam(raw)
+	local source = if type(raw) == "table" then raw else {}
+	local team = table.clone(teamDefaults)
+	for key, maximum in teamLimits do
+		if integer(source[key], maximum) then
+			team[key] = source[key]
+		end
+	end
+	if team.home == team.away and team.homeKit == team.awayKit then
+		team.awayKit = 3 - team.homeKit
+	end
+	if type(source.duration) == "number" and durations[source.duration] then
+		team.duration = source.duration
+	end
+	team.formation = option(source.formation, Config.Formations, team.formation)
+	team.tactic = option(source.tactic, tactics, team.tactic)
+	team.overtime = source.overtime == true
+	team.plans = {}
+	if type(source.plans) == "table" then
+		for club = 1, #Config.Clubs do
+			local key = tostring(club)
+			local plan = source.plans[key] or source.plans[club]
+			if type(plan) == "table" then
+				team.plans[key] = sanitizePlan(plan)
+			end
+		end
+	end
+	local home = tostring(team.home)
+	local active = team.plans[home]
+	team.lineup = sanitizeLineup(source.lineup or (active and active.lineup))
+	team.instructions = sanitizeInstructions(source.instructions or (active and active.instructions))
+	team.plans[home] = { lineup = table.clone(team.lineup), instructions = table.clone(team.instructions) }
+	return team
+end
+
+-- A patch replaces each section it includes. Missing sections are left to the caller.
+function Preferences.patch(raw)
+	local result = {}
+	if type(raw) == "table" then
+		if type(raw.settings) == "table" then
+			result.settings = sanitizeSettings(raw.settings)
+		end
+		if type(raw.team) == "table" then
+			result.team = sanitizeTeam(raw.team)
+		end
+	end
+	return result
+end
+
+function Preferences.defaults()
+	return { settings = sanitizeSettings(nil), team = sanitizeTeam(nil) }
+end
+
+function Preferences.sanitize(raw)
+	local parsed = Preferences.patch(raw)
+	return {
+		settings = parsed.settings or sanitizeSettings(nil),
+		team = parsed.team or sanitizeTeam(nil),
+	}
+end
+
+return table.freeze(Preferences)

@@ -11,7 +11,7 @@ local Arena = require(script.Parent.Arena)
 local Match = require(script.Parent.Match)
 local Profiles = require(script.Parent.Profiles)
 local Net = Shared:WaitForChild("Net")
-local Command, State = Net.Command, Net.State
+local Command, State, Profile = Net.Command, Net.State, Net.Profile
 
 Players.CharacterAutoLoads = false
 
@@ -122,8 +122,16 @@ local function sendState(player)
 	local function to(user)
 		local current = table.clone(data)
 		current.isHost = user == host
+		local budget = budgets[user]
+		if not budget then
+			return
+		end
+		local profile = Profiles.get(user.UserId)
+		if budget.profileLoaded and budget.persistence ~= profile.persistence then
+			budget.persistence = profile.persistence
+			Profile:FireClient(user, "Status", profile.persistence)
+		end
 		if data.phase == "Menu" then
-			local profile = Profiles.get(user.UserId)
 			current.records, current.matchRecords = profile.academy, profile.matches
 		elseif not current.isHost and data.restart then
 			current.restart = table.clone(data.restart)
@@ -141,13 +149,21 @@ local function sendState(player)
 end
 
 local function considerPlayer(player)
-	local profile = Profiles.get(player.UserId)
+	local profile = Profiles.join(player.UserId)
 	if not host then
 		host = player
 		match.academyRecords, match.matchRecords = profile.academy, profile.matches
 	end
-	budgets[player] =
-		{ move = -math.huge, action = -math.huge, control = -math.huge, squad = -math.huge, ready = -math.huge }
+	budgets[player] = {
+		move = -math.huge,
+		action = -math.huge,
+		control = -math.huge,
+		squad = -math.huge,
+		ready = -math.huge,
+		profileRead = -math.huge,
+		profileWrite = os.clock(),
+		profileCredit = 20,
+	}
 end
 
 for _, player in Players:GetPlayers() do
@@ -156,7 +172,7 @@ end
 Players.PlayerAdded:Connect(considerPlayer)
 Players.PlayerRemoving:Connect(function(player)
 	budgets[player] = nil
-	task.spawn(Profiles.save, player.UserId)
+	task.spawn(Profiles.release, player.UserId)
 	if player == host then
 		pendingMove = nil
 		host = nil
@@ -169,6 +185,33 @@ Players.PlayerRemoving:Connect(function(player)
 			end
 		end
 		match:menu()
+	end
+end)
+
+Profile.OnServerEvent:Connect(function(player, verb, payload)
+	local budget = budgets[player]
+	if not budget then
+		return
+	end
+	local now = os.clock()
+	if verb == "Read" then
+		if now - budget.profileRead < 0.4 then
+			return
+		end
+		budget.profileRead = now
+		local profile = Profiles.get(player.UserId)
+		if profile.preferenceStatus ~= "loading" then
+			budget.profileLoaded = profile.preferenceStatus == "ready"
+			budget.persistence = profile.persistence
+			Profile:FireClient(player, "Load", profile.persistence, profile.preferences)
+		end
+	elseif verb == "Write" and budget.profileLoaded and type(payload) == "table" then
+		budget.profileCredit = math.min(20, budget.profileCredit + (now - budget.profileWrite) * 10)
+		budget.profileWrite = now
+		if budget.profileCredit >= 1 then
+			budget.profileCredit -= 1
+			Profiles.updatePreferences(player.UserId, payload)
+		end
 	end
 end)
 
@@ -277,8 +320,4 @@ RunService.Heartbeat:Connect(function(frameTime)
 	end
 end)
 
-game:BindToClose(function()
-	if host then
-		Profiles.save(host.UserId)
-	end
-end)
+game:BindToClose(Profiles.flushAll)

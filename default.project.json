@@ -10,7 +10,8 @@
         "Net": {
           "$className": "Folder",
           "Command": { "$className": "RemoteEvent" },
-          "State": { "$className": "RemoteEvent" }
+          "State": { "$className": "RemoteEvent" },
+          "Profile": { "$className": "RemoteEvent" }
         }
       }
     },

@@ -272,7 +272,7 @@ local function academyDevice()
 		else "keyboard"
 end
 
-function Interface.new(parent, config, send, camera, settings)
+function Interface.new(parent, config, send, camera, settings, matchOptions, savePreferences)
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "PleinAxe"
 	gui.DisplayOrder = 20
@@ -290,20 +290,9 @@ function Interface.new(parent, config, send, camera, settings)
 		send = send,
 		camera = camera,
 		settings = settings,
-		config = {
-			home = 1,
-			away = 2,
-			difficulty = 2,
-			duration = 4,
-			overtime = false,
-			formation = "4-3-3",
-			tactic = "Balanced",
-			homeKit = 1,
-			awayKit = 1,
-			width = 2,
-			depth = 2,
-			press = 2,
-		},
+		config = matchOptions,
+		savePreferences = savePreferences,
+		profileLoading = true,
 		menuPage = "Match",
 		touchPage = 1,
 		phase = "Menu",
@@ -324,6 +313,7 @@ function Interface.new(parent, config, send, camera, settings)
 	self.curtain.Visible = false
 	self:selectPage("Match")
 	self:refreshConfig()
+	self:setProfileStatus("loading")
 	UIS.LastInputTypeChanged:Connect(function(inputType)
 		self:refreshMenuHint()
 		self:refreshAcademyGuide()
@@ -398,6 +388,7 @@ function Interface:changeClub(field, other, step)
 	end
 	config[field] = index
 	self:refreshConfig()
+	self:saveTeam()
 end
 
 function Interface:makeClubCard(parent, side, caption, x, y)
@@ -418,6 +409,7 @@ function Interface:makeClubCard(parent, side, caption, x, y)
 	kitButton = button(slot, "Tenue", "Tenue 01", 139, 73, 104, 29, false, function()
 		self.config[kitField] = cycle(self.config[kitField], 1, 2)
 		self:refreshConfig()
+		self:saveTeam()
 	end)
 	kitButton.TextSize = 13
 	button(slot, "Precedent", "‹", 14, 34, 41, 46, false, function()
@@ -480,6 +472,8 @@ function Interface:buildMenu()
 	self.menuHint = label(footer, "NavigationClavier", "", 0, 0, 710, 41, 18, ice, true)
 	self.startStatus = label(footer, "Etat", "", 690, 0, 550, 41, 19, ice, true, Enum.TextXAlignment.Right)
 	self.startStatus.TextTruncate = Enum.TextTruncate.AtEnd
+	self.profileStatus = label(footer, "Profil", "", 690, -23, 550, 31, 16, gray, true, Enum.TextXAlignment.Right)
+	self.profileStatus.TextTruncate = Enum.TextTruncate.AtEnd
 
 	local content = frame(base, "Contenu", 289, 65, 1116, 580, ink, 1)
 	local contentScale = Instance.new("UIScale")
@@ -523,16 +517,19 @@ function Interface:buildMenu()
 	self.difficulty = choose(options, "Difficulte", "DIFFICULTÉ", 31, 299, 227, function(step)
 		self.config.difficulty = cycle(self.config.difficulty, step, #difficultyNames)
 		self:refreshConfig()
+		self:saveTeam()
 	end)
 	self.duration = choose(options, "Duree", "DURÉE TOTALE", 286, 299, 227, function(step)
 		local index = table.find(durations, self.config.duration) or 2
 		self.config.duration = durations[cycle(index, step, #durations)]
 		self:refreshConfig()
+		self:saveTeam()
 	end)
 	label(options, "FormatLabel", "FORMAT", 574, 299, 482, 18, 12, gray, true)
 	self.format = button(options, "Format", "", 574, 321, 482, 40, false, function()
 		self.config.overtime = not self.config.overtime
 		self:refreshConfig()
+		self:saveTeam()
 	end)
 	self.format.TextSize = 16
 	frame(options, "Pied", 31, 441, 1025, 1, line, 0.42)
@@ -546,6 +543,7 @@ function Interface:buildMenu()
 	local tactics = frame(content, "Tactics", 0, 0, 1116, 503, ink, 1)
 	self.teamManagement = TeamManagement.new(tactics, self.sharedConfig, self.config, function()
 		self:queueMenuNavigation()
+		self:saveTeam()
 	end)
 	local academy = frame(content, "Academy", 0, 0, 1116, 503, ink, 1)
 	local freeArena = frame(content, "FreeArena", 0, 0, 1116, 503, ink, 1)
@@ -636,6 +634,7 @@ function Interface:buildSettings(parent)
 				self.settings[field] = nextIndex
 			end
 			self:refreshSettings()
+			self.savePreferences({ settings = self.settings })
 		end)
 		self.settingValues[index] = { display, values, selectedIndex }
 	end
@@ -677,6 +676,7 @@ function Interface:buildControls(parent)
 		end
 		Inputs.reset(self.settings, self.controlDevice)
 		self:refreshControls()
+		self.savePreferences({ settings = self.settings })
 	end)
 	button(box, "Retour", "Retour", 986, 72, 94, 34, false, function()
 		self:selectPage("Settings", "content")
@@ -725,6 +725,9 @@ function Interface:refreshControls()
 						then row.label .. "   ·   " .. Inputs.label(self.settings, device, row.id)
 						else reason or "Modification annulée"
 					self:refreshControls()
+					if ok then
+						self.savePreferences({ settings = self.settings })
+					end
 				end)
 			end
 		)
@@ -734,6 +737,55 @@ function Interface:refreshControls()
 		local restored = actionId and rows:FindFirstChild(actionId)
 		self:queueMenuNavigation(if restored then restored:FindFirstChild("Raccourci") else nil)
 	end
+end
+
+function Interface:setProfileStatus(status, loaded)
+	self.profileStatus.Text = if status == "loading"
+		then "Chargement de ton profil…"
+		elseif status == "dirty" then "Sauvegarde du profil en cours…"
+		elseif status == "unavailable" then "Sauvegarde du profil indisponible"
+		elseif status == "local" then "Profil Studio · session locale"
+		else ""
+	local loading = status == "loading"
+	for _, page in { "MatchSetup", "Tactics", "Settings", "Controls" } do
+		self.pages[page].Interactable = loaded == true
+	end
+	self.overlayCamera.Interactable = loaded == true
+	self.overlayTactics.Interactable = loaded == true
+	if self.profileLoading ~= loading then
+		self.profileLoading = loading
+		self:queueMenuNavigation()
+	end
+end
+
+function Interface:restorePreferences(profile)
+	self.settings.bindings = profile.settings.bindings
+	for field, value in profile.settings do
+		self.settings[field] = value
+	end
+	local manager = self.teamManagement
+	manager.home = nil
+	table.clear(manager.plans)
+	for club, plan in profile.team.plans do
+		manager.plans[tonumber(club)] = plan
+	end
+	for field, value in profile.team do
+		if field ~= "plans" then
+			self.config[field] = value
+		end
+	end
+	self:refreshConfig()
+	self:refreshControls()
+	self:refreshAcademyGuide()
+end
+
+function Interface:saveTeam()
+	local team = table.clone(self.config)
+	team.plans = {}
+	for club, plan in self.teamManagement.plans do
+		team.plans[tostring(club)] = plan
+	end
+	self.savePreferences({ team = team })
 end
 
 function Interface:refreshSettings()
@@ -938,7 +990,7 @@ function Interface:selectPage(page, focus)
 end
 
 function Interface:start(mode, drill)
-	if os.clock() < self.nextStart then
+	if self.profileLoading or os.clock() < self.nextStart then
 		return
 	end
 	self.nextStart = os.clock() + 1.5
@@ -1099,11 +1151,13 @@ function Interface:buildOverlay()
 		self:refreshConfig()
 		self:applyTactics()
 		self:refreshOverlayControls()
+		self:saveTeam()
 	end)
 	self.overlayCamera = button(box, "Camera", "", 194, 337, 151, 51, false, function()
 		self.settings.view = cycle(self.settings.view, 1, #cameraNames)
 		self:refreshSettings()
 		self:refreshOverlayControls()
+		self.savePreferences({ settings = self.settings })
 	end)
 	self.overlayChanges = button(box, "Remplacements", "Remplacements", 359, 337, 151, 51, false, function()
 		self:showSubstitutions(true)

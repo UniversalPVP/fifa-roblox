@@ -1,5 +1,20 @@
 # Rapport de tests
 
+## Version 0.7.0 · 6 décembre 2026
+
+### Sauvegarde des réglages et de l’équipe
+
+- Dans Studio, les écrans du jeu ont enregistré une caméra tactique haute et éloignée, le volume réduit, le clavier AZERTY et la protection sur **J**. L’entraîneur visuel et les ralentis ont été désactivés. Le raccourci manette a été envoyé par le même protocole de sauvegarde avec une entrée simulée.
+- Le match rapide a enregistré Marée Boréale contre Forge d’Onyx, les tenues 02, la difficulté Élite, deux minutes et le format Coupe. Les choix collectifs étaient 4-4-2, largeur large, bloc bas, pressing intense et mentalité offensive. Le n° 14 de Marée Boréale et le n° 13 de Vesper Rive ont été titularisés avec la consigne « Rester en place ».
+- Un test serveur a conservé une médaille de l’ancien profil et les métadonnées du stockage. Il a fusionné deux écritures provenant de sessions distinctes sur deux clubs, écrit les changements au départ et refusé toute écriture après un échec de lecture.
+
+### Reconnexion et reprise du match
+
+- Après arrêt de Play et redémarrage du service local de test, une nouvelle session a restauré les réglages, les raccourcis et les deux compositions depuis le fichier. Les valeurs ont été vérifiées dans les menus Paramètres, Commandes, Équipe et Configurer.
+- Un match lancé depuis la configuration restaurée a utilisé les clubs et tenues attendus. La mise en jeu, la pause, la reprise et le retour au menu ont été vérifiés. Aucune erreur client ou serveur du jeu dans les consoles de l’essai.
+- Le stockage de test sur disque a été utilisé dans une place Studio locale. La construction publiée devra encore être vérifiée avec le service DataStore Roblox. [Documentation Roblox DataStore](https://create.roblox.com/docs/cloud-services/data-stores)
+- Compilation Luau, StyLua, Selene, trois matchs complets, 112 scénarios ciblés et les 23 exercices au clavier validés.
+
 ## Version 0.6.0 · 6 décembre 2026
 
 ### Comparaison visuelle des captures

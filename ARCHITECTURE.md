@@ -9,7 +9,7 @@
 | `src/client` → `StarterPlayerScripts.PleinAxeClient` | `Input` convertit les commandes en intentions, `Camera` suit le ballon et le joueur sélectionné, `Interface` construit les menus et le HUD |
 | `Workspace.PleinAxeArena` | `Arena` génère le Stade du Méridien, le modèle visible du ballon et les personnages. Le dossier `Spectators` regroupe le public optionnel et `Footballers` expose les joueurs par identifiant |
 
-`default.project.json` décrit la synchronisation Rojo entre ces chemins. Il déclare aussi les `RemoteEvent` `Command` et `State` sous `ReplicatedStorage.PleinAxe.Net`. Le projet conserve les instances inconnues dans les services hôtes. Le contenu visible du stade est construit pendant le jeu à partir de `Arena`. Une modification durable de ce contenu s’applique dans les sources, puis se vérifie dans Studio.
+`default.project.json` décrit la synchronisation Rojo entre ces chemins. Il déclare les `RemoteEvent` `Command`, `State` et `Profile` sous `ReplicatedStorage.PleinAxe.Net`. Le projet conserve les instances inconnues dans les services hôtes. Le contenu visible du stade est construit pendant le jeu à partir de `Arena`. Une modification durable de ce contenu s’applique dans les sources, puis se vérifie dans Studio.
 
 La construction de livraison passe par `rojo build`. Le script `scripts/sync-studio.luau` applique à une place locale, via MCP, les sources servies par l’API Rojo sur le port 34873. Il parcourt uniquement les trois conteneurs du projet et conserve les autres instances. Le plugin Rojo reste l’option pour la synchronisation continue.
 
@@ -21,9 +21,15 @@ Le serveur intègre à pas fixe de 1/60 s et recalcule les décisions collective
 
 Le chronomètre compte les interruptions à l’intérieur d’une période et annonce la compensation à sa limite nominale. `Substitutions` réserve et applique les changements au premier arrêt de jeu autorisé, en conservant la place et le rôle du titulaire sorti. `Shootout` gère les tentatives de départage avec un score séparé. `Officials` pose l’arbitre et les assistants d’après l’état du match.
 
-`Restarts` définit les phases de remise en jeu et leurs règles de placement. Le serveur immobilise le ballon, désigne le tireur et suspend la simulation de jeu jusqu’une frappe ou un lancer autorisé. `Academy` réutilise la simulation avec un effectif réduit, des objectifs espacés et un temps de référence par exercice. `Lineup` valide le onze et les consignes transmis par l’interface. `Profiles` sépare les résultats de chaque utilisateur et fusionne les records des exercices via le DataStore lorsque le jeu tourne dans une place publiée. [Documentation Roblox DataStore](https://create.roblox.com/docs/cloud-services/data-stores)
+`Restarts` définit les phases de remise en jeu et leurs règles de placement. Le serveur immobilise le ballon, désigne le tireur et suspend la simulation de jeu jusqu’une frappe ou un lancer autorisé. `Academy` réutilise la simulation avec un effectif réduit, des objectifs espacés et un temps de référence par exercice. `Lineup` valide le onze et les consignes transmis par l’interface.
 
 Les joueurs occupent les positions de formation, réagissent aux transitions et n’engagent qu’un sous-ensemble de joueurs en pressing. Le joueur humain envoie l’intention du footballeur actuellement choisi. Les autres poursuivent leur comportement tactique.
+
+## Profil du joueur
+
+`Preferences` définit les réglages et la configuration autorisés. Le serveur borne la fréquence des changements reçus via `Profile` et les associe au `UserId` de la connexion. Le profil est envoyé uniquement à son propriétaire. Les menus appliquent les réglages avant d’autoriser leur modification.
+
+Dans une place publiée, `Profiles` charge les préférences et les records dans le DataStore existant `PleinAxeAcademy1`. Il regroupe les modifications, fusionne les records et les champs modifiés via `UpdateAsync`, et tente de terminer les écritures au départ du joueur et à la fermeture du serveur. Un échec de lecture suspend les écritures de préférences jusqu’au rétablissement du chargement. Les plans sont enregistrés par club. [Documentation Roblox DataStore](https://create.roblox.com/docs/cloud-services/data-stores)
 
 ## Entrées et rendu
 
