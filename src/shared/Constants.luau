@@ -44,6 +44,7 @@ local Constants = {
 		AerialWindupTicks = 4,
 		StrikeWindupTicks = 5,
 		StrikeDuration = 0.42,
+		PlayerCareerAssistWindow = 6,
 		AIInterval = 1 / 8,
 		SnapshotInterval = 1 / 12,
 		HalfSeconds = 2700,

@@ -8,6 +8,7 @@ local Catalog = require(Shared.AcademyCatalog)
 local Inputs = require(Shared.Controls)
 local AcademyUI = require(script.Parent.AcademyUI)
 local ManagerCareerUI = require(script.Parent.ManagerCareerUI)
+local PlayerCareerUI = require(script.Parent.PlayerCareerUI)
 local MenuNavigation = require(script.Parent.MenuNavigation)
 local MenuScene = require(script.Parent.MenuScene)
 local MenuTextOption = require(script.Parent.MenuTextOption)
@@ -26,7 +27,7 @@ local menuSize = Vector2.new(1344, 676)
 local railItems = {
 	{ "MATCH RAPIDE", "Match" },
 	{ "CARRIÈRE MANAGER", "Career" },
-	{ "CARRIÈRE JOUEUR" },
+	{ "CARRIÈRE JOUEUR", "PlayerCareer" },
 	{ "MULTIJOUEUR" },
 	{ "MON ÉQUIPE", "Tactics" },
 	{ "ENTRAÎNEMENT", "Academy" },
@@ -581,6 +582,15 @@ function Interface:buildMenu()
 	self.manager = ManagerCareerUI.new(career, self.sharedConfig, self.send, function()
 		return self.config.home
 	end)
+	local playerCareer = frame(content, "PlayerCareer", 0, 0, 1116, 580, ink, 1)
+	self.playerCareer = PlayerCareerUI.new(playerCareer, self.sharedConfig, self.send, function()
+		return self.config.home
+	end, function(entry)
+		self.pageEntry.PlayerCareer = entry
+		if self.menuPage == "PlayerCareer" then
+			self:queueMenuNavigation(if inputIsGamepad() then "content" else nil)
+		end
+	end)
 	local academy = frame(content, "Academy", 0, 0, 1116, 503, ink, 1)
 	local freeArena = frame(content, "FreeArena", 0, 0, 1116, 503, ink, 1)
 	local stats = frame(content, "Stats", 0, 0, 1116, 503, ink, 1)
@@ -617,6 +627,7 @@ function Interface:buildMenu()
 		Match = match,
 		MatchSetup = setup,
 		Career = career,
+		PlayerCareer = playerCareer,
 		Tactics = tactics,
 		Academy = academy,
 		FreeArena = freeArena,
@@ -628,6 +639,7 @@ function Interface:buildMenu()
 		Match = self.play,
 		MatchSetup = self.setupPlay,
 		Career = self.manager.entry,
+		PlayerCareer = self.playerCareer.entry,
 		Academy = academy.Disciplines.Categorie1,
 		FreeArena = freeArena.Espace.Entrer,
 		Tactics = self.teamManagement.cards[1].gui,
@@ -1029,6 +1041,7 @@ function Interface:selectPage(page, focus, cue)
 	local layer = self.pages[page]
 	local reducedMotion = GuiService.ReducedMotionEnabled
 	self.menuScene:show(page, reducedMotion)
+	self.playerCareer:setActive(page == "PlayerCareer" and self.menu.Visible)
 	self:refreshMenuHint()
 	if changed then
 		layer.Position = UDim2.fromOffset(0, 0)
@@ -1229,7 +1242,7 @@ function Interface:buildOverlay()
 	end
 	self.overlayPrimary = button(box, "Continuer", "REPRENDRE", 29, 409, 481, 49, true, function()
 		if self.phase == "Fulltime" then
-			if self.activeState.careerMatch then
+			if self.activeState.careerMatch or self.activeState.isPlayerCareer then
 				self.send("Menu")
 			else
 				self:start()
@@ -1238,6 +1251,8 @@ function Interface:buildOverlay()
 			self.send("Resume")
 		end
 	end)
+	self.playerCareerSummary = centered(box, "ProgressionJoueur", "", 25, 344, 490, 38, 17, mint, true)
+	self.playerCareerSummary.Visible = false
 	self.overlayBack = button(box, "Retour", "Retour au menu", 154, 467, 232, 32, false, function()
 		if self.settings.uiCue then
 			self.settings.uiCue("back", self.overlayBack)
@@ -1656,6 +1671,7 @@ function Interface:updateState(state)
 	self.hud.Visible = phase ~= "Menu"
 	if menuHandoff then
 		self.menuScene:setVisible(self.menu.Visible)
+		self.playerCareer:setActive(self.menu.Visible and self.menuPage == "PlayerCareer")
 		self.startPending = false
 		if self.curtainFade then
 			self.curtainFade:Cancel()
@@ -1707,11 +1723,28 @@ function Interface:updateState(state)
 				self:queueMenuNavigation()
 			end
 		end
+		if self.playerCareerRevision ~= state.playerCareerRevision or state.playerCareer then
+			self.playerCareerRevision, self.playerCareerSnapshot = state.playerCareerRevision, state.playerCareer
+		end
+		if
+			status ~= self.playerCareerStatus
+			or isHost ~= self.playerCareerHost
+			or self.presentedPlayerCareer ~= self.playerCareerSnapshot
+		then
+			self.playerCareerStatus, self.playerCareerHost = status, isHost
+			self.presentedPlayerCareer = self.playerCareerSnapshot
+			self.playerCareer:update(self.playerCareerSnapshot, isHost, status)
+			self.pageEntry.PlayerCareer = self.playerCareer.entry
+			if self.menuPage == "PlayerCareer" then
+				self:queueMenuNavigation()
+			end
+		end
 		if changed then
 			self.startStatus.Text = ""
 			self:selectPage(
 				if prior and prior.academy
 					then (if prior.academy.free then "FreeArena" else "Academy")
+					elseif prior and prior.isPlayerCareer then "PlayerCareer"
 					elseif prior and prior.careerMatch then "Career"
 					else "Match"
 			)
@@ -1833,9 +1866,17 @@ function Interface:updateState(state)
 			else ""
 		self.overlayPrimary.Text = if not fulltime
 			then "REPRENDRE"
-			elseif state.careerMatch then "CARRIÈRE"
+			elseif state.careerMatch or state.isPlayerCareer then "CARRIÈRE"
 			else "REJOUER"
-		self.overlayTactics.Visible = paused and not shootout and not state.academy
+		local progress = state.playerCareerResult
+		self.playerCareerSummary.Visible = fulltime and progress ~= nil
+		if progress then
+			local rating = if progress.rating
+				then string.format("   ·   Note %.1f/10", progress.rating / 10)
+				else ""
+			self.playerCareerSummary.Text = string.format("+%d XP%s", progress.xp, rating)
+		end
+		self.overlayTactics.Visible = paused and not shootout and not state.academy and not state.isPlayerCareer
 		self.overlayCamera.Visible = paused
 		local substitutions = state.substitutions
 		self.overlayChanges.Visible = paused and substitutions ~= nil and state.isHost ~= false
@@ -1882,8 +1923,10 @@ function Interface:updateCoach(camera)
 	local device = if inputIsGamepad() then "gamepad" else "keyboard"
 	if state.ownerId ~= state.selected then
 		self.coachTitle.Text = "SANS BALLON"
-		self.coachText.Text = Inputs.label(self.settings, device, "switch")
-			.. "  Changer\n"
+		local action = if state.isPlayerCareer then "call" else "switch"
+		local hint = if state.isPlayerCareer then "  Demander la passe\n" else "  Changer\n"
+		self.coachText.Text = Inputs.label(self.settings, device, action)
+			.. hint
 			.. Inputs.label(self.settings, device, "protect")
 			.. "  Cadrer"
 		return

@@ -346,4 +346,57 @@ function Config.newBench(side: string, clubIndex: number, kit: number)
 	return bench
 end
 
+local careerBoosts = {
+	speed = "pace",
+	acceleration = "pace",
+	shooting = "shooting",
+	passing = "passing",
+	dribble = "dribble",
+	defense = "defense",
+}
+
+function Config.customizeCareerPlayer(team, bench, profile)
+	local actor
+	for _, player in team do
+		if player.role == profile.position then
+			actor = player
+			break
+		end
+		if player.role == "BU" then
+			actor = actor or player
+		end
+	end
+	if not actor then
+		return nil
+	end
+	local number = profile.number
+	if type(number) == "number" and number >= 1 and number <= 99 and number % 1 == 0 then
+		for _, squad in { team, bench } do
+			for _, other in squad do
+				if other ~= actor and other.number == number then
+					other.number = actor.number
+				end
+			end
+		end
+		actor.number = number
+	end
+	actor.name = profile.name or actor.name
+	if profile.foot == "G" or profile.foot == "D" then
+		actor.foot = profile.foot
+	end
+	actor.skin = profile.skin or actor.skin
+	actor.hair = profile.hair or actor.hair
+	actor.hairStyle = profile.hairStyle
+	local boosts = profile.boosts
+	if type(boosts) == "table" then
+		for stat, category in careerBoosts do
+			local boost = boosts[category]
+			if type(boost) == "number" and boost >= 0 and boost < math.huge then
+				actor.stats[stat] = math.clamp(actor.stats[stat] + boost, 0.04, 0.98)
+			end
+		end
+	end
+	return actor
+end
+
 return Config

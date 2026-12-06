@@ -49,7 +49,7 @@ function Substitutions:request(match, outId: string, inId: string, side: string?
 	end
 	local outgoing = lookup(match:team(teamSide), outId)
 	local incoming = lookup(teamState.bench, inId)
-	if not eligible(outgoing, incoming) then
+	if outgoing == match.playerCareerActor or not eligible(outgoing, incoming) then
 		return false
 	end
 	for _, pair in teamState.pending do
@@ -108,7 +108,7 @@ function Substitutions:atStoppage(match): number
 		for _, pair in teamState.pending do
 			local outgoing, teamIndex = lookup(team, pair.outId)
 			local incoming, benchIndex = lookup(teamState.bench, pair.inId)
-			if not eligible(outgoing, incoming) then
+			if outgoing == match.playerCareerActor or not eligible(outgoing, incoming) then
 				continue
 			end
 			local actorIndex = table.find(match.actors, outgoing)

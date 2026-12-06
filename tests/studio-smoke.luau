@@ -2,6 +2,7 @@
 local Server = game:GetService("ServerScriptService"):WaitForChild("PleinAxeServer")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("PleinAxe")
 local Constants = require(Shared.Constants)
+local Config = require(Shared.Config)
 local Ball = require(Server.Ball)
 local Match = require(Server.Match)
 local Restarts = require(Server.Restarts)
@@ -823,6 +824,168 @@ physical:step({}, Constants.Ball.QuickTouchInterval * 0.9, dt)
 check("un virage respecte un intervalle entre les touches", physical.touchTime == 0)
 physical:step({}, Constants.Ball.QuickTouchInterval * 1.1, dt)
 check("un virage serré déclenche une touche correctrice", physical.touchTime > 0 and physical.vel.Z > 1)
+
+do
+	local career = table.clone(options)
+	career.formation, career.duration = "4-3-3", 1
+	career.playerCareer = {
+		name = "Lina Guérin",
+		number = 13,
+		position = "DC",
+		foot = "G",
+		hairStyle = 5,
+		skin = Color3.fromRGB(180, 118, 80),
+		hair = Color3.fromRGB(39, 26, 21),
+		boosts = { pace = 0.07, shooting = 0.04, passing = 0.06, dribble = 0.03, defense = 0.05 },
+	}
+	local recordsBefore = match.matchRecords.played
+	match:start(career)
+	local fixed = assert(match.playerCareerActor, "Le joueur de carrière doit être titulaire")
+	local standard = Config.newTeam("H", career.home, career.homeKit, career.formation)[fixed.index]
+	check(
+		"la carrière installe le profil au poste et au pied choisis",
+		match.selected == fixed
+			and fixed.role == career.playerCareer.position
+			and fixed.name == career.playerCareer.name
+			and fixed.foot == "G"
+			and fixed.number == 13
+			and fixed.skin == career.playerCareer.skin
+			and fixed.hair == career.playerCareer.hair
+			and fixed.hairStyle == 5
+			and #match.home == 11
+	)
+	local boosts = career.playerCareer.boosts
+	check(
+		"les cinq améliorations de carrière s’appliquent aux caractéristiques",
+		fixed.stats.speed == math.min(0.98, standard.stats.speed + boosts.pace)
+			and fixed.stats.acceleration == math.min(0.98, standard.stats.acceleration + boosts.pace)
+			and fixed.stats.shooting == math.min(0.98, standard.stats.shooting + boosts.shooting)
+			and fixed.stats.passing == math.min(0.98, standard.stats.passing + boosts.passing)
+			and fixed.stats.dribble == math.min(0.98, standard.stats.dribble + boosts.dribble)
+			and fixed.stats.defense == math.min(0.98, standard.stats.defense + boosts.defense)
+	)
+	local jerseyCount = 0
+	for _, squad in { match.home, match.substitutions.H.bench } do
+		for _, athlete in squad do
+			jerseyCount += if athlete.number == fixed.number then 1 else 0
+		end
+	end
+	check("le numéro de carrière reste unique dans l’effectif", jerseyCount == 1)
+	local opening = reachReady()
+	check(
+		"le joueur reste sélectionné hors du coup d’envoi",
+		opening.taker ~= fixed and match.selected == fixed
+	)
+	match:action("pass", 0.5, Vector3.xAxis, 2)
+	check("une commande du joueur ne détourne pas la reprise d’un coéquipier", match.pendingKick == nil)
+	for _ = 1, 120 do
+		if match.phase == "Playing" then
+			break
+		end
+		advance(1)
+	end
+	check(
+		"l’IA donne le coup d’envoi à la place du joueur de carrière",
+		match.phase == "Playing" and match.ball.lastTouch == opening.taker and match.selected == fixed
+	)
+	match:action("switch", 0, Vector3.zAxis, 2)
+	match:pause()
+	local benchPlayer = match.substitutions.H.bench[2]
+	check(
+		"le joueur de carrière ne peut pas être remplacé",
+		not match.substitutions:request(match, fixed.id, benchPlayer.id)
+			and match:snapshot().substitutions == nil
+			and match.selected == fixed
+	)
+	match:resume()
+	match.input, match.inputAt = Vector3.zAxis, match.time
+	advance(18)
+	local teammateMoved = false
+	for _, athlete in match.home do
+		teammateMoved = teammateMoved or (athlete ~= fixed and athlete.intent.Magnitude > 0)
+	end
+	check(
+		"le joueur conserve son déplacement tandis que ses coéquipiers jouent",
+		teammateMoved and fixed.vel.Z > 1
+	)
+
+	match.aiTime = match.time + 5
+	match:clearInput()
+	for _, athlete in match.actors do
+		local depth = if athlete.side == "H" then -52 + athlete.index * 4 else 96 + athlete.index * 0.30
+		athlete.pos = Vector3.new(depth, 0, if athlete.side == "H" then -42 else 44)
+		athlete.vel, athlete.intent = Vector3.zero, Vector3.zero
+	end
+	local careerReceiver = match.home[10]
+	fixed.pos, fixed.face = Vector3.new(78, 0, 0), Vector3.xAxis
+	careerReceiver.pos, careerReceiver.face = Vector3.new(91, 0, 0), Vector3.xAxis
+	local carrier = match.away[7]
+	carrier.pos, carrier.face = Vector3.new(80.5, 0, 0), -Vector3.xAxis
+	match.ball:reset(carrier.pos + carrier.face)
+	match.ball:take(carrier, match.time)
+	match:action("tackle", 0, Vector3.xAxis, 2)
+	check(
+		"le tacle qui récupère le ballon compte pour son auteur",
+		match.ball.owner == fixed and match.playerCareerStats.tackles == 1
+	)
+	carrier.pos = Vector3.new(-24, 0, 44)
+	match.ball:reset(fixed.pos + Vector3.xAxis)
+	match.ball:take(fixed, match.time)
+	match:action("pass", 0.37, Vector3.xAxis, 3)
+	completeWindup()
+	advance(43)
+	check(
+		"la réception d’une passe ne déplace pas le contrôle et compte pour la carrière",
+		match.ball.owner == careerReceiver and match.selected == fixed and match.playerCareerStats.passes == 1
+	)
+	assert(match:performKick(careerReceiver, "shoot", 0.66, Vector3.xAxis), "Le coéquipier doit pouvoir tirer")
+	completeWindup()
+	advance(38)
+	check("la passe vers le buteur compte comme passe décisive", match.playerCareerStats.assists == 1)
+	check("le tir d’un coéquipier reste exclu des tirs du joueur", match.playerCareerStats.shots == 0)
+
+	careerReceiver.pos += Vector3.zAxis * 20
+	match:queueRestart("FreeKick", "H", Vector3.new(81, 0, 0), 0.3)
+	local direct = reachReady()
+	check(
+		"le joueur tire lui-même sa propre remise en jeu",
+		direct.taker == fixed and match:snapshot().restart.canTake
+	)
+	match:action("shoot", 0.70, Vector3.xAxis, 3)
+	completeWindup()
+	advance(45)
+	check(
+		"le tir et le but du joueur figurent dans son bilan",
+		match.playerCareerStats.shots == 1 and match.playerCareerStats.goals == 1
+	)
+
+	local sawBreak, sawSecondHalf = false, false
+	for _ = 1, 9000 do
+		assert(match.selected == fixed and table.find(match.home, fixed), "Le joueur doit rester contrôlé")
+		sawBreak = sawBreak or match.phase == "Halftime"
+		sawSecondHalf = sawSecondHalf or (match.half == 2 and match.phase == "Playing")
+		if match.phase == "Fulltime" then
+			break
+		end
+		advance(1)
+	end
+	local summary = match:snapshot().playerCareerMatch
+	check(
+		"la carrière garde le même joueur et enregistre son bilan à la fin des deux périodes",
+		sawBreak
+			and sawSecondHalf
+			and match.phase == "Fulltime"
+			and match.selected == fixed
+			and summary.minutes >= 90
+			and summary.rating > 6
+			and match.matchRecords.played == recordsBefore
+	)
+	match:menu()
+	check(
+		"le menu libère le contrôle fixe et efface le bilan courant",
+		match.phase == "Menu" and not match.playerCareerActor and not match:snapshot().playerCareerMatch
+	)
+end
 
 footballers:Destroy()
 ballPart:Destroy()

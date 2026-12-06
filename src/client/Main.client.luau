@@ -59,6 +59,8 @@ profile.OnClientEvent:Connect(function(verb, status, snapshot)
 		interface:setProfileStatus(status, profileLoaded)
 	elseif verb == "Status" and profileLoaded then
 		interface:setProfileStatus(status, true)
+	elseif verb == "PlayerCareerNotice" and type(status) == "string" then
+		interface.playerCareer:notify(status)
 	end
 end)
 task.spawn(function()

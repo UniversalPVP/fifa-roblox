@@ -5,6 +5,7 @@
 | Nom PLEIN AXE, clubs, joueurs, sponsors, tenues et signes graphiques | Création originale du projet, déclarée dans Luau | Conserver les sources avec le projet |
 | Stade du Méridien, terrain, cages, filets, ballon, personnages et foule | Primitives et assemblages originaux produits par `src/server/Arena.luau` | Les formes et les matériaux prédéfinis proviennent de Roblox Studio et servent au rendu dans Roblox |
 | Animations du joueur | Poses et transitions générées par code dans `Arena.luau` | Aucun fichier d’animation externe pour ces mouvements |
+| Ballon à panneaux et maillot 3D | Géométrie originale dans `FootballModel.luau` et `FootballerModel.luau` | Primitives et matériaux Roblox. Le ballon est commun à l’accueil et au match, et les éléments du maillot sont communs au match et à l’aperçu |
 | Menus, icônes et HUD | Assemblages originaux de composants Roblox dans `src/client` | Les polices et composants intégrés sont utilisés via le moteur Roblox |
 | Terrain annexe de l’accueil | Géométrie et éclairage originaux produits par `src/client/MenuVenue.luau` | Primitives et matériaux Roblox. Le terrain, la tribune et le ballon sont rendus dans la scène 3D de l’accueil |
 | Panorama [`assets/menu-stade.png`](assets/menu-stade.png) | Créé pour la v0.6.0 avec l’outil ImageGen intégré le 6 décembre 2026 | Source historique. Retiré de la construction Roblox depuis la version 0.8.0 |

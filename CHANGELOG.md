@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 1.0.0 · 6 décembre 2026
+
+- Carrière joueur avec création, cinq postes de champ, personnalisation, contrôle d’un seul footballeur et progression sauvegardée par journée.
+- Aperçu et équipe de match construits depuis le même modèle. Les raccords des épaules, hanches, genoux et poignets sont épaissis aux points d’articulation et le numéro frontal fait partie du maillot 3D.
+- Ballon commun au match et à l’accueil, avec coque ivoire et panneaux géométriques intégrés dans le volume de jeu.
+
 ## 0.9.0 · 6 décembre 2026
 
 - Centre d’entraînement au crépuscule avec projecteurs 3D, halo léger et caméra lente. Navigation compacte, contraste renforcé et accents vert menthe.

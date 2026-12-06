@@ -1,5 +1,21 @@
 # Rapport de tests
 
+## Version 1.0.0 · 6 décembre 2026
+
+### Carrière joueur dans Roblox Studio
+
+- Création de Maël Arven à Forge d’Onyx, avant-centre gaucher, numéro 27, teint mat et boucles blondes. Les boutons de création ont été utilisés depuis le menu. Le nom et le numéro ont été saisis dans les champs par l’outil Studio. L’aperçu et le modèle en match ont affiché le même dossard, la même coiffure et la même tenue.
+- Premier match de la saison contre Marée Boréale, joué du coup d’envoi à la fin sur la durée courte. Le clavier et des commandes simulées ont transmis les intentions normales de déplacement et d’action. Le contrôle est resté sur le n° 27, y compris à la mi-temps et après les tentatives de changement de joueur. Les coéquipiers ont pris les remises qui leur étaient attribuées. Pause et reprise vérifiées.
+- Score **0–0**. Deux tirs, quatre passes réussies, deux tacles et 95 minutes au compteur. L’objectif de tenter un tir était atteint. Le jeu a crédité **172 XP**, une note de **6,7/10** et un point de capacité, investi en vitesse depuis le parcours.
+- Après arrêt de Play et redémarrage du stockage local de test, une nouvelle session a restauré l’identité complète, les 172 XP, le niveau 2, le point de vitesse dépensé et la deuxième journée. La rencontre suivante s’est ouverte face à Aube Solaire avec le même avatar. Le service DataStore d’une expérience publiée et le filtrage Roblox en ligne restent à vérifier.
+
+### Raccords, ballon et fluidité
+
+- Les contrôles géométriques ont couvert 726 poses d’aperçu et 429 poses de match. Les raccords ont été contrôlés aux épaules, hanches, genoux et poignets en course, dans les virages et sur dix gestes. La première capture a montré un numéro absent de l’aperçu. Le marquage frontal a été converti en géométrie, puis sa lecture corrigée et revérifiée dans l’éditeur et sur le terrain.
+- La sphère de jeu garde un diamètre de 0,52 stud. Le contrôle numérique place les sommets des panneaux dans le rayon de jeu. Le gros plan Studio en match a permis de revoir la coque et les panneaux au niveau des pieds. Le premier match a enregistré des dribbles, des passes, des tirs, quatre rebonds, deux déviations et des rotations du ballon en déplacement.
+- Sur la deuxième rencontre avec 22 joueurs, l’échantillon local de 1 458 images de jeu a donné une médiane de 6,4 ms et un 95e centile de 8,5 ms à 1 990 × 1 153. Les deux consoles Studio étaient sans erreur.
+- Trois matchs complets, 139 scénarios ciblés, les 23 exercices d’académie au clavier et les tests de progression, de rechargement et de changement de saison ont été exécutés.
+
 ## Version 0.9.0 · 6 décembre 2026
 
 ### Accueil, personnages et audio

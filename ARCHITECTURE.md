@@ -33,12 +33,14 @@ Dans une place publiée, `Profiles` charge les préférences et les records dans
 
 `ManagerCareer` génère un calendrier aller-retour, calcule le classement et conserve les résultats des clubs pour chaque journée. Le serveur fixe l’adversaire et la composition au lancement. Seul un score pris au coup de sifflet final ou une simulation serveur valide une journée. Le profil conserve la carrière dans son propre champ et préserve la progression déjà enregistrée si deux serveurs tentent une mise à jour concurrente.
 
+`PlayerCareer` réutilise le calendrier dans un champ de sauvegarde distinct. Le serveur valide l’identité et filtre le nom affiché. Il conserve le contrôle sur le même acteur et enregistre ses actions jusqu’à la fin du match. `PlayerCareerRules` définit les objectifs, l’expérience et les améliorations. Une rencontre abandonnée reste disponible dans le calendrier. [Filtrage du texte Roblox](https://create.roblox.com/docs/ui/text-filtering)
+
 ## Entrées et rendu
 
 Le client convertit sa direction à l’écran en mouvement sur X/Z selon l’angle de caméra. Il transmet ses intentions et la durée de charge normalisée. L’état serveur sert au score, au chronomètre, aux statistiques, au radar, à la sélection et aux écrans de phase. La caméra suit le ballon répliqué et le joueur sélectionné avec anticipation et lissage.
 
 Les modèles 3D suivent les poses calculées côté serveur. Les articulations et les appuis sont déplacés en bloc pour chaque avatar. Le ralenti capture un court historique de transforms et l’affiche localement sur des copies du ballon et des joueurs proches, puis restaure leur affichage. Les paramètres et rebonds physiques restent sous l’autorité du serveur.
 
-`AthletePose` calcule la géométrie des bras et des jambes à partir des cibles de chaque pose et sert aussi au personnage de l’accueil. Le match déclenche la frappe à un instant de contact défini à pas fixe. Le client mixe les trois canaux audio et émet les effets près du joueur sélectionné à partir des appuis et des collisions répliqués.
+`AthletePose` calcule la géométrie des bras et des jambes à partir des cibles de chaque pose et sert aussi au personnage de l’accueil. `FootballerModel` fournit les mêmes maillots, proportions et articulations au match et à l’aperçu de création. `FootballModel` habille la sphère dont le serveur calcule la rotation et les collisions. Le match déclenche la frappe à un instant de contact défini à pas fixe. Le client mixe les trois canaux audio et émet les effets près du joueur sélectionné à partir des appuis et des collisions répliqués.
 
 `MenuScene` prend la caméra durant l’accueil. `MenuVenue` construit un terrain annexe client et `MenuPlayer` y place un double local du personnage original. Le terrain annexe et son atmosphère sont retirés de la scène active au lancement du match.

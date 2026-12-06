@@ -1,3 +1,8 @@
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage:WaitForChild("PleinAxe")
+local Constants = require(Shared.Constants)
+local FootballModel = require(Shared.FootballModel)
+
 local Venue = {}
 
 local concrete = Color3.fromRGB(107, 124, 132)
@@ -208,30 +213,14 @@ function Venue.new()
 	projector(scene, Vector3.new(18, 19.2, 45), Vector3.new(5, 0, 10), 1.35)
 	projector(scene, Vector3.new(-41, 18, 75), Vector3.new(-20, 0, 52), 0.8)
 
-	local ballPosition = Vector3.new(-2.01, 0.275, -3.1)
-	local ball = block(scene, "Ballon de présentation", Vector3.one * 0.54, CFrame.new(ballPosition), chalk)
-	ball.Shape = Enum.PartType.Ball
-	for _, normal in
-		{
-			Vector3.yAxis,
-			Vector3.new(0.65, 0.49, -0.58),
-			Vector3.new(-0.88, 0.28, -0.35),
-			Vector3.new(0.1, -0.36, -0.92),
-		}
-	do
-		local direction = normal.Unit
-		local center = ballPosition + direction * 0.269
-		local panel = block(
-			ball,
-			"Panneau",
-			Vector3.new(0.155, 0.155, 0.035),
-			CFrame.lookAt(center, center + direction),
-			metal
-		)
-		local mesh = Instance.new("SpecialMesh")
-		mesh.MeshType = Enum.MeshType.Sphere
-		mesh.Parent = panel
-	end
+	local radius = Constants.Ball.Radius
+	local ballPosition = origin + Vector3.new(-2.01, radius, -3.1)
+	FootballModel.make(
+		scene,
+		"Ballon de présentation",
+		CFrame.new(ballPosition) * CFrame.Angles(0.16, -0.21, 0),
+		radius
+	)
 	lightPlayer(
 		scene,
 		"Lumière du joueur",

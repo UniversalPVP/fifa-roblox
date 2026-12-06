@@ -125,6 +125,9 @@ function Match:createTeams()
 		self.home, bench =
 			Lineup.apply(self.home, bench, self.options.lineup, self.options.instructions, self.formation)
 	end
+	self.playerCareerActor = if self.playerCareer
+		then Config.customizeCareerPlayer(self.home, bench, self.playerCareer)
+		else nil
 	self.substitutions = Substitutions.new(bench, Config.newBench("A", self.awayClub, self.awayKit))
 	self.actors = table.clone(self.home)
 	for _, actor in self.away do
@@ -136,7 +139,7 @@ function Match:createTeams()
 		actor.visual = Arena.spawnFootballer(self.arena, actor)
 		Arena.pose(actor.visual, actor.pos, actor.face, 0, self.time)
 	end
-	self.selected = self.home[#self.home]
+	self.selected = self.playerCareerActor or self.home[#self.home]
 end
 
 function Match:clearInput()
@@ -147,6 +150,9 @@ function Match:clearInput()
 end
 
 function Match:select(actor, lock: number?)
+	if self.playerCareerActor and actor ~= self.playerCareerActor then
+		return
+	end
 	if actor and actor.side == "H" and not actor.sentOff then
 		if self.selected ~= actor then
 			if self.selected then
@@ -159,6 +165,9 @@ function Match:select(actor, lock: number?)
 end
 
 function Match:changePlayer(direction: Vector3)
+	if self.playerCareerActor then
+		return
+	end
 	local origin = self.selected.pos
 	local chosen, best = nil, -math.huge
 	local ballTarget = self.ball.pos + self.ball.vel * 0.24
@@ -192,7 +201,14 @@ function Match:start(options)
 	self.width, self.depth, self.press = options.width, options.depth, options.press
 	self.mode = options.mode
 	self.options = options
-	self.overtime = options.overtime == true and self.mode ~= "Training"
+	self.playerCareer = if self.mode == "Match" and type(options.playerCareer) == "table"
+		then options.playerCareer
+		else nil
+	self.playerCareerStats = if self.playerCareer
+		then { minutes = 0, shots = 0, goals = 0, assists = 0, passes = 0, tackles = 0, rating = 6.0 }
+		else nil
+	self.playerCareerSeconds, self.playerCareerAssist = 0, nil
+	self.overtime = options.overtime == true and not self.playerCareer and self.mode ~= "Training"
 	self.shootout = nil
 	self.half, self.clock = 1, 0
 	self.periodStarted, self.stoppageSeconds, self.addedTime = false, 0, nil
@@ -223,9 +239,14 @@ end
 
 function Match:menu()
 	self:cancelKick()
+	local rebuildTeams = self.academy ~= nil or self.playerCareerActor ~= nil
+	self.playerCareer, self.playerCareerStats, self.playerCareerAssist = nil, nil, nil
+	self.playerCareerSeconds = 0
 	if self.academy then
 		self.academy:destroy()
 		self.academy = nil
+	end
+	if rebuildTeams then
 		self:createTeams()
 	end
 	self.phase, self.message = "Menu", ""
@@ -269,6 +290,9 @@ function Match:resume()
 end
 
 function Match:applyTactics(settings)
+	if self.playerCareerActor then
+		return
+	end
 	self.homeTactic, self.width, self.depth, self.press =
 		settings.tactic, settings.width, settings.depth, settings.press
 	if self.formation ~= settings.formation then
@@ -306,6 +330,7 @@ function Match:queueRestart(
 	self.event += 1
 	self.offside = nil
 	self.reception = nil
+	self.playerCareerAssist = nil
 	self:clearInput()
 	if reset then
 		self:resetPositions()
@@ -324,6 +349,9 @@ function Match:queueRestart(
 		return
 	end
 	self.restart.taker = taker
+	if self.playerCareerActor and taker ~= self.playerCareerActor then
+		self.restart.autoAt = self.restart.readyAt + Tune.AIRestartWait
+	end
 	Restarts.arrange(self, self.restart)
 	if taker.side == "H" then
 		self:select(taker, 1.65)
@@ -571,6 +599,10 @@ function Match:releaseKick(kick)
 	actor.kickAt = self.time + 0.35
 	actor.actionBall = ball.pos
 	self.shotSide = if isShot then actor.side else nil
+	local careerAssist = self.playerCareerAssist
+	if careerAssist and (not isShot or actor ~= careerAssist.receiver) then
+		self.playerCareerAssist = nil
+	end
 	if deadBall then
 		self.phase, self.message, self.restart = "Playing", "", nil
 		self.periodStarted = true
@@ -582,6 +614,9 @@ function Match:releaseKick(kick)
 	self.stats.possession[Rules.index(actor.side)] += 0.03
 	if isShot then
 		self.stats.shots[Rules.index(actor.side)] += 1
+		if actor == self.playerCareerActor then
+			self.playerCareerStats.shots += 1
+		end
 	end
 	self.reception = if pass[kind] or aerialPass
 		then { side = actor.side, from = actor, target = target, untilTime = self.time + 4 }
@@ -662,6 +697,9 @@ function Match:performTackle(actor, slide: boolean)
 		return false
 	end
 	self.ball:take(actor, self.time)
+	if actor == self.playerCareerActor then
+		self.playerCareerStats.tackles += 1
+	end
 	victim.stunUntil = self.time + 0.30
 	if actor.side == "H" then
 		self:select(actor, 0.9)
@@ -708,11 +746,17 @@ function Match:collected(actor)
 		return
 	end
 	self.offside = nil
+	self.playerCareerAssist = nil
 	local reception = self.reception
 	if reception and self.time <= reception.untilTime and actor ~= reception.from then
 		local index = Rules.index(actor.side)
 		if reception.side == actor.side then
 			self.stats.passes[index] += 1
+			if reception.from == self.playerCareerActor then
+				self.playerCareerStats.passes += 1
+				self.playerCareerAssist =
+					{ receiver = actor, untilTime = self.time + Tune.PlayerCareerAssistWindow }
+			end
 		elseif not actor.keeper then
 			self.stats.interceptions[index] += 1
 		end
@@ -728,6 +772,15 @@ function Match:goal(side: string, position: Vector3)
 	local index = Rules.index(side)
 	self.score[index] += 1
 	local scorer = self.ball.lastTouch
+	if side == "H" and self.playerCareerStats then
+		local assist = self.playerCareerAssist
+		if scorer == self.playerCareerActor then
+			self.playerCareerStats.goals += 1
+		elseif assist and scorer == assist.receiver and self.time <= assist.untilTime then
+			self.playerCareerStats.assists += 1
+		end
+	end
+	self.playerCareerAssist = nil
 	local label = labels.Goal
 	if scorer then
 		label ..= "  " .. scorer.name
@@ -744,9 +797,28 @@ function Match:goal(side: string, position: Vector3)
 	self:clearInput()
 end
 
+function Match:computePlayerCareerRating()
+	local stats = self.playerCareerStats
+	if stats then
+		local rating = 6
+			+ stats.goals * 1.15
+			+ stats.assists * 0.85
+			+ stats.shots * 0.10
+			+ stats.passes * 0.045
+			+ stats.tackles * 0.16
+		if self.playerCareerActor and self.playerCareerActor.sentOff then
+			rating -= 1.4
+		end
+		stats.rating = math.round(math.clamp(rating, 1, 10) * 10) / 10
+	end
+	return stats
+end
+
 function Match:finish()
 	self:cancelKick()
-	if self.phase ~= "Fulltime" and self.mode == "Match" then
+	if self.playerCareerStats then
+		self:computePlayerCareerRating()
+	elseif self.phase ~= "Fulltime" and self.mode == "Match" then
 		local records = self.matchRecords
 		local winner = if self.shootout
 			then self.shootout.winner
@@ -773,12 +845,18 @@ end
 function Match:advanceClock(dt: number, stopped: boolean)
 	local elapsed = dt * (Tune.HalfSeconds * 2 / (self.duration * 60))
 	local limit = self:nominalLimit()
+	local previous = self.clock
 	if stopped and self.addedTime == nil and self.clock < limit then
 		self.stoppageSeconds += math.min(elapsed, limit - self.clock)
 	end
 	self.clock += elapsed
 	if self.mode == "Match" and self.addedTime == nil and self.clock >= limit then
 		self.addedTime = math.min(Tune.MaxAddedTime, math.round(self.stoppageSeconds / 60) * 60)
+	end
+	if self.playerCareerActor and not self.playerCareerActor.sentOff then
+		local periodEnd = limit + (self.addedTime or 0)
+		self.playerCareerSeconds += math.min(self.clock, periodEnd) - math.min(previous, periodEnd)
+		self.playerCareerStats.minutes = math.floor(self.playerCareerSeconds / 60 + 0.00001)
 	end
 end
 
@@ -872,7 +950,7 @@ end
 
 function Match:applyPlayerInput()
 	local selected = self.selected
-	if not selected then
+	if not selected or selected.sentOff then
 		return
 	end
 	local active = self.time - self.inputAt < Constants.Player.InputTimeout
@@ -939,7 +1017,8 @@ function Match:step(dt: number)
 			return
 		end
 		if
-			not self.ball.owner
+			not self.playerCareerActor
+			and not self.ball.owner
 			and self.time >= self.selectionLock
 			and self.ball.vel.Magnitude < 34
 			and selected
@@ -964,6 +1043,9 @@ function Match:step(dt: number)
 	Footballers.separate(self.actors)
 	self.ai:reactKeepers(self)
 	local previous, collected = self.ball:step(self.actors, self.time, dt)
+	if self.playerCareerAssist and self.ball.lastTouch and self.ball.lastTouch.side ~= "H" then
+		self.playerCareerAssist = nil
+	end
 	local kind, side, point = Rules.boundary(
 		previous,
 		self.ball.pos,
@@ -1040,6 +1122,7 @@ function Match:snapshot()
 		then math.min(self.clock, self:nominalLimit() + self.addedTime)
 		else self.clock
 	local restart = self.restart
+	local careerStats = self:computePlayerCareerRating()
 	return {
 		phase = self.phase,
 		clock = math.floor(displayClock),
@@ -1083,9 +1166,11 @@ function Match:snapshot()
 		substitutions = if self.phase == "Paused"
 				and not self.shootout
 				and not self.academy
+				and not self.playerCareerActor
 			then self.substitutions:snapshot(self)
 			else nil,
 		shootout = self.shootout and self.shootout:snapshot(),
+		playerCareerMatch = careerStats and table.clone(careerStats),
 		stats = {
 			shots = self.stats.shots,
 			passes = self.stats.passes,

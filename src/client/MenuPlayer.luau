@@ -222,16 +222,17 @@ function MenuPlayer:applyKit()
 	for _, link in ipairs(self.rig.details) do
 		local item = link.part
 		local name = item.Name
-		if name == "Ceinture du short" then
+		if name == "Ceinture du short" or name == "Haut du short" then
 			item.Color = shorts
-		elseif name == "Taille du maillot" or name == "Cheville" then
+		elseif name == "Taille du maillot" or name == "Cheville" or name == "Épaule" then
 			item.Color = shirt
 		elseif name == "Empiècement latéral" then
 			item.Color = shirt:Lerp(KIT_SHADE, 0.20)
 		elseif name == "Empeigne" then
 			item.Color = shirt:Lerp(KIT_LIGHT, 0.34)
 		elseif
-			name == "Col"
+			item:GetAttribute("KitAccent") == true
+			or name == "Col"
 			or name == "Ourlet"
 			or name == "Liseré du short"
 			or name == "Bord de chaussette"
@@ -244,11 +245,6 @@ function MenuPlayer:applyKit()
 		if gui:IsA("TextLabel") then
 			gui.TextColor3 = accent
 			gui.TextStrokeColor3 = shirt:Lerp(KIT_SHADE, 0.37)
-		elseif
-			gui:IsA("Frame")
-			and (gui.Name == "Écusson tissé" or gui.Name == "Galon haut" or gui.Name == "Galon bas")
-		then
-			gui.BackgroundColor3 = accent
 		end
 	end
 end

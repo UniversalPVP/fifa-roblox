@@ -219,6 +219,18 @@ local function television(ball, selected, focusOffset, spread, velocity, aspect,
 	return eye - view.LookVector * math.clamp(backing, 0, 29), target, fov
 end
 
+function Camera:playerView(playerPosition: Vector3, ballPosition: Vector3, aspect: number)
+	local offset = Vector3.new(ballPosition.X - playerPosition.X, 0, ballPosition.Z - playerPosition.Z)
+	if offset.Magnitude > 38 then
+		offset = offset.Unit * 38
+	end
+	local target = Vector3.new(playerPosition.X, 1.65, playerPosition.Z) + offset * 0.34
+	local scale = self.zoom * math.clamp(1.48 / math.max(aspect, 0.65), 1, 1.66)
+	local view = views[self.view] or views[1]
+	local eye = target + Vector3.new(view.offset, view.height * 0.78 + self.height, view.distance * 0.85) * scale
+	return eye, target, 45
+end
+
 local function fitAcademy(eye, target, fov, ball, zone, aspect, strength)
 	local view = CFrame.lookAt(eye, target)
 	local slope = math.tan(math.rad(fov * 0.5))
@@ -270,7 +282,8 @@ function Camera:update(dt, phase, selected, mode, state)
 		eye, target, fov = replayView(playback, goalSide, lateral, aspect)
 	elseif tracked then
 		local restart = state and state.restart
-		local model = self:getModel(if restart then restart.takerId else selected)
+		local career = state and state.isPlayerCareer
+		local model = self:getModel(if restart and not career then restart.takerId else selected)
 		local focus = model and model.PrimaryPart
 		local point = tracked
 		local focusPosition = focus and focus.Position
@@ -283,7 +296,9 @@ function Camera:update(dt, phase, selected, mode, state)
 		end
 		local offset, spread =
 			self:followPlayer(point, focusPosition, dt, academy, phaseChanged and restart ~= nil)
-		if wide then
+		if career and focusPosition then
+			eye, target, fov = self:playerView(focusPosition, tracked, aspect)
+		elseif wide then
 			eye, target, fov =
 				television(point, focusPosition, offset, spread, self.velocity, aspect, self.zoom, self.height)
 		else
