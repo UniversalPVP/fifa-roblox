@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 0.3.0 · 6 décembre 2026
+
+- Les remises en jeu restent hors jeu jusqu’à la frappe ou au lancer autorisé. Les distances, les demi-terrains et le délai maximal sont contrôlés côté serveur.
+- Ballon de 0,52 stud, conduite par touches successives, rebonds amortis, frappes dosées et collisions continues avec les joueurs et les cages.
+- Commandes modifiables, conduite défensive, assistance contextuelle, centre de 23 exercices et arène avec gardien.
+- Menu à six sections, gestion du onze par glisser-déposer, consignes individuelles et aperçu des joueurs.
+- Personnages et gestes refaits, ouverture au tunnel, ambiance du public, ralentis facultatifs, caméra réglable et statistiques de mi-temps.
+
 ## 0.2.0 · 6 décembre 2026
 
 - Cinq remplaçants par club. Les changements demandés en pause peuvent être annulés avant le prochain arrêt de jeu.

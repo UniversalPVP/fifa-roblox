@@ -17,9 +17,11 @@ La construction de livraison passe par `rojo build`. Le script `scripts/sync-stu
 
 Le terrain utilise X pour la longueur et Z pour la largeur. L’axe Y représente la hauteur. Le sol de référence vaut 0. Le terrain mesure 210 × 136 studs et la surface de réparation emploie les mêmes dimensions dans les tracés et la logique des fautes.
 
-Le serveur intègre à pas fixe de 1/60 s et recalcule les décisions de l’IA à environ 8 Hz. Le ballon garde un état propre. Son contrôle emploie un ressort amorti vers l’avant du joueur, puis la libération conserve la vitesse et applique friction, gravité et rebonds. Le serveur compare également le segment parcouru aux poteaux et aux joueurs.
+Le serveur intègre à pas fixe de 1/60 s et recalcule les décisions collectives de l’IA à environ 8 Hz. Les gardiens évaluent l’interception à chaque pas fixe. `Ball` conserve une position, une vitesse et une rotation indépendantes. La conduite transmet des impulsions successives. Les trajectoires subissent friction, gravité, rebonds et collisions balayées.
 
 Le chronomètre compte les interruptions à l’intérieur d’une période et annonce la compensation à sa limite nominale. `Substitutions` réserve et applique les changements au premier arrêt de jeu autorisé, en conservant la place et le rôle du titulaire sorti. `Shootout` gère les tentatives de départage avec un score séparé. `Officials` pose l’arbitre et les assistants d’après l’état du match.
+
+`Restarts` définit les phases de remise en jeu et leurs règles de placement. Le serveur immobilise le ballon, désigne le tireur et suspend la simulation de jeu jusqu’une frappe ou un lancer autorisé. `Academy` réutilise la simulation avec un effectif réduit, des objectifs espacés et un temps de référence par exercice. `Lineup` valide le onze et les consignes transmis par l’interface. `Profiles` sépare les résultats de chaque utilisateur et fusionne les records des exercices via le DataStore lorsque le jeu tourne dans une place publiée. [Documentation Roblox DataStore](https://create.roblox.com/docs/cloud-services/data-stores)
 
 Les joueurs occupent les positions de formation, réagissent aux transitions et n’engagent qu’un sous-ensemble de joueurs en pressing. Le joueur humain envoie l’intention du footballeur actuellement choisi. Les autres poursuivent leur comportement tactique.
 
@@ -27,4 +29,4 @@ Les joueurs occupent les positions de formation, réagissent aux transitions et 
 
 Le client convertit sa direction à l’écran en mouvement sur X/Z selon l’angle de caméra. Il transmet ses intentions et la durée de charge normalisée. L’état serveur sert au score, au chronomètre, aux statistiques, au radar, à la sélection et aux écrans de phase. La caméra suit le ballon répliqué et le joueur sélectionné avec anticipation et lissage.
 
-Les modèles 3D suivent les poses calculées côté serveur. Les jambes, les bras, la tenue et les repères visuels font partie de la présentation. Le modèle du joueur ne pilote pas la physique ni les règles. Cette séparation permet d’ajuster les animations ou leur niveau de détail indépendamment des collisions et de la sélection.
+Les modèles 3D suivent les poses calculées côté serveur. Les articulations et les appuis sont déplacés en bloc pour chaque avatar. Le ralenti capture un court historique de transforms et l’affiche localement sur des copies du ballon et des joueurs proches, puis restaure leur affichage. Les paramètres et rebonds physiques restent sous l’autorité du serveur.

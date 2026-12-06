@@ -4,28 +4,29 @@ Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en pa
 
 ## Jouer dans Studio
 
-Depuis la racine du dépôt, exécuter `rojo build -o build/PleinAxe.rbxl`. Ouvrir `build/PleinAxe.rbxl` dans Roblox Studio, appuyer sur **F5**, choisir les clubs et lancer **Jouer**. Le match rapide se joue face à l’ordinateur, en deux mi-temps avec temps additionnel. Il propose trois difficultés et des durées de 1, 2, 4 ou 6 minutes pour le temps réglementaire. Le format **Coupe** départage les égalités en prolongation, puis aux tirs au but. Le mode **Entraînement** ouvre le même terrain face à l’ordinateur sans limite de temps.
+Ouvrir `build/PleinAxe-v0.3.0.rbxl` dans Roblox Studio et appuyer sur **F5**. Le menu donne accès au match rapide, au centre d’entraînement, à l’arène libre, à la gestion d’équipe, aux statistiques et aux paramètres. Le format **Coupe** départage les égalités en prolongation, puis aux tirs au but.
+
+Le centre propose 23 exercices avec consignes, résultats, médailles et meilleur temps. L’arène libre permet de s’entraîner devant un gardien sans limite de temps. Dans **Équipe**, glisser un joueur du banc vers un poste ou sélectionner deux cartes. Une consigne individuelle peut accompagner chaque joueur de champ. Les commandes se modifient dans **Paramètres → Configurer les commandes**.
 
 | Action | Clavier et souris | Manette |
 |---|---|---|
 | Déplacer, orienter | ZQSD ou WASD, flèches | Stick gauche, visée au stick droit |
-| Sprinter, protéger | Maj, Ctrl | Gâchette droite, gâchette gauche |
-| Passe, profondeur, centre | E, R, F | X / Carré, Y / Triangle, A / Croix |
-| Tir, tir placé, ballon piqué | Espace, X, C | B / Rond, LB + B / L1 + Rond, LB + A / L1 + Croix |
-| Viser et frapper à la souris | Clic gauche pour tirer, clic droit pour passer | — |
-| Tacle debout, tacle glissé | V, B | Clic stick gauche, clic stick droit |
-| Changer de footballeur | Tab ou L | RB / R1 |
+| Sprinter, protéger et cadrer | Maj, Ctrl | RT / R2, LT / L2 |
+| Passe, profondeur, centre | E, R, F | A / Croix, Y / Triangle, X / Carré |
+| Tir, tir placé, ballon piqué | Espace, X, C | B / Rond, RB + B / R1 + Rond, RB + X / R1 + Carré |
+| Tacle debout, tacle glissé | V, B | B / Rond et X / Carré en défense, ou clics des sticks |
+| Changer de footballeur | Tab ou L | LB / L1 |
 | Pressing, appel, sortie du gardien, feinte | H, G, T, Y | Croix directionnelle |
 | Pause, reprise | P, ou Entrée sur l’écran de pause | Menu / Options |
 
-Maintenir une commande de passe ou de tir pour doser la puissance. En mode tactile, utiliser le joystick et les pages d’actions. Les réglages couvrent la caméra, le zoom, l’assistance, la densité du public, les sons et la disposition du clavier. Le tableau tactique couvre cinq formations, la largeur, la profondeur, le pressing et la mentalité.
+Maintenir une commande de frappe pour doser la puissance. Lors d’une reprise, le bandeau indique le moment où le tireur peut jouer et le délai avant la relance automatique. Le tactile utilise un joystick et des pages d’actions. La visée à la souris, l’entraîneur visuel et les ralentis se règlent séparément. Trois angles, trois hauteurs et trois niveaux de zoom sont disponibles.
 
 Dans **Pause → Remplacements**, choisir un titulaire et un remplaçant, puis confirmer. Le banc compte quatre joueurs de champ et un gardien. Les changements s’appliquent à l’arrêt de jeu suivant. En séance de tirs au but, viser avec la direction de déplacement ou le stick droit, puis utiliser une commande de tir. Lors des tentatives adverses, utiliser la direction latérale pour déplacer le gardien.
 
 ## Développer
 
 ```powershell
-rojo build -o build/PleinAxe.rbxl
+rojo build -o build/PleinAxe-v0.3.0.rbxl
 rojo serve default.project.json --port 34873
 powershell -NoProfile -File tests/match-smoke.ps1
 ```
@@ -37,4 +38,4 @@ Les outils et leurs versions sont définis dans `rokit.toml`. Le compilateur Lua
 - [Feuille de route](ROADMAP.md)
 - [Registre des ressources](ASSET_LICENSES.md)
 
-Cette version complète le match rapide local avec le banc, les arbitres et le format Coupe. Le match en ligne à deux utilisateurs, la carrière et la progression persistante restent planifiés.
+La composition, les raccourcis et les statistiques générales sont disponibles pendant la session. Les médailles et les records d’entraînement sont préparés pour la sauvegarde par profil dans une place publiée via `DataStoreService`. Le développement et les vérifications de cette version ont eu lieu dans Studio. Le match en ligne et la carrière restent planifiés.

@@ -1,42 +1,31 @@
 # Rapport de tests
 
-## État des sources avant partage GitHub · 6 décembre 2026
+Version `0.3.0`, vérifiée le 6 décembre 2026.
 
-- Rojo a construit `build/PleinAxe-partage.rbxl`. Le compilateur Luau a contrôlé 28 fichiers. Selene a terminé avec zéro erreur et zéro avertissement.
-- `tests/match-smoke.ps1` a validé trois matchs complets et 94 scénarios ciblés, dont les remises en jeu, la pause et la relance.
-- Sur la place locale `PleinAxe-v030-essai.rbxl`, `tests/studio-smoke.luau` a validé 95 assertions dans le DataModel `Server`. La construction de partage reste à ouvrir pour vérifier ses réglages d’entrée.
-- StyLua signale un écart de mise en forme dans `tests/studio-smoke.luau`.
+## Contrôle statique et matchs complets
 
-## Version 0.2.0
+La construction Rojo `build/PleinAxe-v0.3.0.rbxl` est vérifiée avec StyLua, Selene et le compilateur Luau. `pwsh -NoProfile -File tests/match-smoke.ps1` fait tourner les modules de production en Luau avec des substituts pour la géométrie Roblox. Les trois matchs atteignent leur résultat et le pilote vérifie ensuite la relance. Les 95 cas ciblés sont aussi exécutés dans le DataModel `Server` de Studio avec ses instances réelles.
 
-Version `0.2.0`, vérifiée le 6 décembre 2026.
+| Difficulté | Score domicile–extérieur | Tirs domicile–extérieur | Passes réussies de l’IA |
+|---|---:|---:|---:|
+| Initiation | 2–1 | 13–1 | 8 |
+| Club | 2–0 | 13–1 | 13 |
+| Élite | 2–1 | 15–2 | 14 |
 
-## Infrastructure et contrôle statique
+Le pilote domine au nombre de tirs sur ces trois matchs. Ces résultats justifient un travail d’équilibrage avec des joueurs humains et sur d’autres configurations.
 
-- Roblox Studio sur Windows, Rojo 7.6.1 et connexion MCP. Une copie locale de contrôle a été ouverte, synchronisée, lancée, arrêtée et sauvegardée. La synchronisation vérifie les 17 scripts du jeu.
-- `rojo build` a produit `build/PleinAxe-v0.2.0.rbxl`. Le compilateur Luau a contrôlé 19 fichiers. StyLua et Selene ont passé leurs contrôles sans erreur ni avertissement.
+## Essais interactifs dans Roblox Studio
 
-## Simulation complète
+- **Remises en jeu.** L’engagement est resté hors jeu après l’autorisation. Le ballon est resté au point de départ sans propriétaire malgré le déplacement, le changement de joueur et le tacle. L’adversaire le plus proche était à 18,46 studs du point. Une passe au clavier a remis le ballon en jeu. Les cas serveur couvrent aussi le six mètres, la touche, le corner, le coup franc, le hors-jeu, le penalty et le délai automatique.
+- **Ballon et gestes.** Le ballon visible mesure 0,52 stud. Les cas ciblés valident le dosage, la friction, le rebond, le poteau, le filet, la conduite par touches et une tête. L’entrée depuis le tunnel a affiché les deux équipes et leurs tenues.
+- **Commandes et équipe.** La passe a été réassignée de `E` à `J` dans les paramètres. Seule la nouvelle touche a ensuite remis le ballon en jeu. Le glisser-déposer de Tiago Renac au poste de Sami Kerval a modifié le onze visible au coup d’envoi.
+- **Académie.** Les 23 exercices ont été initialisés dans Studio. Le parcours de déplacement, lancé depuis le menu et piloté via les commandes serveur de déplacement, a donné une médaille d’or après quatre portiques. Recommencer a remis le compteur à zéro. L’arène libre lancée depuis le menu a affiché un joueur et un gardien. Le test ciblé couvre aussi les passes courtes et les tirs dosés.
+- **Ralentis et son.** Un tir préparé sur la copie de test a franchi la ligne dans la simulation. Le ralenti a affiché les copies locales et s’est nettoyé à la reprise. La boucle des tribunes tournait et le sifflet était chargé. La préparation temporaire est retirée de la place sauvegardée.
+- **Rendu.** Un échantillon de 132 images en match à 710 × 675 sous Studio donne 60 images par seconde en moyenne. Le 95e centile du temps par image est de 18,3 ms. Cette mesure concerne le poste et la fenêtre de test.
 
-`powershell -NoProfile -File tests/match-smoke.ps1` exécute les modules de production avec des valeurs et des modèles Roblox substitués. Trois matchs de deux minutes ont atteint le résultat. Les assertions vérifient les 22 titulaires, les deux mi-temps, les buts, les arrêts, les remises, la pause et la relance.
+## Vérifications restantes
 
-| Difficulté | Score domicile–extérieur | Tirs de l’IA | Passes réussies de l’IA | Arrêts de l’IA |
-|---|---:|---:|---:|---:|
-| 1 | 2–1 | 3 | 12 | 2 |
-| 2 | 4–1 | 2 | 24 | 9 |
-| 3 | 2–0 | 5 | 15 | 5 |
-
-Les scores correspondent à un pilote déterministe. Ils ne mesurent pas la difficulté pour un joueur humain.
-
-## Vérification dans Roblox Studio
-
-- Dans le menu **Pause → Remplacements**, une demande pour faire entrer Tiago Renac à la place de Nils Ravelin a été programmée à la souris. Le titulaire jouait toujours à la reprise de la pause. Renac est entré au coup d’envoi suivant, après un but. Le terrain comptait toujours 22 footballeurs.
-- Le format **Coupe** a été sélectionné à la souris. Une préparation de test sur la copie locale a placé le match à la fin de chaque période avec une égalité. Le client a affiché `+2 min`, puis enchaîné deux périodes de prolongation et une séance de tirs au but. Un tir réussi a été déclenché au clavier. Le résultat a affiché la victoire de Forge d’Onyx 3–1 aux tirs au but sur un score de match de 0–0. Entrée a relancé une partie avec 22 joueurs et un chronomètre de première mi-temps. La préparation temporaire a ensuite été retirée de la copie Studio.
-- L’arbitre central et les deux assistants sont présents dans Studio. Les captures montrent l’arbitre au centre de l’action et un assistant le long de la touche.
-- `tests/studio-smoke.luau`, exécuté dans le DataModel `Server`, a validé 38 assertions. Aux contrôles des règles et des commandes s’ajoutent le banc, la réservation et l’annulation de changements, leur application à l’arrêt de jeu et le refus d’une rentrée. Les cas Coupe couvrent les deux prolongations, le tir physique, le score séparé et la mort subite.
-- Captures locales dans `build`. `PleinAxe-v020-remplacements.jpg`, `PleinAxe-v020-additionnel.jpg` et `PleinAxe-v020-tirs-au-but.jpg`.
-
-## Points à vérifier avant diffusion
-
-- Commandes sur manette et sur appareil tactile, fluidité sur des appareils modestes et tenue du jeu sur les différentes résolutions. Les contrôles sont implémentés. Les essais physiques concernent le clavier et la souris sous Windows.
-- La console Studio a signalé au démarrage un appel `Player:Move` sans personnage et le chargement d’un identifiant de ressource absent des sources du projet. Les sessions ont atteint leur écran de résultat. L’origine exacte de ces messages reste à vérifier.
+- Parcourir les 23 exercices manuellement du début à la médaille. Tester clavier, manette et tactile sur les appareils cibles.
+- Reprendre l’équilibrage de l’attaque de l’IA et mesurer la fluidité sur des appareils modestes.
+- Vérifier la sauvegarde des records entre sessions sur une place de test publiée. Studio utilise les profils en mémoire pour ces essais. [Documentation Roblox DataStore](https://create.roblox.com/docs/cloud-services/data-stores)
+- La console signale au démarrage une incompatibilité de type sur l’identifiant `203785492`, absent des sources. Le message `Player:Move` a disparu avec les commandes de plateforme réglées sur `Scriptable`.

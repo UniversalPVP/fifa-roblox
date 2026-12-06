@@ -6,10 +6,10 @@ Consigner une anomalie avec la construction testée, une procédure de reproduct
 
 - La surface de réparation partage désormais ses dimensions entre les marques peintes et la logique des fautes. Un contrôle aux coins de la surface fait partie du test des penalties.
 - L’assistance des passes oriente désormais le ballon depuis sa position réelle vers le point de réception. Une passe au clavier est comptée dans les statistiques après sa réception.
+- Les joueurs restent aux placements réglementaires jusqu’à une remise en jeu valide. Le client et le serveur utilisent les commandes de PLEIN AXE pour le déplacement. Le message `Player:Move` a disparu lors du dernier essai sous Studio.
 
 ## Messages de console à examiner
 
-- Studio signale un appel à `Player:Move` alors que le joueur ne possède pas d’avatar. Le projet utilise son propre système de déplacement pour les footballeurs.
 - L’identifiant `203785492`, absent des sources, renvoie une incompatibilité de type d’asset au démarrage. Les captures et la simulation ont été vérifiées dans la même session.
 
 ## Priorités de vérification

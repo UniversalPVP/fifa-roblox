@@ -10,7 +10,7 @@ Les étapes suivent l’ordre de stabilisation du cahier des charges. Le détail
 | 4 · Match | Mise en jeu, score, mi-temps, statistiques, remises, fautes, cartons, banc, temps additionnel, prolongations, tirs au but et équipe arbitrale | Vérifier le match rapide et le format Coupe jusqu’au résultat, puis relancer un second match |
 | 5 · Direction artistique | Stade du Méridien, maillots, personnages et animations procédurales, menu et interface de match | Contrôler la lisibilité à chaque caméra et valider les réglages sur les appareils cibles |
 | 6 · Multijoueur | Travail futur | Attribuer une équipe à chaque client, mesurer la réplication, gérer les déconnexions, puis ajouter salons et matchmaking |
-| 7 · Contenu | Entraînement libre sans limite de temps. Carrière, compétition, clubs personnalisés et progression persistante à développer | Définir les formats, développer puis tester les modes indépendamment |
+| 7 · Contenu | Centre de 23 exercices avec médailles et arène libre. Carrière, compétition et clubs personnalisés à développer | Valider chaque exercice sur appareils cibles, puis tester les futurs modes indépendamment |
 | 8 · Finalisation | Travail futur | Profiler, équilibrer les matchs, revoir les licences et préparer une construction publiable |
 
-Les prochaines étapes de simulation sont le choix du onze avant le coup d’envoi, les consignes individuelles et la gestion du banc par l’IA. Le projet peut ensuite étendre l’entraînement vers des exercices distincts, puis développer la progression et les contenus.
+Le onze d’entrée, les consignes individuelles et l’académie sont intégrés dans la version 0.3.0. Les prochaines vérifications concernent l’équilibrage des difficultés, la gestion du banc par l’IA et les essais sur appareils cibles.
