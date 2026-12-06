@@ -31,49 +31,187 @@ function Controls.touchPage(action: string): number?
 	return touchPages[action]
 end
 
-local keyboardRows = {
-	{ id = "moveUp", label = "Avancer" },
-	{ id = "moveDown", label = "Reculer" },
-	{ id = "moveLeft", label = "Aller à gauche" },
-	{ id = "moveRight", label = "Aller à droite" },
-}
-local gamepadRows = {
-	{ id = "moveStick", label = "Déplacement" },
-	{ id = "aimStick", label = "Visée directionnelle" },
-}
-local buttonRows = {
-	{ id = "pass", label = "Passe courte / pressing" },
-	{ id = "shoot", label = "Tir / tacle debout" },
-	{ id = "through", label = "Passe en profondeur / sortie du gardien" },
-	{ id = "cross", label = "Centre / tacle glissé" },
-	{ id = "sprint", label = "Sprint" },
-	{ id = "switch", label = "Changement de joueur" },
-	{ id = "protect", label = "Protection / déplacement défensif" },
-	{ id = "finesse", label = "Tir placé" },
-	{ id = "lob", label = "Tir piqué" },
-	{ id = "clear", label = "Dégagement" },
-	{ id = "tackle", label = "Tacle debout direct" },
-	{ id = "slide", label = "Tacle glissé direct" },
-	{ id = "press", label = "Pressing direct" },
-	{ id = "keeper", label = "Gardien direct" },
-	{ id = "call", label = "Appel de balle" },
-	{ id = "feint", label = "Feinte" },
-	{ id = "modifier", label = "Modificateur de frappe" },
-	{ id = "pause", label = "Pause et reprise" },
-}
-for _, row in buttonRows do
-	table.insert(keyboardRows, row)
-	table.insert(gamepadRows, row)
-end
-
-local mouseRows = {}
-local keyboardOnly = { sprint = true, switch = true, protect = true, modifier = true, pause = true }
-for _, row in buttonRows do
-	if not keyboardOnly[row.id] then
-		table.insert(mouseRows, row)
+local rows = { keyboard = {}, gamepad = {}, mouse = {} }
+local byDevice = { keyboard = {}, gamepad = {}, mouse = {} }
+local function add(devices, category, id, label, description, editable)
+	local row =
+		{ id = id, label = label, description = description, category = category, editable = editable ~= false }
+	for _, device in devices do
+		table.insert(rows[device], row)
+		byDevice[device][id] = row
 	end
 end
-local rows = { keyboard = keyboardRows, gamepad = gamepadRows, mouse = mouseRows }
+
+local all, pad, keys = { "keyboard", "gamepad", "mouse" }, { "gamepad" }, { "keyboard" }
+local movement, attack, defence, skills = "Déplacements", "Attaque", "Défense", "Gestes techniques"
+add(keys, movement, "moveUp", "Avancer", "Déplace ton joueur vers le haut de l’écran.")
+add(keys, movement, "moveDown", "Reculer", "Déplace ton joueur vers le bas de l’écran.")
+add(keys, movement, "moveLeft", "Aller à gauche", "Déplace ton joueur vers la gauche de l’écran.")
+add(keys, movement, "moveRight", "Aller à droite", "Déplace ton joueur vers la droite de l’écran.")
+add(pad, movement, "moveStick", "Déplacement", "Incline le stick pour choisir la direction et doser la foulée.")
+add(
+	pad,
+	movement,
+	"aimStick",
+	"Visée directionnelle",
+	"Incline doucement ou garde le stick orienté pendant que tu doses une passe, un centre ou un tir."
+)
+add(
+	all,
+	movement,
+	"sprint",
+	"Sprint",
+	"Maintiens la commande pour accélérer. Le sprint coûte de l’endurance et allonge les touches de balle."
+)
+add(
+	all,
+	movement,
+	"protect",
+	"Protection / cadrage",
+	"Fais écran avec ton corps en possession. En défense, cadre le porteur avec des appuis plus courts."
+)
+
+add(
+	all,
+	attack,
+	"pass",
+	"Passe courte / pressing",
+	"Dose la passe au relâchement. Contre le porteur adverse, sollicite le pressing."
+)
+add(
+	all,
+	attack,
+	"through",
+	"Profondeur / sortie du gardien",
+	"Joue dans la course du partenaire. En défense, demande au gardien de fermer l’angle."
+)
+add(
+	all,
+	attack,
+	"cross",
+	"Centre / tacle glissé",
+	"Dose une passe aérienne. En défense, déclenche un tacle glissé."
+)
+add(
+	all,
+	attack,
+	"shoot",
+	"Tir / tacle debout",
+	"Maintiens puis relâche pour frapper. En défense, attaque le ballon à courte distance."
+)
+add(
+	all,
+	attack,
+	"finesse",
+	"Tir placé",
+	"Privilégie la précision et la courbe. À la manette, maintiens le modificateur de frappe avant le tir."
+)
+add(
+	all,
+	attack,
+	"lob",
+	"Tir piqué",
+	"Soulève le ballon au-dessus du gardien. À la manette, maintiens la touche de changement avant de tirer."
+)
+add(
+	all,
+	attack,
+	"modifier",
+	"Modificateur de frappe",
+	"Maintiens avant le tir pour placer la balle. À la manette, ce bouton appelle aussi le pressing en défense."
+)
+add(
+	all,
+	attack,
+	"call",
+	"Appel de balle",
+	"Déclenche un appel. En Carrière joueur, demande le ballon à un partenaire."
+)
+
+add(
+	all,
+	defence,
+	"switch",
+	"Changer de joueur",
+	"Sélectionne le coéquipier indiqué par le petit losange, même pendant un déplacement."
+)
+add(
+	pad,
+	defence,
+	"directionSwitch",
+	"Changement directionnel",
+	"Sans le ballon, pousse vivement le stick vers un coéquipier puis recentre-le.",
+	false
+)
+add(
+	all,
+	defence,
+	"tackle",
+	"Tacle debout direct",
+	"Attaque le ballon à courte distance. Interviens de face ou de côté."
+)
+add(
+	all,
+	defence,
+	"slide",
+	"Tacle glissé direct",
+	"Tends la jambe vers le ballon. Attends d’être à portée pour éviter un tacle tardif."
+)
+add(
+	all,
+	defence,
+	"press",
+	"Pressing d’un partenaire",
+	"Concentre un partenaire sur le porteur pendant que tu couvres la passe."
+)
+add(
+	all,
+	defence,
+	"keeper",
+	"Sortie du gardien directe",
+	"Fais fermer l’angle au gardien. Aux tirs au but, oriente sa réaction."
+)
+add(all, defence, "clear", "Dégagement", "Éloigne le ballon du danger avec une frappe longue.")
+
+add(
+	all,
+	skills,
+	"feint",
+	"Feinte directionnelle",
+	"Avec le ballon, vise l’avant pour feinter, un côté pour rouler, une diagonale pour enjamber, ou l’arrière pour ramener le ballon."
+)
+add(
+	pad,
+	skills,
+	"skillStick",
+	"Gestes au stick",
+	"Avec le ballon, pousse vivement le stick, puis recentre-le avant le geste suivant.",
+	false
+)
+add(
+	pad,
+	skills,
+	"skillModifier",
+	"Modificateur de gestes",
+	"Facultatif. Si tu l’assignes, maintiens-le avant le geste. Sans lui, le stick reste disponible pour la visée sur toute sa course."
+)
+add(
+	all,
+	skills,
+	"sole",
+	"Arrêt semelle",
+	"Arrête le ballon sous le pied, même si tu tiens une direction de déplacement."
+)
+add(
+	all,
+	skills,
+	"closeDribble",
+	"Conduite serrée",
+	"Maintiens la protection en conduisant pour ralentir et garder le ballon près des pieds.",
+	false
+)
+add(all, "Match", "pause", "Pause et reprise", "Ouvre la pause du match ou reprends la rencontre.")
+
 local keyboard = {
 	moveUp = "W",
 	moveDown = "S",
@@ -95,6 +233,7 @@ local keyboard = {
 	keeper = "T",
 	call = "G",
 	feint = "Y",
+	sole = "J",
 	modifier = "LeftAlt",
 	pause = "P",
 }
@@ -108,16 +247,13 @@ local gamepad = {
 	sprint = "ButtonR2",
 	switch = "ButtonL1",
 	protect = "ButtonL2",
-	tackle = "ButtonL3",
-	slide = "ButtonR3",
-	press = "DPadRight",
 	keeper = "DPadUp",
 	call = "DPadDown",
-	feint = "DPadLeft",
+	sole = "ButtonR3",
 	modifier = "ButtonR1",
 	pause = "ButtonStart",
 }
-local mouse = { pass = "MouseButton2", shoot = "MouseButton1" }
+local mouse = { pass = "MouseButton2", shoot = "MouseButton1", cross = "MouseButton3" }
 local mouseLabels = {
 	MouseButton1 = "Clic gauche",
 	MouseButton2 = "Clic droit",
@@ -132,7 +268,12 @@ local keyboardAliases = {
 	protect = { "RightControl" },
 	switch = { "L" },
 }
-local gamepadAliases = { pause = { "ButtonSelect" } }
+local gamepadAliases = {
+	pause = { "ButtonSelect" },
+	press = { "DPadRight" },
+	feint = { "DPadLeft" },
+	tackle = { "ButtonL3" },
+}
 local padLabels = {
 	ButtonA = "A / Croix",
 	ButtonB = "B / Rond",
@@ -175,16 +316,33 @@ for _, item in Enum.KeyCode:GetEnumItems() do
 end
 
 local function known(device, action)
-	for _, row in rows[device] or {} do
-		if row.id == action then
-			return true
-		end
-	end
-	return false
+	local row = byDevice[device] and byDevice[device][action]
+	return row ~= nil and row.editable
 end
 
 local function analog(action)
 	return action == "moveStick" or action == "aimStick"
+end
+
+local function validCode(device, action, code): (boolean, string?)
+	if not known(device, action) then
+		return false, "Commande inconnue."
+	end
+	if device == "gamepad" then
+		if not padLabels[code] then
+			return false, "Utilise une touche de la manette."
+		end
+		if analog(action) ~= (code == "Thumbstick1" or code == "Thumbstick2") then
+			return false, if analog(action) then "Incline un stick." else "Appuie sur un bouton."
+		end
+	elseif device == "mouse" then
+		if not mouseLabels[code] then
+			return false, "Clique avec un bouton de la souris."
+		end
+	elseif code == "Unknown" or code == "Escape" or padLabels[code] or not keyCodes[code] then
+		return false, "Choisis une autre touche."
+	end
+	return true, nil
 end
 
 local function override(settings, device, action)
@@ -203,11 +361,7 @@ function Controls.actions(device: string)
 	return rows[device] or {}
 end
 
-function Controls.get(settings, device: string, action: string): string?
-	local custom = override(settings, device, action)
-	if custom ~= nil then
-		return if custom == false then nil else custom
-	end
+local function defaultCode(settings, device, action): string?
 	if device == "gamepad" then
 		return gamepad[action]
 	end
@@ -227,18 +381,69 @@ function Controls.get(settings, device: string, action: string): string?
 	return nil
 end
 
+function Controls.get(settings, device: string, action: string): string?
+	local custom = override(settings, device, action)
+	if custom ~= nil then
+		return if custom == false then nil else custom
+	end
+	local code = defaultCode(settings, device, action)
+	local profile = settings.bindings and settings.bindings[device]
+	if code and profile then
+		for _, assigned in profile do
+			if assigned == code then
+				if analog(action) then
+					return if code == "Thumbstick1" then "Thumbstick2" else "Thumbstick1"
+				end
+				return nil
+			end
+		end
+	end
+	return code
+end
+
+local gamepadChords = {
+	finesse = { "modifier", "shoot" },
+	lob = { "switch", "shoot" },
+	press = { "modifier" },
+}
+
+function Controls.usesChord(settings, device: string, action: string): boolean
+	return device == "gamepad" and gamepadChords[action] ~= nil and override(settings, device, action) == nil
+end
+
 function Controls.glyphs(settings, device: string, action: string): (string?, string?, string?)
+	if action == "closeDribble" then
+		return Controls.glyphs(settings, device, "protect")
+	elseif action == "directionSwitch" then
+		return Controls.get(settings, device, "aimStick")
+	elseif action == "celebrate" then
+		return Controls.get(settings, device, "sole") or Controls.get(settings, device, "shoot")
+	end
 	local code = Controls.get(settings, device, action)
 	if not code then
-		if
-			device == "gamepad"
-			and override(settings, device, action) == nil
-			and (action == "finesse" or action == "lob")
-		then
-			local modifier = Controls.get(settings, device, "modifier")
-			local shot = Controls.get(settings, device, if action == "finesse" then "shoot" else "cross")
-			if modifier and shot then
-				return modifier, shot, "+"
+		if device == "gamepad" and override(settings, device, action) == nil then
+			if action == "skillStick" or action == "feint" then
+				local stick = Controls.get(settings, device, "aimStick")
+				local modifier = Controls.get(settings, device, "skillModifier")
+				if modifier and stick then
+					return modifier, stick, "+"
+				end
+				return stick
+			end
+			if Controls.usesChord(settings, device, action) then
+				local chord = gamepadChords[action]
+				local modifier = Controls.get(settings, device, chord[1])
+				local shot = if chord[2] then Controls.get(settings, device, chord[2]) else nil
+				if modifier and shot then
+					return modifier, shot, "+"
+				elseif modifier and not chord[2] then
+					return modifier
+				end
+			end
+			for _, alias in gamepadAliases[action] or {} do
+				if Controls.resolve(settings, device, alias) == action then
+					return alias
+				end
 			end
 		end
 		return nil
@@ -263,7 +468,11 @@ end
 
 function Controls.label(settings, device: string, action: string): string
 	if device == "touch" then
-		return touchLabels[action] or "—"
+		local touchAction = if action == "closeDribble"
+			then "protect"
+			elseif action == "celebrate" then "feint"
+			else action
+		return touchLabels[touchAction] or "—"
 	end
 	local code, alternate, separator = Controls.glyphs(settings, device, action)
 	if not code then
@@ -277,7 +486,7 @@ end
 
 function Controls.resolve(settings, device: string, code: string): string?
 	for _, row in rows[device] or {} do
-		if Controls.get(settings, device, row.id) == code then
+		if row.editable and Controls.get(settings, device, row.id) == code then
 			return row.id
 		end
 	end
@@ -300,36 +509,44 @@ function Controls.resolve(settings, device: string, code: string): string?
 end
 
 function Controls.assign(settings, device: string, action: string, code: string): (boolean, string?)
-	if not known(device, action) then
-		return false, "Commande inconnue."
-	end
-	if device == "gamepad" then
-		if not padLabels[code] then
-			return false, "Utilise une touche de la manette."
-		end
-		if analog(action) ~= (code == "Thumbstick1" or code == "Thumbstick2") then
-			return false, if analog(action) then "Incline un stick." else "Appuie sur un bouton."
-		end
-	elseif device == "mouse" then
-		if not mouseLabels[code] then
-			return false, "Clique avec un bouton de la souris."
-		end
-	elseif code == "Unknown" or code == "Escape" or padLabels[code] or not keyCodes[code] then
-		return false, "Choisis une autre touche."
+	local valid, problem = validCode(device, action, code)
+	if not valid then
+		return false, problem
 	end
 	local previous = Controls.get(settings, device, action)
+	local profile = profileFor(settings, device)
 	if previous == code then
+		profile[action] = code
 		return true, nil
 	end
-	local profile = profileFor(settings, device)
 	for _, row in rows[device] do
-		if row.id ~= action and Controls.get(settings, device, row.id) == code then
+		if row.editable and row.id ~= action and Controls.get(settings, device, row.id) == code then
 			profile[row.id] = previous or false
 			break
 		end
 	end
 	profile[action] = code
 	return true, nil
+end
+
+function Controls.restoreProfile(settings, device: string, profile)
+	local restored, claimed = {}, {}
+	for _, row in rows[device] or {} do
+		local code = profile[row.id]
+		if code == false and row.editable and not analog(row.id) then
+			restored[row.id] = false
+		elseif
+			type(code) == "string"
+			and #code <= 32
+			and not claimed[code]
+			and validCode(device, row.id, code)
+		then
+			restored[row.id], claimed[code] = code, true
+		end
+	end
+	if next(restored) ~= nil then
+		settings.bindings[device] = restored
+	end
 end
 
 function Controls.unassign(settings, device: string, action: string): (boolean, string?)

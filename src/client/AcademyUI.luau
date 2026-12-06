@@ -1,5 +1,6 @@
 local TweenService = game:GetService("TweenService")
 local Controls = require(game:GetService("ReplicatedStorage").PleinAxe.Controls)
+local ControlGlyphs = require(script.Parent.ControlGlyphs)
 local Theme = require(script.Parent.Theme)
 local Navigation = require(script.Parent.MenuNavigation)
 
@@ -23,26 +24,24 @@ local actionNames = {
 	tackle = "Tacle",
 	slide = "Tacle glissé",
 	switch = "Changer de joueur",
+	directionSwitch = "Choix directionnel",
+	feint = "Geste technique",
 }
 
 local function controlHint(settings, device, drill, action, touchPage)
 	local name = if drill.id == "jockey" and action == "protect" then "Cadrage" else actionNames[action]
-	if action == "move" and device == "keyboard" then
+	if action == "move" and (device == "keyboard" or device == "mouse") then
 		local dirs = {}
 		for i, direction in { "moveUp", "moveLeft", "moveDown", "moveRight" } do
-			dirs[i] = Controls.label(settings, device, direction)
+			dirs[i] = ControlGlyphs.label(settings, "keyboard", direction)
 		end
 		return table.concat(dirs, "  ") .. "  ·  " .. name
 	end
-	local label =
-		Controls.label(settings, device, if action == "move" and device == "gamepad" then "moveStick" else action)
-	if device == "gamepad" and label == "—" and (action == "finesse" or action == "lob") then
-		local modifier = Controls.label(settings, device, "modifier")
-		local kick = Controls.label(settings, device, if action == "finesse" then "shoot" else "cross")
-		if modifier ~= "—" and kick ~= "—" then
-			label = modifier .. " + " .. kick
-		end
-	end
+	local label = ControlGlyphs.label(
+		settings,
+		device,
+		if action == "move" and device == "gamepad" then "moveStick" else action
+	)
 	if device == "touch" then
 		local page = Controls.touchPage(action)
 		return if page and page ~= touchPage
@@ -120,7 +119,11 @@ function AcademyUI.new(parent, freePage, statsPage, catalog, launch, settings, o
 		settings = settings,
 		onRefresh = onRefresh,
 	}, AcademyUI)
-	write(parent, "Titre", "Centre d’entraînement", 0, 3, 780, 54, 36, ice, true)
+	write(parent, "Titre", "Centre d’entraînement", 0, 3, 514, 54, 36, ice, true)
+	action(parent, "TutorielGuide", "Tutoriel guidé  ›", 542, 13, 206, 36, function()
+		launch("Tutorial", catalog.TutorialId)
+	end).TextColor3 =
+		mint
 	local overview = box(parent, "Disciplines", 0, 76, 222, 399, panel)
 	self.progress = write(overview, "Progression", "", 17, 18, 188, 39, 15, mint, true)
 	for i, category in categoryOrder do
@@ -305,24 +308,39 @@ function AcademyUI:updateMatch(drill, phase, device, touchPage, restart)
 		return
 	end
 	if self.guide.Visible then
-		local item = self.catalog.ById[drill.id] or self.catalog.Free
+		local item = if drill.tutorial
+			then self.catalog.Tutorial.steps[drill.lessonIndex]
+			else self.catalog.ById[drill.id] or self.catalog.Free
 		self.guideTitle.Text = item.title
 		local progress = if drill.held ~= nil
 			then string.format("%.1f / %d s", drill.held, drill.target)
 			else string.format("%d / %d", drill.progress or 0, drill.target or 0)
-		self.guideScore.Text = if drill.free
-			then item.goal
+		self.guideScore.Text = if drill.tutorial
+			then string.format("Tutoriel guidé  ·  Étape %d / %d", drill.lessonIndex, drill.target)
+			elseif drill.free then item.goal
 			else string.format(
 				"%s  ·  %s  ·  %d s restantes",
 				item.goal,
 				progress,
 				math.ceil(drill.remaining)
 			)
-		self.guideHelp.Text = if device == "keyboard" and item.keyboardInstructions
-			then item.keyboardInstructions
+		local directionalSwitch = drill.id == "switch" and device == "gamepad"
+		local keyboardHelp = (device == "keyboard" or device == "mouse") and item.keyboardInstructions
+		local gamepadHelp = device == "gamepad" and item.gamepadInstructions
+		local touchHelp = device == "touch" and item.touchInstructions
+		self.guideHelp.Text = if directionalSwitch
+			then "Donne une impulsion du stick de visée vers le coéquipier dans le cercle, puis relâche le stick."
+			elseif
+				drill.id == "switch" and device == "touch"
+			then "Incline le joystick vers le coéquipier dans le cercle et appuie sur Changer."
+			elseif keyboardHelp then item.keyboardInstructions
+			elseif gamepadHelp then item.gamepadInstructions
+			elseif touchHelp then item.touchInstructions
 			else item.instructions
 		for i, chip in self.guideControls do
-			local command = item.controls[i]
+			local command = if directionalSwitch
+				then (if i == 1 then "directionSwitch" else nil)
+				else item.controls[i]
 			chip.Parent.Visible = command ~= nil
 			if command then
 				chip.Text = controlHint(self.settings, device, drill, command, touchPage)
@@ -337,11 +355,13 @@ function AcademyUI:updateMatch(drill, phase, device, touchPage, restart)
 	end
 	if self.result.Visible then
 		self.resultTitle.Text = drill.title
-		self.resultMedal.Text = if completed and drill.medal
-			then "Médaille " .. (medals[drill.medal] or drill.medal)
+		self.resultMedal.Text = if drill.tutorial
+			then "Parcours terminé"
+			elseif completed and drill.medal then "Médaille " .. (medals[drill.medal] or drill.medal)
 			else "Objectif à reprendre"
-		self.resultRecord.Text = if drill.phase == "Failed"
-			then drill.feedback
+		self.resultRecord.Text = if drill.tutorial
+			then string.format("%d étapes réussies", drill.progress)
+			elseif drill.phase == "Failed" then drill.feedback
 			else "Meilleur résultat   ·   " .. medalLine(drill.record)
 	end
 end

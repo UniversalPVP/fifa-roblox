@@ -84,7 +84,7 @@ local function enter(match, team, teamIndex: number, actorIndex: number, outgoin
 	incoming.matchPace = outgoing.matchPace
 	incoming.visual = Arena.spawnFootballer(match.arena, incoming)
 	local selected = match.selected == outgoing
-	Arena.pose(incoming.visual, incoming.pos, incoming.face, 0, match.time, nil, nil, selected)
+	Arena.pose(incoming.visual, incoming.pos, incoming.face, 0, match.time)
 	team[teamIndex], match.actors[actorIndex] = incoming, incoming
 	if selected then
 		match:select(incoming, 0.65)

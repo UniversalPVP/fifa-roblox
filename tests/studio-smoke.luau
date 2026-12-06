@@ -118,8 +118,51 @@ check(
 		and (match.ball.contactPosition - player.actionBall).Magnitude < 0.00001
 		and math.abs(match.ball.touchTime - (player.actionStart + player.actionContact)) < 0.00001
 )
-match:changePlayer(Vector3.zAxis)
+match:changePlayer((player.pos - teammate.pos).Unit)
 check("changement manuel", match.selected ~= teammate)
+
+do
+	local players = Instance.new("Folder")
+	local placeBall = Instance.new("Part")
+	local sample = Match.new({ footballers = players, ball = placeBall })
+	local current, trailing, runner, wide = sample.home[2], sample.home[3], sample.home[4], sample.home[5]
+	sample.phase = "Playing"
+	sample:select(current)
+	current.pos = Vector3.zero
+	trailing.pos = Vector3.new(-6, 0, 0)
+	runner.pos = Vector3.new(12, 0, 3)
+	wide.pos = Vector3.new(0, 0, -13)
+	for _, actor in sample.home do
+		actor.vel = Vector3.zero
+		actor.sentOff = actor ~= current and actor ~= trailing and actor ~= runner and actor ~= wide
+	end
+	sample.ball:reset(Vector3.zero)
+	sample.ball.vel = 32 * Vector3.xAxis
+	check(
+		"le marqueur vise l’intercepteur plus rapide que le joueur proche du ballon",
+		sample:snapshot().nextSelected == runner.id
+	)
+	runner.pos, trailing.pos = trailing.pos, runner.pos
+	sample:action("switch", 0, Vector3.zero, 2)
+	check("le changement neutre prend le joueur affiché", sample.selected == runner)
+	sample:select(current)
+	sample:action("switch", 0, -Vector3.zAxis, 2)
+	check("la direction choisit un joueur dans son secteur", sample.selected == wide)
+	sample:select(current)
+	wide.sentOff = true
+	sample:action("switch", 0, -Vector3.zAxis, 2)
+	check("une direction sans cible valide ne change pas de joueur", sample.selected == current)
+	sample.ball:take(trailing, sample.time)
+	check("l’équipier qui a le ballon est prioritaire", sample:snapshot().nextSelected == trailing.id)
+	sample.phase = "Paused"
+	sample:action("switch", 0, Vector3.zero, 2)
+	check(
+		"la pause retire le repère et interdit le changement",
+		not sample:snapshot().nextSelected and sample.selected == current
+	)
+	players:Destroy()
+	placeBall:Destroy()
+end
 
 local eligible = match.home[2]
 local advanced = match.home[11]

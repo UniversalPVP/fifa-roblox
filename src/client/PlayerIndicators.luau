@@ -3,46 +3,90 @@ local Theme = require(script.Parent.Theme)
 local PlayerIndicators = {}
 PlayerIndicators.__index = PlayerIndicators
 
-local function billboard(parent, name)
-	local result = Instance.new("BillboardGui")
-	result.Name, result.Size = name, UDim2.fromOffset(23, 16)
-	result.StudsOffsetWorldSpace = Vector3.yAxis * 2.45
-	result.AlwaysOnTop, result.MaxDistance = true, 225
-	result.Enabled, result.Parent = false, parent
+local function marker(parent, name, size: Vector2)
+	local result = Instance.new("Frame")
+	result.Name, result.Size = name, UDim2.fromOffset(size.X, size.Y)
+	result.AnchorPoint = Vector2.new(0.5, 1)
+	result.BackgroundTransparency, result.Interactable = 1, false
+	result.Visible, result.Parent = false, parent
 	return result
 end
 
-function PlayerIndicators.new(parent)
-	local current = billboard(parent, "JoueurContrôlé")
-	for row = 1, 7 do
-		local edge = Instance.new("Frame")
-		edge.AnchorPoint = Vector2.new(0.5, 0)
-		edge.Position = UDim2.new(0.5, 0, 0, row + 2)
-		edge.Size = UDim2.fromOffset(17 - row * 2, 1)
-		edge.BackgroundColor3, edge.BorderSizePixel = Theme.mint, 0
-		edge.Parent = current
+local function triangle(parent, color: Color3, width: number, top: number, rows: number)
+	for row = 0, rows - 1 do
+		local line = Instance.new("Frame")
+		line.Name = "Pointe"
+		line.AnchorPoint = Vector2.new(0.5, 0)
+		line.Position = UDim2.new(0.5, 0, 0, top + row)
+		line.Size = UDim2.fromOffset(width - row * 2, 1)
+		line.BackgroundColor3, line.BorderSizePixel = color, 0
+		line.Parent = parent
 	end
-	local upcoming = billboard(parent, "ProchainJoueur")
-	local diamond = Instance.new("Frame")
-	diamond.AnchorPoint = Vector2.new(0.5, 0.5)
-	diamond.Position = UDim2.fromScale(0.5, 0.5)
-	diamond.Size = UDim2.fromOffset(8, 8)
-	diamond.Rotation, diamond.BackgroundTransparency = 45, 1
-	diamond.Parent = upcoming
-	local outline = Instance.new("UIStroke")
-	outline.Color, outline.Transparency, outline.Thickness = Theme.ice, 0.42, 1.4
-	outline.Parent = diamond
+end
+
+local function diamond(parent, name: string, width: number, color: Color3, hollow: boolean)
+	local shape = Instance.new("Frame")
+	shape.Name = name
+	shape.AnchorPoint = Vector2.new(0.5, 0.5)
+	shape.Position = UDim2.fromScale(0.5, 0.5)
+	shape.Size = UDim2.fromOffset(width, width)
+	shape.BackgroundColor3, shape.BorderSizePixel, shape.Rotation = color, 0, 45
+	shape.BackgroundTransparency = if hollow then 1 else 0.30
+	shape.Parent = parent
+	if hollow then
+		local outline = Instance.new("UIStroke")
+		outline.Color, outline.Thickness, outline.Parent = color, 1.3, shape
+	end
+end
+
+function PlayerIndicators.new(parent)
+	local gui = Instance.new("ScreenGui")
+	gui.Name, gui.DisplayOrder = "RepèresJoueurs", 16
+	gui.IgnoreGuiInset, gui.ScreenInsets = true, Enum.ScreenInsets.None
+	gui.ResetOnSpawn, gui.Parent = false, parent
+	local current = marker(gui, "JoueurContrôlé", Vector2.new(26, 20))
+	triangle(current, Theme.ink, 22, 4, 11)
+	triangle(current, Theme.mint, 17, 6, 8)
+
+	local upcoming = marker(gui, "ProchainJoueur", Vector2.new(18, 18))
+	diamond(upcoming, "Fond", 10, Theme.ink, false)
+	diamond(upcoming, "Repère", 7, Theme.ice, true)
 	return setmetatable({ current = current, upcoming = upcoming }, PlayerIndicators)
 end
 
+local function mark(frame: Frame, model, view: Camera)
+	local head = model and model:FindFirstChild("Tête")
+	local target = if head and head:IsA("BasePart") then head else model and model.PrimaryPart
+	if not target then
+		frame.Visible = false
+		return
+	end
+	local height = if target == head then 0.44 else 1.64
+	local point, onScreen = view:WorldToViewportPoint(target.Position + Vector3.yAxis * height)
+	frame.Visible = onScreen and point.Z > 0
+	if frame.Visible then
+		frame.Position = UDim2.fromOffset(math.round(point.X), math.round(point.Y))
+	end
+end
+
 function PlayerIndicators:update(state, camera)
-	local live = state.phase == "Playing" and not camera.replaying and state.isHost ~= false
-	local current = if live then camera:getModel(state.selected) else nil
-	local upcoming = if live and not state.isPlayerCareer then camera:getModel(state.nextSelected) else nil
-	self.current.Adornee = current and current.PrimaryPart
-	self.upcoming.Adornee = upcoming and upcoming.PrimaryPart
-	self.current.Enabled = self.current.Adornee ~= nil
-	self.upcoming.Enabled = self.upcoming.Adornee ~= nil
+	local view = workspace.CurrentCamera
+	local visible = view ~= nil and not camera.replaying and state.isHost ~= false
+	local live = visible and state.phase == "Playing" and not (state.academy and state.academy.phase ~= "Active")
+	local takingRestart = visible and state.restart and state.restart.ready and state.restart.canTake
+	local shootout = visible and state.phase == "Shootout"
+	local current = if live or takingRestart or shootout then camera:getModel(state.selected) else nil
+	local upcoming = if live
+			and state.nextSelected ~= state.selected
+			and not state.isPlayerCareer
+		then camera:getModel(state.nextSelected)
+		else nil
+	if view then
+		mark(self.current, current, view)
+		mark(self.upcoming, upcoming, view)
+	else
+		self.current.Visible, self.upcoming.Visible = false, false
+	end
 end
 
 return PlayerIndicators

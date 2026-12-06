@@ -1436,4 +1436,7 @@ function AI:think(ctx, _dt)
 	end
 end
 
+AI.projectBall = projectBall
+AI.travelTime = travelTime
+
 return AI

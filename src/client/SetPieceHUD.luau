@@ -1,10 +1,9 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("PleinAxe")
 local Constants = require(Shared.Constants)
-local Controls = require(Shared.Controls)
 local Math = require(Shared.FieldMath)
+local ControlGlyphs = require(script.Parent.ControlGlyphs)
 local Theme = require(script.Parent.Theme)
 local UIIcons = require(script.Parent.UIIcons)
 
@@ -117,19 +116,17 @@ function SetPieceHUD:update(ball, input, hidden)
 	self.panel.Size = UDim2.fromOffset(width, if width < 315 then 86 else 76)
 	self.caption.Size = UDim2.new(1, -65, 1, -43)
 	self.power.Size = UDim2.fromScale(input:power(), 1)
-	local preferred = UserInputService.PreferredInput
-	local device = if preferred == Enum.PreferredInput.Gamepad
-		then "gamepad"
-		elseif preferred == Enum.PreferredInput.Touch then "touch"
-		else "keyboard"
-	local shoot = Controls.label(self.settings, device, "shoot")
+	local device = ControlGlyphs.activeDevice()
+	local shoot = ControlGlyphs.label(self.settings, device, "shoot")
 	if self.penalty then
 		self.title.Text = "PENALTY"
 		self.caption.Text = "Vise puis relâche " .. shoot .. " quand le cercle est vert."
 	else
-		local pass = Controls.label(self.settings, device, "pass")
-		local cross = Controls.label(self.settings, device, "cross")
-		local effect = if device == "touch" then "Tir placé" else Controls.label(self.settings, device, "finesse")
+		local pass = ControlGlyphs.label(self.settings, device, "pass")
+		local cross = ControlGlyphs.label(self.settings, device, "cross")
+		local effect = if device == "touch"
+			then "Tir placé"
+			else ControlGlyphs.label(self.settings, device, "finesse")
 		self.title.Text = "COUP FRANC"
 		self.caption.Text = shoot
 			.. " Tir   ·   "

@@ -5,7 +5,6 @@ local Skeleton = require(script.Parent.FootballerSkeleton)
 
 local FootballerModel = {}
 local INK = Color3.fromRGB(20, 34, 41)
-local MINT = Color3.fromRGB(94, 247, 200)
 local UP = Vector3.yAxis
 local roleHeight = { GB = 0.045, DC = 0.026, BU = 0.014, AG = -0.023, AD = -0.023 }
 local roleBreadth = { GB = 0.040, DC = 0.054, BU = 0.012, AG = -0.038, AD = -0.038 }
@@ -20,22 +19,6 @@ local function anchor(model, name, size, transform)
 		true, false, false, false, false
 	part.Parent = model
 	return part
-end
-
-local function selectionMarker(root)
-	local marker = Instance.new("BillboardGui")
-	marker.Name = "Selected"
-	marker.Size = UDim2.fromOffset(19, 19)
-	marker.StudsOffsetWorldSpace = Vector3.new(0, 2.52, 0)
-	marker.AlwaysOnTop, marker.Enabled, marker.Parent = true, false, root
-	local diamond = Instance.new("Frame")
-	diamond.AnchorPoint = Vector2.new(0.5, 0.5)
-	diamond.Size = UDim2.fromScale(0.62, 0.62)
-	diamond.Position = UDim2.fromScale(0.5, 0.5)
-	diamond.Rotation, diamond.BackgroundColor3, diamond.BorderSizePixel, diamond.Parent = 45, MINT, 0, marker
-	local edge = Instance.new("UIStroke")
-	edge.Color, edge.Thickness, edge.Parent = INK, 1.6, diamond
-	return marker
 end
 
 local function proportions(actor)
@@ -167,7 +150,6 @@ function FootballerModel.new(actor)
 		CFrame.new(0, 0.021, 0) * CFrame.Angles(0, 0, math.pi / 2)
 	)
 	shadow.Shape, shadow.Color, shadow.Transparency = Enum.PartType.Cylinder, Color3.fromRGB(23, 54, 43), 0.60
-	local marker = selectionMarker(torso)
 	model.WorldPivot = CFrame.identity
 	model:ScaleTo(scale)
 	model.PrimaryPart = torso
@@ -182,7 +164,6 @@ function FootballerModel.new(actor)
 		boots = boots,
 		head = head,
 		scale = scale,
-		marker = marker,
 		parts = {
 			torso,
 			arms[1],

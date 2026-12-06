@@ -98,6 +98,8 @@ local function options(data, existing)
 	local mode, drill = "Match", nil
 	if data.mode == "FreeArena" or data.mode == "Training" then
 		mode, drill = "FreeArena", Catalog.FreeId
+	elseif data.mode == "Tutorial" then
+		mode, drill = "Academy", Catalog.TutorialId
 	elseif data.mode == "Academy" and type(data.drill) == "string" and Catalog.ById[data.drill] then
 		mode, drill = "Academy", data.drill
 	end
@@ -478,7 +480,7 @@ RunService.Heartbeat:Connect(function(frameTime)
 		end
 	end
 	local drill = match.academy
-	if host and drill and drill.phase == "Completed" and not drill.savedRecord then
+	if host and drill and not drill.tutorial and drill.phase == "Completed" and not drill.savedRecord then
 		drill.savedRecord = true
 		task.spawn(Profiles.save, host.UserId)
 	end

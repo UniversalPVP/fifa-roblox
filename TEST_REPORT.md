@@ -1,5 +1,20 @@
 # Rapport de tests
 
+## Version 1.8.0 · Commandes et tutoriel
+
+### Commandes, pictogrammes et personnalisation
+
+- Dans Roblox Studio, sélection des pages Clavier, Souris et Manette depuis les paramètres. Le mode **Auto** a détecté le profil PlayStation et chargé la véritable icône Croix. En mode Xbox, vérification des pictogrammes chargés pour **A**, **RB + B** et **LB + B**. Chaque action affiche son usage et les actions dérivées montrent la commande dont elles dépendent.
+- Sur la place de test avec stockage local sur disque, affectation de l’arrêt semelle à **N** à la place de **J**. Arrêt puis relance de Play. La page Commandes affiche toujours **N** après chargement du profil.
+- La sonde Luau du répartiteur vérifie le changement neutre, les tirs placé et piqué, l’arrêt semelle, l’impulsion unique, la visée pendant la charge, le modificateur facultatif, la sélection directionnelle, les commandes défensives, le clic molette et la priorité des anciennes touches personnalisées. La vérification complète sur une manette physique reste à faire.
+
+### Tutoriel et changement de joueur
+
+- Dans le client Studio, le bouton **Tutoriel guidé** du centre lance le parcours. Des entrées clavier injectées par le moteur ont validé les huit étapes par les mêmes commandes que le joueur. Déplacement, sprint, conduite serrée, passe, tir, feinte, changement de joueur puis tacle. L’écran de résultat indique **8/8** et **Recommencer** ramène à la première étape. L’horloge de match est restée à zéro.
+- En match rapide dans Studio, le triangle lime et le losange blanc ont été observés au-dessus des joueurs. **Tab** a sélectionné le joueur précédemment annoncé, de H07 à H08. Les deux repères disparaissent en pause et au retour au menu. La version projetée par la caméra corrige un premier essai dont les repères étaient invisibles à l’écran. Capture dans `build/PleinAxe-v1.8.0-Reperes.png`.
+- En Luau autonome, les **23 exercices** et les **huit étapes du tutoriel** passent avec les pilotes clavier et analogique. Les trois matchs de fumée et **220 scénarios** passent aussi, dont les cas de prédiction du ballon, de sélection défensive et de cohérence entre repère et changement.
+- Compilation Luau, Selene, StyLua et construction Rojo réussies. L’avertissement Roblox déjà connu pour l’asset `203785492` reste présent.
+
 ## Version 1.7.0 · Direction artistique des interfaces · 6 décembre 2026
 
 ### Accueil, paramètres et commandes

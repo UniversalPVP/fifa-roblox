@@ -17,7 +17,7 @@ local Shootout = require(script.Parent.Shootout)
 local Substitutions = require(script.Parent.Substitutions)
 
 local Field, Tune, Piece = Constants.Field, Constants.Match, Constants.SetPiece
-local Skill = Constants.Skill
+local Skill, Selection, BallTune = Constants.Skill, Constants.Selection, Constants.Ball
 local Match = {}
 Match.__index = Match
 
@@ -124,6 +124,7 @@ function Match:team(side: string)
 end
 
 function Match:createTeams()
+	self.selectionPreview = nil
 	self.arena.footballers:ClearAllChildren()
 	self.home = Config.newTeam("H", self.homeClub, self.homeKit, self.formation)
 	self.away = Config.newTeam("A", self.awayClub, self.awayKit, "4-3-3")
@@ -167,39 +168,119 @@ function Match:select(actor, lock: number?)
 				self.selected.protect, self.selected.jockey = false, false
 			end
 			self.selected = actor
+			self.selectionPreview = nil
 		end
 		self.selectionLock = self.time + (lock or 0.62)
 	end
 end
 
-function Match:switchCandidate(direction: Vector3)
-	if self.playerCareerActor or not self.selected then
+local function inOwnBox(point: Vector3, attack: number): boolean
+	return point.X * attack <= -Field.HalfLength + Field.PenaltyDepth
+		and math.abs(point.Z) <= Field.PenaltyHalfWidth
+end
+
+local function arrival(actor, target: Vector3, samples, time: number): number
+	local recovery = math.max(0, (actor.stunUntil or 0) - time, (actor.slideUntil or 0) - time)
+	if #samples == 0 then
+		return FootballAI.travelTime(actor, target) + recovery
+	end
+	local best = math.huge
+	for _, sample in samples do
+		local eta = FootballAI.travelTime(actor, sample.point) + recovery
+		local lateness = math.max(0, eta - sample.time)
+		best = math.min(best, math.max(eta, sample.time) + 0.9 * lateness)
+	end
+	return best
+end
+
+function Match:switchCandidate(direction: Vector3, preferred)
+	if self.playerCareerActor or not self.selected or (self.academy and not self.academy:canSwitch()) then
 		return nil
 	end
-	local origin = self.selected.pos
-	local chosen, best = nil, -math.huge
-	local carrier = self.ball.owner
-	local ballTarget = if carrier then carrier.pos + carrier.vel * 0.26 else self.ball.pos + self.ball.vel * 0.28
-	for _, actor in self.home do
-		if actor == self.selected or actor.sentOff then
-			continue
-		end
-		local offset = actor.pos - origin
-		local alignment = if direction.Magnitude > 0.1 then Math.unit(offset):Dot(direction) else 0
-		local intercept = Math.planar(actor.pos + actor.vel * 0.24 - ballTarget).Magnitude
-		local utility = 48 * alignment - intercept - offset.Magnitude * 0.10
-		if actor.keeper and math.abs(ballTarget.X - actor.pos.X) > 22 then
-			utility -= 48
-		end
-		if utility > best then
-			chosen, best = actor, utility
+	local current, ball = self.selected, self.ball
+	local carrier = ball.owner
+	local attacking = carrier and carrier.side == "H"
+	if attacking and carrier ~= current and not carrier.sentOff and direction.Magnitude <= 0.1 then
+		return carrier, 0, math.huge
+	end
+	local attack = self.attackDir("H")
+	local directional = direction.Magnitude > 0.1
+	local aim = Math.unit(Math.planar(direction))
+	local target = FootballAI.projectBall(ball, Selection.CarrierLead)
+	local samples = {}
+	if not carrier and (ball.vel.Magnitude > 4 or ball.pos.Y > BallTune.ControlHeight) then
+		for i = 1, Selection.PredictionSteps do
+			local time = i * Selection.PredictionStep
+			local point = FootballAI.projectBall(ball, time)
+			if math.abs(point.X) > Field.HalfLength or math.abs(point.Z) > Field.HalfWidth then
+				break
+			end
+			target = point
+			if point.Y <= BallTune.ControlHeight + BallTune.ThighReceptionMargin then
+				table.insert(samples, { time = time, point = point })
+			end
 		end
 	end
-	return chosen
+	target = Math.point(
+		math.clamp(target.X, -Field.HalfLength, Field.HalfLength),
+		math.clamp(target.Z, -Field.HalfWidth, Field.HalfWidth)
+	)
+	local ownArea = inOwnBox(target, attack)
+	local chosen, best, currentCost = nil, math.huge, math.huge
+	for _, actor in self.home do
+		if actor.sentOff then
+			continue
+		end
+		local offset = Math.planar(actor.pos - current.pos)
+		local alignment = if directional then Math.unit(offset):Dot(aim) else 0
+		if directional and (actor == current or alignment < Selection.DirectionCone) then
+			continue
+		end
+		local cost = arrival(actor, target, samples, self.time)
+		if not directional and actor.keeper and actor ~= carrier then
+			local distance = Math.planar(actor.pos - target).Magnitude
+			cost += if ownArea and distance <= Selection.KeeperReach then 0.32 else Selection.KeeperPenalty
+		elseif carrier and not attacking then
+			-- A defender between the attacker and the goal can close the route without circling back.
+			cost += math.clamp((actor.pos.X - target.X) * attack * 0.022, 0, 0.64)
+		elseif attacking then
+			cost += math.clamp((target.X - actor.pos.X) * attack * 0.012, 0, 0.35)
+		end
+		if actor == current then
+			currentCost = cost
+			continue
+		end
+		if directional then
+			cost = cost * 0.16 + offset.Magnitude / Selection.DirectionRange + (1 - alignment) * 3.2
+			cost += if actor.keeper and not ownArea then 0.40 else 0
+		elseif actor == preferred then
+			cost -= Selection.PreviewMargin
+		end
+		if cost < best then
+			chosen, best = actor, cost
+		end
+	end
+	return chosen, best, currentCost
+end
+
+function Match:validSelectionPreview()
+	local preview = self.selectionPreview
+	if
+		preview
+		and self.selected == preview.from
+		and self.time - preview.time <= Selection.PreviewAge
+		and self.ball.owner == preview.owner
+		and not preview.target.sentOff
+		and not (self.academy and not self.academy:canSwitch())
+	then
+		return preview.target
+	end
+	return nil
 end
 
 function Match:changePlayer(direction: Vector3)
-	self:select(self:switchCandidate(direction), 1.5)
+	local preview = if direction.Magnitude <= 0.1 then self:validSelectionPreview() else nil
+	self:select(preview or self:switchCandidate(direction), Selection.ManualLock)
 end
 
 function Match:start(options)
@@ -1138,6 +1219,9 @@ function Match:stepFeint(actor)
 			actor.actionBall = ball.pos
 			ball:footContact(actor, "dribble", self.time, ball.pos, actor.actionFoot)
 			self.cue, self.event = "skill", self.event + 1
+			if self.academy then
+				self.academy:onFeint(self, actor)
+			end
 		end
 	end
 end
@@ -1531,7 +1615,6 @@ function Match:render()
 				self.time,
 				if performing then actor.action else nil,
 				if performing then self.time - actor.actionStart else nil,
-				actor == self.selected and self.phase ~= "Menu",
 				{
 					velocity = velocity,
 					mood = mood,
@@ -1647,19 +1730,18 @@ function Match:step(dt: number)
 			not self.playerCareerActor
 			and not self.ball.owner
 			and self.time >= self.selectionLock
-			and self.ball.vel.Magnitude < 34
+			and self.ball.vel.Magnitude < Selection.AutoBallSpeed
+			and self.ball.pos.Y <= BallTune.ControlHeight
 			and selected
+			and not selected.keeper
+			and (
+				self.input.Magnitude <= Selection.AutoMovementLimit
+				or self.time - self.inputAt >= Constants.Player.InputTimeout
+			)
 		then
-			local expected = self.ball.pos + self.ball.vel * 0.13
-			local nextActor = self:switchCandidate(Vector3.zero)
-			local distance = if nextActor then Math.planar(nextActor.pos - expected).Magnitude else math.huge
-			if
-				nextActor
-				and not nextActor.keeper
-				and distance + 8 < Math.planar(selected.pos - expected).Magnitude
-				and not selected.keeper
-			then
-				self:select(nextActor, 1.4)
+			local nextActor, cost, currentCost = self:switchCandidate(Vector3.zero)
+			if nextActor and not nextActor.keeper and cost + Selection.AutoMargin < currentCost then
+				self:select(nextActor, Selection.AutoLock)
 			end
 		end
 	end
@@ -1791,7 +1873,12 @@ function Match:snapshot()
 	local restart = self.restart
 	local careerStats = self:computePlayerCareerRating()
 	local decision = self.decision
-	local nextActor = if self.phase == "Playing" then self:switchCandidate(Vector3.zero) else nil
+	local nextActor = if self.phase == "Playing" and not (self.academy and not self.academy:isActive())
+		then self:switchCandidate(Vector3.zero, self:validSelectionPreview())
+		else nil
+	self.selectionPreview = if nextActor
+		then { from = selected, target = nextActor, owner = owner, time = self.time }
+		else nil
 	return {
 		phase = self.phase,
 		clock = math.floor(displayClock + 0.000001),

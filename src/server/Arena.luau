@@ -773,7 +773,7 @@ local function reachBall(shoe, ball, strikeDirection, position, basis, side, sca
 	return shoe:Lerp(target, weight)
 end
 
-function Arena.pose(visual, position, face, speed, time, action, actionTime, selected, motion)
+function Arena.pose(visual, position, face, speed, time, action, actionTime, motion)
 	local scale = visual.scale or 1
 	local locomotion = Locomotion.sample(visual, position, face, speed, time, motion)
 	local basis, travel = locomotion.basis, locomotion.travel
@@ -1017,9 +1017,6 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, sel
 			math.clamp(0.13 + speed * 0.025 + locomotion.brake * 0.29, 0, 1)
 		)
 		visual.model:SetAttribute("FootfallSequence", visual.footfall)
-	end
-	if visual.marker.Enabled ~= (selected == true) then
-		visual.marker.Enabled = selected == true
 	end
 end
 

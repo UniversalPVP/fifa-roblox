@@ -27,7 +27,7 @@ local function measure(actor, visual, initialGait, brakeTicks, angle)
 	actor.pos, actor.face, actor.vel = start, forward, Vector3.zero
 	actor.stamina = 1
 	visual.gait, visual.lastPosition, visual.lastTime, visual.locomotion = initialGait, nil, nil, nil
-	Arena.pose(visual, start, forward, 0, 0, nil, nil, false, nil)
+	Arena.pose(visual, start, forward, 0, 0)
 
 	local previous = {}
 	local drift, clearance, heldFrames = 0, 0, 0
@@ -48,7 +48,7 @@ local function measure(actor, visual, initialGait, brakeTicks, angle)
 		end
 
 		if tick % frameTicks == 0 then
-			Arena.pose(visual, actor.pos, actor.face, actor.vel.Magnitude, tick * step, nil, nil, false, {
+			Arena.pose(visual, actor.pos, actor.face, actor.vel.Magnitude, tick * step, nil, nil, {
 				velocity = actor.vel,
 				sprint = actor.sprint,
 			})

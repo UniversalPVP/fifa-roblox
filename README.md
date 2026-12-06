@@ -4,7 +4,7 @@ Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en pa
 
 ## Jouer dans Studio
 
-Ouvrir `build/PleinAxe-v1.7.0.rbxl` dans Roblox Studio et appuyer sur **F5**. **Lancer le match** utilise l’affiche et les réglages indiqués à l’accueil. **Configurer** ouvre le choix des clubs, des tenues, de la difficulté, de la durée et du format. Le format **Coupe** départage les égalités en prolongation, puis aux tirs au but.
+Ouvrir `build/PleinAxe-v1.8.0.rbxl` dans Roblox Studio et appuyer sur **F5**. **Lancer le match** utilise l’affiche et les réglages indiqués à l’accueil. **Configurer** ouvre le choix des clubs, des tenues, de la difficulté, de la durée et du format. Le format **Coupe** départage les égalités en prolongation, puis aux tirs au but.
 
 La colonne de gauche donne accès au match rapide, aux deux carrières, à l’équipe, à l’entraînement et aux paramètres. Le multijoueur est indiqué « À venir ». **Entraînement** donne aussi accès à l’arène libre et aux statistiques. Les flèches du clavier, la croix directionnelle et le stick gauche déplacent la sélection. **Entrée** et **A / Croix** valident. Les boutons d’épaule changent de section ou de périphérique dans **Commandes**. **Retour arrière** ou **B / Rond** ramène à l’écran parent, ferme les remplacements ou reprend le match depuis la pause.
 
@@ -14,22 +14,26 @@ Dans **Carrière joueur**, créer un footballeur et choisir son club, son poste,
 
 En match rapide, **Initiation** laisse plus de temps pour fermer les lignes de passe. **Club** déclenche ses appels plus tôt. **Élite** libère le ballon plus vite sous pression et cherche plus souvent à entrer dans la surface avant de frapper.
 
-Le centre propose 23 exercices avec résultats, médailles et meilleur temps. Pendant l’exercice, le bandeau indique l’objectif et les raccourcis du périphérique utilisé. L’arène libre permet de s’entraîner devant un gardien sans limite de temps. Dans **Équipe**, glisser un joueur du banc vers un poste ou sélectionner deux cartes. Une consigne individuelle peut accompagner chaque joueur de champ. Dans **Paramètres → Configurer les commandes**, les actions sont regroupées par catégorie. Sélectionner **Clavier**, **Souris** ou **Manette** pour changer les raccourcis et choisir des symboles Xbox ou PlayStation.
+Le **Tutoriel guidé**, accessible depuis **Entraînement** et **Commandes**, valide huit gestes dans un parcours sans chronomètre de match. Le centre propose aussi 23 exercices avec médailles et meilleur temps, ainsi qu’une arène libre. Les consignes suivent le périphérique utilisé. Dans **Équipe**, glisser un joueur du banc vers un poste ou sélectionner deux cartes. Une consigne individuelle peut accompagner chaque joueur de champ.
+
+Dans **Paramètres → Configurer les commandes**, chaque action montre son rôle et son raccourci. Choisir **Clavier**, **Souris** ou **Manette**, puis sélectionner un pictogramme pour modifier l’affectation. Le mode **Auto** utilise les symboles de la manette détectée. Les modèles Xbox et PlayStation peuvent aussi être sélectionnés manuellement.
 
 | Action | Clavier et souris | Manette |
 |---|---|---|
 | Déplacer, orienter | ZQSD ou WASD, flèches | Stick gauche, visée au stick droit |
 | Sprinter, protéger et cadrer | Maj, Ctrl | RT / R2, LT / L2 |
-| Passe, profondeur, centre | E, R, F | A / Croix, Y / Triangle, X / Carré |
-| Tir, tir placé, ballon piqué | Espace, X, C | B / Rond, RB + B / R1 + Rond, RB + X / R1 + Carré |
+| Passe, profondeur, centre | E, R, F. Clic droit pour la passe et clic molette pour le centre | A / Croix, Y / Triangle, X / Carré |
+| Tir, tir placé, ballon piqué | Espace ou clic gauche, X, C | B / Rond, RB + B / R1 + Rond, LB + B / L1 + Rond |
 | Tacle debout, tacle glissé | V, B | B / Rond et X / Carré en défense, ou clics des sticks |
-| Changer de footballeur | Tab ou L | LB / L1 |
-| Pressing, appel, sortie du gardien, feinte | H, G, T, Y | Croix directionnelle |
+| Prendre le joueur marqué d’un losange | Tab ou L | Appui bref sur LB / L1 |
+| Sélection directionnelle | — | Impulsion au stick droit sans ballon |
+| Pressing, appel, sortie du gardien | H, G, T | RB / R1 en défense, croix bas, Y / Triangle en défense |
+| Feinte et arrêt semelle | Y + direction, J | Impulsion au stick droit avec ballon, clic du stick droit |
 | Pause, reprise | P, ou Entrée sur l’écran de pause | Menu / Options |
 
 Maintenir une commande de frappe pour doser la puissance. Le pied d’appui se place pendant la préparation de la frappe. Pour défendre, cadrer le porteur avec **Ctrl**, puis lancer le tacle à portée du ballon. La récupération se décide au moment du contact. Avec le gardien, après avoir sécurisé un ballon, **E** relance à la main et **F** dégage de volée. Lors d’une reprise, le bandeau indique le moment où le tireur peut jouer et le délai avant la relance automatique. Le tactile utilise un joystick et des pages d’actions. La visée à la souris, l’entraîneur visuel et les ralentis se règlent séparément. Trois angles, trois hauteurs et trois niveaux de zoom sont disponibles. La musique, les effets sonores et l’ambiance du stade ont chacun leur volume dans **Paramètres**.
 
-Sur coup franc, suivre le guide de visée pour tirer, enrouler, centrer ou passer. Au penalty, charger la frappe puis relâcher quand le cercle est vert pour réduire la dispersion. En conduite, utiliser **Y** sans direction pour arrêter la balle sous la semelle. Orienter le geste par rapport au joueur pour faire un râteau vers l’arrière, un roulement sur le côté, un passement de jambe en diagonale ou une feinte de corps vers l’avant. Après un but de ton équipe, la commande de feinte déclenche une célébration. En Carrière joueur, les commandes de passe, profondeur, centre et tir deviennent des demandes quand un partenaire a le ballon. Le gabarit visuel se choisit dans la personnalisation. Le volume des commentaires se règle indépendamment.
+Sur coup franc, suivre le guide de visée pour tirer, enrouler, centrer ou passer. Au penalty, charger la frappe puis relâcher quand le cercle est vert pour réduire la dispersion. En conduite, **J** ou le clic du stick droit arrête la balle sous la semelle. Orienter la feinte par rapport au joueur pour faire un râteau vers l’arrière, un roulement sur le côté, un passement de jambe en diagonale ou une feinte de corps vers l’avant. Une inclinaison progressive du stick droit ou son maintien pendant la charge d’une frappe conserve la visée. Le modificateur de gestes facultatif réserve toute la course du stick à la visée quand il est relâché. Après un but de ton équipe, l’arrêt semelle déclenche une célébration. En Carrière joueur, les commandes de passe, profondeur, centre et tir deviennent des demandes quand un partenaire a le ballon.
 
 Dans **Pause → Remplacements**, choisir un titulaire et un remplaçant, puis confirmer. Le banc compte quatre joueurs de champ et un gardien. Les changements s’appliquent à l’arrêt de jeu suivant. En séance de tirs au but, viser avec la direction de déplacement ou le stick droit, puis utiliser une commande de tir. Lors des tentatives adverses, utiliser la direction latérale pour déplacer le gardien.
 
@@ -38,7 +42,7 @@ Pendant une décision d’arbitrage, **Entrée**, **B / Rond** ou le bouton **Pa
 ## Développer
 
 ```powershell
-rojo build -o build/PleinAxe-v1.7.0.rbxl
+rojo build -o build/PleinAxe-v1.8.0.rbxl
 rojo serve default.project.json --port 34873
 pwsh -NoProfile -File tests/match-smoke.ps1
 pwsh -NoProfile -File tests/match-smoke.ps1 -AISituations

@@ -190,11 +190,12 @@ local drills = {
 		"switch",
 		"Défense",
 		"Trouver le bon joueur",
-		"Oriente le déplacement vers le coéquipier dans le cercle, puis change de joueur en gardant cette direction.",
+		"Oriente la sélection vers le coéquipier dans le cercle.",
 		"Sélectionner trois fois le joueur indiqué",
 		3,
 		14,
-		{ "switch", "move" }
+		{ "switch", "move" },
+		"Oriente le déplacement vers le coéquipier dans le cercle, puis change de joueur en gardant cette direction."
 	),
 	drill(
 		"free_kick",
@@ -254,9 +255,76 @@ for _, item in drills do
 	byId[item.id] = item
 end
 
+local function lesson(id, title, instructions, controls, gamepadInstructions, touchInstructions)
+	return table.freeze({
+		id = id,
+		title = title,
+		instructions = instructions,
+		gamepadInstructions = gamepadInstructions,
+		touchInstructions = touchInstructions,
+		controls = table.freeze(controls),
+	})
+end
+
+local tutorialId = "controls_intro"
+local lessons = table.freeze({
+	lesson("movement", "Se déplacer", "Rejoins le cercle lumineux pour prendre tes premiers appuis.", { "move" }),
+	lesson(
+		"sprint",
+		"Accélérer",
+		"Garde le sprint enfoncé en entrant dans le cercle, puis relâche pour ralentir.",
+		{ "sprint", "move" }
+	),
+	lesson(
+		"carry",
+		"Conduire et protéger le ballon",
+		"Rejoins le cercle balle au pied. Dans le cercle, maintiens la protection jusqu’à la confirmation.",
+		{ "move", "protect" }
+	),
+	lesson(
+		"short_pass",
+		"Passer au sol",
+		"Joue une passe courte vers le coéquipier dans le cercle. Une pression brève suffit.",
+		{ "pass" }
+	),
+	lesson(
+		"power_shot",
+		"Frapper au but",
+		"Maintiens la frappe pour charger la jauge. Relâche vers la moitié pour frapper dans le but.",
+		{ "shoot" }
+	),
+	lesson(
+		"feint",
+		"Déclencher un geste technique",
+		"Appuie sur Feinte en indiquant une direction. Essaie un côté pour rouler le ballon sous la semelle.",
+		{ "feint" },
+		"Donne une impulsion du stick de visée sur le côté, puis ramène-le au centre pour enchaîner un autre geste.",
+		"Appuie sur Feinte en inclinant le joystick sur le côté pour rouler le ballon sous la semelle."
+	),
+	lesson(
+		"switch",
+		"Changer de joueur",
+		"Relâche le déplacement et change de joueur. Le petit losange indique le coéquipier que tu vas prendre.",
+		{ "switch" }
+	),
+	lesson(
+		"standing",
+		"Récupérer le ballon",
+		"Avance face au porteur. Quand tu es à quelques pas, utilise le tacle debout pour récupérer le ballon.",
+		{ "move", "tackle" }
+	),
+})
+
 return table.freeze({
 	Drills = table.freeze(drills),
 	ById = table.freeze(byId),
+	TutorialId = tutorialId,
+	Tutorial = table.freeze({
+		id = tutorialId,
+		title = "Tutoriel guidé",
+		steps = lessons,
+		target = #lessons,
+	}),
 	FreeId = "free",
 	Free = table.freeze({
 		id = "free",

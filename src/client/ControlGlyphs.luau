@@ -1,37 +1,64 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 local Controls = require(ReplicatedStorage.PleinAxe.Controls)
 local Theme = require(script.Parent.Theme)
 
 local ControlGlyphs = {}
-local faceXbox = { ButtonA = "A", ButtonB = "B", ButtonX = "X", ButtonY = "Y" }
-local facePlayStation = { ButtonA = "×", ButtonB = "○", ButtonX = "□", ButtonY = "△" }
-local faceColors = {
-	ButtonA = Color3.fromRGB(130, 226, 151),
-	ButtonB = Color3.fromRGB(255, 155, 151),
-	ButtonX = Color3.fromRGB(148, 193, 252),
-	ButtonY = Color3.fromRGB(249, 218, 112),
-}
+local textureRoot = "rbxasset://textures/ui/Controls/"
+local desktopDevice = "keyboard"
 local xbox = {
+	ButtonA = "A",
+	ButtonB = "B",
+	ButtonX = "X",
+	ButtonY = "Y",
 	ButtonL1 = "LB",
 	ButtonL2 = "LT",
 	ButtonL3 = "LS",
 	ButtonR1 = "RB",
 	ButtonR2 = "RT",
 	ButtonR3 = "RS",
-	ButtonStart = "☰",
-	ButtonSelect = "▣",
+	ButtonStart = "Menu",
+	ButtonSelect = "Affichage",
 }
 local playStation = {
+	ButtonA = "Croix",
+	ButtonB = "Rond",
+	ButtonX = "Carré",
+	ButtonY = "Triangle",
 	ButtonL1 = "L1",
 	ButtonL2 = "L2",
 	ButtonL3 = "L3",
 	ButtonR1 = "R1",
 	ButtonR2 = "R2",
 	ButtonR3 = "R3",
-	ButtonStart = "☰",
-	ButtonSelect = "▣",
+	ButtonStart = "Options",
+	ButtonSelect = "Pavé tactile",
 }
-local dpad = { DPadUp = { 11, 3 }, DPadDown = { 11, 17 }, DPadLeft = { 4, 10 }, DPadRight = { 18, 10 } }
+local xboxAssetNames = {
+	ButtonL1 = "ButtonLB",
+	ButtonL2 = "ButtonLT",
+	ButtonL3 = "ButtonLS",
+	ButtonR1 = "ButtonRB",
+	ButtonR2 = "ButtonRT",
+	ButtonR3 = "ButtonRS",
+}
+local playStationAssetNames = {
+	ButtonA = "ButtonCross",
+	ButtonB = "ButtonCircle",
+	ButtonX = "ButtonSquare",
+	ButtonY = "ButtonTriangle",
+	ButtonStart = "PS5/ButtonOptions",
+	ButtonSelect = "PS5/ButtonTouchpad",
+}
+local keyboardImages = {
+	LeftShift = "shift",
+	RightShift = "shift",
+	Tab = "tab",
+	Return = "return",
+	KeypadEnter = "return",
+	Backspace = "backspace",
+	Space = "spacebar",
+}
 local shortKeys = {
 	LeftShift = "MAJ G.",
 	RightShift = "MAJ D.",
@@ -48,6 +75,56 @@ local shortKeys = {
 	Backspace = "RETOUR",
 	Space = "ESPACE",
 }
+
+function ControlGlyphs.family(settings): string
+	if settings.glyphFamily == "PlayStation" or settings.glyphFamily == "Xbox" then
+		return settings.glyphFamily
+	end
+	return if UserInputService:GetStringForKeyCode(Enum.KeyCode.ButtonA) == "ButtonCross"
+		then "PlayStation"
+		else "Xbox"
+end
+
+function ControlGlyphs.activeDevice(): string
+	local preferred = UserInputService.PreferredInput
+	local recent = UserInputService:GetLastInputType().Name
+	if preferred.Name:find("Gamepad") or recent:find("^Gamepad") then
+		return "gamepad"
+	elseif preferred == Enum.PreferredInput.Touch then
+		return "touch"
+	elseif recent:find("^MouseButton") or recent == "MouseWheel" then
+		desktopDevice = "mouse"
+	elseif recent == "Keyboard" then
+		desktopDevice = "keyboard"
+	end
+	return desktopDevice
+end
+
+local function displayedBinding(settings, device, action, allowFallback)
+	local code, alternate, separator = Controls.glyphs(settings, device, action)
+	if not code and device == "mouse" and allowFallback then
+		device = "keyboard"
+		code, alternate, separator = Controls.glyphs(settings, device, action)
+	end
+	return device, code, alternate, separator
+end
+
+function ControlGlyphs.label(settings, device: string, action: string, exactDevice: boolean?): string
+	if device == "touch" then
+		return Controls.label(settings, device, action)
+	end
+	local actual, code, alternate, separator = displayedBinding(settings, device, action, not exactDevice)
+	if not code then
+		return "—"
+	end
+	local names = if ControlGlyphs.family(settings) == "PlayStation" then playStation else xbox
+	local function textFor(key)
+		return (if actual == "gamepad" then names[key] else nil) or Controls.codeLabel(actual, key)
+	end
+	return if alternate
+		then textFor(code) .. " " .. (separator or "/") .. " " .. textFor(alternate)
+		else textFor(code)
+end
 
 local function tile(parent, x, y, width, height, color, radius)
 	local result = Instance.new("Frame")
@@ -77,7 +154,18 @@ local function glyphText(parent, text, color, size)
 	label.Parent = parent
 end
 
-local function icon(parent, code, device, family)
+local function texture(parent, path, width, height)
+	local result = Instance.new("ImageLabel")
+	result.Name = "Pictogramme"
+	result.Size, result.BackgroundTransparency = UDim2.fromOffset(width, height), 1
+	result.Active, result.Selectable, result.Interactable = false, false, false
+	result.ScaleType, result.Image = Enum.ScaleType.Fit, path
+	result.ZIndex = parent.ZIndex
+	result.Parent = parent
+	return result
+end
+
+local function icon(parent, code, device, settings)
 	if device == "mouse" then
 		local body = tile(parent, 0, 0, 19, 24, Theme.ink, 7)
 		outline(body, Theme.gray)
@@ -91,33 +179,30 @@ local function icon(parent, code, device, family)
 		return body
 	end
 	if device == "gamepad" then
-		local ps = family == "PlayStation"
-		local face = (if ps then facePlayStation else faceXbox)[code]
-		if face then
-			local cap = tile(parent, 0, 0, 25, 25, Theme.ink, 13)
-			outline(cap, faceColors[code])
-			glyphText(cap, face, faceColors[code], if ps then 17 else 13)
-			return cap
+		local ps = ControlGlyphs.family(settings) == "PlayStation"
+		local key = Enum.KeyCode[code]
+		local native = if settings.glyphFamily ~= "Xbox"
+				and settings.glyphFamily ~= "PlayStation"
+				and key
+			then UserInputService:GetImageForKeyCode(key)
+			else ""
+		if native == "" then
+			local filename = (if ps then playStationAssetNames[code] else xboxAssetNames[code]) or code
+			native = textureRoot
+				.. (if ps then "PlayStationController/" else "XboxController/")
+				.. filename
+				.. ".png"
 		end
-		if dpad[code] then
-			local cross = tile(parent, 0, 0, 29, 25, Theme.ink, 4)
-			tile(cross, 11, 3, 7, 21, Theme.gray, 2)
-			tile(cross, 4, 10, 21, 7, Theme.gray, 2)
-			tile(cross, dpad[code][1], dpad[code][2], 7, 7, Theme.mint, 2)
-			return cross
-		end
-		if code == "Thumbstick1" or code == "Thumbstick2" then
-			local cap = tile(parent, 0, 0, 25, 25, Theme.ink, 13)
-			outline(cap, Theme.gray)
-			local stick = tile(cap, 5, 5, 15, 15, Theme.raised, 8)
-			outline(stick, Theme.mint)
-			glyphText(stick, if code == "Thumbstick1" then "G" else "D", Theme.ice, 9)
-			return cap
-		end
-		local cap = tile(parent, 0, 0, 34, 22, Theme.ink, 5)
-		outline(cap, Theme.gray)
-		glyphText(cap, (if ps then playStation else xbox)[code] or "–", Theme.ice, 12)
-		return cap
+		local result = texture(parent, native, 33, 25)
+		result.Name = code
+		return result
+	end
+	local keyImage = keyboardImages[code]
+	if keyImage then
+		local width = if code == "Space" then 55 elseif code == "Tab" then 31 else 37
+		local result = texture(parent, textureRoot .. keyImage .. ".png", width, 23)
+		result.Name = code
+		return result
 	end
 	local key = shortKeys[code] or Controls.codeLabel(device, code)
 	local cap = tile(parent, 0, 0, math.clamp(18 + #key * 5, 25, 91), 23, Theme.ink, 4)
@@ -126,7 +211,7 @@ local function icon(parent, code, device, family)
 	return cap
 end
 
-function ControlGlyphs.show(parent: GuiObject, settings, device: string, action: string)
+function ControlGlyphs.show(parent: GuiObject, settings, device: string, action: string, exactDevice: boolean?)
 	parent:ClearAllChildren()
 	local layout = Instance.new("UIListLayout")
 	layout.FillDirection = Enum.FillDirection.Horizontal
@@ -135,17 +220,17 @@ function ControlGlyphs.show(parent: GuiObject, settings, device: string, action:
 	layout.Padding = UDim.new(0, 7)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = parent
-	local code, alternate, separator = Controls.glyphs(settings, device, action)
+	local actual, code, alternate, separator = displayedBinding(settings, device, action, not exactDevice)
 	if not code then
 		glyphText(tile(parent, 0, 0, 25, 23, Theme.raised, 4), "—", Theme.gray, 11)
 		return
 	end
-	icon(parent, code, device, settings.glyphFamily).LayoutOrder = 1
+	icon(parent, code, actual, settings).LayoutOrder = 1
 	if alternate then
 		local join = tile(parent, 0, 0, 8, 23, Theme.ink)
 		join.LayoutOrder, join.BackgroundTransparency = 2, 1
 		glyphText(join, separator or "/", Theme.gray, 12)
-		icon(parent, alternate, device, settings.glyphFamily).LayoutOrder = 3
+		icon(parent, alternate, actual, settings).LayoutOrder = 3
 	end
 end
 

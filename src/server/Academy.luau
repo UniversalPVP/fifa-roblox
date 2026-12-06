@@ -121,7 +121,11 @@ local function keepRoster(match, home, away)
 end
 
 function Academy.new(match, id: string, records)
-	local definition = if id == Catalog.FreeId then Catalog.Free else Catalog.ById[id]
+	local tutorial = id == Catalog.TutorialId
+	local definition = if tutorial
+		then Catalog.Tutorial
+		elseif id == Catalog.FreeId then Catalog.Free
+		else Catalog.ById[id]
 	if not definition then
 		return nil
 	end
@@ -130,6 +134,7 @@ function Academy.new(match, id: string, records)
 		match = match,
 		definition = definition,
 		id = id,
+		tutorial = tutorial,
 		free = id == Catalog.FreeId,
 		lead = match.home[11],
 		partner = match.home[8],
@@ -150,7 +155,10 @@ function Academy.new(match, id: string, records)
 	}, Academy)
 	local home = { self.lead }
 	local away = {}
-	if id == "goal_kick" then
+	if tutorial then
+		table.insert(home, self.partner)
+		table.insert(away, self.rival)
+	elseif id == "goal_kick" then
 		home = { self.homeKeeper, self.partner }
 		self.lead = self.homeKeeper
 	elseif receives[id] or lofted[id] or id == "switch" then
@@ -183,6 +191,10 @@ end
 
 function Academy:isActive()
 	return self.phase == "Active" and self.nextAt == nil
+end
+
+function Academy:canSwitch()
+	return not self.tutorial or (self.lesson.id == "switch" and self:isActive())
 end
 
 function Academy:destroy()
@@ -365,6 +377,52 @@ function Academy:prepareSwitch(match, variation)
 	match.ball:reset(xz(20, self.switchTarget.pos.Z))
 end
 
+function Academy:prepareTutorial(match)
+	self.lessonIndex = self.progress + 1
+	local lesson = self.definition.steps[self.lessonIndex]
+	self.lesson = lesson
+	match:cancelKick()
+	for _, actor in match.actors do
+		actor.pendingTackle, actor.pendingFeint, actor.feintAt = nil, nil, nil
+	end
+	position(self.partner, xz(-Field.HalfLength + 6, Field.HalfWidth - 5))
+	position(self.rival, xz(-Field.HalfLength + 6, -Field.HalfWidth + 5))
+	local start = xz(-43, 0)
+	local id = lesson.id
+	if id == "short_pass" then
+		local target = start + xz(13, 0)
+		position(self.lead, start, target)
+		position(self.partner, target, start)
+		self.expectedReceiver = self.partner
+		self:drawTarget(target, 4.65)
+	elseif id == "power_shot" then
+		start = xz(Field.HalfLength - 18, 0)
+		self.goalZ = 0
+		position(self.lead, start, xz(Field.HalfLength, 0))
+		self:drawTarget(xz(Field.HalfLength - 2, 0), 5)
+	elseif id == "switch" or id == "standing" then
+		local rivalSpot = start + xz(if id == "switch" then 17 else 5.2, 0)
+		position(self.lead, start, rivalSpot)
+		position(self.rival, rivalSpot, start)
+		if id == "switch" then
+			position(self.partner, start + xz(11, -3), rivalSpot)
+		end
+		self:drawTarget(if id == "switch" then self.partner.pos else rivalSpot, Tune.GateDepth)
+	else
+		local ahead = if id == "sprint" then 19 elseif id == "feint" then 0 else 11
+		local target = start + xz(ahead, if id == "movement" then 4 else 0)
+		position(self.lead, start, if ahead > 0 then target else start + Vector3.xAxis)
+		self:drawTarget(target, Tune.GateDepth)
+	end
+	if id == "movement" or id == "sprint" then
+		match.ball:reset(self.rival.pos)
+	else
+		local owner = if id == "switch" or id == "standing" then self.rival else self.lead
+		match.ball:reset(owner.pos + owner.face * 0.7)
+		match.ball:take(owner, match.time)
+	end
+end
+
 function Academy:prepare(match)
 	self.setupAt, self.flight, self.nextAt, self.releaseAt = match.time, nil, nil, nil
 	self.lastObstacle, self.expectedReceiver, self.held = nil, nil, 0
@@ -379,7 +437,9 @@ function Academy:prepare(match)
 	self.marker = nil
 	local id = self.id
 	local variation = if self.progress % 2 == 0 then 1 else -1
-	if courses[id] then
+	if self.tutorial then
+		self:prepareTutorial(match)
+	elseif courses[id] then
 		self:prepareCourse(match, courses[id])
 	elseif receives[id] or lofted[id] then
 		self:preparePass(match, variation)
@@ -402,6 +462,10 @@ function Academy:finish(match, completed)
 	match.ball.vel = Vector3.zero
 	for _, actor in match.actors do
 		actor.vel, actor.intent = Vector3.zero, Vector3.zero
+	end
+	if self.tutorial then
+		self.feedback = "Parcours guidé terminé."
+		return
 	end
 	if not completed then
 		match.restart, match.phase = nil, "Playing"
@@ -440,7 +504,7 @@ function Academy:outcome(match, success, feedback)
 		self:finish(match, true)
 		return
 	end
-	self.nextAt = match.time + 0.8
+	self.nextAt = match.time + (if self.tutorial then Tune.TutorialCueTime else 0.8)
 	self.flight = nil
 	match:clearInput()
 	match.ball.vel = Vector3.zero
@@ -450,7 +514,7 @@ function Academy:outcome(match, success, feedback)
 end
 
 function Academy:checkTime(match)
-	if self.phase == "Active" and not self.free and match.time - self.beganAt >= self.definition.limit then
+	if self.phase == "Active" and self.definition.limit and match.time - self.beganAt >= self.definition.limit then
 		self:finish(match, false)
 	end
 	return self.phase ~= "Active"
@@ -460,7 +524,8 @@ function Academy:onKick(match, actor, kind, power, _, restartKind, automatic)
 	if actor.side ~= "H" or not self:isActive() then
 		return
 	end
-	local permitted = expected[self.id]
+	local id = if self.lesson then self.lesson.id else self.id
+	local permitted = expected[id]
 	if not permitted then
 		return
 	end
@@ -482,11 +547,11 @@ function Academy:onKick(match, actor, kind, power, _, restartKind, automatic)
 		penalty = "Penalty",
 		throw_in = "Touch",
 		goal_kick = "GoalKick",
-	})[self.id]
+	})[id]
 	if wantedRestart and wantedRestart ~= restartKind then
 		return
 	end
-	if self.id == "power_shot" and (power < 0.31 or power > 0.79) then
+	if id == "power_shot" and not self.tutorial and (power < 0.31 or power > 0.79) then
 		self:outcome(match, false, "Relâche le tir entre environ un tiers et trois quarts de la jauge.")
 		return
 	end
@@ -498,14 +563,15 @@ function Academy:onKick(match, actor, kind, power, _, restartKind, automatic)
 end
 
 function Academy:onTackle(match, actor, slide, successful)
-	if actor.side ~= "H" or not self:isActive() or (self.id ~= "standing" and self.id ~= "sliding") then
+	local id = if self.lesson then self.lesson.id else self.id
+	if actor.side ~= "H" or not self:isActive() or (id ~= "standing" and id ~= "sliding") then
 		return
 	end
 	if match.restart and match.restart.side == "A" then
 		match.restart, match.phase = nil, "Playing"
 		self:outcome(match, false, "Faute. Approche par le côté où se trouve le ballon.")
 	elseif successful and match.ball.owner == actor then
-		local correct = slide == (self.id == "sliding")
+		local correct = slide == (id == "sliding")
 		self:outcome(
 			match,
 			correct,
@@ -514,7 +580,17 @@ function Academy:onTackle(match, actor, slide, successful)
 	end
 end
 
+function Academy:onFeint(match, actor)
+	if self.lesson and self.lesson.id == "feint" and actor == self.lead and self:isActive() then
+		self:outcome(match, true, "Geste technique réussi.")
+	end
+end
+
 function Academy:onSwitch(match, old, selected, direction)
+	if self.lesson and self.lesson.id == "switch" and selected == self.partner and self:isActive() then
+		self:outcome(match, true, "Tu contrôles maintenant le coéquipier indiqué.")
+		return
+	end
 	if self.id ~= "switch" or not self:isActive() or old == selected then
 		return
 	end
@@ -536,7 +612,7 @@ local function chaseLooseBall(rival, ball)
 end
 
 function Academy:moveOpponent(match, dt)
-	local id = self.id
+	local id = if self.lesson then self.lesson.id else self.id
 	local selected, ball = match.selected, match.ball
 	if self.guard then
 		local drift = if id == "chip" or id == "penalty" then 0 else math.clamp(ball.pos.Z * 0.44, -7, 7)
@@ -706,7 +782,8 @@ function Academy:checkHold(match, dt, boundary)
 end
 
 function Academy:checkFlight(match, previous, boundary, side, edge, collected)
-	local flight, ball, id = self.flight, match.ball, self.id
+	local flight, ball = self.flight, match.ball
+	local id = if self.lesson then self.lesson.id else self.id
 	if not flight then
 		return
 	end
@@ -760,6 +837,46 @@ function Academy:checkFlight(match, previous, boundary, side, edge, collected)
 	end
 end
 
+function Academy:checkTutorial(match, dt, previous, boundary, side, edge, collected)
+	local id = self.lesson.id
+	local actor, ball = self.lead, match.ball
+	local inTarget = distance(actor.pos, self.zone) <= self.zoneRadius
+	if id == "movement" or id == "sprint" then
+		if inTarget then
+			if id == "movement" or (actor.sprint and actor.vel.Magnitude >= Tune.TutorialSprintSpeed) then
+				self:outcome(match, true, "Repère franchi.")
+			else
+				self.feedback = "Recule de quelques pas et franchis le cercle en courant."
+			end
+		end
+	elseif id == "short_pass" or id == "power_shot" then
+		self:checkFlight(match, previous, boundary, side, edge, collected)
+	elseif id == "standing" and collected == actor then
+		self:outcome(match, false, "Récupère le ballon avec un tacle debout pour valider cette étape.")
+	elseif id == "carry" and self:isActive() then
+		if ball.owner == actor and actor.protect and inTarget then
+			self.held += dt
+			if self.held >= Tune.TutorialProtectionTime then
+				self:outcome(match, true, "Ballon protégé.")
+			end
+		else
+			self.held = 0
+		end
+	end
+	if not self:isActive() or id == "movement" or id == "sprint" or id == "switch" or self.flight then
+		return
+	end
+	if boundary then
+		self:outcome(match, false, "Nouveau ballon. Tu peux reprendre cette étape.")
+	elseif ball.owner == (if id == "standing" then self.rival else actor) then
+		self.lostAt = nil
+	elseif not self.lostAt then
+		self.lostAt = match.time
+	elseif match.time - self.lostAt >= Tune.LooseRecoveryTime then
+		self:outcome(match, false, "Ballon replacé. Réessaie le geste indiqué.")
+	end
+end
+
 function Academy:step(match, dt)
 	if self.nextAt then
 		if match.time >= self.nextAt then
@@ -774,7 +891,9 @@ function Academy:step(match, dt)
 	self:moveOpponent(match, dt)
 	local previous, collected, boundary, side, edge =
 		match.ball:step(match.actors, match.time, dt, Rules.boundary, "H")
-	if self.id == "intercept" then
+	if self.tutorial then
+		self:checkTutorial(match, dt, previous, boundary, side, edge, collected)
+	elseif self.id == "intercept" then
 		local awaitingPass = self.releaseAt ~= nil or (match.pendingKick and match.pendingKick.actor == self.rival)
 		if awaitingPass and match.ball.owner ~= self.rival then
 			self:outcome(match, false, "Laisse partir la passe avant de couper sa trajectoire.")
@@ -801,7 +920,12 @@ function Academy:step(match, dt)
 	else
 		self:checkFlight(match, previous, boundary, side, edge, collected)
 	end
-	if collected and self:isActive() and self.id ~= "switch" then
+	if
+		collected
+		and self:isActive()
+		and self.id ~= "switch"
+		and not (self.lesson and self.lesson.id == "switch")
+	then
 		match:collected(collected)
 	end
 	if self.free and not self.flight and (boundary or match.ball.owner == self.guard) then
@@ -818,6 +942,9 @@ function Academy:snapshot()
 		instructions = item.instructions,
 		goal = item.goal,
 		free = self.free,
+		tutorial = self.tutorial,
+		lesson = self.lesson and self.lesson.id,
+		lessonIndex = self.lessonIndex,
 		progress = self.progress,
 		target = item.target,
 		held = if self.id == "shield" or self.id == "jockey" then self.held else nil,

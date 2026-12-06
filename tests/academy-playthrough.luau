@@ -72,7 +72,7 @@ local function play(dependencies, item, control)
 	local previousSetup
 	local feedback = {}
 	local previousFeedback
-	for tick = 1, math.ceil((item.limit + 12) / step) do
+	for tick = 1, math.ceil(((item.limit or 90) + 12) / step) do
 		if drill.phase ~= "Active" then
 			break
 		end
@@ -98,19 +98,23 @@ local function play(dependencies, item, control)
 		end
 	end
 	local result = match:snapshot().academy
-	local passed = result.phase == "Completed"
-		and result.progress == item.target
-		and result.medal ~= nil
-		and result.record ~= nil
-		and result.record.time > 0
-		and result.record.medal == result.medal
+	local passed = result.phase == "Completed" and result.progress == item.target
+	if result.tutorial then
+		passed = passed and result.record == nil and result.medal == nil and match.clock == 0
+	else
+		passed = passed
+			and result.medal ~= nil
+			and result.record ~= nil
+			and result.record.time > 0
+			and result.record.medal == result.medal
+	end
 	if passed then
 		match:start(options) -- La même transition que Recommencer.
 		local retry = match:snapshot().academy
 		passed = retry.phase == "Active"
 			and retry.progress == 0
 			and retry.faults == 0
-			and retry.record.time == result.record.time
+			and (if result.tutorial then retry.lessonIndex == 1 else retry.record.time == result.record.time)
 	end
 	match:menu()
 	local menu = match:snapshot()
@@ -127,6 +131,31 @@ local function play(dependencies, item, control)
 		actions = pilot.actions,
 		feedback = feedback,
 	}
+end
+
+local function tutorialPilot(pilots)
+	return function(p, drill, fresh)
+		local lesson = drill.lesson.id
+		if lesson == "movement" or lesson == "sprint" then
+			p:move(p:towards(drill.zone), lesson == "sprint")
+		elseif lesson == "carry" then
+			local offset = drill.zone - p.match.selected.pos
+			local settled = offset.Magnitude < 2.4
+			p:move(if settled then Vector3.zero else offset, false, settled)
+		elseif lesson == "feint" then
+			if fresh then
+				p:act("feint", 0, Vector3.zAxis)
+			end
+		elseif lesson == "switch" then
+			if fresh then
+				p:act("switch", 0, Vector3.zero)
+			end
+		elseif lesson == "short_pass" and fresh and drill.faults == 0 then
+			p:act("shoot", 0.3, Vector3.xAxis) -- A mistaken shot must return the player to the pass.
+		else
+			pilots[lesson](p, drill, fresh)
+		end
+	end
 end
 
 return function(dependencies)
@@ -161,9 +190,34 @@ return function(dependencies)
 			dependencies.yieldFrame()
 		end
 	end
-	assert(#results > 0, "Aucun exercice sélectionné")
-	print(
-		string.format("%d/%d exercices terminés, avec médaille, relance et retour au centre.", passed, #results)
-	)
+	if #results > 0 then
+		print(
+			string.format(
+				"%d/%d exercices terminés, avec médaille, relance et retour au centre.",
+				passed,
+				#results
+			)
+		)
+	end
+	if not dependencies.drill or dependencies.drill == dependencies.Catalog.TutorialId then
+		local tutorial = play(dependencies, dependencies.Catalog.Tutorial, tutorialPilot(dependencies.pilots))
+		print(
+			string.format(
+				"Tutoriel | %s %d/%d | %.2fs",
+				tutorial.phase,
+				tutorial.progress,
+				tutorial.target,
+				tutorial.elapsed
+			)
+		)
+		if not tutorial.passed then
+			for message, count in tutorial.feedback do
+				print(string.format("  %d × %s", count, message))
+			end
+		end
+		assert(tutorial.passed, "Tutoriel guidé incomplet")
+	else
+		assert(#results > 0, "Aucun exercice sélectionné")
+	end
 	return { passed = passed, results = results }
 end

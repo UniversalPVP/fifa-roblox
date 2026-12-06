@@ -15,6 +15,8 @@ PLEIN AXE est une simulation de football Roblox originale. Le cœur du jeu est l
 
 Compiler et analyser les nouveaux modules. Ouvrir une construction locale dans Studio, effectuer l’action depuis le point d’entrée normal, puis relire la console. Quand un correctif a une incidence sur le protocole ou l’état du match, rejouer aussi la reprise de jeu et le retour au menu. Consigner les résultats et les cas encore à vérifier dans `TEST_REPORT.md`.
 
+Garder Roblox Studio ouvert pendant les travaux en cours. Fermer tous ses onglets et fenêtres une fois l’ensemble des travaux et des vérifications terminés et les changements sauvegardés.
+
 Créer des commits locaux cohérents. Conserver une copie du place local ou un point de restauration Git avant les changements majeurs. Mettre à jour la documentation de reprise avec les changements fonctionnels. Les exécutables d’outillage et les constructions générées restent dans les répertoires locaux ignorés par Git.
 
 Après chaque mise à jour validée, enregistrer les changements dans un commit Git local et les synchroniser sur `main` dans le dépôt privé `UniversalPVP/fifa-roblox`. Vérifier que la version attendue est accessible sur GitHub. Si `main` a avancé, intégrer les changements des collaborateurs avant de mettre à jour la branche. Signaler toute sauvegarde distante restée en attente.

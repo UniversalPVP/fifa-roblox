@@ -9,7 +9,7 @@ local settingsDefaults = table.freeze({
 	height = 2,
 	assist = 2,
 	layout = "Auto",
-	glyphFamily = "Xbox",
+	glyphFamily = "Auto",
 	music = 2,
 	sound = 3,
 	ambience = 2,
@@ -55,7 +55,7 @@ local teamLimits = {
 	difficulty = 3,
 }
 local layouts = { Auto = true, AZERTY = true, QWERTY = true }
-local glyphFamilies = { Xbox = true, PlayStation = true }
+local glyphFamilies = { Auto = true, Xbox = true, PlayStation = true }
 local tactics = { Balanced = true, Attack = true, Defend = true }
 local notes = { Balanced = true, Stay = true, Run = true, Mark = true }
 local durations = { [1] = true, [2] = true, [4] = true, [6] = true }
@@ -77,21 +77,6 @@ local function option(value, choices, fallback)
 	return if type(value) == "string" and choices[value] then value else fallback
 end
 
-local function bindingCode(value, device)
-	if type(value) ~= "string" or #value > 32 then
-		return false
-	end
-	if device == "keyboard" then
-		return not (
-			value:find("^Mouse")
-			or value:find("^Button")
-			or value:find("^DPad")
-			or value:find("^Thumbstick")
-		)
-	end
-	return true
-end
-
 local function applyBindings(settings, bindings)
 	if type(bindings) ~= "table" then
 		return
@@ -101,19 +86,7 @@ local function applyBindings(settings, bindings)
 		if type(profile) ~= "table" then
 			continue
 		end
-		settings.bindings[device] = {}
-		for _, row in Controls.actions(device) do
-			local code = profile[row.id]
-			if code == false then
-				Controls.unassign(settings, device, row.id)
-			elseif bindingCode(code, device) and Controls.assign(settings, device, row.id, code) then
-				-- Keep explicit choices even if the current layout already has this key.
-				settings.bindings[device][row.id] = code
-			end
-		end
-		if next(settings.bindings[device]) == nil then
-			settings.bindings[device] = nil
-		end
+		Controls.restoreProfile(settings, device, profile)
 	end
 end
 

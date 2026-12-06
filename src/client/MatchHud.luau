@@ -386,7 +386,7 @@ function MatchHud:showBanner(caption, phase)
 end
 
 function MatchHud:showCoach(mode, device, settings)
-	local key = mode .. "/" .. device .. "/" .. (settings.glyphFamily or "Xbox")
+	local key = mode .. "/" .. device .. "/" .. ControlGlyphs.family(settings)
 	if key == self.coachMode then
 		return
 	end

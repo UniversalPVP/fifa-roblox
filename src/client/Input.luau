@@ -14,6 +14,8 @@ local kind = Enum.UserInputType
 local moveInterval = 1 / Constants.Player.MaxInputHz
 local keepAliveInterval = Constants.Player.InputTimeout / 3
 local stickDeadzone = 0.14
+local stickFlickStart, stickFlickThreshold, stickFlickWindow = 0.26, 0.78, 0.20
+local switchTapWindow = 0.36
 local movementButtons = {
 	moveUp = true,
 	moveDown = true,
@@ -39,6 +41,7 @@ local direct = {
 	keeper = true,
 	call = true,
 	feint = true,
+	sole = true,
 	askThrough = true,
 	askCross = true,
 	askShot = true,
@@ -161,6 +164,7 @@ function Input:clear()
 	self.stick = Vector2.zero
 	self.aim = Vector2.zero
 	self.stickSource, self.aimSource = nil, nil
+	self.stickFlick, self.switchTap = nil, nil
 	self.touchStick = Vector2.zero
 	self.touchSprint = false
 	self.touchProtect = false
@@ -192,6 +196,12 @@ function Input:disconnectGamepad(gamepad)
 	end
 	if self.aimSource == gamepad then
 		self.aim, self.aimSource = Vector2.zero, nil
+	end
+	if self.stickFlick and self.stickFlick.source == gamepad then
+		self.stickFlick = nil
+	end
+	if self.switchTap and self.switchTap.source == gamepad then
+		self.switchTap = nil
 	end
 	self:updateMovement(true)
 end
@@ -300,9 +310,9 @@ function Input:visualAim(): Vector3
 	return if aim.Magnitude > 0.05 then aim else self.lastAim
 end
 
-function Input:context(name: string): string
+function Input:context(name: string, device: string?, source): string
 	local state = self.getState()
-	if state.phase == "Goal" and (name == "shoot" or name == "feint") then
+	if state.phase == "Goal" and (name == "shoot" or name == "feint" or name == "sole") then
 		return "celebrate"
 	end
 	if state.phase == "Shootout" and state.shootout and state.shootout.side == "A" then
@@ -319,7 +329,19 @@ function Input:context(name: string): string
 	then
 		return careerRequests[name] or name
 	end
-	if self:isHeld("modifier") then
+	if device == "gamepad" then
+		local settings = self.getSettings()
+		if name == "shoot" then
+			local tap = self.switchTap
+			if tap and tap.source == source and Controls.usesChord(settings, device, "lob") then
+				tap.used = true
+				return "lob"
+			end
+			if self:isHeld("modifier") and Controls.usesChord(settings, device, "finesse") then
+				return "finesse"
+			end
+		end
+	elseif self:isHeld("modifier") then
 		if name == "shoot" then
 			return "finesse"
 		elseif name == "cross" then
@@ -329,12 +351,15 @@ function Input:context(name: string): string
 	return name
 end
 
-function Input:action(name: string, power: number, pointer)
+function Input:action(name: string, power: number, pointer, wanted: Vector3?)
+	if name == "sole" then
+		name, wanted = "feint", Vector3.zero
+	end
 	if not self:canAct(name) then
 		return
 	end
-	local aim = self:rawAim()
-	if pointer and self.getSettings().mouseAim then
+	local aim = wanted or self:rawAim()
+	if not wanted and pointer and self.getSettings().mouseAim then
 		local model = self.camera:getModel(self.getState().selected)
 		local point = Vector2.new(pointer.X, pointer.Y)
 		aim = self.camera:aimAt(point, model and model.PrimaryPart and model.PrimaryPart.Position)
@@ -355,8 +380,8 @@ function Input:action(name: string, power: number, pointer)
 	self.send("Action", { name = name, power = power, x = aim.X, z = aim.Z, assist = assist })
 end
 
-function Input:begin(name: string, identifier, pointer)
-	name = self:context(name)
+function Input:begin(name: string, identifier, pointer, device: string?, source)
+	name = self:context(name, device, source)
 	if not self:canAct(name) then
 		return
 	end
@@ -373,7 +398,9 @@ function Input:begin(name: string, identifier, pointer)
 			stage = stage,
 		}
 	elseif direct[name] then
-		self:action(name, 0, pointer)
+		local academy = self.getState().academy
+		local neutralSwitch = name == "switch" and (not academy or academy.id ~= "switch")
+		self:action(name, 0, pointer, if neutralSwitch then Vector3.zero else nil)
 	end
 end
 
@@ -436,22 +463,33 @@ function Input:beginInput(input, processed)
 	then
 		return
 	end
-	if device == "mouse" then
-		if name and settings.mouseEnabled ~= false then
-			self:begin(name, input.UserInputType, UIS:GetMouseLocation())
+	if not name or (device == "mouse" and settings.mouseEnabled == false) then
+		return
+	end
+	local identifier = buttonIdentifier(input)
+	if self.buttons[identifier] then
+		return
+	end
+	local source = input.UserInputType
+	self.buttons[identifier] = { action = name, source = source }
+	self.held[name] = (self.held[name] or 0) + 1
+	if movementButtons[name] then
+		self:updateMovement(true)
+	elseif device == "gamepad" and name == "switch" then
+		local state = self.getState()
+		self.switchTap = { source = source, start = os.clock(), phase = state.phase, selected = state.selected }
+	elseif device == "gamepad" and name == "modifier" then
+		local state = self.getState()
+		if
+			state.phase == "Playing"
+			and state.possession == "A"
+			and Controls.usesChord(settings, device, "press")
+		then
+			self:begin("press", identifier, nil, device, source)
 		end
-	elseif name then
-		local identifier = buttonIdentifier(input)
-		if self.buttons[identifier] then
-			return
-		end
-		self.buttons[identifier] = { action = name, source = input.UserInputType }
-		self.held[name] = (self.held[name] or 0) + 1
-		if movementButtons[name] then
-			self:updateMovement(true)
-		else
-			self:begin(name, identifier)
-		end
+	else
+		local pointer = if device == "mouse" then UIS:GetMouseLocation() else nil
+		self:begin(name, identifier, pointer, device, source)
 	end
 end
 
@@ -467,20 +505,71 @@ function Input:endInput(input)
 		end
 		return
 	end
-	if mouseKind(input) then
-		self:finish(input.UserInputType, UIS:GetMouseLocation())
-		return
-	end
 	if input.KeyCode == key.Thumbstick1 or input.KeyCode == key.Thumbstick2 then
 		self:changeInput(input, true)
 		return
 	end
 	local identifier = buttonIdentifier(input)
 	local action = self:releaseButton(identifier)
-	if action and movementButtons[action] then
+	local tap = self.switchTap
+	if action == "switch" and tap and input.UserInputType == tap.source then
+		self.switchTap = nil
+		local state = self.getState()
+		if
+			not tap.used
+			and os.clock() - tap.start <= switchTapWindow
+			and state.phase == tap.phase
+			and state.selected == tap.selected
+		then
+			self:action("switch", 0, nil, Vector3.zero)
+		end
+	elseif action and movementButtons[action] then
 		self:updateMovement(true)
 	else
-		self:finish(identifier)
+		self:finish(identifier, if mouseKind(input) then UIS:GetMouseLocation() else nil)
+	end
+end
+
+function Input:aimGesture(source, direction: Vector2, magnitude: number)
+	local flick = self.stickFlick
+	if magnitude <= stickFlickStart then
+		if flick and flick.source == source then
+			self.stickFlick = nil
+		end
+		return
+	end
+	local now = os.clock()
+	if not flick or flick.source ~= source then
+		flick = { source = source, start = now }
+		self.stickFlick = flick
+	end
+	if flick.used or magnitude < stickFlickThreshold then
+		return
+	end
+	flick.used = true
+	local state = self.getState()
+	if
+		now - flick.start > stickFlickWindow
+		or next(self.charging)
+		or state.phase ~= "Playing"
+		or state.restart
+	then
+		return
+	end
+	local aim = self.camera:worldDirection(direction)
+	if state.selected and state.ownerId == state.selected then
+		local settings = self.getSettings()
+		if not Controls.get(settings, "gamepad", "skillModifier") or self:isHeld("skillModifier") then
+			self:action("feint", 0, nil, aim)
+		end
+	elseif
+		state.nextSelected
+		and (not state.academy or state.academy.id == "switch" or state.academy.lesson == "switch")
+	then
+		if self.switchTap then
+			self.switchTap.used = true
+		end
+		self:action("switch", 0, nil, aim)
 	end
 end
 
@@ -502,6 +591,12 @@ function Input:changeInput(input, released: boolean?)
 		return
 	end
 	if not self:active() then
+		if self.stickSource == input.UserInputType then
+			self.stick, self.stickSource = Vector2.zero, nil
+		end
+		if self.aimSource == input.UserInputType then
+			self.aim, self.aimSource, self.stickFlick = Vector2.zero, nil, nil
+		end
 		return
 	end
 	local settings = self.getSettings()
@@ -513,6 +608,7 @@ function Input:changeInput(input, released: boolean?)
 			self:updateMovement()
 		end
 	elseif Controls.get(settings, "gamepad", "aimStick") == code.Name then
+		self:aimGesture(source, direction, vector.Magnitude)
 		if direction.Magnitude > 0 or self.aimSource == source then
 			self.aim, self.aimSource = direction, source
 			self:updateMovement()

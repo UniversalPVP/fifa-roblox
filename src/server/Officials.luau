@@ -515,7 +515,6 @@ function Officials:render(match)
 			match.time,
 			nil,
 			nil,
-			false,
 			official.motion
 		)
 		local card = official.card

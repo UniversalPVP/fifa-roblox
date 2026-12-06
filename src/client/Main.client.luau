@@ -94,7 +94,6 @@ incoming.OnClientEvent:Connect(function(update)
 	state = update
 	commentary:update(update)
 	setPiece:onState(update)
-	indicators:update(update, camera)
 	if resetInput then
 		input:clear()
 	end
@@ -132,6 +131,7 @@ RunService:BindToRenderStep("PleinAxe", Enum.RenderPriority.Camera.Value + 2, fu
 		interface.decisions.current,
 		interface.decisions.currentPreparation
 	)
+	indicators:update(state, camera)
 	audio:decision(interface.decisions.current, Constants.Match.DecisionWarningTime)
 	audio:update(state, camera, dt)
 	crowd:update(state, dt)
