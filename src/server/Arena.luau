@@ -7,9 +7,10 @@ local Arena = {}
 
 local HALF_LENGTH = Constants.Field.HalfLength
 local HALF_WIDTH = Constants.Field.HalfWidth
+local CIRCLE_RADIUS = Constants.Field.CenterCircleRadius
 local GOAL_HALF_WIDTH = Constants.Field.GoalHalfWidth
 local GOAL_HEIGHT = Constants.Field.GoalHeight
-local GOAL_DEPTH = 6.5
+local GOAL_DEPTH = Constants.Field.GoalDepth
 local BALL_RADIUS = Constants.Ball.Radius
 local POST_WIDTH = Constants.Ball.PostRadius * 2
 local PENALTY_DEPTH = Constants.Field.PenaltyDepth
@@ -142,7 +143,7 @@ local function field(model)
 
 	local lines = makeFolder(pitch, "Tracés")
 	mark(lines, Vector2.new(0, -HALF_WIDTH), Vector2.new(0, HALF_WIDTH))
-	arc(lines, Vector2.zero, 18.3, 0, 2 * math.pi, 48)
+	arc(lines, Vector2.zero, CIRCLE_RADIUS, 0, 2 * math.pi, 48)
 	spot(lines, 0, 0, 0.62)
 
 	for _, side in { -1, 1 } do
@@ -156,9 +157,9 @@ local function field(model)
 			mark(lines, Vector2.new(front, box[2]), Vector2.new(goalX, box[2]))
 		end
 		local penaltyX = goalX - Constants.Field.PenaltyDistance * side
-		local angle = math.acos((PENALTY_DEPTH - Constants.Field.PenaltyDistance) / 18.3)
+		local angle = math.acos((PENALTY_DEPTH - Constants.Field.PenaltyDistance) / CIRCLE_RADIUS)
 		local heading = side == 1 and math.pi or 0
-		arc(lines, Vector2.new(penaltyX, 0), 18.3, heading - angle, heading + angle, 14)
+		arc(lines, Vector2.new(penaltyX, 0), CIRCLE_RADIUS, heading - angle, heading + angle, 14)
 		spot(lines, penaltyX, 0, 0.53)
 
 		for _, widthSide in { -1, 1 } do
@@ -649,24 +650,39 @@ local function makeBall(model)
 	ball.Shape = Enum.PartType.Ball
 	ball.CastShadow = true
 	local logo = Color3.fromRGB(24, 47, 51)
+	local panelSize = Vector3.new(0.59, 0.57, 0.20) * BALL_RADIUS
 	local phi = (1 + math.sqrt(5)) / 2
 	for _, a in { -1, 1 } do
 		for _, b in { -1, 1 } do
 			for _, vector in { Vector3.new(0, a, b * phi), Vector3.new(a, b * phi, 0), Vector3.new(a * phi, 0, b) } do
 				local direction = vector.Unit
-				local center = ball.Position + direction * (BALL_RADIUS - 0.093)
-				local patch = block(
-					ball,
-					"Panneau sombre",
-					Vector3.new(0.62, 0.60, 0.21),
-					CFrame.lookAt(center, center + direction),
-					logo
-				)
+				local center = ball.Position + direction * (BALL_RADIUS * 0.908)
+				local patch =
+					block(ball, "Panneau sombre", panelSize, CFrame.lookAt(center, center + direction), logo)
 				patch.Shape = Enum.PartType.Ball
 				weld(ball, patch)
 			end
 		end
 	end
+	local locator = Instance.new("BillboardGui")
+	locator.Name = "Locator"
+	locator.Size = UDim2.fromOffset(8, 8)
+	locator.StudsOffsetWorldSpace = UP * (BALL_RADIUS * 0.83)
+	locator.AlwaysOnTop = true
+	locator.MaxDistance = 205
+	locator.Parent = ball
+	local ring = Instance.new("Frame")
+	ring.BackgroundTransparency = 1
+	ring.Size = UDim2.fromScale(1, 1)
+	ring.Parent = locator
+	local rounded = Instance.new("UICorner")
+	rounded.CornerRadius = UDim.new(0.5, 0)
+	rounded.Parent = ring
+	local line = Instance.new("UIStroke")
+	line.Color = WHITE
+	line.Thickness = 1
+	line.Transparency = 0.45
+	line.Parent = ring
 	return ball
 end
 
@@ -719,6 +735,181 @@ local function selectionMarker(root)
 	return marker
 end
 
+local RIG_HEIGHT = 2.43
+local UPPER_LEG = 0.73
+local LOWER_LEG = 0.91
+local ROOT_TO_HIP = 0.77
+local SHOE_HEIGHT = 0.165
+
+local function makeFace(model, torso, actor)
+	local skin, hair = actor.skin, actor.hair
+	local style = actor.number % 6
+	local neck = detail(model, torso, "Cou", Vector3.new(0.38, 0.29, 0.35), CFrame.new(0, 0.63, 0), skin)
+	neck.Shape = Enum.PartType.Ball
+	local head = detail(model, torso, "Tête", Vector3.new(0.95, 0.94, 0.91), CFrame.new(0, 1.01, 0), skin)
+	local headMesh = Instance.new("SpecialMesh")
+	headMesh.MeshType = Enum.MeshType.Head
+	headMesh.Scale = Vector3.new(1.02, 0.98, 0.98)
+	headMesh.Parent = head
+	if style == 0 or style == 3 then
+		local cap = detail(model, head, "Cheveux", Vector3.new(0.99, 0.40, 0.91), CFrame.new(0, 0.35, 0.035), hair)
+		cap.Shape = Enum.PartType.Ball
+	elseif style == 5 then
+		detail(model, head, "Coupe courte", Vector3.new(0.94, 0.16, 0.87), CFrame.new(0, 0.415, 0.025), hair)
+	else
+		local swept = if style == 1 then -1 else 1
+		detail(model, head, "Dessus coiffé", Vector3.new(0.97, 0.27, 0.88), CFrame.new(0, 0.36, 0.02), hair)
+		detail(
+			model,
+			head,
+			"Mèche",
+			Vector3.new(0.53, 0.15, 0.16),
+			CFrame.new(swept * 0.18, 0.27, -0.365) * CFrame.Angles(0, 0, swept * 0.27),
+			hair
+		)
+	end
+	for _, side in { -1, 1 } do
+		detail(model, head, "Œil", Vector3.new(0.093, 0.120, 0.034), CFrame.new(side * 0.18, 0.04, -0.445), INK)
+		detail(
+			model,
+			head,
+			"Sourcil",
+			Vector3.new(0.14, 0.035, 0.029),
+			CFrame.new(side * 0.18, 0.148, -0.436)
+				* CFrame.Angles(0, 0, side * (if style % 2 == 0 then 0.14 else -0.16)),
+			hair
+		)
+	end
+	local mouth = detail(
+		model,
+		head,
+		"Bouche",
+		Vector3.new(0.19 + style * 0.015, 0.049, 0.035),
+		CFrame.new(0, -0.193, -0.438) * CFrame.Angles(0, 0, (style - 2) * 0.058),
+		skin:Lerp(INK, 0.52)
+	)
+	mouth.Shape = Enum.PartType.Ball
+end
+
+local function dressTorso(model, torso, actor, shorts)
+	local shirt, trim = actor.color, actor.accent
+	local seam = trim:Lerp(shirt, 0.32)
+	detail(model, torso, "Ceinture du short", Vector3.new(1.22, 0.31, 0.72), CFrame.new(0, -0.64, 0), shorts)
+	detail(model, torso, "Col", Vector3.new(0.49, 0.082, 0.43), CFrame.new(0, 0.56, -0.042), trim)
+	for _, side in { -1, 1 } do
+		detail(
+			model,
+			torso,
+			"Empiècement latéral",
+			Vector3.new(0.17, 0.98, 0.69),
+			CFrame.new(side * 0.57, -0.02, 0),
+			shirt:Lerp(INK, 0.20)
+		)
+	end
+	detail(
+		model,
+		torso,
+		"Ligne diagonale",
+		Vector3.new(0.12, 0.80, 0.035),
+		CFrame.new(-0.36, -0.02, -0.362) * CFrame.Angles(0, 0, math.rad(-19)),
+		seam
+	)
+	detail(
+		model,
+		torso,
+		"Écusson tissé",
+		Vector3.new(0.14, 0.14, 0.047),
+		CFrame.new(0.29, 0.24, -0.359) * CFrame.Angles(0, 0, math.pi / 4),
+		trim
+	)
+	local backNumber = panelText(torso, Enum.NormalId.Back, tostring(actor.number), trim)
+	backNumber.Size = UDim2.fromScale(0.78, 0.66)
+	backNumber.Position = UDim2.fromScale(0.11, 0.15)
+	local frontNumber = panelText(torso, Enum.NormalId.Front, tostring(actor.number), trim)
+	frontNumber.Size = UDim2.fromScale(0.26, 0.31)
+	frontNumber.Position = UDim2.fromScale(0.58, 0.53)
+end
+
+local function makeArm(model, actor, start, side)
+	local arm = block(
+		model,
+		if side < 0 then "Bras gauche" else "Bras droit",
+		Vector3.new(0.42, 0.49, 0.47),
+		start + Vector3.new(side * 0.82, 0.31, 0),
+		actor.color
+	)
+	detail(model, arm, "Ourlet", Vector3.new(0.43, 0.072, 0.478), CFrame.new(0, -0.207, 0), actor.accent)
+	detail(
+		model,
+		arm,
+		"Avant-bras",
+		Vector3.new(0.32, 0.56, 0.34),
+		CFrame.new(0, -0.447, -0.056) * CFrame.Angles(0.15, 0, 0),
+		actor.skin
+	)
+	if actor.keeper then
+		detail(model, arm, "Gant", Vector3.new(0.438, 0.39, 0.42), CFrame.new(0, -0.753, -0.13), actor.accent)
+		detail(model, arm, "Paume du gant", Vector3.new(0.34, 0.285, 0.045), CFrame.new(0, -0.75, -0.354), INK)
+	end
+	return arm
+end
+
+local function makeLeg(model, actor, shorts, start, side)
+	local shirt, trim = actor.color, actor.accent
+	local x = side * 0.33
+	local suffix = if side < 0 then " gauche" else " droit"
+	local thigh = block(
+		model,
+		"Cuisse" .. suffix,
+		Vector3.new(0.49, UPPER_LEG, 0.53),
+		start + Vector3.new(x, -ROOT_TO_HIP - UPPER_LEG / 2, 0),
+		shorts
+	)
+	detail(
+		model,
+		thigh,
+		"Liseré du short",
+		Vector3.new(0.508, 0.078, 0.54),
+		CFrame.new(0, -UPPER_LEG / 2 + 0.09, 0),
+		trim
+	)
+	local shin = block(
+		model,
+		"Mollet" .. suffix,
+		Vector3.new(0.352, LOWER_LEG, 0.369),
+		start + Vector3.new(x, -ROOT_TO_HIP - UPPER_LEG - LOWER_LEG / 2, 0),
+		shirt
+	)
+	detail(
+		model,
+		shin,
+		"Genou",
+		Vector3.new(0.366, 0.205, 0.394),
+		CFrame.new(0, LOWER_LEG / 2 - 0.02, 0),
+		actor.skin
+	)
+	detail(
+		model,
+		shin,
+		"Bord de chaussette",
+		Vector3.new(0.368, 0.105, 0.386),
+		CFrame.new(0, LOWER_LEG / 2 - 0.195, 0),
+		trim
+	)
+	local boot =
+		block(model, "Crampon" .. suffix, Vector3.new(0.41, 0.202, 0.70), Vector3.new(x, SHOE_HEIGHT, -0.17), INK)
+	detail(model, boot, "Semelle", Vector3.new(0.418, 0.065, 0.714), CFrame.new(0, -0.109, 0), trim)
+	detail(
+		model,
+		boot,
+		"Empeigne",
+		Vector3.new(0.355, 0.047, 0.34),
+		CFrame.new(0, 0.10, -0.115),
+		shirt:Lerp(WHITE, 0.34)
+	)
+	return thigh, shin, boot
+end
+
 function Arena.spawnFootballer(arena, actor)
 	local model = Instance.new("Model")
 	model.Name = actor.id
@@ -726,85 +917,17 @@ function Arena.spawnFootballer(arena, actor)
 	model:SetAttribute("Number", actor.number)
 	model:SetAttribute("Keeper", actor.keeper == true)
 
-	local shirt = actor.color
-	local trim = actor.accent
-	local skin = actor.skin
-	local hair = actor.hair
-	local shorts = shirt:Lerp(INK, 0.72)
-	local start = Vector3.new(0, 2.48, 0)
-	local torso = block(model, "Root", Vector3.new(1.31, 1.20, 0.71), start, shirt)
+	local start = UP * RIG_HEIGHT
+	local shorts = actor.color:Lerp(INK, 0.72)
+	local torso = block(model, "Root", Vector3.new(1.31, 1.13, 0.71), start, actor.color, Enum.Material.Fabric)
 	torso.CastShadow = true
 	model.PrimaryPart = torso
-
-	detail(model, torso, "Short", Vector3.new(1.28, 0.44, 0.74), CFrame.new(0, -0.69, 0), shorts)
-	detail(model, torso, "Col", Vector3.new(0.48, 0.09, 0.46), CFrame.new(0, 0.59, -0.01), trim)
-	detail(
-		model,
-		torso,
-		"Bande maillot",
-		Vector3.new(0.18, 0.65, 0.06),
-		CFrame.new(-0.40, -0.12, -0.36) * CFrame.Angles(0, 0, math.rad(-20)),
-		trim
-	)
-	local backNumber = panelText(torso, Enum.NormalId.Back, tostring(actor.number), trim)
-	backNumber.Size = UDim2.fromScale(0.78, 0.61)
-	backNumber.Position = UDim2.fromScale(0.11, 0.18)
-	local frontNumber = panelText(torso, Enum.NormalId.Front, tostring(actor.number), trim)
-	frontNumber.Size = UDim2.fromScale(0.42, 0.37)
-	frontNumber.Position = UDim2.fromScale(0.47, 0.33)
-
-	local head = detail(model, torso, "Tête", Vector3.new(0.99, 0.94, 0.88), CFrame.new(0, 1.02, 0), skin)
-	local headMesh = Instance.new("SpecialMesh")
-	headMesh.MeshType = Enum.MeshType.Head
-	headMesh.Scale = Vector3.new(1.02, 0.97, 0.93)
-	headMesh.Parent = head
-	local style = actor.number % 3
-	local hairCap = detail(
-		model,
-		torso,
-		"Cheveux",
-		Vector3.new(1.01, 0.30 + style * 0.08, 0.81),
-		CFrame.new(style * 0.032, 1.43 + style * 0.043, 0.027)
-			* CFrame.Angles(0, 0.09 * style, 0.075 * (style - 1)),
-		hair
-	)
-	if style == 0 then
-		hairCap.Shape = Enum.PartType.Ball
-	end
-	for _, side in { -1, 1 } do
-		detail(model, torso, "Œil", Vector3.new(0.078, 0.137, 0.026), CFrame.new(side * 0.188, 1.05, -0.407), INK)
-	end
-	detail(model, torso, "Bouche", Vector3.new(0.22, 0.057, 0.025), CFrame.new(0, 0.82, -0.403), INK)
-
-	local arms = {}
-	local legs = {}
+	dressTorso(model, torso, actor, shorts)
+	makeFace(model, torso, actor)
+	local arms, legs, shins, boots = {}, {}, {}, {}
 	for index, side in { -1, 1 } do
-		local arm = block(
-			model,
-			side == -1 and "Bras gauche" or "Bras droit",
-			Vector3.new(0.39, 0.47, 0.47),
-			start + Vector3.new(side * 0.81, 0.30, 0),
-			shirt
-		)
-		detail(model, arm, "Ourlet", Vector3.new(0.41, 0.085, 0.474), CFrame.new(0, -0.215, 0), trim)
-		detail(model, arm, "Avant-bras", Vector3.new(0.31, 0.55, 0.34), CFrame.new(0, -0.45, -0.025), skin)
-		if actor.keeper then
-			detail(model, arm, "Gant", Vector3.new(0.43, 0.37, 0.42), CFrame.new(0, -0.73, -0.08), trim)
-		end
-		arms[index] = arm
-		local leg = block(
-			model,
-			side == -1 and "Jambe gauche" or "Jambe droite",
-			Vector3.new(0.50, 0.51, 0.55),
-			start + Vector3.new(side * 0.32, -0.99, 0),
-			shorts
-		)
-		detail(model, leg, "Genou", Vector3.new(0.369, 0.24, 0.40), CFrame.new(0, -0.31, 0), skin)
-		detail(model, leg, "Chaussette", Vector3.new(0.39, 0.64, 0.43), CFrame.new(0, -0.68, 0), shirt)
-		detail(model, leg, "Bande de chaussette", Vector3.new(0.403, 0.10, 0.443), CFrame.new(0, -0.47, 0), trim)
-		detail(model, leg, "Crampon", Vector3.new(0.46, 0.24, 0.74), CFrame.new(0, -1.09, -0.125), INK)
-		detail(model, leg, "Semelle", Vector3.new(0.45, 0.064, 0.71), CFrame.new(0, -1.236, -0.13), trim)
-		legs[index] = leg
+		arms[index] = makeArm(model, actor, start, side)
+		legs[index], shins[index], boots[index] = makeLeg(model, actor, shorts, start, side)
 	end
 
 	local shadow = block(
@@ -824,19 +947,31 @@ function Arena.spawnFootballer(arena, actor)
 		root = torso,
 		arms = arms,
 		legs = legs,
+		shins = shins,
+		boots = boots,
 		marker = marker,
-		parts = { torso, arms[1], arms[2], legs[1], legs[2], shadow },
-		frames = table.create(6),
+		parts = { torso, arms[1], arms[2], legs[1], legs[2], shadow, shins[1], shins[2], boots[1], boots[2] },
+		frames = table.create(10),
+		preferredLeg = if actor.foot == "G" then -1 else 1,
 		gait = 0,
-		lastTime = nil,
+		strideBlend = 0,
+		sprintBlend = 0,
+		turnBlend = 0,
 	}
 end
 
 local function actionPose(action, elapsed)
 	if action == "shot" or action == "shoot" or action == "pass" or action == "lob" or action == "clear" then
 		local duration = action == "pass" and 0.29 or 0.39
-		local impulse = math.sin(math.clamp(elapsed / duration, 0, 1) * math.pi)
+		local follow = math.clamp(elapsed / duration, 0, 1)
+		local impulse = math.cos(follow * math.pi * 0.5) ^ 1.6
 		return -impulse * 0.13, impulse * 0.08, impulse * 1.32, impulse * 0.85, 0, 0
+	elseif action == "throw" then
+		local impulse = math.cos(math.clamp(elapsed / 0.43, 0, 1) * math.pi * 0.5)
+		return impulse * 0.14, 0, 0, 0, 0, impulse * 1.53
+	elseif action == "header" then
+		local impulse = math.cos(math.clamp(elapsed / 0.38, 0, 1) * math.pi * 0.5)
+		return impulse * 0.48, impulse * 0.41, 0, impulse * 0.26, 0, impulse * 0.39
 	elseif action == "tackle" or action == "slide" then
 		local impulse = math.sin(math.clamp(elapsed / 0.50, 0, 1) * math.pi)
 		return -impulse * 0.38, -impulse * 0.67, impulse * 1.05, impulse * -0.40, impulse * 0.32, 0
@@ -853,22 +988,58 @@ local function actionPose(action, elapsed)
 	return 0, 0, 0, 0, 0, 0
 end
 
-function Arena.pose(visual, position, face, speed, time, action, actionTime, selected)
+local function segmentFrame(first, last, side)
+	local up = (first - last).Unit
+	local right = (side - up * side:Dot(up)).Unit
+	return CFrame.fromMatrix((first + last) / 2, right, up)
+end
+
+local function poseLeg(visual, index, torso, facing, position, stride, lift, travel, kick, rise, lean)
+	local side = if index == 1 then -1 else 1
+	local localSide = facing.RightVector
+	local hip = torso * Vector3.new(0.33 * side, -ROOT_TO_HIP, 0)
+	local shoe = position
+		+ localSide * (0.32 * side)
+		+ travel * (stride + kick)
+		+ UP * (SHOE_HEIGHT + lift + math.max(0, rise) * 0.64)
+	local ankle = shoe - facing.LookVector * 0.16 + UP * 0.12
+	local offset = ankle - hip
+	local distance = math.clamp(offset.Magnitude, 0.24, UPPER_LEG + LOWER_LEG - 0.008)
+	local axis = offset.Unit
+	local bend = facing.LookVector - axis * facing.LookVector:Dot(axis)
+	local height = (UPPER_LEG ^ 2 - LOWER_LEG ^ 2 + distance ^ 2) / (2 * distance)
+	local knee = hip + axis * height + bend.Unit * math.sqrt(math.max(0, UPPER_LEG ^ 2 - height ^ 2))
+	local joint = hip + axis * distance
+	visual.frames[index + 3] = segmentFrame(hip, knee, localSide)
+	visual.frames[index + 6] = segmentFrame(knee, joint, localSide)
+	visual.frames[index + 8] = CFrame.new(shoe) * facing.Rotation * CFrame.Angles(lean, 0, 0)
+end
+
+function Arena.pose(visual, position, face, speed, time, action, actionTime, selected, motion)
 	local direction = Vector3.new(face.X, 0, face.Z)
 	if direction.Magnitude < 0.01 then
 		direction = Vector3.xAxis
 	end
 
-	local move = math.clamp(speed / 15, 0, 1)
 	local elapsed = visual.lastTime and math.clamp(time - visual.lastTime, 0, 0.10) or 0
 	visual.lastTime = time
-	visual.gait = (visual.gait + elapsed * (3 + speed * 0.49)) % (2 * math.pi)
+	visual.strideBlend += (math.clamp(speed / 13, 0, 1) - visual.strideBlend) * (1 - math.exp(-elapsed * 13))
+	local targetSprint = if motion and motion.sprint then 1 else math.clamp((speed - 16) / 8, 0, 1)
+	visual.sprintBlend += (targetSprint - visual.sprintBlend) * (1 - math.exp(-elapsed * 9))
+	local move = visual.strideBlend
+	visual.gait = (visual.gait + elapsed * (3 + speed * 0.45)) % (2 * math.pi)
 	local stride = math.sin(visual.gait) * move
 	local bob = (1 - math.cos(2 * visual.gait)) * 0.062 * move
 	local pitch, rise, driveLeg, driveArm, roll, lift = actionPose(action, actionTime or 0)
-	local rootPosition = position + UP * (2.43 + bob + rise)
+	local rootPosition = position + UP * (RIG_HEIGHT + bob + rise)
 	local basis = CFrame.lookAt(rootPosition, rootPosition + direction)
-	local torso = basis * CFrame.Angles(pitch - move * 0.10, 0.08 * stride, roll)
+	local torso = basis * CFrame.Angles(pitch - move * (0.08 + visual.sprintBlend * 0.19), 0.08 * stride, roll)
+	local travel = if motion and motion.velocity.Magnitude > 1 then motion.velocity.Unit else direction.Unit
+	local reach = (0.46 + visual.sprintBlend * 0.27) * move
+	if motion and motion.jockey then
+		reach *= 0.69
+	end
+	local contact = motion and motion.carrying and time - (motion.touchTime or -1) < 0.12
 	visual.frames[1] = torso
 	visual.frames[2] = torso
 		* CFrame.new(-0.82, 0.31, 0)
@@ -876,13 +1047,29 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, sel
 	visual.frames[3] = torso
 		* CFrame.new(0.82, 0.31, 0)
 		* CFrame.Angles(-stride * 0.55 + driveArm, 0, 0.12 + lift * 1.48)
-	visual.frames[4] = torso
-		* CFrame.new(-0.33, -0.97, 0.01)
-		* CFrame.Angles(-stride * 0.66 - driveLeg * 0.25, 0, -0.025)
-	visual.frames[5] = torso * CFrame.new(0.33, -0.97, 0.01) * CFrame.Angles(stride * 0.66 + driveLeg, 0, 0.025)
 	visual.frames[6] = CFrame.new(position.X, 0.023, position.Z)
 		* basis.Rotation
 		* CFrame.Angles(0, 0, math.pi / 2)
+	for index = 1, 2 do
+		local phase = visual.gait + (index - 1) * math.pi
+		local swing = math.max(0, math.sin(phase))
+		local stridePosition = math.cos(phase) * reach
+		local preferred = (index == 1) == (visual.preferredLeg == -1)
+		local kick = if preferred then driveLeg * 0.69 + (if contact then 0.18 else 0) else -driveLeg * 0.13
+		poseLeg(
+			visual,
+			index,
+			torso,
+			basis,
+			position,
+			stridePosition,
+			swing * move * (0.26 + visual.sprintBlend * 0.13),
+			travel,
+			kick,
+			rise,
+			-swing * move * 0.20
+		)
+	end
 
 	Workspace:BulkMoveTo(visual.parts, visual.frames, Enum.BulkMoveMode.FireCFrameChanged)
 	if visual.marker.Enabled ~= (selected == true) then

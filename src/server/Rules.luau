@@ -27,7 +27,9 @@ function Rules.boundary(previous: Vector3, current: Vector3, lastSide: string?, 
 	local zTime = if crossedZ and math.abs(delta.Z) > 0.0001 then (zLine - previous.Z) / delta.Z else math.huge
 	if crossedZ and (not crossedX or zTime <= xTime) then
 		local edge = previous:Lerp(current, math.clamp(zTime, 0, 1))
-		return "Touch", Rules.other(lastSide or "H"), Math.point(math.clamp(edge.X, -104, 104), sz * 67.7)
+		return "Touch",
+			Rules.other(lastSide or "H"),
+			Math.point(math.clamp(edge.X, -104, 104), sz * Field.HalfWidth)
 	end
 	local edge = previous:Lerp(current, math.clamp(xTime, 0, 1))
 	local attack = if sx == 1 then rightAttack else Rules.other(rightAttack)

@@ -4,7 +4,7 @@ Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en pa
 
 ## Jouer dans Studio
 
-Ouvrir [`build/PleinAxe-v0.2.0.rbxl`](build/PleinAxe-v0.2.0.rbxl), appuyer sur **F5**, choisir les clubs et lancer **Jouer**. Le match rapide se joue face à l’ordinateur, en deux mi-temps avec temps additionnel. Il propose trois difficultés et des durées de 1, 2, 4 ou 6 minutes pour le temps réglementaire. Le format **Coupe** départage les égalités en prolongation, puis aux tirs au but. Le mode **Entraînement** ouvre le même terrain face à l’ordinateur sans limite de temps.
+Depuis la racine du dépôt, exécuter `rojo build -o build/PleinAxe.rbxl`. Ouvrir `build/PleinAxe.rbxl` dans Roblox Studio, appuyer sur **F5**, choisir les clubs et lancer **Jouer**. Le match rapide se joue face à l’ordinateur, en deux mi-temps avec temps additionnel. Il propose trois difficultés et des durées de 1, 2, 4 ou 6 minutes pour le temps réglementaire. Le format **Coupe** départage les égalités en prolongation, puis aux tirs au but. Le mode **Entraînement** ouvre le même terrain face à l’ordinateur sans limite de temps.
 
 | Action | Clavier et souris | Manette |
 |---|---|---|
@@ -25,7 +25,7 @@ Dans **Pause → Remplacements**, choisir un titulaire et un remplaçant, puis c
 ## Développer
 
 ```powershell
-rojo build -o build/PleinAxe-v0.2.0.rbxl
+rojo build -o build/PleinAxe.rbxl
 rojo serve default.project.json --port 34873
 powershell -NoProfile -File tests/match-smoke.ps1
 ```

@@ -43,6 +43,8 @@ function Footballers.move(actor, dt: number, time: number)
 	speed *= 0.75 + 0.25 * actor.stamina
 	if actor.protect then
 		speed *= 0.68
+	elseif actor.jockey then
+		speed *= 0.63
 	end
 	local desired = intent * speed
 	if actor.slideUntil and actor.slideUntil > time then

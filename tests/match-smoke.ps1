@@ -84,12 +84,40 @@ local function fakeTransform()
 	return transform
 end
 local CFrame = { identity = transform, new = fakeTransform, fromAxisAngle = fakeTransform }
+local Instance = {}
+function Instance.new()
+	local object = { children = {} }
+	function object:GetChildren()
+		return table.clone(self.children)
+	end
+	function object:FindFirstChild(name)
+		for _, child in self.children do
+			if child.Name == name then return child end
+		end
+		return nil
+	end
+	function object:ClearAllChildren()
+		table.clear(self.children)
+	end
+	function object:Destroy()
+		if self.Parent then
+			local index = table.find(self.Parent.children, self)
+			if index then table.remove(self.Parent.children, index) end
+			self.Parent = nil
+		end
+		self:ClearAllChildren()
+	end
+	return object
+end
 local Arena = {}
-function Arena.spawnFootballer()
-	return { model = {} }
+function Arena.spawnFootballer(arena, actor)
+	local model = Instance.new()
+	model.Name, model.Parent = actor.id, arena.footballers
+	table.insert(arena.footballers.children, model)
+	return { model = model }
 end
 function Arena.pose() end
-local stadium = { ball = {}, footballers = { ClearAllChildren = function() end } }
+local stadium = { ball = Instance.new(), footballers = Instance.new() }
 '@
 
 $matches = @'
@@ -108,7 +136,12 @@ for difficulty = 1, 3 do
 	local nextAction = 0
 	local pauseChecked = false
 	for _ = 1, 12000 do
-		if match.phase == "Playing" then
+		local restart = match.restart
+		if restart and restart.side == "H" and match.time >= restart.readyAt then
+			local action, power = Restarts.defaultKick(restart)
+			if action == "throw" then action = "pass" end
+			match:action(action, power, restart.taker.face, 2)
+		elseif match.phase == "Playing" then
 			if not pauseChecked then
 				match:pause()
 				local time = match.time
@@ -151,11 +184,15 @@ for difficulty = 1, 3 do
 	total.goals += snap.score[1] + snap.score[2]
 	total.passes += passes[1] + passes[2]
 	total.saves += saves[1] + saves[2]
-	total.restarts += phases.Restart or 0
+	local restarts = 0
+	for _, phase in { "GoalKick", "ThrowIn", "Corner", "FreeKick", "Penalty" } do
+		restarts += phases[phase] or 0
+	end
+	total.restarts += restarts
 	print(string.format(
 		"Difficulty %d | %d-%d | %d-%d shots | %d-%d completed passes | %d-%d saves | %d restarts",
 		difficulty, snap.score[1], snap.score[2], shots[1], shots[2],
-		passes[1], passes[2], saves[1], saves[2], phases.Restart or 0
+		passes[1], passes[2], saves[1], saves[2], restarts
 	))
 	match:menu()
 	match:start(options)
@@ -171,10 +208,14 @@ $modules = [ordered]@{
     Constants = 'src/shared/Constants.luau'
     Math = 'src/shared/FieldMath.luau'
     Config = 'src/shared/Config.luau'
+    Catalog = 'src/shared/AcademyCatalog.luau'
     Ball = 'src/server/Ball.luau'
     Footballers = 'src/server/Footballers.luau'
     Rules = 'src/server/Rules.luau'
     FootballAI = 'src/server/FootballAI.luau'
+    Restarts = 'src/server/Restarts.luau'
+    Lineup = 'src/server/Lineup.luau'
+    Academy = 'src/server/Academy.luau'
     Substitutions = 'src/server/Substitutions.luau'
     Shootout = 'src/server/Shootout.luau'
     Match = 'src/server/Match.luau'
@@ -191,6 +232,12 @@ foreach ($module in $modules.GetEnumerator()) {
     [void] $program.AppendLine("end)()")
 }
 [void] $program.AppendLine($matches)
+$scenarios = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $PSScriptRoot 'studio-smoke.luau')
+$scenarios = $scenarios -replace '(?m)^local (Server|Shared|\w+(?= = require\()) = .*\r?\n', ''
+[void] $program.AppendLine('local checks = (function()')
+[void] $program.AppendLine($scenarios)
+[void] $program.AppendLine('end)()')
+[void] $program.AppendLine('print(string.format("%d targeted gameplay scenarios passed.", #checks))')
 
 $temporaryScript = Join-Path ([System.IO.Path]::GetTempPath()) ([System.IO.Path]::GetRandomFileName() + '.luau')
 try {

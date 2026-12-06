@@ -5,7 +5,16 @@ local Arena = require(script.Parent.Arena)
 local Substitutions = {}
 Substitutions.__index = Substitutions
 
-local stoppages = { Kickoff = true, Restart = true, Goal = true, Halftime = true }
+local stoppages = {
+	Kickoff = true,
+	GoalKick = true,
+	ThrowIn = true,
+	Corner = true,
+	FreeKick = true,
+	Penalty = true,
+	Goal = true,
+	Halftime = true,
+}
 local sides = { "H", "A" }
 
 local function lookup(players, id: string)

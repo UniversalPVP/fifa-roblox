@@ -1,14 +1,38 @@
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("PleinAxe")
 local Constants = require(Shared.Constants)
-local pitch, ballTune = Constants.Field, Constants.Ball
+local pitch, ballTune, matchTune = Constants.Field, Constants.Ball, Constants.Match
 
 local AI = {}
 AI.__index = AI
 
 local levels = {
-	{ reaction = 0.30, decision = 0.47, accuracy = 0.14, reads = 0.68, tackle = 4.0, sprint = 0.66 },
-	{ reaction = 0.21, decision = 0.34, accuracy = 0.075, reads = 0.88, tackle = 4.5, sprint = 0.46 },
-	{ reaction = 0.13, decision = 0.24, accuracy = 0.032, reads = 1.05, tackle = 4.9, sprint = 0.31 },
+	{
+		reaction = 0.30,
+		decision = 0.47,
+		accuracy = 0.14,
+		reads = 0.68,
+		tackle = 4.0,
+		sprint = 0.66,
+		keeperAccuracy = 0.73,
+	},
+	{
+		reaction = 0.21,
+		decision = 0.34,
+		accuracy = 0.075,
+		reads = 0.88,
+		tackle = 4.5,
+		sprint = 0.46,
+		keeperAccuracy = 0.89,
+	},
+	{
+		reaction = 0.13,
+		decision = 0.24,
+		accuracy = 0.032,
+		reads = 1.05,
+		tackle = 4.9,
+		sprint = 0.31,
+		keeperAccuracy = 0.99,
+	},
 }
 local tactical = {
 	Defend = { height = -10, width = 0.86, press = 16, support = 0.73 },
@@ -86,26 +110,45 @@ local function projectBall(ball, time)
 	local gravity = ballTune.Gravity
 	local landing = (ball.vel.Y + math.sqrt(ball.vel.Y ^ 2 + 2 * gravity * rise)) / gravity
 	local airborne = math.min(time, landing)
-	local rolling = time - airborne
 	local airRetention = math.exp(-airborne * ballTune.Drag)
 	local travel = (1 - airRetention) / ballTune.Drag
-		+ airRetention * (1 - math.exp(-rolling * ballTune.Friction)) / ballTune.Friction
-	local y = ball.pos.Y + ball.vel.Y * time - 0.5 * gravity * time * time
+	local y = ball.pos.Y + ball.vel.Y * airborne - 0.5 * gravity * airborne * airborne
+	if time > landing then
+		local remainder = time - airborne
+		local bounceVelocity = (gravity * landing - ball.vel.Y) * ballTune.Bounce
+		local bouncing = math.min(remainder, math.max(0, bounceVelocity * 2 / gravity))
+		local rolled = remainder - bouncing
+		local afterImpact = airRetention * (if bounceVelocity > 0.52 then ballTune.PitchImpactGrip else 1)
+		local bounceRetention = math.exp(-bouncing * ballTune.Drag)
+		travel += afterImpact * ((1 - bounceRetention) / ballTune.Drag + bounceRetention * (1 - math.exp(
+			-rolled * ballTune.Friction
+		)) / ballTune.Friction)
+		y = ballTune.Radius + bounceVelocity * bouncing - 0.5 * gravity * bouncing * bouncing
+	end
+	local bend = unit(Vector3.new(-ball.vel.Z, 0, ball.vel.X))
+		* ((ball.spin or 0) * airborne ^ 2 * math.exp(-airborne * 0.48) * 0.5)
 	return Vector3.new(
 		ball.pos.X + ball.vel.X * travel,
 		math.max(y, ballTune.Radius),
 		ball.pos.Z + ball.vel.Z * travel
-	)
+	) + bend
 end
 
-local function projectGoal(ball, goalX)
-	for step = 1, 13 do
-		local sample = projectBall(ball, step * 0.125)
-		if (sample.X - goalX) * ball.vel.X >= 0 then
-			return sample
-		end
+local function projectPlane(ball, x: number)
+	if math.abs(ball.vel.X) < 0.1 or (x - ball.pos.X) * ball.vel.X <= 0 then
+		return nil, nil
 	end
-	return nil
+	local previous, previousTime = ball.pos, 0
+	for index = 1, 12 do
+		local time = index * 0.14
+		local sample = projectBall(ball, time)
+		if (sample.X - x) * ball.vel.X >= 0 then
+			local blend = math.clamp((x - previous.X) / (sample.X - previous.X), 0, 1)
+			return previous:Lerp(sample, blend), previousTime + (time - previousTime) * blend
+		end
+		previous, previousTime = sample, time
+	end
+	return nil, nil
 end
 
 local function separation(actor, team, target)
@@ -132,7 +175,14 @@ local function shape(actor, match, side)
 	local x = nativeX + travel + (attacking and 12 or -4) + side.tactic.height + side.height + tempo * 7
 	local z = actor.base.Z * (side.tactic.width + side.width)
 		+ math.clamp(ball.pos.Z * (attacking and 0.16 or 0.24), -13, 13)
-	if defensiveRoles[actor.role] then
+	if attacking and actor.instruction == "Stay" then
+		x = math.min(x, nativeX + math.max(0, travel) * 0.55 + 3, depth - 13)
+	elseif attacking and actor.instruction == "Run" then
+		x += defensiveRoles[actor.role] and 7 or 13
+	elseif not attacking and actor.instruction == "Run" and not defensiveRoles[actor.role] then
+		x += 7
+	end
+	if defensiveRoles[actor.role] and actor.instruction ~= "Run" then
 		x = math.min(x, depth + (attacking and -15 or -10))
 		x = math.max(x, -91)
 	elseif attacking then
@@ -141,17 +191,27 @@ local function shape(actor, match, side)
 	return field(x * side.dir, z, 4)
 end
 
-local function markingTarget(target, match, side)
+local function markingTarget(actor, target, match, side)
 	if match.ball.owner and match.ball.owner.side == side.id then
 		return target
 	end
+	local explicit = actor.instruction == "Mark"
+	local reach = if explicit then 34 else 22
 	local best, priority = nil, 0
 	for _, rival in ipairs(side.opponents) do
 		local gap = flat(target - rival.pos).Magnitude
 		local ownDepth = rival.pos.X * side.dir
-		if not rival.keeper and active(rival) and not side.marked[rival] and gap < 27 and ownDepth < 9 then
-			local threat = 28 - gap - math.max(ownDepth + 25, 0) * 0.19
-			threat -= math.abs(rival.pos.Z - match.ball.pos.Z) * 0.045
+		if
+			not rival.keeper
+			and active(rival)
+			and not side.marked[rival]
+			and rival ~= match.ball.owner
+			and gap < reach
+			and ownDepth < 14
+		then
+			local threat = reach + 4 - gap - math.max(ownDepth + 30, 0) * 0.22
+			threat -= math.abs(rival.pos.Z - match.ball.pos.Z) * 0.095
+			threat += math.max(0, -rival.vel.X * side.dir) * 0.17
 			if threat > priority then
 				best, priority = rival, threat
 			end
@@ -159,8 +219,9 @@ local function markingTarget(target, match, side)
 	end
 	if best then
 		side.marked[best] = true
-		local covering = best.pos - Vector3.new(side.dir * 5, 0, 0)
-		return target:Lerp(covering, math.clamp(priority / 31, 0.17, 0.68))
+		local goal = Vector3.new(-pitch.HalfLength * side.dir, 0, 0)
+		local covering = best.pos + best.vel * 0.18 + unit(flat(goal - best.pos)) * (explicit and 3.2 or 5.7)
+		return target:Lerp(covering, math.clamp(priority / (reach + 4), 0.16, explicit and 0.81 or 0.56))
 	end
 	return target
 end
@@ -200,26 +261,70 @@ local function createSide(ctx, id, team, opponents, selected)
 	}
 end
 
+local function travelTime(actor, target: Vector3): number
+	local offset = flat(target - actor.pos)
+	local speed = (13.6 + actor.stats.speed * 7.8) * (0.78 + actor.stamina * 0.48)
+	local aligned = actor.vel:Dot(unit(offset))
+	local turn = math.max(0, 5 - aligned) * (0.008 + 0.009 * (1 - actor.stats.agility))
+	return math.max(0, offset.Magnitude - ballTune.ControlRadius) / speed + turn
+end
+
 local function chooseRunners(ctx, side, level)
 	local ball = ctx.ball
 	local possession = ball.owner and ball.owner.side == side.id
 	local first, second = math.huge, math.huge
-	local sample = projectBall(ball, ball.owner and 0.23 or 0.33 * level.reads)
+	local sample = projectBall(ball, ball.owner and 0.23 or 0.28 * level.reads)
 	side.chase = field(sample.X, sample.Z, 0.8)
+	local lead = not ball.owner and ball.vel.Magnitude > 10
+	local candidates = table.create(5)
+	if lead then
+		for i = 1, 5 do
+			local horizon = i * (0.10 + level.reads * 0.10)
+			local point = projectBall(ball, horizon)
+			if
+				point.Y <= ballTune.ControlHeight
+				and math.abs(point.X) < pitch.HalfLength
+				and math.abs(point.Z) < pitch.HalfWidth
+			then
+				table.insert(candidates, { time = horizon, point = flat(point) })
+			end
+		end
+	end
 	for _, actor in ipairs(side.team) do
 		if not actor.keeper and actor ~= side.selected and active(actor) and actor ~= ball.owner then
 			local away = flat(actor.pos - side.chase)
-			local distance = away.Magnitude
+			local distance, pursuit = away.Magnitude, side.chase
 			local energy = actor.stamina
 			local ranking = distance * (1.19 - actor.stats.acceleration * 0.25)
 			ranking += (1 - energy) * 13 + math.max(0, (ball.pos.X - actor.pos.X) * side.dir) * 0.028
+			if lead then
+				local bestCatch = math.huge
+				for _, candidate in candidates do
+					local time = travelTime(actor, candidate.point)
+					local delay = level.reaction * (1 - actor.stats.reactions * 0.46)
+					local late = math.max(0, time + delay - candidate.time)
+					local score = candidate.time * 0.65 + late * 2.8
+					if score < bestCatch then
+						bestCatch, pursuit = score, candidate.point
+					end
+				end
+				if bestCatch < math.huge then
+					ranking = bestCatch * 20 + (1 - energy) * 7
+				end
+			end
 			if possession then
-				ranking += defensiveRoles[actor.role] and 10 or 0
+				ranking += if defensiveRoles[actor.role] then 5 else 0
 				ranking += math.abs(away.Z) * 0.095
+			end
+			if actor.instruction == "Stay" then
+				ranking += if possession then 16 else 7
+			elseif actor.instruction == "Mark" and not possession then
+				ranking += 6
 			end
 			if ranking < first then
 				first, second = ranking, first
 				side.first, side.second = actor, side.first
+				side.firstTarget = pursuit
 			elseif ranking < second then
 				second = ranking
 				side.second = actor
@@ -233,6 +338,15 @@ local function chooseRunners(ctx, side, level)
 		and second < effectivePress
 		and (side.pressCall or (side.tactic.press + side.press > 25 and not humanClosing))
 	if ball.owner and not possession and first > effectivePress + 30 and ball.pos.X * side.dir > 10 then
+		side.first = nil
+	end
+	if
+		humanClosing
+		and not side.pressCall
+		and ball.owner
+		and not possession
+		and side.selected.vel.Magnitude > 2.4
+	then
 		side.first = nil
 	end
 end
@@ -370,7 +484,7 @@ local function keeper(ctx, side, actor, memory, level)
 	local depth = ball.pos.X * side.dir
 	local keeperDepth = actor.pos.X * side.dir
 	local incoming = ball.vel.X * side.dir < -4 and ball.owner == nil
-	local trajectory = incoming and projectGoal(ball, goalX)
+	local trajectory = incoming and projectPlane(ball, goalX)
 	local shot = trajectory
 		and math.abs(trajectory.Z) < pitch.GoalHalfWidth + 3.6
 		and trajectory.Y < pitch.GoalHeight + 2.5
@@ -389,8 +503,9 @@ local function keeper(ctx, side, actor, memory, level)
 			)
 		)
 	if shot then
-		z = math.clamp(trajectory.Z * level.reads, -12, 12)
-		x = -pitch.HalfLength + 4.1
+		x = -pitch.HalfLength + 3.2
+		local interception = projectPlane(ball, x * side.dir)
+		z = math.clamp((interception or trajectory).Z * level.reads, -11.2, 11.2)
 	elseif sweeping then
 		x = math.clamp(projected.X * side.dir, -103, side.keepCall and -62 or -78) - 0.8
 		z = math.clamp(projected.Z, -31, 31)
@@ -420,15 +535,7 @@ local function keeper(ctx, side, actor, memory, level)
 		return
 	end
 	local gap = flat(ball.pos - actor.pos).Magnitude
-	local speed = flat(ball.vel).Magnitude
-	local handling = actor.stats.keeping
-	local radius = (ball.pos.Y > 2.25 and 10 or 8.6) * (0.65 + handling * 0.34) * level.reads
-	if (shot or sweeping) and not ball.owner and gap < radius and ball.pos.Y < 9 and keeperDepth < -77 then
-		memory.nextAction = ctx.time + 0.32
-		local catch = speed < 52 + handling * 22 and ball.pos.Y < 6.7 and gap < radius * 0.84
-		local clearance = unit(Vector3.new(side.dir * 0.65, 0, ball.pos.Z >= 0 and 1 or -1))
-		ctx.save(actor, catch, clearance)
-	elseif sweeping and ball.owner and gap < level.tackle and keeperDepth < -86 then
+	if sweeping and ball.owner and gap < level.tackle and keeperDepth < -86 then
 		memory.nextAction = ctx.time + 0.40
 		ctx.tackle(actor, false)
 	end
@@ -439,6 +546,38 @@ function AI.new(seed)
 		random = Random.new(seed or 9107),
 		memory = setmetatable({}, { __mode = "k" }),
 	}, AI)
+end
+
+function AI:reactKeepers(ctx)
+	local ball = ctx.ball
+	if ball.owner or ball.pos.Y > 4.65 or math.abs(ball.pos.X) < 70 then
+		return
+	end
+	local goalSide = math.sign(ball.pos.X)
+	local teamSide = if ctx.attackDir("H") == -goalSide then "H" else "A"
+	local team = if teamSide == "H" then ctx.home else ctx.away
+	local actor = team[1]
+	if not actor or actor.sentOff or (ball.lastTouch and ball.lastTouch.side == teamSide) then
+		return
+	end
+	local handling = actor.stats.keeping
+	local gap = (ball.pos - actor.pos).Magnitude
+	local reach = (if ball.pos.Y > 1.7 then matchTune.KeeperDiveReach else matchTune.KeeperSaveReach)
+		+ handling * 0.7
+	if teamSide == "A" then
+		reach *= ({ 0.72, 0.88, 1 })[ctx.difficulty] or 0.88
+	end
+	if gap > reach then
+		return
+	end
+	local shot = ball.vel.X * goalSide > 7 and math.abs(ball.pos.Z) < pitch.GoalHalfWidth + 4
+	local movingCloser = (actor.pos - ball.pos):Dot(ball.vel) > 0
+	if not shot and not movingCloser and gap > 2 then
+		return
+	end
+	local catch = ball.vel.Magnitude < 46 + handling * 24 and ball.pos.Y < 3.25 and gap <= reach * 0.81
+	local lateral = if ball.pos.Z > actor.pos.Z then 1 else -1
+	ctx.save(actor, catch, unit(Vector3.new(-goalSide * 0.78, 0, lateral)))
 end
 
 function AI:think(ctx, _dt)
@@ -493,8 +632,8 @@ function AI:think(ctx, _dt)
 							memory.nextAction = ctx.time + level.decision + 0.17
 							ctx.tackle(actor, false)
 						end
-					elseif not attacking and defensiveRoles[actor.role] then
-						target = markingTarget(target, ctx, side)
+					elseif not attacking and (defensiveRoles[actor.role] or actor.instruction == "Mark") then
+						target = markingTarget(actor, target, ctx, side)
 					end
 					if not pressing or attacking then
 						target = separation(actor, side.team, target)

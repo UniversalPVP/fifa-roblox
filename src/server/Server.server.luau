@@ -4,10 +4,12 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("PleinAxe")
 local Config = require(Shared.Config)
+local Catalog = require(Shared.AcademyCatalog)
 local Constants = require(Shared.Constants)
 local Math = require(Shared.FieldMath)
 local Arena = require(script.Parent.Arena)
 local Match = require(script.Parent.Match)
+local Profiles = require(script.Parent.Profiles)
 local Net = Shared:WaitForChild("Net")
 local Command, State = Net.Command, Net.State
 
@@ -59,6 +61,12 @@ local function options(data, existing)
 	if duration ~= 1 and duration ~= 2 and duration ~= 4 and duration ~= 6 then
 		duration = existing.duration
 	end
+	local mode, drill = "Match", nil
+	if data.mode == "FreeArena" or data.mode == "Training" then
+		mode, drill = "FreeArena", Catalog.FreeId
+	elseif data.mode == "Academy" and type(data.drill) == "string" and Catalog.ById[data.drill] then
+		mode, drill = "Academy", data.drill
+	end
 	return {
 		home = home,
 		away = away,
@@ -75,29 +83,46 @@ local function options(data, existing)
 		width = level(data.width, existing.width, 3),
 		depth = level(data.depth, existing.depth, 3),
 		press = level(data.press, existing.press, 3),
-		mode = if data.mode == "Training" then "Training" else "Match",
+		mode = mode,
+		drill = drill,
+		lineup = data.lineup,
+		instructions = data.instructions,
 		overtime = data.overtime == true,
+		presentation = mode == "Match",
 	}
 end
 
 local function sendState(player)
 	local data = match:snapshot()
+	local function to(user)
+		local current = table.clone(data)
+		current.isHost = user == host
+		if data.phase == "Menu" then
+			local profile = Profiles.get(user.UserId)
+			current.records, current.matchRecords = profile.academy, profile.matches
+		elseif not current.isHost and data.restart then
+			current.restart = table.clone(data.restart)
+			current.restart.canTake = false
+		end
+		State:FireClient(user, current)
+	end
 	if player then
-		data.isHost = player == host
-		State:FireClient(player, data)
+		to(player)
 	else
 		for _, user in Players:GetPlayers() do
-			data.isHost = user == host
-			State:FireClient(user, data)
+			to(user)
 		end
 	end
 end
 
 local function considerPlayer(player)
+	local profile = Profiles.get(player.UserId)
 	if not host then
 		host = player
+		match.academyRecords, match.matchRecords = profile.academy, profile.matches
 	end
-	budgets[player] = { move = -math.huge, action = -math.huge, control = -math.huge, squad = -math.huge }
+	budgets[player] =
+		{ move = -math.huge, action = -math.huge, control = -math.huge, squad = -math.huge, ready = -math.huge }
 end
 
 for _, player in Players:GetPlayers() do
@@ -106,11 +131,14 @@ end
 Players.PlayerAdded:Connect(considerPlayer)
 Players.PlayerRemoving:Connect(function(player)
 	budgets[player] = nil
+	task.spawn(Profiles.save, player.UserId)
 	if player == host then
 		host = nil
 		for _, candidate in Players:GetPlayers() do
 			if candidate ~= player then
 				host = candidate
+				local profile = Profiles.get(candidate.UserId)
+				match.academyRecords, match.matchRecords = profile.academy, profile.matches
 				break
 			end
 		end
@@ -128,8 +156,8 @@ Command.OnServerEvent:Connect(function(player, verb, payload)
 	end
 	local now = os.clock()
 	if verb == "Ready" then
-		if now - budget.control > 0.3 then
-			budget.control = now
+		if now - budget.ready > 0.3 then
+			budget.ready = now
 			sendState(player)
 		end
 		return
@@ -163,6 +191,7 @@ Command.OnServerEvent:Connect(function(player, verb, payload)
 		if
 			match.phase ~= "Paused"
 			or match.shootout
+			or match.academy
 			or now - budget.squad < 0.18
 			or not homePlayerId(data.outId)
 			or (verb == "Substitute" and not homePlayerId(data.inId))
@@ -178,17 +207,19 @@ Command.OnServerEvent:Connect(function(player, verb, payload)
 		sendState(player)
 		return
 	end
-	if now - budget.control < 0.29 then
+	if now - budget.control < 0.13 then
 		return
 	end
 	budget.control = now
 	if verb == "Start" and (match.phase == "Menu" or match.phase == "Fulltime") then
 		match:start(options(data, match))
+	elseif verb == "RetryDrill" and match.academy then
+		match:start(match.options)
 	elseif verb == "Pause" then
 		match:pause()
 	elseif verb == "Resume" then
 		match:resume()
-	elseif verb == "Tactics" and match.phase == "Paused" and not match.shootout then
+	elseif verb == "Tactics" and match.phase == "Paused" and not match.shootout and not match.academy then
 		match:applyTactics(options(data, match))
 	elseif verb == "Menu" then
 		match:menu()
@@ -202,6 +233,11 @@ RunService.Heartbeat:Connect(function(frameTime)
 		accumulator -= MatchTune.Step
 		match:step(MatchTune.Step)
 	end
+	local drill = match.academy
+	if host and drill and drill.phase == "Completed" and not drill.savedRecord then
+		drill.savedRecord = true
+		task.spawn(Profiles.save, host.UserId)
+	end
 	renderTime += frameTime
 	if renderTime >= 1 / 30 and match.phase ~= "Menu" and match.phase ~= "Paused" then
 		renderTime %= 1 / 30
@@ -211,5 +247,11 @@ RunService.Heartbeat:Connect(function(frameTime)
 	if snapshotTime >= MatchTune.SnapshotInterval then
 		snapshotTime %= MatchTune.SnapshotInterval
 		sendState()
+	end
+end)
+
+game:BindToClose(function()
+	if host then
+		Profiles.save(host.UserId)
 	end
 end)

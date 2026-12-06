@@ -1,6 +1,13 @@
 local GuiService = game:GetService("GuiService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local UIS = game:GetService("UserInputService")
+
+local Shared = ReplicatedStorage.PleinAxe
+local Catalog = require(Shared.AcademyCatalog)
+local Inputs = require(Shared.Controls)
+local AcademyUI = require(script.Parent.AcademyUI)
+local TeamManagement = require(script.Parent.TeamManagement)
 
 local Interface = {}
 Interface.__index = Interface
@@ -15,15 +22,14 @@ local line = Color3.fromRGB(76, 100, 110)
 local white = Color3.new(1, 1, 1)
 
 local menuSize = Vector2.new(1160, 644)
-local pageOrder = { "Match", "Tactics", "Settings", "Controls" }
-local formationNames = { "4-3-3", "4-4-2", "4-2-3-1", "3-5-2", "5-3-2" }
+local pageOrder = { "Match", "Academy", "FreeArena", "Tactics", "Stats", "Settings" }
 local tacticNames = { "Équilibrée", "Offensive", "Défensive" }
 local tacticKeys = { "Balanced", "Attack", "Defend" }
 local cameraNames = { "Télévision", "Tactique", "Tribune" }
 local difficultyNames = { "Initiation", "Club", "Élite" }
 local durations = { 1, 2, 4, 6 }
-local statKeys = { "shots", "passes", "possession", "fouls", "saves" }
-local statNames = { "Tirs", "Passes", "Possession", "Fautes", "Arrêts" }
+local statKeys = { "shots", "passes", "possession", "interceptions", "fouls", "saves" }
+local statNames = { "Tirs", "Passes", "Possession", "Interceptions", "Fautes", "Arrêts" }
 local overlayWidth, overlayHeight = 540, 514
 local playerRowStep = 45
 local clubSymbols = {
@@ -193,6 +199,7 @@ function Interface.new(parent, config, send, camera, settings)
 
 	local self = setmetatable({
 		gui = gui,
+		sharedConfig = config,
 		clubs = config.Clubs,
 		formations = config.Formations,
 		squadSize = config.SquadSize or 11,
@@ -226,6 +233,7 @@ function Interface.new(parent, config, send, camera, settings)
 	self:buildHud()
 	self:buildMenu()
 	self:buildOverlay()
+	self.academyView:buildMatch(self.hud, self.gui, send)
 	self:selectPage("Match")
 	self:refreshConfig()
 	UIS.LastInputTypeChanged:Connect(function()
@@ -343,19 +351,21 @@ function Interface:buildMenu()
 	frame(base, "Filet", 22, 88, 1116, 1, line, 0.2)
 	self.tabs = {}
 	local pages = {
-		{ "Match", "Match rapide" },
-		{ "Tactics", "Tactique" },
-		{ "Settings", "Réglages" },
-		{ "Controls", "Commandes" },
+		{ "Match", "Jouer" },
+		{ "Academy", "Entraînement" },
+		{ "FreeArena", "Arène libre" },
+		{ "Tactics", "Équipe" },
+		{ "Stats", "Statistiques" },
+		{ "Settings", "Paramètres" },
 	}
 	for index, descriptor in ipairs(pages) do
 		local tab = button(
 			base,
 			descriptor[1],
 			descriptor[2],
-			528 + (index - 1) * 156,
+			326 + (index - 1) * 137,
 			30,
-			142,
+			127,
 			35,
 			false,
 			function()
@@ -363,6 +373,17 @@ function Interface:buildMenu()
 			end
 		)
 		self.tabs[descriptor[1]] = tab
+		tab.MouseEnter:Connect(function()
+			if self.menuPage ~= descriptor[1] then
+				TweenService:Create(tab, TweenInfo.new(0.13), { BackgroundColor3 = Color3.fromRGB(57, 78, 89) })
+					:Play()
+			end
+		end)
+		tab.MouseLeave:Connect(function()
+			if self.menuPage ~= descriptor[1] and (self.menuPage ~= "Controls" or descriptor[1] ~= "Settings") then
+				TweenService:Create(tab, TweenInfo.new(0.13), { BackgroundColor3 = raised }):Play()
+			end
+		end)
 	end
 
 	local content = frame(base, "Contenu", 22, 106, 1116, 503, ink, 1)
@@ -387,10 +408,12 @@ function Interface:buildMenu()
 	label(details, "Format", "11 CONTRE 11", 15, 0, 125, 49, 13, ice, true)
 	frame(details, "Separation", 142, 13, 1, 23, line, 0.3)
 	label(details, "Camera", "CAMÉRA TÉLÉVISÉE", 157, 0, 180, 49, 13, ice, true)
-	button(match, "Training", "ENTRAÎNEMENT", 3, 346, 205, 43, false, function()
-		self:start("Training")
+	button(match, "Training", "Centre d’entraînement  ›", 3, 347, 235, 47, false, function()
+		self:selectPage("Academy")
 	end)
-	label(match, "TrainingInfo", "Jouez face à l’IA sans limite de temps.", 4, 394, 410, 23, 14, gray)
+	button(match, "FreeArena", "Arène libre  ›", 251, 347, 175, 47, false, function()
+		self:selectPage("FreeArena")
+	end)
 
 	local options = frame(match, "Configuration", 671, 21, 445, 436, panel, 0.02)
 	round(options, 15)
@@ -420,63 +443,26 @@ function Interface:buildMenu()
 	self.startStatus = label(match, "Etat", "", 674, 461, 439, 32, 13, ice, true)
 
 	local tactics = frame(content, "Tactics", 0, 0, 1116, 503, ink, 1)
-	self:buildTactics(tactics)
+	self.teamManagement = TeamManagement.new(tactics, self.sharedConfig, self.config)
+	local academy = frame(content, "Academy", 0, 0, 1116, 503, ink, 1)
+	local freeArena = frame(content, "FreeArena", 0, 0, 1116, 503, ink, 1)
+	local stats = frame(content, "Stats", 0, 0, 1116, 503, ink, 1)
+	self.academyView = AcademyUI.new(academy, freeArena, stats, Catalog, function(mode, drill)
+		self:start(mode, drill)
+	end)
 	local settingsPanel = frame(content, "Settings", 0, 0, 1116, 503, ink, 1)
 	self:buildSettings(settingsPanel)
 	local controls = frame(content, "Controls", 0, 0, 1116, 503, ink, 1)
 	self:buildControls(controls)
-	self.pages = { Match = match, Tactics = tactics, Settings = settingsPanel, Controls = controls }
-end
-
-function Interface:buildTactics(parent)
-	local box = frame(parent, "Plan", 0, 22, 1116, 432, panel, 0.05)
-	round(box, 14)
-	border(box, line, 0.4)
-	label(box, "Title", "Plan de jeu", 32, 25, 457, 54, 38, ice, true)
-	local formatLabel = choose(box, "Formation", "FORMATION", 35, 88, 306, function(step)
-		local index = table.find(formationNames, self.config.formation) or 1
-		self.config.formation = formationNames[cycle(index, step, #formationNames)]
-		self:refreshConfig()
-	end)
-	self.formationLabel = formatLabel
-	self.tacticLabel = choose(box, "Mentalite", "MENTALITÉ", 35, 156, 306, function(step)
-		local index = table.find(tacticKeys, self.config.tactic) or 1
-		self.config.tactic = tacticKeys[cycle(index, step, #tacticKeys)]
-		self:refreshConfig()
-	end)
-	self.tacticDetail = label(box, "Instructions", "", 35, 225, 399, 58, 16, gray)
-	self.tacticDetail.TextWrapped = true
-	self.tacticModifiers = {}
-	for index, spec in ipairs({ { "width", "LARGEUR" }, { "depth", "HAUTEUR" }, { "press", "PRESSING" } }) do
-		local field = spec[1]
-		local value = choose(box, field, spec[2], 35 + (index - 1) * 145, 309, 132, function(step)
-			self.config[field] = cycle(self.config[field], step, 3)
-			self:refreshConfig()
-		end)
-		self.tacticModifiers[field] = value
-	end
-	local field, turf = setupPlane(box, "TerrainTactique", 580, 346)
-	field.Position = UDim2.fromOffset(502, 43)
-	local midX = (580 - 18) / 2
-	frame(turf, "Moitie", midX, 0, 1, 330, line, 0.2)
-	local center = frame(turf, "Centre", midX - 36, 129, 72, 72, ink, 1)
-	round(center, 40)
-	border(center, line, 0.2)
-	for _, spec in ipairs({ { 0, "SurfaceGauche" }, { 508, "SurfaceDroite" } }) do
-		local area = frame(turf, spec[2], spec[1], 97, 54, 137, ink, 1)
-		border(area, line, 0.2)
-	end
-	self.formationDots = {}
-	for index = 1, 11 do
-		local dot = button(turf, "Joueur" .. index, tostring(index), 0, 0, 26, 26, true, function()
-			self.focusedSlot = index
-			self:refreshRoster()
-		end)
-		dot.AnchorPoint = Vector2.new(0.5, 0.5)
-		dot.TextSize = 12
-		self.formationDots[index] = dot
-	end
-	self.rosterFocus = label(box, "Titulaire", "", 511, 389, 570, 28, 14, gray, true)
+	self.pages = {
+		Match = match,
+		Tactics = tactics,
+		Academy = academy,
+		FreeArena = freeArena,
+		Stats = stats,
+		Settings = settingsPanel,
+		Controls = controls,
+	}
 end
 
 function Interface:buildSettings(parent)
@@ -488,15 +474,18 @@ function Interface:buildSettings(parent)
 	local descriptions = {
 		{ "view", "ANGLE DE CAMÉRA", cameraNames },
 		{ "zoom", "RECUL DE CAMÉRA", { "Proche", "Standard", "Éloigné" } },
+		{ "height", "HAUTEUR DE CAMÉRA", { "Basse", "Standard", "Haute" } },
 		{ "assist", "ASSISTANCE", { "Faible", "Standard", "Forte" } },
 		{ "layout", "CLAVIER", { "Auto", "AZERTY", "QWERTY" } },
 		{ "audio", "VOLUME DES SIGNAUX", { "Muet", "Réduit", "Standard" } },
 		{ "quality", "DÉTAILS DU STADE", { "Réduits", "Complets" } },
 		{ "mouseAim", "VISÉE À LA SOURIS", { "Désactivée", "Activée" } },
+		{ "coach", "ENTRAÎNEUR VISUEL", { "Désactivé", "Activé" } },
+		{ "replay", "RALENTI DES BUTS", { "Désactivé", "Activé" } },
 	}
 	for index, entry in ipairs(descriptions) do
-		local y = 104 + math.floor((index - 1) / 3) * 96
-		local x = 35 + (index - 1) % 3 * 356
+		local y = 98 + math.floor((index - 1) / 4) * 93
+		local x = 35 + (index - 1) % 4 * 264
 		local field, caption, values = entry[1], entry[2], entry[3]
 		local function selectedIndex()
 			local current = self.settings[field]
@@ -507,7 +496,7 @@ function Interface:buildSettings(parent)
 			end
 			return current or 1
 		end
-		local display = choose(box, field, caption, x, y, 326, function(delta)
+		local display = choose(box, field, caption, x, y, 247, function(delta)
 			local nextIndex = cycle(selectedIndex(), delta, #values)
 			local currentType = type(self.settings[field])
 			if currentType == "boolean" then
@@ -521,44 +510,95 @@ function Interface:buildSettings(parent)
 		end)
 		self.settingValues[index] = { display, values, selectedIndex }
 	end
+	button(box, "Modifier", "Configurer les commandes  ›", 35, 361, 338, 48, true, function()
+		self:selectPage("Controls")
+	end)
 end
 
 function Interface:buildControls(parent)
-	local box = frame(parent, "Panneau", 0, 22, 1116, 477, panel, 0.04)
+	local box = frame(parent, "Panneau", 0, 5, 1116, 485, panel, 0.04)
 	round(box, 14)
 	border(box, line, 0.4)
-	label(box, "T", "Commandes", 32, 20, 413, 53, 38, ice, true)
-	local rows = {
-		{ "Se déplacer", "ZQSD / WASD / flèches", "Stick gauche" },
-		{ "Viser / changer de joueur", "Direction / Tab ou L", "Stick droit / RB" },
-		{ "Courir / protéger", "Maj / Ctrl", "RT / LT" },
-		{ "Passe / profondeur / centre", "E / R / F", "X / Y / A" },
-		{ "Tir / placé / piqué", "Espace / X / C", "B / LB + B / LB + A" },
-		{ "Tacle debout / glissé", "V / B", "A / B sans ballon ou L3 / R3" },
-		{ "Appel / pressing", "G / H", "Croix bas / droite" },
-		{ "Sortie gardien / feinte", "T / Y", "Croix haut / gauche" },
-		{ "Pause", "P", "Affichage / Menu" },
-	}
-	label(box, "Clavier", "CLAVIER", 403, 78, 310, 25, 12, gold, true)
-	label(box, "Manette", "MANETTE  ·  XBOX / PLAYSTATION", 746, 78, 330, 25, 12, gold, true)
-	for index, row in ipairs(rows) do
-		local y = 107 + (index - 1) * 34
-		frame(box, "Line" .. index, 34, y, 1047, 1, line, 0.57)
-		label(box, "Action" .. index, row[1], 39, y + 2, 355, 29, 16, ice, true)
-		label(box, "PC" .. index, row[2], 403, y + 2, 330, 29, 16, gray)
-		label(box, "Pad" .. index, row[3], 746, y + 2, 330, 29, 16, gray)
+	label(box, "T", "Commandes", 32, 17, 413, 54, 38, ice, true)
+	self.controlDevice = "keyboard"
+	self.controlStatus =
+		label(box, "Message", "Sélectionne une action pour changer sa commande.", 32, 110, 1026, 31, 15, gray)
+	for i, device in { "keyboard", "gamepad" } do
+		button(
+			box,
+			device,
+			if i == 1 then "Clavier" else "Manette",
+			32 + (i - 1) * 160,
+			72,
+			150,
+			34,
+			false,
+			function()
+				if self.input then
+					self.input:cancelRebind()
+				end
+				self.controlDevice = device
+				self:refreshControls()
+			end
+		)
 	end
-	label(
-		box,
-		"Aide",
-		"Maintenez le bouton pour doser. Souris : gauche tirer, droite passer. PlayStation : X/Y/A/B Xbox correspondent à Carré/Triangle/Croix/Rond.",
-		39,
-		426,
-		1042,
-		32,
-		14,
-		gray
-	)
+	button(box, "Reset", "Rétablir les commandes", 736, 72, 238, 34, false, function()
+		if self.input then
+			self.input:cancelRebind()
+		end
+		Inputs.reset(self.settings, self.controlDevice)
+		self:refreshControls()
+	end)
+	button(box, "Retour", "Retour", 986, 72, 94, 34, false, function()
+		self:selectPage("Settings")
+	end)
+	local rows = Instance.new("ScrollingFrame")
+	rows.Name = "Actions"
+	rows.Position, rows.Size = UDim2.fromOffset(32, 153), UDim2.fromOffset(1048, 308)
+	rows.BackgroundTransparency, rows.BorderSizePixel, rows.ScrollBarThickness = 1, 0, 5
+	rows.Parent = box
+	self.controlRows = rows
+	self:refreshControls()
+end
+
+function Interface:refreshControls()
+	local rows = self.controlRows
+	rows:ClearAllChildren()
+	local device = self.controlDevice
+	local actions = Inputs.actions(device)
+	rows.CanvasSize = UDim2.fromOffset(0, math.ceil(#actions / 2) * 47)
+	for i, row in actions do
+		local x, y = ((i - 1) % 2) * 524, math.floor((i - 1) / 2) * 47
+		local cell = frame(rows, row.id, x, y, 506, 42, raised)
+		round(cell, 6)
+		local caption = label(cell, "Action", row.label, 12, 0, 301, 42, 14, ice, true)
+		caption.TextTruncate = Enum.TextTruncate.AtEnd
+		local binding = button(
+			cell,
+			"Raccourci",
+			Inputs.label(self.settings, device, row.id),
+			317,
+			5,
+			179,
+			32,
+			false,
+			function()
+				if not self.input then
+					return
+				end
+				self.controlStatus.Text = if device == "keyboard"
+					then "Appuie sur une touche. Échap annule. Suppr libère une commande facultative."
+					else "Utilise le bouton ou le stick à associer. Échap annule."
+				self.input:beginRebind(device, row.id, function(ok, reason)
+					self.controlStatus.Text = if ok
+						then row.label .. "   ·   " .. Inputs.label(self.settings, device, row.id)
+						else reason or "Modification annulée"
+					self:refreshControls()
+				end)
+			end
+		)
+		binding.TextSize = 13
+	end
 end
 
 function Interface:refreshSettings()
@@ -567,6 +607,8 @@ function Interface:refreshSettings()
 	end
 	self.camera.view = self.settings.view
 	self.camera.zoom = ({ 0.88, 1, 1.17 })[self.settings.zoom]
+	self.camera.height = ({ -12, 0, 15 })[self.settings.height] or 0
+	self.camera.replayEnabled = self.settings.replay
 	local arena = self.camera.arena
 	local detail = arena and arena:FindFirstChild("Spectators")
 	if detail then
@@ -576,16 +618,6 @@ function Interface:refreshSettings()
 			end
 		end
 		self.settingArena = detail
-	end
-end
-
-function Interface:refreshRoster()
-	local index = self.focusedSlot or 1
-	local club = self.clubs[self.config.home]
-	local slot = self.formations[self.config.formation][index]
-	self.rosterFocus.Text = string.format("N°%02d  ·  %s  ·  %s", index, club.roster[index], slot.role)
-	for id, dot in ipairs(self.formationDots) do
-		dot.BackgroundColor3 = id == index and ice or gold
 	end
 end
 
@@ -620,47 +652,46 @@ function Interface:refreshConfig()
 	self.format.Text = if self.config.overtime
 		then "Coupe  ·  Prolongation et tirs au but"
 		else "Match simple  ·  Match nul possible"
-	self.formationLabel.Text = self.config.formation
-	local tacticIndex = table.find(tacticKeys, self.config.tactic) or 1
-	self.tacticLabel.Text = tacticNames[tacticIndex]
-	self.tacticDetail.Text = ({
-		"Le bloc conserve des distances régulières entre les lignes et soutient le porteur.",
-		"Le bloc monte et multiplie les appels vers la surface adverse.",
-		"Le bloc se replie pour fermer l’axe devant sa surface.",
-	})[tacticIndex]
-	local modifiers = {
-		width = { "Serrée", "Standard", "Large" },
-		depth = { "Bas", "Moyen", "Haut" },
-		press = { "Doux", "Moyen", "Fort" },
-	}
-	for field, values in modifiers do
-		self.tacticModifiers[field].Text = values[self.config[field]]
-	end
-	for index, slot in ipairs(self.formations[self.config.formation]) do
-		local shift = index == 1 and 0 or (tacticIndex == 2 and 0.045 or tacticIndex == 3 and -0.045 or 0)
-		shift += index == 1 and 0 or (self.config.depth - 2) * 0.028
-		local x = 0.59 + slot.x / 195 + shift
-		local z = 0.5 + slot.z * (1 + (self.config.width - 2) * 0.13) / 136
-		self.formationDots[index].Position = UDim2.fromScale(x, z)
-	end
-	self:refreshRoster()
+	self.teamManagement:refresh()
 	self:refreshSettings()
 end
 
 function Interface:selectPage(page)
+	if self.menuPage == "Controls" and page ~= "Controls" and self.input then
+		self.input:cancelRebind()
+	end
+	local changed = page ~= self.menuPage
 	self.menuPage = page
 	for key, layer in self.pages do
 		layer.Visible = key == page
-		local tab = self.tabs[key]
-		tab.TextColor3 = key == page and ink or ice
-		tab.BackgroundColor3 = key == page and gold or raised
+	end
+	for key, tab in self.tabs do
+		local selected = key == (if page == "Controls" then "Settings" else page)
+		tab.TextColor3 = if selected then ink else ice
+		tab.BackgroundColor3 = if selected then gold else raised
+	end
+	if changed then
+		local layer = self.pages[page]
+		if self.menuTransition then
+			self.menuTransition:Cancel()
+		end
+		layer.Position = UDim2.fromOffset(10, 0)
+		self.menuTransition = TweenService:Create(
+			layer,
+			TweenInfo.new(0.20, Enum.EasingStyle.Quad),
+			{ Position = UDim2.fromOffset(0, 0) }
+		)
+		self.menuTransition:Play()
+		if self.settings.uiCue then
+			self.settings.uiCue()
+		end
 	end
 	if inputIsGamepad() and self.menu.Visible then
-		GuiService.SelectedObject = page == "Match" and self.play or self.tabs[page]
+		GuiService.SelectedObject = if page == "Match" then self.play else self.tabs[page] or self.tabs.Settings
 	end
 end
 
-function Interface:start(mode)
+function Interface:start(mode, drill)
 	if os.clock() < self.nextStart then
 		return
 	end
@@ -668,6 +699,7 @@ function Interface:start(mode)
 	self.startStatus.Text = "Préparation du match…"
 	local config = table.clone(self.config)
 	config.mode = mode or "Match"
+	config.drill = drill
 	self.send("Start", config)
 end
 
@@ -675,6 +707,7 @@ function Interface:buildHud()
 	local hud = fullFrame(self.gui, "Match", ink, 1)
 	self.hud = hud
 	local ticker = frame(hud, "Scoreboard", 0, 0, 360, 65, ink, 0.07)
+	self.ticker = ticker
 	ticker.AnchorPoint = Vector2.new(0.5, 0)
 	ticker.Position = UDim2.new(0.5, 0, 0, 19)
 	round(ticker, 10)
@@ -716,6 +749,23 @@ function Interface:buildHud()
 	self.toastScale.Parent = toast
 	self.toastText = centered(toast, "Message", "", 12, 0, 434, 52, 18, ice, true)
 	self.toastText.TextTruncate = Enum.TextTruncate.AtEnd
+	self.replayLabel = centered(hud, "Ralenti", "RALENTI", 0, 19, 110, 30, 13, gold, true)
+	self.replayLabel.Position = UDim2.new(0.5, -55, 0, 89)
+	self.replayLabel.Visible = false
+	local coach = frame(hud, "Coach", 0, 0, 236, 66, ink, 0.12)
+	coach.AnchorPoint = Vector2.new(1, 1)
+	coach.Position = UDim2.new(1, -24, 1, -25)
+	round(coach, 9)
+	border(coach, line, 0.5)
+	self.coach = coach
+	self.coachTitle = label(coach, "Titre", "", 12, 4, 212, 25, 12, gold, true)
+	self.coachText = label(coach, "Geste", "", 12, 29, 212, 30, 14, ice, true)
+	self.coachText.TextTruncate = Enum.TextTruncate.AtEnd
+	self.coachLine = frame(hud, "Direction", 0, 0, 38, 2, gold, 0.1)
+	self.coachLine.AnchorPoint = Vector2.new(0.5, 0.5)
+	self.coachArrow = centered(hud, "DirectionPointe", "›", 0, 0, 24, 24, 23, gold, true)
+	self.coachArrow.AnchorPoint = Vector2.new(0.5, 0.5)
+	self.coachLine.Visible, self.coachArrow.Visible = false, false
 
 	local selected = frame(hud, "Selection", 0, 0, 238, 70, ink, 0.12)
 	selected.Position = UDim2.new(0, 24, 1, -25)
@@ -821,6 +871,7 @@ function Interface:buildOverlay()
 	self.overlayBack = button(box, "Retour", "Retour au menu", 154, 467, 232, 32, false, function()
 		self.send("Menu")
 	end)
+	self.overlayBreak = centered(box, "Reprise", "", 35, 405, 470, 48, 17, ice, true)
 	self:buildSubstitutions(overlay)
 	self:refreshOverlayControls()
 end
@@ -1074,6 +1125,7 @@ function Interface:togglePause()
 end
 
 function Interface:bindTouch(input)
+	self.input = input
 	if not UIS.TouchEnabled then
 		return
 	end
@@ -1225,6 +1277,7 @@ local function attemptMarks(attempts)
 end
 
 function Interface:updateState(state)
+	local prior = self.activeState
 	local phase = state.phase
 	local changed = self.phase ~= phase
 	if changed then
@@ -1236,15 +1289,25 @@ function Interface:updateState(state)
 	self.hud.Visible = phase ~= "Menu"
 	local paused = phase == "Paused"
 	local fulltime = phase == "Fulltime"
-	self.overlay.Visible = paused or fulltime
+	local halftime = phase == "Halftime"
+	self.academyView:updateMatch(state.academy, phase)
+	self.ticker.Visible = state.academy == nil
+	local entrance = state.presentation and state.presentation <= 2.12
+	self.radar.Visible, self.selectedCard.Visible = not entrance, not entrance
+	self.overlay.Visible = paused or fulltime or halftime
 	if self.subPanel.Visible and (not paused or not state.substitutions) then
 		self:showSubstitutions(false)
 	end
-	self.pauseButton.Visible = not self.overlay.Visible
+	self.pauseButton.Visible = not self.overlay.Visible and not self.academyView.result.Visible
 	if self.menu.Visible then
+		self.academyView:updateMenu(state.records, state.matchRecords)
 		if changed then
 			self.startStatus.Text = ""
-			self:selectPage("Match")
+			self:selectPage(
+				if prior and prior.academy
+					then (if prior.academy.free then "FreeArena" else "Academy")
+					else "Match"
+			)
 		elseif state.message and state.message ~= "" then
 			self.startStatus.Text = state.message
 		end
@@ -1303,6 +1366,31 @@ function Interface:updateState(state)
 		Shootout = "Tirs au but",
 	}
 	local banner = state.message and state.message ~= "" and state.message or messages[phase]
+	local restart = state.restart
+	if restart and not state.academy then
+		local caption = banner or "Remise en jeu"
+		local device = if inputIsGamepad() then "gamepad" else "keyboard"
+		if restart.opening and not restart.ready then
+			banner = home.name .. "   /   " .. away.name
+		elseif restart.canTake and restart.ready then
+			local action = if restart.kind == "Penalty"
+				then "shoot"
+				elseif restart.kind == "Corner" then "cross"
+				else "pass"
+			banner = string.format(
+				"%s  ·  %s  ·  %d s",
+				caption,
+				Inputs.label(self.settings, device, action),
+				restart.seconds
+			)
+		elseif restart.canTake then
+			banner = caption .. "  ·  Attends le signal"
+		else
+			banner = caption .. "  ·  Ballon hors jeu"
+		end
+	elseif state.academy then
+		banner = nil
+	end
 	self.toast.Visible = banner ~= nil and not self.overlay.Visible
 	if self.toast.Visible and banner ~= self.toastText.Text then
 		if self.toastTween then
@@ -1317,7 +1405,15 @@ function Interface:updateState(state)
 	self.radarHome = homeColor:Lerp(ice, 0.18)
 	self.radarAway = awayColor:Lerp(ice, 0.28)
 	if self.overlay.Visible then
-		self.overlayTitle.Text = fulltime and "Fin du match" or "Pause"
+		self.overlayTitle.Text = if halftime
+			then state.message or "Mi-temps"
+			elseif fulltime then "Fin du match"
+			else "Pause"
+		self.overlayBreak.Visible = halftime
+		self.overlayBreak.Text = if halftime
+			then string.format("Reprise dans %d s", state.breakSeconds or 0)
+			else ""
+		self.overlayPrimary.Visible, self.overlayBack.Visible = not halftime, not halftime
 		self.overlayScore.Text = string.format("%s   %d  —  %d   %s", home.code, score[1], score[2], away.code)
 		local shootoutCaption = "TIRS AU BUT"
 		if fulltime and shootout and shootout.winner then
@@ -1328,7 +1424,7 @@ function Interface:updateState(state)
 			then string.format("%s  ·  %d — %d", shootoutCaption, shootoutScore[1], shootoutScore[2])
 			else ""
 		self.overlayPrimary.Text = fulltime and "REJOUER" or "REPRENDRE"
-		self.overlayTactics.Visible = paused and not shootout
+		self.overlayTactics.Visible = paused and not shootout and not state.academy
 		self.overlayCamera.Visible = paused
 		local substitutions = state.substitutions
 		self.overlayChanges.Visible = paused and substitutions ~= nil and state.isHost ~= false
@@ -1348,8 +1444,61 @@ function Interface:updateState(state)
 		end
 	end
 	if changed and inputIsGamepad() then
-		GuiService.SelectedObject = self.overlay.Visible and self.overlayPrimary or nil
+		GuiService.SelectedObject = (paused or fulltime) and self.overlayPrimary or nil
 	end
+end
+
+function Interface:updateCoach(camera)
+	local state = self.activeState
+	local replaying = self.camera.replaying == true
+	self.replayLabel.Visible = replaying and state.phase == "Goal"
+	self.coach.Visible = self.settings.coach
+		and state.phase == "Playing"
+		and not state.academy
+		and not replaying
+		and not UIS.TouchEnabled
+	self.coachLine.Visible, self.coachArrow.Visible = false, false
+	if not self.coach.Visible then
+		return
+	end
+	local device = if inputIsGamepad() then "gamepad" else "keyboard"
+	if state.ownerId ~= state.selected then
+		self.coachTitle.Text = "SANS BALLON"
+		self.coachText.Text = Inputs.label(self.settings, device, "switch")
+			.. "  Changer  ·  "
+			.. Inputs.label(self.settings, device, "protect")
+			.. "  Cadrer"
+		return
+	end
+	self.coachTitle.Text = "AVEC BALLON"
+	self.coachText.Text = Inputs.label(self.settings, device, "pass")
+		.. "  Passer  ·  "
+		.. Inputs.label(self.settings, device, "shoot")
+		.. "  Tirer"
+	local selected = self.camera:getModel(state.selected)
+	local foot = selected and selected.PrimaryPart
+	if not foot or not self.input then
+		return
+	end
+	local aim = self.input:visualAim()
+	if aim.Magnitude < 0.1 then
+		aim = foot.CFrame.LookVector
+	end
+	local start, visible = camera:WorldToViewportPoint(foot.Position - Vector3.yAxis * 0.9)
+	local target, targetVisible = camera:WorldToViewportPoint(foot.Position + aim * 4.3 - Vector3.yAxis * 0.8)
+	if not visible or not targetVisible then
+		return
+	end
+	local delta = Vector2.new(target.X - start.X, target.Y - start.Y)
+	if delta.Magnitude < 7 then
+		return
+	end
+	local rotation = math.deg(math.atan2(delta.Y, delta.X))
+	self.coachLine.Size = UDim2.fromOffset(delta.Magnitude, 2)
+	self.coachLine.Position = UDim2.fromOffset(start.X + delta.X / 2, start.Y + delta.Y / 2)
+	self.coachLine.Rotation, self.coachArrow.Rotation = rotation, rotation
+	self.coachArrow.Position = UDim2.fromOffset(target.X, target.Y)
+	self.coachLine.Visible, self.coachArrow.Visible = true, true
 end
 
 function Interface:updateFrame(power)
@@ -1366,7 +1515,9 @@ function Interface:updateFrame(power)
 			math.max(0.25, math.min((resolution.X - 20) / overlayWidth, (resolution.Y - 31) / overlayHeight, 1.1))
 		self.overlayScale.Scale = scale
 		self.subScale.Scale = scale
+		self.academyView:resize(resolution)
 	end
+	self:updateCoach(camera)
 	local arena = self.camera.arena
 	local detail = arena and arena:FindFirstChild("Spectators")
 	if detail and detail ~= self.settingArena then

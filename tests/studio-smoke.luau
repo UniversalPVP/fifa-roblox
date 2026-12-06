@@ -1,7 +1,12 @@
 -- Execute in the Server DataModel of a PLEIN AXE playtest.
 local Server = game:GetService("ServerScriptService"):WaitForChild("PleinAxeServer")
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("PleinAxe")
+local Constants = require(Shared.Constants)
+local Ball = require(Server.Ball)
 local Match = require(Server.Match)
+local Restarts = require(Server.Restarts)
 local Rules = require(Server.Rules)
+local field, radius = Constants.Field, Constants.Ball.Radius
 local footballers = Instance.new("Folder")
 local ballPart = Instance.new("Part")
 local match = Match.new({ footballers = footballers, ball = ballPart })
@@ -16,6 +21,26 @@ local function advance(count: number)
 	for _ = 1, count do
 		match:step(1 / 60)
 	end
+end
+
+local function reachReady()
+	local restart = assert(match.restart, "Reprise attendue")
+	while match.time < restart.readyAt do
+		advance(1)
+	end
+	assert(match.restart == restart, "La remise en jeu doit rester réservée après l’autorisation")
+	return restart
+end
+
+local function takeReady()
+	local restart = reachReady()
+	if restart.side == "A" then
+		advance(math.ceil((restart.autoAt - match.time) / Constants.Match.Step) + 1)
+	else
+		local move, power = Restarts.defaultKick(restart)
+		match:action(if move == "throw" then "pass" else move, power, restart.taker.face, 2)
+	end
+	assert(match.phase == "Playing" and match.restart == nil, "La frappe doit libérer le ballon")
 end
 
 local options = {
@@ -34,8 +59,17 @@ local options = {
 }
 match:start(options)
 check("22 joueurs au coup d’envoi", #footballers:GetChildren() == 22 and match.phase == "Kickoff")
-advance(71)
-check("possession domicile au coup d’envoi", match.phase == "Playing" and match.ball.owner == match.selected)
+local firstTaker = match.restart.taker
+check(
+	"le coup d’envoi est réservé au tireur domicile",
+	firstTaker == match.selected and match.ball.owner == nil
+)
+check("frappe avant autorisation refusée", not match:performKick(firstTaker, "pass", 0.6, Vector3.xAxis))
+takeReady()
+check(
+	"le premier véritable contact ouvre le jeu",
+	match.ball.lastTouch == firstTaker and match.ball.vel.Magnitude > 0
+)
 local player = match.selected
 local old = player.pos
 match.input, match.inputAt, match.sprint = Vector3.xAxis, match.time, true
@@ -43,29 +77,34 @@ advance(15)
 check("déplacement et endurance", player.pos.X > old.X + 0.6 and player.stamina < 1)
 
 local teammate = match.home[8]
+if teammate == player then
+	teammate = match.home[9]
+end
 teammate.pos, teammate.vel = player.pos + Vector3.new(10, 0, 3), Vector3.zero
+match.ball:reset(player.pos + Vector3.xAxis)
+match.ball:take(player, match.time)
 check("passe validée", match:performKick(player, "pass", 0.35, Vector3.xAxis, teammate, 3))
 check("passage du contrôle au destinataire", match.selected == teammate and match.ball.owner == nil)
 match:changePlayer(Vector3.zAxis)
 check("changement manuel", match.selected ~= teammate)
 
-match.liveRestart = nil
 local eligible = match.home[2]
 local advanced = match.home[11]
-player.pos = Vector3.new(12, 0, 0)
+local offsidePasser = match.home[4]
+offsidePasser.pos = Vector3.new(12, 0, 0)
 eligible.pos = Vector3.new(20, 0, 0)
 advanced.pos = Vector3.new(70, 0, 0)
 for _, opponent in match.away do
 	opponent.pos = Vector3.new(if opponent.keeper then 97 else 51, 0, opponent.pos.Z)
 end
-local marked = Rules.offsideList(player, match.home, match.away, 12, 1)
+local marked = Rules.offsideList(offsidePasser, match.home, match.away, 12, 1)
 check("ligne du hors-jeu au départ de la passe", marked[advanced] and not marked[eligible])
 local penalty, spot = Rules.foulRestart(Vector3.new(94, 0, 38), 1)
 local freeKick = Rules.foulRestart(Vector3.new(94, 0, 44), 1)
 check("limites latérales du penalty", penalty == "Penalty" and spot.X == 83 and freeKick == "FreeKick")
 
 local keeper = match.home[1]
-match.ball.pos = keeper.pos + Vector3.new(5, 2, 0)
+match.ball.pos = keeper.pos + Vector3.new(2.4, 1.4, 0)
 match.ball.vel = Vector3.new(-38, 0, 0)
 match.shotSide = "A"
 check(
@@ -75,29 +114,39 @@ check(
 
 match.offside = nil
 match.ball.owner = nil
-match.ball.pos, match.ball.vel = Vector3.new(105.5, 1.05, 0), Vector3.new(102, 0, 0)
+match.ball.pos, match.ball.vel = Vector3.new(field.HalfLength + radius - 0.1, radius, 0), Vector3.new(102, 0, 0)
 advance(1)
 check("but et score", match.phase == "Goal" and match.score[1] == 1)
 advance(160)
 check("coup d’envoi après but", match.phase == "Kickoff" and match.restart.side == "A")
-advance(72)
+takeReady()
 
 match.ball.owner = nil
-match.ball.pos, match.ball.vel = Vector3.new(40, 1.05, 68.7), Vector3.new(0, 0, 70)
+match.ball.pos, match.ball.vel = Vector3.new(40, radius, field.HalfWidth + radius - 0.1), Vector3.new(0, 0, 70)
 match.ball.lastTouch = match.away[7]
 advance(1)
 check(
 	"touche remise à l’adversaire du dernier contact",
-	match.phase == "Restart" and match.restart.kind == "Touch" and match.restart.side == "H"
+	match.phase == "ThrowIn" and match.restart.kind == "Touch" and match.restart.side == "H"
 )
-local corner, cornerSide = Rules.boundary(Vector3.new(105, 1.05, 23), Vector3.new(107, 1.05, 23), "A", "H")
-local goalKick, goalKickSide = Rules.boundary(Vector3.new(105, 1.05, 23), Vector3.new(107, 1.05, 23), "H", "H")
+local corner, cornerSide = Rules.boundary(
+	Vector3.new(field.HalfLength, radius, 23),
+	Vector3.new(field.HalfLength + radius + 1, radius, 23),
+	"A",
+	"H"
+)
+local goalKick, goalKickSide = Rules.boundary(
+	Vector3.new(field.HalfLength, radius, 23),
+	Vector3.new(field.HalfLength + radius + 1, radius, 23),
+	"H",
+	"H"
+)
 check(
 	"corner et six mètres",
 	corner == "Corner" and cornerSide == "H" and goalKick == "GoalKick" and goalKickSide == "A"
 )
 
-advance(68)
+takeReady()
 match.clock = 2699.98
 match.stoppageSeconds = 92
 advance(1)
@@ -119,7 +168,7 @@ check(
 		and match.clock == 2700
 		and match:snapshot().addedTime == 0
 )
-advance(75)
+takeReady()
 match.clock = 5399.98
 advance(1)
 check("fin du match", match.phase == "Fulltime" and match.clock == 5400)
@@ -129,7 +178,7 @@ check(
 	"relance sans redémarrage du serveur",
 	match.phase == "Kickoff" and match.score[1] == 0 and #footballers:GetChildren() == 22
 )
-advance(71)
+takeReady()
 local passer, receiver = match.selected, match.home[2]
 match.aiTime = match.time + 5
 for _, actor in match.actors do
@@ -158,6 +207,7 @@ match.ball:take(attacker, match.time)
 check(
 	"tacle par derrière sanctionné d’un penalty et d’un jaune",
 	match:performTackle(defender, true)
+		and match.phase == "Penalty"
 		and match.restart.kind == "Penalty"
 		and defender.cards == 1
 		and match.stats.fouls[1] == 1
@@ -190,7 +240,6 @@ check(
 		and match.substitutions:request(match, starter.id, substitute.id)
 )
 match:resume()
-match:beginRestart()
 check(
 	"le remplaçant entre à la reprise et occupe le même poste",
 	#footballers:GetChildren() == 22
@@ -209,19 +258,19 @@ check(
 local cup = table.clone(options)
 cup.overtime = true
 match:start(cup)
-advance(71)
+takeReady()
 match.clock, match.half = 5399.98, 2
 advance(1)
 check("égalité en coupe à 90 minutes", match.phase == "Halftime" and match.message == "Prolongations")
 advance(273)
 check("première période de prolongation", match.half == 3 and match.clock == 5400 and match.attackDir("H") == 1)
-advance(72)
+takeReady()
 match.clock = 6299.98
 advance(1)
 check("mi-temps des prolongations", match.phase == "Halftime" and match.clock == 6300)
 advance(273)
 check("seconde période de prolongation", match.half == 4 and match.clock == 6300 and match.attackDir("H") == -1)
-advance(72)
+takeReady()
 match.clock = 7199.98
 advance(1)
 check(
@@ -259,10 +308,321 @@ check(
 )
 
 match:start(cup)
-advance(71)
+takeReady()
 match.clock, match.half, match.score[1] = 5399.98, 2, 1
 advance(1)
 check("un match de coupe gagné à 90 minutes se termine", match.phase == "Fulltime" and match.score[1] == 1)
+
+match:start(options)
+local restartScenarios = {
+	{ kind = "Kickoff", phase = "Kickoff", point = Vector3.zero, action = "pass" },
+	{ kind = "GoalKick", phase = "GoalKick", point = Vector3.new(-field.HalfLength + 7, 0, 7), action = "clear" },
+	{ kind = "Touch", phase = "ThrowIn", point = Vector3.new(19, 0, field.HalfWidth), action = "pass" },
+	{
+		kind = "Corner",
+		phase = "Corner",
+		point = Vector3.new(field.HalfLength - 1, 0, -field.HalfWidth + 1),
+		action = "cross",
+	},
+	{ kind = "FreeKick", phase = "FreeKick", point = Vector3.new(56, 0, 9), action = "shoot" },
+	{ kind = "Offside", phase = "FreeKick", point = Vector3.new(-26, 0, 8), action = "pass" },
+	{
+		kind = "Penalty",
+		phase = "Penalty",
+		point = Vector3.new(field.HalfLength - field.PenaltyDistance, 0, 0),
+		action = "shoot",
+	},
+}
+local areaFront = field.HalfLength - field.PenaltyDepth
+for _, scenario in restartScenarios do
+	local name = scenario.kind
+	local point = scenario.point
+	for index, athlete in match.away do
+		athlete.pos = point + Vector3.new(0, 0, (index - 6) * 0.21)
+	end
+	match:queueRestart(name, "H", point, 0.2)
+	local state = match:snapshot()
+	check(
+		name .. " possède une phase et un tireur désigné",
+		state.phase == scenario.phase
+			and state.restart.canTake
+			and not state.restart.ready
+			and state.restart.takerId == match.selected.id
+	)
+	local restart = reachReady()
+	check(
+		name .. " reste fermé après autorisation",
+		match:snapshot().restart.ready and match.ball.vel.Magnitude == 0 and match.ball.owner == nil
+	)
+	for _, athlete in match.actors do
+		if athlete == restart.taker then
+			continue
+		end
+		local distance = (athlete.pos - point).Magnitude
+		if name == "Kickoff" then
+			assert(athlete.pos.X * match.attackDir(athlete.side) <= 0, "Joueur dans la moitié adverse")
+			assert(athlete.side == "H" or distance >= field.CenterCircleRadius, "Adversaire dans le rond central")
+		elseif name == "Penalty" then
+			if athlete == match.away[1] then
+				assert(
+					math.abs(athlete.pos.X - field.HalfLength) < 0.5 and athlete.pos.Z == 0,
+					"Gardien hors de la ligne"
+				)
+			else
+				assert(
+					athlete.pos.X < areaFront and distance >= field.CenterCircleRadius,
+					"Joueur trop près du penalty"
+				)
+			end
+		elseif athlete.side == "A" then
+			if name == "GoalKick" then
+				assert(
+					-athlete.pos.X < areaFront or math.abs(athlete.pos.Z) > field.PenaltyHalfWidth,
+					"Adversaire dans la surface au six mètres"
+				)
+			else
+				local minimum = if name == "Touch"
+					then Constants.Match.ThrowInDistance
+					else field.CenterCircleRadius
+				assert(distance >= minimum, "Adversaire trop près de la remise en jeu")
+			end
+		end
+	end
+	local opponent = match.away[5]
+	local originalPosition = opponent.pos
+	local originalBall = match.ball.pos
+	check(
+		name .. " interdit toute intervention adverse",
+		not match:performKick(opponent, scenario.action, 1, Vector3.xAxis)
+			and not match:performTackle(opponent, true)
+			and not match:performSave(match.away[1], true)
+	)
+	match.input, match.inputAt, match.sprint = Vector3.xAxis, match.time, true
+	opponent.intent, opponent.sprint = point - opponent.pos, true
+	advance(180)
+	check(
+		name .. " préserve les positions et le ballon pendant l’attente",
+		match.restart == restart
+			and (opponent.pos - originalPosition).Magnitude < 0.001
+			and (match.ball.pos - originalBall).Magnitude < 0.001
+			and match.ball.owner == nil
+	)
+	match:action(scenario.action, 0.55, restart.taker.face, 2)
+	check(
+		name .. " libère le ballon après la bonne action",
+		match.phase == "Playing"
+			and match.restart == nil
+			and match.ball.lastTouch == restart.taker
+			and match.ball.vel.Magnitude > 0
+	)
+end
+
+match:queueRestart("Penalty", "H", Vector3.new(field.HalfLength - field.PenaltyDistance, 0, 0), 0.15)
+local timed = reachReady()
+match:action("pass", 1, Vector3.xAxis, 2)
+check("une passe ne remplace pas un penalty", match.restart == timed and match.ball.vel.Magnitude == 0)
+match:pause()
+local pausedAt = match.time
+advance(120)
+check("la pause suspend le délai de reprise automatique", match.time == pausedAt and match.restart == timed)
+match:resume()
+while match.restart == timed and match.time < timed.autoAt + 0.1 do
+	advance(1)
+end
+check(
+	"le délai expire sur un tir autorisé sans laisser intervenir l’adversaire",
+	match.restart == nil and match.phase == "Playing" and match.ball.lastTouch == timed.taker
+)
+
+local movement = table.clone(options)
+movement.mode, movement.drill = "Academy", "movement"
+match:start(movement)
+check(
+	"académie isolée du match et du chronomètre",
+	#match.actors == 1
+		and #footballers:GetChildren() == 1
+		and match:snapshot().academy.id == "movement"
+		and match.phase == "Playing"
+)
+for _ = 1, 600 do
+	if match.academy.phase ~= "Active" then
+		break
+	end
+	local offset = match.academy.zone - match.selected.pos
+	match.input, match.inputAt = if offset.Magnitude > 0.001 then offset.Unit else Vector3.zero, match.time
+	advance(1)
+end
+local result = match:snapshot().academy
+check(
+	"parcours physique terminé avec une médaille et un record",
+	result.phase == "Completed"
+		and result.progress == result.target
+		and result.medal == "gold"
+		and result.record.time > 0
+		and match.clock == 0
+)
+local recordTime = result.record.time
+match:start(movement)
+local retry = match:snapshot().academy
+check(
+	"relance d’exercice avec progression remise à zéro et record conservé",
+	retry.phase == "Active" and retry.progress == 0 and retry.record.time == recordTime
+)
+
+local free = table.clone(options)
+free.mode, free.drill = "FreeArena", "free"
+match:start(free)
+check(
+	"arène libre avec un seul élève et un gardien",
+	match:snapshot().academy.free
+		and #match.actors == 2
+		and match.away[1].keeper
+		and #footballers:GetChildren() == 2
+)
+advance(180)
+check("arène libre sans limite de temps", match:snapshot().academy.remaining == nil and match.clock == 0)
+match:menu()
+check(
+	"retour au menu avec effectif complet",
+	match.phase == "Menu"
+		and #footballers:GetChildren() == 22
+		and match:snapshot().records.movement.time == recordTime
+)
+
+local passing = table.clone(options)
+passing.mode, passing.drill = "Academy", "short_pass"
+match:start(passing)
+for _ = 1, match.academy.definition.target do
+	local direction = (match.academy.partner.pos - match.ball.pos).Unit
+	match:action("pass", 0.63, direction, 3)
+	advance(115)
+end
+check(
+	"l’exercice de passe valide les réceptions réelles",
+	match.academy.phase == "Completed" and match.academy.progress == 3 and match:snapshot().academy.record ~= nil
+)
+
+local shooting = table.clone(options)
+shooting.mode, shooting.drill = "Academy", "power_shot"
+match:start(shooting)
+match:action("shoot", 0.95, Vector3.xAxis, 2)
+check(
+	"un tir trop chargé ne valide pas l’exercice de dosage",
+	match.academy.faults == 1 and match.academy.progress == 0
+)
+advance(55)
+for _ = 1, match.academy.definition.target do
+	local goal = Vector3.new(field.HalfLength, 0, match.academy.goalZ * 1.6)
+	match:action("shoot", 0.59, (goal - match.ball.pos).Unit, 1)
+	advance(110)
+end
+check("jeu de tirs dosés et visés terminé", match.academy.phase == "Completed" and match.academy.progress == 2)
+
+local lineup = table.clone(options)
+lineup.lineup = { 12, 13, 3, 4, 5, 6, 7, 8, 9, 10, 11 }
+lineup.instructions = { ["13"] = "Stay", ["9"] = "Run" }
+match:start(lineup)
+check(
+	"composition appliquée avec gardien du banc et consignes individuelles",
+	#match.actors == 22
+		and match.home[1].id == "H12"
+		and match.home[1].keeper
+		and match.home[2].id == "H13"
+		and match.home[2].instruction == "Stay"
+		and match.home[9].instruction == "Run"
+)
+lineup.lineup[3] = 13
+match:start(lineup)
+check(
+	"composition incohérente refusée sans perdre de joueur",
+	#match.actors == 22 and match.home[1].id == "H01" and match.home[2].id == "H02"
+)
+
+match.time = match.restart.readyAt
+local taker = match.restart.taker
+match:performKick(taker, "pass", 0.4, Vector3.xAxis)
+local striker = match.home[9]
+match.ball:reset(striker.pos)
+match.ball.pos = striker.pos + Vector3.new(0.7, 3.38, 0)
+check(
+	"une frappe sur un ballon à hauteur de tête produit une tête",
+	match:performKick(striker, "shoot", 0.55, Vector3.xAxis)
+		and striker.action == "header"
+		and match.ball.vel.X > 15
+)
+
+local physical = Ball.new()
+local dt = Constants.Match.Step
+local actor = match.home[5]
+actor.face, actor.pos, actor.vel = Vector3.xAxis, Vector3.zero, Vector3.zero
+physical:reset(Vector3.zero)
+physical:kick(actor, "pass", 0.1, Vector3.xAxis, 0)
+local soft = physical.vel.X
+physical:reset(Vector3.zero)
+physical:kick(actor, "pass", 0.9, Vector3.xAxis, 0)
+local strong = physical.vel.X
+physical:step({}, dt, dt)
+check(
+	"dosage de passe et ralentissement progressif",
+	strong > soft and physical.vel.X < strong and physical.vel.X > soft and physical.pos.Y < radius + 0.15
+)
+
+physical:reset(Vector3.zero)
+physical.pos = Vector3.new(0, 5, 0)
+local rebound
+for frame = 1, 120 do
+	physical:step({}, frame * dt, dt)
+	if physical.vel.Y > 0 then
+		rebound = physical.vel.Y
+		break
+	end
+end
+check("rebond amorti sur la pelouse", rebound and rebound > 0 and rebound < 9)
+
+physical:reset(Vector3.new(field.HalfLength - 2, 0, field.GoalHalfWidth))
+physical.vel = Vector3.xAxis * 100
+for frame = 1, 4 do
+	physical:step({}, frame * dt, dt)
+end
+check("collision du poteau à grande vitesse", physical.vel.X < 0 and physical.pos.X < field.HalfLength)
+
+physical:reset(Vector3.new(field.HalfLength + radius + 0.1, 0, 0))
+physical.vel = Vector3.xAxis * 100
+for frame = 1, 25 do
+	physical:stepGoal(1, frame * dt, dt)
+end
+check(
+	"ballon amorti dans le filet sans remise en jeu",
+	physical.vel.Magnitude < 8
+		and physical.pos.X > field.HalfLength
+		and physical.pos.X <= field.HalfLength + field.GoalDepth
+)
+
+local function dribble(speed: number)
+	actor.pos, actor.vel = Vector3.zero, Vector3.xAxis * speed
+	physical:reset(Vector3.xAxis)
+	physical:take(actor, 0)
+	local touches, sum, oldTouch = 0, 0, physical.touchTime
+	for frame = 1, 120 do
+		actor.pos += actor.vel * dt
+		physical:step({}, frame * dt, dt)
+		if oldTouch ~= physical.touchTime then
+			touches, oldTouch = touches + 1, physical.touchTime
+		end
+		sum += (physical.pos - actor.pos).Magnitude
+	end
+	return touches, sum / 120
+end
+local walkingTouches, walkingGap = dribble(8)
+local sprintingTouches, sprintingGap = dribble(23)
+check(
+	"conduite par touches espacées et ballon plus éloigné au sprint",
+	walkingTouches > 3
+		and walkingTouches < 16
+		and sprintingTouches > 3
+		and sprintingTouches < 16
+		and sprintingGap > walkingGap + 0.3
+)
 
 footballers:Destroy()
 ballPart:Destroy()
