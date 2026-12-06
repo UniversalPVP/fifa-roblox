@@ -9,7 +9,9 @@ local settingsDefaults = table.freeze({
 	height = 2,
 	assist = 2,
 	layout = "Auto",
-	audio = 3,
+	music = 2,
+	sound = 3,
+	ambience = 2,
 	quality = 2,
 	mouseAim = false,
 	coach = true,
@@ -29,7 +31,7 @@ local teamDefaults = table.freeze({
 	duration = 4,
 	overtime = false,
 })
-local levelLimits = { view = 3, zoom = 3, height = 3, assist = 3, audio = 3, quality = 2 }
+local levelLimits = { view = 3, zoom = 3, height = 3, assist = 3, music = 3, sound = 3, ambience = 3, quality = 2 }
 local teamLimits = {
 	home = #Config.Clubs,
 	away = #Config.Clubs,
@@ -111,6 +113,15 @@ local function sanitizeSettings(raw)
 	for key, maximum in levelLimits do
 		if integer(raw[key], maximum) then
 			settings[key] = raw[key]
+		end
+	end
+	-- The former single volume setting affected both signals and the crowd.
+	if integer(raw.audio, 3) then
+		if not integer(raw.sound, 3) then
+			settings.sound = raw.audio
+		end
+		if not integer(raw.ambience, 3) then
+			settings.ambience = raw.audio
 		end
 	end
 	for _, key in { "mouseAim", "coach", "replay" } do

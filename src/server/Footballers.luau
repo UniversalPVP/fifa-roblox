@@ -5,10 +5,11 @@ local Math = require(Shared.FieldMath)
 local Field = Constants.Field
 local Footballers = {}
 
-function Footballers.action(actor, name: string, time: number, duration: number)
+function Footballers.action(actor, name: string, time: number, duration: number, contact: number?)
 	actor.action = name
 	actor.actionStart = time
 	actor.actionEnd = time + duration
+	actor.actionContact, actor.actionBall = contact, nil
 end
 
 function Footballers.nearest(team, point: Vector3, excluded, allowKeeper: boolean?)

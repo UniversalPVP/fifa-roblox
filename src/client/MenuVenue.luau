@@ -1,10 +1,10 @@
 local Venue = {}
 
-local concrete = Color3.fromRGB(100, 110, 117)
-local metal = Color3.fromRGB(36, 46, 61)
-local roof = Color3.fromRGB(59, 70, 81)
-local seat = Color3.fromRGB(41, 64, 83)
-local amber = Color3.fromRGB(237, 174, 60)
+local concrete = Color3.fromRGB(107, 124, 132)
+local metal = Color3.fromRGB(37, 51, 65)
+local roof = Color3.fromRGB(58, 76, 85)
+local seat = Color3.fromRGB(46, 74, 84)
+local trim = Color3.fromRGB(84, 175, 163)
 local chalk = Color3.fromRGB(230, 236, 214)
 local turf = { Color3.fromRGB(78, 123, 52), Color3.fromRGB(72, 114, 48) }
 local origin = Vector3.new(540, 0, 0)
@@ -28,6 +28,42 @@ local function beam(model, label, first, last, thickness, color)
 		color,
 		Enum.Material.Metal
 	)
+end
+
+local function projector(parent, position, target, brightness)
+	local group = Instance.new("Model")
+	group.Name, group.Parent = "Projecteurs", parent
+	local base = Vector3.new(position.X, 0, position.Z)
+	beam(group, "Mât", base, position, 0.53, metal)
+	local aiming = CFrame.lookAt(position, target)
+	block(group, "Traverse", Vector3.new(4.9, 0.26, 0.34), aiming, roof, Enum.Material.Metal)
+	for column = -1, 1 do
+		local housing = aiming * CFrame.new(column * 1.44, 0.28, 0)
+		block(group, "Capot", Vector3.new(1.38, 0.84, 0.39), housing, metal, Enum.Material.Metal)
+		block(
+			group,
+			"Diffuseur",
+			Vector3.new(1.17, 0.65, 0.06),
+			housing * CFrame.new(0, 0, -0.212),
+			Color3.fromRGB(179, 212, 219),
+			Enum.Material.Neon
+		)
+	end
+	local source = block(group, "Éclairage de la pelouse", Vector3.one, aiming, roof)
+	source.Transparency, source.CastShadow = 1, false
+	local light = Instance.new("SpotLight")
+	light.Color = Color3.fromRGB(181, 222, 243)
+	light.Face, light.Angle, light.Range = Enum.NormalId.Front, 96, 59
+	light.Brightness = brightness
+	light.Parent = source
+end
+
+local function lightPlayer(scene, name, position, color, range, brightness, shadows)
+	local source = block(scene, name, Vector3.one, CFrame.new(position), chalk)
+	source.Transparency, source.CastShadow = 1, false
+	local light = Instance.new("PointLight")
+	light.Color, light.Range, light.Brightness, light.Shadows = color, range, brightness, shadows
+	light.Parent = source
 end
 
 local function net(parent, x, z)
@@ -89,10 +125,20 @@ local function grandstand(parent)
 			"Verrière",
 			Vector3.new(4.7, 4.3, 0.21),
 			CFrame.new(x, 9.8, 76.9),
-			Color3.fromRGB(107, 141, 160),
+			Color3.fromRGB(83, 125, 136),
 			Enum.Material.Glass
 		)
-		glazing.Reflectance = 0.12
+		glazing.Reflectance = 0.05
+		if i % 3 ~= 0 then
+			block(
+				model,
+				"Éclairage du club-house",
+				Vector3.new(3.44, 0.095, 0.07),
+				CFrame.new(x, 11.46, 76.72),
+				Color3.fromRGB(185, 164, 120),
+				Enum.Material.Neon
+			)
+		end
 	end
 	local cover = CFrame.new(centerX, 14.6, 70.7) * CFrame.Angles(math.rad(-5), 0, 0)
 	block(model, "Auvent", Vector3.new(width + 4, 0.54, 28.7), cover, roof, Enum.Material.Metal)
@@ -101,7 +147,7 @@ local function grandstand(parent)
 		"Liseré",
 		Vector3.new(width + 4, 0.32, 0.46),
 		cover * CFrame.new(0, -0.07, -14.2),
-		amber,
+		trim,
 		Enum.Material.Metal
 	)
 	for i = -3, 3 do
@@ -109,6 +155,22 @@ local function grandstand(parent)
 		beam(model, "Porte-à-faux", Vector3.new(x, 8, 76.9), Vector3.new(x, 13.2, 57), 0.58, metal)
 		block(model, "Renfort", Vector3.new(0.7, 0.7, 27.5), cover * CFrame.new(i * 12, -0.62, 0), metal)
 	end
+	local sign = block(
+		model,
+		"Enseigne",
+		Vector3.new(21, 1.65, 0.18),
+		CFrame.new(7, 5.85, 65.2),
+		metal,
+		Enum.Material.Metal
+	)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face, gui.PixelsPerStud = Enum.NormalId.Front, 24
+	gui.LightInfluence, gui.Parent = 0.45, sign
+	local name = Instance.new("TextLabel")
+	name.Size = UDim2.fromScale(1, 1)
+	name.BackgroundTransparency, name.TextScaled = 1, true
+	name.Text, name.Font = "PLEIN AXE  /  CENTRE DU MÉRIDIEN", Enum.Font.GothamBold
+	name.TextColor3, name.Parent = trim, gui
 end
 
 function Venue.new()
@@ -142,6 +204,9 @@ function Venue.new()
 	block(scene, "Ligne de but", Vector3.new(42, 0.018, 0.11), CFrame.new(10, 0.012, 46), chalk)
 	net(scene, 8, 46)
 	grandstand(scene)
+	projector(scene, Vector3.new(-19, 13.8, 34), Vector3.new(-5, 0, 10), 1.6)
+	projector(scene, Vector3.new(18, 19.2, 45), Vector3.new(5, 0, 10), 1.35)
+	projector(scene, Vector3.new(-41, 18, 75), Vector3.new(-20, 0, 52), 0.8)
 
 	local ballPosition = Vector3.new(-2.01, 0.275, -3.1)
 	local ball = block(scene, "Ballon de présentation", Vector3.one * 0.54, CFrame.new(ballPosition), chalk)
@@ -167,12 +232,24 @@ function Venue.new()
 		mesh.MeshType = Enum.MeshType.Sphere
 		mesh.Parent = panel
 	end
-	local source = block(scene, "Éclairage du joueur", Vector3.one, CFrame.new(-5, 6, -6.2), chalk)
-	source.Transparency, source.CastShadow = 1, false
-	local light = Instance.new("PointLight")
-	light.Color = Color3.fromRGB(255, 231, 195)
-	light.Range, light.Brightness = 16, 1.35
-	light.Parent = source
+	lightPlayer(
+		scene,
+		"Lumière du joueur",
+		Vector3.new(0.3, 6.1, -7.3),
+		Color3.fromRGB(255, 228, 199),
+		17,
+		1.6,
+		true
+	)
+	lightPlayer(
+		scene,
+		"Liseré du joueur",
+		Vector3.new(-7.3, 4.7, 1),
+		Color3.fromRGB(127, 211, 255),
+		15,
+		1.4,
+		false
+	)
 
 	for _, x in { -32, 67 } do
 		for row = 0, 5 do

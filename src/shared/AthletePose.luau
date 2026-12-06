@@ -1,0 +1,68 @@
+local AthletePose = {}
+
+local UP = Vector3.yAxis
+local HIP_X, HIP_Y = 0.30, -0.65
+local SHOULDER_X, SHOULDER_Y = 0.66, 0.37
+local UPPER_ARM, LOWER_ARM = 0.49, 0.46
+local UPPER_LEG, LOWER_LEG = 0.82, 0.94
+local LEG_REACH = UPPER_LEG + LOWER_LEG - 0.009
+local BOOT_HEIGHT = 0.155
+
+AthletePose.Height = 2.48
+AthletePose.UpperArm = UPPER_ARM
+AthletePose.LowerArm = LOWER_ARM
+AthletePose.UpperLeg = UPPER_LEG
+AthletePose.LowerLeg = LOWER_LEG
+AthletePose.BootHeight = BOOT_HEIGHT
+
+local function segment(first, last, side)
+	local up = (first - last).Unit
+	local right = side - up * side:Dot(up)
+	if right.Magnitude < 0.001 then
+		right = UP:Cross(up)
+	end
+	return CFrame.fromMatrix((first + last) / 2, right.Unit, up)
+end
+
+function AthletePose.arm(torso: CFrame, side: number, swing: number, spread: number, flex: number)
+	local shoulder = torso
+		* CFrame.new(side * SHOULDER_X, SHOULDER_Y, -0.015)
+		* CFrame.Angles(swing, -side * 0.07, side * spread)
+	local elbow = shoulder * CFrame.new(0, -UPPER_ARM, 0) * CFrame.Angles(flex, side * 0.10, side * -0.045)
+	local wrist = elbow * CFrame.new(0, -LOWER_ARM, 0)
+	return shoulder * CFrame.new(0, -UPPER_ARM / 2, 0),
+		elbow * CFrame.new(0, -LOWER_ARM / 2, 0),
+		wrist * CFrame.Angles(-0.15 - flex * 0.12, side * 0.1, 0) * CFrame.new(0, -0.08, -0.012)
+end
+
+function AthletePose.leg(torso: CFrame, facing: CFrame, side: number, shoe: Vector3, tilt: number, inward: number)
+	local across = facing.RightVector
+	local forward = facing.LookVector
+	local hip = torso * Vector3.new(side * HIP_X, HIP_Y, 0)
+	local ankleOffset = UP * 0.13 - forward * 0.14
+	local offset = shoe + ankleOffset - hip
+	local length = offset.Magnitude
+	if length > LEG_REACH then
+		-- Preserve shoe height first so a long step shortens before the sole leaves the ground.
+		local vertical = math.clamp(offset.Y, -LEG_REACH, LEG_REACH)
+		local plane = Vector3.new(offset.X, 0, offset.Z)
+		local available = math.sqrt(math.max(0, LEG_REACH ^ 2 - vertical ^ 2))
+		offset = (if plane.Magnitude > 0.001 then plane.Unit * available else Vector3.zero) + UP * vertical
+		length = offset.Magnitude
+	end
+	local axis = if length > 0.001 then offset / length else -UP
+	local distance = math.max(length, 0.24)
+	-- The knee follows the toe, with a small outward bias to avoid crossing on lateral steps.
+	local kneeDirection = forward + across * side * 0.11
+	local bend = kneeDirection - axis * kneeDirection:Dot(axis)
+	if bend.Magnitude < 0.001 then
+		bend = across - axis * across:Dot(axis)
+	end
+	local height = (UPPER_LEG ^ 2 - LOWER_LEG ^ 2 + distance ^ 2) / (2 * distance)
+	local knee = hip + axis * height + bend.Unit * math.sqrt(math.max(0, UPPER_LEG ^ 2 - height ^ 2))
+	local ankle = hip + axis * distance
+	local boot = CFrame.new(ankle - ankleOffset) * facing.Rotation * CFrame.Angles(tilt, side * inward, 0)
+	return segment(hip, knee, across), segment(knee, ankle, across), boot
+end
+
+return table.freeze(AthletePose)

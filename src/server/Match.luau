@@ -180,6 +180,7 @@ function Match:changePlayer(direction: Vector3)
 end
 
 function Match:start(options)
+	self:cancelKick()
 	if self.academy then
 		self.academy:destroy()
 		self.academy = nil
@@ -221,6 +222,7 @@ function Match:start(options)
 end
 
 function Match:menu()
+	self:cancelKick()
 	if self.academy then
 		self.academy:destroy()
 		self.academy = nil
@@ -249,6 +251,10 @@ function Match:pause()
 	then
 		self.previousPhase = self.phase
 		self.phase = "Paused"
+		self:cancelKick()
+		if self.shootout then
+			self.shootout:cancelStrike()
+		end
 		self:clearInput()
 	end
 end
@@ -290,6 +296,7 @@ function Match:queueRestart(
 	reset: boolean?,
 	message: string?
 )
+	self:cancelKick()
 	self.phase = assert(Restarts.Phases[kind], "Reprise inconnue")
 	self.message = message or labels[kind]
 	self.cue = "whistle"
@@ -377,6 +384,44 @@ function Match:getTarget(actor, kind: string, wanted: Vector3)
 	return best
 end
 
+function Match:authorizeKick(actor, kind: string): (string?, boolean?)
+	local deadBall = self.restart
+	local ball = self.ball
+	if deadBall then
+		if self.phase ~= Restarts.Phases[deadBall.kind] then
+			return nil
+		end
+		return Restarts.authorize(deadBall, actor, kind, self.time), false
+	end
+	if
+		self.phase ~= "Playing"
+		or actor.sentOff
+		or (actor.kickAt or 0) > self.time
+		or (not shot[kind] and not pass[kind] and kind ~= "clear")
+	then
+		return nil
+	end
+	local offset = ball.pos - actor.pos
+	local heading = not actor.keeper
+		and not ball.owner
+		and (kind == "shoot" or kind == "pass")
+		and offset.Y >= 2.65
+		and offset.Y <= 4.23
+		and Math.planar(offset).Magnitude <= 1.53
+	if
+		ball.owner ~= actor
+		and (
+			ball.owner
+			or (offset.Y > 2.25 and not heading)
+			or Math.planar(offset).Magnitude > 2.95
+			or (ball.blockedActor == actor and ball.freeUntil > self.time)
+		)
+	then
+		return nil
+	end
+	return kind, heading == true
+end
+
 function Match:performKick(
 	actor,
 	kind: string,
@@ -387,45 +432,92 @@ function Match:performKick(
 	automatic: boolean?,
 	plannedPass: Vector3?
 )
-	local deadBall = self.restart
-	local restart = deadBall and deadBall.kind
-	local ball = self.ball
-	local heading = false
-	if deadBall then
-		local authorized = Restarts.authorize(deadBall, actor, kind, self.time)
-		if self.phase ~= Restarts.Phases[restart] or not authorized then
-			return false
-		end
-		kind = authorized
-	else
-		if
-			self.phase ~= "Playing"
-			or actor.sentOff
-			or (actor.kickAt or 0) > self.time
-			or (not shot[kind] and not pass[kind] and kind ~= "clear")
-		then
-			return false
-		end
-		local offset = ball.pos - actor.pos
-		heading = not actor.keeper
-			and not ball.owner
-			and (kind == "shoot" or kind == "pass")
-			and offset.Y >= 2.65
-			and offset.Y <= 4.23
-			and Math.planar(offset).Magnitude <= 1.53
-		if
-			ball.owner ~= actor
-			and (
-				ball.owner
-				or (offset.Y > 2.25 and not heading)
-				or Math.planar(offset).Magnitude > 2.95
-				or (ball.blockedActor == actor and ball.freeUntil > self.time)
-			)
-		then
-			return false
+	if self.pendingKick then
+		return false
+	end
+	local authorized, heading = self:authorizeKick(actor, kind)
+	if not authorized then
+		return false
+	end
+	local isShot = shot[authorized] and not (authorized == "lob" and target)
+	local action = if heading
+		then "header"
+		elseif isShot then "shoot"
+		elseif authorized == "throw" then "throw"
+		else "pass"
+	local ticks = if heading or authorized == "throw"
+		then Tune.AerialWindupTicks
+		elseif authorized == "pass" or authorized == "through" then Tune.PassWindupTicks
+		else Tune.StrikeWindupTicks
+	local windup = Tune.Step * ticks
+	local direction = Math.unit(wanted and Math.planar(wanted) or actor.face, actor.face)
+	self.pendingKick = {
+		actor = actor,
+		kind = authorized,
+		heading = heading,
+		power = power,
+		direction = direction,
+		target = target,
+		assist = assist,
+		automatic = automatic,
+		plannedPass = plannedPass,
+		restart = self.restart,
+		resetCount = self.ball.resetCount,
+		wasOwner = self.ball.owner == actor,
+		start = self.time,
+		at = self.time + windup,
+	}
+	if heading then
+		self.ball.preparingHeader = actor
+	end
+	actor.face = if self.restart then Restarts.direction(self.restart, direction) else direction
+	Footballers.action(actor, action, self.time, Tune.StrikeDuration, windup)
+	return true
+end
+
+function Match:cancelKick()
+	local kick = self.pendingKick
+	if kick then
+		self.pendingKick = nil
+		self.ball.preparingHeader = nil
+		if kick.actor.actionStart == kick.start and kick.actor.actionContact then
+			kick.actor.actionEnd, kick.actor.actionContact = nil, nil
 		end
 	end
-	local direction = Math.unit(wanted and Math.planar(wanted) or actor.face, actor.face)
+end
+
+function Match:stepKick()
+	local kick = self.pendingKick
+	if not kick then
+		return
+	end
+	local actor = kick.actor
+	if
+		kick.restart ~= self.restart
+		or kick.resetCount ~= self.ball.resetCount
+		or (kick.wasOwner and self.ball.owner ~= actor)
+		or actor.actionStart ~= kick.start
+		or not actor.actionContact
+	then
+		self:cancelKick()
+	elseif self.time + 0.00001 >= kick.at then
+		local kind, heading = self:authorizeKick(actor, kick.kind)
+		if kind ~= kick.kind or heading ~= kick.heading then
+			self:cancelKick()
+			return
+		end
+		self.pendingKick = nil
+		self.ball.preparingHeader = nil
+		self:releaseKick(kick)
+	end
+end
+
+function Match:releaseKick(kick)
+	local actor, kind, heading = kick.actor, kick.kind, kick.heading
+	local power, direction, target = kick.power, kick.direction, kick.target
+	local assist, automatic, plannedPass = kick.assist, kick.automatic, kick.plannedPass
+	local deadBall, ball = kick.restart, self.ball
+	local restart = deadBall and deadBall.kind
 	local help = (assist or 2) / 3
 	local aerialPass = kind == "lob" and target ~= nil
 	if pass[kind] or aerialPass then
@@ -477,12 +569,7 @@ function Match:performKick(
 	end
 	actor.face = direction
 	actor.kickAt = self.time + 0.35
-	Footballers.action(
-		actor,
-		if heading then "header" elseif isShot then "shoot" elseif kind == "throw" then "throw" else "pass",
-		self.time,
-		0.42
-	)
+	actor.actionBall = ball.pos
 	self.shotSide = if isShot then actor.side else nil
 	if deadBall then
 		self.phase, self.message, self.restart = "Playing", "", nil
@@ -637,6 +724,7 @@ function Match:collected(actor)
 end
 
 function Match:goal(side: string, position: Vector3)
+	self:cancelKick()
 	local index = Rules.index(side)
 	self.score[index] += 1
 	local scorer = self.ball.lastTouch
@@ -657,6 +745,7 @@ function Match:goal(side: string, position: Vector3)
 end
 
 function Match:finish()
+	self:cancelKick()
 	if self.phase ~= "Fulltime" and self.mode == "Match" then
 		local records = self.matchRecords
 		local winner = if self.shootout
@@ -769,6 +858,12 @@ function Match:render()
 					sprint = actor.sprint,
 					jockey = actor.jockey,
 					touchTime = self.ball.touchTime,
+					footfalls = self.phase == "Playing",
+					contactTime = if performing then actor.actionContact else nil,
+					actionDuration = if performing then actor.actionEnd - actor.actionStart else nil,
+					ballPosition = if performing and actor.actionContact
+						then actor.actionBall or self.ball.pos
+						else nil,
 				}
 			)
 		end
@@ -799,6 +894,7 @@ function Match:step(dt: number)
 	end
 	self.time += dt
 	if self.academy and self.academy:checkTime(self) then
+		self:cancelKick()
 		return
 	end
 	if self.officials then
@@ -810,6 +906,7 @@ function Match:step(dt: number)
 		end
 		return
 	end
+	self:stepKick()
 	if self.phase ~= "Playing" then
 		if not self.academy and self.periodStarted and (self.restart or self.phase == "Goal") then
 			self:advanceClock(dt, true)
@@ -859,6 +956,9 @@ function Match:step(dt: number)
 		end
 	end
 	for _, actor in self.actors do
+		if self.pendingKick and self.pendingKick.actor == actor then
+			actor.lookAt = self.pendingKick.direction
+		end
 		Footballers.move(actor, dt, self.time)
 	end
 	Footballers.separate(self.actors)

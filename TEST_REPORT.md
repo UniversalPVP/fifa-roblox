@@ -1,5 +1,26 @@
 # Rapport de tests
 
+## Version 0.9.0 · 6 décembre 2026
+
+### Accueil, personnages et audio
+
+- La page 2 du catalogue et les deux captures jointes ont guidé la colonne de navigation, la typographie condensée et la place du personnage. Le premier rendu Studio était trop sombre. Le crépuscule a été avancé et le premier projecteur abaissé pour garder la pelouse, le personnage et les sources de lumière dans le cadre. Le décor et le ballon sont rendus dans Roblox.
+- La capture de contrôle a montré une bande de maillot cachée par le volume du torse. Le marquage frontal a été déplacé sur un support qui suit le maillot, avec un numéro recentré. La capture finale confirme que le numéro et les motifs sont lisibles sur la tenue de l’accueil.
+- Le survol a atteint une échelle de 1,04 sans déplacer la ligne adjacente. La souris, le clavier et une commande d’épaule simulée ont été vérifiés. Les statistiques restent accessibles depuis Entraînement. Carrière joueur et Multijoueur sont signalés comme à venir.
+- Dans Studio, la musique et la foule ont chargé et démarré à l’accueil. Les coupures des trois volumes ont été vérifiées séparément. La musique a cessé pendant le match puis a repris au retour, et le son de retour a été déclenché. Les préférences reprennent l’ancien niveau des signaux lorsque les nouveaux champs sont absents.
+
+### Match rapide complet dans Studio
+
+- Version locale 0.9.0, Vesper Rive contre Forge d’Onyx, niveau Initiation, durée réglée sur une minute réelle. La première mise en jeu a été jouée au clavier. Les commandes de déplacement et les intentions de test ont emprunté le protocole normal. Les deux périodes et le temps additionnel ont été joués jusqu’au score final de 0–2.
+- Course, sprint, changements de direction, conduite, passes, tirs, déviations, rebonds, sorties de but et coups d’envoi observés. Le test a enregistré cinq tirs, six rebonds, deux déviations et deux arrêts. Les sons de frappe, de passe, d’appui, de sifflet et de but ont été déclenchés. La pause, la reprise, le ralenti et le retour à l’accueil ont été contrôlés. Les consoles client et serveur du jeu étaient sans erreur.
+- Les vues R086, R088 et R122 des pages 18 à 20 du PDF ont servi à contrôler le cadrage Télévision, le score, le radar et les proportions. Le ballon mesure 0,52 stud de diamètre, pour un joueur d’environ 4 studs. Le cadrage montre les deux lignes de touche et les tenues restent identifiables pendant le jeu.
+- Sur un second passage avec 22 joueurs dans le viewport Studio de 1 990 × 1 153, 442 images de jeu ont été échantillonnées. Le temps par image médian était de 16,5 ms et le 95e centile de 19,6 ms. Ces mesures décrivent cette machine et ce passage.
+
+### Animation et régressions
+
+- Les essais de pose ont vérifié les extrémités articulées sur 601 phases, l’alternance sur 37 appuis et dix gestes. Les gestes de frappe mettent à jour le ballon au contact serveur, après trois à cinq pas à 60 Hz. Les scénarios ciblés vérifient le maintien du ballon avant le contact, l’annulation du geste interrompu, les remises en jeu et les tirs au but.
+- Compilation de 46 fichiers Luau, StyLua, Selene, trois matchs complets, 123 scénarios ciblés et les 23 exercices avec commandes directionnelles et clavier validés. Sur six matchs par difficulté, Élite marque le plus sur cet échantillon. Le nombre de tirs en jeu ouvert varie avec les nouvelles trajectoires et le nouveau moment de contact.
+
 ## Version 0.8.0 · 6 décembre 2026
 
 ### Accueil et équipe dans Roblox Studio

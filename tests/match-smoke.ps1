@@ -115,7 +115,13 @@ end
 local CFrame = { identity = transform, new = fakeTransform, fromAxisAngle = fakeTransform }
 local Instance = {}
 function Instance.new()
-	local object = { children = {} }
+	local object = { children = {}, attributes = {} }
+	function object:SetAttribute(name, value)
+		self.attributes[name] = value
+	end
+	function object:GetAttribute(name)
+		return self.attributes[name]
+	end
 	function object:GetChildren()
 		return table.clone(self.children)
 	end

@@ -11,7 +11,7 @@ local clickDuration = 0.09
 local scaleTiming = TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local idleColor = Theme.gray:Lerp(Theme.ice, 0.25)
 local hoverColor = Color3.new(1, 1, 1)
-local clickColor = Theme.gold:Lerp(Theme.ice, 0.2)
+local clickColor = Theme.mint:Lerp(Theme.ice, 0.2)
 
 local selectionImage = Instance.new("Frame")
 selectionImage.Name = "SelectionTexte"
@@ -38,7 +38,7 @@ GuiService:GetPropertyChangedSignal("ReducedMotionEnabled"):Connect(function()
 	end
 end)
 
-function MenuTextOption.attach(button: TextButton): (boolean) -> ()
+function MenuTextOption.attach(button: TextButton, cue): (boolean) -> ()
 	button.AutoButtonColor = false
 	button.BackgroundTransparency = 1
 	button.BorderSizePixel = 0
@@ -64,6 +64,13 @@ function MenuTextOption.attach(button: TextButton): (boolean) -> ()
 	caption.TextTruncate = Enum.TextTruncate.AtEnd
 	caption.ZIndex = button.ZIndex
 	caption.Parent = button
+	local focus = Instance.new("Frame")
+	focus.Name = "Focus"
+	focus.Position = UDim2.new(0, 0, 0.5, 15)
+	focus.Size = UDim2.fromOffset(23, 1)
+	focus.BackgroundColor3, focus.BackgroundTransparency = Theme.mint, 0.13
+	focus.BorderSizePixel, focus.Interactable = 0, false
+	focus.Parent = button
 
 	local scale = Instance.new("UIScale")
 	scale.Parent = caption
@@ -75,6 +82,7 @@ function MenuTextOption.attach(button: TextButton): (boolean) -> ()
 	local function paint(immediate: boolean?)
 		local still = GuiService.ReducedMotionEnabled
 		local highlighted = hovered or focused
+		focus.Visible = highlighted and not active
 		caption.TextSize = button.TextSize + (if active and not still then 1 else 0)
 		caption.TextColor3 = if clicked
 			then clickColor
@@ -117,6 +125,9 @@ function MenuTextOption.attach(button: TextButton): (boolean) -> ()
 	options[button] = { paint = paint, click = click }
 	button.MouseEnter:Connect(function()
 		hovered = UserInputService:GetLastInputType() ~= Enum.UserInputType.Touch
+		if hovered and cue then
+			cue("hover", button)
+		end
 		paint()
 	end)
 	button.MouseLeave:Connect(function()
@@ -125,6 +136,9 @@ function MenuTextOption.attach(button: TextButton): (boolean) -> ()
 	end)
 	button.SelectionGained:Connect(function()
 		focused = true
+		if cue then
+			cue("focus", button)
+		end
 		paint()
 	end)
 	button.SelectionLost:Connect(function()

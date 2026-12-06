@@ -1,11 +1,14 @@
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("PleinAxe")
+local AthletePose = require(Shared.AthletePose)
 
 type Scene = { parent: Instance, transform: CFrame }
 
 local MenuPlayer = {}
 MenuPlayer.__index = MenuPlayer
 
-local FRONT = -Vector3.zAxis
 local KIT_SHADE = Color3.fromRGB(20, 34, 41)
 local KIT_LIGHT = Color3.fromRGB(242, 245, 234)
 local POSE_INTERVAL = 1 / 30
@@ -49,14 +52,18 @@ local function prepareRig(model, transform, worldSpace)
 	local rig = { model = model, root = root, head = head, limbs = {}, details = {}, transform = transform }
 	for _, side in ipairs(SIDES) do
 		local arm = part(model, "Bras" .. side.suffix)
+		local forearm = part(model, "Avant-bras" .. side.suffix)
+		local hand = part(model, "Main" .. side.suffix)
 		local thigh = part(model, "Cuisse" .. side.suffix)
 		local shin = part(model, "Mollet" .. side.suffix)
 		local boot = part(model, "Crampon" .. side.suffix)
-		if not arm or not thigh or not shin or not boot then
+		if not arm or not forearm or not hand or not thigh or not shin or not boot then
 			return nil
 		end
 		table.insert(rig.limbs, {
 			arm = arm,
+			forearm = forearm,
+			hand = hand,
 			thigh = thigh,
 			shin = shin,
 			boot = boot,
@@ -80,13 +87,14 @@ local function prepareRig(model, transform, worldSpace)
 			end
 			item:Destroy()
 		elseif item:IsA("BasePart") then
+			local silhouette = item.Anchored
 			item.Anchored, item.CanCollide, item.CanTouch, item.CanQuery = true, false, false, false
 			item.LocalTransparencyModifier = 0
 			if item.Material == Enum.Material.Fabric then
 				item.Material = Enum.Material.SmoothPlastic
 			end
 			if worldSpace then
-				item.CastShadow = true
+				item.CastShadow = silhouette
 			end
 		elseif item:IsA("BillboardGui") or item:IsA("BaseScript") then
 			item:Destroy()
@@ -106,47 +114,31 @@ local function prepareRig(model, transform, worldSpace)
 	return rig
 end
 
-local function segment(first: Vector3, last: Vector3)
-	local up = (first - last).Unit
-	local right = (Vector3.xAxis - up * up.X).Unit
-	return CFrame.fromMatrix((first + last) / 2, right, up)
-end
-
-local function poseLeg(limb, torso, transform)
-	local boot = Vector3.new(limb.side * 0.36, 0.165, limb.bootZ)
-	local hip = torso * Vector3.new(limb.side * 0.33, -0.77, 0)
-	local ankleOffset = Vector3.new(0, 0.12, 0.16)
-	local ankle = boot + ankleOffset
-	local delta = ankle - hip
-	local axis = delta.Unit
-	local upper, lower = limb.thigh.Size.Y, limb.shin.Size.Y
-	local distance = math.min(delta.Magnitude, upper + lower - 0.008)
-	local apex = (upper ^ 2 - lower ^ 2 + distance ^ 2) / (2 * distance)
-	local bend = (FRONT - axis * FRONT:Dot(axis)).Unit
-	local knee = hip + axis * apex + bend * math.sqrt(math.max(0, upper ^ 2 - apex ^ 2))
-	ankle = hip + axis * distance
-	limb.thigh.CFrame = transform * segment(hip, knee)
-	limb.shin.CFrame = transform * segment(knee, ankle)
-	limb.boot.CFrame = transform * CFrame.new(ankle - ankleOffset) * CFrame.Angles(0, -limb.side * 0.105, 0)
-end
-
 local function pose(rig, time)
-	local breath = math.sin(time * 1.65)
-	local shift = math.sin(time * 0.93)
-	local torso = CFrame.new(0.04 * shift, 2.52 + 0.018 * breath, 0.02)
-		* CFrame.Angles(0.022 + breath * 0.018, 0.06 + 0.032 * shift, -0.022 + 0.022 * shift)
+	local breath = math.sin(time * 1.72)
+	local shift = math.sin(time * 0.77)
+	local look = math.sin(time * 0.58)
+	local torso = CFrame.new(0.075 + 0.065 * shift, AthletePose.Height + 0.024 * breath, 0.015 - 0.044 * shift)
+		* CFrame.Angles(0.023 + breath * 0.026, 0.10 + 0.06 * shift, -0.043 + 0.029 * shift)
 	local worldTorso = rig.transform * torso
 	rig.root.CFrame = worldTorso
 	rig.head.CFrame = worldTorso
-		* CFrame.new(0, 0.65, 0)
-		* CFrame.Angles(0.02 + breath * 0.034, -0.16 + 0.09 * shift, -0.04 * shift)
-		* CFrame.new(0, 0.36, 0)
+		* CFrame.new(0, 0.64, 0)
+		* CFrame.Angles(0.018 + breath * 0.04, -0.22 + 0.13 * look + 0.024 * shift, -0.05 * shift)
+		* CFrame.new(0, 0.38, 0)
 	for _, limb in ipairs(rig.limbs) do
 		local side = limb.side
-		limb.arm.CFrame = worldTorso
-			* CFrame.new(side * 0.82, 0.31, 0)
-			* CFrame.Angles(side * (0.18 + 0.09 * shift), 0, side * (0.20 + 0.023 * breath))
-		poseLeg(limb, torso, rig.transform)
+		limb.arm.CFrame, limb.forearm.CFrame, limb.hand.CFrame = AthletePose.arm(
+			worldTorso,
+			side,
+			side * (0.13 + 0.12 * shift) + 0.058 * breath,
+			0.27 + side * 0.046 + breath * 0.025,
+			0.38 + side * 0.16 + 0.10 * shift
+		)
+		local shoe = Vector3.new(side * 0.365, AthletePose.BootHeight, limb.bootZ)
+		local thigh, shin, boot = AthletePose.leg(torso, CFrame.identity, side, shoe, 0, -0.18)
+		limb.thigh.CFrame, limb.shin.CFrame, limb.boot.CFrame =
+			rig.transform * thigh, rig.transform * shin, rig.transform * boot
 	end
 	for _, link in ipairs(rig.details) do
 		link.part.CFrame = link.driver.CFrame * link.offset
@@ -232,15 +224,14 @@ function MenuPlayer:applyKit()
 		local name = item.Name
 		if name == "Ceinture du short" then
 			item.Color = shorts
+		elseif name == "Taille du maillot" or name == "Cheville" then
+			item.Color = shirt
 		elseif name == "Empiècement latéral" then
 			item.Color = shirt:Lerp(KIT_SHADE, 0.20)
-		elseif name == "Ligne diagonale" then
-			item.Color = accent:Lerp(shirt, 0.32)
 		elseif name == "Empeigne" then
 			item.Color = shirt:Lerp(KIT_LIGHT, 0.34)
 		elseif
 			name == "Col"
-			or name == "Écusson tissé"
 			or name == "Ourlet"
 			or name == "Liseré du short"
 			or name == "Bord de chaussette"
@@ -249,9 +240,15 @@ function MenuPlayer:applyKit()
 			item.Color = accent
 		end
 	end
-	for _, gui in ipairs(self.rig.root:GetDescendants()) do
+	for _, gui in ipairs(self.rig.model:GetDescendants()) do
 		if gui:IsA("TextLabel") then
 			gui.TextColor3 = accent
+			gui.TextStrokeColor3 = shirt:Lerp(KIT_SHADE, 0.37)
+		elseif
+			gui:IsA("Frame")
+			and (gui.Name == "Écusson tissé" or gui.Name == "Galon haut" or gui.Name == "Galon bas")
+		then
+			gui.BackgroundColor3 = accent
 		end
 	end
 end

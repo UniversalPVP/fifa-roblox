@@ -4,9 +4,9 @@ Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en pa
 
 ## Jouer dans Studio
 
-Ouvrir `build/PleinAxe-v0.8.0.rbxl` dans Roblox Studio et appuyer sur **F5**. **Lancer le match** utilise l’affiche et les réglages indiqués à l’accueil. **Configurer** ouvre le choix des clubs, des tenues, de la difficulté, de la durée et du format. Le format **Coupe** départage les égalités en prolongation, puis aux tirs au but.
+Ouvrir `build/PleinAxe-v0.9.0.rbxl` dans Roblox Studio et appuyer sur **F5**. **Lancer le match** utilise l’affiche et les réglages indiqués à l’accueil. **Configurer** ouvre le choix des clubs, des tenues, de la difficulté, de la durée et du format. Le format **Coupe** départage les égalités en prolongation, puis aux tirs au but.
 
-La colonne de gauche donne accès au match, à la carrière manager, à l’équipe, à l’entraînement, à l’arène libre, aux statistiques et aux paramètres. Au clavier, utiliser les flèches et **Entrée**. À la manette, les boutons d’épaule changent de section. **Retour arrière** au clavier et **B / Rond** à la manette reviennent à l’écran précédent depuis la configuration du match ou les commandes.
+La colonne de gauche donne accès au match rapide, à la carrière manager, à l’équipe, à l’entraînement et aux paramètres. **Entraînement** donne aussi accès à l’arène libre et aux statistiques. Au clavier, utiliser les flèches et **Entrée**. À la manette, les boutons d’épaule changent de section. **Retour arrière** au clavier et **B / Rond** à la manette reviennent à l’écran précédent depuis un écran secondaire.
 
 Dans **Carrière manager**, choisir un club et créer une saison. Le championnat comporte six journées. Chaque journée avance après le coup de sifflet final ou après une simulation. L’écran affiche le calendrier, le classement, le dernier résultat et l’objectif de fin de saison. Une nouvelle saison devient disponible après la dernière journée. Le budget, les transferts, les contrats, la carrière joueur et le multijoueur restent à développer.
 
@@ -25,14 +25,14 @@ Le centre propose 23 exercices avec résultats, médailles et meilleur temps. Pe
 | Pressing, appel, sortie du gardien, feinte | H, G, T, Y | Croix directionnelle |
 | Pause, reprise | P, ou Entrée sur l’écran de pause | Menu / Options |
 
-Maintenir une commande de frappe pour doser la puissance. Lors d’une reprise, le bandeau indique le moment où le tireur peut jouer et le délai avant la relance automatique. Le tactile utilise un joystick et des pages d’actions. La visée à la souris, l’entraîneur visuel et les ralentis se règlent séparément. Trois angles, trois hauteurs et trois niveaux de zoom sont disponibles.
+Maintenir une commande de frappe pour doser la puissance. Lors d’une reprise, le bandeau indique le moment où le tireur peut jouer et le délai avant la relance automatique. Le tactile utilise un joystick et des pages d’actions. La visée à la souris, l’entraîneur visuel et les ralentis se règlent séparément. Trois angles, trois hauteurs et trois niveaux de zoom sont disponibles. La musique, les effets sonores et l’ambiance du stade ont chacun leur volume dans **Paramètres**.
 
 Dans **Pause → Remplacements**, choisir un titulaire et un remplaçant, puis confirmer. Le banc compte quatre joueurs de champ et un gardien. Les changements s’appliquent à l’arrêt de jeu suivant. En séance de tirs au but, viser avec la direction de déplacement ou le stick droit, puis utiliser une commande de tir. Lors des tentatives adverses, utiliser la direction latérale pour déplacer le gardien.
 
 ## Développer
 
 ```powershell
-rojo build -o build/PleinAxe-v0.8.0.rbxl
+rojo build -o build/PleinAxe-v0.9.0.rbxl
 rojo serve default.project.json --port 34873
 pwsh -NoProfile -File tests/match-smoke.ps1
 pwsh -NoProfile -File tests/match-smoke.ps1 -AttackBenchmark

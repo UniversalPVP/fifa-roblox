@@ -110,6 +110,7 @@ function Shootout:prepare(match)
 	self.stage = "Aim"
 	self.stageUntil = match.time + delay
 	self.seconds = math.ceil(delay)
+	self.pendingStrike = nil
 	self.diveAt, self.diveDirection = nil, 0
 	announce(
 		match,
@@ -118,7 +119,10 @@ function Shootout:prepare(match)
 	)
 end
 
-function Shootout:kick(match, kind: string, power: number, aim: number)
+function Shootout:kick(match, kind: string, power: number, aim: number): boolean
+	if self.pendingStrike then
+		return false
+	end
 	local shooter = self.taker
 	local accuracy = shooter.stats.shooting
 	local difficulty = match.difficulty
@@ -126,15 +130,39 @@ function Shootout:kick(match, kind: string, power: number, aim: number)
 	local error = (1 - accuracy) * (if self.side == "H" then 3.8 else (4 - difficulty) * 2.55)
 	local placement = math.clamp(aim, -1, 1) * cornerAim + random:NextNumber(-error, error)
 	local direction = Math.unit(Math.point(goalX - spot.X, placement))
+	local windup = Tune.Step * Tune.StrikeWindupTicks
 	shooter.face = direction
-	Footballers.action(shooter, "shoot", match.time, 0.42)
-	match.ball:kick(shooter, kind, math.clamp(power, 0.2, 1), direction, match.time)
+	Footballers.action(shooter, "shoot", match.time, Tune.StrikeDuration, windup)
+	self.pendingStrike = {
+		at = match.time + windup,
+		direction = direction,
+		kind = kind,
+		power = math.clamp(power, 0.2, 1),
+	}
+	return true
+end
+
+function Shootout:cancelStrike()
+	if self.pendingStrike then
+		self.pendingStrike = nil
+		self.taker.actionEnd, self.taker.actionContact = nil, nil
+	end
+end
+
+function Shootout:releaseStrike(match)
+	local strike = self.pendingStrike
+	self.pendingStrike = nil
+	local shooter = self.taker
+	shooter.actionBall = match.ball.pos
+	match.ball:kick(shooter, strike.kind, strike.power, strike.direction, match.time)
 	self.stage = "Flight"
 	self.stageUntil = match.time + Tune.PenaltyFlightLimit
 	self.seconds = 0
 	local reaction = self.keeper.stats.reactions
-	self.reactAt = match.time + 0.13 + (3 - difficulty) * 0.035 - reaction * 0.075
-	self.readError = random:NextNumber(-1, 1) * (4 - difficulty) * (1.3 - self.keeper.stats.keeping * 0.72)
+	self.reactAt = match.time + 0.13 + (3 - match.difficulty) * 0.035 - reaction * 0.075
+	self.readError = match.random:NextNumber(-1, 1)
+		* (4 - match.difficulty)
+		* (1.3 - self.keeper.stats.keeping * 0.72)
 	announce(match, if self.side == "H" then "Frappe" else "Frappe  •  Plonge pour arrêter le ballon", "shoot")
 end
 
@@ -177,6 +205,7 @@ function Shootout:moveKeeper(match, dt: number)
 end
 
 function Shootout:result(match, scored: boolean, label: string, cue: string)
+	self:cancelStrike()
 	local sideIndex = Rules.index(self.side)
 	table.insert(self.attempts[sideIndex], scored)
 	if scored then
@@ -238,8 +267,7 @@ end
 function Shootout:action(match, name: string, power: number, direction: Vector3): boolean
 	if self.side == "H" and self.stage == "Aim" and shots[name] then
 		local aim = direction.Z / math.max(0.55, math.abs(direction.X))
-		self:kick(match, name, power, aim)
-		return true
+		return self:kick(match, name, power, aim)
 	end
 	if self.side == "A" and self.stage == "Flight" and dives[name] then
 		local aim = if math.abs(direction.Z) > 0.08 then direction.Z else match.input.Z
@@ -263,6 +291,12 @@ function Shootout:step(match, dt: number)
 		return nil
 	end
 	self:moveKeeper(match, dt)
+	if self.pendingStrike then
+		if match.time + 0.00001 >= self.pendingStrike.at then
+			self:releaseStrike(match)
+		end
+		return nil
+	end
 	if self.stage == "Flight" then
 		self:advanceBall(match, dt)
 	elseif match.time < self.stageUntil then

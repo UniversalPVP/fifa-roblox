@@ -23,6 +23,11 @@ local function advance(count: number)
 	end
 end
 
+local function completeWindup()
+	local kick = assert(match.pendingKick, "Une frappe préparée est attendue")
+	advance(math.ceil((kick.at - match.time) / Constants.Match.Step - 0.00001))
+end
+
 local function reachReady()
 	local restart = assert(match.restart, "Reprise attendue")
 	while match.time < restart.readyAt do
@@ -40,6 +45,8 @@ local function takeReady()
 		local move, power = Restarts.defaultKick(restart)
 		match:action(if move == "throw" then "pass" else move, power, restart.taker.face, 2)
 	end
+	assert(match.restart == restart and match.ball.vel.Magnitude == 0, "La reprise attend le contact")
+	completeWindup()
 	assert(match.phase == "Playing" and match.restart == nil, "La frappe doit libérer le ballon")
 end
 
@@ -84,7 +91,22 @@ teammate.pos, teammate.vel = player.pos + Vector3.new(10, 0, 3), Vector3.zero
 match.ball:reset(player.pos + Vector3.xAxis)
 match.ball:take(player, match.time)
 check("passe validée", match:performKick(player, "pass", 0.35, Vector3.xAxis, teammate, 3))
+check("une seconde commande ne double pas la frappe", not match:performKick(player, "pass", 0.35, Vector3.xAxis))
+local beforePass = match.event
+advance(Constants.Match.PassWindupTicks - 1)
+check(
+	"la passe conserve le ballon et la sélection pendant l’armement",
+	match.ball.owner == player
+		and match.selected == player
+		and match.event == beforePass
+		and player.action == "pass"
+)
+completeWindup()
 check("passage du contrôle au destinataire", match.selected == teammate and match.ball.owner == nil)
+check(
+	"le son et la pose suivent le contact",
+	match.cue == "pass" and match.event == beforePass + 1 and player.actionBall
+)
 match:changePlayer(Vector3.zAxis)
 check("changement manuel", match.selected ~= teammate)
 
@@ -287,6 +309,13 @@ check(
 	shootout.side == "H" and shootout.stage == "Aim" and shootout.taker == match.selected
 )
 match:action("shoot", 0.9, Vector3.new(0.8, 0, 0.6), 2)
+local strikeEvent = match.event
+advance(Constants.Match.StrikeWindupTicks - 1)
+check(
+	"le ballon immobile attend le contact du tireur",
+	match.ball.vel.Magnitude == 0 and match.event == strikeEvent
+)
+advance(1)
 check("frappe physique lancée pendant la séance", shootout.stage == "Flight" and match.ball.vel.X > 0)
 advance(174)
 check(
@@ -412,6 +441,7 @@ for _, scenario in restartScenarios do
 			and match.ball.owner == nil
 	)
 	match:action(scenario.action, 0.55, restart.taker.face, 2)
+	completeWindup()
 	check(
 		name .. " libère le ballon après la bonne action",
 		match.phase == "Playing"
@@ -510,6 +540,7 @@ local shooting = table.clone(options)
 shooting.mode, shooting.drill = "Academy", "power_shot"
 match:start(shooting)
 match:action("shoot", 0.95, Vector3.xAxis, 2)
+completeWindup()
 check(
 	"un tir trop chargé ne valide pas l’exercice de dosage",
 	match.academy.faults == 1 and match.academy.progress == 0
@@ -680,15 +711,27 @@ check(
 match.time = match.restart.readyAt
 local taker = match.restart.taker
 match:performKick(taker, "pass", 0.4, Vector3.xAxis)
+completeWindup()
 local striker = match.home[9]
 match.ball:reset(striker.pos)
 match.ball.pos = striker.pos + Vector3.new(0.7, 3.38, 0)
+check("la tête s’arme sur le ballon à bonne hauteur", match:performKick(striker, "shoot", 0.55, Vector3.xAxis))
+completeWindup()
 check(
 	"une frappe sur un ballon à hauteur de tête produit une tête",
-	match:performKick(striker, "shoot", 0.55, Vector3.xAxis)
-		and striker.action == "header"
-		and match.ball.vel.X > 15
+	striker.action == "header" and match.ball.vel.X > 15
 )
+
+local interrupted = match.home[4]
+match.ball:reset(interrupted.pos + interrupted.face)
+match.ball:take(interrupted, match.time)
+check(
+	"une frappe peut être préparée balle au pied",
+	match:performKick(interrupted, "shoot", 0.50, Vector3.xAxis)
+)
+match.ball:take(match.away[3], match.time)
+advance(1)
+check("la perte du ballon annule la frappe préparée", match.pendingKick == nil and interrupted.actionEnd == nil)
 
 local physical = Ball.new()
 local dt = Constants.Match.Step
@@ -724,8 +767,16 @@ for frame = 1, 4 do
 	physical:step({}, frame * dt, dt)
 end
 check("collision du poteau à grande vitesse", physical.vel.X < 0 and physical.pos.X < field.HalfLength)
+physical:render(ballPart)
+local postSequence = ballPart:GetAttribute("ContactSequence")
+check("le poteau expose un impact distinct", ballPart:GetAttribute("ContactKind") == "post" and postSequence > 0)
 
 physical:reset(Vector3.new(field.HalfLength + radius + 0.1, 0, 0))
+physical:render(ballPart)
+check(
+	"réinitialiser le ballon ne déclenche aucun impact",
+	ballPart:GetAttribute("ContactSequence") == postSequence
+)
 physical.vel = Vector3.xAxis * 100
 for frame = 1, 25 do
 	physical:stepGoal(1, frame * dt, dt)
@@ -762,6 +813,16 @@ check(
 		and sprintingTouches < 16
 		and sprintingGap > walkingGap + 0.3
 )
+
+actor.pos, actor.vel = Vector3.zero, Vector3.zAxis * 8
+physical:reset(Vector3.xAxis * 2)
+physical:take(actor, 0)
+physical.vel = Vector3.xAxis * 16
+physical.touchTime, physical.touchAt = 0, 0.28
+physical:step({}, Constants.Ball.QuickTouchInterval * 0.9, dt)
+check("un virage respecte un intervalle entre les touches", physical.touchTime == 0)
+physical:step({}, Constants.Ball.QuickTouchInterval * 1.1, dt)
+check("un virage serré déclenche une touche correctrice", physical.touchTime > 0 and physical.vel.Z > 1)
 
 footballers:Destroy()
 ballPart:Destroy()

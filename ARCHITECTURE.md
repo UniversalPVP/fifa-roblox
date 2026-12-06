@@ -39,4 +39,6 @@ Le client convertit sa direction à l’écran en mouvement sur X/Z selon l’an
 
 Les modèles 3D suivent les poses calculées côté serveur. Les articulations et les appuis sont déplacés en bloc pour chaque avatar. Le ralenti capture un court historique de transforms et l’affiche localement sur des copies du ballon et des joueurs proches, puis restaure leur affichage. Les paramètres et rebonds physiques restent sous l’autorité du serveur.
 
+`AthletePose` calcule la géométrie des bras et des jambes à partir des cibles de chaque pose et sert aussi au personnage de l’accueil. Le match déclenche la frappe à un instant de contact défini à pas fixe. Le client mixe les trois canaux audio et émet les effets près du joueur sélectionné à partir des appuis et des collisions répliqués.
+
 `MenuScene` prend la caméra durant l’accueil. `MenuVenue` construit un terrain annexe client et `MenuPlayer` y place un double local du personnage original. Le terrain annexe et son atmosphère sont retirés de la scène active au lancement du match.

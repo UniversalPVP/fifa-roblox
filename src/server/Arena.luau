@@ -2,7 +2,9 @@ local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
-local Constants = require(ReplicatedStorage.PleinAxe.Constants)
+local Shared = ReplicatedStorage.PleinAxe
+local Constants = require(Shared.Constants)
+local AthletePose = require(Shared.AthletePose)
 local Arena = {}
 
 local HALF_LENGTH = Constants.Field.HalfLength
@@ -741,28 +743,25 @@ local function selectionMarker(root)
 	return marker
 end
 
-local RIG_HEIGHT = 2.43
-local UPPER_LEG = 0.73
-local LOWER_LEG = 0.91
-local ROOT_TO_HIP = 0.77
-local SHOE_HEIGHT = 0.165
+local RIG_HEIGHT = AthletePose.Height
+local SHOE_HEIGHT = AthletePose.BootHeight
 
 local function makeFace(model, torso, actor)
 	local skin, hair = actor.skin, actor.hair
 	local style = actor.number % 6
-	local neck = detail(model, torso, "Cou", Vector3.new(0.38, 0.29, 0.35), CFrame.new(0, 0.63, 0), skin)
-	neck.Shape = Enum.PartType.Ball
-	local head = detail(model, torso, "Tête", Vector3.new(0.95, 0.94, 0.91), CFrame.new(0, 1.01, 0), skin)
+	local neck = detail(model, torso, "Cou", Vector3.new(0.37, 0.41, 0.36), CFrame.new(0, 0.66, 0), skin)
+	roundedDetail(neck)
+	local head = block(model, "Tête", Vector3.new(0.85, 0.91, 0.82), torso.CFrame * CFrame.new(0, 1.02, 0), skin)
 	local headMesh = Instance.new("SpecialMesh")
 	headMesh.MeshType = Enum.MeshType.Head
-	headMesh.Scale = Vector3.new(1.02, 0.98, 0.98)
+	headMesh.Scale = Vector3.new(1, 0.99, 0.98)
 	headMesh.Parent = head
 	if style == 0 or style == 3 then
-		local cap = detail(model, head, "Cheveux", Vector3.new(0.99, 0.40, 0.91), CFrame.new(0, 0.35, 0.035), hair)
+		local cap = detail(model, head, "Cheveux", Vector3.new(0.87, 0.34, 0.81), CFrame.new(0, 0.35, 0.028), hair)
 		roundedDetail(cap)
 	elseif style == 5 then
 		local cap =
-			detail(model, head, "Coupe courte", Vector3.new(0.98, 0.34, 0.91), CFrame.new(0, 0.34, 0.040), hair)
+			detail(model, head, "Coupe courte", Vector3.new(0.86, 0.32, 0.82), CFrame.new(0, 0.34, 0.040), hair)
 		roundedDetail(cap)
 		for i = 0, 2 do
 			local lock = detail(
@@ -777,24 +776,50 @@ local function makeFace(model, torso, actor)
 		end
 	else
 		local swept = if style == 1 then -1 else 1
-		detail(model, head, "Dessus coiffé", Vector3.new(0.97, 0.27, 0.88), CFrame.new(0, 0.36, 0.02), hair)
-		detail(
-			model,
-			head,
-			"Mèche",
-			Vector3.new(0.53, 0.15, 0.16),
-			CFrame.new(swept * 0.18, 0.27, -0.365) * CFrame.Angles(0, 0, swept * 0.27),
-			hair
+		roundedDetail(
+			detail(model, head, "Dessus coiffé", Vector3.new(0.88, 0.37, 0.82), CFrame.new(0, 0.35, 0.02), hair)
+		)
+		roundedDetail(
+			detail(
+				model,
+				head,
+				"Mèche",
+				Vector3.new(0.53, 0.15, 0.16),
+				CFrame.new(swept * 0.15, 0.29, -0.353) * CFrame.Angles(0, 0, swept * 0.27),
+				hair:Lerp(WHITE, 0.055)
+			)
 		)
 	end
+	roundedDetail(
+		detail(model, head, "Nez", Vector3.new(0.126, 0.145, 0.096), CFrame.new(0, -0.034, -0.397), skin)
+	)
 	for _, side in { -1, 1 } do
-		detail(model, head, "Œil", Vector3.new(0.093, 0.120, 0.034), CFrame.new(side * 0.18, 0.04, -0.445), INK)
+		roundedDetail(
+			detail(
+				model,
+				head,
+				"Oreille",
+				Vector3.new(0.14, 0.24, 0.16),
+				CFrame.new(side * 0.402, -0.037, 0.01),
+				skin
+			)
+		)
+		roundedDetail(
+			detail(
+				model,
+				head,
+				"Œil",
+				Vector3.new(0.085, 0.10, 0.027),
+				CFrame.new(side * 0.15, 0.056, -0.405),
+				INK
+			)
+		)
 		detail(
 			model,
 			head,
 			"Sourcil",
 			Vector3.new(0.14, 0.035, 0.029),
-			CFrame.new(side * 0.18, 0.148, -0.436)
+			CFrame.new(side * 0.153, 0.151, -0.394)
 				* CFrame.Angles(0, 0, side * (if style % 2 == 0 then 0.14 else -0.16)),
 			hair
 		)
@@ -804,127 +829,183 @@ local function makeFace(model, torso, actor)
 		head,
 		"Bouche",
 		Vector3.new(0.19 + style * 0.015, 0.049, 0.035),
-		CFrame.new(0, -0.177, -0.453) * CFrame.Angles(0, 0, (style - 2) * 0.045),
+		CFrame.new(0, -0.173, -0.409) * CFrame.Angles(0, 0, (style - 2) * 0.045),
 		skin:Lerp(INK, 0.52)
 	)
 	roundedDetail(mouth)
+	return head
 end
 
 local function dressTorso(model, torso, actor, shorts)
 	local shirt, trim = actor.color, actor.accent
-	local seam = trim:Lerp(shirt, 0.32)
-	detail(model, torso, "Ceinture du short", Vector3.new(1.22, 0.31, 0.72), CFrame.new(0, -0.64, 0), shorts)
-	detail(model, torso, "Col", Vector3.new(0.49, 0.082, 0.43), CFrame.new(0, 0.56, -0.042), trim)
+	roundedDetail(
+		detail(model, torso, "Ceinture du short", Vector3.new(1.07, 0.42, 0.72), CFrame.new(0, -0.59, 0), shorts)
+	)
+	roundedDetail(
+		detail(model, torso, "Taille du maillot", Vector3.new(1.13, 0.64, 0.72), CFrame.new(0, -0.36, 0), shirt)
+	)
+	roundedDetail(detail(model, torso, "Col", Vector3.new(0.49, 0.10, 0.44), CFrame.new(0, 0.58, -0.046), trim))
 	for _, side in { -1, 1 } do
-		detail(
-			model,
-			torso,
-			"Empiècement latéral",
-			Vector3.new(0.17, 0.98, 0.69),
-			CFrame.new(side * 0.57, -0.02, 0),
-			shirt:Lerp(INK, 0.20)
+		roundedDetail(
+			detail(
+				model,
+				torso,
+				"Empiècement latéral",
+				Vector3.new(0.24, 0.68, 0.51),
+				CFrame.new(side * 0.49, -0.16, 0) * CFrame.Angles(0, 0, -side * 0.18),
+				shirt:Lerp(INK, 0.20)
+			)
 		)
 	end
-	detail(
+	local printPlate = detail(
 		model,
 		torso,
-		"Ligne diagonale",
-		Vector3.new(0.12, 0.80, 0.035),
-		CFrame.new(-0.36, -0.02, -0.362) * CFrame.Angles(0, 0, math.rad(-19)),
-		seam
+		"Impression du maillot",
+		Vector3.new(0.91, 0.63, 0.006),
+		CFrame.new(0, 0.12, -0.398),
+		shirt
 	)
-	detail(
-		model,
-		torso,
-		"Écusson tissé",
-		Vector3.new(0.14, 0.14, 0.047),
-		CFrame.new(0.29, 0.24, -0.359) * CFrame.Angles(0, 0, math.pi / 4),
-		trim
-	)
+	printPlate.Transparency = 1
+	local frontNumber = panelText(printPlate, Enum.NormalId.Front, tostring(actor.number), trim)
+	frontNumber.Parent.PixelsPerStud = 256
+	frontNumber.Size = UDim2.fromScale(0.52, 0.56)
+	frontNumber.Position = UDim2.fromScale(0.24, 0.39)
+	frontNumber.TextStrokeColor3 = shirt:Lerp(INK, 0.37)
+	frontNumber.TextStrokeTransparency = 0.55
+	local function printMark(name, point, size, rotation)
+		local markFrame = Instance.new("Frame")
+		markFrame.Name = name
+		markFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+		markFrame.Position, markFrame.Size, markFrame.Rotation = point, size, rotation
+		markFrame.BorderSizePixel, markFrame.BackgroundColor3 = 0, trim
+		markFrame.Parent = frontNumber.Parent
+	end
+	printMark("Écusson tissé", UDim2.fromScale(0.81, 0.23), UDim2.fromScale(0.13, 0.18), 45)
+	printMark("Galon haut", UDim2.fromScale(0.21, 0.18), UDim2.fromScale(0.22, 0.058), -28)
+	printMark("Galon bas", UDim2.fromScale(0.225, 0.30), UDim2.fromScale(0.17, 0.046), -28)
 	local backNumber = panelText(torso, Enum.NormalId.Back, tostring(actor.number), trim)
+	backNumber.Parent.PixelsPerStud = 144
 	backNumber.Size = UDim2.fromScale(0.78, 0.66)
 	backNumber.Position = UDim2.fromScale(0.11, 0.15)
-	local frontNumber = panelText(torso, Enum.NormalId.Front, tostring(actor.number), trim)
-	frontNumber.Size = UDim2.fromScale(0.26, 0.31)
-	frontNumber.Position = UDim2.fromScale(0.58, 0.53)
 end
 
 local function makeArm(model, actor, start, side)
-	local arm = block(
+	local shirt, skin, trim = actor.color, actor.skin, actor.accent
+	local suffix = if side < 0 then " gauche" else " droit"
+	local upper, lower, palm = AthletePose.arm(CFrame.new(start), side, 0.01, 0.18, 0.34)
+	local arm = block(model, "Bras" .. suffix, Vector3.new(0.43, AthletePose.UpperArm + 0.26, 0.45), upper, shirt)
+	roundedDetail(arm)
+	roundedDetail(detail(model, arm, "Ourlet", Vector3.new(0.377, 0.085, 0.401), CFrame.new(0, -0.202, 0), trim))
+	local forearm =
+		block(model, "Avant-bras" .. suffix, Vector3.new(0.29, AthletePose.LowerArm + 0.19, 0.31), lower, skin)
+	roundedDetail(forearm)
+	roundedDetail(detail(model, forearm, "Coude", Vector3.new(0.295, 0.27, 0.31), CFrame.new(0, 0.22, 0), skin))
+	local hand = block(
 		model,
-		if side < 0 then "Bras gauche" else "Bras droit",
-		Vector3.new(0.42, 0.49, 0.47),
-		start + Vector3.new(side * 0.82, 0.31, 0),
-		actor.color
+		"Main" .. suffix,
+		if actor.keeper then Vector3.new(0.35, 0.34, 0.28) else Vector3.new(0.249, 0.28, 0.22),
+		palm,
+		if actor.keeper then trim else skin
 	)
-	detail(model, arm, "Ourlet", Vector3.new(0.43, 0.072, 0.478), CFrame.new(0, -0.207, 0), actor.accent)
-	detail(
-		model,
-		arm,
-		"Avant-bras",
-		Vector3.new(0.32, 0.56, 0.34),
-		CFrame.new(0, -0.447, -0.056) * CFrame.Angles(0.15, 0, 0),
-		actor.skin
-	)
+	roundedDetail(hand)
 	if actor.keeper then
-		detail(model, arm, "Gant", Vector3.new(0.438, 0.39, 0.42), CFrame.new(0, -0.753, -0.13), actor.accent)
-		detail(model, arm, "Paume du gant", Vector3.new(0.34, 0.285, 0.045), CFrame.new(0, -0.75, -0.354), INK)
+		roundedDetail(
+			detail(
+				model,
+				hand,
+				"Paume du gant",
+				Vector3.new(0.28, 0.255, 0.067),
+				CFrame.new(0, -0.017, -0.122),
+				INK
+			)
+		)
+	else
+		roundedDetail(
+			detail(
+				model,
+				hand,
+				"Pouce",
+				Vector3.new(0.10, 0.15, 0.12),
+				CFrame.new(-side * 0.101, 0.005, -0.046) * CFrame.Angles(0.14, 0, -side * 0.24),
+				skin
+			)
+		)
 	end
-	return arm
+	return arm, forearm, hand
 end
 
 local function makeLeg(model, actor, shorts, start, side)
 	local shirt, trim = actor.color, actor.accent
-	local x = side * 0.33
 	local suffix = if side < 0 then " gauche" else " droit"
-	local thigh = block(
-		model,
-		"Cuisse" .. suffix,
-		Vector3.new(0.49, UPPER_LEG, 0.53),
-		start + Vector3.new(x, -ROOT_TO_HIP - UPPER_LEG / 2, 0),
-		shorts
+	local upper, lower, shoe = AthletePose.leg(
+		CFrame.new(start),
+		CFrame.identity,
+		side,
+		Vector3.new(side * 0.34, SHOE_HEIGHT, -0.02),
+		0,
+		-0.08
 	)
-	detail(
-		model,
-		thigh,
-		"Liseré du short",
-		Vector3.new(0.508, 0.078, 0.54),
-		CFrame.new(0, -UPPER_LEG / 2 + 0.09, 0),
-		trim
+	local thigh =
+		block(model, "Cuisse" .. suffix, Vector3.new(0.54, AthletePose.UpperLeg + 0.15, 0.55), upper, shorts)
+	roundedDetail(thigh)
+	roundedDetail(
+		detail(
+			model,
+			thigh,
+			"Liseré du short",
+			Vector3.new(0.44, 0.071, 0.46),
+			CFrame.new(0, -AthletePose.UpperLeg / 2 + 0.104, 0),
+			trim
+		)
 	)
-	local shin = block(
-		model,
-		"Mollet" .. suffix,
-		Vector3.new(0.352, LOWER_LEG, 0.369),
-		start + Vector3.new(x, -ROOT_TO_HIP - UPPER_LEG - LOWER_LEG / 2, 0),
-		shirt
+	local shin =
+		block(model, "Mollet" .. suffix, Vector3.new(0.376, AthletePose.LowerLeg + 0.20, 0.41), lower, shirt)
+	roundedDetail(shin)
+	roundedDetail(
+		detail(
+			model,
+			shin,
+			"Genou",
+			Vector3.new(0.36, 0.38, 0.37),
+			CFrame.new(0, AthletePose.LowerLeg / 2 - 0.022, -0.014),
+			actor.skin
+		)
 	)
-	detail(
-		model,
-		shin,
-		"Genou",
-		Vector3.new(0.366, 0.205, 0.394),
-		CFrame.new(0, LOWER_LEG / 2 - 0.02, 0),
-		actor.skin
+	roundedDetail(
+		detail(
+			model,
+			shin,
+			"Bord de chaussette",
+			Vector3.new(0.363, 0.088, 0.394),
+			CFrame.new(0, AthletePose.LowerLeg / 2 - 0.195, 0),
+			trim
+		)
 	)
-	detail(
-		model,
-		shin,
-		"Bord de chaussette",
-		Vector3.new(0.368, 0.105, 0.386),
-		CFrame.new(0, LOWER_LEG / 2 - 0.195, 0),
-		trim
+	roundedDetail(
+		detail(
+			model,
+			shin,
+			"Cheville",
+			Vector3.new(0.235, 0.30, 0.27),
+			CFrame.new(0, -AthletePose.LowerLeg / 2 + 0.025, 0),
+			shirt
+		)
 	)
-	local boot =
-		block(model, "Crampon" .. suffix, Vector3.new(0.41, 0.202, 0.70), Vector3.new(x, SHOE_HEIGHT, -0.17), INK)
-	detail(model, boot, "Semelle", Vector3.new(0.418, 0.065, 0.714), CFrame.new(0, -0.109, 0), trim)
-	detail(
-		model,
-		boot,
-		"Empeigne",
-		Vector3.new(0.355, 0.047, 0.34),
-		CFrame.new(0, 0.10, -0.115),
-		shirt:Lerp(WHITE, 0.34)
+	local boot = block(model, "Crampon" .. suffix, Vector3.new(0.40, 0.22, 0.72), shoe, INK)
+	roundedDetail(boot)
+	roundedDetail(
+		detail(model, boot, "Talonnette", Vector3.new(0.30, 0.256, 0.368), CFrame.new(0, 0.065, 0.118), INK)
+	)
+	roundedDetail(detail(model, boot, "Semelle", Vector3.new(0.411, 0.083, 0.732), CFrame.new(0, -0.09, 0), trim))
+	roundedDetail(
+		detail(
+			model,
+			boot,
+			"Empeigne",
+			Vector3.new(0.285, 0.087, 0.31),
+			CFrame.new(0, 0.087, -0.09) * CFrame.Angles(-0.15, 0, 0),
+			shirt:Lerp(WHITE, 0.34)
+		)
 	)
 	return thigh, shin, boot
 end
@@ -935,17 +1016,22 @@ function Arena.spawnFootballer(arena, actor)
 	model:SetAttribute("DisplayName", actor.name)
 	model:SetAttribute("Number", actor.number)
 	model:SetAttribute("Keeper", actor.keeper == true)
+	model:SetAttribute("FootfallSequence", 0)
 
 	local start = UP * RIG_HEIGHT
 	local shorts = actor.color:Lerp(INK, 0.72)
-	local torso = block(model, "Root", Vector3.new(1.31, 1.13, 0.71), start, actor.color, Enum.Material.Fabric)
+	local torso = block(model, "Root", Vector3.new(1.47, 1.29, 0.78), start, actor.color, Enum.Material.Fabric)
+	local chest = Instance.new("SpecialMesh")
+	chest.MeshType = Enum.MeshType.Head
+	chest.Scale = Vector3.new(1, 0.99, 1)
+	chest.Parent = torso
 	torso.CastShadow = true
 	model.PrimaryPart = torso
 	dressTorso(model, torso, actor, shorts)
-	makeFace(model, torso, actor)
-	local arms, legs, shins, boots = {}, {}, {}, {}
+	local head = makeFace(model, torso, actor)
+	local arms, forearms, hands, legs, shins, boots = {}, {}, {}, {}, {}, {}
 	for index, side in { -1, 1 } do
-		arms[index] = makeArm(model, actor, start, side)
+		arms[index], forearms[index], hands[index] = makeArm(model, actor, start, side)
 		legs[index], shins[index], boots[index] = makeLeg(model, actor, shorts, start, side)
 	end
 
@@ -965,27 +1051,68 @@ function Arena.spawnFootballer(arena, actor)
 		model = model,
 		root = torso,
 		arms = arms,
+		forearms = forearms,
+		hands = hands,
 		legs = legs,
 		shins = shins,
 		boots = boots,
+		head = head,
 		marker = marker,
-		parts = { torso, arms[1], arms[2], legs[1], legs[2], shadow, shins[1], shins[2], boots[1], boots[2] },
-		frames = table.create(10),
-		preferredLeg = if actor.foot == "G" then -1 else 1,
+		parts = {
+			torso,
+			arms[1],
+			arms[2],
+			legs[1],
+			legs[2],
+			shadow,
+			shins[1],
+			shins[2],
+			boots[1],
+			boots[2],
+			forearms[1],
+			forearms[2],
+			hands[1],
+			hands[2],
+			head,
+		},
+		frames = table.create(15),
+		preferredLeg = if actor.foot == "G" or actor.foot == "Left" then -1 else 1,
 		gait = (actor.number * 0.37) % 1,
+		idleOffset = actor.number * 1.37 + (if actor.side == "H" then 0 else 0.88),
 		strideBlend = 0,
 		sprintBlend = 0,
 		jockeyBlend = 0,
 		carryBlend = 0,
 		turnBlend = 0,
+		accelBlend = 0,
+		feet = { {}, {} },
+		footfall = 0,
 	}
 end
 
 local gestures = {
-	pass = { length = 0.34, peak = 0.047, pitch = -0.08, rise = 0.02, leg = 0.69, arm = 0.30, brace = 0.64 },
-	shoot = { length = 0.41, peak = 0.055, pitch = -0.17, rise = 0.08, leg = 0.97, arm = 0.65, brace = 0.82 },
-	throw = { length = 0.41, peak = 0.09, pitch = 0.18, arm = 0.1, raise = 1.15, brace = 0.7 },
-	header = { length = 0.39, peak = 0.095, pitch = 0.39, rise = 0.43, leg = 0.12, raise = 0.37, brace = 0.8 },
+	pass = {
+		length = 0.34,
+		peak = 0.05,
+		pitch = -0.09,
+		rise = -0.07,
+		leg = 0.73,
+		arm = 0.28,
+		brace = 0.70,
+		contact = true,
+	},
+	shoot = {
+		length = 0.41,
+		peak = 0.083,
+		pitch = -0.21,
+		rise = -0.10,
+		leg = 1.13,
+		arm = 0.63,
+		brace = 0.87,
+		contact = true,
+	},
+	throw = { length = 0.41, peak = 0.067, pitch = 0.18, arm = 0.1, raise = 1.15, brace = 0.74 },
+	header = { length = 0.39, peak = 0.067, pitch = 0.34, rise = 0.47, leg = 0.12, raise = 0.37, brace = 0.79 },
 	tackle = { length = 0.35, peak = 0.075, pitch = 0.16, rise = -0.19, leg = 0.76, arm = 0.30, brace = 0.79 },
 	slide = {
 		length = 0.57,
@@ -1031,6 +1158,7 @@ local gestures = {
 }
 gestures.shot = gestures.shoot
 gestures.lob, gestures.clear = gestures.shoot, gestures.shoot
+gestures.through, gestures.cross, gestures.finesse = gestures.pass, gestures.shoot, gestures.shoot
 
 local function smoothStep(alpha)
 	alpha = math.clamp(alpha, 0, 1)
@@ -1047,61 +1175,23 @@ local function damp(value, target, frequency, elapsed)
 	return value + (target - value) * (1 - math.exp(-frequency * elapsed))
 end
 
-local function actionPose(action, elapsed)
+local function actionPose(action, elapsed, motion)
 	local gesture = gestures[action]
 	if gesture then
-		local weight = pulse(elapsed, gesture.peak, gesture.length)
+		local length = motion and motion.actionDuration or gesture.length
+		local peak =
+			math.clamp(motion and motion.contactTime or gesture.peak, 0.015, math.max(0.016, length - 0.015))
+		local weight = pulse(elapsed, peak, math.max(length, peak + 0.015))
 		return (gesture.pitch or 0) * weight,
 			(gesture.rise or 0) * weight,
 			(gesture.leg or 0) * weight,
 			(gesture.arm or 0) * weight,
 			(gesture.roll or 0) * weight,
 			(gesture.raise or 0) * weight,
-			gesture.brace * weight
+			gesture.brace * weight,
+			if gesture.contact then weight else 0
 	end
-	return 0, 0, 0, 0, 0, 0, 0
-end
-
-local function segmentFrame(first, last, side)
-	local up = (first - last).Unit
-	local right = side - up * side:Dot(up)
-	if right.Magnitude < 0.001 then
-		right = UP:Cross(up)
-	end
-	return CFrame.fromMatrix((first + last) / 2, right.Unit, up)
-end
-
-local function poseLeg(visual, index, torso, facing, shoe, tilt)
-	local side = if index == 1 then -1 else 1
-	local localSide = facing.RightVector
-	local hip = torso * Vector3.new(0.33 * side, -ROOT_TO_HIP, 0)
-	local ankleOffset = -facing.LookVector * 0.16 + UP * 0.12
-	local offset = shoe + localSide * (0.32 * side) + ankleOffset - hip
-	local maxReach = UPPER_LEG + LOWER_LEG - 0.008
-	local distance = offset.Magnitude
-	if distance > maxReach then
-		-- Shorten the step along the ground first. The shoe follows the solved ankle.
-		local height = math.clamp(offset.Y, -maxReach, maxReach)
-		local plane = Vector3.new(offset.X, 0, offset.Z)
-		if plane.Magnitude > 0.001 then
-			offset = plane.Unit * math.sqrt(math.max(0, maxReach ^ 2 - height ^ 2)) + UP * height
-		else
-			offset = UP * height
-		end
-		distance = offset.Magnitude
-	end
-	local axis = if distance > 0.001 then offset / distance else -UP
-	distance = math.max(distance, 0.24)
-	local bend = facing.LookVector - axis * facing.LookVector:Dot(axis)
-	if bend.Magnitude < 0.001 then
-		bend = localSide - axis * localSide:Dot(axis)
-	end
-	local height = (UPPER_LEG ^ 2 - LOWER_LEG ^ 2 + distance ^ 2) / (2 * distance)
-	local knee = hip + axis * height + bend.Unit * math.sqrt(math.max(0, UPPER_LEG ^ 2 - height ^ 2))
-	local joint = hip + axis * distance
-	visual.frames[index + 3] = segmentFrame(hip, knee, localSide)
-	visual.frames[index + 6] = segmentFrame(knee, joint, localSide)
-	visual.frames[index + 8] = CFrame.new(joint - ankleOffset) * facing.Rotation * CFrame.Angles(tilt, 0, 0)
+	return 0, 0, 0, 0, 0, 0, 0, 0
 end
 
 local function stepPose(phase, support)
@@ -1110,7 +1200,27 @@ local function stepPose(phase, support)
 	end
 	local swing = (phase - support) / (1 - support)
 	local lift = math.sin(math.pi * swing) ^ 2
-	return 2 * smoothStep(swing) - 1, lift, math.sin(swing * (2 * math.pi)) * 0.22 * lift
+	return 2 * smoothStep(swing) - 1, lift, math.sin(swing * (2 * math.pi)) * 0.39 * lift
+end
+
+local function groundShoe(state, shoe, phase, support, weight, reset)
+	local planted = phase < support
+	local landing = planted and state.planted == false and not reset
+	if planted and weight > 0.12 then
+		if not state.anchor or landing or reset then
+			state.anchor = shoe
+		end
+		local separation = shoe - state.anchor
+		if separation.Magnitude > 0.63 then
+			state.anchor = shoe - separation.Unit * 0.63
+		end
+		local hold = weight * smoothStep(math.min(phase, support - phase) * 20)
+		shoe = shoe:Lerp(state.anchor, hold * 0.93)
+	else
+		state.anchor = nil
+	end
+	state.planted = planted
+	return shoe, landing
 end
 
 function Arena.pose(visual, position, face, speed, time, action, actionTime, selected, motion)
@@ -1120,39 +1230,52 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, sel
 	end
 
 	local elapsed = visual.lastTime and math.clamp(time - visual.lastTime, 0, 0.12) or 0
-	local targetMove = smoothStep(speed / 15)
+	local targetMove = smoothStep(speed / 12)
 	local targetSprint = smoothStep((speed - 15) / (if motion and motion.sprint then 7 else 11))
-	if visual.lastPosition and (visual.lastPosition - position).Magnitude > 6 + speed * elapsed then
-		visual.strideBlend, visual.sprintBlend, visual.turnBlend = targetMove, targetSprint, 0
+	local reset = visual.lastPosition == nil or (visual.lastPosition - position).Magnitude > 6 + speed * elapsed
+	local lastDirection = visual.lastDirection or direction
+	local acceleration, yaw = 0, 0
+	if reset then
+		visual.strideBlend, visual.sprintBlend, visual.turnBlend, visual.accelBlend =
+			targetMove, targetSprint, 0, 0
+	elseif elapsed > 0.001 then
+		acceleration = math.clamp((speed - visual.lastSpeed) / (elapsed * 53), -1, 1)
+		yaw = math.clamp(lastDirection:Cross(direction).Y / (elapsed * 5), -1, 1)
 	end
 	visual.lastTime, visual.lastPosition = time, position
-	visual.strideBlend = damp(visual.strideBlend, targetMove, 12, elapsed)
+	visual.lastDirection, visual.lastSpeed = direction, speed
+	visual.accelBlend = damp(visual.accelBlend, acceleration, 9, elapsed)
+	visual.strideBlend = damp(visual.strideBlend, targetMove, 13, elapsed)
 	visual.sprintBlend = damp(visual.sprintBlend, targetSprint, 9, elapsed)
 	visual.jockeyBlend = damp(visual.jockeyBlend, if motion and motion.jockey then 1 else 0, 10, elapsed)
 	visual.carryBlend = damp(visual.carryBlend, if motion and motion.carrying then 1 else 0, 12, elapsed)
 	local move = visual.strideBlend
 	local sprint, jockey, carrying = visual.sprintBlend, visual.jockeyBlend, visual.carryBlend
-	visual.gait = (visual.gait + elapsed * math.min(speed * 0.082, 2.45)) % 1
+	visual.gait = (visual.gait + elapsed * math.min(speed * 0.107, 2.9)) % 1
 	local wave = visual.gait * (2 * math.pi)
-	local pitch, rise, driveLeg, driveArm, roll, raise, brace = actionPose(action, actionTime or 0)
+	local pitch, rise, driveLeg, driveArm, roll, raise, brace, contact =
+		actionPose(action, actionTime or 0, motion)
 	local run = move * (1 - brace)
 	local stride = math.cos(wave) * run
-	local bob = (1 - math.cos(2 * wave)) * (0.025 + sprint * 0.035) * run
-	local stance = RIG_HEIGHT + bob + rise - move * (0.075 + sprint * 0.07) - jockey * 0.15
-	local rootPosition = position + UP * stance
-	local basis = CFrame.lookAt(rootPosition, rootPosition + direction)
+	local bob = (1 - math.cos(2 * wave)) * (0.029 + sprint * 0.046) * run
+	local idle = time + visual.idleOffset
+	local breath = math.sin(idle * 2.0) * (1 - move) * (1 - brace)
+	local stance = RIG_HEIGHT + bob + rise + breath * 0.021 - move * (0.094 + sprint * 0.10) - jockey * 0.15
+	local basis = CFrame.lookAt(position, position + direction)
 	local velocity = if motion then motion.velocity else Vector3.zero
 	local travel = if speed > 1 and velocity.Magnitude > 1 then velocity.Unit else basis.LookVector
 	local lateral = basis.RightVector:Dot(travel)
-	visual.turnBlend = damp(visual.turnBlend, lateral * run * (1 - jockey * 0.64), 10, elapsed)
+	local lean = (lateral * 0.63 - yaw * 0.37) * move * (1 - jockey * 0.55)
+	visual.turnBlend = damp(visual.turnBlend, lean, 10, elapsed)
 	local torso = basis
+		* CFrame.new(0.05 * stride + breath * 0.02, stance, 0)
 		* CFrame.Angles(
-			pitch - run * (0.07 + sprint * 0.17 + carrying * 0.045) + jockey * 0.12,
-			0.10 * stride,
-			roll - 0.17 * visual.turnBlend
+			pitch - run * (0.10 + sprint * 0.21 + carrying * 0.045) - visual.accelBlend * 0.12 + jockey * 0.12,
+			0.16 * stride - visual.turnBlend * 0.08,
+			roll - 0.19 * visual.turnBlend + breath * 0.017
 		)
-	local reach = (0.54 + sprint * 0.34) * run * (1 - jockey * 0.32 - carrying * 0.13)
-	local support = 0.57 - sprint * 0.18 + jockey * 0.07
+	local reach = (0.58 + sprint * 0.40) * run * (1 - jockey * 0.30 - carrying * 0.13)
+	local support = 0.60 - sprint * 0.27 + jockey * 0.08
 	local touchTime = if motion and motion.carrying then motion.touchTime else nil
 	local touch = if touchTime then pulse(time - touchTime, 0.038, 0.15) else 0
 	if touchTime ~= visual.lastTouchTime then
@@ -1163,34 +1286,74 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, sel
 		end
 		visual.touchFoot = foot
 	end
-	local armSwing = stride * (0.42 + sprint * 0.24) * (1 - jockey * 0.5)
-	local armSpread = 0.12 + raise * 0.47 + jockey * 0.24
+	local armSwing = stride * (0.56 + sprint * 0.29) * (1 - jockey * 0.45)
+	local armSpread = 0.22 + raise * 0.28 + jockey * 0.17 + math.abs(visual.turnBlend) * 0.13
 	visual.frames[1] = torso
-	visual.frames[2] = torso
-		* CFrame.new(-0.82, 0.31, 0)
-		* CFrame.Angles(-armSwing - driveArm + raise * 2.1, 0, -armSpread)
-	visual.frames[3] = torso
-		* CFrame.new(0.82, 0.31, 0)
-		* CFrame.Angles(armSwing + driveArm + raise * 2.1, 0, armSpread)
 	visual.frames[6] = CFrame.new(position.X, 0.023, position.Z)
 		* basis.Rotation
 		* CFrame.Angles(0, 0, math.pi / 2)
+	visual.frames[15] = torso
+		* CFrame.new(0, 0.64, 0)
+		* CFrame.Angles(
+			-run * 0.13 - pitch * 0.32,
+			-0.12 * stride + breath * 0.07 - visual.turnBlend * 0.1,
+			-roll * 0.22
+		)
+		* CFrame.new(0, 0.38, 0)
+	local footfall
 	for index = 1, 2 do
+		local side = if index == 1 then -1 else 1
 		local phase = (visual.gait + (index - 1) * 0.5) % 1
 		local stridePosition, lift, tilt = stepPose(phase, support)
-		local preferred = (index == 1) == (visual.preferredLeg == -1)
+		local preferred = side == visual.preferredLeg
 		local tap = if visual.touchFoot == index then touch * (1 - brace) else 0
 		local kick = if preferred then driveLeg else -driveLeg * 0.15
-		local elevation = SHOE_HEIGHT + lift * run * (0.24 + sprint * 0.19) + math.max(0, rise) * 0.72
-		elevation += (if preferred then driveLeg * 0.12 else 0) + tap * 0.09
-		local shoe = position
-			+ travel * (stridePosition * reach + tap * 0.23)
-			+ basis.LookVector * kick
-			+ UP * elevation
-		poseLeg(visual, index, torso, basis, shoe, tilt * run - kick * 0.12)
+		local shoe, landing = groundShoe(
+			visual.feet[index],
+			position + basis.RightVector * (0.34 * side) + travel * (stridePosition * reach),
+			phase,
+			support,
+			run * (1 - tap),
+			reset
+		)
+		local elevation = SHOE_HEIGHT + lift * run * (0.27 + sprint * 0.22) + math.max(0, rise) * 0.75
+		elevation += (if preferred then driveLeg * 0.17 else 0) + tap * 0.10
+		shoe += travel * (tap * 0.26) + basis.LookVector * kick + UP * elevation
+		local ball = motion and motion.ballPosition
+		if preferred and ball and contact > 0 and ball.Y - position.Y < 1.25 then
+			local offset = ball - position
+			if offset.Magnitude < 2.4 and offset:Dot(basis.LookVector) > -0.3 then
+				local toeTarget = ball - basis.LookVector * (0.34 + BALL_RADIUS * 0.85)
+				toeTarget =
+					Vector3.new(toeTarget.X, math.max(position.Y + SHOE_HEIGHT, ball.Y - 0.15), toeTarget.Z)
+				shoe = shoe:Lerp(toeTarget, contact * 0.88)
+			end
+		end
+		visual.frames[index + 3], visual.frames[index + 6], visual.frames[index + 8] =
+			AthletePose.leg(torso, basis, side, shoe, tilt * run - kick * 0.13, -0.09)
+		local elbowFlex = math.clamp(
+			0.37 + run * (0.25 + sprint * 0.52) + side * armSwing * 0.24 + jockey * 0.17 - raise * 0.21,
+			0.11,
+			1.27
+		)
+		visual.frames[index + 1], visual.frames[index + 10], visual.frames[index + 12] = AthletePose.arm(
+			torso,
+			side,
+			side * (armSwing - driveArm * visual.preferredLeg) + raise * 1.65 + breath * 0.053 - jockey * 0.14,
+			armSpread,
+			elbowFlex
+		)
+		if landing and speed > 3.8 and brace < 0.36 and tap < 0.21 and motion and motion.footfalls then
+			footfall = side
+		end
 	end
 
 	Workspace:BulkMoveTo(visual.parts, visual.frames, Enum.BulkMoveMode.FireCFrameChanged)
+	if footfall then
+		visual.footfall += 1
+		visual.model:SetAttribute("FootfallSide", footfall)
+		visual.model:SetAttribute("FootfallSequence", visual.footfall)
+	end
 	if visual.marker.Enabled ~= (selected == true) then
 		visual.marker.Enabled = selected == true
 	end

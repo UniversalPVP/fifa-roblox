@@ -118,24 +118,36 @@ local function matchResult(dependencies, fixture, difficulty, seed)
 	match.ai = dependencies.FootballAI.new(seed)
 
 	local openPlayShots, boxShots = 0, 0
-	local performKick = match.performKick
-	function match:performKick(actor, ...)
-		-- A successful restart clears self.restart inside performKick.
-		local openPlay = self.phase == "Playing" and self.restart == nil
-		local previous = self.stats.shots[2]
-		local origin = actor.pos
-		local result = performKick(self, actor, ...)
-		local shotsTaken = self.stats.shots[2] - previous
+	local function countShot(openPlay, origin, previous)
+		local shotsTaken = match.stats.shots[2] - previous
 		if openPlay and shotsTaken > 0 then
 			openPlayShots += shotsTaken
 			if
-				origin.X * self.attackDir("A") >= field.HalfLength - field.PenaltyDepth
+				origin.X * match.attackDir("A") >= field.HalfLength - field.PenaltyDepth
 				and math.abs(origin.Z) <= field.PenaltyHalfWidth
 			then
 				boxShots += shotsTaken
 			end
 		end
-		return result
+	end
+	if match.releaseKick then
+		local releaseKick = match.releaseKick
+		function match:releaseKick(kick)
+			local previous, origin = self.stats.shots[2], kick.actor.pos
+			local result = releaseKick(self, kick)
+			countShot(kick.restart == nil, origin, previous)
+			return result
+		end
+	else
+		-- Reference builds may release the ball during performKick.
+		local performKick = match.performKick
+		function match:performKick(actor, ...)
+			local openPlay = self.phase == "Playing" and self.restart == nil
+			local previous, origin = self.stats.shots[2], actor.pos
+			local result = performKick(self, actor, ...)
+			countShot(openPlay, origin, previous)
+			return result
+		end
 	end
 
 	local nextCommand, thirdSeconds, sawHalftime = 0, 0, false

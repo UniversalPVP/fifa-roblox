@@ -26,6 +26,8 @@ local Constants = {
 		TouchReach = 3.05,
 		LooseDistance = 5.80,
 		BodyHeight = 4.15,
+		QuickTouchInterval = 0.125,
+		AudibleBounceSpeed = 7,
 	}),
 	Player = table.freeze({ StandingReach = 5.2, SlidingReach = 8.1, InputTimeout = 0.38, MaxInputHz = 36 }),
 	Academy = table.freeze({
@@ -38,6 +40,10 @@ local Constants = {
 	}),
 	Match = table.freeze({
 		Step = 1 / 60,
+		PassWindupTicks = 3,
+		AerialWindupTicks = 4,
+		StrikeWindupTicks = 5,
+		StrikeDuration = 0.42,
 		AIInterval = 1 / 8,
 		SnapshotInterval = 1 / 12,
 		HalfSeconds = 2700,

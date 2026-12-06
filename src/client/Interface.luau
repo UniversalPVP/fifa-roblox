@@ -18,15 +18,28 @@ local Interface = {}
 Interface.__index = Interface
 
 local ink, panel, raised = Theme.ink, Theme.panel, Theme.raised
-local ice, gray, gold, line = Theme.ice, Theme.gray, Theme.gold, Theme.line
+local ice, gray, gold, mint, line = Theme.ice, Theme.gray, Theme.gold, Theme.mint, Theme.line
 local white = Color3.new(1, 1, 1)
+local sportsFont = Font.new(Font.fromEnum(Enum.Font.Oswald).Family, Enum.FontWeight.Bold)
 
 local menuSize = Vector2.new(1344, 676)
-local pageOrder = { "Match", "Career", "Tactics", "Academy", "FreeArena", "Stats", "Settings" }
-local pageLabels =
-	{ "JOUER", "CARRIÈRE MANAGER", "MON ÉQUIPE", "ENTRAÎNEMENT", "ARÈNE LIBRE", "STATISTIQUES", "PARAMÈTRES" }
-local railX, railWidth = 71, 252
-local subpageParent = { MatchSetup = "Match", Controls = "Settings" }
+local railItems = {
+	{ "MATCH RAPIDE", "Match" },
+	{ "CARRIÈRE MANAGER", "Career" },
+	{ "CARRIÈRE JOUEUR" },
+	{ "MULTIJOUEUR" },
+	{ "MON ÉQUIPE", "Tactics" },
+	{ "ENTRAÎNEMENT", "Academy" },
+	{ "PARAMÈTRES", "Settings" },
+}
+local pageOrder = {}
+for _, item in railItems do
+	if item[2] then
+		table.insert(pageOrder, item[2])
+	end
+end
+local railX, railWidth = 71, 251
+local subpageParent = { MatchSetup = "Match", Controls = "Settings", FreeArena = "Academy", Stats = "Academy" }
 local keyboardDirections = {
 	[Enum.KeyCode.Up] = "NextSelectionUp",
 	[Enum.KeyCode.Down] = "NextSelectionDown",
@@ -449,29 +462,35 @@ function Interface:buildMenu()
 	self.tabs = {}
 	self.tabStyles = {}
 	self.railButtons = {}
-	for index, key in pageOrder do
-		local tab = button(
-			base,
-			key,
-			pageLabels[index],
-			railX,
-			101 + (index - 1) * 55,
-			railWidth,
-			51,
-			false,
-			function()
-				self:selectPage(key)
-			end
-		)
-		tab.TextSize = 24
-		tab.Font = Enum.Font.GothamBlack
+	self.railRows = {}
+	for index, item in railItems do
+		local caption, key = item[1], item[2]
+		if not key then
+			local unavailable =
+				label(base, "Indisponible" .. index, caption, railX, 0, railWidth, 51, 24, gray, true)
+			unavailable.Font = Enum.Font.Oswald
+			unavailable.TextTransparency = 0.43
+			unavailable.Interactable = false
+			local status = label(unavailable, "État", "À VENIR", 178, 0, 62, 18, 11, gray, true)
+			status.AnchorPoint = Vector2.new(0, 0.5)
+			status.Position = UDim2.new(0, 178, 0.5, 1)
+			status.TextTransparency = 0.2
+			self.railRows[index] = unavailable
+			continue
+		end
+		local tab = button(base, key, caption, railX, 101 + (index - 1) * 55, railWidth, 51, false, function()
+			self:selectPage(key)
+		end)
+		tab.TextSize = 28
+		tab.FontFace = sportsFont
 		tab.TextXAlignment = Enum.TextXAlignment.Left
 		self.tabs[key] = tab
-		self.railButtons[index] = tab
-		local style = MenuTextOption.attach(tab)
-		local marker = frame(tab, "OngletActif", -19, 0, 3, 21, gold)
+		table.insert(self.railButtons, tab)
+		self.railRows[index] = tab
+		local style = MenuTextOption.attach(tab, self.settings.uiCue)
+		local marker = frame(tab, "OngletActif", -16, 0, 3, 23, mint)
 		marker.AnchorPoint = Vector2.new(0, 0.5)
-		marker.Position = UDim2.new(0, -19, 0.5, 0)
+		marker.Position = UDim2.new(0, -16, 0.5, 0)
 		marker.Interactable = false
 		self.tabStyles[key] = function(active)
 			marker.Visible = active
@@ -493,11 +512,11 @@ function Interface:buildMenu()
 	local match = frame(content, "Match", 0, 0, 1116, 580, ink, 1)
 	local feature = frame(match, "AvantMatch", 90, 70, 499, 265, ink, 1)
 	self.menuFeature = feature
-	local accent = frame(feature, "Accent", 0, 0, 42, 3, gold)
+	local accent = frame(feature, "Accent", 0, 0, 44, 2, mint)
 	accent.BackgroundTransparency = 0.02
-	label(feature, "Lieu", "STADE DU MÉRIDIEN", 0, 13, 460, 28, 15, gold, true)
-	local title = label(feature, "Titre", "MATCH RAPIDE", 0, 44, 499, 64, 56, ice, true)
-	title.Font = Enum.Font.GothamBlack
+	label(feature, "Lieu", "CENTRE DU MÉRIDIEN", 0, 13, 460, 28, 14, mint, true)
+	local title = label(feature, "Titre", "MATCH RAPIDE", 0, 44, 499, 69, 61, ice, true)
+	title.FontFace = sportsFont
 	self.matchup = label(feature, "Affiche", "", 0, 120, 499, 37, 26, ice, true)
 	self.matchup.TextTruncate = Enum.TextTruncate.AtEnd
 	self.matchFacts = label(feature, "ReglagesActifs", "", 0, 159, 480, 29, 19, gray)
@@ -505,8 +524,9 @@ function Interface:buildMenu()
 		self:start()
 	end)
 	self.play.TextSize = 17
+	self.play.BackgroundColor3 = mint
 	self.play:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0, 4)
-	polishButton(self.play, gold, Color3.fromRGB(255, 237, 165))
+	polishButton(self.play, mint, Color3.fromRGB(162, 246, 202))
 	self.configure = button(feature, "Configurer", "Configurer", 233, 215, 150, 48, false, function()
 		self:selectPage("MatchSetup", "content")
 	end)
@@ -521,7 +541,7 @@ function Interface:buildMenu()
 	label(options, "Intitule", "Configurer le match", 31, 25, 745, 63, 39, ice, true)
 	frame(options, "Filet", 31, 108, 1025, 1, line, 0.42)
 	button(options, "Retour", "‹  Retour", 894, 36, 162, 46, false, function()
-		self:selectPage("Match", self.configure)
+		self:selectPage("Match", self.configure, "back")
 	end)
 	self.homeCard = self:makeClubCard(options, "Home", "VOTRE CLUB", 31, 137)
 	self.awayCard = self:makeClubCard(options, "Away", "ADVERSAIRE IA", 574, 137)
@@ -579,6 +599,16 @@ function Interface:buildMenu()
 			end
 		end
 	)
+	for _, spec in { { "FreeArena", "Arène libre", 756 }, { "Stats", "Statistiques", 936 } } do
+		button(academy, spec[1], spec[2] .. "  ›", spec[3], 13, 173, 36, false, function()
+			self:selectPage(spec[1], "content")
+		end)
+	end
+	for _, subpage in { freeArena, stats } do
+		button(subpage, "RetourAcademie", "‹  Entraînement", 926, 11, 183, 39, false, function()
+			self:selectPage("Academy", "content", "back")
+		end)
+	end
 	local settingsPanel = frame(content, "Settings", 0, 0, 1116, 503, ink, 1)
 	self:buildSettings(settingsPanel)
 	local controls = frame(content, "Controls", 0, 0, 1116, 503, ink, 1)
@@ -611,26 +641,33 @@ function Interface:buildMenu()
 end
 
 function Interface:buildSettings(parent)
-	local box = frame(parent, "Panneau", 0, 22, 1116, 432, panel, 0.04)
-	round(box, 14)
+	local box = frame(parent, "Panneau", 0, 5, 1116, 491, panel, 0.04)
+	round(box, 7)
 	border(box, line, 0.4)
-	label(box, "T", "Réglages", 32, 23, 420, 53, 38, ice, true)
+	local title = label(box, "T", "PARAMÈTRES", 32, 13, 499, 52, 39, ice, true)
+	title.FontFace = sportsFont
+	label(box, "Son", "AUDIO", 34, 72, 370, 23, 14, mint, true)
+	label(box, "Jeu", "CAMÉRA ET JEU", 34, 179, 370, 23, 14, mint, true)
+	frame(box, "FiletAudio", 34, 171, 1047, 1, line, 0.35)
 	self.settingValues = {}
+	local levels = { "Muet", "Réduit", "Standard" }
 	local descriptions = {
+		{ "music", "MUSIQUE", levels },
+		{ "sound", "EFFETS SONORES", levels },
+		{ "ambience", "AMBIANCE DU STADE", levels },
 		{ "view", "ANGLE DE CAMÉRA", cameraNames },
 		{ "zoom", "RECUL DE CAMÉRA", { "Proche", "Standard", "Éloigné" } },
 		{ "height", "HAUTEUR DE CAMÉRA", { "Basse", "Standard", "Haute" } },
 		{ "assist", "ASSISTANCE", { "Faible", "Standard", "Forte" } },
 		{ "layout", "CLAVIER", { "Auto", "AZERTY", "QWERTY" } },
-		{ "audio", "VOLUME DES SIGNAUX", { "Muet", "Réduit", "Standard" } },
 		{ "quality", "DÉTAILS DU STADE", { "Réduits", "Complets" } },
 		{ "mouseAim", "VISÉE À LA SOURIS", { "Désactivée", "Activée" } },
 		{ "coach", "ENTRAÎNEUR VISUEL", { "Désactivé", "Activé" } },
 		{ "replay", "RALENTI DES BUTS", { "Désactivé", "Activé" } },
 	}
 	for index, entry in ipairs(descriptions) do
-		local y = 98 + math.floor((index - 1) / 4) * 93
-		local x = 35 + (index - 1) % 4 * 264
+		local y = if index <= 3 then 99 else 203 + math.floor((index - 4) / 3) * 78
+		local x = 35 + (index - 1) % 3 * 354
 		local field, caption, values = entry[1], entry[2], entry[3]
 		local function selectedIndex()
 			local current = self.settings[field]
@@ -641,7 +678,7 @@ function Interface:buildSettings(parent)
 			end
 			return current or 1
 		end
-		local display = choose(box, field, caption, x, y, 247, function(delta)
+		local display = choose(box, field, caption, x, y, 339, function(delta)
 			local nextIndex = cycle(selectedIndex(), delta, #values)
 			local currentType = type(self.settings[field])
 			if currentType == "boolean" then
@@ -652,11 +689,14 @@ function Interface:buildSettings(parent)
 				self.settings[field] = nextIndex
 			end
 			self:refreshSettings()
+			if self.settings.uiCue then
+				self.settings.uiCue("confirm")
+			end
 			self.savePreferences({ settings = self.settings })
 		end)
 		self.settingValues[index] = { display, values, selectedIndex }
 	end
-	button(box, "Modifier", "Configurer les commandes  ›", 35, 361, 338, 48, true, function()
+	button(box, "Modifier", "Configurer les commandes  ›", 35, 426, 338, 43, false, function()
 		self:selectPage("Controls", "content")
 	end)
 end
@@ -697,7 +737,7 @@ function Interface:buildControls(parent)
 		self.savePreferences({ settings = self.settings })
 	end)
 	button(box, "Retour", "Retour", 986, 72, 94, 34, false, function()
-		self:selectPage("Settings", "content")
+		self:selectPage("Settings", "content", "back")
 	end)
 	local rows = Instance.new("ScrollingFrame")
 	rows.Name = "Actions"
@@ -925,8 +965,11 @@ function Interface:menuInput(input, processed)
 	elseif key == Enum.KeyCode.Backspace or key == Enum.KeyCode.Escape or key == Enum.KeyCode.ButtonB then
 		local parent = subpageParent[self.menuPage]
 		if parent then
-			self:selectPage(parent, if parent == "Match" then self.configure else "content")
+			self:selectPage(parent, if parent == "Match" then self.configure else "content", "back")
 		elseif current and not rail then
+			if self.settings.uiCue then
+				self.settings.uiCue("back")
+			end
 			self:queueMenuNavigation("rail")
 		end
 	elseif
@@ -964,7 +1007,7 @@ function Interface:stopMenuTransition()
 	self.pages[self.menuPage].Position = UDim2.fromOffset(0, 0)
 end
 
-function Interface:selectPage(page, focus)
+function Interface:selectPage(page, focus, cue)
 	if self.menuPage == "Controls" and page ~= "Controls" and self.input then
 		self.input:cancelRebind()
 	end
@@ -1000,7 +1043,7 @@ function Interface:selectPage(page, focus)
 			self.menuTransition:Play()
 		end
 		if self.settings.uiCue then
-			self.settings.uiCue()
+			self.settings.uiCue(cue or "confirm", self.tabs[self.activeTab])
 		end
 	end
 	local target = focus or (if inputIsGamepad() or (changed and hadMenuFocus) then "rail" else nil)
@@ -1012,6 +1055,9 @@ function Interface:start(mode, drill)
 		return
 	end
 	self.nextStart = os.clock() + 1.5
+	if self.menu.Visible and self.settings.uiCue then
+		self.settings.uiCue("confirm", self.play)
+	end
 	self.startStatus.Text = if mode == "Academy"
 		then "Chargement de l’exercice…"
 		elseif mode == "FreeArena" then "Chargement de l’arène…"
@@ -1193,6 +1239,9 @@ function Interface:buildOverlay()
 		end
 	end)
 	self.overlayBack = button(box, "Retour", "Retour au menu", 154, 467, 232, 32, false, function()
+		if self.settings.uiCue then
+			self.settings.uiCue("back", self.overlayBack)
+		end
 		self.send("Menu")
 	end)
 	self.overlayBreak = centered(box, "Reprise", "", 35, 405, 470, 48, 17, ice, true)
@@ -1877,8 +1926,8 @@ function Interface:layoutMenu(viewport)
 	self.menuBase.Position = UDim2.new(0.5, -math.clamp(horizontalMargin - 18, 0, 62), 0.045, 0)
 	local height = viewport.Y / scale
 	local firstRow = math.max(89, height * 0.108)
-	local rowHeight = math.clamp(height * 0.079, 52, 94)
-	for index, option in self.railButtons do
+	local rowHeight = math.clamp(height * 0.069, 53, 87)
+	for index, option in self.railRows do
 		option.Position = UDim2.fromOffset(railX, firstRow + (index - 1) * rowHeight)
 		option.Size = UDim2.fromOffset(railWidth, rowHeight - 3)
 	end

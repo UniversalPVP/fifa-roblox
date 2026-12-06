@@ -84,15 +84,19 @@ function Ball.new()
 		catchUntil = 0,
 		touchAt = 0,
 		touchTime = -math.huge,
+		resetCount = 0,
+		contactSequence = 0,
 	}, Ball)
 end
 
 function Ball:reset(point: Vector3)
+	self.resetCount += 1
 	self.pos = Vector3.new(point.X, Radius, point.Z)
 	self.vel = Vector3.zero
 	self.spin = 0
 	self.rotation = CFrame.identity
 	self.owner, self.lastTouch, self.blockedActor = nil, nil, nil
+	self.preparingHeader = nil
 	self.freeUntil, self.catchUntil, self.touchAt = 0, 0, 0
 	self.touchTime = -math.huge
 end
@@ -147,6 +151,16 @@ end
 
 function Ball:render(part: BasePart)
 	part.CFrame = CFrame.new(self.pos) * self.rotation
+	if self.renderedContact ~= self.contactSequence then
+		part:SetAttribute("ContactKind", self.contactKind)
+		part:SetAttribute("ContactSequence", self.contactSequence)
+		self.renderedContact = self.contactSequence
+	end
+end
+
+function Ball:recordContact(kind: string)
+	self.contactKind = kind
+	self.contactSequence += 1
 end
 
 function Ball:moveFree(dt: number)
@@ -175,28 +189,42 @@ function Ball:moveOwned(time: number, dt: number)
 		self.vel = self.vel:Lerp(targetVelocity, 1 - math.exp(-22 * dt))
 		return
 	end
-	local gap = Math.planar(self.pos - owner.pos).Magnitude
+	local offset = Math.planar(self.pos - owner.pos)
+	local gap = offset.Magnitude
 	if gap > Tune.LooseDistance then
 		self.owner = nil
 		return
 	end
 	local speed = owner.vel.Magnitude
-	if time < self.touchAt or gap > Tune.TouchReach + speed * 0.040 or self.pos.Y > Tune.ControlHeight then
+	if gap > Tune.TouchReach + speed * 0.040 or self.pos.Y > Tune.ControlHeight then
+		return
+	end
+	local rolling = Math.planar(self.vel)
+	local direction = if speed >= 2.0 then Math.unit(owner.vel, owner.face) else owner.face
+	local correcting = rolling.Magnitude > 4
+		and (
+			(speed > 3 and direction:Dot(rolling.Unit) < 0.52)
+			or (rolling.Magnitude > speed + 6 and offset:Dot(rolling) > 0)
+		)
+	if time < self.touchAt and (not correcting or time - self.touchTime < Tune.QuickTouchInterval) then
 		return
 	end
 	local stride = math.clamp(speed / 25, 0, 1)
 	local cadence = 0.24 + stride * 0.092 - owner.stats.dribble * 0.052
 	local reach = if owner.protect then 0.64 + stride * 0.34 else 0.88 + stride * 1.26
-	local direction = if speed >= 2.0 then Math.unit(owner.vel, owner.face) else owner.face
+	if correcting then
+		cadence *= 0.80
+		reach *= 0.85
+	end
 	local target = owner.pos + owner.vel * (cadence * 0.96) + direction * reach
 	local delta = Math.planar(target - self.pos)
 	local travel = (1 - math.exp(-Tune.Friction * cadence)) / Tune.Friction
 	local targetVelocity = delta / travel
-	local change = targetVelocity - Math.planar(self.vel)
+	local change = targetVelocity - rolling
 	self.touchAt = time + cadence
 	if change.Magnitude > 0.74 then
 		local limit = 15 + speed * 0.43 + owner.stats.dribble * 3
-		self.vel += Math.limit(change, limit)
+		self.vel += Math.limit(change, limit * (if correcting then 1.18 else 1))
 		self.touchTime = time
 	end
 end
@@ -209,6 +237,7 @@ function Ball:frameCollision(previous: Vector3, point: Vector3, dt: number): Vec
 	self.vel -= normal * self.vel:Dot(normal) * (1 + Tune.PostRestitution)
 	self.vel *= 0.91
 	self.spin *= 0.53
+	self:recordContact("post")
 	local contact = center + normal * (Radius + Tune.PostRadius + 0.008)
 	return contact + self.vel * (dt * (1 - time))
 end
@@ -218,6 +247,9 @@ function Ball:ground(point: Vector3): Vector3
 		return point
 	end
 	if self.vel.Y < -1.75 then
+		if self.vel.Y < -Tune.AudibleBounceSpeed then
+			self:recordContact("bounce")
+		end
 		self.vel = Math.planar(self.vel) * Tune.PitchImpactGrip - Vector3.yAxis * self.vel.Y * Tune.Bounce
 	else
 		self.vel = Math.planar(self.vel)
@@ -236,6 +268,7 @@ function Ball:playerCollision(actors, previous: Vector3, time: number, dt: numbe
 	for _, actor in actors do
 		if
 			actor.sentOff
+			or actor == self.preparingHeader
 			or (owner and actor.side == owner.side)
 			or (actor == self.blockedActor and time < self.freeUntil)
 		then
@@ -289,6 +322,7 @@ function Ball:playerCollision(actors, previous: Vector3, time: number, dt: numbe
 		self:release(receiver, velocity, time, self.spin * 0.34)
 		self.pos = self:ground(impact + axis * 0.015 + velocity * (dt * (1 - closestTime)))
 		self.touchTime = time
+		self:recordContact("deflection")
 	end
 	return nil
 end

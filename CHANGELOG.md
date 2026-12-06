@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 0.9.0 · 6 décembre 2026
+
+- Centre d’entraînement au crépuscule avec projecteurs 3D, halo léger et caméra lente. Navigation compacte, contraste renforcé et accents vert menthe.
+- Silhouettes et tenues retravaillées, bras et jambes articulés, foulées et appuis progressifs, respiration et transfert d’appui au repos.
+- Les passes et les frappes libèrent le ballon au contact prévu par le mouvement. Les touches de conduite et les impulsions du ballon suivent le rythme des appuis.
+- Musique, effets sonores et ambiance du stade réglables séparément. Les pas et contacts bénéficient de sons dédiés et les appuis proches soulèvent quelques brins de pelouse.
+
 ## 0.8.0 · 6 décembre 2026
 
 - Accueil intégré à une scène 3D Roblox avec tribune, pelouse, ballon et joueur animé. Navigation rapprochée du bord gauche et boutons de match plus visibles.

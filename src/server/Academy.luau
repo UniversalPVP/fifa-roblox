@@ -776,11 +776,12 @@ function Academy:step(match, dt)
 	local boundary, side, edge =
 		Rules.boundary(previous, match.ball.pos, match.ball.lastTouch and match.ball.lastTouch.side, "H")
 	if self.id == "intercept" then
-		if self.releaseAt and match.ball.owner ~= self.rival then
+		local awaitingPass = self.releaseAt ~= nil or (match.pendingKick and match.pendingKick.actor == self.rival)
+		if awaitingPass and match.ball.owner ~= self.rival then
 			self:outcome(match, false, "Laisse partir la passe avant de couper sa trajectoire.")
-		elseif not self.releaseAt and collected == self.lead then
+		elseif not awaitingPass and collected == self.lead then
 			self:outcome(match, true, "Interception réussie.")
-		elseif not self.releaseAt and (match.ball.owner ~= nil or boundary or match.time - self.setupAt > 6.2) then
+		elseif not awaitingPass and (match.ball.owner ~= nil or boundary or match.time - self.setupAt > 6.2) then
 			self:outcome(match, false, "Coupe la trajectoire plus tôt.")
 		end
 	elseif self.id == "shield" or self.id == "jockey" then
