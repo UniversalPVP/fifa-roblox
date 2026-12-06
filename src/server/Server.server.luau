@@ -44,6 +44,10 @@ local function level(value, fallback: number, maximum: number): number
 	return math.round(number(value, fallback, 1, maximum))
 end
 
+local function homePlayerId(value): boolean
+	return type(value) == "string" and #value == 3 and string.match(value, "^H%d%d$") ~= nil
+end
+
 local function options(data, existing)
 	local home = level(data.home, existing.homeClub, #Config.Clubs)
 	local away = level(data.away, existing.awayClub, #Config.Clubs)
@@ -72,6 +76,7 @@ local function options(data, existing)
 		depth = level(data.depth, existing.depth, 3),
 		press = level(data.press, existing.press, 3),
 		mode = if data.mode == "Training" then "Training" else "Match",
+		overtime = data.overtime == true,
 	}
 end
 
@@ -92,7 +97,7 @@ local function considerPlayer(player)
 	if not host then
 		host = player
 	end
-	budgets[player] = { move = -math.huge, action = -math.huge, control = -math.huge }
+	budgets[player] = { move = -math.huge, action = -math.huge, control = -math.huge, squad = -math.huge }
 end
 
 for _, player in Players:GetPlayers() do
@@ -134,7 +139,10 @@ Command.OnServerEvent:Connect(function(player, verb, payload)
 	end
 	local data = if type(payload) == "table" then payload else {}
 	if verb == "Move" then
-		if now - budget.move < 1 / Constants.Player.MaxInputHz or match.phase ~= "Playing" then
+		if
+			now - budget.move < 1 / Constants.Player.MaxInputHz
+			or (match.phase ~= "Playing" and match.phase ~= "Shootout")
+		then
 			return
 		end
 		budget.move = now
@@ -151,6 +159,25 @@ Command.OnServerEvent:Connect(function(player, verb, payload)
 		match:action(data.name, number(data.power, 0.4, 0, 1), direction, level(data.assist, 2, 3))
 		return
 	end
+	if verb == "Substitute" or verb == "CancelSub" then
+		if
+			match.phase ~= "Paused"
+			or match.shootout
+			or now - budget.squad < 0.18
+			or not homePlayerId(data.outId)
+			or (verb == "Substitute" and not homePlayerId(data.inId))
+		then
+			return
+		end
+		budget.squad = now
+		if verb == "Substitute" then
+			match.substitutions:request(match, data.outId, data.inId)
+		else
+			match.substitutions:cancel(match, data.outId)
+		end
+		sendState(player)
+		return
+	end
 	if now - budget.control < 0.29 then
 		return
 	end
@@ -161,7 +188,7 @@ Command.OnServerEvent:Connect(function(player, verb, payload)
 		match:pause()
 	elseif verb == "Resume" then
 		match:resume()
-	elseif verb == "Tactics" and match.phase == "Paused" then
+	elseif verb == "Tactics" and match.phase == "Paused" and not match.shootout then
 		match:applyTactics(options(data, match))
 	elseif verb == "Menu" then
 		match:menu()

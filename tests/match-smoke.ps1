@@ -145,7 +145,7 @@ for difficulty = 1, 3 do
 		end
 	end
 	local snap = match:snapshot()
-	assert(snap.phase == "Fulltime" and snap.clock == 5400 and snap.half == 2, "Match did not finish")
+	assert(snap.phase == "Fulltime" and snap.clock == 5400 + snap.addedTime and snap.half == 2, "Match did not finish")
 	assert(phases.Halftime == 1 and phases.Kickoff >= 2, "Halftime must lead to a second kickoff")
 	local shots, passes, saves = snap.stats.shots, snap.stats.passes, snap.stats.saves
 	total.goals += snap.score[1] + snap.score[2]
@@ -175,6 +175,8 @@ $modules = [ordered]@{
     Footballers = 'src/server/Footballers.luau'
     Rules = 'src/server/Rules.luau'
     FootballAI = 'src/server/FootballAI.luau'
+    Substitutions = 'src/server/Substitutions.luau'
+    Shootout = 'src/server/Shootout.luau'
     Match = 'src/server/Match.luau'
 }
 

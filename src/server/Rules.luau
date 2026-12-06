@@ -64,7 +64,7 @@ end
 
 function Rules.foulRestart(point: Vector3, attack: number)
 	if point.X * attack > Field.HalfLength - Field.PenaltyDepth and math.abs(point.Z) < Field.PenaltyHalfWidth then
-		return "Penalty", Math.point(attack * 83, 0)
+		return "Penalty", Math.point(attack * (Field.HalfLength - Field.PenaltyDistance), 0)
 	end
 	return "FreeKick", point
 end

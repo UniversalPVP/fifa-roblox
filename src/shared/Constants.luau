@@ -6,6 +6,7 @@ local Constants = {
 		GoalHeight = 8,
 		PenaltyDepth = 32,
 		PenaltyHalfWidth = 40.3,
+		PenaltyDistance = 22,
 	}),
 	Ball = table.freeze({
 		Radius = 1.05,
@@ -19,7 +20,16 @@ local Constants = {
 		ControlDamping = 8.5,
 	}),
 	Player = table.freeze({ StandingReach = 5.2, SlidingReach = 8.1, InputTimeout = 0.38, MaxInputHz = 36 }),
-	Match = table.freeze({ Step = 1 / 60, AIInterval = 1 / 8, SnapshotInterval = 1 / 12, HalfSeconds = 2700 }),
+	Match = table.freeze({
+		Step = 1 / 60,
+		AIInterval = 1 / 8,
+		SnapshotInterval = 1 / 12,
+		HalfSeconds = 2700,
+		ExtraHalfSeconds = 900,
+		MaxAddedTime = 6 * 60,
+		PenaltySetupLimit = 8,
+		PenaltyFlightLimit = 2.5,
+	}),
 }
 
 return table.freeze(Constants)

@@ -6,7 +6,10 @@ local Arena = require(script.Parent.Arena)
 local Ball = require(script.Parent.Ball)
 local FootballAI = require(script.Parent.FootballAI)
 local Footballers = require(script.Parent.Footballers)
+local Officials = require(script.Parent.Officials)
 local Rules = require(script.Parent.Rules)
+local Shootout = require(script.Parent.Shootout)
+local Substitutions = require(script.Parent.Substitutions)
 
 local Field, Tune = Constants.Field, Constants.Match
 local Match = {}
@@ -41,6 +44,7 @@ function Match.new(arena)
 		phase = "Menu",
 		time = 0,
 		clock = 0,
+		stoppageSeconds = 0,
 		half = 1,
 		duration = 4,
 		difficulty = 2,
@@ -84,9 +88,15 @@ function Match.new(arena)
 	end
 	self.attackDir = function(side)
 		local direction = if side == "H" then 1 else -1
-		return if self.half == 1 then direction else -direction
+		return if self.half % 2 == 1 then direction else -direction
+	end
+	if arena.model then
+		self.officials = Officials.new(arena.model)
 	end
 	self:createTeams()
+	if self.officials then
+		self.officials:reset(self)
+	end
 	return self
 end
 
@@ -98,6 +108,10 @@ function Match:createTeams()
 	self.arena.footballers:ClearAllChildren()
 	self.home = Config.newTeam("H", self.homeClub, self.homeKit, self.formation)
 	self.away = Config.newTeam("A", self.awayClub, self.awayKit, "4-3-3")
+	self.substitutions = Substitutions.new(
+		Config.newBench("H", self.homeClub, self.homeKit),
+		Config.newBench("A", self.awayClub, self.awayKit)
+	)
 	self.actors = table.clone(self.home)
 	for _, actor in self.away do
 		table.insert(self.actors, actor)
@@ -158,20 +172,32 @@ function Match:start(options)
 	self.formation, self.homeTactic = options.formation, options.tactic
 	self.width, self.depth, self.press = options.width, options.depth, options.press
 	self.mode = options.mode
+	self.overtime = options.overtime == true and self.mode ~= "Training"
+	self.shootout = nil
 	self.half, self.clock = 1, 0
+	self.periodStarted, self.stoppageSeconds, self.addedTime = false, 0, nil
+	self.liveRestart, self.penaltyDeadline, self.penaltyFlightUntil = nil, nil, nil
 	self.score, self.stats = { 0, 0 }, newStats()
 	self.pressUntil, self.keeperUntil, self.callUntil = 0, 0, 0
 	self.ai = FootballAI.new()
 	self:createTeams()
 	self:queueRestart("Kickoff", "H", Vector3.zero, kickoffPause, true)
+	if self.officials then
+		self.officials:reset(self)
+	end
 end
 
 function Match:menu()
 	self.phase, self.message = "Menu", ""
 	self.restart, self.offside = nil, nil
+	self.shootout = nil
+	self.liveRestart, self.penaltyDeadline, self.penaltyFlightUntil = nil, nil, nil
 	self.ball:reset(Vector3.zero)
 	self:clearInput()
 	self:resetPositions()
+	if self.officials then
+		self.officials:reset(self)
+	end
 	self:render()
 end
 
@@ -182,6 +208,7 @@ function Match:pause()
 		or self.phase == "Restart"
 		or self.phase == "Goal"
 		or self.phase == "Halftime"
+		or self.phase == "Shootout"
 	then
 		self.previousPhase = self.phase
 		self.phase = "Paused"
@@ -227,6 +254,8 @@ function Match:queueRestart(
 	self.message = message or labels[kind]
 	self.cue = "whistle"
 	self.restart = { kind = kind, side = side, point = point, at = self.time + delay }
+	self.liveRestart, self.penaltyDeadline, self.penaltyFlightUntil = nil, nil, nil
+	self.shotSide = nil
 	self.event += 1
 	self.offside = nil
 	self.reception = nil
@@ -235,6 +264,10 @@ function Match:queueRestart(
 		self:resetPositions()
 	end
 	self.ball:reset(point)
+	local changes = self.substitutions:atStoppage(self)
+	if changes > 0 then
+		self.message ..= if changes == 1 then "  •  1 remplacement" else "  •  " .. changes .. " remplacements"
+	end
 	local taker
 	if kind == "GoalKick" and not self:team(side)[1].sentOff then
 		taker = self:team(side)[1]
@@ -286,9 +319,15 @@ end
 
 function Match:beginRestart()
 	local restart = self.restart
+	self.substitutions:atStoppage(self)
 	self.phase, self.message = "Playing", ""
+	self.periodStarted = true
 	self.liveRestart = restart.kind
 	self.restart = nil
+	if restart.kind == "Penalty" then
+		self.penaltyDeadline = self.time + Tune.PenaltySetupLimit
+		self.message = "Penalty  •  Charger un tir"
+	end
 	self.ball:take(restart.taker, self.time, restart.kind == "Touch")
 	if restart.taker.side == "A" then
 		local direction = restart.taker.face
@@ -351,6 +390,9 @@ function Match:performKick(actor, kind: string, power: number, wanted: Vector3?,
 	local direction = Math.unit(wanted and Math.planar(wanted) or actor.face, actor.face)
 	local help = (assist or 2) / 3
 	local restart = self.liveRestart
+	if restart == "Penalty" and not shot[kind] then
+		return false
+	end
 	if restart == "Touch" then
 		kind = "throw"
 	end
@@ -393,6 +435,10 @@ function Match:performKick(actor, kind: string, power: number, wanted: Vector3?,
 	ball:kick(actor, kind, power, direction, self.time)
 	self.shotSide = if isShot then actor.side else nil
 	self.liveRestart = nil
+	if restart == "Penalty" then
+		self.penaltyFlightUntil = self.time + Tune.PenaltyFlightLimit
+		self.message = ""
+	end
 	self.stats.possession[Rules.index(actor.side)] += 0.03
 	if isShot then
 		self.stats.shots[Rules.index(actor.side)] += 1
@@ -460,6 +506,10 @@ function Match:performTackle(actor, slide: boolean)
 		local kind, point = Rules.foulRestart(victim.pos, self.attackDir(victim.side))
 		local card = if actor.sentOff then "  •  Carton rouge" elseif slide then "  •  Carton jaune" else ""
 		self:queueRestart(kind, victim.side, point, 1.55, false, labels[kind] .. card)
+		if self.restart and slide then
+			self.restart.offender = actor
+			self.restart.card = if actor.sentOff then "Red" else "Yellow"
+		end
 		self.cue = "whistle"
 		return true
 	end
@@ -555,40 +605,76 @@ function Match:finish()
 	self:clearInput()
 end
 
-function Match:checkClock()
-	if self.mode == "Training" then
-		return
+function Match:nominalLimit(): number
+	return if self.half <= 2
+		then Tune.HalfSeconds * self.half
+		else 2 * Tune.HalfSeconds + Tune.ExtraHalfSeconds * (self.half - 2)
+end
+
+function Match:advanceClock(dt: number, stopped: boolean)
+	local elapsed = dt * (Tune.HalfSeconds * 2 / (self.duration * 60))
+	local limit = self:nominalLimit()
+	if stopped and self.addedTime == nil and self.clock < limit then
+		self.stoppageSeconds += math.min(elapsed, limit - self.clock)
 	end
-	local limit = Tune.HalfSeconds * self.half
-	if self.clock < limit then
-		return
-	end
-	self.clock = limit
-	if self.half == 1 then
-		self.phase, self.message, self.cue = "Halftime", labels.Halftime, "whistle"
-		self.event += 1
-		self.phaseAt = self.time + 4.5
-		self:clearInput()
-	else
-		self:finish()
+	self.clock += elapsed
+	if self.mode ~= "Training" and self.addedTime == nil and self.clock >= limit then
+		self.addedTime = math.min(Tune.MaxAddedTime, math.round(self.stoppageSeconds / 60) * 60)
 	end
 end
 
-function Match:secondHalf()
-	self.half = 2
+function Match:checkClock()
+	if self.mode == "Training" then
+		return false
+	end
+	local limit = self:nominalLimit() + (self.addedTime or 0)
+	local penaltyPending = self.liveRestart == "Penalty" or (self.restart and self.restart.kind == "Penalty")
+	local penaltyInFlight = self.penaltyFlightUntil and self.time < self.penaltyFlightUntil and not self.ball.owner
+	if self.clock < limit or penaltyPending or penaltyInFlight then
+		return false
+	end
+	self.clock = limit
+	local drawnCup = self.overtime and self.score[1] == self.score[2]
+	if self.half == 1 or self.half == 3 or (self.half == 2 and drawnCup) then
+		local message = if self.half == 2
+			then "Prolongations"
+			elseif self.half == 3 then "Mi-temps des prolongations"
+			else labels.Halftime
+		self.phase, self.message, self.cue = "Halftime", message, "whistle"
+		self.event += 1
+		self.phaseAt = self.time + 4.5
+		self:clearInput()
+		self.substitutions:atStoppage(self)
+	elseif self.half == 4 and drawnCup then
+		self.phase = "Shootout"
+		self:clearInput()
+		self.shootout = Shootout.new(self)
+	else
+		self:finish()
+	end
+	return true
+end
+
+function Match:nextPeriod()
+	self.clock = self:nominalLimit()
+	self.half += 1
+	self.periodStarted, self.stoppageSeconds, self.addedTime = false, 0, nil
 	for _, actor in self.actors do
 		actor.base = -actor.base
-		actor.stamina = math.min(1, actor.stamina + 0.31)
+		actor.stamina = math.min(1, actor.stamina + (if self.half == 2 then 0.31 else 0.16))
 	end
-	self:queueRestart("Kickoff", "A", Vector3.zero, kickoffPause, true)
+	self:queueRestart("Kickoff", if self.half % 2 == 1 then "H" else "A", Vector3.zero, kickoffPause, true)
 end
 
 function Match:render()
 	self.ball:render(self.arena.ball)
+	if self.officials then
+		self.officials:render(self)
+	end
 	for _, actor in self.actors do
 		if not actor.sentOff then
 			local performing = actor.actionEnd and actor.actionEnd > self.time
-			local speed = if self.phase == "Playing" then actor.vel.Magnitude else 0
+			local speed = if self.phase == "Playing" or self.phase == "Shootout" then actor.vel.Magnitude else 0
 			Arena.pose(
 				actor.visual,
 				actor.pos,
@@ -608,17 +694,42 @@ function Match:step(dt: number)
 		return
 	end
 	self.time += dt
-	if self.phase ~= "Playing" then
-		if (self.phase == "Kickoff" or self.phase == "Restart") and self.time >= self.restart.at then
-			self:beginRestart()
-		elseif self.phase == "Goal" and self.time >= self.phaseAt then
-			self:queueRestart("Kickoff", self.goalNext, Vector3.zero, kickoffPause, true)
-		elseif self.phase == "Halftime" and self.time >= self.phaseAt then
-			self:secondHalf()
+	if self.officials then
+		self.officials:step(self, dt)
+	end
+	if self.phase == "Shootout" then
+		if self.shootout:step(self, dt) then
+			self:finish()
 		end
 		return
 	end
-	self.clock += dt * (5400 / (self.duration * 60))
+	if self.phase ~= "Playing" then
+		if self.periodStarted and (self.phase == "Kickoff" or self.phase == "Restart" or self.phase == "Goal") then
+			self:advanceClock(dt, true)
+		end
+		if (self.phase == "Kickoff" or self.phase == "Restart") and self.time >= self.restart.at then
+			if not self:checkClock() then
+				self:beginRestart()
+			end
+		elseif self.phase == "Goal" and self.time >= self.phaseAt then
+			if not self:checkClock() then
+				self:queueRestart("Kickoff", self.goalNext, Vector3.zero, kickoffPause, true)
+			end
+		elseif self.phase == "Halftime" and self.time >= self.phaseAt then
+			self:nextPeriod()
+		end
+		return
+	end
+	self:advanceClock(dt, self.liveRestart == "Penalty")
+	if self.liveRestart == "Penalty" then
+		if self.time >= self.penaltyDeadline then
+			local taker = self.ball.owner
+			if taker then
+				self:performKick(taker, "shoot", 0.63, taker.face)
+			end
+		end
+		return
+	end
 	local selected = self.selected
 	if selected then
 		local active = self.time - self.inputAt < Constants.Player.InputTimeout
@@ -658,7 +769,7 @@ function Match:step(dt: number)
 		previous,
 		self.ball.pos,
 		self.ball.lastTouch and self.ball.lastTouch.side,
-		if self.half == 1 then "H" else "A"
+		if self.attackDir("H") == 1 then "H" else "A"
 	)
 	if kind == "Goal" then
 		self:goal(side, point)
@@ -677,18 +788,26 @@ function Match:step(dt: number)
 end
 
 function Match:action(name: string, power: number, direction: Vector3, assist: number)
-	local actor = self.selected
-	if not actor or actor.sentOff then
+	if self.phase == "Shootout" then
+		self.shootout:action(self, name, power, direction)
 		return
 	end
-	if name == "switch" and self.phase == "Playing" then
-		self:changePlayer(direction)
+	local actor = self.selected
+	if not actor or actor.sentOff then
 		return
 	end
 	if self.phase ~= "Playing" then
 		return
 	end
-	if name == "tackle" or name == "slide" then
+	if self.liveRestart == "Penalty" then
+		if shot[name] then
+			self:performKick(actor, name, power, direction, nil, assist)
+		end
+		return
+	end
+	if name == "switch" then
+		self:changePlayer(direction)
+	elseif name == "tackle" or name == "slide" then
 		if direction.Magnitude > 0.1 then
 			actor.face = direction
 		end
@@ -714,9 +833,13 @@ function Match:snapshot()
 	local owner = self.ball.owner
 	local total = math.max(0.001, self.stats.possession[1] + self.stats.possession[2])
 	local percentage = if total > 0.001 then math.floor(self.stats.possession[1] / total * 100 + 0.5) else 50
+	local displayClock = if self.addedTime
+		then math.min(self.clock, self:nominalLimit() + self.addedTime)
+		else self.clock
 	return {
 		phase = self.phase,
-		clock = math.floor(self.clock),
+		clock = math.floor(displayClock),
+		addedTime = self.addedTime or 0,
 		half = self.half,
 		score = self.score,
 		home = self.homeClub,
@@ -732,6 +855,10 @@ function Match:snapshot()
 		event = self.event,
 		cue = self.cue,
 		mode = self.mode,
+		substitutions = if self.phase == "Paused" and not self.shootout
+			then self.substitutions:snapshot(self)
+			else nil,
+		shootout = self.shootout and self.shootout:snapshot(),
 		stats = {
 			shots = self.stats.shots,
 			passes = self.stats.passes,

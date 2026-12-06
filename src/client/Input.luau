@@ -108,7 +108,7 @@ end
 
 function Input:active()
 	local phase = self.getState().phase
-	return phase == "Playing" or phase == "Kickoff" or phase == "Restart"
+	return phase == "Playing" or phase == "Kickoff" or phase == "Restart" or phase == "Shootout"
 end
 
 function Input:screenMove()
@@ -134,6 +134,17 @@ end
 
 function Input:actionFor(input)
 	local code = input.KeyCode
+	local state = self.getState()
+	if state.phase == "Shootout" and state.shootout and state.shootout.side == "A" then
+		if
+			code == key.Space
+			or code == key.ButtonB
+			or code == key.ButtonA
+			or input.UserInputType == kind.MouseButton1
+		then
+			return "keeper"
+		end
+	end
 	if code == key.ButtonB then
 		if self:modifier() then
 			return "finesse"
@@ -178,6 +189,10 @@ end
 function Input:begin(name, identifier, pointer)
 	if not self:active() then
 		return
+	end
+	local state = self.getState()
+	if name == "shoot" and state.phase == "Shootout" and state.shootout and state.shootout.side == "A" then
+		name = "keeper"
 	end
 	if charged[name] then
 		self.charging[identifier] = { name = name, start = os.clock(), pointer = pointer }

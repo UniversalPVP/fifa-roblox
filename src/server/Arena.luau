@@ -155,8 +155,8 @@ local function field(model)
 			mark(lines, Vector2.new(front, -box[2]), Vector2.new(goalX, -box[2]))
 			mark(lines, Vector2.new(front, box[2]), Vector2.new(goalX, box[2]))
 		end
-		local penaltyX = goalX - 22 * side
-		local angle = math.acos((PENALTY_DEPTH - 22) / 18.3)
+		local penaltyX = goalX - Constants.Field.PenaltyDistance * side
+		local angle = math.acos((PENALTY_DEPTH - Constants.Field.PenaltyDistance) / 18.3)
 		local heading = side == 1 and math.pi or 0
 		arc(lines, Vector2.new(penaltyX, 0), 18.3, heading - angle, heading + angle, 14)
 		spot(lines, penaltyX, 0, 0.53)
