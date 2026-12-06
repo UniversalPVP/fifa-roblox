@@ -1,3 +1,4 @@
+local GuiService = game:GetService("GuiService")
 local TweenService = game:GetService("TweenService")
 local Controls = require(game:GetService("ReplicatedStorage").PleinAxe.Controls)
 local Theme = require(script.Parent.Theme)
@@ -281,7 +282,7 @@ function AcademyUI:buildMatch(hud, gui, send)
 	self.resultTitle = write(result, "Titre", "", 29, 24, 459, 67, 33, ice, true)
 	self.resultMedal = write(result, "Medaille", "", 29, 105, 459, 55, 26, gold, true)
 	self.resultRecord = write(result, "Record", "", 29, 174, 459, 33, 16, gray, false)
-	action(result, "Recommencer", "Recommencer", 29, 228, 219, 45, function()
+	self.retry = action(result, "Recommencer", "Recommencer", 29, 228, 219, 45, function()
 		send("RetryDrill")
 	end)
 	action(result, "Retour", "Retour au centre", 266, 228, 222, 45, function()
@@ -296,6 +297,13 @@ function AcademyUI:updateMatch(drill, phase, device, touchPage, restart)
 	local completed = drill and (drill.phase == "Completed" or drill.phase == "Failed")
 	self.guide.Visible = drill ~= nil and not completed and phase ~= "Paused"
 	self.result.Visible = completed == true and phase ~= "Paused"
+	local selected = GuiService.SelectedObject
+	local resultSelected = selected and selected:IsDescendantOf(self.result)
+	if self.result.Visible and device == "gamepad" and not resultSelected then
+		GuiService.SelectedObject = self.retry
+	elseif not self.result.Visible and resultSelected then
+		GuiService.SelectedObject = nil
+	end
 	if not drill then
 		return
 	end
@@ -313,7 +321,9 @@ function AcademyUI:updateMatch(drill, phase, device, touchPage, restart)
 				progress,
 				math.ceil(drill.remaining)
 			)
-		self.guideHelp.Text = item.instructions
+		self.guideHelp.Text = if device == "keyboard" and item.keyboardInstructions
+			then item.keyboardInstructions
+			else item.instructions
 		for i, chip in self.guideControls do
 			local command = item.controls[i]
 			chip.Parent.Visible = command ~= nil
@@ -341,7 +351,10 @@ end
 
 function AcademyUI:resize(viewport)
 	local maxWidth = math.max(0.54, math.min((viewport.X - 30) / 516, 1))
-	self.resultScale.Scale, self.guideScale.Scale = maxWidth, maxWidth
+	local maxHeight = math.max(0.54, math.min((viewport.Y - 16) / 299, 1))
+	self.resultScale.Scale = math.min(maxWidth, maxHeight)
+	self.guideScale.Scale = math.min(maxWidth, math.max(0.54, viewport.Y * 0.31 / 184))
+	self.guide.Position = UDim2.new(0.5, 0, 0, math.clamp(viewport.Y * 0.04, 8, 20))
 end
 
 return AcademyUI

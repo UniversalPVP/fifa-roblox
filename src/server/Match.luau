@@ -798,6 +798,9 @@ function Match:step(dt: number)
 		return
 	end
 	self.time += dt
+	if self.academy and self.academy:checkTime(self) then
+		return
+	end
 	if self.officials then
 		self.officials:step(self, dt)
 	end
@@ -808,7 +811,7 @@ function Match:step(dt: number)
 		return
 	end
 	if self.phase ~= "Playing" then
-		if self.periodStarted and (self.restart or self.phase == "Goal") then
+		if not self.academy and self.periodStarted and (self.restart or self.phase == "Goal") then
 			self:advanceClock(dt, true)
 		end
 		if self.restart then
@@ -902,7 +905,7 @@ function Match:action(name: string, power: number, direction: Vector3, assist: n
 	if name == "switch" then
 		self:changePlayer(direction)
 		if self.academy and self.selected ~= actor then
-			self.academy:onSwitch(self, actor, self.selected)
+			self.academy:onSwitch(self, actor, self.selected, direction)
 		end
 	elseif name == "tackle" or name == "slide" then
 		if direction.Magnitude > 0.1 then

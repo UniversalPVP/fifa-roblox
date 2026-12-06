@@ -11,17 +11,37 @@
   pwsh -NoProfile -File tests/match-smoke.ps1 -AttackBenchmark -Reference v0.3.0
 .EXAMPLE
   pwsh -NoProfile -File tests/match-smoke.ps1 -AttackBenchmark -SeedOffset 10000
+.EXAMPLE
+  pwsh -NoProfile -File tests/match-smoke.ps1 -Academy
+.EXAMPLE
+  pwsh -NoProfile -File tests/match-smoke.ps1 -Academy -Keyboard -AcademyClub 3
+.EXAMPLE
+  pwsh -NoProfile -File tests/match-smoke.ps1 -Academy -Drill through -AcademySeed 4317
 .NOTES
   Uses the repo's .tools/luau/luau.exe or a luau executable on PATH. The test
   supplies small stand-ins for Roblox values and visuals. Run Studio separately
   to verify real input, replication, models, camera and user interface.
 #>
-param([string] $Luau, [switch] $AttackBenchmark, [string] $Reference, [int] $SeedOffset = 0)
+param(
+    [string] $Luau,
+    [switch] $AttackBenchmark,
+    [switch] $Academy,
+    [string] $Reference,
+    [int] $SeedOffset = 0,
+    [ValidatePattern('^[a-z_]+$')][string] $Drill,
+    [int] $AcademySeed = 2026,
+    [ValidateRange(1, 4)][int] $AcademyClub = 1,
+    [switch] $Keyboard
+)
 
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent $PSScriptRoot
-if (($Reference -or $PSBoundParameters.ContainsKey('SeedOffset')) -and -not $AttackBenchmark) {
-    throw '-Reference and -SeedOffset require -AttackBenchmark.'
+if (($AttackBenchmark -and $Academy) -or ($Reference -and -not ($AttackBenchmark -or $Academy))) {
+    throw 'Select only one benchmark mode. -Reference requires a benchmark mode.'
+}
+if (($PSBoundParameters.ContainsKey('SeedOffset') -and -not $AttackBenchmark) -or
+    (($Drill -or $Keyboard -or $PSBoundParameters.ContainsKey('AcademySeed') -or $PSBoundParameters.ContainsKey('AcademyClub')) -and -not $Academy)) {
+    throw 'Use -SeedOffset with -AttackBenchmark and -Drill, -AcademySeed, -AcademyClub or -Keyboard with -Academy.'
 }
 if (-not $Luau) {
     $bundledLuau = Join-Path $repoRoot '.tools/luau/luau.exe'
@@ -248,7 +268,24 @@ foreach ($module in $modules.GetEnumerator()) {
     [void] $program.AppendLine($source)
     [void] $program.AppendLine("end)()")
 }
-if ($AttackBenchmark) {
+if ($Academy) {
+    [void] $program.AppendLine('local pilots = {}')
+    foreach ($name in @('fundamentals', 'attack', 'defense')) {
+        $source = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $PSScriptRoot "academy-$name.luau")
+        [void] $program.AppendLine('for id, pilot in (function()')
+        [void] $program.AppendLine($source)
+        [void] $program.AppendLine('end)() do assert(not pilots[id], id) pilots[id] = pilot end')
+    }
+    $runner = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $PSScriptRoot 'academy-playthrough.luau')
+    [void] $program.AppendLine('local playthrough = (function()')
+    [void] $program.AppendLine($runner)
+    [void] $program.AppendLine('end)()')
+    $filterValue = if ($Drill) { '"' + $Drill + '"' } else { 'nil' }
+    $keyboardValue = if ($Keyboard) { 'true' } else { 'false' }
+    $rival = $AcademyClub % 4 + 1
+    [void] $program.AppendLine("local suite = playthrough({ Match = Match, Catalog = Catalog, Constants = Constants, arena = stadium, pilots = pilots, drill = $filterValue, seed = $AcademySeed, home = $AcademyClub, away = $rival, keyboard = $keyboardValue })")
+    [void] $program.AppendLine('assert(suite.passed == #suite.results, "Exercises did not reach a successful result")')
+} elseif ($AttackBenchmark) {
     $benchmark = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $PSScriptRoot 'attack-benchmark.luau')
     [void] $program.AppendLine('local benchmark = (function()')
     [void] $program.AppendLine($benchmark)

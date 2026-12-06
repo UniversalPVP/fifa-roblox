@@ -7,6 +7,7 @@ local Rules = require(script.Parent.Rules)
 
 local Field = Constants.Field
 local ControlHeight = Constants.Ball.ControlHeight
+local Tune = Constants.Academy
 local Academy = {}
 Academy.__index = Academy
 
@@ -219,9 +220,14 @@ function Academy:prepareCourse(match, course)
 	self.obstacles = {}
 	for index, point in course do
 		local center = xz(point[1], point[2])
-		if self.folder then
-			cone(self.folder, center + xz(0, -3.1))
-			cone(self.folder, center + xz(0, 3.1))
+		for _, sign in { -1, 1 } do
+			local post = center + xz(0, sign * Tune.GatePost)
+			if self.folder then
+				cone(self.folder, post)
+			end
+			if self.id == "slalom" then
+				table.insert(self.obstacles, post)
+			end
 		end
 		if self.id == "slalom" and index < #course then
 			local nextPoint = course[index + 1]
@@ -233,7 +239,7 @@ function Academy:prepareCourse(match, course)
 		end
 	end
 	local nextPoint = course[self.progress + 1]
-	self:drawTarget(xz(nextPoint[1], nextPoint[2]), 3.35)
+	self:drawTarget(xz(nextPoint[1], nextPoint[2]), Tune.GateDepth)
 	local ballStart = if self.id == "carry" or self.id == "slalom" then start + xz(0.7, 0) else start - xz(9, 0)
 	match.ball:reset(ballStart)
 	if self.id == "carry" or self.id == "slalom" then
@@ -290,7 +296,18 @@ function Academy:prepareShot(match, variation)
 	local start = xz(x, z)
 	local aimZ = if id == "power_shot" then 5.3 * variation elseif id == "finesse" then -5 * variation else 0
 	local target = xz(Field.HalfLength, aimZ)
-	self:drawTarget(target - xz(2, 0), if aimZ == 0 then 6.5 else 4.5)
+	local sideWindows = id == "penalty" or id == "one_on_one" or id == "free_kick"
+	if sideWindows then
+		self.zone, self.zoneRadius = target - xz(2, 0), Field.GoalHalfWidth
+		if self.folder then
+			for _, sign in { -1, 1 } do
+				local window = self.zone + xz(0, sign * Field.GoalHalfWidth * 0.60)
+				disk(self.folder, window, Tune.GoalWindow).Name = "Angle du but"
+			end
+		end
+	else
+		self:drawTarget(target - xz(2, 0), if aimZ == 0 then 6.5 else 4.5)
+	end
 	self.goalZ = aimZ
 	position(self.lead, start, target)
 	if self.guard then
@@ -351,6 +368,7 @@ end
 function Academy:prepare(match)
 	self.setupAt, self.flight, self.nextAt, self.releaseAt = match.time, nil, nil, nil
 	self.lastObstacle, self.expectedReceiver, self.held = nil, nil, 0
+	self.lostAt = nil
 	self.feedback = ""
 	match.phase, match.message = "Playing", ""
 	match.restart, match.offside, match.reception, match.shotSide = nil, nil, nil, nil
@@ -386,6 +404,7 @@ function Academy:finish(match, completed)
 		actor.vel, actor.intent = Vector3.zero, Vector3.zero
 	end
 	if not completed then
+		match.restart, match.phase = nil, "Playing"
 		self.feedback = "Temps écoulé. Recommence pour améliorer ton résultat."
 		return
 	end
@@ -428,6 +447,13 @@ function Academy:outcome(match, success, feedback)
 	for _, actor in match.actors do
 		actor.vel, actor.intent = Vector3.zero, Vector3.zero
 	end
+end
+
+function Academy:checkTime(match)
+	if self.phase == "Active" and not self.free and match.time - self.beganAt >= self.definition.limit then
+		self:finish(match, false)
+	end
+	return self.phase ~= "Active"
 end
 
 function Academy:onKick(match, actor, kind, power, _, restartKind, automatic)
@@ -488,11 +514,12 @@ function Academy:onTackle(match, actor, slide, successful)
 	end
 end
 
-function Academy:onSwitch(match, old, selected)
+function Academy:onSwitch(match, old, selected, direction)
 	if self.id ~= "switch" or not self:isActive() or old == selected then
 		return
 	end
-	local correct = selected == self.switchTarget
+	local towardTarget = Math.unit(self.switchTarget.pos - old.pos)
+	local correct = selected == self.switchTarget and Math.unit(direction):Dot(towardTarget) >= 0.62
 	self:outcome(
 		match,
 		correct,
@@ -564,6 +591,24 @@ function Academy:courseProgress(match)
 	local course = courses[self.id]
 	local actor, ball = self.lead, match.ball
 	local controlled = self.id == "carry" or self.id == "slalom"
+	if controlled then
+		if ball.owner ~= actor then
+			self.lostAt = self.lostAt or match.time
+			if
+				match.time - self.lostAt >= Tune.LooseRecoveryTime
+				and distance(actor.pos, ball.pos) > Tune.LooseRecoveryDistance
+				and ball.vel.Magnitude < 4
+			then
+				self:outcome(match, false, "Ballon perdu. Reprends au dernier portique franchi.")
+			else
+				self.feedback = "Récupère le ballon avant de passer au portique suivant."
+			end
+			return
+		elseif self.lostAt then
+			self.lostAt = nil
+			self.feedback = ""
+		end
+	end
 	local nearbyObstacle
 	for _, point in self.obstacles do
 		if distance(actor.pos, point) < 1.04 or distance(ball.pos, point) < 0.74 then
@@ -579,11 +624,22 @@ function Academy:courseProgress(match)
 	if distance(actor.pos, self.zone) > self.zoneRadius or nearbyObstacle then
 		return
 	end
+	if math.abs(actor.pos.Z - self.zone.Z) > Tune.GateOpening then
+		self.feedback = "Passe entre les deux plots du portique."
+		return
+	end
 	if self.id == "sprint" and (not actor.sprint or actor.vel.Magnitude < 18.5) then
 		self.feedback = "Franchis ce portique en sprintant."
 		return
 	end
-	if controlled and (ball.owner ~= actor or distance(ball.pos, self.zone) > 4.4) then
+	if
+		controlled
+		and (
+			ball.owner ~= actor
+			or distance(ball.pos, self.zone) > 4.4
+			or math.abs(ball.pos.Z - self.zone.Z) > Tune.GatePost
+		)
+	then
 		self.feedback = "Amène aussi le ballon dans le portique."
 		return
 	end
@@ -705,13 +761,6 @@ function Academy:checkFlight(match, previous, boundary, side, edge, collected)
 end
 
 function Academy:step(match, dt)
-	if self.phase ~= "Active" then
-		return
-	end
-	if not self.free and match.time - self.beganAt >= self.definition.limit then
-		self:finish(match, false)
-		return
-	end
 	if self.nextAt then
 		if match.time >= self.nextAt then
 			self:prepare(match)

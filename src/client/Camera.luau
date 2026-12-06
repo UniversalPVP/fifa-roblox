@@ -189,6 +189,25 @@ function Camera:broadcast(ball: Vector3, focusOffset: Vector3, spread: number, a
 	return eye, target, fov
 end
 
+local function fitAcademy(eye, target, fov, ball, zone, aspect, strength)
+	local view = CFrame.lookAt(eye, target)
+	local slope = math.tan(math.rad(fov * 0.5))
+	-- Keep the ball and exercise marker between the guide and the bottom controls.
+	local top, bottom = slope * 0.22, -slope * 0.62
+	local lower, upper, backing = -math.huge, math.huge, 0
+	for _, point in { ball, zone } do
+		local p = view:PointToObjectSpace(point)
+		local depth = -p.Z
+		lower = math.max(lower, p.Y - top * depth)
+		upper = math.min(upper, p.Y - bottom * depth)
+		backing = math.max(backing, math.abs(p.X) / (slope * math.max(0.7, aspect) * 0.88) - depth)
+	end
+	backing = math.max(backing, (lower - upper) / (top - bottom) + 0.001)
+	local shift = math.max(lower - top * backing, math.min(0, upper - bottom * backing))
+	local offset = (view.UpVector * shift - view.LookVector * backing) * strength
+	return eye + offset, target + offset
+end
+
 function Camera:update(dt, phase, selected, mode, state)
 	self.elapsed += dt
 	local camera = workspace.CurrentCamera
@@ -234,6 +253,12 @@ function Camera:update(dt, phase, selected, mode, state)
 		local offset, spread =
 			self:followPlayer(point, focusPosition, dt, academy, phaseChanged and restart ~= nil)
 		eye, target, fov = self:broadcast(point, offset, spread, aspect, academy)
+		if drill and not drill.free and drill.zone and (drill.zone - point).Magnitude < 66 then
+			local compact = math.clamp((600 - camera.ViewportSize.Y) / 110, 0, 1)
+			if compact > 0 then
+				eye, target = fitAcademy(eye, target, fov, point, drill.zone, aspect, compact)
+			end
+		end
 		if presentation then
 			eye, target, fov = presentationView(presentation, eye, target, fov)
 		end

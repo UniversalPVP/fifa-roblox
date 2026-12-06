@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 0.4.2 · 6 décembre 2026
+
+- Les 23 exercices sont vérifiés jusqu’à la médaille, à la relance et au retour au centre, avec visée analogique et directions au clavier.
+- Les portiques sont validés entre les plots. En conduite, le bandeau signale un ballon détaché et l’exercice reprend au dernier portique validé si le ballon s’immobilise loin du joueur.
+- Le changement de joueur vers le repère demande une direction. Le temps limite s’applique pendant la préparation des remises en jeu.
+- Le penalty et le face-à-face expliquent la visée en diagonale au clavier. La caméra garde le ballon et le repère sous le bandeau sur écran bas. Le résultat sélectionne **Recommencer** à la manette.
+
 ## 0.4.1 · 6 décembre 2026
 
 - Les consignes d’entraînement affichent les touches du clavier ou de la manette et les boutons tactiles. Les raccourcis personnalisés, la progression et le retour sur la tentative restent lisibles ensemble.

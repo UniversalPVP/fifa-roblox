@@ -1,9 +1,10 @@
-local function drill(id, category, title, instructions, goal, target, gold, controls)
+local function drill(id, category, title, instructions, goal, target, gold, controls, keyboardInstructions)
 	return table.freeze({
 		id = id,
 		category = category,
 		title = title,
 		instructions = instructions,
+		keyboardInstructions = keyboardInstructions,
 		controls = table.freeze(controls),
 		goal = goal,
 		target = target,
@@ -78,7 +79,7 @@ local drills = {
 		"through",
 		"Construction",
 		"Dans la course",
-		"Vise le cercle devant ton coéquipier et relâche la passe en profondeur pendant sa course.",
+		"Joue une passe légère vers le cercle. Après la passe, dirige le receveur vers ce cercle.",
 		"Servir deux appels en profondeur",
 		2,
 		17,
@@ -142,7 +143,8 @@ local drills = {
 		"Gagner deux face-à-face",
 		2,
 		24,
-		{ "move", "shoot" }
+		{ "move", "shoot" },
+		"Avance balle au pied. Pour contourner le gardien, maintiens deux directions en diagonale quand tu relâches le tir."
 	),
 	drill(
 		"standing",
@@ -222,13 +224,14 @@ local drills = {
 		"Marquer deux penalties",
 		2,
 		22,
-		{ "shoot", "move" }
+		{ "shoot", "move" },
+		"Après le signal, maintiens deux directions en diagonale vers le but. Garde-les jusqu’au relâchement du tir."
 	),
 	drill(
 		"throw_in",
 		"Reprises",
 		"Touche à un partenaire",
-		"Après le signal, vise le coéquipier dans le cercle et dose le lancer avec la commande de passe.",
+		"Après le signal, vise le coéquipier dans le cercle et appuie brièvement sur la commande de passe. Attends que le ballon retombe.",
 		"Réussir deux touches",
 		2,
 		18,

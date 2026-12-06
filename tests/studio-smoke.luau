@@ -606,6 +606,57 @@ match.ball.pos = crossing.zone + Vector3.yAxis * 1.15
 crossing:checkFlight(match, crossing.zone + Vector3.yAxis * 1.3, nil, nil, nil, nil)
 check("un centre qui retombe dans le cercle valide la cible", crossing.progress == 1)
 
+defense.drill = "slalom"
+match:start(defense)
+local slalom = match.academy
+local post = slalom.zone + Vector3.zAxis * Constants.Academy.GatePost
+slalom.lead.pos = post
+match.ball:reset(post)
+match.ball:take(slalom.lead, match.time)
+advance(1)
+check(
+	"un plot du portique touché compte comme faute, sans progresser",
+	slalom.faults == 1 and slalom.progress == 0
+)
+slalom.lead.pos = slalom.zone
+match.ball:reset(slalom.zone)
+match.ball:take(slalom.lead, match.time)
+advance(1)
+check("le joueur et le ballon dans le portique valident le passage", slalom.progress == 1)
+local previousGate = slalom.lead.pos
+match.ball:reset(slalom.lead.pos + Vector3.zAxis * 20)
+advance(1)
+check(
+	"un ballon détaché dans le slalom déclenche une consigne de récupération",
+	slalom.feedback:find("Récupère")
+)
+advance(245)
+check(
+	"un ballon immobilisé loin du parcours relance au portique déjà franchi",
+	slalom.progress == 1
+		and slalom.faults == 2
+		and (slalom.lead.pos - previousGate).Magnitude < 0.1
+		and match.ball.owner == slalom.lead
+)
+
+defense.drill = "switch"
+match:start(defense)
+match:action("switch", 0, Vector3.zero, 2)
+check(
+	"un changement sans direction ne valide pas l’exercice",
+	match.academy.progress == 0 and match.academy.faults == 1
+)
+
+defense.drill = "penalty"
+match:start(defense)
+local penaltyDrill = match.academy
+penaltyDrill.beganAt = match.time - penaltyDrill.definition.limit
+advance(1)
+check(
+	"le temps limite termine aussi une leçon en attente d’une reprise",
+	penaltyDrill.phase == "Failed" and match:snapshot().academy.remaining == 0 and not match.restart
+)
+
 local lineup = table.clone(options)
 lineup.lineup = { 12, 13, 3, 4, 5, 6, 7, 8, 9, 10, 11 }
 lineup.instructions = { ["13"] = "Stay", ["9"] = "Run" }

@@ -4,7 +4,7 @@ Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en pa
 
 ## Jouer dans Studio
 
-Ouvrir `build/PleinAxe-v0.4.1.rbxl` dans Roblox Studio et appuyer sur **F5**. Dans **Jouer**, choisir les clubs, les tenues, la difficulté et la durée depuis le même écran. Les onglets donnent accès au centre d’entraînement, à l’arène libre, à la gestion d’équipe, aux statistiques et aux paramètres. Le format **Coupe** départage les égalités en prolongation, puis aux tirs au but.
+Ouvrir `build/PleinAxe-v0.4.2.rbxl` dans Roblox Studio et appuyer sur **F5**. Dans **Jouer**, choisir les clubs, les tenues, la difficulté et la durée depuis le même écran. Les onglets donnent accès au centre d’entraînement, à l’arène libre, à la gestion d’équipe, aux statistiques et aux paramètres. Le format **Coupe** départage les égalités en prolongation, puis aux tirs au but.
 
 En match rapide, **Initiation** laisse plus de temps pour fermer les lignes de passe. **Club** déclenche ses appels plus tôt. **Élite** libère le ballon plus vite sous pression et cherche plus souvent à entrer dans la surface avant de frapper.
 
@@ -28,10 +28,11 @@ Dans **Pause → Remplacements**, choisir un titulaire et un remplaçant, puis c
 ## Développer
 
 ```powershell
-rojo build -o build/PleinAxe-v0.4.1.rbxl
+rojo build -o build/PleinAxe-v0.4.2.rbxl
 rojo serve default.project.json --port 34873
 pwsh -NoProfile -File tests/match-smoke.ps1
 pwsh -NoProfile -File tests/match-smoke.ps1 -AttackBenchmark
+pwsh -NoProfile -File tests/match-smoke.ps1 -Academy -Keyboard
 ```
 
 Les outils et leurs versions sont définis dans `rokit.toml`. Le compilateur Luau autonome sert aux tests. Les trois dossiers `src/shared`, `src/server` et `src/client` alimentent les conteneurs déclarés dans `default.project.json`. Le stade se construit au démarrage de la partie. Le plugin Rojo peut se connecter au port 34873. Pour synchroniser ponctuellement depuis MCP, exécuter [`scripts/sync-studio.luau`](scripts/sync-studio.luau) dans le DataModel `Edit` de la place locale.

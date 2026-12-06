@@ -28,6 +28,14 @@ local Constants = {
 		BodyHeight = 4.15,
 	}),
 	Player = table.freeze({ StandingReach = 5.2, SlidingReach = 8.1, InputTimeout = 0.38, MaxInputHz = 36 }),
+	Academy = table.freeze({
+		GatePost = 3.1,
+		GateOpening = 2.55,
+		GateDepth = 3.35,
+		GoalWindow = 2.7,
+		LooseRecoveryTime = 3,
+		LooseRecoveryDistance = 9,
+	}),
 	Match = table.freeze({
 		Step = 1 / 60,
 		AIInterval = 1 / 8,

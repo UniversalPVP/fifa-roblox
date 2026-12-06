@@ -1,5 +1,55 @@
 # Rapport de tests
 
+## Version 0.4.2 · 6 décembre 2026
+
+### Les 23 exercices jusqu’au résultat
+
+Deux séries ont exécuté les 23 exercices dans le moteur Roblox Studio, avec sélection, déplacement et gestes pilotés par script. Les modules serveur, les instances et le ballon sont ceux du jeu. Le pilote applique des intentions de déplacement et appelle `Match:action`. La simulation décide seule des réceptions, des buts, des fautes et du résultat. Chaque résultat a été suivi d’une relance avec progression à zéro et record conservé, puis d’un retour hors exercice.
+
+| Exercice | Objectif atteint | Directions clavier, clubs 1–2 | Visée analogique, clubs 3–4 |
+|---|---:|---|---|
+| Les premiers appuis | 4/4 | Or | Or |
+| Accélérer et tourner | 4/4 | Or | Or |
+| Conduite rapprochée | 4/4 | Or | Or |
+| Slalom avec ballon | 5/5 | Argent | Argent |
+| Protection de balle | 3/3 s | Or | Or |
+| Passes courtes | 3/3 | Or | Or |
+| Dans la course | 2/2 | Or | Or |
+| Renversement de jeu | 2/2 | Or | Or |
+| Centre dans la surface | 2/2 | Or | Or |
+| Dosage du tir | 2/2 | Or | Or |
+| Tir placé | 2/2 | Or | Or |
+| Au-dessus du gardien | 1/1 | Or | Or |
+| Face au gardien | 2/2 | Or | Or |
+| Tacle debout | 2/2 | Or | Or |
+| Tacle glissé | 2/2 | Or | Or |
+| Défense rapprochée | 3/3 s | Or | Or |
+| Couper la ligne de passe | 2/2 | Or | Or |
+| Trouver le bon joueur | 3/3 | Or | Or |
+| Coup franc direct | 1/1 | Argent | Or |
+| Corner travaillé | 1/1 | Or | Or |
+| Penalty | 2/2 | Or | Or |
+| Touche à un partenaire | 2/2 | Or | Or |
+| Relance sur six mètres | 2/2 | Or | Or |
+
+Les huit séries en Luau autonome couvrent les quatre clubs, avec les deux types de commande pour chaque club. Les 184 parcours se terminent avec une médaille, une relance et un retour au centre.
+
+```powershell
+pwsh -NoProfile -File tests/match-smoke.ps1 -Academy
+pwsh -NoProfile -File tests/match-smoke.ps1 -Academy -Keyboard -AcademyClub 3 -AcademySeed 4317
+pwsh -NoProfile -File tests/match-smoke.ps1 -Academy -Drill penalty -Keyboard
+```
+
+### Correctifs et contrôles ciblés
+
+- Dans le slalom, toucher un plot du portique compte comme faute et le passage exige que le joueur et le ballon passent entre les plots. Un ballon détaché déclenche une consigne de récupération. S’il reste loin et s’immobilise, l’exercice repart du dernier portique validé.
+- Le changement de joueur vers le repère exige une direction. Le temps limite s’applique aussi lorsqu’une remise en jeu attend encore le signal.
+- Le penalty et le face-à-face indiquent la visée en diagonale au clavier. Les deux angles sont matérialisés avec le gardien. La passe en profondeur explique comment poursuivre la course après le changement de joueur. La touche conseille un appui bref.
+- Sur un cadrage de 740 × 360, 18 projections dans Studio vérifient que le ballon et le repère restent entre le bandeau et les commandes du bas sur les six exercices de passe ou de finition essayés avec les trois caméras. Les essais sur appareil mobile physique restent à faire.
+- En mode manette simulé dans Studio, le résultat sélectionne **Recommencer** et rend la sélection quand l’écran se ferme.
+- Le penalty a aussi été lancé depuis **Entraînement**, réussi au clavier avec les deux frappes, puis quitté via **Retour au centre**. Un match rapide a ensuite été lancé et engagé. Les 112 contrôles ciblés passent dans Studio et en Luau autonome.
+- Les trois matchs de contrôle et les 18 matchs du banc d’essai de l’IA se terminent en Luau autonome. StyLua, Selene et la compilation Luau passent. Studio reproduit l’avertissement historique sur l’identifiant `203785492`.
+
 ## Version 0.4.1 · 6 décembre 2026
 
 ### Consignes et commandes de l’académie
