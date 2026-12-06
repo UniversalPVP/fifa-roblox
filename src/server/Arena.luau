@@ -6,6 +6,7 @@ local Shared = ReplicatedStorage.PleinAxe
 local Constants = require(Shared.Constants)
 local AthletePose = require(Shared.AthletePose)
 local FootballerModel = require(Shared.FootballerModel)
+local FootballerFace = require(Shared.FootballerFace)
 local FootballModel = require(Shared.FootballModel)
 local Arena = {}
 
@@ -826,6 +827,7 @@ local function groundShoe(state, shoe, phase, support, weight, reset)
 end
 
 function Arena.pose(visual, position, face, speed, time, action, actionTime, selected, motion)
+	local scale = visual.scale or 1
 	local direction = Vector3.new(face.X, 0, face.Z)
 	if direction.Magnitude < 0.01 then
 		direction = Vector3.xAxis
@@ -864,7 +866,7 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, sel
 	local breath = math.sin(idle * 2.0) * (1 - move) * (1 - brace)
 	local stance = RIG_HEIGHT + bob + rise + breath * 0.021 - move * (0.094 + sprint * 0.10) - jockey * 0.15
 	local basis = CFrame.lookAt(position, position + direction)
-	local velocity = if motion then motion.velocity else Vector3.zero
+	local velocity = (motion and motion.velocity) or Vector3.zero
 	local travel = if speed > 1 and velocity.Magnitude > 1 then velocity.Unit else basis.LookVector
 	local lateral = basis.RightVector:Dot(travel)
 	local lean = (lateral * 0.63 - yaw * 0.37) * move * (1 - jockey * 0.55)
@@ -912,7 +914,7 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, sel
 		local kick = if preferred then driveLeg else -driveLeg * 0.15
 		local shoe, landing = groundShoe(
 			visual.feet[index],
-			position + basis.RightVector * (0.34 * side) + travel * (stridePosition * reach),
+			position + (basis.RightVector * (0.34 * side) + travel * (stridePosition * reach)) * scale,
 			phase,
 			support,
 			run * (1 - tap),
@@ -920,12 +922,14 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, sel
 		)
 		local elevation = SHOE_HEIGHT + lift * run * (0.27 + sprint * 0.22) + math.max(0, rise) * 0.75
 		elevation += (if preferred then driveLeg * 0.17 else 0) + tap * 0.10
+		shoe = position + (shoe - position) / scale
 		shoe += travel * (tap * 0.26) + basis.LookVector * kick + UP * elevation
 		local ball = motion and motion.ballPosition
-		if preferred and ball and contact > 0 and ball.Y - position.Y < 1.25 then
+		if preferred and ball and contact > 0 then
+			ball = position + (ball - position) / scale
 			local offset = ball - position
-			if offset.Magnitude < 2.4 and offset:Dot(basis.LookVector) > -0.3 then
-				local toeTarget = ball - basis.LookVector * (0.34 + BALL_RADIUS * 0.85)
+			if offset.Y < 1.25 and offset.Magnitude < 2.4 and offset:Dot(basis.LookVector) > -0.3 then
+				local toeTarget = ball - basis.LookVector * (0.34 + BALL_RADIUS * 0.85 / scale)
 				toeTarget =
 					Vector3.new(toeTarget.X, math.max(position.Y + SHOE_HEIGHT, ball.Y - 0.15), toeTarget.Z)
 				shoe = shoe:Lerp(toeTarget, contact * 0.88)
@@ -950,7 +954,26 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, sel
 		end
 	end
 
+	if motion and motion.adjustArms then
+		motion.adjustArms(visual)
+	end
+	if scale ~= 1 then
+		for i, frame in visual.frames do
+			visual.frames[i] = AthletePose.scaleFrame(frame, position, scale)
+		end
+	end
 	Workspace:BulkMoveTo(visual.parts, visual.frames, Enum.BulkMoveMode.FireCFrameChanged)
+	local mood = (motion and motion.mood)
+		or (
+			if action == "celebrate"
+				then "satisfied"
+				elseif speed > 17.5 or action == "shoot" or action == "tackle" or action == "dive" then "effort"
+				else "focus"
+		)
+	if visual.expression ~= mood then
+		visual.expression = mood
+		FootballerFace.expression(visual.head, mood)
+	end
 	if footfall then
 		visual.footfall += 1
 		visual.model:SetAttribute("FootfallSide", footfall)

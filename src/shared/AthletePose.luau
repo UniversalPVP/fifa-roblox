@@ -8,12 +8,16 @@ local UPPER_LEG, LOWER_LEG = 0.82, 0.94
 local LEG_REACH = UPPER_LEG + LOWER_LEG - 0.009
 local BOOT_HEIGHT = 0.155
 
-AthletePose.Height = 2.48
+AthletePose.Height = 2.60
 AthletePose.UpperArm = UPPER_ARM
 AthletePose.LowerArm = LOWER_ARM
 AthletePose.UpperLeg = UPPER_LEG
 AthletePose.LowerLeg = LOWER_LEG
 AthletePose.BootHeight = BOOT_HEIGHT
+
+function AthletePose.scaleFrame(frame: CFrame, ground: Vector3, factor: number): CFrame
+	return CFrame.new(ground + (frame.Position - ground) * factor) * frame.Rotation
+end
 
 local function segment(first, last, side)
 	local up = (first - last).Unit

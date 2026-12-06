@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 1.1.0 · 6 décembre 2026
+
+- Nouveau corps de footballeur partagé entre le match, l’accueil et la Carrière joueur. Les joueurs varient en taille et en carrure, avec des tenues et des accessoires propres aux joueurs de champ, aux gardiens et aux arbitres.
+- Visages, coiffures, chaussures et raccords d’articulation redessinés. Les visages expriment la concentration, l’effort, la satisfaction, la déception et la protestation selon la situation.
+- Les profils existants conservent leurs données et utilisent automatiquement le nouveau modèle.
+
 ## 1.0.0 · 6 décembre 2026
 
 - Carrière joueur avec création, cinq postes de champ, personnalisation, contrôle d’un seul footballeur et progression sauvegardée par journée.

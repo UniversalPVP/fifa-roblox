@@ -921,6 +921,15 @@ function Match:render()
 				origin = Math.point(lane, -77 + presentation * 8.2 - line)
 				face, speed = Vector3.zAxis, 8.2
 			end
+			local mood
+			if self.restart and self.restart.offender == actor then
+				mood = "protest"
+			elseif self.phase == "Goal" then
+				mood = if self.goalNext == actor.side then "disappointed" else "satisfied"
+			elseif self.phase == "Fulltime" then
+				local margin = (self.score[1] - self.score[2]) * (if actor.side == "H" then 1 else -1)
+				mood = if margin > 0 then "satisfied" elseif margin < 0 then "disappointed" else nil
+			end
 			Arena.pose(
 				actor.visual,
 				origin,
@@ -932,6 +941,7 @@ function Match:render()
 				actor == self.selected and self.phase ~= "Menu",
 				{
 					velocity = actor.vel,
+					mood = mood,
 					carrying = self.ball.owner == actor,
 					sprint = actor.sprint,
 					jockey = actor.jockey,

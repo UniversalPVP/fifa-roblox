@@ -10,7 +10,6 @@ local MenuPlayer = {}
 MenuPlayer.__index = MenuPlayer
 
 local KIT_SHADE = Color3.fromRGB(20, 34, 41)
-local KIT_LIGHT = Color3.fromRGB(242, 245, 234)
 local POSE_INTERVAL = 1 / 30
 local SIDES = {
 	{ sign = -1, suffix = " gauche", bootZ = 0.13 },
@@ -49,7 +48,15 @@ local function prepareRig(model, transform, worldSpace)
 	if not root or not head then
 		return nil
 	end
-	local rig = { model = model, root = root, head = head, limbs = {}, details = {}, transform = transform }
+	local rig = {
+		model = model,
+		root = root,
+		head = head,
+		limbs = {},
+		details = {},
+		transform = transform,
+		scale = model:GetAttribute("RigScale") or 1,
+	}
 	for _, side in ipairs(SIDES) do
 		local arm = part(model, "Bras" .. side.suffix)
 		local forearm = part(model, "Avant-bras" .. side.suffix)
@@ -90,11 +97,8 @@ local function prepareRig(model, transform, worldSpace)
 			local silhouette = item.Anchored
 			item.Anchored, item.CanCollide, item.CanTouch, item.CanQuery = true, false, false, false
 			item.LocalTransparencyModifier = 0
-			if item.Material == Enum.Material.Fabric then
-				item.Material = Enum.Material.SmoothPlastic
-			end
 			if worldSpace then
-				item.CastShadow = silhouette
+				item.CastShadow = item.CastShadow or (silhouette and item.Transparency < 1)
 			end
 		elseif item:IsA("BillboardGui") or item:IsA("BaseScript") then
 			item:Destroy()
@@ -120,25 +124,29 @@ local function pose(rig, time)
 	local look = math.sin(time * 0.58)
 	local torso = CFrame.new(0.075 + 0.065 * shift, AthletePose.Height + 0.024 * breath, 0.015 - 0.044 * shift)
 		* CFrame.Angles(0.023 + breath * 0.026, 0.10 + 0.06 * shift, -0.043 + 0.029 * shift)
-	local worldTorso = rig.transform * torso
-	rig.root.CFrame = worldTorso
-	rig.head.CFrame = worldTorso
-		* CFrame.new(0, 0.64, 0)
-		* CFrame.Angles(0.018 + breath * 0.04, -0.22 + 0.13 * look + 0.024 * shift, -0.05 * shift)
-		* CFrame.new(0, 0.38, 0)
+	local function world(frame)
+		return rig.transform * AthletePose.scaleFrame(frame, Vector3.zero, rig.scale)
+	end
+	rig.root.CFrame = world(torso)
+	rig.head.CFrame = world(
+		torso
+			* CFrame.new(0, 0.64, 0)
+			* CFrame.Angles(0.018 + breath * 0.04, -0.22 + 0.13 * look + 0.024 * shift, -0.05 * shift)
+			* CFrame.new(0, 0.38, 0)
+	)
 	for _, limb in ipairs(rig.limbs) do
 		local side = limb.side
-		limb.arm.CFrame, limb.forearm.CFrame, limb.hand.CFrame = AthletePose.arm(
-			worldTorso,
+		local arm, forearm, hand = AthletePose.arm(
+			torso,
 			side,
 			side * (0.13 + 0.12 * shift) + 0.058 * breath,
 			0.27 + side * 0.046 + breath * 0.025,
 			0.38 + side * 0.16 + 0.10 * shift
 		)
+		limb.arm.CFrame, limb.forearm.CFrame, limb.hand.CFrame = world(arm), world(forearm), world(hand)
 		local shoe = Vector3.new(side * 0.365, AthletePose.BootHeight, limb.bootZ)
 		local thigh, shin, boot = AthletePose.leg(torso, CFrame.identity, side, shoe, 0, -0.18)
-		limb.thigh.CFrame, limb.shin.CFrame, limb.boot.CFrame =
-			rig.transform * thigh, rig.transform * shin, rig.transform * boot
+		limb.thigh.CFrame, limb.shin.CFrame, limb.boot.CFrame = world(thigh), world(shin), world(boot)
 	end
 	for _, link in ipairs(rig.details) do
 		link.part.CFrame = link.driver.CFrame * link.offset
@@ -215,36 +223,21 @@ function MenuPlayer:applyKit()
 	end
 	local shirt, accent = self.shirt, self.accent
 	local shorts = shirt:Lerp(KIT_SHADE, 0.72)
-	self.rig.root.Color = shirt
-	for _, limb in ipairs(self.rig.limbs) do
-		limb.arm.Color, limb.shin.Color, limb.thigh.Color = shirt, shirt, shorts
-	end
-	for _, link in ipairs(self.rig.details) do
-		local item = link.part
-		local name = item.Name
-		if name == "Ceinture du short" or name == "Haut du short" then
-			item.Color = shorts
-		elseif name == "Taille du maillot" or name == "Cheville" or name == "Épaule" then
-			item.Color = shirt
-		elseif name == "Empiècement latéral" then
-			item.Color = shirt:Lerp(KIT_SHADE, 0.20)
-		elseif name == "Empeigne" then
-			item.Color = shirt:Lerp(KIT_LIGHT, 0.34)
-		elseif
-			item:GetAttribute("KitAccent") == true
-			or name == "Col"
-			or name == "Ourlet"
-			or name == "Liseré du short"
-			or name == "Bord de chaussette"
-			or name == "Semelle"
-		then
-			item.Color = accent
-		end
-	end
-	for _, gui in ipairs(self.rig.model:GetDescendants()) do
-		if gui:IsA("TextLabel") then
-			gui.TextColor3 = accent
-			gui.TextStrokeColor3 = shirt:Lerp(KIT_SHADE, 0.37)
+	local palette = {
+		shirt = shirt,
+		shorts = shorts,
+		accent = accent,
+		panel = shirt:Lerp(KIT_SHADE, 0.20),
+	}
+	for _, item in ipairs(self.rig.model:GetDescendants()) do
+		if item:IsA("BasePart") then
+			local color = palette[item:GetAttribute("KitTint")]
+			if color then
+				item.Color = color
+			end
+		elseif item:IsA("TextLabel") then
+			item.TextColor3 = accent
+			item.TextStrokeColor3 = shirt:Lerp(KIT_SHADE, 0.37)
 		end
 	end
 end

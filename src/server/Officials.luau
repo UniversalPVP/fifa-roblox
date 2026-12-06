@@ -1,18 +1,21 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage.PleinAxe
+local AthletePose = require(Shared.AthletePose)
 local Constants = require(Shared.Constants)
 local Math = require(Shared.FieldMath)
+local FootballerModel = require(Shared.FootballerModel)
 local Arena = require(script.Parent.Arena)
 
 local Field = Constants.Field
 local SIDE_LINE = Field.HalfWidth + 2.0
 local TRACK_INTERVAL = 0.125
 
-local SHIRT = Color3.fromRGB(28, 207, 212)
+local CENTER_SHIRT = Color3.fromRGB(46, 226, 205)
+local ASSISTANT_SHIRT = Color3.fromRGB(98, 204, 183)
 local TRIM = Color3.fromRGB(18, 30, 43)
 local WHITE = Color3.fromRGB(243, 244, 237)
+local STEEL = Color3.fromRGB(141, 160, 164)
 local FLAG_YELLOW = Color3.fromRGB(255, 222, 42)
 local FLAG_ORANGE = Color3.fromRGB(246, 94, 40)
 local RED = Color3.fromRGB(239, 51, 56)
@@ -20,18 +23,29 @@ local RED = Color3.fromRGB(239, 51, 56)
 local Officials = {}
 Officials.__index = Officials
 
+local gesturePoses = {
+	Point = { swing = 1.52, spread = 0.18, flex = 0.10 },
+	Whistle = { swing = 1.17, spread = -1.23, flex = 1.10 },
+	Card = { swing = 2.91, spread = 0.15, flex = 0.13 },
+	FlagUp = { swing = 2.89, spread = 0.21, flex = 0.17 },
+	FlagSide = { swing = 1.45, spread = 0.16, flex = 0.15 },
+	FlagLow = { swing = 0.65, spread = 0.23, flex = 0.12 },
+}
+local gestureHold = { Whistle = 0.64, Card = 2.15, Point = 2.4, FlagUp = 2.4, FlagSide = 2.4, FlagLow = 2.4 }
+
 local function accessory(
 	parent: Instance,
 	anchor: BasePart,
 	name: string,
 	size: Vector3,
 	offset: CFrame,
-	color: Color3
+	color: Color3,
+	scale: number
 )
 	local part = Instance.new("Part")
 	part.Name = name
-	part.Size = size
-	part.CFrame = anchor.CFrame * offset
+	part.Size = size * scale
+	part.CFrame = anchor.CFrame * (CFrame.new(offset.Position * scale) * offset.Rotation)
 	part.Color = color
 	part.Material = Enum.Material.SmoothPlastic
 	part.CanCollide = false
@@ -47,34 +61,62 @@ local function accessory(
 	return part
 end
 
-local function putFlag(model: Model, arm: BasePart)
-	accessory(model, arm, "Hampe", Vector3.new(0.085, 1.22, 0.085), CFrame.new(0, -1.32, -0.07), TRIM)
+local function putFlag(add, side: number)
+	local grip = CFrame.new(-side * 0.024, 0.018, -0.094) * CFrame.Angles(-0.09, 0, -side * 0.12)
+	add("Hampe du drapeau", Vector3.new(0.061, 0.99, 0.061), grip * CFrame.new(0, -0.38, 0), STEEL)
+	add("Poignée du drapeau", Vector3.new(0.10, 0.245, 0.095), grip, TRIM)
 	for x = 0, 1 do
 		for y = 0, 1 do
-			accessory(
-				model,
-				arm,
+			add(
 				"Drapeau",
-				Vector3.new(0.47, 0.30, 0.065),
-				CFrame.new(0.25 + 0.47 * x, -1.88 + 0.30 * y, -0.07),
+				Vector3.new(0.34, 0.27, 0.037),
+				grip * CFrame.new(side * (0.17 + 0.34 * x), -0.73 + 0.27 * y, (x + y) * 0.008),
 				if (x + y) % 2 == 0 then FLAG_YELLOW else FLAG_ORANGE
 			)
 		end
 	end
 end
 
+local function adjustArms(official, visual)
+	local blend = official.gestureBlend
+	if blend <= 0.002 then
+		return
+	end
+	local torso = visual.frames[1]
+	local index = official.handIndex
+	local side = if index == 1 then -1 else 1
+	local upper = visual.frames[index + 1]
+	local forearm = visual.frames[index + 10]
+	local swing, _, roll = torso:ToObjectSpace(upper):ToEulerAnglesXYZ()
+	local flex = upper:ToObjectSpace(forearm):ToEulerAnglesXYZ()
+	local pose = official.armPose
+	-- Interpolate angles before solving so the elbow and wrist remain connected.
+	visual.frames[index + 1], visual.frames[index + 10], visual.frames[index + 12] = AthletePose.arm(
+		torso,
+		side,
+		swing + (pose.swing - swing) * blend,
+		roll * side + (pose.spread - roll * side) * blend,
+		flex + (pose.flex - flex) * blend
+	)
+end
+
 local function makeOfficial(folder: Folder, name: string, index: number, flank: number, skin: Color3, hair: Color3)
+	local handIndex = if flank < 0 then 1 else 2
+	local byline = flank ~= 0
 	local visual = Arena.spawnFootballer({ footballers = folder }, {
 		id = name,
 		name = name,
 		number = index,
 		keeper = false,
-		color = SHIRT,
+		color = if byline then ASSISTANT_SHIRT else CENTER_SHIRT,
 		accent = TRIM,
 		skin = skin,
 		hair = hair,
+		foot = if handIndex == 1 then "G" else "D",
+		hairStyle = if flank == 0 then 1 elseif flank > 0 then 3 else 2,
 	})
 	local model, torso = visual.model, visual.root
+	local size = visual.scale or 1
 	model:SetAttribute("Official", if flank == 0 then "Referee" else "Assistant")
 
 	for _, item in torso:GetChildren() do
@@ -82,34 +124,56 @@ local function makeOfficial(folder: Folder, name: string, index: number, flank: 
 			item:Destroy()
 		end
 	end
-	accessory(model, torso, "Écusson", Vector3.new(0.26, 0.24, 0.052), CFrame.new(-0.31, 0.24, -0.375), WHITE)
-	accessory(model, torso, "Poche", Vector3.new(0.27, 0.25, 0.054), CFrame.new(0.30, 0.23, -0.378), TRIM)
-	accessory(
-		model,
-		torso,
-		"Poche – rabat",
-		Vector3.new(0.27, 0.053, 0.063),
-		CFrame.new(0.30, 0.32, -0.378),
-		WHITE
-	)
+	for _, item in model:GetChildren() do
+		if
+			item.Name == "Numéro poitrine"
+			or item.Name == "Écusson tissé"
+			or item.Name == "Galon haut"
+			or item.Name == "Galon bas"
+		then
+			item:Destroy()
+		end
+	end
+	local breadth = model:GetAttribute("RigBreadth") or 1
+	local function chest(label, dimensions, x, y, depth, color)
+		local surface = FootballerModel.chestFrame(breadth, x, y)
+		return accessory(model, torso, label, dimensions, surface * CFrame.new(0, 0, depth), color, size)
+	end
+	local palm = visual.hands[handIndex]
+	local function held(label, dimensions, offset, color)
+		return accessory(model, palm, label, dimensions, offset, color, size)
+	end
+	chest("Écusson arbitral", Vector3.new(0.218, 0.187, 0.035), -0.31, 0.25, 0.005, TRIM)
+	chest("Bandeau arbitral", Vector3.new(0.140, 0.042, 0.027), -0.31, 0.27, -0.012, WHITE)
+	chest("Poche intérieure", Vector3.new(0.24, 0.151, 0.037), 0.30, 0.20, 0.009, TRIM)
+	chest("Rabat", Vector3.new(0.24, 0.035, 0.034), 0.30, 0.275, -0.008, WHITE)
 
-	local card
-	if flank == 0 then
-		accessory(model, torso, "Sifflet", Vector3.new(0.14, 0.19, 0.17), CFrame.new(0, 0.27, -0.44), TRIM)
-		card = accessory(
+	local card, whistle
+	if not byline then
+		chest("Cordelettes", Vector3.new(0.037, 0.21, 0.032), 0, 0.33, 0.005, TRIM)
+		accessory(
 			model,
-			visual.arms[2],
-			"Carton",
-			Vector3.new(0.47, 0.65, 0.055),
-			CFrame.new(0.04, -1.005, -0.08) * CFrame.Angles(0, 0, -0.14),
+			visual.forearms[1],
+			"Montre de l’arbitre",
+			Vector3.new(0.28, 0.10, 0.298),
+			CFrame.new(0, -0.184, 0),
+			TRIM,
+			size
+		)
+		card = held(
+			"Carton disciplinaire",
+			Vector3.new(0.38, 0.51, 0.042),
+			CFrame.new(0.028, -0.30, -0.082) * CFrame.Angles(0.05, 0, -0.13),
 			FLAG_YELLOW
 		)
 		card.Transparency = 1
+		whistle = held("Sifflet", Vector3.new(0.13, 0.18, 0.10), CFrame.new(0, -0.08, -0.095), TRIM)
+		whistle.Transparency = 1
 	else
-		putFlag(model, visual.arms[2])
+		putFlag(held, if handIndex == 1 then -1 else 1)
 	end
 
-	return {
+	local official = {
 		visual = visual,
 		flank = flank,
 		pos = Vector3.zero,
@@ -120,10 +184,17 @@ local function makeOfficial(folder: Folder, name: string, index: number, flank: 
 		gesture = nil,
 		gestureBlend = 0,
 		card = card,
+		whistle = whistle,
 		cardColor = nil,
-		arms = { visual.arms[2] },
-		armFrames = table.create(1),
+		handIndex = handIndex,
+		armPose = { swing = 0, spread = 0, flex = 0 },
 	}
+	official.motion = {
+		adjustArms = function(rig)
+			adjustArms(official, rig)
+		end,
+	}
+	return official
 end
 
 function Officials.new(parent: Instance)
@@ -235,7 +306,7 @@ function Officials:targets(match)
 		assistant.aim = -flank * Vector3.zAxis
 		if restart and (restart.kind == "Touch" or restart.kind == "Corner") then
 			local point = restart.point
-			if math.sign(point.Z) == flank and point.X * flank >= -0.35 then
+			if math.sign(point.Z) == flank then
 				progress = point.X * flank
 				assistant.gesture = if restart.kind == "Corner" then "FlagLow" else "FlagSide"
 				assistant.aim = Math.unit(Vector3.xAxis * attack - Vector3.zAxis * flank * 0.34)
@@ -258,9 +329,10 @@ function Officials:reset(match)
 		official.target, official.aim = official.pos, official.face
 		official.vel, official.gesture = Vector3.zero, nil
 		official.gestureBlend, official.cardColor = 0, nil
+		official.gestureAt, official.lastGesture, official.signaling = nil, nil, false
 		official.visual.gait, official.visual.lastTime = 0, nil
 	end
-	self.nextUpdate = 0
+	self.nextUpdate, self.phase, self.event = 0, nil, nil
 	self:render(match)
 end
 
@@ -271,57 +343,62 @@ function Officials:step(match, dt: number)
 		self:targets(match)
 	end
 	for _, official in self.all do
-		local offset = official.target - official.pos
-		local speed = if official.flank == 0 then 20 else 22
-		if official.gesture then
-			speed = 8
+		local gesture = official.gesture
+		if gesture ~= official.lastGesture then
+			official.gestureAt, official.lastGesture = match.time, gesture
+			if gesture and official.gestureBlend < 0.02 then
+				official.armPose = table.clone(gesturePoses[gesture])
+			end
 		end
+		local signaling = gesture ~= nil and match.time - official.gestureAt < gestureHold[gesture]
+		official.signaling = signaling
+		local offset = official.target - official.pos
+		local speed = if signaling then 8 elseif official.flank == 0 then 20 else 22
 		local desired = Math.limit(offset * 2.35, speed)
 		official.vel = official.vel:Lerp(desired, 1 - math.exp(-7 * dt))
 		official.pos += official.vel * dt
-		local facing = if official.vel.Magnitude > 9 and not official.gesture
-			then official.vel.Unit
-			else official.aim
+		local facing = if official.vel.Magnitude > 9 and not signaling then official.vel.Unit else official.aim
 		official.face = Math.unit(official.face:Lerp(facing, 1 - math.exp(-8 * dt)), facing)
-		local targetBlend = if official.gesture then 1 else 0
-		official.gestureBlend += (targetBlend - official.gestureBlend) * (1 - math.exp(-11 * dt))
-		if official.gesture then
-			official.lastGesture = official.gesture
+		local ease = 1 - math.exp(-11 * dt)
+		official.gestureBlend += ((if signaling then 1 else 0) - official.gestureBlend) * ease
+		if signaling then
+			local target = gesturePoses[gesture]
+			for angle, value in target do
+				official.armPose[angle] += (value - official.armPose[angle]) * ease
+			end
 		end
 	end
 end
 
-local gestureAngles = {
-	Point = 1.49,
-	Whistle = 2.36,
-	Card = 3.03,
-	FlagUp = 3.10,
-	FlagSide = 2.15,
-	FlagLow = 0.82,
-}
+local function showProp(prop, visible)
+	local transparency = if visible then 0 else 1
+	if prop.Transparency ~= transparency then
+		prop.Transparency = transparency
+	end
+end
 
 function Officials:render(match)
 	for _, official in self.all do
-		local visual = official.visual
-		Arena.pose(visual, official.pos, official.face, official.vel.Magnitude, match.time, nil, nil, false)
-		if official.gestureBlend > 0.02 and official.lastGesture then
-			local reach = visual.frames[1]
-				* CFrame.new(0.82, 0.31, 0)
-				* CFrame.Angles(gestureAngles[official.lastGesture], 0, 0.16)
-			official.armFrames[1] = visual.frames[3]:Lerp(reach, official.gestureBlend)
-			Workspace:BulkMoveTo(official.arms, official.armFrames, Enum.BulkMoveMode.FireCFrameChanged)
-		end
+		official.motion.velocity = official.vel
+		Arena.pose(
+			official.visual,
+			official.pos,
+			official.face,
+			official.vel.Magnitude,
+			match.time,
+			nil,
+			nil,
+			false,
+			official.motion
+		)
 		local card = official.card
 		if card then
 			local color = official.cardColor
-			local visible = color ~= nil and official.gestureBlend > 0.44
 			if color and card.Color ~= color then
 				card.Color = color
 			end
-			local transparency = if visible then 0 else 1
-			if card.Transparency ~= transparency then
-				card.Transparency = transparency
-			end
+			showProp(card, color ~= nil and official.gesture == "Card" and official.gestureBlend > 0.45)
+			showProp(official.whistle, official.gesture == "Whistle" and official.gestureBlend > 0.40)
 		end
 	end
 end

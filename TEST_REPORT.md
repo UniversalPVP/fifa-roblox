@@ -1,5 +1,22 @@
 # Rapport de tests
 
+## Version 1.1.0 · 6 décembre 2026
+
+### Modèle et animations dans Roblox Studio
+
+- Maël Arven, n° 27 de Forge d’Onyx, photographié de face, de profil et de dos au Stade du Méridien. Les premières vues ont révélé un torse rectangulaire, des genoux trop pliés au repos et des coiffures trop brillantes. Les vues finales montrent le torse resserré à la taille, les raccords du vêtement, les nouveaux crampons et le visage retouché.
+- Enregistrement Studio de 12,4 s avec repos, course, changement de direction, geste de dribble, frappe et expression de satisfaction. Sur 1 303 échantillons de la pose de référence, l’écart maximal aux centres des coudes et des genoux est resté inférieur à 0,00001 stud. Les 88 soudures du modèle de référence, dont les cheveux, ont conservé leurs positions relatives à la même précision. Ces mesures testent les raccords et ne constituent pas une mesure de toutes les intersections possibles.
+- Match rapide lancé depuis l’accueil et capturé à la caméra normale. Vesper Rive contre Forge d’Onyx a atteint la mi-temps puis le coup de sifflet final à 93:00 (0–0). Retour au menu vérifié. Les deux gardiens portent leurs gants et les trois arbitres utilisent la silhouette commune avec leurs accessoires. Le premier lancement de carrière a révélé une référence de vitesse manquante pour les arbitres. Après correction, le redémarrage, la course, le changement de direction et le retour au menu ont fonctionné. Les journaux du client et du serveur étaient sans erreur sur les nouveaux essais.
+
+### Carrière joueur et sauvegarde
+
+- La version de test avec stockage local sur disque a rechargé une copie du profil de la v1.0.0. Après arrêt et relance de Play, le menu a retrouvé la deuxième journée, le n° 27 gaucher, les boucles blondes, le teint mat, les 172 XP et le point investi en vitesse. La coupe et le teint ont été changés dans l’aperçu puis annulés. Le modèle du joueur en match reprend les dimensions, le teint, le numéro et le pied de l’aperçu. Le fichier du profil d’origine a été conservé.
+- Durant le test au clavier en carrière, le joueur a parcouru 34 studs en sprintant et en changeant de direction. Sur 357 images locales avec 22 joueurs, la médiane mesurée est de 16,7 ms et le 95e centile de 19,3 ms. Cette mesure décrit une session Studio sur le PC de test. L’enregistrement DataStore d’une expérience publiée reste à vérifier.
+
+### Tests automatisés
+
+- StyLua, Selene et compilation Luau. Trois matchs complets, 139 scénarios de jeu ciblés et les 23 exercices d’académie au clavier. Contrôles de six coiffures générées, cinq expressions, stabilité de l’apparence de carrière et soudures des accessoires d’arbitrage.
+
 ## Version 1.0.0 · 6 décembre 2026
 
 ### Carrière joueur dans Roblox Studio
