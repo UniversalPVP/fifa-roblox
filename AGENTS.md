@@ -17,6 +17,8 @@ Compiler et analyser les nouveaux modules. Ouvrir une construction locale dans S
 
 Créer des commits locaux cohérents. Conserver une copie du place local ou un point de restauration Git avant les changements majeurs. Mettre à jour la documentation de reprise avec les changements fonctionnels. Les exécutables d’outillage et les constructions générées restent dans les répertoires locaux ignorés par Git.
 
+Après chaque mise à jour validée, enregistrer les changements dans un commit Git local et les synchroniser sur `main` dans le dépôt privé `UniversalPVP/fifa-roblox`. Vérifier que la version attendue est accessible sur GitHub. Si `main` a avancé, intégrer les changements des collaborateurs avant de mettre à jour la branche. Signaler toute sauvegarde distante restée en attente.
+
 ## Identité et autorisations
 
 Créer des clubs, joueurs, emblèmes, tenues, sons et décors propres au projet. Utiliser les captures du cahier des charges pour le cadrage et la lisibilité. Inscrire la provenance et les droits des médias ajoutés dans `ASSET_LICENSES.md`. L’expérience reste gratuite et exclut le pay-to-win et les achats aléatoires. Toute publication publique et tout achat exigent une autorisation du propriétaire.
