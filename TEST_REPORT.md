@@ -1,5 +1,12 @@
 # Rapport de tests
 
+## Version 2.2.1 · Retrait des commentaires de match · 7 décembre 2026
+
+- Dans la construction livrée, la page **Audio** affiche **Musique**, **Effets sonores** et **Ambiance du stade**. Dans la copie de recette, le menu de pause et le client ne contiennent plus de commande ou de piste de commentaires.
+- Un but marqué au clavier dans Studio a déclenché la réaction sonore des tribunes, détectée sur la piste du but, puis le replay. Un second essai a rendu le coup d’envoi à l’équipe adverse avec le score **1–0**. Le retour depuis la pause a ouvert le menu.
+- L’ancienne préférence de commentaires est ignorée à la lecture. Un profil de test a conservé ses réglages de musique, d’effets, d’ambiance et de replay, ainsi que ses deux clubs sélectionnés.
+- Compilation Luau, Selene, StyLua et Rojo réussies. Les trois matchs automatisés, **289 scénarios de match**, **14 contrôles du tampon de replay**, **15 situations de gardien**, **23 exercices** et **huit étapes du tutoriel** passent. La console Studio affiche l’avertissement Roblox connu pour l’asset `203785492`.
+
 ## Version 2.2.0 · Commentaires audio · 7 décembre 2026
 
 ### Voix et événements de match

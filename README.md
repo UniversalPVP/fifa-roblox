@@ -4,7 +4,7 @@ Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en pa
 
 ## Jouer dans Studio
 
-Ouvrir `build/PleinAxe-v2.2.0.rbxl` dans Roblox Studio et appuyer sur **F5**. **Lancer le match** utilise l’affiche et les réglages indiqués à l’accueil. **Configurer** ouvre le choix des clubs, des tenues, de la difficulté, de la durée et du format. Le format **Coupe** départage les égalités en prolongation, puis aux tirs au but.
+Ouvrir `build/PleinAxe-v2.2.1.rbxl` dans Roblox Studio et appuyer sur **F5**. **Lancer le match** utilise l’affiche et les réglages indiqués à l’accueil. **Configurer** ouvre le choix des clubs, des tenues, de la difficulté, de la durée et du format. Le format **Coupe** départage les égalités en prolongation, puis aux tirs au but.
 
 La colonne de gauche donne accès au match rapide, aux deux carrières, à l’équipe, à l’entraînement et aux paramètres. Le multijoueur est indiqué « À venir ». **Entraînement** donne aussi accès à l’arène libre et aux statistiques. Les flèches du clavier, la croix directionnelle et le stick gauche déplacent la sélection. **Entrée** et **A / Croix** valident. Les boutons d’épaule changent de section ou de périphérique dans **Commandes**. **Retour arrière** ou **B / Rond** ramène à l’écran parent, ferme les remplacements ou reprend le match depuis la pause.
 
@@ -47,14 +47,12 @@ Le match présente l’entrée depuis le tunnel, l’alignement des équipes et 
 
 Le réglage **Replays de match** active le ralenti automatique, en plein écran après la célébration d’un but et dans une fenêtre pour les arrêts spectaculaires, occasions franches, montants et fautes importantes. Le ralenti restitue les mouvements enregistrés sous deux angles. **Entrée** ou **Passer** ferment le replay. À la manette, utilise **B / Rond** en plein écran et maintiens **RB / R1**, puis appuie sur **LB / L1** pour fermer la fenêtre pendant le jeu.
 
-Dans **Paramètres → Audio → Commentaires** ou dans la pause d’un match, choisis **Muet**, **Réduit** ou **Standard**. Deux voix françaises se relaient en match sur les actions confirmées. La synthèse vocale de Roblox prépare et conserve les répliques déjà jouées pendant la session. Si plusieurs actions se succèdent, le commentaire privilégie les plus importantes et écarte les annonces arrivées trop tard. [Documentation Roblox sur la synthèse vocale](https://create.roblox.com/docs/reference/engine/classes/AudioTextToSpeech)
-
 **Entrée**, **B / Rond** ou le bouton **Passer** écourtent une présentation interrompant le jeu. Une décision d’arbitrage peut d’abord jouer le signal du sifflet ou du drapeau. Le bandeau de reprise indique ensuite quand jouer. Le chrono avance en secondes réelles pendant l’arrêt, puis reprend sa vitesse habituelle au contact qui remet le ballon en jeu. Sur un avantage, le jeu continue et l’arbitre peut revenir à la faute initiale si l’équipe perd l’occasion.
 
 ## Développer
 
 ```powershell
-rojo build -o build/PleinAxe-v2.2.0.rbxl
+rojo build -o build/PleinAxe-v2.2.1.rbxl
 rojo serve default.project.json --port 34873
 pwsh -NoProfile -File tests/match-smoke.ps1
 pwsh -NoProfile -File tests/match-smoke.ps1 -AISituations
@@ -67,7 +65,7 @@ Les outils et leurs versions sont définis dans `rokit.toml`. Le compilateur Lua
 
 Les personnages et leurs textures originales sont générés au lancement de chaque session. Pour une expérience publiée, le propriétaire active **Fichier → Paramètres de l’expérience → Sécurité → Autoriser les API Mesh / Image** dans Roblox Studio. Dans le Creator Dashboard, le réglage équivalent se trouve dans **Configurer → Paramètres → Enable Mesh / Image APIs**. Ouvrir ensuite un nouveau test et exécuter [`tests/studio-characters.luau`](tests/studio-characters.luau) dans le client pour vérifier que les maillages détaillés arrivent sur les 22 joueurs. Si l’option est désactivée, le jeu affiche des volumes de secours. [Documentation Roblox](https://create.roblox.com/docs/reference/engine/classes/EditableMesh)
 
-Le centre d’entraînement de l’accueil, son éclairage, son footballeur et son ballon sont rendus en 3D par Roblox. La caméra suit légèrement les mouvements de la souris. L’option Roblox de réduction des animations neutralise ce mouvement et les principales animations d’interface. Les paramètres se déploient en colonnes sur grand écran et défilent sur les petits écrans. **Musique**, **Effets sonores**, **Ambiance du stade** et **Commentaires** se règlent séparément. [Registre des ressources](ASSET_LICENSES.md)
+Le centre d’entraînement de l’accueil, son éclairage, son footballeur et son ballon sont rendus en 3D par Roblox. La caméra suit légèrement les mouvements de la souris. L’option Roblox de réduction des animations neutralise ce mouvement et les principales animations d’interface. Les paramètres se déploient en colonnes sur grand écran et défilent sur les petits écrans. **Musique**, **Effets sonores** et **Ambiance du stade** se règlent séparément. [Registre des ressources](ASSET_LICENSES.md)
 
 - [Architecture](ARCHITECTURE.md)
 - [Rapport de tests](TEST_REPORT.md)

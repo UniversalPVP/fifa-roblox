@@ -276,7 +276,6 @@ $modules = [ordered]@{
     Substitutions = 'src/server/Substitutions.luau'
     Shootout = 'src/server/Shootout.luau'
     MatchScenes = 'src/server/MatchScenes.luau'
-    CommentaryEvents = 'src/server/CommentaryEvents.luau'
     Match = 'src/server/Match.luau'
 }
 
@@ -284,12 +283,11 @@ $program = [System.Text.StringBuilder]::new()
 [void] $program.AppendLine($standIns)
 foreach ($module in $modules.GetEnumerator()) {
     if ($Reference) {
-        if ($module.Key -in @('RefereeReactions', 'CommentaryEvents')) {
-            # Older comparison trees may predate these optional modules.
+        if ($module.Key -eq 'RefereeReactions') {
+            # Older comparison trees may predate match presentation entirely.
             git -C $repoRoot cat-file -e "${Reference}:$($module.Value)" 2>$null
             if ($LASTEXITCODE -ne 0) {
-                $fallback = if ($module.Key -eq 'RefereeReactions') { '{ sample = function() end }' } else { '{}' }
-                [void] $program.AppendLine("local $($module.Key) = $fallback")
+                [void] $program.AppendLine('local RefereeReactions = { sample = function() end }')
                 continue
             }
         }
@@ -367,15 +365,6 @@ print(string.format("%d goalkeeper scenarios passed.", #results))
     [void] $program.AppendLine('end)()')
     [void] $program.AppendLine('local passed, frames, bytes = replayCases(ReplayBuffer, Constants.Replay)')
     [void] $program.AppendLine('print(string.format("%d replay buffer checks passed (%d frames, %d bytes).", passed, frames, bytes))')
-    $commentaryLines = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $repoRoot 'src/client/CommentaryLines.luau')
-    [void] $program.AppendLine('local CommentaryLines = (function()')
-    [void] $program.AppendLine($commentaryLines)
-    [void] $program.AppendLine('end)()')
-    $commentaryCases = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $PSScriptRoot 'commentary-lines.luau')
-    [void] $program.AppendLine('local commentaryCases = (function()')
-    [void] $program.AppendLine($commentaryCases)
-    [void] $program.AppendLine('end)()')
-    [void] $program.AppendLine('print(string.format("%d French commentary line checks passed.", commentaryCases(CommentaryLines)))')
 }
 
 $temporaryScript = Join-Path ([System.IO.Path]::GetTempPath()) ([System.IO.Path]::GetRandomFileName() + '.luau')

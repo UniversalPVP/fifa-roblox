@@ -8,7 +8,6 @@ local CrowdMotion = require(script.Parent.CrowdMotion)
 local Input = require(script.Parent.Input)
 local Interface = require(script.Parent.Interface)
 local MatchAudio = require(script.Parent.MatchAudio)
-local MatchCommentary = require(script.Parent.MatchCommentary)
 local MatchSceneView = require(script.Parent.MatchSceneView)
 local MatchFaces = require(script.Parent.MatchFaces)
 local PitchEffects = require(script.Parent.PitchEffects)
@@ -31,7 +30,6 @@ playerGui.ScreenOrientation = Enum.ScreenOrientation.LandscapeSensor
 local defaults = Preferences.defaults()
 local settings = defaults.settings
 local audio = MatchAudio.new(settings)
-local commentary = MatchCommentary.new(settings)
 local effects = PitchEffects.new(audio, settings, Constants)
 local faces = MatchFaces.new()
 local setPiece = SetPieceHUD.new(playerGui, settings)
@@ -103,7 +101,6 @@ incoming.OnClientEvent:Connect(function(update)
 		and (update.phase == "Menu" or update.phase == "Paused" or update.phase == "Fulltime")
 	state = update
 	cinematics:present(state)
-	commentary:update(update)
 	setPiece:onState(update)
 	if resetInput then
 		input:clear()
@@ -147,7 +144,6 @@ RunService:BindToRenderStep("PleinAxe", Enum.RenderPriority.Camera.Value + 2, fu
 	audio:decision(interface.decisions.current, Constants.Match.DecisionWarningTime)
 	audio:update(state, camera, dt)
 	crowd:update(state, dt)
-	commentary:tick()
 	effects:update(state, camera)
 	if not camera.replaying then
 		faces:update(state, camera, dt)

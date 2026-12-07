@@ -13,7 +13,6 @@ local settingsDefaults = table.freeze({
 	music = 2,
 	sound = 3,
 	ambience = 2,
-	commentary = 2,
 	quality = 2,
 	mouseAim = false,
 	coach = true,
@@ -41,7 +40,6 @@ local levelLimits = {
 	music = 3,
 	sound = 3,
 	ambience = 3,
-	commentary = 3,
 	quality = 2,
 }
 local teamLimits = {
