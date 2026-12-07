@@ -134,7 +134,12 @@ function PitchEffects:update(state, camera)
 			local at = ball:GetAttribute("ContactPosition")
 			local position = if typeof(at) == "Vector3" then at else ball.Position
 			local distance = if selectedRoot then (position - selectedRoot.Position).Magnitude else 0
-			self.audio:contact(kind, 1 - math.clamp((distance - 6) / 95, 0, 0.69))
+			local speed = ball:GetAttribute("ContactSpeed")
+			self.audio:contact(
+				kind,
+				1 - math.clamp((distance - 6) / 95, 0, 0.69),
+				if type(speed) == "number" then speed else 0
+			)
 		end
 	end
 	if state.phase ~= "Playing" or not selectedRoot then

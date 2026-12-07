@@ -1,4 +1,3 @@
-local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -12,6 +11,9 @@ local FootballModel = require(Shared.FootballModel)
 local FootballGesture = require(script.Parent.FootballGesture)
 local RefereeReactions = require(script.Parent.RefereeReactions)
 local Locomotion = require(script.Parent.FootballerLocomotion)
+local StadiumCrowd = require(script.Parent.StadiumCrowd)
+local StadiumLighting = require(script.Parent.StadiumLighting)
+local StadiumPitch = require(script.Parent.StadiumPitch)
 local Arena = {}
 
 local HALF_LENGTH = Constants.Field.HalfLength
@@ -27,7 +29,7 @@ local PENALTY_HALF_WIDTH = Constants.Field.PenaltyHalfWidth
 
 local INK = Color3.fromRGB(20, 34, 41)
 local CONCRETE = Color3.fromRGB(48, 69, 76)
-local CANOPY = Color3.fromRGB(30, 55, 62)
+local CANOPY = Color3.fromRGB(51, 79, 91)
 local METAL = Color3.fromRGB(91, 123, 123)
 local MINT = Color3.fromRGB(94, 247, 200)
 local AMBER = Color3.fromRGB(252, 183, 99)
@@ -124,31 +126,7 @@ end
 
 local function field(model)
 	local pitch = makeFolder(model, "Pelouse")
-	local turf = block(
-		pitch,
-		"Pelouse périphérique",
-		Vector3.new(236, 1, 154),
-		Vector3.new(0, -0.54, 0),
-		Color3.fromRGB(43, 108, 73),
-		Enum.Material.Grass
-	)
-	turf.CanCollide = true
-	turf.CanQuery = true
-
-	-- The stripes are flush with the playable surface, above the single support slab.
-	local stripeWidth = HALF_LENGTH / 7
-	for stripe = 0, 13 do
-		local light = stripe % 2 == 0
-		local color = light and Color3.fromRGB(77, 146, 72) or Color3.fromRGB(62, 130, 65)
-		block(
-			pitch,
-			"Bande de tonte",
-			Vector3.new(stripeWidth, 0.20, HALF_WIDTH * 2),
-			Vector3.new(-HALF_LENGTH + stripeWidth * (stripe + 0.5), -0.10, 0),
-			color,
-			Enum.Material.Grass
-		)
-	end
+	StadiumPitch.build(pitch, Constants.Field, block)
 
 	local lines = makeFolder(pitch, "Tracés")
 	mark(lines, Vector2.new(0, -HALF_WIDTH), Vector2.new(0, HALF_WIDTH))
@@ -194,7 +172,6 @@ local function field(model)
 			flag.CastShadow = true
 		end
 	end
-	return turf
 end
 
 local function goals(model)
@@ -292,27 +269,9 @@ local function goals(model)
 	end
 end
 
-local crowdColors = {
-	Color3.fromRGB(126, 181, 165),
-	Color3.fromRGB(87, 116, 149),
-	Color3.fromRGB(189, 113, 93),
-	Color3.fromRGB(194, 177, 115),
-	Color3.fromRGB(118, 120, 157),
-	Color3.fromRGB(179, 196, 187),
-	Color3.fromRGB(56, 84, 99),
-}
-
-local crowdSkin = {
-	Color3.fromRGB(218, 172, 125),
-	Color3.fromRGB(161, 106, 77),
-	Color3.fromRGB(102, 71, 61),
-	Color3.fromRGB(237, 199, 157),
-}
-
-local function stand(parent, crowd, name, transform, length, rows, seed, roof)
+local function stand(parent, crowd, name, transform, length, rows, seed, roof, side, banner)
 	local section = makeFolder(parent, name)
 	local spectators = makeFolder(crowd, name)
-	local rng = Random.new(seed)
 	local rowDepth = 3.3
 	local rise = 1.73
 	local colorFrom = Color3.fromRGB(58, 84, 82)
@@ -337,49 +296,24 @@ local function stand(parent, crowd, name, transform, length, rows, seed, roof)
 			rowColor,
 			Enum.Material.Concrete
 		)
-		piece("Rangée", Vector3.new(length - 0.3, 0.25, 0.69), Vector3.new(0, top + 0.12, z + 0.73), INK)
 		piece(
 			"Nez de marche",
 			Vector3.new(length, 0.095, 0.17),
 			Vector3.new(0, top - 0.05, z - rowDepth / 2),
 			METAL
 		)
-		local seatPitch = roof and 2.4 or 3.5
-		for seat = math.ceil(-length / (2 * seatPitch) + 1), math.floor(length / (2 * seatPitch) - 1) do
-			local x = seat * seatPitch + rng:NextNumber(-0.57, 0.57)
-			local aisle = math.abs((x + 14) % 28 - 14) < 1.8
-			if not aisle and rng:NextNumber() > 0.43 then
-				local tall = rng:NextNumber(0.75, 1.25)
-				local width = rng:NextNumber(0.52, 0.85)
-				local jacket = crowdColors[rng:NextInteger(1, #crowdColors)]
-				local lean = rng:NextNumber(-0.14, 0.14)
-				local torso = block(
-					spectators,
-					"Spectateur",
-					Vector3.new(width, tall, 0.46),
-					transform * CFrame.new(x, top + 0.53, z + 0.40) * CFrame.Angles(0, lean, lean),
-					jacket
-				)
-				local animated = (seat + row * 2) % 7 == 0
-				if animated then
-					torso:SetAttribute("FoulePhase", x * 0.18 + row)
-				end
-				if roof or row > 1 then
-					local head = block(
-						spectators,
-						"Tête",
-						Vector3.new(0.42, 0.43, 0.42),
-						transform * CFrame.new(x - lean * 0.3, top + 0.67 + tall / 2, z + 0.37),
-						crowdSkin[rng:NextInteger(1, #crowdSkin)]
-					)
-					head.Shape = Enum.PartType.Ball
-					if animated then
-						head:SetAttribute("FoulePhase", x * 0.18 + row)
-					end
-				end
-			end
-		end
 	end
+	StadiumCrowd.build(section, spectators, {
+		transform = transform,
+		length = length,
+		rows = rows,
+		rise = rise,
+		rowDepth = rowDepth,
+		seed = seed,
+		roof = roof,
+		side = side,
+		banner = banner,
+	}, block, panelText)
 
 	local topY = rows * rise
 	local backZ = rows * rowDepth
@@ -422,8 +356,8 @@ local function stand(parent, crowd, name, transform, length, rows, seed, roof)
 		)
 		for x = -length * 0.5 + 2, length * 0.5 - 2, 13 do
 			local outer = transform * Vector3.new(x, topY + 0.3, backZ + 2.4)
-			local upper = transform * Vector3.new(x, roofY - 1.1, roofZ + roofDepth * 0.46)
-			local inner = transform * Vector3.new(x, roofY - 3.8, roofZ - roofDepth * 0.36)
+			local upper = transform * roofCF:PointToWorldSpace(Vector3.new(x, -0.45, roofDepth * 0.43))
+			local inner = transform * roofCF:PointToWorldSpace(Vector3.new(x, -0.45, -roofDepth * 0.36))
 			beam(section, "Mât d’acier", outer, upper, 0.69, METAL, Enum.Material.Metal)
 			beam(section, "Contrefiche", outer, inner, 0.29, METAL, Enum.Material.Metal)
 			piece(
@@ -459,35 +393,9 @@ local function advert(parent, position, yaw, width, index)
 	)
 end
 
-local function floodlight(parent, x, z, angle)
-	local cf = CFrame.new(x, 0, z) * CFrame.Angles(0, angle, 0)
-	local support = block(
-		parent,
-		"Pylône",
-		Vector3.new(1.12, 33, 1.12),
-		cf * CFrame.new(0, 16.5, 0),
-		CONCRETE,
-		Enum.Material.Metal
-	)
-	support.CastShadow = true
-	local bank = cf * CFrame.new(0, 33, -0.9) * CFrame.Angles(math.rad(-19), 0, 0)
-	block(parent, "Rampe des projecteurs", Vector3.new(9.2, 3.5, 0.86), bank, CANOPY, Enum.Material.Metal)
-	for row = -1, 1 do
-		for col = -2, 2 do
-			block(
-				parent,
-				"Projecteur",
-				Vector3.new(1.25, 0.62, 0.18),
-				bank * CFrame.new(col * 1.66, row * 0.91, -0.51),
-				WHITE,
-				Enum.Material.Neon
-			)
-		end
-	end
-end
-
 local function stands(model)
 	local venue = makeFolder(model, "Stade du Méridien")
+	StadiumLighting.install(venue, Constants.Field, block, beam)
 	local crowd = makeFolder(model, "Spectators")
 	block(
 		venue,
@@ -514,7 +422,9 @@ local function stands(model)
 		99,
 		7,
 		24,
-		true
+		true,
+		"H",
+		"KOP DU MÉRIDIEN"
 	)
 	stand(
 		venue,
@@ -524,7 +434,9 @@ local function stands(model)
 		99,
 		7,
 		33,
-		true
+		true,
+		"H",
+		"TRIBUNE NORD"
 	)
 	stand(
 		venue,
@@ -534,7 +446,9 @@ local function stands(model)
 		136,
 		5,
 		84,
-		false
+		false,
+		"H",
+		"VIRAGE OUEST"
 	)
 	stand(
 		venue,
@@ -544,9 +458,11 @@ local function stands(model)
 		136,
 		5,
 		54,
-		false
+		false,
+		"A",
+		"VIRAGE EST"
 	)
-	stand(venue, crowd, "Tribune Sud", CFrame.new(0, -0.2, 90), 202, 3, 76, false)
+	stand(venue, crowd, "Tribune Sud", CFrame.new(0, -0.2, 90), 202, 3, 76, false, "A", "TRIBUNE VISITEURS")
 
 	local northBoards = makeFolder(venue, "Panneaux piste")
 	for index = 1, 11 do
@@ -641,44 +557,6 @@ local function stands(model)
 		MINT,
 		Enum.Material.Neon
 	)
-	for _, side in { -1, 1 } do
-		floodlight(venue, side * 111, -96, math.pi - side * 0.37)
-		floodlight(venue, side * 114, 91, side * 0.37)
-		for index = 1, 5 do
-			local origin = Vector3.new(side * (32 + index * 10), 12, -84 - (index % 2) * 2.8)
-			block(crowd, "Mât de tribune", Vector3.new(0.13, 5.6, 0.13), origin, METAL)
-			for section = 1, 3 do
-				local offset = (section - 0.5) * 0.83
-				local flag = block(
-					crowd,
-					"Étoffe de tribune",
-					Vector3.new(0.86, 1.25, 0.095),
-					origin + Vector3.new(offset, 1.92, 0),
-					if index % 2 == 0 then MINT else Color3.fromRGB(100, 89, 180)
-				)
-				flag:SetAttribute("DrapeauPhase", index * 1.6 + side)
-				flag:SetAttribute("DrapeauSection", section)
-			end
-		end
-	end
-end
-
-local function setLighting()
-	Lighting.ClockTime = 16.2
-	Lighting.Brightness = 2.6
-	Lighting.ExposureCompensation = 0.13
-	Lighting.Ambient = Color3.fromRGB(139, 151, 156)
-	Lighting.OutdoorAmbient = Color3.fromRGB(162, 167, 162)
-	Lighting.EnvironmentDiffuseScale = 0.45
-	Lighting.EnvironmentSpecularScale = 0.25
-	Lighting.GlobalShadows = true
-
-	local grade = Lighting:FindFirstChild("PleinAxeGrade") or Instance.new("ColorCorrectionEffect")
-	grade.Name = "PleinAxeGrade"
-	grade.Saturation = 0.08
-	grade.Contrast = 0.045
-	grade.TintColor = Color3.fromRGB(250, 255, 247)
-	grade.Parent = Lighting
 end
 
 local function makeBall(model)
@@ -719,7 +597,7 @@ function Arena.build()
 	local footballers = makeFolder(model, "Footballers")
 	local ball = makeBall(model)
 	model.Parent = Workspace
-	setLighting()
+	StadiumLighting.apply()
 
 	return { model = model, footballers = footballers, ball = ball }
 end

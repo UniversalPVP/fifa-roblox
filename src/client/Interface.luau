@@ -1417,16 +1417,6 @@ function Interface:refreshSettings()
 	self.camera.zoom = ({ 0.88, 1, 1.17 })[self.settings.zoom]
 	self.camera.height = ({ -12, 0, 15 })[self.settings.height] or 0
 	self.camera.replayEnabled = self.settings.replay
-	local arena = self.camera.arena
-	local detail = arena and arena:FindFirstChild("Spectators")
-	if detail then
-		for _, part in ipairs(detail:GetDescendants()) do
-			if part:IsA("BasePart") then
-				part.LocalTransparencyModifier = self.settings.quality == 1 and 1 or 0
-			end
-		end
-		self.settingArena = detail
-	end
 end
 
 function Interface:refreshConfig()
@@ -2738,11 +2728,6 @@ function Interface:updateFrame(power, dt)
 			self.resizeTouch(resolution)
 		end
 		self.academyView:resize(resolution)
-	end
-	local arena = self.camera.arena
-	local detail = arena and arena:FindFirstChild("Spectators")
-	if detail and detail ~= self.settingArena then
-		self:refreshSettings()
 	end
 	if not self.hud.Visible then
 		self.menuScene:update(dt)

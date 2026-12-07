@@ -4,7 +4,7 @@ Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en pa
 
 ## Jouer dans Studio
 
-Ouvrir `build/PleinAxe-v2.3.0.rbxl` dans Roblox Studio et appuyer sur **F5**. **Lancer le match** utilise l’affiche et les réglages indiqués à l’accueil. **Configurer** ouvre le choix des clubs, des tenues, de la difficulté, de la durée et du format. Le format **Coupe** départage les égalités en prolongation, puis aux tirs au but.
+Ouvrir `build/PleinAxe-v2.4.0.rbxl` dans Roblox Studio et appuyer sur **F5**. **Lancer le match** utilise l’affiche et les réglages indiqués à l’accueil. **Configurer** ouvre le choix des clubs, des tenues, de la difficulté, de la durée et du format. Le format **Coupe** départage les égalités en prolongation, puis aux tirs au but.
 
 La colonne de gauche donne accès au match rapide, aux deux carrières, à l’équipe, à l’entraînement et aux paramètres. Le multijoueur est indiqué « À venir ». **Entraînement** donne aussi accès à l’arène libre et aux statistiques. Les flèches du clavier, la croix directionnelle et le stick gauche déplacent la sélection. **Entrée** et **A / Croix** valident. Les boutons d’épaule changent de section ou de périphérique dans **Commandes**. **Retour arrière** ou **B / Rond** ramène à l’écran parent, ferme les remplacements ou reprend le match depuis la pause.
 
@@ -54,7 +54,7 @@ Le réglage **Replays de match** active le ralenti automatique, en plein écran 
 ## Développer
 
 ```powershell
-rojo build -o build/PleinAxe-v2.3.0.rbxl
+rojo build -o build/PleinAxe-v2.4.0.rbxl
 rojo serve default.project.json --port 34873
 pwsh -NoProfile -File tests/match-smoke.ps1
 pwsh -NoProfile -File tests/match-smoke.ps1 -AISituations
@@ -68,6 +68,8 @@ Les outils et leurs versions sont définis dans `rokit.toml`. Le compilateur Lua
 Les personnages et leurs textures originales sont générés au lancement de chaque session. Pour une expérience publiée, le propriétaire active **Fichier → Paramètres de l’expérience → Sécurité → Autoriser les API Mesh / Image** dans Roblox Studio. Dans le Creator Dashboard, le réglage équivalent se trouve dans **Configurer → Paramètres → Enable Mesh / Image APIs**. Ouvrir ensuite un nouveau test et exécuter [`tests/studio-characters.luau`](tests/studio-characters.luau) dans le client pour vérifier que les maillages détaillés arrivent sur les 22 joueurs. Si l’option est désactivée, le jeu affiche des volumes de secours. [Documentation Roblox](https://create.roblox.com/docs/reference/engine/classes/EditableMesh)
 
 Le centre d’entraînement de l’accueil, son éclairage, son footballeur et son ballon sont rendus en 3D par Roblox. La caméra suit légèrement les mouvements de la souris. L’option Roblox de réduction des animations neutralise ce mouvement et les principales animations d’interface. Les paramètres se déploient en colonnes sur grand écran et défilent sur les petits écrans. **Musique**, **Effets sonores** et **Ambiance du stade** se règlent séparément. [Registre des ressources](ASSET_LICENSES.md)
+
+Le Stade du Méridien joue en fin d’après-midi sous six sources lumineuses. La pelouse présente 14 bandes de tonte et des zones d’usure. Les tribunes ont des gradins, des écharpes et des drapeaux aux couleurs locales. Un maximum de 20 groupes visibles s’anime en même temps. Le réglage graphique réduit conserve la foule de fond. Les chants montent par séquences et le niveau des tribunes évolue en fonction du danger, du score et de la fin de match. Des enregistrements distincts accompagnent les buts, les arrêts, les occasions manquées, les pas sur le gazon et les impacts sur le poteau et le filet.
 
 - [Architecture](ARCHITECTURE.md)
 - [Rapport de tests](TEST_REPORT.md)

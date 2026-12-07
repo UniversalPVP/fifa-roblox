@@ -17,20 +17,29 @@ local uiSpecs = {
 local cueSpecs = {
 	pass = { "rbxassetid://9119322076", 1.14, 0.29 },
 	shoot = { "rbxassetid://9119327493", 1.04, 0.52 },
-	save = { "rbxassetid://9119322076", 0.86, 0.34 },
+	save = { "rbxassetid://9119335569", 1.08, 0.34 },
 	whistle = { "rbxassetid://9117260246", 1.08, 0.37 },
 	goal = { "rbxassetid://242796405", 1, 0.48 },
-	bounce = { "rbxassetid://9119322076", 1.36, 0.04 },
-	post = { "rbxassetid://9119322076", 1.62, 0.12 },
-	deflection = { "rbxassetid://9119322076", 0.93, 0.10 },
-	net = { "rbxassetid://9119322076", 0.73, 0.055 },
+	bounce = { "rbxassetid://9119319842", 1.08, 0.18 },
+	post = { "rbxassetid://9116763770", 1.10, 0.33 },
+	deflection = { "rbxassetid://9119322076", 0.93, 0.13 },
+	net = { "rbxassetid://9119352030", 1.08, 0.15 },
 	dribble = { "rbxassetid://9119322076", 1.41, 0.075 },
 	receive = { "rbxassetid://9119322076", 1.07, 0.13 },
-	tackle = { "rbxassetid://9119322076", 0.98, 0.20 },
+	tackle = { "rbxassetid://9119331890", 1, 0.24 },
 }
-local worldCues = { save = true, whistle = true, goal = true }
+local worldCues = { save = true, whistle = true }
 local physicalContact = { bounce = true, post = true, deflection = true, net = true }
 local playerContact = { dribble = true, receive = true, pass = true, shoot = true, tackle = true }
+local matchSetPieces = { Corner = true, FreeKick = true, Penalty = true }
+local footstepIds = { "rbxassetid://7003103812", "rbxassetid://7003103879" }
+local crowdReaction = {
+	Goal = { priority = 3, lift = 0.17, volume = 0.60, sound = "goal" },
+	Save = { priority = 1, lift = 0.07, volume = 0.35, sound = "applause" },
+	Chance = { priority = 2, lift = 0.10, volume = 0.72, sound = "gasp" },
+	Post = { priority = 2, lift = 0.13, volume = 0.83, sound = "gasp" },
+	Arrival = { priority = 1, lift = 0.05, volume = 0.51, sound = "applause" },
+}
 
 local function sound(parent, group, name, id, speed, volume): Sound
 	local track = Instance.new("Sound")
@@ -58,6 +67,9 @@ local function gain(value, default): number
 end
 
 local function mix(track: Sound, target: number, dt: number, speed: number)
+	if target == 0 and not track.Playing and track.Volume == 0 then
+		return
+	end
 	if target > 0 and not track.Playing then
 		track:Play()
 	end
@@ -71,8 +83,8 @@ local function mix(track: Sound, target: number, dt: number, speed: number)
 end
 
 local function play(track: Sound)
-	track.TimePosition = 0
 	track:Play()
+	track.TimePosition = if track.PlaybackRegionsEnabled then track.PlaybackRegion.Min else 0
 end
 
 local function makeRefereeVoice(folder: Folder): AudioTextToSpeech
@@ -94,7 +106,7 @@ local function makeRefereeVoice(folder: Folder): AudioTextToSpeech
 	return voice
 end
 
-function MatchAudio.new(settings)
+function MatchAudio.new(settings, constants)
 	local folder = Instance.new("Folder")
 	folder.Name = "PleinAxeAudio"
 	folder.Parent = SoundService
@@ -111,25 +123,35 @@ function MatchAudio.new(settings)
 		equalize(voice, spec.low, spec.mid, spec.high)
 		sounds[name] = voice
 	end
+	sounds.applause = sound(folder, ambienceGroup, "Applaudissements", "rbxassetid://9114682955", 1.08, 0)
+	sounds.gasp = sound(folder, ambienceGroup, "Occasion", "rbxassetid://9114010280", 1, 0)
+	sounds.applause.PlaybackRegionsEnabled, sounds.applause.PlaybackRegion = true, NumberRange.new(0.10, 3.2)
+	sounds.gasp.PlaybackRegionsEnabled, sounds.gasp.PlaybackRegion = true, NumberRange.new(0.06, 3.2)
 	local crowd = sound(folder, ambienceGroup, "Tribunes", stadiumBed, 1, 0)
+	local chant = sound(folder, ambienceGroup, "Chants", "rbxassetid://1839963987", 1, 0)
 	local trainingBed = sound(folder, ambienceGroup, "AmbianceCentre", stadiumBed, 0.91, 0)
 	local music = sound(folder, musicGroup, "MusiqueAccueil", stadiumMusic, 1, 0)
 	crowd.Looped, trainingBed.Looped, music.Looped = true, true, true
 	-- The distant stands stay behind the menu music, even at full ambience volume.
 	equalize(trainingBed, -4, -7, -21)
+	equalize(crowd, 0, -2, -8)
+	equalize(chant, -4, 0, -10)
+	equalize(sounds.net, 3, 0, -6)
 	local steps = {}
 	for index = 1, 2 do
-		local step =
-			sound(folder, soundGroup, "Pas" .. index, "rbxasset://sounds/action_footsteps_plastic.mp3", 1.08, 0)
-		step.PlaybackRegionsEnabled = true
-		step.PlaybackRegion = NumberRange.new(0, 0.15)
-		equalize(step, 1, -3, -13)
+		local step = sound(folder, soundGroup, "Pas" .. index, footstepIds[index], 1.08, 0)
+		step.PlaybackRegionsEnabled, step.PlaybackRegion = true, NumberRange.new(0, 0.43)
+		equalize(step, 4, 5, -4)
 		steps[index] = step
 	end
 	local self = setmetatable({
 		settings = settings,
+		field = constants.Field,
+		halfSeconds = constants.Match.HalfSeconds,
+		random = Random.new(),
 		sounds = sounds,
 		crowd = crowd,
+		chant = chant,
 		trainingBed = trainingBed,
 		music = music,
 		steps = steps,
@@ -137,18 +159,42 @@ function MatchAudio.new(settings)
 		soundGroup = soundGroup,
 		ambienceGroup = ambienceGroup,
 		lift = 0,
-		stepIndex = 2,
+		nextChant = math.huge,
+		chantUntil = 0,
+		priorityUntil = -math.huge,
+		reactionPriority = 0,
 		lastPassive = -math.huge,
 		lastAction = -math.huge,
 		lastWorld = -math.huge,
 		lastContact = -math.huge,
 		lastBallCollision = -math.huge,
+		lastImpact = {},
 		lastStep = -math.huge,
 		refereeVoice = makeRefereeVoice(folder),
 	}, MatchAudio)
 	self:levels()
 	task.spawn(function()
-		ContentProvider:PreloadAsync({ sounds.hover, sounds.pass, sounds.shoot, steps[1], trainingBed, music })
+		pcall(function()
+			ContentProvider:PreloadAsync({
+				sounds.hover,
+				sounds.pass,
+				sounds.shoot,
+				sounds.net,
+				sounds.post,
+				sounds.bounce,
+				sounds.tackle,
+				sounds.save,
+				sounds.goal,
+				sounds.applause,
+				sounds.gasp,
+				steps[1],
+				steps[2],
+				crowd,
+				chant,
+				trainingBed,
+				music,
+			})
+		end)
 	end)
 	return self
 end
@@ -173,9 +219,16 @@ end
 
 function MatchAudio:levels()
 	local settings = self.settings
-	self.musicGroup.Volume = gain(settings.music, 2)
-	self.soundGroup.Volume = gain(settings.sound, 3)
-	self.ambienceGroup.Volume = gain(settings.ambience, 2)
+	if
+		self.musicLevel ~= settings.music
+		or self.soundLevel ~= settings.sound
+		or self.ambienceLevel ~= settings.ambience
+	then
+		self.musicLevel, self.soundLevel, self.ambienceLevel = settings.music, settings.sound, settings.ambience
+		self.musicGroup.Volume = gain(settings.music, 2)
+		self.soundGroup.Volume = gain(settings.sound, 3)
+		self.ambienceGroup.Volume = gain(settings.ambience, 2)
+	end
 end
 
 function MatchAudio:ui(name: string?, source)
@@ -208,36 +261,107 @@ function MatchAudio:ui(name: string?, source)
 	play(self.uiVoice)
 end
 
-function MatchAudio:match(cue: string?, matchMode: boolean)
+function MatchAudio:match(cue: string?)
 	if not cue or not worldCues[cue] then
 		return
 	end
 	self:levels()
-	if cue == "goal" then
-		if matchMode then
-			self.lift = 0.22
-			if self.ambienceGroup.Volume > 0 then
-				play(self.sounds.goal)
-			end
-		end
-	else
-		if cue == "save" and matchMode then
-			self.lift = math.max(self.lift, 0.11)
-		end
-		self.lastWorld = os.clock()
-		if self.soundGroup.Volume > 0 then
-			play(self.sounds[cue])
-		end
+	self.lastWorld = os.clock()
+	if self.soundGroup.Volume > 0 then
+		play(self.sounds[cue])
 	end
 end
 
-function MatchAudio:contact(kind: string, weight: number)
+function MatchAudio:react(kind: string, side: string?)
+	local spec = crowdReaction[kind]
+	local now = os.clock()
+	if now < self.priorityUntil and spec.priority <= self.reactionPriority then
+		return
+	end
+	self.priorityUntil = now + (if kind == "Goal" then 3.2 else 1.55)
+	self.reactionPriority = spec.priority
+	local awayGoal = kind == "Goal" and side == "A"
+	self.lift = math.max(self.lift, spec.lift * (if awayGoal then 0.65 else 1))
+	self.chantUntil = 0
+	self.nextChant = math.max(self.nextChant, now + 7)
+	if gain(self.settings.ambience, 2) == 0 then
+		return
+	end
+	if self.reaction then
+		self.reaction:Stop()
+	end
+	local track = self.sounds[spec.sound]
+	track.PlaybackSpeed = if awayGoal then 0.91 else self.random:NextNumber(0.97, 1.06)
+	track.Volume = spec.volume * (if awayGoal then 0.64 else 1)
+	self.reaction = track
+	play(track)
+end
+
+function MatchAudio:observe(state)
+	local previous = self.phase
+	self.phase = state.phase
+	if state.mode ~= "Match" or state.phase == "Menu" then
+		self.inMatch = false
+		self.lastReplay, self.lastMiss, self.lastGoal = nil, nil, nil
+		self.lift, self.chantUntil = 0, 0
+		self.priorityUntil = -math.huge
+		if self.reaction then
+			self.reaction:Stop()
+			self.reaction = nil
+		end
+		return
+	end
+	if not self.inMatch then
+		self.inMatch = true
+		self.nextChant = os.clock() + 8
+	end
+	if state.phase == "Paused" then
+		self.chantUntil = 0
+		if self.reaction then
+			self.reaction:Stop()
+		end
+		return
+	end
+	local replay = state.replay
+	local miss = state.missReaction
+	local newReplay = replay and self.lastReplay ~= replay.id
+	local newMiss = miss and self.lastMiss ~= miss.id
+	if replay then
+		self.lastReplay = replay.id
+	end
+	if miss then
+		self.lastMiss = miss.id
+	end
+	local goalCount = if state.score then state.score[1] + state.score[2] else state.event
+	if state.phase == "Goal" and goalCount ~= self.lastGoal then
+		self.lastGoal = goalCount
+		local score = state.goalCelebration or replay or state.scene
+		self:react("Goal", score and score.side)
+	elseif newReplay and replay.kind ~= "Goal" and crowdReaction[replay.kind] then
+		self:react(replay.kind, replay.side)
+	elseif newMiss then
+		self:react(if miss.cause == "Post" then "Post" elseif miss.cause == "Saved" then "Save" else "Chance")
+	elseif
+		(state.phase == "Kickoff" and previous == "Menu")
+		or (state.phase == "Fulltime" and previous ~= "Fulltime")
+	then
+		self:react("Arrival")
+	end
+end
+
+function MatchAudio:contact(kind: string, weight: number, speed: number)
 	local now = os.clock()
 	if gain(self.settings.sound, 3) == 0 then
 		return
 	end
 	if physicalContact[kind] then
-		if now - self.lastBallCollision < 0.12 or (kind ~= "post" and now - self.lastWorld < 0.11) then
+		local distinct = kind == "net" or kind == "post"
+		if distinct then
+			if now - (self.lastImpact[kind] or -math.huge) < 0.34 then
+				return
+			end
+			self.lastImpact[kind] = now
+		elseif now - self.lastBallCollision < 0.13 or now - self.lastWorld < 0.085 then
 			return
 		end
 		self.lastBallCollision = now
@@ -250,7 +374,10 @@ function MatchAudio:contact(kind: string, weight: number)
 		return
 	end
 	local cue = self.sounds[kind]
-	cue.Volume = cueSpecs[kind][3] * math.clamp(weight, 0, 1)
+	local spec = cueSpecs[kind]
+	local force = math.clamp(speed / (if kind == "bounce" then 30 elseif kind == "shoot" then 85 else 44), 0, 1)
+	cue.Volume = spec[3] * math.clamp(weight, 0, 1) * (0.50 + 0.50 * force)
+	cue.PlaybackSpeed = spec[2] * (0.87 + force * 0.13 + self.random:NextNumber(0, 0.12))
 	play(cue)
 end
 
@@ -260,46 +387,65 @@ function MatchAudio:step(weight: number, side: number, impact: number)
 		return
 	end
 	self.lastStep = now
-	self.stepIndex = 3 - self.stepIndex
-	local foot = self.steps[self.stepIndex]
-	foot.PlaybackSpeed = 1.03 + impact * 0.14 + side * 0.048
-	foot.Volume = (0.046 + impact * 0.06) * weight
+	local index = if side < 0 then 1 else 2
+	local foot = self.steps[index]
+	foot.PlaybackSpeed = 1.12 + impact * 0.30 + side * 0.035 + self.random:NextNumber(-0.09, 0.09)
+	foot.Volume = (0.40 + impact * 0.68) * weight * (if index == 2 then 1.55 else 1)
 	play(foot)
 end
 
 function MatchAudio:update(state, camera, dt: number)
 	self:levels()
-	self.lift *= math.exp(-dt * 1.25)
+	self.lift *= math.exp(-dt * 0.88)
 	local phase = state.phase
 	local menu = phase == "Menu"
 	local matchMode = state.mode == "Match"
-	local target = 0
+	local target, chantTarget = 0, 0
 	local ambience = self.ambienceGroup.Volume > 0
 	if ambience and matchMode and not menu then
 		local ball = camera:getBall()
-		local chance = if ball and phase == "Playing"
-			then math.clamp((math.abs(ball.Position.X) - 48) / 57, 0, 1)
-			else 0
-		target = 0.105 + chance * 0.12 + self.lift
-		local score = state.score
-		if phase == "Playing" and score and (state.clock or 0) > 4500 then
-			local margin = math.abs(score[1] - score[2])
-			if margin <= 1 then
-				target += 0.035 + chance * 0.04
+		local danger = 0
+		if ball and (phase == "Playing" or matchSetPieces[phase]) then
+			local position = ball.Position
+			local advance = math.abs(position.X)
+			if state.possession then
+				local attack = if (state.half or 1) % 2 == 1 then 1 else -1
+				advance = position.X * attack * (if state.possession == "H" then 1 else -1)
 			end
-		elseif phase == "Kickoff" and (state.clock or 0) == 0 then
-			target += 0.035
+			local length = self.field.HalfLength
+			local depth = math.clamp((advance / length - 0.43) / 0.57, 0, 1)
+			local central = 1 - math.clamp(math.abs(position.Z) / self.field.HalfWidth, 0, 1) * 0.66
+			danger = depth * central
+		end
+		local score = state.score
+		local margin = if score then score[1] - score[2] else 0
+		local closeFinish = math.abs(margin) <= 1 and (state.clock or 0) >= self.halfSeconds * 1.7
+		local momentum = danger * (if state.possession == "A" then 0.80 else 1)
+		target = 0.12 + self.lift + momentum * 0.16 + (if closeFinish then 0.045 else 0)
+		if margin <= -2 then
+			target -= 0.026
 		end
 		if phase == "Paused" or phase == "Halftime" or phase == "Fulltime" then
 			target *= 0.36
 		end
+		local now = os.clock()
+		if phase == "Playing" and self.chant.IsLoaded and self.chant.TimeLength > 8 then
+			if now >= self.nextChant and now >= self.priorityUntil then
+				local duration = self.random:NextNumber(4.5, 6.3)
+				self.chant:Play()
+				self.chant.TimePosition = self.random:NextNumber(1.8, self.chant.TimeLength - duration - 0.8)
+				self.chantUntil = now + duration
+				self.nextChant = now + self.random:NextNumber(15, 23)
+			end
+			if now < self.chantUntil then
+				chantTarget = math.clamp(0.105 + momentum * 0.068 + margin * 0.016, 0.065, 0.23)
+			end
+		end
 	end
 	mix(self.crowd, target, dt, 3.2)
+	mix(self.chant, chantTarget, dt, if chantTarget == 0 then 4.5 else 2.8)
 	mix(self.trainingBed, if menu and ambience then 0.065 else 0, dt, if menu then 3.2 else 4.8)
 	mix(self.music, if menu and self.musicGroup.Volume > 0 then 0.15 else 0, dt, if menu then 2.6 else 5.2)
-	if menu then
-		self.lift = 0
-	end
 end
 
 return MatchAudio

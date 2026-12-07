@@ -1,5 +1,23 @@
 # Rapport de tests
 
+## Version 2.4.0 · Stade du Méridien · 7 décembre 2026
+
+### Pelouse, éclairage et tribunes
+
+- Dans Roblox Studio, lancement d’un match rapide depuis l’accueil, coup d’envoi au clavier et inspection à 22 joueurs avec les arbitres. Comparaison avec la construction v2.3.0. Les tracés, le ballon et les deux tenues restent lisibles au milieu et en surface. Le premier essai révélait une ombre de toit qui couvrait une moitié du terrain. Les ombres des toitures ont été retirées et les appoints équilibrés. Les ombres des joueurs restent actives.
+- La construction locale finale présente **14 bandes de tonte**, **4 pylônes LED**, **2 sources d’appoint** et **5 tribunes**. La vue rapprochée a permis de corriger les raccords du toit et de rendre les drapeaux lisibles. Elle a aussi confirmé le mouvement de cinq drapeaux et de sept écharpes en jeu. Captures locales `build/PleinAxe-v2.4.0-Match.jpg` et `build/PleinAxe-v2.4.0-Tribune.jpg`.
+
+### Chants, réactions et bruits du terrain
+
+- Dans une copie locale de recette, un vrai tir sur **Espace** marque un but et déclenche une fois le bruit du filet et la clameur. Le jeu présente le ralenti puis rend le coup d’envoi à l’adversaire. Des mises en situation distinctes ont confirmé la réaction à une occasion manquée, le son métallique et la réaction sur le poteau, puis le bruit d’arrêt et les applaudissements sur un plongeon du gardien. Le moteur Studio a mesuré un niveau de lecture non nul sur ces pistes, sur les chants, sur une passe et sur les deux appuis.
+- Depuis les paramètres, le réglage **Ambiance du stade** sur **Muet** ramène son groupe à zéro et laisse les effets à leur volume précédent. Retour à l’accueil vérifié depuis la pause, puis lancement d’un nouveau match. L’équilibre final au casque et sur haut-parleurs externes reste à vérifier.
+
+### Performances et non-régression
+
+- Sur un échantillon Studio de 100 images, en définition simulée de 1 364 × 727, le temps médian est de **16,7 ms** et le 95e percentile de **20,2 ms** en détails complets. Le test vise un ordre de grandeur local. Les mesures comparatives sur appareils physiques restent à faire.
+- En détails réduits, les **1 054 pièces de la foule de fond** restent visibles et les **306 pièces de détail** sont masquées. Le client anime au maximum **20 groupes visibles à 15 Hz** en détails complets. Les réglages de la recette ont été appliqués au profil local Studio.
+- Compilation Luau, Selene, StyLua et Rojo réussies. Les trois matchs simulés complets, **315 scénarios ciblés**, **14 contrôles de replay** et **15 situations de gardien** passent. La console Studio conserve l’avertissement historique de type d’asset sur `203785492`. Aucun nouvel échec de chargement sur les pistes du stade.
+
 ## Version 2.3.0 · Carrière joueur · 7 décembre 2026
 
 ### Demandes aux coéquipiers

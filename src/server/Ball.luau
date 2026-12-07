@@ -190,6 +190,7 @@ function Ball:render(part: BasePart, displayPosition: Vector3?)
 		part:SetAttribute("ContactKind", self.contactKind)
 		part:SetAttribute("ContactPosition", self.contactPosition)
 		part:SetAttribute("ContactActor", self.contactActor)
+		part:SetAttribute("ContactSpeed", self.contactSpeed)
 		part:SetAttribute("ContactSequence", self.contactSequence)
 		self.renderedContact = self.contactSequence
 	end
@@ -199,6 +200,7 @@ function Ball:recordContact(kind: string, actor, position: Vector3?)
 	self.contactKind = kind
 	self.contactPosition = position or self.pos
 	self.contactActor = actor and actor.id
+	self.contactSpeed = self.vel.Magnitude
 	self.contactSequence += 1
 end
 

@@ -86,6 +86,7 @@ function MenuScene.new(parent)
 		grade = grade,
 		bloom = bloom,
 		focus = focus,
+		stadiumEffects = {},
 		veil = veil,
 		time = 0,
 		ambientSample = 0,
@@ -93,8 +94,14 @@ function MenuScene.new(parent)
 		shot = 0,
 		home = true,
 	}, MenuScene)
+	local stadiumConnection = Lighting.ChildAdded:Connect(function(effect)
+		if self.visible then
+			self:suspendStadiumEffect(effect)
+		end
+	end)
 	self:setVisible(true)
 	canvas.Destroying:Once(function()
+		stadiumConnection:Disconnect()
 		self:setVisible(false)
 		if self.ball and not self.ball.Parent then
 			self.ball:Destroy()
@@ -128,12 +135,24 @@ function MenuScene:show(pageKey: string, reducedMotion: boolean)
 	self.player:setVisible(self.visible and self.home, reducedMotion)
 end
 
+function MenuScene:suspendStadiumEffect(effect: Instance)
+	if effect:GetAttribute("StadiumEffect") == true then
+		table.insert(self.stadiumEffects, effect)
+		effect.Parent = nil
+	end
+end
+
 function MenuScene:setVisible(visible: boolean)
 	if self.visible == visible then
 		return
 	end
 	self.visible = visible
 	self.venue.Parent = if visible then workspace else nil
+	if visible then
+		for _, effect in Lighting:GetChildren() do
+			self:suspendStadiumEffect(effect)
+		end
+	end
 	self.atmosphere.Parent = if visible then Lighting else nil
 	self.grade.Parent = if visible then Lighting else nil
 	self.bloom.Parent = if visible then Lighting else nil
@@ -149,6 +168,12 @@ function MenuScene:setVisible(visible: boolean)
 			Lighting[property] = value
 		end
 		self.matchLighting = nil
+	end
+	if not visible then
+		for _, effect in self.stadiumEffects do
+			effect.Parent = Lighting
+		end
+		table.clear(self.stadiumEffects)
 	end
 	self.player:setVisible(visible and self.home, self.reducedMotion == true)
 end

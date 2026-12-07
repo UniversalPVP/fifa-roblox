@@ -29,7 +29,7 @@ playerGui.ScreenOrientation = Enum.ScreenOrientation.LandscapeSensor
 
 local defaults = Preferences.defaults()
 local settings = defaults.settings
-local audio = MatchAudio.new(settings)
+local audio = MatchAudio.new(settings, Constants)
 local effects = PitchEffects.new(audio, settings, Constants)
 local faces = MatchFaces.new()
 local setPiece = SetPieceHUD.new(playerGui, settings)
@@ -100,6 +100,7 @@ incoming.OnClientEvent:Connect(function(update)
 	local resetInput = update.phase ~= state.phase
 		and (update.phase == "Menu" or update.phase == "Paused" or update.phase == "Fulltime")
 	state = update
+	audio:observe(state)
 	cinematics:present(state)
 	setPiece:onState(update)
 	if resetInput then
@@ -107,7 +108,7 @@ incoming.OnClientEvent:Connect(function(update)
 	end
 	if update.event ~= nil and update.event ~= lastEvent then
 		if update.phase ~= "Menu" then
-			audio:match(update.cue, update.mode == "Match")
+			audio:match(update.cue)
 		end
 		lastEvent = update.event
 	end
