@@ -23,6 +23,7 @@ local Skill, Selection, BallTune = Constants.Skill, Constants.Selection, Constan
 local Celebration = Constants.Celebration
 local Scenes = Constants.Cinematics
 local ReplayTune = Constants.Replay
+local RequestTune = Constants.PlayerCareerRequest
 local Match = {}
 Match.__index = Match
 
@@ -164,6 +165,111 @@ function Match:clearInput()
 	self.protect = false
 end
 
+function Match:careerRequestCarrier()
+	local player, carrier = self.playerCareerActor, self.ball.owner
+	return if self.phase == "Playing"
+			and not self.restart
+			and not self.penaltyShot
+			and player
+			and self.selected == player
+			and not player.sentOff
+			and carrier
+			and carrier ~= player
+			and carrier.side == player.side
+			and not carrier.sentOff
+			and not carrier.keeperPlay
+			and not (carrier.keeper and self.ball.catchUntil > self.time)
+		then carrier
+		else nil
+end
+
+function Match:resolveCareerRequest(request, status: string, reason: string?)
+	if request and self.careerRequest == request and request.status == "Pending" then
+		request.status, request.reason, request.resolvedAt = status, reason, self.time
+	end
+end
+
+function Match:openCareerRequest(kind: string)
+	if self.careerRequest and self.careerRequest.status == "Pending" then
+		return
+	end
+	if self.time - (self.careerRequestAt or -math.huge) < RequestTune.Cooldown then
+		return
+	end
+	local carrier = self:careerRequestCarrier()
+	self.careerRequestId = (self.careerRequestId or 0) + 1
+	self.careerRequestAt = self.time
+	local request = {
+		id = self.careerRequestId,
+		kind = kind,
+		status = "Pending",
+		at = self.time,
+		carrier = carrier,
+		untilTime = self.time + RequestTune.Window,
+	}
+	self.careerRequest = request
+	if not carrier then
+		self:resolveCareerRequest(request, "Declined", "NoTeammate")
+	elseif self.pendingKick then
+		self:resolveCareerRequest(request, "Declined", "BetterOption")
+	end
+end
+
+function Match:markCareerKick(request)
+	local kick = self.pendingKick
+	if
+		kick
+		and request
+		and self.careerRequest == request
+		and request.status == "Pending"
+		and kick.actor == request.carrier
+	then
+		local matches = if request.kind == "shoot"
+			then shot[kick.kind] and not kick.target
+			else kick.kind == request.kind and kick.target == self.playerCareerActor
+		if matches then
+			kick.careerRequest = request
+		end
+	end
+end
+
+function Match:updateCareerRequest()
+	local request = self.careerRequest
+	if not request then
+		return
+	end
+	if request.status ~= "Pending" then
+		if self.time - request.resolvedAt > RequestTune.FeedbackTime then
+			self.careerRequest = nil
+		end
+	elseif self.phase ~= "Playing" then
+		self:resolveCareerRequest(request, "Declined", "Interrupted")
+	elseif self:careerRequestCarrier() ~= request.carrier then
+		self:resolveCareerRequest(request, "Declined", "PossessionChanged")
+	elseif
+		self.time >= request.untilTime and not (self.pendingKick and self.pendingKick.careerRequest == request)
+	then
+		self:resolveCareerRequest(request, "Declined", request.assessment or "Expired")
+	end
+end
+
+local function careerRequestSnapshot(match)
+	local request = match.careerRequest
+	if not request or not match.playerCareerActor then
+		return nil
+	end
+	return {
+		id = request.id,
+		kind = request.kind,
+		status = request.status,
+		reason = request.reason,
+		age = match.time - (request.resolvedAt or request.at),
+		carrierId = request.carrier and request.carrier.id,
+		playerId = request.carrier and request.carrier.id,
+		playerName = request.carrier and request.carrier.name,
+	}
+end
+
 function Match:select(actor, lock: number?)
 	if self.playerCareerActor and actor ~= self.playerCareerActor then
 		return
@@ -303,7 +409,7 @@ function Match:start(options)
 	self.formation, self.homeTactic = options.formation, options.tactic
 	self.width, self.depth, self.press = options.width, options.depth, options.press
 	self.mode = options.mode
-	self.careerRequest = nil
+	self.careerRequest, self.careerRequestAt = nil, nil
 	self.options = options
 	self.playerCareer = if self.mode == "Match" and type(options.playerCareer) == "table"
 		then options.playerCareer
@@ -346,6 +452,7 @@ function Match:menu()
 	self:finishDecision()
 	local rebuildTeams = self.academy ~= nil or self.playerCareerActor ~= nil
 	self.playerCareer, self.playerCareerStats, self.playerCareerAssist = nil, nil, nil
+	self.careerRequest, self.careerRequestAt = nil, nil
 	self.playerCareerSeconds = 0
 	if self.academy then
 		self.academy:destroy()
@@ -381,6 +488,7 @@ function Match:pause()
 		self.previousPhase = self.phase
 		self.phase = "Paused"
 		self:cancelKick()
+		self:resolveCareerRequest(self.careerRequest, "Declined", "Interrupted")
 		for _, actor in self.actors do
 			if actor.keeperPlay and not actor.keeperPlay.attempted then
 				actor.keeperPlay.attempted = true
@@ -446,6 +554,7 @@ function Match:queueRestart(
 	decision
 )
 	self:cancelKick()
+	self:resolveCareerRequest(self.careerRequest, "Declined", "Interrupted")
 	self:clearScene()
 	if self.decision and self.decision ~= decision then
 		self:finishDecision()
@@ -1062,6 +1171,13 @@ end
 function Match:cancelKick()
 	local kick = self.pendingKick
 	if kick then
+		self:resolveCareerRequest(
+			kick.careerRequest,
+			"Declined",
+			if self.phase == "Playing" and self.ball.owner ~= kick.actor
+				then "PossessionChanged"
+				else "Interrupted"
+		)
 		self.pendingKick = nil
 		self.ball.preparingHeader = nil
 		if kick.freeKickRunUp and kick.restart == self.restart then
@@ -1149,6 +1265,22 @@ function Match:releaseKick(kick)
 		end
 	end
 	local isShot = shot[kind] and not aerialPass
+	local request = kick.careerRequest
+	if request and not isShot then
+		local marked = Rules.offsideList(
+			actor,
+			self:team(actor.side),
+			self:team(Rules.other(actor.side)),
+			ball.pos.X,
+			self.attackDir(actor.side)
+		)
+		local offside = target and marked[target]
+		if not target or target.sentOff or offside then
+			actor.actionEnd, actor.actionContact = nil, nil
+			self:resolveCareerRequest(request, "Declined", if offside then "Offside" else "Interrupted")
+			return false
+		end
+	end
 	local quality = if isShot then actor.stats.shooting else actor.stats.passing
 	local error = (1 - quality)
 		* (
@@ -1194,7 +1326,13 @@ function Match:releaseKick(kick)
 			kick.freeKickProfile
 		)
 	then
+		self:resolveCareerRequest(request, "Declined", "Interrupted")
 		return false
+	end
+	if request then
+		self:resolveCareerRequest(request, "Accepted")
+	elseif self.careerRequest and self.careerRequest.carrier == actor then
+		self:resolveCareerRequest(self.careerRequest, "Declined", self.careerRequest.assessment or "BetterOption")
 	end
 	actor.face = direction
 	actor.actionDirection = direction
@@ -2256,6 +2394,9 @@ function Match:step(dt: number)
 	end
 	self.time += dt
 	self:updateScene()
+	if self.careerRequest then
+		self:updateCareerRequest()
+	end
 	if self.phase == "Fulltime" then
 		return
 	end
@@ -2491,16 +2632,8 @@ function Match:action(
 	elseif name == "keeper" then
 		self.keeperUntil = self.time + 2.5
 	elseif careerCalls[name] and self.playerCareerActor then
-		local owner, kind = self.ball.owner, careerCalls[name]
-		if
-			owner
-			and owner ~= actor
-			and owner.side == actor.side
-			and not owner.keeper
-			and (not self.careerRequest or self.time - self.careerRequest.at >= 0.55)
-		then
-			self.careerRequest = { kind = kind, at = self.time, untilTime = self.time + 2.1 }
-			self.callUntil = self.careerRequest.untilTime
+		if actor == self.playerCareerActor then
+			self:openCareerRequest(careerCalls[name])
 		end
 	elseif name == "call" then
 		self.callUntil = self.time + 2.1
@@ -2679,6 +2812,8 @@ function Match:snapshot()
 			}
 			else nil,
 		playerCareerMatch = careerStats and table.clone(careerStats),
+		playerCareerRequest = careerRequestSnapshot(self),
+		playerCareerRequestCanAsk = if self.playerCareerActor then self:careerRequestCarrier() ~= nil else nil,
 		stats = {
 			shots = self.stats.shots,
 			passes = self.stats.passes,

@@ -1,5 +1,19 @@
 # Rapport de tests
 
+## Version 2.3.0 · Carrière joueur · 7 décembre 2026
+
+### Demandes aux coéquipiers
+
+- Dans Roblox Studio, lancement d’une journée depuis la Carrière joueur et essais dirigés au clavier avec **E**, **R**, **F** et **Espace**. Le même joueur reste sélectionné. Les quatre demandes passent par **Appel en cours** puis sont acceptées au contact effectif qui lance la passe courte, la passe en profondeur, le centre ou le tir.
+- Dans quatre situations distinctes, l’IA refuse une passe vers un joueur marqué, un appel hors-jeu, un centre sans configuration favorable et un tir mal placé. Le panneau affiche le motif. Lors du refus du tir, le porteur joue une passe en profondeur vers un autre coéquipier. Les tests Luau couvrent aussi le contrôle du hors-jeu au moment du contact, la perte de possession, la relance du gardien et les demandes répétées.
+- Dans la copie Studio de recette, les commandes Xbox et PlayStation ont été injectées dans le répartiteur de commandes de jeu. Les quatre boutons ont envoyé les actions attendues et les huit textures de boutons des deux profils ont chargé. Les essais sur manette physique restent à faire.
+
+### Interface, profil et fin de journée
+
+- Parcours normal dans une copie de la construction locale. Création du joueur, aperçu 3D, ouverture du tableau de bord, modification de la coiffure et lancement d’une journée avec **22 joueurs**. Inspection du rendu à **710 × 635** et à **1 365 × 748**, avec vérification du numéro **18** sur le maillot dans l’aperçu final.
+- Dans une copie dirigée, fin d’une journée sur **1–1** et retour à l’onglet **Progression**. Le profil de la session affiche **117 XP**, le **niveau 2** et la **deuxième journée**. Le point obtenu est dépensé sur **Passe**. Le chargement des profils existants est couvert par la suite Luau. Une reconnexion avec stockage persistant reste à vérifier dans Studio.
+- Les trois matchs complets, **315 scénarios ciblés**, **14 contrôles de replay**, **27 situations d’IA**, **15 situations de gardien**, **23 exercices** et **huit étapes du tutoriel** au clavier passent. Compilation Luau, Selene, StyLua et Rojo réussies. L’avertissement Roblox connu pour l’asset `203785492` demeure dans la console.
+
 ## Version 2.2.1 · Retrait des commentaires de match · 7 décembre 2026
 
 - Dans la construction livrée, la page **Audio** affiche **Musique**, **Effets sonores** et **Ambiance du stade**. Dans la copie de recette, le menu de pause et le client ne contiennent plus de commande ou de piste de commentaires.

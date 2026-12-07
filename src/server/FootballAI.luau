@@ -5,6 +5,7 @@ local Goalkeeper = require(script.Parent.Goalkeeper)
 local pitch, ballTune, matchTune = Constants.Field, Constants.Ball, Constants.Match
 local aiTune, keeperTune = Constants.AI, Constants.Keeper
 local shapeTune = aiTune.Shape
+local requestTune = Constants.PlayerCareerRequest
 
 local AI = {}
 AI.__index = AI
@@ -426,6 +427,8 @@ local function createSide(ctx, id, team, opponents, selected)
 		passCall = id == "H" and not ctx.playerCareerActor and (ctx.callUntil or 0) > ctx.time,
 		request = if id == "H"
 				and ctx.careerRequest
+				and ctx.careerRequest.status == "Pending"
+				and ctx.careerRequest.carrier == ball.owner
 				and ctx.careerRequest.untilTime > ctx.time
 			then ctx.careerRequest
 			else nil,
@@ -585,12 +588,6 @@ local function valuePass(actor, mate, side, level, ball, pressure, target, kind,
 	local opponentTime = opponentArrival(side.opponents, target)
 	local open = nearestDistance(target, side.opponents)
 	local lane = laneClearance(ball.pos, target, side.opponents, false, arrival)
-	local request = side.request
-	local requested = request ~= nil
-		and mate == side.careerPlayer
-		and request.kind == kind
-		and open > 2.8
-		and (airborne or lane > 2.9)
 	local race = opponentTime - math.max(arrival, receiverTime)
 	local counter = side.counter or 0
 	local score = math.clamp(advance, -31, 39) * 0.049 * level.forwardPlay * side.tactic.support
@@ -613,7 +610,7 @@ local function valuePass(actor, mate, side, level, ball, pressure, target, kind,
 		if
 			laneClearance(ball.pos, takeoff, side.opponents, false, 0.19) < aiTune.AerialLaunchClearance
 			or receiverTime + react > arrival + 0.51
-			or race < (if requested then -0.62 elseif kind == "cross" then -0.39 else -0.29)
+			or race < (if kind == "cross" then -0.39 else -0.29)
 		then
 			return nil
 		end
@@ -635,9 +632,6 @@ local function valuePass(actor, mate, side, level, ball, pressure, target, kind,
 	if mate == side.selected and side.passCall then
 		score += 1.9
 	end
-	if requested then
-		score += 2.4
-	end
 	if mate.keeper then
 		score -= 2.05
 	end
@@ -654,18 +648,28 @@ local function valuePass(actor, mate, side, level, ball, pressure, target, kind,
 		distance = distance,
 		advance = advance,
 		switch = switch,
-		requested = requested,
+		race = if side.request then race else nil,
 		arrivalSpeed = arrivalSpeed,
 	}
 end
 
 local function pickPass(actor, side, level, ball, pressure)
-	local best
+	local best, alternative
+	local request = side.request
 	local carrierDepth = actor.pos.X * side.dir
 	local function consider(mate, point, kind, switch)
 		local option = valuePass(actor, mate, side, level, ball, pressure, point, kind, switch)
-		if option and (not best or option.score > best.score) then
-			best = option
+		if option then
+			if not best or option.score > best.score then
+				best = option
+			end
+			if
+				request
+				and (mate ~= side.careerPlayer or kind ~= request.kind)
+				and (not alternative or option.score > alternative.score)
+			then
+				alternative = option
+			end
 		end
 	end
 	for _, mate in ipairs(side.team) do
@@ -730,7 +734,7 @@ local function pickPass(actor, side, level, ball, pressure)
 			end
 		end
 	end
-	return best
+	return best, alternative
 end
 
 local function shotUtility(actor, side, ball)
@@ -758,6 +762,62 @@ local function shotUtility(actor, side, ball)
 		end
 	end
 	return best, target, clear
+end
+
+local function requestedPass(actor, side, level, ball, pressure)
+	local player, kind = side.careerPlayer, side.request.kind
+	local depth, speed = player.pos.X * side.dir, player.vel.X * side.dir
+	local delta = flat(player.pos - actor.pos)
+	local distance, advance = delta.Magnitude, delta.X * side.dir
+	local passSpec, throughSpec, crossSpec = requestTune.Pass, requestTune.Through, requestTune.Cross
+	if
+		depth + math.max(0, speed) * matchTune.Step * matchTune.PassWindupTicks
+		> side.offsideLine + requestTune.OffsideMargin
+	then
+		return nil, "Offside"
+	end
+	local maximum = if kind == "cross" then crossSpec.MaximumDistance else passSpec.MaximumDistance
+	if distance < passSpec.MinimumDistance or distance > maximum then
+		return nil, "TooFar"
+	end
+	local lead = math.clamp(distance / 66, 0.15, 0.67)
+	local target = player.pos + player.vel * lead * 0.72
+	local room, race = passSpec.Open, passSpec.Race
+	if kind == "through" then
+		if
+			speed < throughSpec.Speed
+			or advance < throughSpec.MinimumAdvance
+			or advance > throughSpec.MaximumAdvance
+		then
+			return nil, "NoRun"
+		end
+		local stride = math.clamp(speed * (lead + 0.16) + 1.5, 3.6, aiTune.ThroughLead)
+		target = player.pos + unit(flat(player.vel)) * stride
+		room, race = throughSpec.Open, throughSpec.Race
+	elseif kind == "cross" then
+		if
+			actor.pos.X * side.dir < crossSpec.Depth
+			or math.abs(actor.pos.Z) < crossSpec.Width
+			or math.abs(target.Z) > crossSpec.BoxWidth
+			or target.X * side.dir < pitch.HalfLength - pitch.PenaltyDepth - 5
+			or distance < crossSpec.MinimumDistance
+		then
+			return nil, "NoCross"
+		end
+		room, race = crossSpec.Open, crossSpec.Race
+	end
+	target = field(target.X, target.Z, 3.2)
+	if nearestDistance(target, side.opponents) < room then
+		return nil, "Marked"
+	end
+	local candidate = valuePass(actor, player, side, level, ball, pressure, target, kind, false)
+	if not candidate or (kind ~= "cross" and candidate.lane < passSpec.Lane) then
+		return nil, "LaneBlocked"
+	end
+	if candidate.race < race then
+		return nil, "Marked"
+	end
+	return candidate, nil
 end
 
 local function aim(from, to, random, error)
@@ -835,7 +895,7 @@ local function aerialDelivery(probe, actor, ball, pass)
 	return power, ball.pos + (axis * math.cos(curve) - across * math.sin(curve)) * targetDistance
 end
 
-local function releasePass(self, ctx, side, actor, level, pass)
+local function releasePass(self, ctx, side, actor, level, pass, request)
 	local ball = ctx.ball
 	local power, aimPoint
 	if pass.kind == "pass" or pass.kind == "through" then
@@ -854,10 +914,72 @@ local function releasePass(self, ctx, side, actor, level, pass)
 			time = ctx.time,
 			untilTime = ctx.time + 2.2,
 		}
-		if pass.requested then
-			ctx.careerRequest = nil
+		if request then
+			ctx:markCareerKick(request)
+		end
+		return true
+	end
+	return false
+end
+
+local function releaseShot(self, ctx, actor, level, pressure, distance, target, request)
+	local accuracy = level.accuracy * (1.13 - actor.stats.shooting * 0.58)
+	local direction = aim(ctx.ball.pos, target, self.random, accuracy)
+	local kind = if distance < 24 and math.abs(actor.pos.Z) > 8 and pressure > 6 then "finesse" else "shoot"
+	local launched = ctx.kick(actor, kind, math.clamp(0.43 + distance / 85, 0.54, 0.93), direction)
+	if launched and request then
+		ctx:markCareerKick(request)
+	end
+	return launched
+end
+
+local function tryCareerRequest(self, ctx, side, actor, level, pressure, distance, bestPass)
+	local request = side.request
+	local ball = ctx.ball
+	local shotSpec = requestTune.Shot
+	local reason
+	if request.kind == "shoot" then
+		if distance <= shotSpec.Distance and math.abs(actor.pos.Z) < shotSpec.Width then
+			local chance, aimPoint, lane = shotUtility(actor, side, ball)
+			local facing = actor.face:Dot(unit(flat(aimPoint - ball.pos)))
+			if lane >= shotSpec.Lane and chance >= level.shotThreshold and facing >= shotSpec.Facing then
+				if not bestPass or bestPass.score <= chance + shotSpec.OpportunityMargin then
+					return releaseShot(self, ctx, actor, level, pressure, distance, aimPoint, request)
+				end
+				reason = "BetterOption"
+			end
+		end
+		reason = reason or "BadShot"
+	else
+		local requested, denied = requestedPass(actor, side, level, ball, pressure)
+		if requested then
+			local worthPassing = not bestPass or bestPass.score <= requested.score + requestTune.AlternativeMargin
+			if
+				worthPassing
+				and distance < requestTune.CloseShotDistance
+				and math.abs(actor.pos.Z) < requestTune.CloseShotWidth
+			then
+				local chance, _, lane = shotUtility(actor, side, ball)
+				worthPassing = lane < requestTune.CloseShotLane
+					or chance < requested.score + requestTune.CloseShotMargin
+			end
+			if worthPassing then
+				return releasePass(self, ctx, side, actor, level, requested, request)
+			end
+			reason = "BetterOption"
+		else
+			reason = denied
 		end
 	end
+	request.assessment = reason
+	if
+		ctx.time - request.at >= requestTune.AssessTime
+		or pressure < requestTune.DecisionPressure
+		or reason == "BetterOption"
+	then
+		ctx:resolveCareerRequest(request, "Declined", reason)
+	end
+	return false
 end
 
 local function carrier(self, ctx, side, actor, memory, level)
@@ -866,10 +988,22 @@ local function carrier(self, ctx, side, actor, memory, level)
 	local carryPoint, carryClearance = carryLane(actor, side, pressure, level)
 	actor.protect = pressure < level.shield and carryClearance < 5
 	moveTo(actor, carryPoint, not actor.protect and actor.stamina > level.sprint)
+	local request = side.request
 	local releaseDelay = level.release * (1 - side.counter * 0.38)
 	if not memory.possessionSince then
 		memory.possessionSince = ctx.time
 		memory.nextAction = math.min(memory.nextAction, ctx.time + releaseDelay)
+	end
+	if request then
+		local look = if request.kind == "shoot"
+			then Vector3.xAxis * side.dir
+			else unit(flat(side.careerPlayer.pos - actor.pos))
+		actor.lookAt = look
+		if memory.requestId ~= request.id then
+			memory.requestId = request.id
+			memory.nextAction = math.min(memory.nextAction, ctx.time + requestTune.MinimumSettle)
+		end
+		releaseDelay = math.min(releaseDelay, requestTune.MinimumSettle)
 	end
 	local dwell = ctx.time - memory.possessionSince
 	if dwell + 0.001 < releaseDelay * (if pressure < 7 then 0.67 else 1) or ctx.time < memory.nextAction then
@@ -877,12 +1011,17 @@ local function carrier(self, ctx, side, actor, memory, level)
 	end
 	memory.nextAction = ctx.time + level.decision
 	local distance = pitch.HalfLength - depth
-	local pass = pickPass(actor, side, level, ctx.ball, pressure)
-	local requested = pass and (pass.requested or side.passCall and pass.player == side.selected)
-	local shootingRequest = side.request and side.request.kind == "shoot"
+	local pass, alternative = pickPass(actor, side, level, ctx.ball, pressure)
+	if request then
+		if tryCareerRequest(self, ctx, side, actor, level, pressure, distance, alternative) then
+			return
+		end
+		pass = alternative
+	end
+	local requested = pass and side.passCall and pass.player == side.selected
 	local canAdvance = pressure > 7.5 and carryClearance > 4.5
 	local attackSpace = (canAdvance and level.patience or 0) * math.clamp((distance - 25) / 9, 0, 2.2)
-	if distance < level.shotRange and math.abs(actor.pos.Z) < 29 then
+	if distance < level.shotRange and math.abs(actor.pos.Z) < 29 and not (request and request.kind == "shoot") then
 		local chance, target, clear = shotUtility(actor, side, ctx.ball)
 		chance += math.max(0, side.temp) * 0.28
 		local clearLook = distance < 25
@@ -891,20 +1030,8 @@ local function carrier(self, ctx, side, actor, memory, level)
 			and (not pass or pass.advance < 5 or pass.score < 3.45)
 		local shotBetter = clear > 2.45
 			and chance - attackSpace > math.max(level.shotThreshold, (pass and pass.score or 0) * 0.67)
-		local requestedShot = shootingRequest and chance > level.shotThreshold - 0.32 and clear > 2.5
-		if clearLook or requestedShot or (shotBetter and not requested) then
-			local accuracy = level.accuracy * (1.13 - actor.stats.shooting * 0.58)
-			local direction = aim(ctx.ball.pos, target, self.random, accuracy)
-			local kind = if distance < 24
-					and math.abs(actor.pos.Z) > 8
-					and pressure > 6
-				then "finesse"
-				else "shoot"
-			if
-				ctx.kick(actor, kind, math.clamp(0.43 + distance / 85, 0.54, 0.93), direction) and shootingRequest
-			then
-				ctx.careerRequest = nil
-			end
+		if clearLook or (shotBetter and not requested) then
+			releaseShot(self, ctx, actor, level, pressure, distance, target)
 			return
 		end
 	end
@@ -967,12 +1094,19 @@ local function offerOutlet(side, owner, level, retained)
 		local progress = (if depth < 57 then 10 else -5) * level.forwardPlay + side.counter * 5
 		local targetDepth = math.min(depth + progress, side.offsideLine - 3.2)
 		local z = owner.pos.Z + wing * (12 + 3 * level.forwardPlay)
-		for _, point in
-			{
-				field(side.dir * targetDepth, z, 5),
-				field(side.dir * (depth - (if guarded then 9 else 13)), z, 5),
-			}
-		do
+		local positions = {
+			field(side.dir * targetDepth, z, 5),
+			field(side.dir * (depth - (if guarded then 9 else 13)), z, 5),
+		}
+		if owner == side.careerPlayer then
+			local supportDepth =
+				math.min(depth + requestTune.SupportDepth * (if guarded then -1 else 1), side.offsideLine - 2.5)
+			table.insert(
+				positions,
+				field(side.dir * supportDepth, owner.pos.Z + wing * requestTune.SupportWidth, 5)
+			)
+		end
+		for _, point in positions do
 			local clearance = laneClearance(owner.pos, point, side.opponents, false, 0.44)
 			local value = math.min(clearance, 13) * 0.85
 				+ math.min(nearestDistance(point, side.opponents), 12) * 0.42
@@ -1115,7 +1249,7 @@ local function planRuns(side, owner, outlet, level, retained)
 	return plans
 end
 
-local function keeper(ctx, side, actor, memory, level)
+local function keeper(self, ctx, side, actor, memory, level)
 	if actor.keeperPlay then
 		return
 	end
@@ -1173,7 +1307,31 @@ local function keeper(ctx, side, actor, memory, level)
 		memory.possessionSince = memory.possessionSince or ctx.time
 		if ctx.time - memory.possessionSince > 0.62 and ctx.time >= memory.nextAction then
 			memory.nextAction = ctx.time + 0.45
-			local pass = pickPass(actor, side, level, ball, nearestDistance(actor.pos, side.opponents))
+			local pressure = nearestDistance(actor.pos, side.opponents)
+			local pass, alternative = pickPass(actor, side, level, ball, pressure)
+			local request = side.request
+			if request then
+				local outlet = alternative
+					and alternative.distance < 35
+					and alternative.score > 0.82
+					and alternative.lane > 3.8
+				if request.kind == "pass" then
+					local option, reason = requestedPass(actor, side, level, ball, pressure)
+					if
+						option
+						and (not outlet or alternative.score <= option.score + requestTune.AlternativeMargin)
+					then
+						if releasePass(self, ctx, side, actor, level, option, request) then
+							return
+						end
+					else
+						ctx:resolveCareerRequest(request, "Declined", reason or "BetterOption")
+					end
+				else
+					ctx:resolveCareerRequest(request, "Declined", "BetterOption")
+				end
+				pass = alternative
+			end
 			if pass and pass.distance < 35 and pass.score > 0.82 and pass.lane > 3.8 then
 				local kind = if pass.distance < 30
 						and pass.lane > 4
@@ -1183,19 +1341,7 @@ local function keeper(ctx, side, actor, memory, level)
 				local power = if kind == "pass"
 					then ball:groundPassCharge(actor, kind, pass.point, 18)
 					else math.clamp((pass.distance - 11) / 81, 0.07, 0.58)
-				local kicked = ctx.kick(
-					actor,
-					kind,
-					power,
-					unit(flat(pass.point - ball.pos)),
-					pass.player,
-					nil,
-					nil,
-					pass.point
-				)
-				if kicked and pass.requested and pass.kind == "pass" then
-					ctx.careerRequest = nil
-				end
+				ctx.kick(actor, kind, power, unit(flat(pass.point - ball.pos)), pass.player, nil, nil, pass.point)
 			else
 				ctx.kick(actor, "clear", 0.81, unit(Vector3.new(side.dir, 0, -actor.pos.Z * 0.021)))
 			end
@@ -1376,7 +1522,7 @@ function AI:think(ctx, _dt)
 			memory.mark = if mark then mark.rival else nil
 			if actor ~= side.selected and active(actor) then
 				if actor.keeper then
-					keeper(ctx, side, actor, memory, level)
+					keeper(self, ctx, side, actor, memory, level)
 				elseif ball.owner == actor then
 					carrier(self, ctx, side, actor, memory, level)
 				else

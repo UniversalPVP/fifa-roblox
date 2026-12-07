@@ -76,6 +76,14 @@ function PlayerPreview:show(actor)
 	self.appearance = table.clone(actor)
 	self.rig = FootballerModel.new(actor)
 	FootballerModel.prepareDisplay(self.rig)
+	-- The preview camera faces the chest, where the model's X axis runs right to left on screen.
+	for _, detail in self.rig.displayDetails do
+		if detail.part.Name == "Numéro poitrine" then
+			local offset = detail.offset
+			local pitch, yaw, roll = offset:ToOrientation()
+			detail.offset = CFrame.new(-offset.X, offset.Y, offset.Z) * CFrame.fromOrientation(pitch, -yaw, -roll)
+		end
+	end
 	FootballerModel.stand(self.rig, nil, if GuiService.ReducedMotionEnabled then 0 else self.age)
 	self.rig.model.Parent = self.world
 	self.view.Visible = self.active

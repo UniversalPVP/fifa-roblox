@@ -19,13 +19,6 @@ local coachHelp = {
 	attack = { "AVEC BALLON", { "pass", "Passer" }, { "shoot", "Tirer" } },
 	defend = { "SANS BALLON", { "switch", "Changer" }, { "protect", "Cadrer" } },
 	careerDefend = { "SANS BALLON", { "tackle", "Tacler" }, { "protect", "Cadrer" } },
-	career = {
-		"DEMANDES AUX COÉQUIPIERS",
-		{ "pass", "Passe courte" },
-		{ "through", "Profondeur" },
-		{ "cross", "Centre" },
-		{ "shoot", "Tir" },
-	},
 }
 
 local function arrange(obj, x, y, width, height)
@@ -221,7 +214,7 @@ local function buildCoach(self, hud)
 	self.coachTitle = text(coach, "Titre", "", 36, 3, 188, 26, 10, Theme.gray)
 	frame(coach, "Séparation", 10, 28, 215, 1, Theme.line, 0.55)
 	self.coachRows = {}
-	for index = 1, 4 do
+	for index = 1, 2 do
 		local row = frame(coach, "Action" .. index, 10, 30 + (index - 1) * 29, 215, 28, Theme.panel, 1)
 		self.coachRows[index] = {
 			row,

@@ -6,6 +6,7 @@ local Shared = ReplicatedStorage:WaitForChild("PleinAxe")
 local Constants = require(Shared:WaitForChild("Constants"))
 local Controls = require(Shared:WaitForChild("Controls"))
 local Math = require(Shared:WaitForChild("FieldMath"))
+local CareerControls = require(script.Parent.CareerControls)
 
 local Input = {}
 Input.__index = Input
@@ -49,7 +50,6 @@ local direct = {
 	celebrate = true,
 }
 local defending = { pass = "press", shoot = "tackle", cross = "slide", through = "keeper" }
-local careerRequests = { pass = "call", shoot = "askShot", cross = "askCross", through = "askThrough" }
 local penaltyShots = { shoot = true, finesse = true, lob = true }
 local penaltySaves = { keeper = true, tackle = true, slide = true }
 local techniques = {
@@ -466,13 +466,9 @@ function Input:context(name: string, device: string?, source): string
 	if state.phase == "Playing" and state.possession == "A" then
 		return defending[name] or name
 	end
-	if
-		state.phase == "Playing"
-		and state.isPlayerCareer
-		and state.possession == "H"
-		and state.ownerId ~= state.selected
-	then
-		return careerRequests[name] or name
+	local request = CareerControls.byBinding[name]
+	if request and CareerControls.available(state) then
+		return request.action
 	end
 	if device == "gamepad" then
 		local settings = self.getSettings()

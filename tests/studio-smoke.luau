@@ -1520,39 +1520,260 @@ do
 end
 
 do
-	match:start(options)
-	match.phase, match.restart = "Playing", nil
-	local footballer, provider = match.home[10], match.home[9]
-	match.selected, match.playerCareerActor = footballer, footballer
-	for index, opponent in match.away do
-		opponent.pos = Vector3.new(92 - index * 0.5, 0, 40)
+	local career = table.clone(options)
+	career.playerCareer = { name = "Nina Darval", number = 11, position = "BU", foot = "D" }
+	local calls = { pass = "call", through = "askThrough", cross = "askCross", shoot = "askShot" }
+	local function placeRequest(origin: Vector3, destination: Vector3, velocity: Vector3, line: number?)
+		match:start(career)
+		match.phase, match.restart, match.periodStarted = "Playing", nil, true
+		match.aiTime = match.time
+		local reader = assert(match.playerCareerActor, "Le joueur de carrière doit être titulaire")
+		local provider = if reader == match.home[9] then match.home[8] else match.home[9]
+		for idx, athlete in match.home do
+			athlete.pos = Vector3.new(-55 + idx * 3.5, 0, if idx % 2 == 0 then -41 else 41)
+			athlete.vel, athlete.intent = Vector3.zero, Vector3.zero
+		end
+		for idx, opponent in match.away do
+			opponent.pos = Vector3.new((line or 93) - idx * 0.65, 0, if idx % 2 == 0 then -41 else 40)
+			opponent.vel, opponent.intent = Vector3.zero, Vector3.zero
+		end
+		provider.pos, provider.face = origin, Vector3.xAxis
+		reader.pos, reader.face, reader.vel = destination, Vector3.xAxis, velocity
+		if velocity.Magnitude > 0 then
+			match.input, match.inputAt = Vector3.xAxis, match.time
+		end
+		match.ball:reset(origin + Vector3.new(1, radius, 0))
+		match.ball:take(provider, match.time)
+		return reader, provider
 	end
+	local function feedback()
+		return match:snapshot().playerCareerRequest
+	end
+	local function ask(kind: string)
+		match:action(calls[kind], 0, Vector3.zero, 2)
+		return assert(feedback(), "Une demande serveur est attendue pour " .. kind)
+	end
+	local function waitForDecision()
+		for _ = 1, 120 do
+			local status = feedback()
+			if match.pendingKick or (status and status.status ~= "Pending") then
+				return match.pendingKick, status
+			end
+			advance(1)
+		end
+		return match.pendingKick, feedback()
+	end
+
 	for _, entry in
 		{
 			{ "pass", Vector3.new(12, 0, 0), Vector3.new(26, 0, 5), Vector3.zero },
-			{ "through", Vector3.new(32, 0, 0), Vector3.new(52, 0, 6), Vector3.xAxis * 6 },
-			{ "cross", Vector3.new(68, 0, 33), Vector3.new(82, 0, 6), Vector3.xAxis * 2 },
-			{ "shoot", Vector3.new(83, 0, 0), Vector3.new(72, 0, -13), Vector3.zero },
+			{ "through", Vector3.new(31, 0, 0), Vector3.new(51, 0, 6), Vector3.xAxis * 7 },
+			{ "cross", Vector3.new(67, 0, 33), Vector3.new(82, 0, 6), Vector3.xAxis * 3 },
+			{ "shoot", Vector3.new(84, 0, 0), Vector3.new(73, 0, -13), Vector3.zero },
 		}
 	do
 		local kind, origin, destination, velocity = entry[1], entry[2], entry[3], entry[4]
-		match:cancelKick()
-		provider.pos, footballer.pos, footballer.vel = origin, destination, velocity
-		match.ball:reset(origin)
-		match.ball:take(provider, match.time)
-		match.careerRequest = { kind = kind, at = match.time, untilTime = match.time + 2.1 }
-		match.ai:think(match, Constants.Match.AIInterval)
-		match.time += 0.62
-		match.ai:think(match, Constants.Match.AIInterval)
-		local kick = match.pendingKick
+		local reader, provider = placeRequest(origin, destination, velocity)
+		local first = ask(kind)
 		check(
-			"les coéquipiers évaluent une demande de carrière jouable (" .. kind .. ")",
+			"la demande de carrière est reçue avant le contact (" .. kind .. ")",
+			first.kind == kind
+				and first.status == "Pending"
+				and match.ball.owner == provider
+				and match.selected == reader
+		)
+		local kick, status = waitForDecision()
+		check(
+			"le coéquipier prépare la bonne action dans une situation jouable (" .. kind .. ")",
 			kick ~= nil
-				and kick.kind == kind
-				and (kind == "shoot" or kick.target == footballer)
-				and match.careerRequest == nil
+				and (kick.kind == kind or kind == "shoot" and kick.kind == "finesse")
+				and kick.actor == provider
+				and (kind == "shoot" or kick.target == reader)
+				and status.status == "Pending"
+		)
+		completeWindup()
+		local response = feedback()
+		check(
+			"la demande est acceptée seulement quand le porteur frappe le ballon (" .. kind .. ")",
+			response ~= nil
+				and response.id == first.id
+				and response.status == "Accepted"
+				and response.playerId == provider.id
+				and match.ball.contactActor == provider.id
+				and match.ball.owner ~= provider
+				and match.selected == reader
 		)
 	end
+
+	for _, entry in
+		{
+			{ "pass", Vector3.new(12, 0, 0), Vector3.new(26, 0, 5), "Marked" },
+			{ "through", Vector3.new(31, 0, 0), Vector3.new(63, 0, 6), "Offside" },
+			{ "through", Vector3.new(31, 0, 0), Vector3.new(51, 0, 6), "NoRun" },
+			{ "cross", Vector3.new(31, 0, 2), Vector3.new(41, 0, 12), "NoCross" },
+			{ "shoot", Vector3.new(-28, 0, -34), Vector3.new(-9, 0, -15), "BadShot" },
+		}
+	do
+		local kind, origin, destination, reason = entry[1], entry[2], entry[3], entry[4]
+		local reader = placeRequest(origin, destination, Vector3.zero, if reason == "Offside" then 53 else nil)
+		if reason == "Marked" then
+			match.away[4].pos = destination + Vector3.new(1.15, 0, 0.45)
+			match.away[5].pos = origin:Lerp(destination, 0.5)
+		end
+		local first = ask(kind)
+		for _ = 1, 105 do
+			local status = feedback()
+			if status and status.status == "Declined" then
+				break
+			end
+			advance(1)
+		end
+		local decline = feedback()
+		check(
+			"un appel mal placé est refusé avec un motif de jeu (" .. kind .. ")",
+			decline ~= nil
+				and decline.id == first.id
+				and decline.status == "Declined"
+				and decline.reason == reason
+				and match.selected == reader
+		)
+	end
+
+	local origin, destination = Vector3.new(12, 0, 0), Vector3.new(26, 0, 5)
+	local markedReader, pressured = placeRequest(origin, destination, Vector3.zero)
+	local available = match.home[8]
+	available.pos = Vector3.new(43, 0, -12)
+	match.away[4].pos = destination + Vector3.new(1.15, 0, 0.45)
+	match.away[5].pos = origin + Vector3.new(1.2, 0, 3.8)
+	ask("pass")
+	local alternative, refusal = waitForDecision()
+	check(
+		"le porteur choisit un partenaire libre après un appel couvert",
+		alternative ~= nil
+			and alternative.actor == pressured
+			and alternative.target == available
+			and alternative.target ~= markedReader
+			and refusal.status == "Declined"
+	)
+
+	local movingReader, originalCarrier = placeRequest(origin, destination, Vector3.zero, 48)
+	local lateMove = ask("pass")
+	local lateKick = waitForDecision()
+	assert(lateKick, "La passe doit être préparée avant la course hors-jeu")
+	movingReader.pos = Vector3.new(58, 0, destination.Z)
+	completeWindup()
+	local stopped = feedback()
+	check(
+		"le serveur revoit le hors-jeu au moment du contact prévu",
+		stopped ~= nil
+			and stopped.id == lateMove.id
+			and stopped.status == "Declined"
+			and stopped.reason == "Offside"
+			and match.ball.owner == originalCarrier
+	)
+
+	placeRequest(origin, destination, Vector3.zero)
+	local opposingHolder = match.away[5]
+	opposingHolder.pos = origin + Vector3.new(-3, 0, 12)
+	match.ball:take(opposingHolder, match.time)
+	local noOwner = ask("pass")
+	check(
+		"l’adversaire en possession ne peut pas répondre à l’appel",
+		noOwner.status == "Declined" and noOwner.reason == "NoTeammate" and match.ball.owner == opposingHolder
+	)
+
+	local keeperReader = placeRequest(origin, destination, Vector3.zero)
+	local carrierKeeper = match.home[1]
+	for index, athlete in match.home do
+		if athlete ~= carrierKeeper and athlete ~= keeperReader then
+			athlete.pos = Vector3.new(12 + index * 3, 0, if index % 2 == 0 then -41 else 41)
+		end
+	end
+	carrierKeeper.pos, carrierKeeper.face = Vector3.new(-87, 0, 0), Vector3.xAxis
+	keeperReader.pos = Vector3.new(-73, 0, 4)
+	match.ball:reset(carrierKeeper.pos + Vector3.new(1, radius, 0))
+	match.ball:take(carrierKeeper, match.time)
+	local keeperCall = ask("pass")
+	local keeperKick = waitForDecision()
+	check(
+		"le gardien peut répondre à un appel court au pied",
+		keeperKick ~= nil and keeperKick.target == keeperReader
+	)
+	completeWindup()
+	local keeperResponse = feedback()
+	check(
+		"la transmission du gardien confirme l’appel au contact",
+		keeperResponse.id == keeperCall.id
+			and keeperResponse.status == "Accepted"
+			and match.ball.contactActor == carrierKeeper.id
+	)
+
+	placeRequest(origin, destination, Vector3.zero)
+	carrierKeeper = match.home[1]
+	match.ball:take(carrierKeeper, match.time, true)
+	local heldBall = ask("cross")
+	check(
+		"aucun appel n’impose un geste au gardien qui tient le ballon",
+		heldBall.status == "Declined" and heldBall.reason == "NoTeammate"
+	)
+
+	local reader = placeRequest(origin, destination, Vector3.zero)
+	match.aiTime = match.time + 10
+	local first = ask("pass")
+	match:action("askThrough", 0, Vector3.zero, 2)
+	check(
+		"un deuxième appel immédiat ne remplace pas le premier",
+		feedback().id == first.id and feedback().kind == "pass"
+	)
+	local opponent = match.away[5]
+	opponent.pos = origin + Vector3.new(-3, 0, 12)
+	match.ball:take(opponent, match.time)
+	advance(3)
+	local decline = feedback()
+	check(
+		"une perte de possession invalide la demande ouverte",
+		decline ~= nil
+			and decline.status == "Declined"
+			and decline.reason == "PossessionChanged"
+			and match.selected == reader
+	)
+
+	placeRequest(origin, destination, Vector3.zero)
+	match.aiTime = match.time + 10
+	ask("pass")
+	advance(120)
+	local expired = feedback()
+	check(
+		"une demande non traitée expire",
+		expired ~= nil and expired.status == "Declined" and expired.reason == "Expired"
+	)
+	advance(180)
+	check("le retour affiché expire après quelques secondes", feedback() == nil)
+
+	local waitingReader = placeRequest(origin, destination, Vector3.zero)
+	local interruption = ask("pass")
+	local kick = waitForDecision()
+	assert(kick, "Une préparation de passe doit précéder le test de l'interruption")
+	match:queueRestart("Touch", "H", Vector3.new(17, 0, field.HalfWidth), 0.3)
+	advance(2)
+	local finalCall = feedback()
+	check(
+		"un ballon sorti pendant la préparation annule le geste annoncé",
+		finalCall ~= nil
+			and finalCall.id == interruption.id
+			and finalCall.status == "Declined"
+			and finalCall.reason == "Interrupted"
+			and match.pendingKick == nil
+			and match.restart.kind == "Touch"
+			and match.selected == waitingReader
+	)
+	match:menu()
+	check("le changement d’écran libère les demandes de carrière", feedback() == nil)
+
+	match:start(options)
+	match.phase, match.restart = "Playing", nil
+	match:action("askThrough", 0, Vector3.zero, 2)
+	check("une demande de carrière ne crée pas de statut en match rapide", feedback() == nil)
 end
 
 do

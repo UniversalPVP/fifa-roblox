@@ -7,85 +7,325 @@ local CareerStyle = require(script.Parent.CareerStyle)
 local Navigation = require(script.Parent.MenuNavigation)
 local PlayerPreview = require(script.Parent.PlayerPreview)
 local Theme = require(script.Parent.Theme)
+local UIIcons = require(script.Parent.UIIcons)
 
 local PlayerCareerUI = {}
 PlayerCareerUI.__index = PlayerCareerUI
 
-local function place(gui, parent, x, y, width, height)
-	gui.Position, gui.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(width, height)
+local editorFields = {
+	{ "club", "Club" },
+	{ "number", "Numéro" },
+	{ "position", "Poste", Identity.Roles },
+	{ "foot", "Pied préféré", Identity.Feet },
+	{ "skin", "Teint", Identity.Skins },
+	{ "hairStyle", "Coiffure", Identity.Hairstyles },
+	{ "hair", "Couleur des cheveux", Identity.Hairs },
+	{ "bodyBuild", "Gabarit", Identity.Builds },
+}
+local tracked = {
+	{ "matches", "Matchs" },
+	{ "goals", "Buts" },
+	{ "assists", "P. décisives" },
+	{ "passes", "Passes" },
+	{ "tackles", "Tacles" },
+	{ "minutes", "Minutes" },
+}
+
+local function place(gui, x, y, width, height)
+	gui.Position = UDim2.fromOffset(x, y)
+	gui.Size = UDim2.fromOffset(width, height)
+end
+
+local function frame(parent, name, color, transparency)
+	local result = Instance.new("Frame")
+	result.Name, result.BorderSizePixel = name, 0
+	result.BackgroundColor3, result.BackgroundTransparency = color, transparency or 0
+	result.Parent = parent
+	return result
+end
+
+local function line(parent, name, x, y, width)
+	local result = frame(parent, name, Theme.line, 0.53)
+	result.Interactable = false
+	place(result, x, y, width, 1)
+	return result
+end
+
+local function styleText(gui, name, content, size, color, heavy)
+	gui.Name, gui.Text = name, content
+	gui.TextColor3, gui.TextSize = color, size
+	gui.BorderSizePixel = 0
+	gui.Font = if heavy then Enum.Font.GothamBold else Enum.Font.GothamMedium
+	gui.TextTruncate = Enum.TextTruncate.AtEnd
+	return gui
+end
+
+local function label(parent, name, content, size, color, heavy)
+	local gui = styleText(Instance.new("TextLabel"), name, content, size, color, heavy)
+	gui.Interactable = false
+	gui.BackgroundTransparency, gui.TextXAlignment = 1, Enum.TextXAlignment.Left
 	gui.Parent = parent
 	return gui
 end
 
-local function surface(parent, name, x, y, width, height, color, transparency)
-	local frame = Instance.new("Frame")
-	frame.Name, frame.BackgroundColor3, frame.BackgroundTransparency = name, color, transparency or 0
-	frame.BorderSizePixel = 0
-	return place(frame, parent, x, y, width, height)
-end
-
-local function textStyle(gui, name, caption, size, color, bold)
-	gui.Name, gui.Text, gui.TextSize, gui.TextColor3 = name, caption, size, color
-	gui.Font = if bold then Enum.Font.GothamBold else Enum.Font.GothamMedium
-	gui.TextTruncate = Enum.TextTruncate.AtEnd
-	gui.BorderSizePixel = 0
+local function display(parent, name, content, size, color)
+	local gui = label(parent, name, content, size, color)
+	gui.FontFace = Theme.display
 	return gui
 end
 
-local function label(parent, name, caption, x, y, w, h, size, color, bold)
-	local gui = textStyle(Instance.new("TextLabel"), name, caption, size, color, bold)
-	gui.BackgroundTransparency, gui.TextXAlignment = 1, Enum.TextXAlignment.Left
-	return place(gui, parent, x, y, w, h)
-end
-
-local function button(parent, name, caption, x, y, w, h, handle, primary)
+local function button(parent, name, content, handler, primary)
 	local gui =
-		textStyle(Instance.new("TextButton"), name, caption, 16, if primary then Theme.ink else Theme.ice, true)
+		styleText(Instance.new("TextButton"), name, content, 15, if primary then Theme.ink else Theme.ice, true)
 	CareerStyle.action(gui, primary == true)
-	Navigation.bind(gui, handle)
-	return place(gui, parent, x, y, w, h)
+	gui.Parent = parent
+	Navigation.bind(gui, handler)
+	return gui
 end
 
 local function enabled(gui, allow)
 	gui.Interactable, gui.Selectable = allow, allow
-	gui.TextTransparency = if allow then 0 else 0.39
-	gui.BackgroundTransparency = if allow then 0 else 0.24
+	gui.TextTransparency = if allow then 0 else 0.44
+	gui.BackgroundTransparency = if allow then 0 else 0.38
 end
 
-local function choice(self, parent, field, title, x, y, values)
-	label(parent, field .. "Label", title, x, y, 317, 19, 13, Theme.gray, true)
-	local function step(delta)
-		if not self:canAct() then
-			return
-		end
-		if values then
-			local index = self.draft[field]
-			if type(values[1]) == "table" and field ~= "skin" and field ~= "hair" then
-				index = 1
-				for i, entry in values do
-					if entry[1] == self.draft[field] then
-						index = i
-						break
-					end
-				end
-				self.draft[field] = values[(index - 1 + delta) % #values + 1][1]
-			else
-				self.draft[field] = (index - 1 + delta) % #values + 1
-			end
-		else
-			self.draft[field] = (self.draft[field] - 1 + delta) % #self.clubs + 1
-		end
-		self:render()
+local function page(parent, name)
+	local gui = Instance.new("ScrollingFrame")
+	gui.Name, gui.BorderSizePixel = name, 0
+	gui.BackgroundColor3, gui.BackgroundTransparency = Theme.ink, 0.08
+	gui.ScrollBarImageColor3, gui.ScrollBarThickness = Theme.mint, 4
+	gui.ScrollingDirection = Enum.ScrollingDirection.Y
+	gui.Selectable = false
+	gui.Parent = parent
+	CareerStyle.surface(gui, Theme.line)
+	return gui
+end
+
+local function textbox(parent, name, size)
+	local gui = styleText(Instance.new("TextBox"), name, "", size, Theme.ice, true)
+	gui.ClearTextOnFocus, gui.BackgroundColor3 = false, Theme.raised
+	gui.Parent = parent
+	CareerStyle.round(gui, 5)
+	return gui
+end
+
+local function buildPreview(self, parent)
+	local right = frame(parent, "Joueur", Color3.fromRGB(21, 43, 42))
+	CareerStyle.surface(right, Theme.line)
+	right.ClipsDescendants = true
+	local tint = Instance.new("UIGradient")
+	tint.Rotation = 79
+	tint.Color = ColorSequence.new(Color3.fromRGB(219, 255, 228), Color3.fromRGB(95, 137, 130))
+	tint.Parent = right
+	self.previewPanel = right
+	self.shirtNumber = display(right, "MotifDossard", "", 160, Theme.ice)
+	self.shirtNumber.TextTransparency = 0.80
+	self.previewStage = frame(right, "Apercu", Theme.ink, 1)
+	self.preview = PlayerPreview.new(self.previewStage)
+	self.previewBadge = label(right, "Club", "", 14, Theme.mint, true)
+	self.previewBadge.TextXAlignment = Enum.TextXAlignment.Center
+	self.previewBadge.BackgroundColor3, self.previewBadge.BackgroundTransparency = Theme.ink, 0.19
+	CareerStyle.round(self.previewBadge, 5)
+	local info = frame(right, "Identite", Theme.ink, 0.05)
+	self.previewInfo = info
+	self.previewStripe = frame(info, "CouleurClub", Theme.mint)
+	self.previewNumber = display(info, "Dossard", "", 39, Theme.mint)
+	self.previewName = display(info, "Nom", "", 27, Theme.ice)
+	self.previewRole = label(info, "Profil", "", 14, Theme.gray)
+end
+
+function PlayerCareerUI:changeChoice(field, options, delta)
+	if not self:canAct() or (field == "club" and self.career) then
+		return
 	end
-	local previous = button(parent, field .. "Previous", "‹", x, y + 23, 40, 35, function()
-		step(-1)
+	if field == "number" then
+		self.draft.number = (self.draft.number - 1 + delta) % 99 + 1
+	elseif field == "club" then
+		self.draft.club = (self.draft.club - 1 + delta) % #self.clubs + 1
+	elseif field == "position" or field == "foot" then
+		for index, entry in options do
+			if entry[1] == self.draft[field] then
+				self.draft[field] = options[(index - 1 + delta) % #options + 1][1]
+				break
+			end
+		end
+	else
+		self.draft[field] = (self.draft[field] - 1 + delta) % #options + 1
+	end
+	self:render()
+end
+
+local function buildEditor(self, parent)
+	local editor = page(parent, "Creation")
+	self.editor = editor
+	self.editorTitle = display(editor, "Titre", "Identité du joueur", 26, Theme.ice)
+	self.nameLabel = label(editor, "NomLabel", "Nom sur le maillot", 13, Theme.gray, true)
+	self.name = textbox(editor, "Nom", 18)
+	self.name.TextXAlignment = Enum.TextXAlignment.Left
+	self.name.PlaceholderText = Identity.FallbackName
+	local padding = Instance.new("UIPadding")
+	padding.PaddingLeft, padding.PaddingRight = UDim.new(0, 12), UDim.new(0, 12)
+	padding.Parent = self.name
+	self.name:GetPropertyChangedSignal("Text"):Connect(function()
+		self.draft.name = self.name.Text
+		self.previewName.Text = Identity.cleanName(self.draft.name) or Identity.FallbackName
 	end)
-	local nextChoice = button(parent, field .. "Next", "›", x + 281, y + 23, 40, 35, function()
-		step(1)
+	self.name.FocusLost:Connect(function()
+		self:renderPreview()
 	end)
-	local display = label(parent, field .. "Value", "", x + 48, y + 22, 225, 36, 16, Theme.ice, true)
-	display.TextXAlignment = Enum.TextXAlignment.Center
-	self.choices[field] = { previous, nextChoice, display }
+	self.nameFocus = button(editor, "SaisirNom", "Saisir le nom", function()
+		self.name:CaptureFocus()
+	end)
+	self.editorRule = line(editor, "Separateur", 14, 108, 660)
+	self.profileTitle = label(editor, "ProfilTitre", "Poste et apparence", 14, Theme.mint, true)
+	for _, field in editorFields do
+		local key, title, options = field[1], field[2], field[3]
+		local entry = {
+			title = label(editor, key .. "Label", title, 13, Theme.gray, true),
+			back = button(editor, key .. "Previous", "‹", function()
+				self:changeChoice(key, options, -1)
+			end),
+			next = button(editor, key .. "Next", "›", function()
+				self:changeChoice(key, options, 1)
+			end),
+		}
+		entry.back.TextSize, entry.next.TextSize = 23, 23
+		if key == "number" then
+			self.number = textbox(editor, "Numero", 16)
+			self.number.FocusLost:Connect(function()
+				self.draft.number = math.clamp(math.floor(tonumber(self.number.Text) or self.draft.number), 1, 99)
+				self:render()
+			end)
+			entry.value = self.number
+		else
+			entry.value = label(editor, key .. "Value", "", 16, Theme.ice, true)
+		end
+		entry.value.TextXAlignment = Enum.TextXAlignment.Center
+		self.choices[key] = entry
+	end
+	self.editorNotice = label(editor, "Message", "", 14, Theme.mint, true)
+	self.confirm = button(editor, "Confirmer", "Créer ma carrière", function()
+		self:submit()
+	end, true)
+	self.cancel = button(editor, "Annuler", "Retour au parcours", function()
+		self.editing = false
+		self.notice = nil
+		self:render(true)
+	end)
+end
+
+local function buildMatchTab(self, hub)
+	local dashboard = frame(hub, "TableauDeBord", Theme.ink, 1)
+	self.dashboard = dashboard
+	local matchup = frame(dashboard, "Affiche", Color3.fromRGB(24, 48, 47))
+	CareerStyle.surface(matchup, Theme.line)
+	self.matchup = matchup
+	self.season = label(matchup, "Saison", "", 13, Theme.mint, true)
+	self.homeTeam = display(matchup, "Domicile", "", 27, Theme.ice)
+	self.awayTeam = display(matchup, "Exterieur", "", 27, Theme.ice)
+	self.awayTeam.TextXAlignment = Enum.TextXAlignment.Right
+	self.fixtureMarker = display(matchup, "Rencontre", "VS", 19, Theme.gray)
+	self.fixtureMarker.TextXAlignment = Enum.TextXAlignment.Center
+	self.homeStripe = frame(matchup, "CouleurDomicile", Theme.mint)
+	self.awayStripe = frame(matchup, "CouleurExterieur", Theme.ice)
+	local goal = frame(dashboard, "Objectif", Theme.raised, 0.24)
+	CareerStyle.round(goal, 5)
+	self.goalPanel = goal
+	UIIcons.mount(goal, "Target", 12, 14, 26, Theme.mint)
+	self.objectiveTitle = label(goal, "Titre", "Objectif du prochain match", 13, Theme.gray, true)
+	self.objective = display(goal, "Cible", "", 22, Theme.ice)
+	local review = frame(dashboard, "DernierMatch", Theme.panel, 0.11)
+	CareerStyle.round(review, 5)
+	self.review = review
+	UIIcons.mount(review, "Stats", 12, 12, 24, Theme.gray)
+	self.reviewTitle = label(review, "Titre", "Dernier match", 13, Theme.gray, true)
+	self.last = label(review, "Resume", "", 15, Theme.ice, true)
+	self.lastHint = label(review, "Detail", "", 13, Theme.gray)
+	self.tacticalHelp = label(
+		dashboard,
+		"Conseil",
+		"Quand un coéquipier a le ballon, demande une passe, une profondeur, un centre ou un tir.",
+		14,
+		Theme.gray
+	)
+	self.tacticalHelp.TextWrapped = true
+end
+
+local function buildProgressTab(self, hub)
+	local progression = frame(hub, "Progression", Theme.ink, 1)
+	self.progression = progression
+	self.level = display(progression, "Niveau", "", 26, Theme.ice)
+	self.points = label(progression, "Points", "", 14, Theme.mint, true)
+	self.points.TextXAlignment = Enum.TextXAlignment.Right
+	self.xpCaption = label(progression, "Experience", "", 13, Theme.gray, true)
+	self.xpTrack = frame(progression, "Jauge", Theme.raised)
+	CareerStyle.round(self.xpTrack, 3)
+	self.xpBar = frame(self.xpTrack, "Remplissage", Theme.mint)
+	CareerStyle.round(self.xpBar, 3)
+	self.upgrades = {}
+	for _, ability in Rules.Abilities do
+		local key, caption = ability[1], ability[2]
+		local row = frame(progression, key, Theme.panel, 0.18)
+		CareerStyle.round(row, 5)
+		local title = label(row, "Titre", caption, 15, Theme.ice, true)
+		local value = label(row, "Rang", "", 14, Theme.gray, true)
+		value.TextXAlignment = Enum.TextXAlignment.Right
+		local control = button(row, key .. "Upgrade", "+", function()
+			if
+				self:canAct()
+				and self.career.points > 0
+				and (self.career.upgrades[key] or 0) < Rules.MaxUpgrade
+			then
+				self.send("PlayerTrain", { stat = key })
+			end
+		end)
+		control.TextSize = 19
+		local track = frame(row, "Jauge", Theme.raised)
+		CareerStyle.round(track, 3)
+		local bar = frame(track, "Remplissage", Theme.mint)
+		CareerStyle.round(bar, 3)
+		self.upgrades[key] =
+			{ row = row, control = control, title = title, value = value, track = track, bar = bar }
+	end
+	self.statRule = line(progression, "Separateur", 0, 280, 660)
+	self.statHeading = label(progression, "Statistiques", "Bilan de carrière", 13, Theme.gray, true)
+	self.stats = {}
+	for _, stat in tracked do
+		self.stats[stat[1]] = {
+			label = label(progression, stat[1] .. "Label", stat[2], 12, Theme.gray, true),
+			value = display(progression, stat[1], "", 23, Theme.ice),
+		}
+	end
+end
+
+local function buildHub(self, parent)
+	local hub = page(parent, "Parcours")
+	self.hub = hub
+	self.matchTab = button(hub, "OngletMatch", "Avant-match", function()
+		self:selectTab("match")
+	end)
+	self.progressTab = button(hub, "OngletProgression", "Progression", function()
+		self:selectTab("progress")
+	end)
+	self.tabRule = line(hub, "Separateur", 14, 52, 660)
+	self.tabAccent = frame(hub, "OngletActif", Theme.mint)
+	buildMatchTab(self, hub)
+	buildProgressTab(self, hub)
+	self.hubNotice = label(hub, "Message", "", 14, Theme.mint, true)
+	self.play = button(hub, "Jouer", "Jouer la journée", function()
+		if self:canAct() then
+			self.send(if self.career.schedule.complete then "PlayerSeason" else "PlayerPlay")
+		end
+	end, true)
+	self.modify = button(hub, "Modifier", "Modifier le joueur", function()
+		if self:canAct() then
+			self.editing = true
+			self:setDraft(self.career.identity)
+			self.notice = nil
+			self.editor.CanvasPosition = Vector2.zero
+			self:render(true)
+		end
+	end)
 end
 
 function PlayerCareerUI.new(parent, config, send, getHomeClub, onNavigate)
@@ -97,142 +337,138 @@ function PlayerCareerUI.new(parent, config, send, getHomeClub, onNavigate)
 		status = "loading",
 		draft = Identity.defaults(),
 		active = false,
+		tab = "match",
 		choices = {},
 	}, PlayerCareerUI)
-	self.heading = label(parent, "Titre", "CARRIÈRE JOUEUR", 2, 0, 1000, 55, 39, Theme.ice, true)
-	self.heading.FontFace = CareerStyle.headingFont
-	local right = surface(parent, "Joueur", 722, 62, 394, 495, Theme.panel, 0.06)
-	CareerStyle.surface(right, Theme.line)
-	local avatar = surface(right, "Apercu", 11, 12, 372, 362, Color3.fromRGB(34, 63, 54), 0.05)
-	CareerStyle.round(avatar, 7)
-	local gradient = Instance.new("UIGradient")
-	gradient.Rotation = 81
-	gradient.Color = ColorSequence.new(Color3.fromRGB(205, 244, 224), Color3.fromRGB(53, 78, 70))
-	gradient.Parent = avatar
-	self.preview = PlayerPreview.new(avatar)
-	surface(right, "Filet", 24, 382, 346, 1, Theme.line, 0.39)
-	self.previewNumber = label(right, "Dossard", "", 25, 392, 67, 69, 37, Theme.mint, true)
-	self.previewNumber.FontFace = CareerStyle.headingFont
-	self.previewName = label(right, "Nom", "", 90, 393, 280, 38, 22, Theme.ice, true)
-	self.previewRole = label(right, "Profil", "", 90, 430, 280, 27, 15, Theme.gray)
-
-	local editor = surface(parent, "Creation", 0, 62, 705, 495, Theme.ink, 0.06)
-	CareerStyle.surface(editor, Theme.line)
-	self.editor = editor
-	label(editor, "NomLabel", "NOM DU JOUEUR", 18, 12, 340, 23, 13, Theme.gray, true)
-	local name = textStyle(Instance.new("TextBox"), "Nom", "", 19, Theme.ice, true)
-	name.BackgroundColor3, name.TextXAlignment = Theme.panel, Enum.TextXAlignment.Left
-	name.PlaceholderText, name.ClearTextOnFocus = Identity.FallbackName, false
-	local padding = Instance.new("UIPadding")
-	padding.PaddingLeft, padding.PaddingRight = UDim.new(0, 12), UDim.new(0, 12)
-	padding.Parent = name
-	self.name = place(name, editor, 18, 41, 535, 42)
-	self.name:GetPropertyChangedSignal("Text"):Connect(function()
-		self.draft.name = self.name.Text
-		self.previewName.Text = Identity.cleanName(self.draft.name) or Identity.FallbackName
-	end)
-	self.name.FocusLost:Connect(function()
-		self:renderPreview()
-	end)
-	self.nameFocus = button(editor, "SaisirNom", "Saisir", 566, 41, 121, 42, function()
-		self.name:CaptureFocus()
-	end)
-	choice(self, editor, "club", "CLUB", 18, 101)
-	label(editor, "NumeroLabel", "NUMÉRO", 365, 101, 321, 19, 13, Theme.gray, true)
-	local number = textStyle(Instance.new("TextBox"), "Numero", "", 16, Theme.ice, true)
-	number.BackgroundColor3, number.ClearTextOnFocus = Theme.panel, false
-	self.number = place(number, editor, 413, 124, 225, 35)
-	self.number.FocusLost:Connect(function()
-		self.draft.number = math.clamp(math.floor(tonumber(self.number.Text) or self.draft.number), 1, 99)
-		self:render()
-	end)
-	self.numberArrows = {}
-	for index, delta in { -1, 1 } do
-		self.numberArrows[index] = button(
-			editor,
-			if delta == 1 then "numberNext" else "numberPrevious",
-			if delta == 1 then "›" else "‹",
-			if delta == 1 then 646 else 365,
-			124,
-			40,
-			35,
-			function()
-				self.draft.number = (self.draft.number - 1 + delta) % 99 + 1
-				self:render()
-			end
-		)
-	end
-	choice(self, editor, "position", "POSTE", 18, 172, Identity.Roles)
-	choice(self, editor, "foot", "PIED PRÉFÉRÉ", 365, 172, Identity.Feet)
-	choice(self, editor, "skin", "TEINT", 18, 243, Identity.Skins)
-	choice(self, editor, "hairStyle", "COIFFURE", 365, 243, Identity.Hairstyles)
-	choice(self, editor, "hair", "COULEUR DES CHEVEUX", 18, 314, Identity.Hairs)
-	choice(self, editor, "bodyBuild", "GABARIT", 365, 314, Identity.Builds)
-	self.editorNotice = label(editor, "Message", "", 18, 389, 666, 35, 15, Theme.mint, true)
-	self.confirm = button(editor, "Confirmer", "Créer la carrière", 18, 436, 237, 42, function()
-		self:submit()
-	end, true)
-	self.cancel = button(editor, "Annuler", "Retour au parcours", 272, 436, 218, 42, function()
-		self.editing = false
-		self.notice = nil
-		self:render(true)
-	end)
-
-	local hub = surface(parent, "Parcours", 0, 62, 705, 495, Theme.ink, 0.06)
-	CareerStyle.surface(hub, Theme.line)
-	self.hub = hub
-	self.season = label(hub, "Saison", "", 19, 13, 667, 23, 15, Theme.mint, true)
-	self.fixture = label(hub, "Rencontre", "", 19, 40, 667, 35, 27, Theme.ice, true)
-	self.fixture.FontFace = CareerStyle.headingFont
-	self.level = label(hub, "Niveau", "", 19, 84, 667, 29, 16, Theme.ice, true)
-	local track = surface(hub, "Jauge", 19, 119, 667, 5, Theme.raised)
-	self.xpBar = surface(track, "Expérience", 0, 0, 1, 5, Theme.mint)
-	CareerStyle.round(track, 3)
-	CareerStyle.round(self.xpBar, 3)
-	self.stats = {}
-	for index, stat in
-		{
-			{ "matches", "MATCHS" },
-			{ "goals", "BUTS" },
-			{ "assists", "P. DÉCISIVES" },
-			{ "passes", "PASSES" },
-			{ "tackles", "TACLES" },
-			{ "minutes", "MINUTES" },
-		}
-	do
-		local x = 19 + (index - 1) * 112
-		label(hub, stat[1] .. "Label", stat[2], x, 146, 109, 21, 12, Theme.gray, true)
-		self.stats[stat[1]] = label(hub, stat[1], "", x, 171, 109, 35, 25, Theme.ice, true)
-	end
-	self.objective = label(hub, "Objectif", "", 19, 220, 667, 29, 16, Theme.ice, true)
-	self.last = label(hub, "DernierMatch", "", 19, 254, 667, 25, 15, Theme.gray)
-	surface(hub, "Filet", 19, 288, 667, 1, Theme.line, 0.45)
-	self.points = label(hub, "Capacites", "", 19, 302, 667, 23, 14, Theme.mint, true)
-	self.upgrades = {}
-	for index, ability in Rules.Abilities do
-		local stat, caption = ability[1], ability[2]
-		local x = 19 + (index - 1) * 135
-		label(hub, stat .. "Label", caption, x, 339, 125, 22, 15, Theme.ice, true)
-		local control = button(hub, stat .. "Upgrade", "+", x, 367, 40, 31, function()
-			self.send("PlayerTrain", { stat = stat })
-		end)
-		local amount = label(hub, stat .. "Value", "", x + 47, 367, 71, 31, 15, Theme.gray, true)
-		self.upgrades[stat] = { control, amount }
-	end
-	self.hubNotice = label(hub, "Message", "", 19, 402, 667, 28, 14, Theme.mint, true)
-	self.play = button(hub, "Jouer", "Jouer la journée", 19, 436, 237, 42, function()
-		if self:canAct() then
-			self.send(if self.career.schedule.complete then "PlayerSeason" else "PlayerPlay")
-		end
-	end, true)
-	self.modify = button(hub, "Modifier", "Modifier le joueur", 273, 436, 205, 42, function()
-		self.editing = true
-		self:setDraft(self.career.identity)
-		self.notice = nil
-		self:render(true)
-	end)
+	self.heading = display(parent, "Titre", "Carrière joueur", 47, Theme.ice)
+	self.headingLine = line(parent, "Soulignement", 0, 61, 1116)
+	buildPreview(self, parent)
+	buildEditor(self, parent)
+	buildHub(self, parent)
+	self:layout(false)
 	self:render()
 	return self
+end
+
+local function layoutPreview(self, compact, width)
+	local w, h = if compact then width else 397, if compact then 166 else 484
+	place(self.previewPanel, if compact then 0 else 719, 69, w, h)
+	if compact then
+		place(self.shirtNumber, 10, 4, 140, 136)
+		self.shirtNumber.TextSize = 124
+		place(self.previewStage, 36, 0, 175, h)
+		place(self.previewBadge, 12, 12, 51, 25)
+		place(self.previewInfo, 223, 22, w - 235, 119)
+	else
+		place(self.shirtNumber, 21, 26, w - 43, 309)
+		self.shirtNumber.TextSize = 199
+		place(self.previewStage, 1, 1, w - 2, h - 94)
+		place(self.previewBadge, 15, 13, 61, 31)
+		place(self.previewInfo, 0, h - 92, w, 92)
+	end
+	local infoWidth = self.previewInfo.Size.X.Offset
+	local infoHeight = self.previewInfo.Size.Y.Offset
+	place(self.previewStripe, 0, 0, infoWidth, 2)
+	place(self.previewNumber, 11, 12, 56, infoHeight - 24)
+	place(self.previewName, 75, if compact then 27 else 15, infoWidth - 86, 35)
+	place(self.previewRole, 75, if compact then 64 else 51, infoWidth - 85, 24)
+end
+
+local function layoutEditor(self, width)
+	place(self.editorTitle, 14, 8, width - 28, 37)
+	place(self.nameLabel, 14, 45, width - 28, 19)
+	place(self.name, 14, 68, width - 164, 37)
+	place(self.nameFocus, width - 140, 68, 122, 37)
+	place(self.editorRule, 14, 116, width - 28, 1)
+	place(self.profileTitle, 14, 125, width - 28, 21)
+	local column = (width - 51) / 2
+	for index, field in editorFields do
+		local entry = self.choices[field[1]]
+		local x = 14 + (index - 1) % 2 * (column + 18)
+		local y = 151 + ((index - 1) // 2) * 62
+		place(entry.title, x, y, column, 19)
+		place(entry.back, x, y + 23, 43, 34)
+		place(entry.value, x + 47, y + 22, column - 94, 36)
+		place(entry.next, x + column - 43, y + 23, 43, 34)
+	end
+	place(self.editorNotice, 14, 399, width - 28, 25)
+	place(self.confirm, 14, 428, 216, 41)
+	place(self.cancel, 240, 428, 166, 41)
+end
+
+local function layoutMatchTab(self, width)
+	place(self.dashboard, 14, 65, width, 334)
+	place(self.matchup, 0, 0, width, 106)
+	place(self.season, 14, 11, width - 28, 23)
+	local half = (width - 66) / 2
+	place(self.homeTeam, 14, 42, half - 12, 35)
+	place(self.awayTeam, half + 52, 42, half - 2, 35)
+	place(self.fixtureMarker, half + 15, 43, 36, 30)
+	place(self.homeStripe, 15, 83, 46, 3)
+	place(self.awayStripe, width - 61, 83, 46, 3)
+	place(self.goalPanel, 0, 120, width, 64)
+	place(self.objectiveTitle, 49, 9, width - 63, 18)
+	place(self.objective, 49, 28, width - 63, 28)
+	place(self.review, 0, 196, width, 77)
+	place(self.reviewTitle, 48, 8, width - 62, 18)
+	place(self.last, 48, 29, width - 61, 20)
+	place(self.lastHint, 48, 51, width - 62, 18)
+	place(self.tacticalHelp, 0, 287, width, 37)
+end
+
+local function layoutProgressTab(self, width)
+	place(self.progression, 14, 62, width, 343)
+	place(self.level, 0, 0, width * 0.45, 37)
+	place(self.points, width * 0.46, 4, width * 0.54, 28)
+	place(self.xpCaption, 0, 40, width, 20)
+	place(self.xpTrack, 0, 65, width, 6)
+	for index, ability in Rules.Abilities do
+		local entry = self.upgrades[ability[1]]
+		place(entry.row, 0, 84 + (index - 1) * 36, width, 32)
+		place(entry.title, 11, 0, width * 0.29, 32)
+		place(entry.track, width * 0.33, 13, width * 0.37, 5)
+		place(entry.value, width * 0.72, 0, width * 0.14, 32)
+		place(entry.control, width - 36, 2, 31, 28)
+	end
+	place(self.statRule, 0, 266, width, 1)
+	place(self.statHeading, 0, 277, width, 20)
+	local column = width / #tracked
+	for index, stat in tracked do
+		local entry = self.stats[stat[1]]
+		place(entry.label, (index - 1) * column, 303, column - 3, 17)
+		place(entry.value, (index - 1) * column, 321, column - 4, 28)
+	end
+end
+
+function PlayerCareerUI:layout(compact: boolean, height: number?)
+	local width = if compact then 580 else 1116
+	local viewportHeight = if compact then math.max(430, height or 520) else 580
+	if self.layoutWidth == width and self.layoutHeight == viewportHeight then
+		return
+	end
+	self.layoutWidth, self.layoutHeight = width, viewportHeight
+	local column = if compact then width else 704
+	local y = if compact then 247 else 69
+	local available = if compact then viewportHeight - y else 484
+	place(self.heading, 0, 0, width, 56)
+	place(self.headingLine, 0, 61, width, 1)
+	layoutPreview(self, compact, width)
+	for _, scroller in { self.editor, self.hub } do
+		place(scroller, 0, y, column, available)
+		scroller.CanvasSize = UDim2.fromOffset(column, 484)
+		scroller.ScrollingEnabled = compact
+		scroller.ScrollBarThickness = if compact then 4 else 0
+	end
+	layoutEditor(self, column)
+	place(self.matchTab, 14, 11, 160, 35)
+	place(self.progressTab, 180, 11, 160, 35)
+	place(self.tabRule, 14, 52, column - 28, 1)
+	layoutMatchTab(self, column - 28)
+	layoutProgressTab(self, column - 28)
+	place(self.hubNotice, 14, 403, column - 28, 24)
+	place(self.play, 14, 428, 216, 41)
+	place(self.modify, 240, 428, 176, 41)
+	self:resolveEntry(self.editing or not self.career)
 end
 
 function PlayerCareerUI:canAct()
@@ -245,14 +481,26 @@ function PlayerCareerUI:setDraft(identity)
 	self.name.Text = self.draft.name
 end
 
+function PlayerCareerUI:selectTab(tab)
+	if self.tab == tab then
+		return
+	end
+	self.tab = tab
+	self.hub.CanvasPosition = Vector2.zero
+	self:render(true, if tab == "match" then self.matchTab else self.progressTab)
+end
+
 function PlayerCareerUI:renderPreview()
 	local data = if self.editor.Visible then self.draft else self.career.identity
 	local name = Identity.cleanName(data.name) or Identity.FallbackName
+	local club = self.clubs[data.club]
+	local number = string.format("%02d", data.number)
 	self.previewName.Text = name
-	self.previewNumber.Text = string.format("%02d", data.number)
-	self.previewRole.Text = (Identity.roleLabel(data.position) or "") .. "  ·  " .. self.clubs[data.club].code
+	self.shirtNumber.Text, self.previewNumber.Text = number, number
+	self.previewBadge.Text, self.previewStripe.BackgroundColor3 = club.code, club.color
+	self.previewRole.Text = (Identity.roleLabel(data.position) or "") .. "  ·  " .. club.name
 	local key = string.format(
-		"%d/%d/%d/%d/%d/%d/%s/%s",
+		"%d/%d/%d/%d/%d/%d/%s/%s/%s",
 		data.club,
 		data.number,
 		data.skin,
@@ -260,6 +508,7 @@ function PlayerCareerUI:renderPreview()
 		data.hairStyle,
 		data.bodyBuild or 1,
 		data.foot,
+		data.position,
 		name
 	)
 	if self.active and key ~= self.previewKey then
@@ -286,16 +535,15 @@ function PlayerCareerUI:renderEditor(active)
 	}
 	for field, row in self.choices do
 		local allow = active and (field ~= "club" or not self.career)
-		enabled(row[1], allow)
-		enabled(row[2], allow)
-		row[3].Text = titles[field]
-	end
-	for _, control in self.numberArrows do
-		enabled(control, active)
+		enabled(row.back, allow)
+		enabled(row.next, allow)
+		if titles[field] then
+			row.value.Text = titles[field]
+		end
 	end
 	self.name.TextEditable, self.number.TextEditable = active, active
 	enabled(self.nameFocus, active)
-	self.confirm.Text = if self.career then "Sauvegarder le joueur" else "Créer la carrière"
+	self.confirm.Text = if self.career then "Sauvegarder le joueur" else "Créer ma carrière"
 	self.cancel.Visible = self.career ~= nil
 	enabled(self.confirm, active)
 	enabled(self.cancel, active)
@@ -303,42 +551,86 @@ end
 
 function PlayerCareerUI:renderHub(active)
 	local career, schedule = self.career, self.career.schedule
-	self.season.Text =
-		string.format("SAISON %d  ·  JOURNÉE %d SUR %d", schedule.season, schedule.round, schedule.totalRounds)
-	self.fixture.Text = if schedule.next
-		then string.format("Prochain match face à %s", self.clubs[schedule.next.opponent].name)
-		else "Saison terminée"
-	self.xpBar.Size = UDim2.fromScale((career.xp % Rules.XPPerLevel) / Rules.XPPerLevel, 1)
-	self.level.Text = string.format("Niveau %d  ·  %d XP cumulés", career.level, career.xp)
-	for stat, display in self.stats do
-		display.Text = tostring(if stat == "matches" then career.matches else (career.totals[stat] or 0))
-	end
-	self.objective.Text = "Objectif du match  ·  " .. Rules.objective(career.identity.position).caption
-	if career.last then
-		local last = career.last
-		local note = if last.rating then string.format("  ·  Note %.1f/10", last.rating / 10) else ""
-		local objective = if last.objective then "  ·  Objectif atteint" else ""
-		local result = schedule.lastResult
-		local score = if result then string.format("  ·  %d–%d", result.homeGoals, result.awayGoals) else ""
-		self.last.Text = string.format("Dernier match%s  ·  +%d XP%s%s", score, last.xp, note, objective)
+	local matchTab = self.tab == "match"
+	self.dashboard.Visible, self.progression.Visible = matchTab, not matchTab
+	place(self.tabAccent, if matchTab then 14 else 180, 51, 160, 2)
+	self.matchTab.TextColor3, self.progressTab.TextColor3 =
+		if matchTab then Theme.mint else Theme.ice, if matchTab then Theme.ice else Theme.mint
+	local club = self.clubs[career.identity.club]
+	local fixture = schedule.next
+	if fixture then
+		local opponent = self.clubs[fixture.opponent]
+		local home, away = club, opponent
+		if not fixture.clubAtHome then
+			home, away = away, home
+		end
+		self.homeTeam.Text, self.awayTeam.Text = home.name, away.name
+		self.homeStripe.BackgroundColor3, self.awayStripe.BackgroundColor3 = home.color, away.color
+		self.season.Text = string.format(
+			"Saison %d  ·  Journée %d / %d  ·  %s",
+			schedule.season,
+			schedule.round,
+			schedule.totalRounds,
+			if fixture.clubAtHome then "Domicile" else "Extérieur"
+		)
 	else
-		self.last.Text = ""
+		self.homeTeam.Text, self.awayTeam.Text = "Saison terminée", ""
+		self.season.Text =
+			string.format("Saison %d  ·  %d journées jouées", schedule.season, schedule.totalRounds)
 	end
-	self.points.Text = string.format("CAPACITÉS  ·  %d POINT(S) À RÉPARTIR", career.points)
+	self.fixtureMarker.Visible, self.homeStripe.Visible, self.awayStripe.Visible =
+		fixture ~= nil, fixture ~= nil, fixture ~= nil
+	self.objectiveTitle.Text = if fixture then "Objectif du prochain match" else "Objectifs atteints"
+	self.objective.Text = if fixture
+		then Rules.objective(career.identity.position).caption
+		else string.format("%d sur %d matchs", career.objectives, career.matches)
+	if career.last then
+		local last, result = career.last, schedule.lastResult
+		local score = if result then string.format("%d – %d   ·   ", result.homeGoals, result.awayGoals) else ""
+		local note = if last.rating then string.format("   ·   Note %.1f/10", last.rating / 10) else ""
+		self.last.Text = string.format("%s+%d XP%s", score, last.xp, note)
+		self.lastHint.Text = if last.objective then "Objectif atteint" else "Objectif à poursuivre"
+	else
+		self.last.Text = "Première apparition à venir"
+		self.lastHint.Text = ""
+	end
+	local xp = career.xp % Rules.XPPerLevel
+	self.xpBar.Size = UDim2.fromScale(xp / Rules.XPPerLevel, 1)
+	self.level.Text = string.format("Niveau %d", career.level)
+	self.points.Text = string.format(
+		"%d point%s disponible%s",
+		career.points,
+		if career.points == 1 then "" else "s",
+		if career.points == 1 then "" else "s"
+	)
+	self.xpCaption.Text =
+		string.format("%d / %d XP vers le niveau suivant   ·   %d XP cumulés", xp, Rules.XPPerLevel, career.xp)
+	for stat, entry in self.stats do
+		entry.value.Text = tostring(if stat == "matches" then career.matches else (career.totals[stat] or 0))
+	end
 	for stat, entry in self.upgrades do
-		local value = career.upgrades[stat] or 0
-		entry[2].Text = string.format("%d / %d", value, Rules.MaxUpgrade)
-		enabled(entry[1], active and career.points > 0 and value < Rules.MaxUpgrade)
+		local amount = career.upgrades[stat] or 0
+		entry.value.Text = string.format("%d / %d", amount, Rules.MaxUpgrade)
+		entry.bar.Size = UDim2.fromScale(amount / Rules.MaxUpgrade, 1)
+		enabled(entry.control, active and career.points > 0 and amount < Rules.MaxUpgrade)
 	end
 	self.play.Text = if schedule.complete then "Saison suivante" else "Jouer la journée"
 	enabled(self.play, active)
 	enabled(self.modify, active)
 end
 
-function PlayerCareerUI:render(refreshNavigation)
+function PlayerCareerUI:resolveEntry(editing: boolean)
+	local compact = self.layoutWidth == 580
+	self.entry = if editing
+		then (if compact then self.nameFocus else self.confirm)
+		elseif compact then (if self.tab == "match" then self.matchTab else self.progressTab)
+		else self.play
+end
+
+function PlayerCareerUI:render(refreshNavigation, focus)
 	local editing = self.editing or not self.career
 	self.editor.Visible, self.hub.Visible = editing, not editing
-	self.entry = if editing then self.confirm else self.play
+	self:resolveEntry(editing)
 	local active = self:canAct()
 	local notice = self.notice
 		or (
@@ -356,7 +648,7 @@ function PlayerCareerUI:render(refreshNavigation)
 	end
 	self:renderPreview()
 	if refreshNavigation then
-		self.onNavigate(self.entry)
+		self.onNavigate(self.entry, focus)
 	end
 end
 
@@ -393,6 +685,7 @@ function PlayerCareerUI:update(career, isHost, status)
 	if self.career ~= career then
 		if self.pending or not self.career then
 			self.editing, self.pending, self.notice = false, nil, nil
+			self.hub.CanvasPosition = Vector2.zero
 		end
 	elseif self.status == "loading" and status == "ready" and not career then
 		self:setDraft(Identity.defaults(self.getHomeClub()))

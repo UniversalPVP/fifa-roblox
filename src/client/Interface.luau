@@ -7,6 +7,8 @@ local Shared = ReplicatedStorage.PleinAxe
 local Catalog = require(Shared.AcademyCatalog)
 local Inputs = require(Shared.Controls)
 local AcademyUI = require(script.Parent.AcademyUI)
+local CareerControls = require(script.Parent.CareerControls)
+local CareerMatchHUD = require(script.Parent.CareerMatchHUD)
 local ControlGlyphs = require(script.Parent.ControlGlyphs)
 local DecisionPresentation = require(script.Parent.DecisionPresentation)
 local MatchHud = require(script.Parent.MatchHud)
@@ -308,6 +310,7 @@ function Interface.new(parent, config, send, camera, settings, matchOptions, sav
 		self:togglePause()
 	end, settings.uiCue)
 	self.hud = self.matchHud.root
+	self.careerMatchHUD = CareerMatchHUD.new(self.hud)
 	self.decisions = DecisionPresentation.new(self.hud, send)
 	self:buildMenu()
 	self:buildOverlay()
@@ -731,10 +734,10 @@ function Interface:buildMenu()
 	local playerCareer = frame(content, "PlayerCareer", 0, 0, 1116, 580, ink, 1)
 	self.playerCareer = PlayerCareerUI.new(playerCareer, self.sharedConfig, self.send, function()
 		return self.config.home
-	end, function(entry)
+	end, function(entry, focus)
 		self.pageEntry.PlayerCareer = entry
 		if self.menuPage == "PlayerCareer" then
-			self:queueMenuNavigation(if inputIsGamepad() then "content" else nil)
+			self:queueMenuNavigation(if inputIsGamepad() then (focus or "content") else nil)
 		end
 	end)
 	local academy = frame(content, "Academy", 0, 0, 1116, 503, ink, 1)
@@ -2205,7 +2208,11 @@ function Interface:bindTouch(input)
 		for index, obj in ipairs(buttons) do
 			local spec = entries[self.touchPage][index]
 			obj.Visible = spec ~= nil
-			obj.Text = spec and (if self.touchKeeper and spec[2] == "shoot" then "Plonger" else spec[1]) or ""
+			local request = spec and self.touchCareer and CareerControls.byBinding[spec[2]]
+			obj.Text = if request
+				then request.touch
+				elseif spec then (if self.touchKeeper and spec[2] == "shoot" then "Plonger" else spec[1])
+				else ""
 			local primary = spec and spec[2] == "shoot"
 			obj.BackgroundColor3, obj.TextColor3 = if primary then mint else panel, if primary then ink else ice
 		end
@@ -2343,6 +2350,13 @@ function Interface:updateState(state)
 	end
 	self.phase = phase
 	self.activeState = state
+	local careerTouch = CareerControls.available(state)
+	if self.touchCareer ~= careerTouch then
+		self.touchCareer = careerTouch
+		if self.updateTouchActions then
+			self.updateTouchActions()
+		end
+	end
 	self.menu.Visible = phase == "Menu"
 	self.hud.Visible = phase ~= "Menu"
 	if menuHandoff then
@@ -2578,6 +2592,8 @@ function Interface:updateCoach(camera)
 	local replaying = self.camera.replaying == true
 	local matchHud = self.matchHud
 	local device = ControlGlyphs.activeDevice()
+	local careerHints =
+		self.careerMatchHUD:update(state, self.settings, device, replaying or state.penaltyFlight ~= nil)
 	matchHud:showLive(replaying, state.academy)
 	local scene = state.scene
 	if setPieceViewActive(state) or (scene and scene.kind ~= "Miss") then
@@ -2592,15 +2608,15 @@ function Interface:updateCoach(camera)
 		and not state.academy
 		and not state.penaltyFlight
 		and not replaying
+		and not careerHints
+		and (not state.isPlayerCareer or state.ownerId == state.selected or state.possession == "A")
 		and UIS.PreferredInput ~= Enum.PreferredInput.Touch
 	matchHud.coachLine.Visible, matchHud.coachArrow.Visible = false, false
 	if not matchHud.coach.Visible then
 		return
 	end
 	if state.ownerId ~= state.selected then
-		local mode = if state.isPlayerCareer
-			then (if state.possession == "H" then "career" else "careerDefend")
-			else "defend"
+		local mode = if state.isPlayerCareer then "careerDefend" else "defend"
 		matchHud:showCoach(mode, device, self.settings)
 		return
 	end
@@ -2660,7 +2676,8 @@ function Interface:layoutMenu(viewport)
 	local y = if portrait then firstRow + 7 * rowHeight + 19 else math.max(top + 81, height * 0.177)
 	local settingsPage = self.menuPage == "Settings" or self.menuPage == "Controls"
 	local compactSettings = portrait or viewport.Y < 525 or viewport.X < 980
-	local compactPage = compactSettings and settingsPage
+	local compactCareer = compactSettings and self.menuPage == "PlayerCareer"
+	local compactPage = (compactSettings and settingsPage) or compactCareer
 	local contentWidth = if compactPage then 580 else 1116
 	local compactTarget = math.clamp((width - x - left) / 580, 0.16, 1.27)
 	local compactHeight = if compactSettings
@@ -2696,6 +2713,8 @@ function Interface:layoutMenu(viewport)
 		status.Size = UDim2.fromOffset(statusWidth, if portrait then 22 else status.Size.Y.Offset)
 	end
 	self:layoutSettingsPages(compactSettings, compactHeight)
+	self.playerCareer:layout(compactCareer, compactHeight)
+	self.pageEntry.PlayerCareer = self.playerCareer.entry
 	if self.menu.Visible then
 		self:queueMenuNavigation()
 	end
@@ -2714,6 +2733,7 @@ function Interface:updateFrame(power, dt)
 		self.decisions:resize(resolution)
 		self:layoutOverlay(resolution)
 		self.matchHud:resize(resolution)
+		self.careerMatchHUD:resize(resolution)
 		if self.resizeTouch then
 			self.resizeTouch(resolution)
 		end

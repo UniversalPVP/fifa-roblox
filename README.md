@@ -4,13 +4,13 @@ Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en pa
 
 ## Jouer dans Studio
 
-Ouvrir `build/PleinAxe-v2.2.1.rbxl` dans Roblox Studio et appuyer sur **F5**. **Lancer le match** utilise l’affiche et les réglages indiqués à l’accueil. **Configurer** ouvre le choix des clubs, des tenues, de la difficulté, de la durée et du format. Le format **Coupe** départage les égalités en prolongation, puis aux tirs au but.
+Ouvrir `build/PleinAxe-v2.3.0.rbxl` dans Roblox Studio et appuyer sur **F5**. **Lancer le match** utilise l’affiche et les réglages indiqués à l’accueil. **Configurer** ouvre le choix des clubs, des tenues, de la difficulté, de la durée et du format. Le format **Coupe** départage les égalités en prolongation, puis aux tirs au but.
 
 La colonne de gauche donne accès au match rapide, aux deux carrières, à l’équipe, à l’entraînement et aux paramètres. Le multijoueur est indiqué « À venir ». **Entraînement** donne aussi accès à l’arène libre et aux statistiques. Les flèches du clavier, la croix directionnelle et le stick gauche déplacent la sélection. **Entrée** et **A / Croix** valident. Les boutons d’épaule changent de section ou de périphérique dans **Commandes**. **Retour arrière** ou **B / Rond** ramène à l’écran parent, ferme les remplacements ou reprend le match depuis la pause.
 
 Dans **Carrière manager**, choisir un club et créer une saison. Le championnat comporte six journées. Chaque journée avance après le coup de sifflet final ou après une simulation. L’écran affiche le calendrier, le classement, le dernier résultat et l’objectif de fin de saison. Une nouvelle saison devient disponible après la dernière journée. Le budget, les transferts et les contrats restent à développer.
 
-Dans **Carrière joueur**, créer un footballeur et choisir son club, son poste, son numéro, son pied préféré, son teint, sa coiffure et sa couleur de cheveux. La caméra suit ce joueur, les dix coéquipiers sont pilotés par l’IA et la commande **Demander la passe** est affichée sans ballon. Joue les journées jusqu’au coup de sifflet final pour gagner de l’XP. Dépense les points de niveau sur cinq capacités depuis le parcours. La durée et la difficulté viennent des réglages du match rapide. Les changements de club et le multijoueur restent à développer.
+Dans **Carrière joueur**, crée ton footballeur avec l’aperçu 3D, puis retrouve le prochain adversaire et ton objectif dans **Avant-match**. L’onglet **Progression** affiche l’XP, le bilan de carrière et les cinq capacités à améliorer. Pendant les journées, tu contrôles ton joueur, les dix coéquipiers sont pilotés par l’IA. Joue jusqu’au coup de sifflet final pour gagner de l’XP. La durée et la difficulté viennent des réglages du match rapide. Les changements de club et le multijoueur restent à développer.
 
 En match rapide, **Initiation** laisse plus de temps pour fermer les lignes de passe. **Club** déclenche ses appels plus tôt. **Élite** libère le ballon plus vite sous pression et cherche plus souvent à entrer dans la surface avant de frapper.
 
@@ -39,7 +39,9 @@ Sur coup franc, oriente la visée avec les commandes latérales ou le stick droi
 
 Au penalty et pendant une séance, place la cible, charge la frappe, puis relâche quand le cercle mobile entre dans la zone verte. Le timing optimal réduit la dispersion. La puissance, la direction et la technique restent actives après la validation, pendant la prise d’élan. Pour défendre, place le gardien sur sa ligne et déclenche son plongeon au départ du ballon. Les deux reprises se pratiquent aussi depuis **Entraînement → Reprises**.
 
-En conduite, **J** ou le clic du stick droit arrête la balle sous la semelle. Oriente la feinte par rapport au joueur pour faire un râteau vers l’arrière, un roulement sur le côté, un passement de jambe en diagonale ou une feinte de corps vers l’avant. Une inclinaison progressive du stick droit ou son maintien pendant la charge d’une frappe conserve la visée. Le modificateur de gestes facultatif réserve toute la course du stick à la visée quand il est relâché. Après un but de ton équipe, l’arrêt semelle déclenche une célébration. En Carrière joueur, les commandes de passe, profondeur, centre et tir deviennent des demandes quand un partenaire a le ballon.
+En conduite, **J** ou le clic du stick droit arrête la balle sous la semelle. Oriente la feinte par rapport au joueur pour faire un râteau vers l’arrière, un roulement sur le côté, un passement de jambe en diagonale ou une feinte de corps vers l’avant. Une inclinaison progressive du stick droit ou son maintien pendant la charge d’une frappe conserve la visée. Le modificateur de gestes facultatif réserve toute la course du stick à la visée quand il est relâché. Après un but de ton équipe, l’arrêt semelle déclenche une célébration.
+
+En Carrière joueur, les commandes de passe, profondeur, centre et tir deviennent des demandes quand un coéquipier contrôle le ballon. Par défaut, utilise **E**, **R**, **F** et **Espace**, ou **A**, **Y**, **X** et **B** sur Xbox. Sur PlayStation, utilise **Croix**, **Triangle**, **Carré** et **Rond**. Le panneau affiche les touches configurées et la réponse du coéquipier. Il peut te servir, temporiser ou choisir une autre action si ton appel est couvert, hors-jeu ou mal placé.
 
 Dans **Pause → Remplacements**, choisir un titulaire et un remplaçant, puis confirmer. Le banc compte quatre joueurs de champ et un gardien. Les changements s’appliquent à l’arrêt de jeu suivant, avec le passage de relais au bord du terrain. En séance de tirs au but, viser avec la direction de déplacement ou le stick droit, puis utiliser une commande de tir. Lors des tentatives adverses, utiliser la direction latérale pour déplacer le gardien.
 
@@ -52,7 +54,7 @@ Le réglage **Replays de match** active le ralenti automatique, en plein écran 
 ## Développer
 
 ```powershell
-rojo build -o build/PleinAxe-v2.2.1.rbxl
+rojo build -o build/PleinAxe-v2.3.0.rbxl
 rojo serve default.project.json --port 34873
 pwsh -NoProfile -File tests/match-smoke.ps1
 pwsh -NoProfile -File tests/match-smoke.ps1 -AISituations
