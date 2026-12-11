@@ -13,6 +13,7 @@ local ControlGlyphs = require(script.Parent.ControlGlyphs)
 local DecisionPresentation = require(script.Parent.DecisionPresentation)
 local MatchHud = require(script.Parent.MatchHud)
 local ManagerCareerUI = require(script.Parent.ManagerCareerUI)
+local MenuIcons = require(script.Parent.MenuIcons)
 local PlayerCareerUI = require(script.Parent.PlayerCareerUI)
 local MenuInteraction = require(script.Parent.MenuInteraction)
 local MenuNavigation = require(script.Parent.MenuNavigation)
@@ -75,12 +76,6 @@ local statNames = { "Tirs", "Passes", "Possession", "Interceptions", "Fautes", "
 local overlayWidth, overlayHeight = 928, 537
 local substitutionWidth, substitutionHeight = 652, 606
 local playerRowStep = 45
-local clubSymbols = {
-	VES = { { 9, 15, 24, 4, -26 }, { 16, 20, 26, 4, -26 }, { 23, 24, 22, 4, -26 } },
-	ONY = { { 16, 11, 22, 22, 45 }, { 10, 19, 13, 3, -45 }, { 31, 23, 13, 3, -45 } },
-	BOR = { { 10, 15, 18, 4, -18 }, { 26, 14, 17, 4, 15 }, { 13, 22, 15, 4, -18 }, { 26, 21, 14, 4, 15 } },
-	SOL = { { 16, 12, 22, 22, 0, true }, { 24, 6, 6, 10, 0 }, { 35, 13, 9, 4, -45 }, { 11, 13, 9, 4, 45 } },
-}
 
 local function place(obj, x, y, w, h)
 	obj.Position = UDim2.fromOffset(x, y)
@@ -92,20 +87,6 @@ local function round(obj, radius)
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, radius)
 	corner.Parent = obj
-end
-
-local function paintClubMark(mark: Frame, code: string, accent: Color3)
-	mark:ClearAllChildren()
-	for index, symbol in clubSymbols[code] or { { 12, 13, 30, 17, 0 } } do
-		local tile = Instance.new("Frame")
-		tile.Name = "Trait" .. index
-		tile.BackgroundColor3, tile.BorderSizePixel = accent, 0
-		tile.Interactable = false
-		place(tile, symbol[1], symbol[2], symbol[3], symbol[4])
-		tile.Rotation = symbol[5]
-		round(tile, symbol[6] and 14 or 1)
-		tile.Parent = mark
-	end
 end
 
 local function border(obj, color, transparency)
@@ -198,12 +179,7 @@ end
 
 local function emblem(parent, x, y, size)
 	local crest = frame(parent, "Embleme", x, y, size, size, menuInk)
-	local pitch = frame(crest, "Surface", 7, 9, size - 14, size - 18, menuInk, 1)
-	border(pitch, menuPaper).Thickness = 1.6
-	local box = frame(pitch, "But", 0, (size - 18) * 0.28, 8, (size - 18) * 0.44, menuInk, 1)
-	border(box, menuPaper).Thickness = 1.3
-	local axis = frame(crest, "Axe", size * 0.63, size * 0.51, 4, size * 0.84, menuSignal)
-	axis.AnchorPoint, axis.Rotation = Vector2.new(0.5, 0.5), 31
+	MenuIcons.center(crest, "Pitch", 35, menuPaper)
 	return crest
 end
 
@@ -223,7 +199,7 @@ local function menuAction(control: TextButton, primary: boolean, onPaper: boolea
 end
 
 local function menuActionIcon(control: TextButton, name: string, x: number, size: number, color: Color3)
-	local icon = UIIcons.mount(control, name, x, 0, size, color)
+	local icon = MenuIcons.mount(control, name, x, 0, size, color)
 	icon.AnchorPoint = Vector2.new(0, 0.5)
 	local move: Tween?
 	local timing = TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
@@ -259,12 +235,24 @@ end
 local function choose(parent, name, title, x, y, w, callback)
 	label(parent, name .. "Label", title, x, y, w, 18, 12, gray, true)
 	local arrowWidth = w < 150 and 25 or 38
-	button(parent, name .. "Previous", "‹", x, y + 22, arrowWidth, 40, false, function()
+	local previous = button(parent, name .. "Previous", "‹", x, y + 22, arrowWidth, 40, false, function()
 		callback(-1)
 	end)
-	button(parent, name .. "Next", "›", x + w - arrowWidth, y + 22, arrowWidth, 40, false, function()
-		callback(1)
-	end)
+	local following = button(
+		parent,
+		name .. "Next",
+		"›",
+		x + w - arrowWidth,
+		y + 22,
+		arrowWidth,
+		40,
+		false,
+		function()
+			callback(1)
+		end
+	)
+	MenuIcons.center(previous, "ChevronLeft", 18, menuPaper)
+	MenuIcons.center(following, "ChevronRight", 18, menuPaper)
 	local value = centered(
 		parent,
 		name .. "Value",
@@ -565,7 +553,8 @@ function Interface:makeClubCard(parent, side, caption, x, y)
 	frame(slot, "Repere", 68, 0, 336, 1, menuRule, 0.58)
 	local swatch = frame(slot, "Maillot", 68, 28, 54, 54, gold)
 	round(swatch, 9)
-	local mark = frame(swatch, "Blason", 0, 0, 54, 38, ink, 1)
+	local mark = MenuIcons.mount(swatch, "ClubVES", 0, -8, 54, gold)
+	mark.Name = "Blason"
 	local code = centered(swatch, "Code", "", 0, 35, 54, 17, 11, ice, true)
 	local detail = label(slot, "Role", caption, 139, 14, 228, 22, 12, gray, true)
 	local name = label(slot, "Nom", "", 139, 36, 272, 31, 23, ice, true)
@@ -580,12 +569,14 @@ function Interface:makeClubCard(parent, side, caption, x, y)
 		self:saveTeam()
 	end)
 	kitButton.TextSize = 13
-	button(slot, "Precedent", "‹", 14, 34, 41, 46, false, function()
+	local previous = button(slot, "Precedent", "‹", 14, 34, 41, 46, false, function()
 		self:changeClub(indexField, otherField, -1)
 	end)
-	button(slot, "Suivant", "›", 427, 34, 41, 46, false, function()
+	local following = button(slot, "Suivant", "›", 427, 34, 41, 46, false, function()
 		self:changeClub(indexField, otherField, 1)
 	end)
+	MenuIcons.center(previous, "ChevronLeft", 18, menuPaper)
+	MenuIcons.center(following, "ChevronRight", 18, menuPaper)
 	return {
 		swatch = swatch,
 		mark = mark,
@@ -658,8 +649,8 @@ function Interface:buildMenu()
 			unavailable.Interactable = false
 			local padding = Instance.new("UIPadding")
 			padding.PaddingLeft, padding.Parent = UDim.new(0, 34), unavailable
-			local glyph = UIIcons.mount(unavailable, icon, -30, 16, 18, MenuPalette.muted)
-			glyph.AnchorPoint, glyph.Position = Vector2.new(0, 0.5), UDim2.new(0, -30, 0.5, 0)
+			local glyph = MenuIcons.mount(unavailable, icon, -29, 0, 21, MenuPalette.muted)
+			glyph.AnchorPoint, glyph.Position = Vector2.new(0, 0.5), UDim2.new(0, -29, 0.5, 0)
 			local status = label(unavailable, "État", "À VENIR", 0, 0, 57, 18, 11, MenuPalette.muted, true)
 			status.FontFace = menuReadout
 			status.AnchorPoint = Vector2.new(1, 0.5)
@@ -685,7 +676,7 @@ function Interface:buildMenu()
 		self.tabs[key] = tab
 		table.insert(self.railButtons, tab)
 		self.railRows[index] = tab
-		local glyph = UIIcons.mount(tab, icon, 5, 14, 18, menuPaper)
+		local glyph = MenuIcons.mount(tab, icon, 5, 0, 21, menuPaper)
 		glyph.AnchorPoint, glyph.Position = Vector2.new(0, 0.5), UDim2.new(0, 5, 0.5, 0)
 		local marker = frame(tab, "OngletActif", -13, 0, 3, 19, menuSignal)
 		marker.AnchorPoint = Vector2.new(0, 0.5)
@@ -749,7 +740,8 @@ function Interface:buildMenu()
 		local y = spec[3]
 		local badge = frame(feature, "Blason" .. index, 0, y + 23, 58, 60, menuInk)
 		round(badge, 2)
-		local mark = frame(badge, "Signe", 2, 10, 54, 38, menuInk, 1)
+		local mark = MenuIcons.mount(badge, "ClubVES", 2, 2, 54, menuPaper)
+		mark.Name = "Signe"
 		local caption = label(feature, spec[1] .. "Role", spec[2], 76, y + 1, 434, 24, 13, menuInk, true)
 		caption.FontFace = menuReadout
 		local name = label(feature, spec[1], "", 74, y + 22, 436, 63, 47, menuInk, true)
@@ -796,10 +788,10 @@ function Interface:buildMenu()
 		self:selectPage("Match", self.configure, "back")
 	end)
 	menuAction(back, false)
-	UIIcons.mount(back, "ArrowLeft", 15, 13, 20, gray)
+	MenuIcons.edge(back, "ArrowLeft", 18, MenuPalette.muted, true)
 	self.homeCard = self:makeClubCard(options, "Home", "VOTRE CLUB", 31, 137)
 	self.awayCard = self:makeClubCard(options, "Away", "ADVERSAIRE IA", 603, 137)
-	UIIcons.mount(options, "Swap", 544, 180, 28, gray)
+	MenuIcons.mount(options, "Swap", 544, 180, 28, MenuPalette.muted)
 	self.difficulty = choose(options, "Difficulte", "DIFFICULTÉ", 31, 299, 227, function(step)
 		self.config.difficulty = cycle(self.config.difficulty, step, #difficultyNames)
 		self:refreshConfig()
@@ -820,7 +812,7 @@ function Interface:buildMenu()
 	menuAction(self.format, false)
 	self.format.TextSize = 16
 	frame(options, "Pied", 31, 441, 1054, 1, ice, 0.78)
-	UIIcons.mount(options, "Pitch", 31, 480, 26, mint)
+	MenuIcons.mount(options, "Pitch", 31, 480, 26, menuSignal)
 	label(options, "Stade", "Stade du Méridien", 68, 468, 489, 51, 19, gray, true)
 	self.setupPlay = button(options, "Jouer", "Lancer le match", 751, 461, 334, 57, true, function()
 		self:start()
@@ -866,14 +858,16 @@ function Interface:buildMenu()
 		end
 	)
 	for _, spec in { { "FreeArena", "Arène libre", 756 }, { "Stats", "Statistiques", 936 } } do
-		button(academy, spec[1], spec[2] .. "  ›", spec[3], 13, 173, 36, false, function()
+		local control = button(academy, spec[1], spec[2], spec[3], 13, 173, 36, false, function()
 			self:selectPage(spec[1], "content")
 		end)
+		MenuIcons.edge(control, "ArrowRight", 17, MenuPalette.muted)
 	end
 	for _, subpage in { freeArena, stats } do
-		button(subpage, "RetourAcademie", "‹  Entraînement", 926, 11, 183, 39, false, function()
+		local control = button(subpage, "RetourAcademie", "Entraînement", 926, 11, 183, 39, false, function()
 			self:selectPage("Academy", "content", "back")
 		end)
+		MenuIcons.edge(control, "ArrowLeft", 17, MenuPalette.muted, true)
 	end
 	local settingsPanel = frame(content, "Settings", 0, 0, 1116, 503, ink, 1)
 	self:buildSettings(settingsPanel)
@@ -919,7 +913,8 @@ local function actionRow(parent, name, title, x, y, width, height, icon, primary
 		control.BackgroundColor3 = mint
 	end
 	local hue = if primary then ink else ice
-	UIIcons.mount(control, icon, 13, (height - 20) / 2, 20, hue)
+	local glyph = MenuIcons.mount(control, icon, 13, 0, 20, hue)
+	glyph.Position, glyph.AnchorPoint = UDim2.new(0, 13, 0.5, 0), Vector2.new(0, 0.5)
 	local caption = label(control, "Libelle", title, 43, 0, width - 58, height, 15, hue, true)
 	caption.Size = UDim2.new(1, -58, 0, height)
 	caption.Interactable = false
@@ -995,7 +990,7 @@ function Interface:buildSettings(parent)
 	self.settingValues, self.settingColumns = {}, {}
 	for index, group in ipairs(groups) do
 		local column = frame(scroll, group[2], (index - 1) * 362, 0, 334, 396, menuInk, 1)
-		UIIcons.mount(column, group[2], 15, 12, 21, menuSignal)
+		MenuIcons.mount(column, group[2], 15, 12, 21, menuSignal)
 		local category = label(column, "Categorie", group[1], 48, 0, 270, 46, 18, ice, true)
 		category.FontFace = menuLabel
 		local divider = frame(column, "Separateur", 15, 45, 304, 1, menuRule, 0.68)
@@ -1046,6 +1041,7 @@ function Interface:buildSettings(parent)
 				menuAction(control, false)
 				control.TextSize = 23
 				control.TextColor3 = menuSignal
+				MenuIcons.center(control, if previous then "ChevronLeft" else "ChevronRight", 18, menuSignal)
 				if not previous then
 					control.AnchorPoint = Vector2.new(1, 0)
 					control.Position = UDim2.fromScale(1, 0)
@@ -1117,7 +1113,7 @@ function Interface:buildControls(parent)
 		self:refreshMenuHint()
 		self.savePreferences({ settings = self.settings })
 	end)
-	button(box, "Reset", "Rétablir par défaut", 902, 102, 185, 39, false, function()
+	local reset = button(box, "Reset", "Rétablir par défaut", 902, 102, 185, 39, false, function()
 		if self.input then
 			self.input:cancelRebind()
 		end
@@ -1126,6 +1122,8 @@ function Interface:buildControls(parent)
 		self:refreshControls()
 		self.savePreferences({ settings = self.settings })
 	end)
+	reset.TextSize = 14
+	MenuIcons.edge(reset, "Refresh", 16, MenuPalette.muted, true)
 	frame(box, "Filet", 29, 154, 1058, 1, line, 0.27)
 
 	local rows = Instance.new("ScrollingFrame")
@@ -1155,6 +1153,7 @@ function Interface:buildControls(parent)
 		self.input:cancelRebind()
 	end)
 	cancel.ZIndex, cancel.Selectable = 15, false
+	MenuIcons.edge(cancel, "X", 16, MenuPalette.muted, true)
 	self.controlCancel = cancel
 	self:refreshControls()
 end
@@ -1441,7 +1440,7 @@ function Interface:refreshControls()
 			end
 			local icons = fullFrame(slot, "Touches", menuInk, 1)
 			icons.Interactable = false
-			ControlGlyphs.show(icons, self.settings, device, action.id, true)
+			ControlGlyphs.show(icons, self.settings, device, action.id, true, true)
 		end
 		y += math.ceil(#actions / columns) * cellHeight + 8
 	end
@@ -1531,7 +1530,7 @@ function Interface:refreshConfig()
 		local signature = club.code .. tostring(spec[3])
 		if card.signature ~= signature then
 			card.signature = signature
-			paintClubMark(card.mark, club.code, accent)
+			MenuIcons.set(card.mark, "Club" .. club.code, accent)
 			card.code.TextColor3 = primary.R + primary.G + primary.B > 1.65 and ink or ice
 		end
 		local fixture = self.fixtureBadges[index]
@@ -1539,7 +1538,7 @@ function Interface:refreshConfig()
 			fixture.signature = signature
 			fixture.badge.BackgroundColor3 = primary
 			fixture.name.Text = string.upper(club.name):gsub("é", "É")
-			paintClubMark(fixture.mark, club.code, accent)
+			MenuIcons.set(fixture.mark, "Club" .. club.code, accent)
 		end
 		card.kitButton.Text = string.format("Tenue %02d", spec[3])
 	end
@@ -1789,7 +1788,7 @@ function Interface:buildOverlay()
 	local report = frame(box, "Rapport", 393, 24, 507, 489, panel, 0.08)
 	self.overlayReport = report
 	round(report, 8)
-	UIIcons.mount(report, "Stats", 22, 18, 19, mint)
+	MenuIcons.mount(report, "Stats", 22, 18, 19, mint)
 	label(report, "Feuille", "Feuille de match", 50, 10, 371, 35, 18, ice, true)
 	local result = frame(report, "FeuilleDeMatch", 22, 58, 463, 100, raised, 0.19)
 	round(result, 6)
@@ -1991,7 +1990,7 @@ function Interface:buildSubstitutions(overlay)
 	self.subPanel = box
 	self.subScale = Instance.new("UIScale")
 	self.subScale.Parent = box
-	UIIcons.mount(box, "Swap", 29, 15, 19, mint)
+	MenuIcons.mount(box, "Swap", 29, 15, 19, mint)
 	local title = label(box, "Intitule", "Remplacements", 29, 34, 592, 44, 39, ice, true)
 	title.FontFace = sportsFont
 	self.subCount = label(box, "Disponibles", "", 30, 79, 592, 25, 14, ice, true)
@@ -2777,7 +2776,6 @@ function Interface:layoutMatchSetup(compact)
 	box.Intitule.TextSize = if compact then 37 else 44
 	place(box.Filet, 31, if compact then 90 else 112, if compact then 518 else 1054, 1)
 	place(box.Retour, if compact then 433 else 923, if compact then 26 else 46, if compact then 116 else 162, 46)
-	box.Retour.IconeArrowLeft.Visible = not compact
 	place(box.HomeClub, 31, if compact then 110 else 137, 482, 112)
 	place(box.AwayClub, if compact then 31 else 603, if compact then 232 else 137, 482, 112)
 	box.IconeSwap.Visible = not compact

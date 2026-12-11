@@ -4,10 +4,10 @@ local Shared = ReplicatedStorage.PleinAxe
 local Identity = require(Shared.PlayerIdentity)
 local Rules = require(Shared.PlayerCareerRules)
 local CareerStyle = require(script.Parent.CareerStyle)
+local MenuIcons = require(script.Parent.MenuIcons)
 local Navigation = require(script.Parent.MenuNavigation)
 local PlayerPreview = require(script.Parent.PlayerPreview)
 local Palette = require(script.Parent.MenuPalette)
-local UIIcons = require(script.Parent.UIIcons)
 
 local PlayerCareerUI = {}
 PlayerCareerUI.__index = PlayerCareerUI
@@ -94,6 +94,10 @@ local function enabled(gui, allow)
 	gui.Interactable, gui.Selectable = allow, allow
 	gui.TextTransparency = if allow then 0 else 0.44
 	gui.BackgroundTransparency = if allow then gui:GetAttribute("PleinAxeIdleTransparency") or 0 else 0.65
+	local icon = gui:FindFirstChildWhichIsA("ImageLabel")
+	if icon then
+		icon.ImageTransparency = gui.TextTransparency
+	end
 end
 
 local function page(parent, name)
@@ -205,14 +209,15 @@ local function buildEditor(self, parent)
 		local key, title, options = field[1], field[2], field[3]
 		local entry = {
 			title = label(editor, key .. "Label", title, 13, Palette.muted, true),
-			back = button(editor, key .. "Previous", "‹", function()
+			back = button(editor, key .. "Previous", "", function()
 				self:changeChoice(key, options, -1)
 			end),
-			next = button(editor, key .. "Next", "›", function()
+			next = button(editor, key .. "Next", "", function()
 				self:changeChoice(key, options, 1)
 			end),
 		}
-		entry.back.TextSize, entry.next.TextSize = 23, 23
+		MenuIcons.center(entry.back, "ChevronLeft", 18, Palette.paper)
+		MenuIcons.center(entry.next, "ChevronRight", 18, Palette.paper)
 		if key == "number" then
 			self.number = textbox(editor, "Numero", 16)
 			self.number.FocusLost:Connect(function()
@@ -254,13 +259,13 @@ local function buildMatchTab(self, hub)
 	local goal = frame(dashboard, "Objectif", Palette.pine, 1)
 	CareerStyle.surface(goal, Palette.rule)
 	self.goalPanel = goal
-	UIIcons.mount(goal, "Target", 12, 14, 26, Palette.signal)
+	MenuIcons.mount(goal, "Target", 12, 19, 26, Palette.signal)
 	self.objectiveTitle = label(goal, "Titre", "Objectif du prochain match", 13, Palette.muted, true)
 	self.objective = display(goal, "Cible", "", 22, Palette.paper)
 	local review = frame(dashboard, "DernierMatch", Palette.pine, 1)
 	CareerStyle.surface(review, Palette.rule)
 	self.review = review
-	UIIcons.mount(review, "Stats", 12, 12, 24, Palette.muted)
+	MenuIcons.mount(review, "Stats", 12, 26.5, 24, Palette.muted)
 	self.reviewTitle = label(review, "Titre", "Dernier match", 13, Palette.muted, true)
 	self.last = label(review, "Resume", "", 15, Palette.paper, true)
 	self.lastHint = label(review, "Detail", "", 13, Palette.muted)
@@ -293,7 +298,7 @@ local function buildProgressTab(self, hub)
 		local title = label(row, "Titre", caption, 15, Palette.paper, true)
 		local value = label(row, "Rang", "", 14, Palette.muted, true)
 		value.TextXAlignment = Enum.TextXAlignment.Right
-		local control = button(row, key .. "Upgrade", "+", function()
+		local control = button(row, key .. "Upgrade", "", function()
 			if
 				self:canAct()
 				and self.career.points > 0
@@ -302,7 +307,7 @@ local function buildProgressTab(self, hub)
 				self.send("PlayerTrain", { stat = key })
 			end
 		end)
-		control.TextSize = 19
+		MenuIcons.center(control, "Plus", 16, Palette.paper)
 		local track = frame(row, "Jauge", fieldColor)
 		CareerStyle.round(track, 3)
 		local bar = frame(track, "Remplissage", Palette.signal)

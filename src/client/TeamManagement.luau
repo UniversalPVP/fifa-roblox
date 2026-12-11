@@ -1,6 +1,7 @@
 local UserInputService = game:GetService("UserInputService")
 local CareerStyle = require(script.Parent.CareerStyle)
 local Interaction = require(script.Parent.MenuInteraction)
+local MenuIcons = require(script.Parent.MenuIcons)
 local Palette = require(script.Parent.MenuPalette)
 local Navigation = require(script.Parent.MenuNavigation)
 
@@ -363,6 +364,7 @@ function TeamManagement:buildProfile()
 	end
 	self.instruction = action(profile, "ChangerConsigne", "", 14, 371, 337, 40, changeInstruction)
 	self.instruction.TextSize = 15
+	self.instructionIcon = MenuIcons.edge(self.instruction, "ChevronRight", 18, ice)
 end
 
 function TeamManagement:buildTactics()
@@ -389,16 +391,17 @@ function TeamManagement:buildTactics()
 					else nextValue
 				self:changed()
 			end
-			action(
+			local arrow = action(
 				controls,
 				option.key .. tostring(step),
-				if step < 0 then "‹" else "›",
+				"",
 				x + (if step < 0 then 0 else 178),
 				22,
 				27,
 				29,
 				changeSetting
 			)
+			MenuIcons.center(arrow, if step < 0 then "ChevronLeft" else "ChevronRight", 16, ice)
 		end
 		local value = label(controls, "Valeur" .. i, "", x + 30, 22, 145, 29, ice, 15, true)
 		value.TextXAlignment = Enum.TextXAlignment.Center
@@ -588,10 +591,11 @@ function TeamManagement:refresh()
 	end
 	local note = options.instructions[tostring(actor.number)] or "Balanced"
 	self.instruction.Active, self.instruction.Selectable = not actor.keeper, not actor.keeper
-	self.instruction.Text = if actor.keeper then "Gardien" else "Équilibré  ›"
+	self.instruction.Text = if actor.keeper then "Gardien" else "Équilibré"
+	self.instructionIcon.Visible = not actor.keeper
 	for _, choice in instructions do
 		if not actor.keeper and choice[1] == note then
-			self.instruction.Text = choice[2] .. "  ›"
+			self.instruction.Text = choice[2]
 			break
 		end
 	end

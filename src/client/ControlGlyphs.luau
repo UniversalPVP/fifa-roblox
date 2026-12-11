@@ -1,6 +1,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local Controls = require(ReplicatedStorage.PleinAxe.Controls)
+local MenuIcons = require(script.Parent.MenuIcons)
+local MenuPalette = require(script.Parent.MenuPalette)
 local Theme = require(script.Parent.Theme)
 
 local ControlGlyphs = {}
@@ -74,6 +76,12 @@ local shortKeys = {
 	Return = "ENTRÉE",
 	Backspace = "RETOUR",
 	Space = "ESPACE",
+}
+local mouseIcons = {
+	MouseButton1 = "MouseLeft",
+	MouseButton2 = "MouseRight",
+	MouseButton3 = "MouseMiddle",
+	MouseWheel = "MouseWheel",
 }
 
 function ControlGlyphs.family(settings): string
@@ -165,8 +173,11 @@ local function texture(parent, path, width, height)
 	return result
 end
 
-local function icon(parent, code, device, settings)
+local function icon(parent, code, device, settings, menu: boolean?)
 	if device == "mouse" then
+		if menu then
+			return MenuIcons.mount(parent, mouseIcons[code] or "Mouse", 0, 0, 25, MenuPalette.paper)
+		end
 		local body = tile(parent, 0, 0, 19, 24, Theme.ink, 7)
 		outline(body, Theme.gray)
 		if code == "MouseButton3" then
@@ -211,7 +222,14 @@ local function icon(parent, code, device, settings)
 	return cap
 end
 
-function ControlGlyphs.show(parent: GuiObject, settings, device: string, action: string, exactDevice: boolean?)
+function ControlGlyphs.show(
+	parent: GuiObject,
+	settings,
+	device: string,
+	action: string,
+	exactDevice: boolean?,
+	menu: boolean?
+)
 	parent:ClearAllChildren()
 	local layout = Instance.new("UIListLayout")
 	layout.FillDirection = Enum.FillDirection.Horizontal
@@ -225,12 +243,12 @@ function ControlGlyphs.show(parent: GuiObject, settings, device: string, action:
 		glyphText(tile(parent, 0, 0, 25, 23, Theme.raised, 4), "—", Theme.gray, 11)
 		return
 	end
-	icon(parent, code, actual, settings).LayoutOrder = 1
+	icon(parent, code, actual, settings, menu).LayoutOrder = 1
 	if alternate then
 		local join = tile(parent, 0, 0, 8, 23, Theme.ink)
 		join.LayoutOrder, join.BackgroundTransparency = 2, 1
 		glyphText(join, separator or "/", Theme.gray, 12)
-		icon(parent, alternate, actual, settings).LayoutOrder = 3
+		icon(parent, alternate, actual, settings, menu).LayoutOrder = 3
 	end
 end
 

@@ -2,6 +2,7 @@ local Controls = require(game:GetService("ReplicatedStorage").PleinAxe.Controls)
 local CareerStyle = require(script.Parent.CareerStyle)
 local ControlGlyphs = require(script.Parent.ControlGlyphs)
 local Interaction = require(script.Parent.MenuInteraction)
+local MenuIcons = require(script.Parent.MenuIcons)
 local Palette = require(script.Parent.MenuPalette)
 local Theme = require(script.Parent.Theme)
 local Navigation = require(script.Parent.MenuNavigation)
@@ -141,9 +142,10 @@ function AcademyUI.new(parent, freePage, statsPage, catalog, launch, settings, o
 	}, AcademyUI)
 	self.menuPage, self.freePage, self.statsPage = parent, freePage, statsPage
 	self.menuHeading = menuTitle(parent, "Titre", "Entraînement", 0, 0, 517, 60, 43)
-	self.guideEntry = action(parent, "TutorielGuide", "Tutoriel guidé  ›", 542, 13, 206, 36, function()
+	self.guideEntry = action(parent, "TutorielGuide", "Tutoriel guidé", 542, 13, 206, 36, function()
 		launch("Tutorial", catalog.TutorialId)
 	end, "secondary")
+	MenuIcons.edge(self.guideEntry, "ChevronRight", 16, Palette.paper)
 	local overview = menuSheet(parent, "Disciplines", 0, 76, 222, 399, 0.39, false)
 	self.overview = overview
 	self.progress = write(overview, "Progression", "", 12, 12, 198, 41, 15, Palette.signal, true)
@@ -182,19 +184,21 @@ function AcademyUI.new(parent, freePage, statsPage, catalog, launch, settings, o
 	self.drillGoal = write(details, "Objectif", "", 23, 84, 406, 46, 17, Palette.pine, true)
 	self.drillInstructions = write(details, "Consigne", "", 23, 139, 406, 82, 16, Palette.pine, false)
 	self.drillRecord = write(details, "Record", "", 23, 228, 406, 54, 17, Palette.pine, true)
-	self.drillEntry = action(details, "Demarrer", "Lancer l’exercice  ›", 23, 327, 408, 48, function()
+	self.drillEntry = action(details, "Demarrer", "Lancer l’exercice", 23, 327, 408, 48, function()
 		if self.selected then
 			launch("Academy", self.selected.id)
 		end
 	end, "primary")
+	MenuIcons.edge(self.drillEntry, "ChevronRight", 18, Palette.pine)
 
 	local free = menuSheet(freePage, "Espace", 0, 64, 565, 350, 0.03, true)
 	menuTitle(free, "Titre", "Arène libre", 29, 22, 501, 75, 54, Palette.pine)
 	write(free, "Consigne", catalog.Free.instructions, 29, 110, 498, 78, 20, Palette.pine, false)
 	write(free, "Mode", "AVEC GARDIEN   ·   TEMPS ILLIMITÉ", 29, 204, 500, 33, 15, Palette.pine, true)
-	action(free, "Entrer", "Entrer sur le terrain  ›", 29, 262, 505, 56, function()
+	local enter = action(free, "Entrer", "Entrer sur le terrain", 29, 262, 505, 56, function()
 		launch("FreeArena", catalog.FreeId)
 	end, "primary")
+	MenuIcons.edge(enter, "ChevronRight", 18, Palette.pine)
 
 	self.statsHeading = menuTitle(statsPage, "Titre", "Statistiques", 0, 0, 786, 62, 48)
 	local tally = menuSheet(statsPage, "Matchs", 0, 82, 1116, 112, 0.03, true)

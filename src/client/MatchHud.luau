@@ -7,6 +7,7 @@ local ControlGlyphs = require(script.Parent.ControlGlyphs)
 local Interaction = require(script.Parent.MenuInteraction)
 local MenuNavigation = require(script.Parent.MenuNavigation)
 local Theme = require(script.Parent.Theme)
+local MenuIcons = require(script.Parent.MenuIcons)
 local UIIcons = require(script.Parent.UIIcons)
 
 local MatchHud = {}
@@ -93,7 +94,7 @@ local function fixedButton(parent, callback, cue)
 	button.AnchorPoint = Vector2.new(1, 0)
 	button.ZIndex = 7
 	corner(button, 7)
-	local icon = UIIcons.mount(button, "Pause", 10, 10, 18, Theme.mint)
+	local icon = MenuIcons.mount(button, "Pause", 10, 10, 18, Theme.mint)
 	icon.Interactable = false
 	text(button, "Libellé", "Pause", 35, 0, 45, 37, 13, Theme.ice)
 	stroke(button, Theme.line, 0.58)

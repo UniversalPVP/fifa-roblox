@@ -1,5 +1,18 @@
 # Rapport de tests
 
+## Version 2.6.1 · Pictogrammes du menu · 11 décembre 2026
+
+L’atlas du menu regroupe **29 images à partir de SVG**, avec une cellule de **64 × 64 px** par pictogramme. Les vingt dessins Lucide conservent leurs tracés. Les variantes de souris distinguent le bouton gauche, le bouton droit, l’appui sur la molette et le défilement. Le terrain est centré, sans diagonale sur le dessin, et les quatre écussons reprennent les motifs des clubs. Les notices et la procédure de génération se trouvent dans [assets/menu-icons](assets/menu-icons).
+
+| Vérification | Résultat dans Roblox Studio |
+|---|---|
+| Pixels de l’atlas | Les 29 cellules ont été relues depuis l’image affichée dans le menu. Le terrain et le joueur ont une boîte opaque exactement centrée. Chaque silhouette garde au moins trois pixels de marge, mesurés au seuil de 50 % d’opacité. |
+| Planche de contrôle | **116 affichages** inspectés sur deux fonds, aux tailles **16, 21, 31 et 42 px**, dans le volet Full HD. Exécuter `tests/studio-menu-icons.luau` dans le client pour la reproduire. |
+| Placements dans les menus | Les six lignes actives de navigation sont alignées sur leur libellé et gardent un espace visible à **1 919 × 1 079** et à **750 × 381** sur iPhone simulé en paysage. Des captures couvrent l’accueil, la configuration, les carrières, l’équipe, l’entraînement, les paramètres, les commandes et la pause. |
+| Raccourcis et navigation | Trois clics souris affichés depuis l’atlas. Quinze symboles natifs de manette chargés en parcourant leur liste. L’icône de fermeture est visible dans la fenêtre d’affectation. Les 26 états du test souris et clavier passent et le parcours de la vidéo passe par le menu de pause et le retour à l’accueil. |
+
+Compilation Luau, Selene et vérification Git passent. Studio a affiché les avertissements déjà rencontrés sur l’image `203785492` et sur des objets de focus. La validation porte sur le place local. Pour un place publié, l’atlas utilise le réglage **Autoriser les API Mesh / Image**, déjà utilisé pour les personnages. Le simulateur a été remis sur son réglage par défaut après les essais. [Documentation Roblox](https://create.roblox.com/docs/reference/engine/classes/EditableImage)
+
 ## Version 2.6.0 · Identité visuelle du menu · 11 décembre 2026
 
 L’accueil s’organise autour d’une feuille de match ivoire avec les blasons des clubs, un terrain en vert pin où se tient le joueur et une colonne de modes à droite sur les écrans larges. Un accent corail relie l’emblème, la diagonale et le repère actif. Builder Extended donne la hiérarchie des titres. Builder Sans sert aux commandes et Builder Mono aux libellés de match. Les deux carrières, l’équipe, l’entraînement et les réglages reprennent ces repères selon leur contenu.

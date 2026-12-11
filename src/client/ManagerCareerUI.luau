@@ -1,4 +1,5 @@
 local CareerStyle = require(script.Parent.CareerStyle)
+local MenuIcons = require(script.Parent.MenuIcons)
 local Navigation = require(script.Parent.MenuNavigation)
 local Palette = require(script.Parent.MenuPalette)
 
@@ -41,6 +42,10 @@ end
 local function allow(gui, visible: boolean, enabled: boolean)
 	gui.Visible, gui.Interactable, gui.Selectable = visible, enabled, enabled
 	gui.TextTransparency = if enabled then 0 else 0.45
+	local icon = gui:FindFirstChildWhichIsA("ImageLabel")
+	if icon then
+		icon.ImageTransparency = gui.TextTransparency
+	end
 end
 
 local function scoreLine(fixture): string
@@ -77,12 +82,14 @@ function ManagerCareerUI.new(parent, config, send, getHomeClub)
 	self.fixture.FontFace = CareerStyle.headingFont
 	self.info = label(control, "Information", "", 22, 202, 351, 34, 16, Palette.muted)
 	self.lastResult = label(control, "DernierResultat", "", 22, 250, 351, 32, 15, Palette.muted)
-	self.previous = button(control, "ClubPrecedent", "‹", 22, 289, 46, 37, false, function()
+	self.previous = button(control, "ClubPrecedent", "", 22, 289, 46, 37, false, function()
 		self:choose(-1)
 	end)
-	self.following = button(control, "ClubSuivant", "›", 77, 289, 46, 37, false, function()
+	MenuIcons.center(self.previous, "ChevronLeft", 18, Palette.paper)
+	self.following = button(control, "ClubSuivant", "", 77, 289, 46, 37, false, function()
 		self:choose(1)
 	end)
+	MenuIcons.center(self.following, "ChevronRight", 18, Palette.paper)
 	self.entry = button(control, "CarriereAction", "Créer la carrière", 22, 345, 214, 42, true, function()
 		self:advance()
 	end)
