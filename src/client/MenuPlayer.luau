@@ -93,6 +93,12 @@ local function prepareRig(model, transform, worldSpace)
 			if offset.Position.Magnitude > 2.2 then
 				return nil
 			end
+			if worldSpace and detail.Name == "Numéro poitrine" then
+				-- The presentation camera reads the physical shirt number from the front.
+				local x, y, z = offset:ToOrientation()
+				local position = offset.Position
+				offset = CFrame.new(-position.X, position.Y, position.Z) * CFrame.fromOrientation(x, -y, -z)
+			end
 			if detail ~= head then
 				table.insert(rig.details, { driver = driver, part = detail, offset = offset })
 			end
@@ -103,6 +109,10 @@ local function prepareRig(model, transform, worldSpace)
 			item.LocalTransparencyModifier = 0
 			if worldSpace then
 				item.CastShadow = item.CastShadow or (silhouette and item.Transparency < 1)
+				local kitTint = item:GetAttribute("KitTint")
+				if kitTint and kitTint ~= "accent" and item.Material == Enum.Material.Plastic then
+					item.Material = Enum.Material.Fabric
+				end
 			end
 		elseif item:IsA("BillboardGui") or item:IsA("BaseScript") then
 			item:Destroy()

@@ -1,4 +1,5 @@
 local UserInputService = game:GetService("UserInputService")
+local CareerStyle = require(script.Parent.CareerStyle)
 local Interaction = require(script.Parent.MenuInteraction)
 local Theme = require(script.Parent.Theme)
 local Navigation = require(script.Parent.MenuNavigation)
@@ -6,10 +7,10 @@ local Navigation = require(script.Parent.MenuNavigation)
 local TeamManagement = {}
 TeamManagement.__index = TeamManagement
 
-local ink, panel, raised = Theme.ink, Theme.panel, Theme.raised
-local turf = Color3.fromRGB(24, 58, 49)
-local stripe = Color3.fromRGB(32, 71, 58)
-local paint = Color3.fromRGB(145, 189, 166)
+local ink, raised = Theme.ink, Theme.raised
+local turf = Color3.fromRGB(22, 53, 47)
+local stripe = Color3.fromRGB(30, 75, 58)
+local paint = Color3.fromRGB(182, 220, 199)
 local ice, gray, gold, mint = Theme.ice, Theme.gray, Theme.gold, Theme.mint
 local selection = Color3.fromRGB(76, 62, 33)
 local line = Theme.line
@@ -94,11 +95,12 @@ local function action(parent, name, text, x, y, w, h, callback)
 	gui.Name, gui.Text, gui.TextColor3 = name, text, ice
 	gui.Font, gui.TextSize = Enum.Font.GothamBold, 14
 	gui.BackgroundColor3, gui.BorderSizePixel, gui.AutoButtonColor = raised, 0, false
+	gui.BackgroundTransparency = 0.16
 	place(gui, x, y, w, h)
 	gui.Parent = parent
-	rounded(gui, 8)
+	rounded(gui, 2)
 	Navigation.bind(gui, callback)
-	Interaction.tint(gui, "TextColor3", ice, gold)
+	Interaction.tint(gui, "TextColor3", ice, mint)
 	return gui
 end
 
@@ -110,9 +112,10 @@ local function edge(gui, color, transparency)
 	return stroke
 end
 
-local function surface(parent, name, x, y, w, h)
-	local result = box(parent, name, x, y, w, h, panel, 12)
-	edge(result, line, 0.54)
+local function surface(parent, name, x, y, w, h, accent)
+	local result = box(parent, name, x, y, w, h, ink)
+	result.BackgroundTransparency = 0.23
+	CareerStyle.surface(result, if accent then mint else line)
 	return result
 end
 
@@ -260,11 +263,13 @@ function TeamManagement.new(parent, sharedConfig, matchOptions, changedCallback)
 end
 
 function TeamManagement:buildPitch()
-	local board = surface(self.parent, "Composition", 0, 7, 735, 335)
-	self.clubHeading = label(board, "Club", "", 17, 7, 515, 38, ice, 27, true)
-	self.formationHeading = label(board, "Systeme", "", 550, 12, 168, 29, gold, 15, true)
+	local board = surface(self.parent, "Composition", 0, 7, 735, 335, true)
+	self.clubHeading = label(board, "Club", "", 17, 2, 515, 44, ice, 35, true)
+	self.clubHeading.FontFace = CareerStyle.headingFont
+	self.formationHeading = label(board, "Systeme", "", 550, 8, 168, 34, mint, 25, true)
+	self.formationHeading.FontFace = CareerStyle.headingFont
 	self.formationHeading.TextXAlignment = Enum.TextXAlignment.Right
-	local field = box(board, "Terrain", 14, 46, 706, 260, turf, 8)
+	local field = box(board, "Terrain", 14, 46, 706, 260, turf)
 	field.ClipsDescendants = true
 	self.field = field
 	paintPitch(field)
@@ -273,7 +278,7 @@ function TeamManagement:buildPitch()
 	end
 	self.help = label(board, "Conseil", "", 17, 309, 695, 23, gray, 14, false)
 	local bench = surface(self.parent, "Banc", 0, 352, 735, 79)
-	label(bench, "Titre", "Remplaçants", 14, 3, 688, 22, ice, 16, true)
+	label(bench, "Titre", "Remplaçants", 14, 2, 688, 24, ice, 20, true).FontFace = CareerStyle.headingFont
 	local count = self.config.SquadSize - STARTERS
 	local gap, step = 9, math.floor(707 / count)
 	for index = 1, count do
@@ -291,7 +296,7 @@ function TeamManagement:makeCard(parent, slot, width, height)
 	local gui = action(parent, "Joueur" .. slot, "", 0, 0, width, height, choose)
 	gui.ZIndex = 2
 	local bench = slot > STARTERS
-	local marker = box(gui, "Tenue", 6, 5, if bench then 28 else 26, height - 10, ink, 5)
+	local marker = box(gui, "Tenue", 6, 5, if bench then 28 else 26, height - 10, ink, 2)
 	local number = label(marker, "Numero", "", 0, 0, marker.Size.X.Offset, height - 10, ice, 14, true)
 	number.TextXAlignment = Enum.TextXAlignment.Center
 	local name = label(gui, "Nom", "", 40, if bench then 4 else 3, width - 45, 17, ice, 13, true)
@@ -299,7 +304,7 @@ function TeamManagement:makeCard(parent, slot, width, height)
 	if not bench then
 		gui.AnchorPoint = Vector2.new(0.5, 0.5)
 	end
-	local border = edge(gui, line, if bench then 0.68 else 0.52)
+	local border = edge(gui, line, if bench then 0.84 else 0.70)
 	gui.InputBegan:Connect(function(input)
 		local kind = input.UserInputType
 		if kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch then
@@ -313,25 +318,26 @@ function TeamManagement:makeCard(parent, slot, width, height)
 end
 
 function TeamManagement:buildProfile()
-	local profile = surface(self.parent, "Profil", 751, 7, 365, 424)
-	local hero = box(profile, "CarteJoueur", 13, 13, 339, 145, raised, 8)
+	local profile = surface(self.parent, "Profil", 751, 7, 365, 424, true)
+	local hero = box(profile, "CarteJoueur", 13, 13, 339, 145, raised)
 	hero.ClipsDescendants = true
 	local shade = Instance.new("UIGradient")
-	shade.Color = ColorSequence.new(raised, Color3.fromRGB(57, 83, 79))
+	shade.Color = ColorSequence.new(Color3.fromRGB(17, 24, 30), Color3.fromRGB(107, 141, 156))
 	shade.Parent = hero
 	self.updateKit = kitPreview(hero, 192, 4, 137, 137)
 	self.profileRole = label(hero, "Poste", "", 15, 8, 184, 20, mint, 13, true)
-	self.profileName = label(hero, "Nom", "", 14, 31, 190, 45, ice, 23, true)
+	self.profileName = label(hero, "Nom", "", 14, 29, 190, 48, ice, 28, true)
+	self.profileName.FontFace = CareerStyle.headingFont
 	self.profileName.TextWrapped = true
 	self.profileName.TextTruncate = Enum.TextTruncate.None
-	self.profileRating = label(hero, "Note", "", 12, 79, 74, 56, gold, 47, true)
-	self.profileRating.Font = Enum.Font.GothamBlack
+	self.profileRating = label(hero, "Note", "", 12, 76, 80, 63, ice, 53, true)
+	self.profileRating.FontFace = CareerStyle.headingFont
 	self.profileFoot = label(hero, "Pied", "", 91, 88, 98, 36, gray, 12, true)
-	label(profile, "Attributs", "Attributs", 14, 171, 339, 24, ice, 16, true)
+	label(profile, "Attributs", "Attributs", 14, 171, 339, 24, ice, 21, true).FontFace = CareerStyle.headingFont
 	for index = 1, 6 do
 		local x, y = 14 + (index - 1) % 2 * 175, 206 + math.floor((index - 1) / 2) * 43
 		local name = label(profile, "Stat" .. index, "", x, y, 123, 19, ice, 13, false)
-		local value = label(profile, "Valeur" .. index, "", x + 126, y, 35, 19, gold, 14, true)
+		local value = label(profile, "Valeur" .. index, "", x + 126, y, 35, 19, mint, 14, true)
 		value.TextXAlignment = Enum.TextXAlignment.Right
 		local rail = box(profile, "Jauge", x, y + 24, 161, 4, raised, 2)
 		local fill = box(rail, "Valeur", 0, 0, 0, 4, mint, 2)
@@ -564,8 +570,8 @@ function TeamManagement:refresh()
 			then selection
 			elseif focused then raised:Lerp(turf, 0.40)
 			else ink
-		card.border.Color = if self.pending == slot or focused then gold else line
-		card.border.Transparency = if self.pending == slot then 0.04 elseif focused then 0.30 else 0.55
+		card.border.Color = if self.pending == slot then gold elseif focused then mint else line
+		card.border.Transparency = if self.pending == slot then 0.04 elseif focused then 0.21 else 0.68
 	end
 	local actor = self.roster[self.focusNumber]
 	local activeSlot = table.find(options.lineup, actor.number)

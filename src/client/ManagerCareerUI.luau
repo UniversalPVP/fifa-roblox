@@ -55,18 +55,23 @@ function ManagerCareerUI.new(parent, config, send, getHomeClub)
 		{ clubs = config.Clubs, send = send, getHomeClub = getHomeClub, waiting = true },
 		ManagerCareerUI
 	)
-	self.root = surface(parent, "CarriereManager", 24, 8, 1070, 558, Theme.ink, 0.09)
-	self.title = label(self.root, "Titre", "CARRIÈRE MANAGER", 24, 11, 698, 55, 39, Theme.ice, true)
+	local root = Instance.new("ScrollingFrame")
+	root.Name = "CarriereManager"
+	root.BorderSizePixel, root.BackgroundColor3, root.BackgroundTransparency = 0, Theme.ink, 0.28
+	root.ScrollBarImageColor3, root.ScrollBarThickness = Theme.mint, 4
+	root.ScrollingDirection, root.Selectable = Enum.ScrollingDirection.Y, false
+	self.root = place(root, parent, 24, 8, 1070, 558)
+	self.title = label(self.root, "Titre", "Carrière manager", 24, 11, 698, 62, 49, Theme.ice, true)
 	self.title.FontFace = CareerStyle.headingFont
-	CareerStyle.surface(self.root, Theme.line)
+	CareerStyle.surface(self.root, Theme.mint)
 	self.subtitle = label(self.root, "Saison", "", 25, 68, 1020, 24, 15, Theme.gray)
-	surface(self.root, "Filet", 24, 105, 1022, 1, Theme.line, 0.24)
+	self.headingRule = surface(self.root, "Filet", 24, 105, 1022, 1, Theme.line, 0.57)
 
-	local control = surface(self.root, "Club", 24, 125, 403, 405, Theme.panel, 0.07)
-	CareerStyle.surface(control, Theme.line)
-	self.clubColor = surface(control, "CouleurClub", 14, 14, 3, 83, Theme.mint, 0)
-	self.clubCode = label(control, "CodeClub", "", 22, 18, 351, 28, 15, Theme.gold, true)
-	self.clubName = label(control, "NomClub", "", 22, 48, 351, 49, 30, Theme.ice, true)
+	local control = surface(self.root, "Club", 24, 125, 403, 405, Theme.panel, 1)
+	self.control = control
+	self.clubColor = surface(control, "CouleurClub", 0, 14, 4, 83, Theme.mint, 0)
+	self.clubCode = label(control, "CodeClub", "", 19, 16, 360, 28, 15, Theme.gray, true)
+	self.clubName = label(control, "NomClub", "", 19, 45, 360, 54, 41, Theme.ice, true)
 	self.clubName.FontFace = CareerStyle.headingFont
 	self.actionTitle = label(control, "Action", "", 22, 120, 351, 28, 15, Theme.gray, true)
 	self.fixture = label(control, "Rencontre", "", 22, 152, 351, 45, 28, Theme.ice, true)
@@ -88,10 +93,12 @@ function ManagerCareerUI.new(parent, config, send, getHomeClub)
 		end
 	end)
 
-	local league = surface(self.root, "Championnat", 447, 125, 599, 405, Theme.panel, 0.07)
-	CareerStyle.surface(league, Theme.line)
+	local league = surface(self.root, "Championnat", 447, 125, 599, 405, Theme.panel, 1)
 	self.league = league
-	label(league, "TitreClassement", "CLASSEMENT", 17, 7, 563, 27, 16, Theme.mint, true)
+	self.columnRule = surface(self.root, "ColonneClub", 427, 140, 1, 374, Theme.line, 0.68)
+	local tableTitle = label(league, "TitreClassement", "Classement", 17, 1, 563, 33, 25, Theme.ice, true)
+	tableTitle.FontFace = CareerStyle.headingFont
+	surface(league, "FiletClassement", 17, 37, 564, 1, Theme.line, 0.59)
 	local columns = {
 		{ "#", 17, 26 },
 		{ "Club", 57, 259 },
@@ -120,9 +127,10 @@ function ManagerCareerUI.new(parent, config, send, getHomeClub)
 	self.rankRows = {}
 	for index = 1, #self.clubs do
 		local rowY = 65 + (index - 1) * 31
-		local bg = surface(league, "Club" .. index, 9, rowY, 581, 30, Theme.raised, 0.48)
-		CareerStyle.round(bg, 4)
-		local values = { bg = bg }
+		local bg = surface(league, "Club" .. index, 12, rowY, 579, 30, Theme.raised, 1)
+		local mark = surface(bg, "ClubActif", 0, 0, 2, 29, Theme.mint, 0)
+		surface(bg, "Filet", 5, 29, 564, 1, Theme.line, 0.71)
+		local values = { bg = bg, mark = mark }
 		for i, column in columns do
 			values[i] = label(
 				league,
@@ -140,14 +148,74 @@ function ManagerCareerUI.new(parent, config, send, getHomeClub)
 		end
 		self.rankRows[index] = values
 	end
-	label(league, "TitreCalendrier", "CALENDRIER DU CLUB", 17, 195, 563, 28, 15, Theme.mint, true)
+	local calendarTitle =
+		label(league, "TitreCalendrier", "Calendrier du club", 17, 195, 563, 31, 24, Theme.ice, true)
+	calendarTitle.FontFace = CareerStyle.headingFont
 	self.calendarRows = {}
 	for index = 1, (#self.clubs - 1) * 2 do
 		self.calendarRows[index] =
 			label(league, "Journee" .. index, "", 17, 226 + (index - 1) * 26, 563, 25, 15, Theme.gray)
 	end
+	self.clubList = surface(self.root, "ClubsDuChampionnat", 447, 125, 599, 405, Theme.panel, 1)
+	local clubsTitle = label(self.clubList, "Titre", "Clubs du championnat", 17, 1, 563, 37, 25, Theme.ice, true)
+	clubsTitle.FontFace = CareerStyle.headingFont
+	surface(self.clubList, "Filet", 17, 46, 564, 1, Theme.line, 0.59)
+	self.clubListRows = {}
+	for index, club in self.clubs do
+		local y = 55 + (index - 1) * 57
+		local row = surface(self.clubList, club.code, 17, y, 564, 56, Theme.raised, 1)
+		surface(row, "Couleur", 0, 12, 4, 32, club.color, 0)
+		surface(row, "Filet", 0, 55, 564, 1, Theme.line, 0.71)
+		label(row, "Code", club.code, 18, 0, 49, 56, 14, Theme.gray, true)
+		local name = label(row, "Nom", club.name, 73, 0, 461, 56, 24, Theme.ice, true)
+		name.FontFace = CareerStyle.headingFont
+		self.clubListRows[index] = row
+	end
+	self.leagueScale = Instance.new("UIScale")
+	self.leagueScale.Parent = self.league
+	self.clubListScale = Instance.new("UIScale")
+	self.clubListScale.Parent = self.clubList
+	self:layout(false)
 	self:render()
 	return self
+end
+
+function ManagerCareerUI:layout(compact: boolean, height: number?)
+	local viewportHeight = if compact then math.max(430, height or 520) else 558
+	if self.compact == compact and self.layoutHeight == viewportHeight then
+		return
+	end
+	self.compact, self.layoutHeight = compact, viewportHeight
+	local width = if compact then 580 else 1070
+	local inset = if compact then 21 else 24
+	self.root.Size = UDim2.fromOffset(width, viewportHeight)
+	self.root.Position = if compact then UDim2.fromOffset(0, 0) else UDim2.fromOffset(24, 8)
+	self.root.CanvasSize = UDim2.fromOffset(width, if compact then 850 else viewportHeight)
+	self.root.ScrollingEnabled = compact
+	self.root.ScrollBarThickness = if compact then 4 else 0
+	if not compact then
+		self.root.CanvasPosition = Vector2.zero
+	end
+
+	self.title.Position, self.subtitle.Position = UDim2.fromOffset(inset, 11), UDim2.fromOffset(inset + 1, 68)
+	self.title.Size = UDim2.fromOffset(if compact then 537 else 698, 62)
+	self.subtitle.Size = UDim2.fromOffset(width - 2 * inset - 2, 24)
+	self.headingRule.Position, self.headingRule.Size =
+		UDim2.fromOffset(inset, 105), UDim2.fromOffset(width - 2 * inset, 1)
+	self.columnRule.Visible = not compact
+	self.control.Position = UDim2.fromOffset(inset, if compact then 112 else 125)
+	self.actionTitle.Position = UDim2.fromOffset(22, if compact then 106 else 120)
+	self.fixture.Position = UDim2.fromOffset(22, if compact then 136 else 152)
+	self.info.Position = UDim2.fromOffset(22, if compact then 182 else 202)
+	self.lastResult.Position = UDim2.fromOffset(22, if compact then 216 else 250)
+	self.previous.Position = UDim2.fromOffset(22, if compact then 250 else 289)
+	self.following.Position = UDim2.fromOffset(77, if compact then 250 else 289)
+	self.entry.Position = UDim2.fromOffset(22, if compact then 294 else 345)
+	self.simulate.Position = UDim2.fromOffset(246, if compact then 294 else 345)
+	local sidePosition = if compact then UDim2.fromOffset(14, 463) else UDim2.fromOffset(447, 125)
+	local scale = if compact then 0.92 else 1
+	self.league.Position, self.clubList.Position = sidePosition, sidePosition
+	self.leagueScale.Scale, self.clubListScale.Scale = scale, scale
 end
 
 function ManagerCareerUI:choose(direction: number)
@@ -184,12 +252,15 @@ function ManagerCareerUI:render()
 	club = club or self.clubs[1]
 	self.clubColor.BackgroundColor3 = club.color
 	self.clubCode.Text, self.clubName.Text = club.city, club.name
-	self.league.Visible = career ~= nil
+	self.league.Visible, self.clubList.Visible = career ~= nil, career == nil
 	allow(self.previous, not career, canAct and not career)
 	allow(self.following, not career, canAct and not career)
 	allow(self.entry, true, canAct)
 	allow(self.simulate, career ~= nil and career.next ~= nil, canAct and career ~= nil and career.next ~= nil)
 	if not career then
+		for index, row in self.clubListRows do
+			row.BackgroundTransparency = if self.clubs[index] == club then 0.4 else 1
+		end
 		self.subtitle.Text = "Championnat du Méridien   ·   Matchs aller et retour"
 		self.actionTitle.Text, self.fixture.Text = "PRENDRE UN CLUB", "Choisir l’équipe"
 		self.info.Text = if self.waiting
@@ -244,10 +315,11 @@ function ManagerCareerUI:render()
 			string.format("%+d", rank.difference),
 			rank.points,
 		}
-		row.bg.BackgroundTransparency = if ownClub then 0.02 else if index % 2 == 0 then 0.48 else 0.76
+		row.bg.BackgroundTransparency = if ownClub then 0.38 else 1
+		row.mark.Visible = ownClub
 		for i, value in values do
 			row[i].Text = tostring(value)
-			row[i].TextColor3 = if ownClub then Theme.gold else Theme.ice
+			row[i].TextColor3 = if ownClub then Theme.mint else Theme.ice
 		end
 	end
 	for _, fixture in career.fixtures do
@@ -260,7 +332,7 @@ function ManagerCareerUI:render()
 				scoreLine(fixture),
 				self.clubs[fixture.away].code
 			)
-			row.TextColor3 = if career.next and career.next.id == fixture.id then Theme.gold else Theme.gray
+			row.TextColor3 = if career.next and career.next.id == fixture.id then Theme.mint else Theme.gray
 		end
 	end
 end

@@ -70,7 +70,7 @@ end
 
 local function display(parent, name, content, size, color)
 	local gui = label(parent, name, content, size, color)
-	gui.FontFace = Theme.display
+	gui.FontFace = CareerStyle.headingFont
 	return gui
 end
 
@@ -86,18 +86,18 @@ end
 local function enabled(gui, allow)
 	gui.Interactable, gui.Selectable = allow, allow
 	gui.TextTransparency = if allow then 0 else 0.44
-	gui.BackgroundTransparency = if allow then 0 else 0.38
+	gui.BackgroundTransparency = if allow then gui:GetAttribute("PleinAxeIdleTransparency") or 0 else 0.65
 end
 
 local function page(parent, name)
 	local gui = Instance.new("ScrollingFrame")
 	gui.Name, gui.BorderSizePixel = name, 0
-	gui.BackgroundColor3, gui.BackgroundTransparency = Theme.ink, 0.08
+	gui.BackgroundColor3, gui.BackgroundTransparency = Theme.ink, 0.20
 	gui.ScrollBarImageColor3, gui.ScrollBarThickness = Theme.mint, 4
 	gui.ScrollingDirection = Enum.ScrollingDirection.Y
 	gui.Selectable = false
 	gui.Parent = parent
-	CareerStyle.surface(gui, Theme.line)
+	CareerStyle.surface(gui, Theme.mint)
 	return gui
 end
 
@@ -105,28 +105,44 @@ local function textbox(parent, name, size)
 	local gui = styleText(Instance.new("TextBox"), name, "", size, Theme.ice, true)
 	gui.ClearTextOnFocus, gui.BackgroundColor3 = false, Theme.raised
 	gui.Parent = parent
-	CareerStyle.round(gui, 5)
+	gui.BackgroundTransparency = 0.21
+	CareerStyle.round(gui, 2)
 	return gui
 end
 
 local function buildPreview(self, parent)
-	local right = frame(parent, "Joueur", Color3.fromRGB(21, 43, 42))
-	CareerStyle.surface(right, Theme.line)
+	local right = frame(parent, "Joueur", Color3.fromRGB(39, 67, 82), 0.04)
+	CareerStyle.surface(right, Theme.mint)
 	right.ClipsDescendants = true
 	local tint = Instance.new("UIGradient")
-	tint.Rotation = 79
-	tint.Color = ColorSequence.new(Color3.fromRGB(219, 255, 228), Color3.fromRGB(95, 137, 130))
+	tint.Rotation = 29
+	tint.Color = ColorSequence.new(Color3.fromRGB(225, 238, 242), Color3.fromRGB(49, 66, 75))
 	tint.Parent = right
 	self.previewPanel = right
+	local midfield = frame(right, "LigneMediane", Theme.ice, 0.89)
+	midfield.AnchorPoint = Vector2.new(0.5, 0)
+	midfield.Position = UDim2.fromScale(0.51, 0)
+	midfield.Size = UDim2.new(0, 1, 1, 0)
+	midfield.Interactable = false
+	local circle = frame(right, "RondCentral", Theme.ink, 1)
+	circle.AnchorPoint = Vector2.new(0.5, 0.5)
+	circle.Position = UDim2.fromScale(0.51, 0.48)
+	circle.Size = UDim2.fromScale(0.64, 0.64)
+	circle.Interactable = false
+	local proportions = Instance.new("UIAspectRatioConstraint")
+	proportions.Parent = circle
+	local circleShape = Instance.new("UICorner")
+	circleShape.CornerRadius, circleShape.Parent = UDim.new(0.5, 0), circle
+	local ink = Instance.new("UIStroke")
+	ink.Color, ink.Transparency, ink.Parent = Theme.ice, 0.87, circle
 	self.shirtNumber = display(right, "MotifDossard", "", 160, Theme.ice)
-	self.shirtNumber.TextTransparency = 0.80
+	self.shirtNumber.TextTransparency = 0.83
 	self.previewStage = frame(right, "Apercu", Theme.ink, 1)
 	self.preview = PlayerPreview.new(self.previewStage)
 	self.previewBadge = label(right, "Club", "", 14, Theme.mint, true)
 	self.previewBadge.TextXAlignment = Enum.TextXAlignment.Center
-	self.previewBadge.BackgroundColor3, self.previewBadge.BackgroundTransparency = Theme.ink, 0.19
-	CareerStyle.round(self.previewBadge, 5)
-	local info = frame(right, "Identite", Theme.ink, 0.05)
+	self.previewBadge.BackgroundColor3, self.previewBadge.BackgroundTransparency = Theme.ink, 0.13
+	local info = frame(right, "Identite", Theme.ink, 0.12)
 	self.previewInfo = info
 	self.previewStripe = frame(info, "CouleurClub", Theme.mint)
 	self.previewNumber = display(info, "Dossard", "", 39, Theme.mint)
@@ -217,8 +233,8 @@ end
 local function buildMatchTab(self, hub)
 	local dashboard = frame(hub, "TableauDeBord", Theme.ink, 1)
 	self.dashboard = dashboard
-	local matchup = frame(dashboard, "Affiche", Color3.fromRGB(24, 48, 47))
-	CareerStyle.surface(matchup, Theme.line)
+	local matchup = frame(dashboard, "Affiche", Theme.panel, 0.26)
+	CareerStyle.surface(matchup, Theme.mint)
 	self.matchup = matchup
 	self.season = label(matchup, "Saison", "", 13, Theme.mint, true)
 	self.homeTeam = display(matchup, "Domicile", "", 27, Theme.ice)
@@ -228,14 +244,14 @@ local function buildMatchTab(self, hub)
 	self.fixtureMarker.TextXAlignment = Enum.TextXAlignment.Center
 	self.homeStripe = frame(matchup, "CouleurDomicile", Theme.mint)
 	self.awayStripe = frame(matchup, "CouleurExterieur", Theme.ice)
-	local goal = frame(dashboard, "Objectif", Theme.raised, 0.24)
-	CareerStyle.round(goal, 5)
+	local goal = frame(dashboard, "Objectif", Theme.ink, 1)
+	CareerStyle.surface(goal, Theme.line)
 	self.goalPanel = goal
 	UIIcons.mount(goal, "Target", 12, 14, 26, Theme.mint)
 	self.objectiveTitle = label(goal, "Titre", "Objectif du prochain match", 13, Theme.gray, true)
 	self.objective = display(goal, "Cible", "", 22, Theme.ice)
-	local review = frame(dashboard, "DernierMatch", Theme.panel, 0.11)
-	CareerStyle.round(review, 5)
+	local review = frame(dashboard, "DernierMatch", Theme.ink, 1)
+	CareerStyle.surface(review, Theme.line)
 	self.review = review
 	UIIcons.mount(review, "Stats", 12, 12, 24, Theme.gray)
 	self.reviewTitle = label(review, "Titre", "Dernier match", 13, Theme.gray, true)
@@ -265,8 +281,8 @@ local function buildProgressTab(self, hub)
 	self.upgrades = {}
 	for _, ability in Rules.Abilities do
 		local key, caption = ability[1], ability[2]
-		local row = frame(progression, key, Theme.panel, 0.18)
-		CareerStyle.round(row, 5)
+		local row = frame(progression, key, Theme.ink, 1)
+		CareerStyle.surface(row, Theme.line)
 		local title = label(row, "Titre", caption, 15, Theme.ice, true)
 		local value = label(row, "Rang", "", 14, Theme.gray, true)
 		value.TextXAlignment = Enum.TextXAlignment.Right
@@ -340,7 +356,7 @@ function PlayerCareerUI.new(parent, config, send, getHomeClub, onNavigate)
 		tab = "match",
 		choices = {},
 	}, PlayerCareerUI)
-	self.heading = display(parent, "Titre", "Carrière joueur", 47, Theme.ice)
+	self.heading = display(parent, "Titre", "Carrière joueur", 49, Theme.ice)
 	self.headingLine = line(parent, "Soulignement", 0, 61, 1116)
 	buildPreview(self, parent)
 	buildEditor(self, parent)

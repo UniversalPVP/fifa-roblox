@@ -58,9 +58,10 @@ function MenuTextOption.attach(button: TextButton, cue, inset: number, marker: F
 	caption.Parent = button
 	local focus = Instance.new("Frame")
 	focus.Name = "Focus"
-	focus.Position = UDim2.new(1, -25, 0.5, 0)
-	focus.Size = UDim2.fromOffset(12, 2)
-	focus.BackgroundColor3, focus.BackgroundTransparency = Theme.mint, 0.12
+	focus.AnchorPoint, focus.Position = Vector2.new(1, 0.5), UDim2.new(1, -5, 0.5, 0)
+	focus.Size = UDim2.fromOffset(0, 2)
+	focus.Rotation = -16
+	focus.BackgroundColor3, focus.BackgroundTransparency = Theme.mint, 0
 	focus.BorderSizePixel, focus.Interactable = 0, false
 	focus.ZIndex = button.ZIndex
 	focus.Parent = button
@@ -70,8 +71,8 @@ function MenuTextOption.attach(button: TextButton, cue, inset: number, marker: F
 	local active, hovered, focused, destroyed = false, false, false, false
 	local pressTimer: thread?
 	local highlighted = false
-	local targetScale, targetColor, targetShade
-	local scaleTween: Tween?, colorTween: Tween?, shadeTween: Tween?
+	local targetScale, targetColor, targetWidth
+	local scaleTween: Tween?, colorTween: Tween?, signalTween: Tween?
 	local function paint(immediate: boolean?, sound: string?)
 		local still = GuiService.ReducedMotionEnabled
 		local hasFocus = hovered or focused
@@ -82,24 +83,25 @@ function MenuTextOption.attach(button: TextButton, cue, inset: number, marker: F
 		highlighted = hasFocus
 		focus.Visible = highlighted
 		marker.Visible = active
-		local shade = if clicked then 0.19 elseif highlighted then 0.29 elseif active then 0.44 else 1
-		if shade ~= targetShade or immediate then
-			targetShade = shade
-			if shadeTween then
-				shadeTween:Cancel()
-				shadeTween = nil
+		local width = if clicked then 8 elseif highlighted then 15 else 0
+		if width ~= targetWidth or immediate then
+			targetWidth = width
+			if signalTween then
+				signalTween:Cancel()
+				signalTween = nil
 			end
+			local target = UDim2.fromOffset(width, 2)
 			if immediate or still then
-				button.BackgroundTransparency = shade
+				focus.Size = target
 			else
-				shadeTween = TweenService:Create(button, focusTiming, { BackgroundTransparency = shade })
-				shadeTween:Play()
+				signalTween = TweenService:Create(focus, focusTiming, { Size = target })
+				signalTween:Play()
 			end
 		end
 		local color = if clicked
 			then clickColor
 			elseif highlighted then focusColor
-			elseif active then Theme.ice
+			elseif active then Theme.mint
 			else idleColor
 		if color ~= targetColor or immediate then
 			targetColor = color
@@ -185,8 +187,8 @@ function MenuTextOption.attach(button: TextButton, cue, inset: number, marker: F
 		if colorTween then
 			colorTween:Cancel()
 		end
-		if shadeTween then
-			shadeTween:Cancel()
+		if signalTween then
+			signalTween:Cancel()
 		end
 	end)
 	paint(true)

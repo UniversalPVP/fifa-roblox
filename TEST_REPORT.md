@@ -1,5 +1,21 @@
 # Rapport de tests
 
+## Version 2.5.0 · Direction artistique du menu · 11 décembre 2026
+
+L’affiche oppose deux clubs avec leurs couleurs, les paramètres du match et une action principale. Le nouvel emblème combine une ligne oblique au tracé d’un terrain. Les rubriques ont des repères communs, des titres condensés et des surfaces plus légères. Le centre du Méridien est une scène 3D originale avec un joueur, un ballon, un but, un pavillon, des tribunes et des projecteurs.
+
+La revue des captures a guidé le cadrage d’un joueur en pied et la place de l’affiche, la stabilité des repères de navigation et l’adaptation du décor au format d’écran. [FC 26 · Coup d’envoi](https://m.ruliweb.com/news/read/216002) · [FIFA 23 · accueil](https://espndeportes.espn.com/gaming/nota/_/id/10980635/esports-las-primeras-impresiones-del-nuevo-fifa-23) · [eFootball · étude de l’interface](https://www.tamabi.ac.jp/closeup/7684/) · [F1 25 · menu des modes](https://www.smartworld.it/recensioni/f1-25) · [Rematch · formats d’écran](https://www.wsgf.org/dr/rematch).
+
+| Périmètre | Contrôles dans Roblox Studio |
+|---|---|
+| Menus et transitions | Les **26 contrôles** de navigation souris et clavier passent sur le volet **710 × 623**. Les six rubriques, la configuration, les commandes, les retours arrière et la séparation entre survol, focus et onglet actif ont été rejoués. La première vidéo montre les transitions et le retour à l’accueil. |
+| Cadrage et tailles | L’accueil et ses sections ont été capturés en **1 919 × 1 079**. Le contrôle des limites des boutons passe en **1 365 × 768** et sur l’iPhone 17 Pro simulé en paysage, avec une zone de jeu de **750 × 381**. Le raccourci de configuration des commandes reste visible dans les paramètres compacts. |
+| Format portrait | Orientation forcée dans la session d’essai, **401 × 778**. L’affiche reste dans le cadre. Le clavier permet d’ouvrir la configuration, où les deux clubs sont empilés et le lancement reste accessible. En utilisation mobile normale, le jeu emploie `LandscapeSensor` et le menu respecte les marges de sécurité de l’appareil. |
+| Passage au match et retour | Match rapide lancé depuis l’accueil. Le décor de présentation se retire en match. Pause, reprise et retour réaffichent correctement la scène et le joueur. Le parcours de retour figure dans la seconde vidéo. |
+| Analyse et simulation | Compilation Luau, Selene et vérification Git passent. Le banc de simulation termine trois matchs complets, **315** situations de gameplay, **14** contrôles du tampon de replays et **6** vérifications de présentation en séance. |
+
+Les contrôles mobiles portent sur le simulateur. La manette matérielle et le tactile sur un téléphone physique restent à essayer. L’avertissement antérieur sur la ressource `203785492` est toujours présent. Le simulateur a été remis sur le volet par défaut après les essais.
+
 ## Version 2.4.2 · Navigation des menus · 11 décembre 2026
 
 | Parcours | Résultat dans Roblox Studio |

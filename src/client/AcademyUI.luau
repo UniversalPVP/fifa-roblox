@@ -1,4 +1,5 @@
 local Controls = require(game:GetService("ReplicatedStorage").PleinAxe.Controls)
+local CareerStyle = require(script.Parent.CareerStyle)
 local ControlGlyphs = require(script.Parent.ControlGlyphs)
 local Interaction = require(script.Parent.MenuInteraction)
 local Theme = require(script.Parent.Theme)
@@ -57,15 +58,24 @@ local function rounded(gui, radius)
 	corner.Parent = gui
 end
 
-local function box(parent, name, x, y, w, h, color)
+local function box(parent, name, x, y, w, h, color, radius)
 	local item = Instance.new("Frame")
 	item.Name = name
 	item.Position = UDim2.fromOffset(x, y)
 	item.Size = UDim2.fromOffset(w, h)
 	item.BackgroundColor3, item.BorderSizePixel = color, 0
 	item.Parent = parent
-	rounded(item, 10)
+	if radius ~= 0 then
+		rounded(item, radius or 10)
+	end
 	return item
+end
+
+local function menuSheet(parent, name, x, y, width, height, transparency, accent)
+	local sheet = box(parent, name, x, y, width, height, ink, 0)
+	sheet.BackgroundTransparency = transparency
+	CareerStyle.surface(sheet, if accent then mint else Theme.line)
+	return sheet
 end
 
 local function write(parent, name, value, x, y, w, h, size, color, bold)
@@ -81,17 +91,34 @@ local function write(parent, name, value, x, y, w, h, size, color, bold)
 	return item
 end
 
-local function action(parent, name, text, x, y, w, h, callback)
+local function action(parent, name, text, x, y, w, h, callback, menuStyle)
 	local item = Instance.new("TextButton")
 	item.Name, item.Text = name, text
 	item.Position, item.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(w, h)
 	item.TextSize, item.Font = 16, Enum.Font.GothamBold
 	item.BackgroundColor3, item.TextColor3, item.AutoButtonColor = raised, ice, false
 	item.Parent = parent
-	rounded(item, 8)
+	if menuStyle then
+		CareerStyle.action(item, menuStyle == "primary")
+		if menuStyle == "primary" then
+			item.TextColor3 = ink
+		end
+	else
+		rounded(item, 8)
+		Interaction.tint(item, "TextColor3", ice, gold)
+	end
 	Navigation.bind(item, callback)
-	Interaction.tint(item, "TextColor3", ice, gold)
 	return item
+end
+
+local function menuTitle(parent, name, value, x, y, width, height, size)
+	local title = write(parent, name, value, x, y, width, height, size, ice, true)
+	title.FontFace = CareerStyle.headingFont
+	return title
+end
+
+local function place(gui, x, y, width, height)
+	gui.Position, gui.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(width, height)
 end
 
 local function stamp(seconds)
@@ -114,65 +141,66 @@ function AcademyUI.new(parent, freePage, statsPage, catalog, launch, settings, o
 		settings = settings,
 		onRefresh = onRefresh,
 	}, AcademyUI)
-	write(parent, "Titre", "Centre d’entraînement", 0, 3, 514, 54, 36, ice, true)
-	action(parent, "TutorielGuide", "Tutoriel guidé  ›", 542, 13, 206, 36, function()
+	self.menuPage, self.freePage, self.statsPage = parent, freePage, statsPage
+	self.menuHeading = menuTitle(parent, "Titre", "Centre d’entraînement", 0, 0, 517, 60, 47)
+	self.guideEntry = action(parent, "TutorielGuide", "Tutoriel guidé  ›", 542, 13, 206, 36, function()
 		launch("Tutorial", catalog.TutorialId)
-	end).TextColor3 =
-		mint
-	local overview = box(parent, "Disciplines", 0, 76, 222, 399, panel)
-	self.progress = write(overview, "Progression", "", 17, 18, 188, 39, 15, mint, true)
+	end, "secondary")
+	local overview = menuSheet(parent, "Disciplines", 0, 76, 222, 399, 0.39, false)
+	self.overview = overview
+	self.progress = write(overview, "Progression", "", 12, 12, 198, 41, 15, mint, true)
 	for i, category in categoryOrder do
-		self.categories[i] = action(
-			overview,
-			"Categorie" .. i,
-			category,
-			14,
-			74 + (i - 1) * 55,
-			194,
-			44,
-			function()
-				self.category = category
-				self.selected = nil
-				self:refresh()
-			end
-		)
+		local entry = action(overview, "Categorie" .. i, category, 11, 67 + (i - 1) * 55, 199, 46, function()
+			self.category = category
+			self.selected = nil
+			self:refresh()
+		end, "secondary")
+		entry.TextXAlignment = Enum.TextXAlignment.Left
+		local inset = Instance.new("UIPadding")
+		inset.PaddingLeft, inset.Parent = UDim.new(0, 13), entry
+		local rule = box(entry, "Filet", 0, 44, 186, 1, Theme.line, 0)
+		rule.BackgroundTransparency, rule.Interactable = 0.52, false
+		self.categories[i] = entry
 	end
-	local list = box(parent, "Exercices", 237, 76, 410, 399, panel)
-	self.listTitle = write(list, "Discipline", "", 18, 12, 376, 37, 17, gray, true)
+	local list = menuSheet(parent, "Exercices", 237, 76, 410, 399, 0.31, false)
+	self.list = list
+	self.listTitle = menuTitle(list, "Discipline", "", 18, 10, 376, 40, 26)
 	for i = 1, 6 do
 		local row = action(list, "Exercice" .. i, "", 14, 55 + (i - 1) * 53, 382, 46, function()
 			self.selected = self.rows[i].entry
 			self:refresh()
-		end)
+		end, "secondary")
 		row.TextXAlignment = Enum.TextXAlignment.Left
 		local pad = Instance.new("UIPadding")
 		pad.PaddingLeft = UDim.new(0, 14)
 		pad.Parent = row
+		local rule = box(row, "Filet", 0, 44, 352, 1, Theme.line, 0)
+		rule.BackgroundTransparency, rule.Interactable = 0.54, false
 		self.rows[i] = { button = row }
 	end
-	local details = box(parent, "Fiche", 662, 76, 454, 399, panel)
-	self.drillTitle = write(details, "Titre", "", 23, 18, 406, 60, 28, ice, true)
+	local details = menuSheet(parent, "Fiche", 662, 76, 454, 399, 0.13, true)
+	self.details = details
+	self.drillTitle = menuTitle(details, "Titre", "", 23, 18, 406, 60, 34)
 	self.drillGoal = write(details, "Objectif", "", 23, 84, 406, 46, 17, mint, true)
 	self.drillInstructions = write(details, "Consigne", "", 23, 139, 406, 82, 16, gray, false)
 	self.drillRecord = write(details, "Record", "", 23, 228, 406, 54, 17, ice, true)
-	action(details, "Demarrer", "Lancer l’exercice  ›", 23, 327, 408, 48, function()
+	self.drillEntry = action(details, "Demarrer", "Lancer l’exercice  ›", 23, 327, 408, 48, function()
 		if self.selected then
 			launch("Academy", self.selected.id)
 		end
-	end).BackgroundColor3 =
-		Color3.fromRGB(89, 73, 32)
+	end, "primary")
 
-	local free = box(freePage, "Espace", 0, 64, 565, 350, panel)
-	write(free, "Titre", "Arène libre", 29, 22, 501, 75, 43, ice, true)
+	local free = menuSheet(freePage, "Espace", 0, 64, 565, 350, 0.19, true)
+	menuTitle(free, "Titre", "Arène libre", 29, 22, 501, 75, 54)
 	write(free, "Consigne", catalog.Free.instructions, 29, 110, 498, 78, 20, gray, false)
 	write(free, "Mode", "AVEC GARDIEN   ·   TEMPS ILLIMITÉ", 29, 204, 500, 33, 15, mint, true)
 	action(free, "Entrer", "Entrer sur le terrain  ›", 29, 262, 505, 56, function()
 		launch("FreeArena", catalog.FreeId)
-	end).BackgroundColor3 =
-		Color3.fromRGB(89, 73, 32)
+	end, "primary")
 
-	write(statsPage, "Titre", "Statistiques", 0, 0, 786, 62, 37, ice, true)
-	self.stats = {}
+	self.statsHeading = menuTitle(statsPage, "Titre", "Statistiques", 0, 0, 786, 62, 48)
+	local tally = menuSheet(statsPage, "Matchs", 0, 82, 1116, 112, 0.19, true)
+	self.statsTally, self.stats, self.tallyColumns = tally, {}, {}
 	for index, description in
 		{
 			{ "played", "MATCHS" },
@@ -182,15 +210,125 @@ function AcademyUI.new(parent, freePage, statsPage, catalog, launch, settings, o
 			{ "goals", "BUTS" },
 		}
 	do
-		local tile = box(statsPage, description[1], (index - 1) * 224, 82, 208, 112, panel)
-		write(tile, "Nom", description[2], 17, 10, 174, 27, 13, gray, true)
-		self.stats[description[1]] = write(tile, "Valeur", "0", 17, 43, 174, 52, 33, gold, true)
+		local x = (index - 1) * 224 + 17
+		local column
+		if index > 1 then
+			column = box(tally, "Colonne", x - 17, 14, 1, 84, Theme.line, 0)
+			column.BackgroundTransparency = 0.64
+		end
+		local name = write(tally, "Nom", description[2], x, 12, 174, 27, 13, gray, true)
+		local value = menuTitle(tally, description[1], "0", x, 43, 174, 52, 44)
+		self.stats[description[1]] = value
+		self.tallyColumns[index] = { column = column, name = name, value = value }
 	end
-	local progress = box(statsPage, "Medailles", 0, 214, 1116, 236, panel)
-	write(progress, "Titre", "Palmarès de l’académie", 22, 17, 1050, 53, 26, ice, true)
+	local progress = menuSheet(statsPage, "Medailles", 0, 214, 1116, 236, 0.26, false)
+	self.statsProgress = progress
+	self.statsProgressHeading = menuTitle(progress, "Titre", "Palmarès de l’académie", 22, 17, 1050, 53, 35)
 	self.medalStats = write(progress, "Total", "", 22, 92, 1072, 68, 23, mint, true)
+	local scroller = Instance.new("ScrollingFrame")
+	scroller.Name = "DisciplinesEtExercices"
+	scroller.BackgroundTransparency, scroller.BorderSizePixel = 1, 0
+	scroller.ScrollBarThickness, scroller.ScrollBarImageColor3 = 4, mint
+	scroller.ScrollingDirection, scroller.Selectable = Enum.ScrollingDirection.Y, false
+	scroller.Visible, scroller.Parent = false, parent
+	self.menuScroller = scroller
 	self:refresh()
 	return self
+end
+
+function AcademyUI:layout(compact: boolean, height: number?)
+	local viewportHeight = if compact then math.max(430, height or 520) else 503
+	if self.compact == compact and self.layoutHeight == viewportHeight then
+		return
+	end
+	self.compact, self.layoutHeight = compact, viewportHeight
+	local scroller = self.menuScroller
+	scroller.Visible = compact
+	place(scroller, 0, 110, 580, viewportHeight - 110)
+	scroller.CanvasSize = UDim2.fromOffset(580, 496)
+	local content = if compact then scroller else self.menuPage
+	for _, column in { self.overview, self.list, self.details } do
+		if column.Parent ~= content then
+			column.Parent = content
+		end
+	end
+	if not compact then
+		scroller.CanvasPosition = Vector2.zero
+	end
+
+	place(self.menuHeading, 0, 0, if compact then 580 else 517, 60)
+	self.menuHeading.TextSize = if compact then 40 else 47
+	place(
+		self.guideEntry,
+		if compact then 0 else 542,
+		if compact then 63 else 13,
+		if compact then 183 else 206,
+		36
+	)
+	local arena = self.menuPage:FindFirstChild("FreeArena")
+	local stats = self.menuPage:FindFirstChild("Stats")
+	if arena and stats then
+		place(arena, if compact then 191 else 756, if compact then 63 else 13, if compact then 183 else 173, 36)
+		place(stats, if compact then 382 else 936, if compact then 63 else 13, if compact then 183 else 173, 36)
+	end
+
+	place(self.overview, 0, if compact then 0 else 76, if compact then 575 else 222, if compact then 84 else 399)
+	place(self.progress, 12, if compact then 5 else 12, 198, if compact then 30 else 41)
+	for index, button in self.categories do
+		local x = if compact then 3 + (index - 1) * 114 else 11
+		place(button, x, if compact then 37 else 67 + (index - 1) * 55, if compact then 111 else 199, 46)
+		button.TextSize = if compact then 16 else 19
+		button.TextXAlignment = if compact then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
+		button:FindFirstChildOfClass("UIPadding").PaddingLeft = UDim.new(0, if compact then 0 else 13)
+		button.Filet.Size = UDim2.fromOffset(if compact then 109 else 186, 1)
+	end
+
+	place(self.list, if compact then 0 else 237, if compact then 94 else 76, if compact then 253 else 410, 399)
+	place(self.listTitle, if compact then 12 else 18, 10, if compact then 230 else 376, 40)
+	for index, row in self.rows do
+		local button = row.button
+		place(button, if compact then 8 else 14, 55 + (index - 1) * 53, if compact then 237 else 382, 46)
+		button.TextSize = if compact then 17 else 19
+		button.TextTruncate = Enum.TextTruncate.AtEnd
+		button.Filet.Size = UDim2.fromOffset(if compact then 215 else 352, 1)
+	end
+
+	place(
+		self.details,
+		if compact then 261 else 662,
+		if compact then 94 else 76,
+		if compact then 310 else 454,
+		399
+	)
+	local inset, width = if compact then 14 else 23, if compact then 282 else 406
+	place(self.drillTitle, inset, 18, width, 60)
+	place(self.drillGoal, inset, 84, width, 46)
+	place(self.drillInstructions, inset, 136, width, if compact then 111 else 82)
+	place(self.drillRecord, inset, if compact then 254 else 228, width, 54)
+	place(self.drillEntry, inset, 327, width, 48)
+	self.drillTitle.TextSize = if compact then 28 else 34
+
+	for _, page in { self.freePage, self.statsPage } do
+		local back = page:FindFirstChild("RetourAcademie")
+		if back then
+			place(back, if compact then 382 else 926, 11, 183, 39)
+		end
+	end
+	place(self.statsHeading, 0, 0, if compact then 370 else 786, 62)
+	place(self.statsTally, 0, 82, if compact then 573 else 1116, 112)
+	local step = if compact then 115 else 224
+	for index, entry in self.tallyColumns do
+		local x = (index - 1) * step + (if compact then 10 else 17)
+		if entry.column then
+			entry.column.Position = UDim2.fromOffset((index - 1) * step, 14)
+		end
+		place(entry.name, x, 12, if compact then 102 else 174, 27)
+		place(entry.value, x, 43, if compact then 102 else 174, 52)
+	end
+	place(self.statsProgress, 0, 214, if compact then 573 else 1116, if compact then 208 else 236)
+	place(self.statsProgressHeading, 22, 17, if compact then 529 else 1050, 53)
+	place(self.medalStats, 22, 92, if compact then 529 else 1072, 68)
+	self.medalStats.TextSize = if compact then 20 else 23
 end
 
 function AcademyUI:refresh()
@@ -212,10 +350,14 @@ function AcademyUI:refresh()
 	end
 	for i, row in self.rows do
 		row.button.Visible = i <= index
-		row.button.BackgroundColor3 = if row.entry == self.selected then Color3.fromRGB(84, 68, 32) else raised
+		local current = row.entry == self.selected
+		row.button.TextColor3 = if current then mint else ice
+		row.button.BackgroundTransparency = if current then 0.08 else 0.81
 	end
 	for i, button in self.categories do
-		button.BackgroundColor3 = if categoryOrder[i] == self.category then Color3.fromRGB(84, 68, 32) else raised
+		local current = categoryOrder[i] == self.category
+		button.TextColor3 = if current then mint else ice
+		button.BackgroundTransparency = if current then 0.08 else 0.81
 	end
 	self.listTitle.Text = self.category
 	self.progress.Text = string.format("%d / %d exercices", count, #self.catalog.Drills)
