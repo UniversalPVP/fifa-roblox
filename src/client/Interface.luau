@@ -16,6 +16,7 @@ local ManagerCareerUI = require(script.Parent.ManagerCareerUI)
 local PlayerCareerUI = require(script.Parent.PlayerCareerUI)
 local MenuInteraction = require(script.Parent.MenuInteraction)
 local MenuNavigation = require(script.Parent.MenuNavigation)
+local MenuPalette = require(script.Parent.MenuPalette)
 local MenuScene = require(script.Parent.MenuScene)
 local MenuTextOption = require(script.Parent.MenuTextOption)
 local TeamManagement = require(script.Parent.TeamManagement)
@@ -31,10 +32,10 @@ local ice, gray, gold, mint, line = Theme.ice, Theme.gray, Theme.gold, Theme.min
 local sportsFont = Theme.display
 
 local menuSize = Vector2.new(1440, 810)
-local menuInk = Color3.fromRGB(9, 17, 26)
-local menuPaper = Color3.fromRGB(235, 244, 224)
-local menuRule = Color3.fromRGB(160, 185, 197)
-local fixtureSize = Vector2.new(506, 415)
+local menuInk, menuPaper, menuRule = MenuPalette.pine, MenuPalette.paper, MenuPalette.rule
+local menuSignal = MenuPalette.signal
+local menuHeadline, menuLabel, menuReadout = MenuPalette.headline, MenuPalette.label, MenuPalette.readout
+local fixtureSize = Vector2.new(510, 420)
 local railItems = {
 	{ "Match rapide", "Match", "Pitch" },
 	{ "Carrière manager", "Career", "Briefcase" },
@@ -50,7 +51,7 @@ for _, item in railItems do
 		table.insert(pageOrder, item[2])
 	end
 end
-local railX, railWidth = 60, 242
+local railX, railWidth = 60, 254
 local subpageParent = { MatchSetup = "Match", Controls = "Settings", FreeArena = "Academy", Stats = "Academy" }
 local keyboardDirections = {
 	[Enum.KeyCode.Up] = "NextSelectionUp",
@@ -91,6 +92,20 @@ local function round(obj, radius)
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, radius)
 	corner.Parent = obj
+end
+
+local function paintClubMark(mark: Frame, code: string, accent: Color3)
+	mark:ClearAllChildren()
+	for index, symbol in clubSymbols[code] or { { 12, 13, 30, 17, 0 } } do
+		local tile = Instance.new("Frame")
+		tile.Name = "Trait" .. index
+		tile.BackgroundColor3, tile.BorderSizePixel = accent, 0
+		tile.Interactable = false
+		place(tile, symbol[1], symbol[2], symbol[3], symbol[4])
+		tile.Rotation = symbol[5]
+		round(tile, symbol[6] and 14 or 1)
+		tile.Parent = mark
+	end
 end
 
 local function border(obj, color, transparency)
@@ -182,29 +197,28 @@ local function kit(club, choice)
 end
 
 local function emblem(parent, x, y, size)
-	local crest = frame(parent, "Embleme", x, y, size, size, menuInk, 1)
-	local pitch = frame(crest, "Terrain", 3, 10, size - 6, size - 19, menuInk, 1)
-	border(pitch, menuPaper).Thickness = 1.5
-	local circle = frame(pitch, "Rond", 0, 0, 10, 10, menuInk, 1)
-	circle.AnchorPoint, circle.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
-	round(circle, 10)
-	border(circle, menuPaper)
-	local axis = frame(crest, "Axe", size * 0.51, size * 0.5, 4, size * 0.96, mint)
-	axis.AnchorPoint, axis.Rotation = Vector2.new(0.5, 0.5), 27
+	local crest = frame(parent, "Embleme", x, y, size, size, menuInk)
+	local pitch = frame(crest, "Surface", 7, 9, size - 14, size - 18, menuInk, 1)
+	border(pitch, menuPaper).Thickness = 1.6
+	local box = frame(pitch, "But", 0, (size - 18) * 0.28, 8, (size - 18) * 0.44, menuInk, 1)
+	border(box, menuPaper).Thickness = 1.3
+	local axis = frame(crest, "Axe", size * 0.63, size * 0.51, 4, size * 0.84, menuSignal)
+	axis.AnchorPoint, axis.Rotation = Vector2.new(0.5, 0.5), 31
 	return crest
 end
 
-local function menuAction(control: TextButton, primary: boolean)
-	control.BackgroundColor3 = if primary then menuPaper else menuInk
-	control.BackgroundTransparency = if primary then 0 else 0.8
-	control.TextColor3 = if primary then menuInk else menuPaper
+local function menuAction(control: TextButton, primary: boolean, onPaper: boolean?)
+	control.BackgroundColor3 = if primary and not onPaper then menuPaper else menuInk
+	control.BackgroundTransparency = if primary then 0 elseif onPaper then 1 else 0.83
+	control.TextColor3 = if primary == not onPaper then menuInk else menuPaper
+	control.FontFace = menuLabel
 	local corner = control:FindFirstChildOfClass("UICorner")
 	if corner then
-		corner.CornerRadius = UDim.new(0, 3)
+		corner.CornerRadius = UDim.new(0, 2)
 	end
 	local edge = control:FindFirstChildOfClass("UIStroke")
 	if edge then
-		edge.Color, edge.Transparency = menuRule, 0.68
+		edge.Color, edge.Transparency = if onPaper then menuInk else menuRule, if onPaper then 0.6 else 0.61
 	end
 end
 
@@ -336,7 +350,7 @@ function Interface.new(parent, config, send, camera, settings, matchOptions, sav
 	self.decisions = DecisionPresentation.new(self.hud, send)
 	self:buildMenu()
 	self:buildOverlay()
-	UIFeedback.watch(self.menu, settings.uiCue)
+	UIFeedback.watch(self.menu, settings.uiCue, menuSignal)
 	UIFeedback.watch(self.overlay, settings.uiCue)
 	self.academyView:buildMatch(self.hud, self.gui, send)
 	UIFeedback.watch(self.academyView.result, settings.uiCue)
@@ -587,6 +601,17 @@ function Interface:buildMenu()
 	local shade = fullFrame(self.gui, "Menu", menuInk, 1)
 	self.menuScene = MenuScene.new(shade)
 	self.menu = shade
+
+	local sheetViewport = fullFrame(shade, "Papier", menuInk, 1)
+	sheetViewport.Interactable, sheetViewport.ClipsDescendants = false, true
+	local sheet = frame(sheetViewport, "FeuilleDeMatch", 0, 0, 0, 0, menuPaper)
+	sheet.Rotation = -8
+	sheet.Interactable = false
+	self.menuSheet = sheet
+	local sheetEdge = frame(sheet, "Lisiere", 0, 0, 3, 0, menuSignal)
+	sheetEdge.Size, sheetEdge.Position = UDim2.new(0, 3, 1, 0), UDim2.new(1, -3, 0, 0)
+	sheetEdge.Interactable = false
+
 	local base = frame(shade, "Ecran", 0, 0, menuSize.X, menuSize.Y, ink, 1)
 	base.ZIndex = 2
 	self.menuBase = base
@@ -595,13 +620,11 @@ function Interface:buildMenu()
 
 	local masthead = frame(base, "Entete", railX, 51, 1320, 68, menuInk, 1)
 	self.menuMasthead = masthead
-	self.menuEmblem = emblem(masthead, 0, 5, 43)
-	self.menuWordmark =
-		label(masthead, "Marque", 'PLEIN <font color="#C9F574">AXE</font>', 57, 0, 247, 52, 43, menuPaper, true)
-	self.menuWordmark.FontFace = sportsFont
-	self.menuWordmark.RichText = true
-	local headerRule = frame(masthead, "Filet", 0, 63, 0, 1, menuRule, 0.72)
-	headerRule.Size = UDim2.new(1, 0, 0, 1)
+	emblem(masthead, 0, 4, 42)
+	self.menuWordmark = label(masthead, "Marque", "PLEIN AXE", 54, 0, 267, 50, 34, menuPaper, true)
+	self.menuWordmark.FontFace = menuHeadline
+	local headerRule = frame(masthead, "Filet", 0, 64, 0, 1, menuRule, 0.48)
+	self.menuHeaderRule = headerRule
 	local location = label(
 		masthead,
 		"Lieu",
@@ -616,7 +639,7 @@ function Interface:buildMenu()
 		Enum.TextXAlignment.Right
 	)
 	location.Position = UDim2.new(1, -253, 0, 5)
-	location.FontFace = sportsFont
+	location.FontFace = menuReadout
 	self.menuLocation = location
 
 	local rail = frame(base, "Navigation", railX, 158, railWidth, 438, ink, 1)
@@ -628,15 +651,17 @@ function Interface:buildMenu()
 	for index, item in railItems do
 		local caption, key, icon = item[1], item[2], item[3]
 		if not key then
-			local unavailable = label(rail, "Indisponible" .. index, caption, 0, 0, railWidth, 50, 23, gray, true)
-			unavailable.FontFace = sportsFont
-			unavailable.TextTransparency = 0.31
+			local unavailable =
+				label(rail, "Indisponible" .. index, caption, 0, 0, railWidth, 50, 21, MenuPalette.muted, true)
+			unavailable.FontFace = menuLabel
+			unavailable.TextTransparency = 0.23
 			unavailable.Interactable = false
 			local padding = Instance.new("UIPadding")
 			padding.PaddingLeft, padding.Parent = UDim.new(0, 34), unavailable
-			local glyph = UIIcons.mount(unavailable, icon, -30, 16, 18, gray:Lerp(panel, 0.25))
+			local glyph = UIIcons.mount(unavailable, icon, -30, 16, 18, MenuPalette.muted)
 			glyph.AnchorPoint, glyph.Position = Vector2.new(0, 0.5), UDim2.new(0, -30, 0.5, 0)
-			local status = label(unavailable, "État", "À VENIR", 0, 0, 52, 18, 11, gray, true)
+			local status = label(unavailable, "État", "À VENIR", 0, 0, 57, 18, 11, MenuPalette.muted, true)
+			status.FontFace = menuReadout
 			status.AnchorPoint = Vector2.new(1, 0.5)
 			status.Position = UDim2.new(1, -3, 0.5, 1)
 			self.railRows[index] = unavailable
@@ -654,28 +679,30 @@ function Interface:buildMenu()
 				self:selectPage(key)
 			end
 		end)
-		tab.TextSize = 25
-		tab.FontFace = sportsFont
+		tab.TextSize = 23
+		tab.FontFace = menuLabel
 		tab.TextXAlignment = Enum.TextXAlignment.Left
 		self.tabs[key] = tab
 		table.insert(self.railButtons, tab)
 		self.railRows[index] = tab
 		local glyph = UIIcons.mount(tab, icon, 5, 14, 18, menuPaper)
 		glyph.AnchorPoint, glyph.Position = Vector2.new(0, 0.5), UDim2.new(0, 5, 0.5, 0)
-		local marker = frame(tab, "OngletActif", -10, 0, 3, 22, mint)
+		local marker = frame(tab, "OngletActif", -13, 0, 3, 19, menuSignal)
 		marker.AnchorPoint = Vector2.new(0, 0.5)
-		marker.Position = UDim2.new(0, -10, 0.5, 0)
-		marker.Rotation = 16
+		marker.Position = UDim2.new(0, -13, 0.5, 0)
 		marker.Interactable = false
 		self.tabStyles[key] = MenuTextOption.attach(tab, self.settings.uiCue, 34, marker)
 	end
-	local railRule = frame(rail, "Separation", railWidth + 16, 0, 1, 411, menuRule, 0.74)
-	self.menuRailRule = railRule
+	local railHeader = label(rail, "Rubrique", "MODES DE JEU", 0, -42, railWidth, 24, 13, MenuPalette.muted, true)
+	railHeader.FontFace = menuReadout
+	self.menuRailHeader = railHeader
+	frame(rail, "Separation", -13, -10, railWidth + 13, 1, menuRule, 0.40)
 	local footer = frame(base, "Pied", railX, 748, 1206, 41, menuInk, 1)
 	self.menuFooter = footer
-	local footerRule = frame(footer, "Filet", 0, 0, 0, 1, menuRule, 0.72)
-	footerRule.Size = UDim2.new(1, 0, 0, 1)
+	local footerRule = frame(footer, "Filet", 0, 0, 0, 1, menuRule, 0.60)
+	self.menuFooterRule = footerRule
 	self.menuHint = label(footer, "NavigationClavier", "", 0, 5, 710, 36, 15, ice, true)
+	self.menuHint.FontFace = menuLabel
 	self.menuHint.TextTruncate = Enum.TextTruncate.AtEnd
 	self.startStatus = label(footer, "Etat", "", 656, 5, 550, 36, 15, ice, true, Enum.TextXAlignment.Right)
 	self.profileStatus = label(footer, "Profil", "", 656, -23, 550, 22, 13, gray, false, Enum.TextXAlignment.Right)
@@ -694,48 +721,76 @@ function Interface:buildMenu()
 	self.menuFeature = feature
 	self.menuFeatureScale = Instance.new("UIScale")
 	self.menuFeatureScale.Parent = feature
-	frame(feature, "Accent", 0, 14, 24, 2, mint)
-	local fixtureTitle =
-		label(feature, "Affiche", "MATCH RAPIDE   /   11 CONTRE 11", 34, 0, 450, 28, 17, mint, true)
-	fixtureTitle.FontFace = sportsFont
-	self.fixtureHomeColor = frame(feature, "CouleurLocale", 0, 77, 12, 49, mint)
-	self.fixtureAwayColor = frame(feature, "CouleurVisiteur", 0, 179, 12, 49, mint)
-	self.fixtureHome = label(feature, "ClubDomicile", "", 27, 46, 479, 96, 73, menuPaper, true)
-	self.fixtureHome.FontFace = sportsFont
-	self.fixtureHome.TextTruncate = Enum.TextTruncate.AtEnd
-	local versus = label(feature, "Contre", "VS", 27, 133, 38, 27, 18, mint, true)
-	versus.FontFace = sportsFont
-	frame(feature, "FiletContre", 62, 146, 136, 1, menuRule, 0.56)
-	self.fixtureAway = label(feature, "ClubVisiteur", "", 27, 148, 479, 96, 73, menuPaper, true)
-	self.fixtureAway.FontFace = sportsFont
-	self.fixtureAway.TextTruncate = Enum.TextTruncate.AtEnd
-	frame(feature, "Filet", 0, 261, fixtureSize.X, 1, menuRule, 0.51)
-	self.matchFacts = {}
-	for index, fact in { { "NIVEAU", "Target" }, { "DURÉE", "Clock" }, { "FORMAT", "Pitch" } } do
-		local x = (index - 1) * 170
-		UIIcons.mount(feature, fact[2], x, 281, 15, mint)
-		label(feature, "Titre" .. index, fact[1], x + 23, 274, 134, 27, 13, menuPaper, true)
-		self.matchFacts[index] = label(feature, "Valeur" .. index, "", x, 302, 162, 26, 21, menuPaper, true)
+	frame(feature, "Accent", 0, 8, 24, 4, menuSignal)
+	local fixtureTitle = label(feature, "Affiche", "MATCH RAPIDE", 34, -2, 290, 28, 18, menuInk, true)
+	fixtureTitle.FontFace = menuHeadline
+	local formatLabel = label(
+		feature,
+		"FormatEquipe",
+		"11 CONTRE 11",
+		310,
+		-2,
+		200,
+		28,
+		14,
+		menuInk,
+		true,
+		Enum.TextXAlignment.Right
+	)
+	formatLabel.FontFace = menuReadout
+	frame(feature, "FiletAffiche", 0, 35, fixtureSize.X, 1, menuInk, 0.62)
+	self.fixtureBadges = {}
+	for index, spec in
+		{
+			{ "ClubDomicile", "DOMICILE", 48 },
+			{ "ClubVisiteur", "ADVERSAIRE", 163 },
+		}
+	do
+		local y = spec[3]
+		local badge = frame(feature, "Blason" .. index, 0, y + 23, 58, 60, menuInk)
+		round(badge, 2)
+		local mark = frame(badge, "Signe", 2, 10, 54, 38, menuInk, 1)
+		local caption = label(feature, spec[1] .. "Role", spec[2], 76, y + 1, 434, 24, 13, menuInk, true)
+		caption.FontFace = menuReadout
+		local name = label(feature, spec[1], "", 74, y + 22, 436, 63, 47, menuInk, true)
+		name.FontFace = menuHeadline
+		name.TextScaled = true
+		local size = Instance.new("UITextSizeConstraint")
+		size.MinTextSize, size.MaxTextSize, size.Parent = 23, 47, name
+		self.fixtureBadges[index] = { badge = badge, mark = mark, name = name }
 	end
-	self.play = button(feature, "Jouer", "LANCER LE MATCH", 0, 352, 278, 58, true, function()
+	frame(feature, "FiletContre", 0, 151, 66, 1, menuInk, 0.65)
+	local versus = label(feature, "Contre", "/", 69, 136, 20, 28, 17, menuInk, true)
+	versus.FontFace = menuHeadline
+	frame(feature, "FiletOppose", 92, 151, fixtureSize.X - 92, 1, menuInk, 0.65)
+	frame(feature, "Filet", 0, 265, fixtureSize.X, 1, menuInk, 0.44)
+	self.matchFacts = {}
+	for index, fact in { "NIVEAU", "DURÉE", "FORMAT" } do
+		local x = (index - 1) * 170
+		local title = label(feature, "Titre" .. index, fact, x, 277, 153, 24, 13, menuInk, true)
+		title.FontFace = menuReadout
+		self.matchFacts[index] = label(feature, "Valeur" .. index, "", x, 304, 158, 26, 20, menuInk, true)
+		self.matchFacts[index].FontFace = menuLabel
+	end
+	self.play = button(feature, "Jouer", "LANCER LE MATCH", 0, 355, 278, 58, true, function()
 		self:start()
 	end)
-	menuAction(self.play, true)
-	self.play.TextSize, self.play.FontFace = 22, sportsFont
-	menuActionIcon(self.play, "Play", 16, 20, menuInk)
-	self.configure = button(feature, "Configurer", "CONFIGURER", 292, 352, 214, 58, false, function()
+	menuAction(self.play, true, true)
+	self.play.TextSize = 17
+	menuActionIcon(self.play, "Play", 18, 19, menuPaper)
+	self.configure = button(feature, "Configurer", "CONFIGURER", 292, 355, 218, 58, false, function()
 		self:selectPage("MatchSetup", "content")
 	end)
-	menuAction(self.configure, false)
-	self.configure.TextSize, self.configure.FontFace = 20, sportsFont
-	menuActionIcon(self.configure, "Settings", 16, 19, menuPaper)
+	menuAction(self.configure, false, true)
+	self.configure.TextSize = 16
+	menuActionIcon(self.configure, "Settings", 16, 18, menuInk)
 
 	local setup = frame(content, "MatchSetup", 0, 0, 1116, 580, ink, 1)
 	local options = frame(setup, "Configuration", 0, 0, 1116, 548, menuInk, 1)
 	self.matchSetupPanel = options
 	frame(options, "Accent", 31, 30, 26, 2, mint)
 	local setupTitle = label(options, "Intitule", "Configuration du match", 31, 43, 745, 63, 44, ice, true)
-	setupTitle.FontFace = sportsFont
+	setupTitle.FontFace = menuHeadline
 	frame(options, "Filet", 31, 112, 1054, 1, ice, 0.78)
 	local back = button(options, "Retour", "Retour", 923, 46, 162, 46, false, function()
 		self:selectPage("Match", self.configure, "back")
@@ -771,7 +826,7 @@ function Interface:buildMenu()
 		self:start()
 	end)
 	menuAction(self.setupPlay, true)
-	self.setupPlay.TextSize, self.setupPlay.FontFace = 23, sportsFont
+	self.setupPlay.TextSize = 19
 	menuActionIcon(self.setupPlay, "Play", 20, 23, menuInk)
 
 	local tactics = frame(content, "Tactics", 0, 0, 1116, 503, ink, 1)
@@ -876,7 +931,7 @@ function Interface:buildSettings(parent)
 	local box = sectionPanel(parent, 1116, 526)
 	self.settingsPanel = box
 	local title = label(box, "T", "PARAMÈTRES", 29, 15, 560, 57, 48, ice, true)
-	title.FontFace = sportsFont
+	title.FontFace = menuHeadline
 	self.settingsButton, self.settingsButtonCaption = actionRow(
 		box,
 		"Modifier",
@@ -940,9 +995,9 @@ function Interface:buildSettings(parent)
 	self.settingValues, self.settingColumns = {}, {}
 	for index, group in ipairs(groups) do
 		local column = frame(scroll, group[2], (index - 1) * 362, 0, 334, 396, menuInk, 1)
-		UIIcons.mount(column, group[2], 15, 12, 21, mint)
+		UIIcons.mount(column, group[2], 15, 12, 21, menuSignal)
 		local category = label(column, "Categorie", group[1], 48, 0, 270, 46, 18, ice, true)
-		category.FontFace = sportsFont
+		category.FontFace = menuLabel
 		local divider = frame(column, "Separateur", 15, 45, 304, 1, menuRule, 0.68)
 		divider.Size = UDim2.new(1, -30, 0, 1)
 		table.insert(self.settingColumns, { column, category, #group[3] })
@@ -990,7 +1045,7 @@ function Interface:buildSettings(parent)
 				)
 				menuAction(control, false)
 				control.TextSize = 23
-				control.TextColor3 = mint
+				control.TextColor3 = menuSignal
 				if not previous then
 					control.AnchorPoint = Vector2.new(1, 0)
 					control.Position = UDim2.fromScale(1, 0)
@@ -1032,7 +1087,7 @@ function Interface:buildControls(parent)
 	local box = sectionPanel(parent, 1116, 536)
 	self.controlsPanel = box
 	local title = label(box, "T", "COMMANDES", 29, 15, 540, 57, 48, ice, true)
-	title.FontFace = sportsFont
+	title.FontFace = menuHeadline
 	local tutoriel = actionRow(box, "Tutoriel", "Tutoriel guidé", 706, 24, 185, 43, "Play", true, function()
 		self:start("Tutorial", Catalog.TutorialId)
 	end)
@@ -1049,7 +1104,7 @@ function Interface:buildControls(parent)
 			self:openControlDevice(device, usesMenuFocus())
 		end)
 		menuAction(tab, false)
-		local activeMark = frame(tab, "OngletActif", 17, 34, 76, 2, mint)
+		local activeMark = frame(tab, "OngletActif", 17, 34, 76, 2, menuSignal)
 		activeMark.Interactable = false
 		self.controlTabs[device] = { tab, activeMark }
 	end
@@ -1451,7 +1506,7 @@ function Interface:refreshSettings()
 		local current = descriptor[3]()
 		descriptor[1].Text = descriptor[2][current]
 		for i, segment in descriptor[4] do
-			segment.BackgroundColor3 = if i == current then mint else line
+			segment.BackgroundColor3 = if i == current then menuSignal else menuRule
 		end
 	end
 	self:refreshOverlayHints()
@@ -1462,7 +1517,7 @@ function Interface:refreshSettings()
 end
 
 function Interface:refreshConfig()
-	for _, spec in ipairs({
+	for index, spec in ipairs({
 		{ self.homeCard, self.config.home, self.config.homeKit },
 		{ self.awayCard, self.config.away, self.config.awayKit },
 	}) do
@@ -1476,14 +1531,15 @@ function Interface:refreshConfig()
 		local signature = club.code .. tostring(spec[3])
 		if card.signature ~= signature then
 			card.signature = signature
-			card.mark:ClearAllChildren()
-			local symbols = clubSymbols[club.code] or { { 12, 13, 30, 17, 0 } }
-			for index, symbol in ipairs(symbols) do
-				local tile = frame(card.mark, "Trait" .. index, symbol[1], symbol[2], symbol[3], symbol[4], accent)
-				tile.Rotation = symbol[5]
-				round(tile, symbol[6] and 14 or 1)
-			end
+			paintClubMark(card.mark, club.code, accent)
 			card.code.TextColor3 = primary.R + primary.G + primary.B > 1.65 and ink or ice
+		end
+		local fixture = self.fixtureBadges[index]
+		if fixture.signature ~= signature then
+			fixture.signature = signature
+			fixture.badge.BackgroundColor3 = primary
+			fixture.name.Text = string.upper(club.name):gsub("é", "É")
+			paintClubMark(fixture.mark, club.code, accent)
 		end
 		card.kitButton.Text = string.format("Tenue %02d", spec[3])
 	end
@@ -1492,11 +1548,7 @@ function Interface:refreshConfig()
 	self.format.Text = if self.config.overtime
 		then "Coupe  ·  Prolongation et tirs au but"
 		else "Match simple  ·  Match nul possible"
-	self.fixtureHome.Text = string.upper(self.clubs[self.config.home].name):gsub("é", "É")
-	self.fixtureAway.Text = string.upper(self.clubs[self.config.away].name):gsub("é", "É")
 	local shirt, trim = kit(self.clubs[self.config.home], self.config.homeKit)
-	local awayShirt = kit(self.clubs[self.config.away], self.config.awayKit)
-	self.fixtureHomeColor.BackgroundColor3, self.fixtureAwayColor.BackgroundColor3 = shirt, awayShirt
 	self.menuScene.player:setKit(shirt, trim)
 	self.matchFacts[1].Text = difficultyNames[self.config.difficulty]
 	self.matchFacts[2].Text = string.format("%d min", self.config.duration)
@@ -1540,14 +1592,15 @@ function Interface:queueMenuNavigation(preferred)
 			return
 		end
 		local tab = self.tabs[self.activeTab]
-		local first = MenuNavigation.linkContent(self.pages[self.menuPage], tab)
+		local railOnRight = not self.menuPortrait
+		local first = MenuNavigation.linkContent(self.pages[self.menuPage], tab, railOnRight)
 		local primary = self.pageEntry[self.menuPage]
 		if not MenuNavigation.canFocus(primary) then
 			primary = first
 		end
 		MenuNavigation.linkRail(self.railButtons, function(entry)
 			return if entry == tab then primary else nil
-		end)
+		end, railOnRight)
 		if GuiService.MenuIsOpen or UIS:GetFocusedTextBox() or (self.input and self.input.capture) then
 			return
 		elseif focus and usesMenuFocus() then
@@ -1602,12 +1655,13 @@ function Interface:menuInput(input, processed)
 			end
 			self:queueMenuNavigation("rail")
 		end
-	elseif key == Enum.KeyCode.DPadRight then
+	elseif key == Enum.KeyCode.DPadRight or (not self.menuPortrait and key == Enum.KeyCode.DPadLeft) then
 		self:openRailContent(current, true)
 	elseif input.UserInputType == Enum.UserInputType.Keyboard then
 		if keyboardDirections[key] and not processed then
 			current = current or self.tabs[self.activeTab]
-			if key ~= Enum.KeyCode.Right or not self:openRailContent(current, false) then
+			local towardContent = key == Enum.KeyCode.Right or (not self.menuPortrait and key == Enum.KeyCode.Left)
+			if not towardContent or not self:openRailContent(current, false) then
 				if not MenuNavigation.focus(current[keyboardDirections[key]], self.menu) then
 					MenuNavigation.focus(current, self.menu)
 				end
@@ -1647,6 +1701,7 @@ function Interface:selectPage(page, focus, cue)
 		end
 	end
 	self.menuPage = page
+	self.menuSheet.Visible = page == "Match"
 	if changed and page == "Controls" then
 		local device = ControlGlyphs.activeDevice()
 		self:openControlDevice(if device == "touch" then "keyboard" else device)
@@ -1671,8 +1726,9 @@ function Interface:selectPage(page, focus, cue)
 		layer.Position = UDim2.fromOffset(0, 0)
 		if not reducedMotion then
 			layer.Position =
-				UDim2.fromOffset(if self.menuPortrait then 0 else 14, if self.menuPortrait then 8 else 0)
-			self.pageFade = fade(self.pageShade, 0.65, 0.22)
+				UDim2.fromOffset(if self.menuPortrait then 0 else -14, if self.menuPortrait then 8 else 0)
+			self.pageShade.BackgroundColor3 = if page == "Match" then menuPaper else menuInk
+			self.pageFade = fade(self.pageShade, 0.76, 0.20)
 			self.menuTransition = TweenService:Create(
 				layer,
 				TweenInfo.new(0.20, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
@@ -2752,6 +2808,7 @@ function Interface:layoutMenu(viewport)
 		return
 	end
 	local portrait = viewport.X < viewport.Y
+	local home = self.menuPage == "Match"
 	self.menuPortrait = portrait
 	local referenceWidth = if portrait then 680 else menuSize.X
 	local scale = math.max(0.18, math.min(viewport.X / referenceWidth, viewport.Y / menuSize.Y, 1.43))
@@ -2763,22 +2820,27 @@ function Interface:layoutMenu(viewport)
 	self.menuBase.Size = UDim2.fromOffset(width, height)
 	self.menuMasthead.Position = UDim2.fromOffset(left, top)
 	self.menuMasthead.Size = UDim2.fromOffset(usableWidth, 68)
+	self.menuWordmark.TextColor3 = if home and not portrait then menuInk else menuPaper
+	self.menuHeaderRule.Size =
+		UDim2.fromOffset(if home and not portrait then width * 0.425 - left else usableWidth, 1)
+	self.menuHeaderRule.BackgroundColor3 = if home and not portrait then menuInk else menuRule
 	self.menuLocation.TextSize = if portrait then 13 else 16
-	local firstRow = math.max(top + 86, height * (if portrait then 0.14 else 0.221))
+	local firstRow = math.max(top + 113, height * (if portrait then 0.14 else 0.231))
 	local shallow = not portrait and viewport.Y < 525
 	local rowHeight = if portrait or shallow
-		then math.clamp(34 / scale, 46, if portrait then 62 else 72)
-		else math.clamp(height * 0.061, 47, 63)
-	self.menuRail.Position = UDim2.fromOffset(left, firstRow)
-	self.menuRailRule.Size = UDim2.fromOffset(1, rowHeight * 7 - 5)
-	self.menuRailRule.Visible = not portrait
+		then math.clamp(32 / scale, 45, if portrait then 58 else 66)
+		else math.clamp(height * 0.065, 48, 63)
+	local railLeft = if portrait then left else width - left - railWidth
+	self.menuRail.Position = UDim2.fromOffset(railLeft, firstRow)
+	self.menuRailHeader.Visible = not shallow
 	for index, option in self.railRows do
-		option.TextSize = math.clamp(math.ceil((if portrait or shallow then 15 else 13) / scale), 25, 34)
+		option.TextSize = math.clamp(math.ceil((if portrait or shallow then 13 else 12) / scale), 21, 26)
 		option.Position = UDim2.fromOffset(0, (index - 1) * rowHeight)
 		option.Size = UDim2.fromOffset(railWidth, rowHeight - 5)
 	end
-	local x = if portrait then left else left + railWidth + 48
-	local y = if portrait then firstRow + 7 * rowHeight + 18 else math.max(top + 88, height * 0.196)
+	local x = left
+	local y = if portrait then firstRow + 7 * rowHeight + 38 else math.max(top + 96, height * 0.195)
+	local contentSpace = if portrait then usableWidth else railLeft - x - 48
 	local settingsPage = self.menuPage == "Settings" or self.menuPage == "Controls"
 	local compactSettings = portrait or viewport.Y < 525 or viewport.X < 980
 	local compactCareer = compactSettings and self.menuPage == "PlayerCareer"
@@ -2792,32 +2854,50 @@ function Interface:layoutMenu(viewport)
 		or compactSetup
 		or compactAcademy
 	local contentWidth = if compactPage then 580 else 1116
-	local compactTarget = math.clamp((width - x - left) / 580, 0.16, 1.27)
+	local compactTarget = math.clamp(contentSpace / 580, 0.16, 1.27)
 	local compactHeight = if compactSettings
 		then math.clamp(math.floor((height * 0.9 - y) / compactTarget), 459, 730)
 		else nil
 	local contentHeight = if compactSetup then 662 elseif compactPage then compactHeight + 6 else 580
 	local contentScale = math.clamp(
-		math.min((width - x - left) / contentWidth, (height * 0.92 - y) / contentHeight),
+		math.min(contentSpace / contentWidth, (height * 0.92 - y) / contentHeight),
 		0.16,
 		if compactPage then 1.27 else 1.03
 	)
 	self.menuContent.Position = UDim2.fromOffset(x, y)
 	self.menuContent.Size = UDim2.fromOffset(contentWidth, contentHeight)
 	self.menuContentScale.Scale = contentScale
-	local featureY = if portrait then y else math.max(y, height * 0.228)
+	local featureY = if portrait then y else math.max(y, height * 0.249)
+	local sheet = self.menuSheet
+	if portrait then
+		local beginning = featureY * scale - 18
+		place(sheet, 0, beginning, viewport.X, viewport.Y - beginning)
+		sheet.Rotation = 0
+		place(sheet.Lisiere, 0, 0, viewport.X, 2)
+	else
+		sheet.Position = UDim2.fromOffset(-180, -145)
+		sheet.Size = UDim2.new(0.512, 180, 1, 290)
+		sheet.Rotation = -8
+		sheet.Lisiere.Position = UDim2.new(1, -3, 0, 0)
+		sheet.Lisiere.Size = UDim2.new(0, 3, 1, 0)
+	end
 	self.menuFeature.Position = UDim2.fromOffset(0, (featureY - y) / contentScale)
 	local featureScale = if portrait
 		then math.min(usableWidth / fixtureSize.X, (height * 0.91 - y) / fixtureSize.Y, 1.14)
-		else math.min((width * 0.634 - x) / fixtureSize.X, (height * 0.88 - featureY) / fixtureSize.Y, 1.13)
+		else math.min((width * 0.466 - x) / fixtureSize.X, (height * 0.865 - featureY) / fixtureSize.Y, 1.14)
 	self.menuFeatureScale.Scale = math.max(featureScale, 0.30) / contentScale
 	self.play.Size = UDim2.fromOffset(278, if shallow then 68 else 58)
-	self.configure.Size = UDim2.fromOffset(214, if shallow then 68 else 58)
+	self.configure.Size = UDim2.fromOffset(218, if shallow then 68 else 58)
 	self.menuFooter.Position = UDim2.fromOffset(left, height - 61)
 	self.menuFooter.Size = UDim2.fromOffset(usableWidth, 41)
+	self.menuFooterRule.BackgroundColor3 = if home then menuInk else menuRule
+	self.menuFooterRule.Size =
+		UDim2.fromOffset(if home and not portrait then width * 0.49 - left else usableWidth, 1)
+	self.menuHint.TextColor3 = if home then menuInk else menuPaper
 	self.menuHint.Size = UDim2.fromOffset(usableWidth * (if portrait then 1 else 0.58), 36)
 	self.menuHint.TextSize = math.clamp(math.ceil(12 / scale), 15, 24)
 	for _, status in { self.startStatus, self.profileStatus } do
+		status.TextColor3 = if home and portrait then menuInk else MenuPalette.muted
 		local statusWidth = usableWidth * (if portrait then 0.96 else 0.39)
 		status.Position = UDim2.fromOffset(
 			usableWidth - statusWidth,

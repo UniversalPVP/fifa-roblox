@@ -106,7 +106,11 @@ function Navigation.focus(button: GuiButton?, scope: Instance): boolean
 	return true
 end
 
-function Navigation.linkRail(buttons: { GuiButton }, focusForPage: (GuiButton, number) -> GuiButton?)
+function Navigation.linkRail(
+	buttons: { GuiButton },
+	focusForPage: (GuiButton, number) -> GuiButton?,
+	railOnRight: boolean?
+)
 	local available = {}
 	for index, button in buttons do
 		if Navigation.canFocus(button) then
@@ -121,9 +125,9 @@ function Navigation.linkRail(buttons: { GuiButton }, focusForPage: (GuiButton, n
 		local button = entry.button
 		button.NextSelectionUp = available[(index - 2) % count + 1].button
 		button.NextSelectionDown = available[index % count + 1].button
-		button.NextSelectionLeft = button
 		local primary = focusForPage(button, entry.index)
 		button.NextSelectionRight = if Navigation.canFocus(primary) then primary else button
+		button.NextSelectionLeft = if railOnRight then button.NextSelectionRight else button
 	end
 end
 
@@ -175,7 +179,7 @@ end
 
 -- Call after layout and when a page rebuilds its controls. This owns the page's directional links.
 -- Apply special-case links after this call if a control needs to override the spatial order.
-function Navigation.linkContent(container: GuiObject, railTab: GuiButton?): GuiButton?
+function Navigation.linkContent(container: GuiObject, railTab: GuiButton?, railOnRight: boolean?): GuiButton?
 	local items: { FocusItem } = {}
 	for order, instance in container:GetDescendants() do
 		if instance:IsA("GuiButton") and Navigation.canFocus(instance) then
@@ -203,8 +207,8 @@ function Navigation.linkContent(container: GuiObject, railTab: GuiButton?): GuiB
 		local button = item.button
 		button.NextSelectionUp = nearest(items, item, -down, right) or button
 		button.NextSelectionDown = nearest(items, item, down, right) or button
-		button.NextSelectionLeft = nearest(items, item, -right, down, back) or button
-		button.NextSelectionRight = nearest(items, item, right, down) or button
+		button.NextSelectionLeft = nearest(items, item, -right, down, if railOnRight then nil else back) or button
+		button.NextSelectionRight = nearest(items, item, right, down, if railOnRight then back else nil) or button
 	end
 	return if items[1] then items[1].button else nil
 end

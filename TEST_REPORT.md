@@ -1,5 +1,26 @@
 # Rapport de tests
 
+## Version 2.6.0 · Identité visuelle du menu · 11 décembre 2026
+
+L’accueil s’organise autour d’une feuille de match ivoire avec les blasons des clubs, un terrain en vert pin où se tient le joueur et une colonne de modes à droite sur les écrans larges. Un accent corail relie l’emblème, la diagonale et le repère actif. Builder Extended donne la hiérarchie des titres. Builder Sans sert aux commandes et Builder Mono aux libellés de match. Les deux carrières, l’équipe, l’entraînement et les réglages reprennent ces repères selon leur contenu.
+
+| Référence | Observations de composition et de typographie |
+|---|---|
+| FIFA 23 | Une figure sportive domine l’écran. Le titre et la destination principale sont lus avant le reste des modes. La largeur des titres annonce le niveau de hiérarchie. [Capture du mode Coup d’envoi](https://www.fifplay.com/fifa-23-world-cup-kick-off/) · [Parcours des menus sur PS5](https://www.youtube.com/watch?v=sASI22iNCzs) |
+| EA Sports FC 26 | Une colonne de mots discrets et une action contextuelle unique laissent de l’espace au décor de vestiaire. Le poids typographique différencie l’action des rubriques. [Capture et vidéo PS5](https://m.ruliweb.com/news/read/216002) · [Vidéo 4K](https://www.youtube.com/watch?v=uNSEJCH8YKA) |
+| eFootball | Une couleur de marque marquée, des catégories courtes et des commandes ancrées en pied d’écran rendent le menu identifiable dans ses différentes rubriques. [Capture du menu Match](https://multiplayer.it/recensioni/efootball-2025-recensione.html) · [Vidéo du menu principal](https://www.youtube.com/watch?v=-iWRudrTHCk) |
+
+Les captures publiées ont servi à l’analyse visuelle. Les vidéos ont été identifiées et leur contenu annoncé a été vérifié. La lecture intégrale des vidéos de référence était indisponible.
+
+| Vérification | Résultat dans Roblox Studio |
+|---|---|
+| Navigation du menu | Les 26 états du test souris et clavier passent dans le volet **710 × 623**. En plein écran, la flèche gauche depuis la colonne va à l’affiche et Retour arrière ramène à la colonne. |
+| Composition | Accueil et sept sections capturés en **1 919 × 1 079**. Le cadrage du ballon et le dégradé derrière les modes ont été ajustés après la revue du petit volet. |
+| Formats compacts | Accueil vérifié sur l’iPhone 17 Pro simulé en paysage **750 × 381** et en portrait forcé **401 × 778**. Les intitulés de la colonne, les noms de clubs et les deux actions principales tiennent dans le cadre. Ces contrôles utilisent le simulateur. |
+| Livraison | Onze captures et une vidéo de navigation prises dans le place livré. Compilation Luau, Selene et vérification Git passent. |
+
+Studio signale toujours l’avertissement antérieur sur la ressource `203785492`.
+
 ## Version 2.5.0 · Direction artistique du menu · 11 décembre 2026
 
 L’affiche oppose deux clubs avec leurs couleurs, les paramètres du match et une action principale. Le nouvel emblème combine une ligne oblique au tracé d’un terrain. Les rubriques ont des repères communs, des titres condensés et des surfaces plus légères. Le centre du Méridien est une scène 3D originale avec un joueur, un ballon, un but, un pavillon, des tribunes et des projecteurs.

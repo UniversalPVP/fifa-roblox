@@ -11,7 +11,7 @@ local selectionImage = Instance.new("Frame")
 selectionImage.BackgroundTransparency, selectionImage.Interactable = 1, false
 local backActions = { Retour = true, Reprendre = true, Fermer = true, Annuler = true }
 
-local function attach(button: GuiButton, cue)
+local function attach(button: GuiButton, cue, focusColor: Color3?)
 	if button:GetAttribute("PleinAxeFeedback") then
 		return
 	end
@@ -28,7 +28,7 @@ local function attach(button: GuiButton, cue)
 	local shape = button:FindFirstChildOfClass("UICorner")
 	corner.CornerRadius, corner.Parent = if shape then shape.CornerRadius else UDim.new(0, 5), tint
 	local rim = Instance.new("UIStroke")
-	rim.Color, rim.Transparency, rim.Thickness, rim.Parent = Theme.mint, 1, 2, tint
+	rim.Color, rim.Transparency, rim.Thickness, rim.Parent = focusColor or Theme.mint, 1, 2, tint
 	local hovered, focused = false, false
 	local pressTimer: thread?
 	local tintTween: Tween?
@@ -109,17 +109,17 @@ local function attach(button: GuiButton, cue)
 	end)
 end
 
-function UIFeedback.watch(root: GuiObject, cue)
+function UIFeedback.watch(root: GuiObject, cue, focusColor: Color3?)
 	for _, control in root:GetDescendants() do
 		if control:IsA("GuiButton") then
-			attach(control, cue)
+			attach(control, cue, focusColor)
 		end
 	end
 	root.DescendantAdded:Connect(function(control)
 		if control:IsA("GuiButton") then
 			task.defer(function()
 				if control:IsDescendantOf(root) then
-					attach(control, cue)
+					attach(control, cue, focusColor)
 				end
 			end)
 		end

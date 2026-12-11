@@ -5,14 +5,14 @@ local FootballModel = require(Shared.FootballModel)
 
 local Venue = {}
 
-local concrete = Color3.fromRGB(120, 132, 148)
-local metal = Color3.fromRGB(30, 43, 62)
-local roof = Color3.fromRGB(74, 88, 108)
-local seat = Color3.fromRGB(45, 70, 97)
-local brass = Color3.fromRGB(182, 149, 99)
-local amber = Color3.fromRGB(255, 212, 155)
-local chalk = Color3.fromRGB(236, 237, 220)
-local turf = { Color3.fromRGB(72, 112, 52), Color3.fromRGB(61, 100, 48) }
+local concrete = Color3.fromRGB(112, 128, 123)
+local metal = Color3.fromRGB(31, 47, 48)
+local roof = Color3.fromRGB(65, 87, 82)
+local seat = Color3.fromRGB(39, 68, 61)
+local brass = Color3.fromRGB(180, 130, 77)
+local amber = Color3.fromRGB(242, 195, 141)
+local chalk = Color3.fromRGB(231, 231, 212)
+local turf = { Color3.fromRGB(69, 102, 52), Color3.fromRGB(58, 87, 47) }
 local origin = Vector3.new(540, 0, 0)
 local playerPosition = Vector3.new(-3.22, 0.015, -2.7)
 
@@ -99,7 +99,7 @@ local function projector(parent, position, target, brightness)
 				"Diffuseur LED",
 				Vector3.new(1.05, 0.59, 0.07),
 				housing * CFrame.new(0, 0, -0.233),
-				Color3.fromRGB(231, 242, 255),
+				Color3.fromRGB(223, 239, 244),
 				Enum.Material.Neon
 			)
 			lens.CastShadow = false
@@ -108,7 +108,7 @@ local function projector(parent, position, target, brightness)
 	local source = block(group, "Éclairage de la pelouse", Vector3.one, aiming, roof)
 	source.Transparency, source.CastShadow = 1, false
 	local light = Instance.new("SpotLight")
-	light.Color = Color3.fromRGB(231, 234, 247)
+	light.Color = Color3.fromRGB(227, 236, 242)
 	light.Face, light.Angle, light.Range = Enum.NormalId.Front, 96, 60
 	light.Brightness = brightness
 	light.Parent = source
@@ -123,7 +123,7 @@ local function lightPlayer(scene, name, position, color, range, brightness, shad
 end
 
 local function net(parent, x, z)
-	local white = Color3.fromRGB(220, 226, 221)
+	local white = Color3.fromRGB(206, 214, 203)
 	local frameHeight, frameWidth, depth = 4.5, 13.5, 3.2
 	local left, right = x - frameWidth / 2, x + frameWidth / 2
 	for _, post in { left, right } do
@@ -214,7 +214,7 @@ local function grandstand(parent)
 			"Baie du club-house",
 			Vector3.new(4.86, 3.4, 0.16),
 			CFrame.new(x, 7.99, facadeZ),
-			if i % 4 == 2 then Color3.fromRGB(57, 78, 105) else Color3.fromRGB(106, 92, 75),
+			if i % 4 == 2 then Color3.fromRGB(53, 78, 76) else Color3.fromRGB(101, 88, 68),
 			Enum.Material.SmoothPlastic
 		)
 		pane.Reflectance = 0.10
@@ -241,7 +241,7 @@ local function grandstand(parent)
 				"Réglette intérieure",
 				Vector3.new(3.28, 0.072, 0.06),
 				CFrame.new(x, 9.21, facadeZ - 0.14),
-				amber,
+				i % 3 == 0 and amber or chalk,
 				Enum.Material.Neon
 			)
 		end
@@ -313,7 +313,7 @@ local function horizon(parent)
 			"Relief",
 			Vector3.new(74 + i % 4 * 13, height, 80),
 			CFrame.new(-171 + i * 38, -height * 0.24, 152 + math.sin(i * 2.04) * 12),
-			Color3.fromRGB(58, 76, 100)
+			Color3.fromRGB(51, 72, 79)
 		)
 		hill.CastShadow = false
 	end
@@ -375,7 +375,7 @@ local function serviceBuilding(parent)
 end
 
 local function perimeter(parent)
-	local pathColor = Color3.fromRGB(93, 107, 124)
+	local pathColor = Color3.fromRGB(86, 103, 100)
 	block(
 		parent,
 		"Allée périphérique",
@@ -419,7 +419,7 @@ local function flags(parent)
 		oval(parent, "Embout de hampe", Vector3.one * 0.20, CFrame.new(position + Vector3.yAxis * 0.30), brass)
 		local cloth = { position = position, phase = index * 2.11, segments = {} }
 		for segment = 1, 5 do
-			local tint = if segment == 4 then chalk else Color3.fromRGB(54, 91, 132)
+			local tint = if segment == 4 then chalk else Color3.fromRGB(36, 81, 65)
 			local piece = block(
 				parent,
 				"Fanion du centre",
@@ -495,12 +495,12 @@ function Venue.new()
 	grandstand(scene)
 	perimeter(scene)
 	net(scene, goalX, goalLine)
-	projector(scene, Vector3.new(-19.1, 16.65, 36.0), Vector3.new(-5, 0, 5), 1.84)
-	projector(scene, Vector3.new(25.3, 17.7, 42.5), Vector3.new(5, 0, 11), 1.67)
-	projector(scene, Vector3.new(-37.1, 14.0, 63.5), Vector3.new(-16, 0, 38), 1.08)
+	projector(scene, Vector3.new(-19.1, 16.65, 36.0), Vector3.new(-5, 0, 5), 1.62)
+	projector(scene, Vector3.new(25.3, 17.7, 42.5), Vector3.new(5, 0, 11), 1.45)
+	projector(scene, Vector3.new(-37.1, 14.0, 63.5), Vector3.new(-16, 0, 38), 0.98)
 
 	local radius = Constants.Ball.Radius
-	local ballPosition = origin + playerPosition + Vector3.new(1.13, radius - 0.015, -0.41)
+	local ballPosition = origin + playerPosition + Vector3.new(0.64, radius - 0.015, -0.66)
 	local ball = FootballModel.make(
 		scene,
 		"Ballon de présentation",
@@ -515,18 +515,18 @@ function Venue.new()
 		scene,
 		"Lumière du joueur",
 		Vector3.new(1.2, 4.45, -8.7),
-		Color3.fromRGB(255, 232, 209),
+		Color3.fromRGB(255, 240, 223),
 		18,
-		0.80,
+		1.16,
 		true
 	)
 	lightPlayer(
 		scene,
 		"Liseré du joueur",
 		Vector3.new(-7.3, 4.85, 1.9),
-		Color3.fromRGB(190, 218, 249),
-		18,
-		0.92,
+		Color3.fromRGB(248, 201, 145),
+		14,
+		0.75,
 		false
 	)
 	local animated = flags(scene)

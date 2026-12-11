@@ -1,19 +1,18 @@
 local UserInputService = game:GetService("UserInputService")
 local CareerStyle = require(script.Parent.CareerStyle)
 local Interaction = require(script.Parent.MenuInteraction)
-local Theme = require(script.Parent.Theme)
+local Palette = require(script.Parent.MenuPalette)
 local Navigation = require(script.Parent.MenuNavigation)
 
 local TeamManagement = {}
 TeamManagement.__index = TeamManagement
 
-local ink, raised = Theme.ink, Theme.raised
-local turf = Color3.fromRGB(22, 53, 47)
-local stripe = Color3.fromRGB(30, 75, 58)
-local paint = Color3.fromRGB(182, 220, 199)
-local ice, gray, gold, mint = Theme.ice, Theme.gray, Theme.gold, Theme.mint
-local selection = Color3.fromRGB(76, 62, 33)
-local line = Theme.line
+local ink, raised = Palette.pine, Palette.pine:Lerp(Palette.rule, 0.22)
+local turf = Color3.fromRGB(25, 56, 41)
+local stripe = Color3.fromRGB(45, 80, 52)
+local paint = Color3.fromRGB(222, 229, 198)
+local ice, gray, signal, line = Palette.paper, Palette.muted, Palette.signal, Palette.rule
+local selection = Palette.pine:Lerp(Palette.signal, 0.26)
 local STARTERS = 11
 local PITCH_DEPTH = 140
 local PITCH_HALF_WIDTH = 59
@@ -84,7 +83,7 @@ local function label(parent, name, text, x, y, w, h, color, size, bold)
 	gui.TextSize, gui.TextColor3 = size, color
 	gui.TextXAlignment = Enum.TextXAlignment.Left
 	gui.TextTruncate = Enum.TextTruncate.AtEnd
-	gui.Font = if bold then Enum.Font.GothamBold else Enum.Font.GothamMedium
+	gui.Font = if bold then Enum.Font.BuilderSansBold else Enum.Font.BuilderSans
 	place(gui, x, y, w, h)
 	gui.Parent = parent
 	return gui
@@ -93,14 +92,14 @@ end
 local function action(parent, name, text, x, y, w, h, callback)
 	local gui = Instance.new("TextButton")
 	gui.Name, gui.Text, gui.TextColor3 = name, text, ice
-	gui.Font, gui.TextSize = Enum.Font.GothamBold, 14
+	gui.Font, gui.TextSize = Enum.Font.BuilderSansBold, 14
 	gui.BackgroundColor3, gui.BorderSizePixel, gui.AutoButtonColor = raised, 0, false
 	gui.BackgroundTransparency = 0.16
 	place(gui, x, y, w, h)
 	gui.Parent = parent
 	rounded(gui, 2)
 	Navigation.bind(gui, callback)
-	Interaction.tint(gui, "TextColor3", ice, mint)
+	Interaction.tint(gui, "TextColor3", ice, signal)
 	return gui
 end
 
@@ -114,8 +113,8 @@ end
 
 local function surface(parent, name, x, y, w, h, accent)
 	local result = box(parent, name, x, y, w, h, ink)
-	result.BackgroundTransparency = 0.23
-	CareerStyle.surface(result, if accent then mint else line)
+	result.BackgroundTransparency = 0.43
+	CareerStyle.surface(result, if accent then signal else line)
 	return result
 end
 
@@ -193,18 +192,18 @@ local function kitPreview(parent, x, y, width, height)
 		part.Parent = world
 		return part
 	end
-	local shirt = piece("Maillot", Vector3.new(1.28, 0.95, 0.58), CFrame.new(0, 1.57, 0), mint)
+	local shirt = piece("Maillot", Vector3.new(1.28, 0.95, 0.58), CFrame.new(0, 1.57, 0), signal)
 	local logo = piece(
 		"Écusson",
 		Vector3.new(0.16, 0.16, 0.024),
 		CFrame.new(0.29, 1.81, -0.3) * CFrame.Angles(0, 0, math.pi / 4),
-		gold
+		ice
 	)
 	local numberBand = piece(
 		"Bande",
 		Vector3.new(0.11, 0.76, 0.025),
 		CFrame.new(-0.31, 1.59, -0.3) * CFrame.Angles(0, 0, -0.46),
-		gold
+		ice
 	)
 	local neck = piece("Cou", Vector3.new(0.35, 0.34, 0.34), CFrame.new(0, 2.04, 0), gray)
 	local head = piece("Visage", Vector3.new(0.83, 0.83, 0.78), CFrame.new(0, 2.54, 0), gray)
@@ -220,9 +219,9 @@ local function kitPreview(parent, x, y, width, height)
 		piece("Œil", Vector3.new(0.05, 0.085, 0.025), CFrame.new(direction * 0.16, 2.60, -0.39), ink)
 		local shoulder = CFrame.new(shoulderX, 1.81, 0) * CFrame.Angles(0.075, 0, direction * 0.12)
 		table.insert(limbs, {
-			piece("Manche", Vector3.new(0.38, 0.43, 0.44), shoulder, mint),
+			piece("Manche", Vector3.new(0.38, 0.43, 0.44), shoulder, signal),
 			piece("Bras", Vector3.new(0.30, 0.59, 0.35), shoulder * CFrame.new(0, -0.45, -0.04), gray),
-			piece("Short", Vector3.new(0.56, 0.57, 0.50), CFrame.new(direction * 0.34, 0.89, 0), gold),
+			piece("Short", Vector3.new(0.56, 0.57, 0.50), CFrame.new(direction * 0.34, 0.89, 0), ice),
 		})
 	end
 	return function(actor)
@@ -266,7 +265,7 @@ function TeamManagement:buildPitch()
 	local board = surface(self.parent, "Composition", 0, 7, 735, 335, true)
 	self.clubHeading = label(board, "Club", "", 17, 2, 515, 44, ice, 35, true)
 	self.clubHeading.FontFace = CareerStyle.headingFont
-	self.formationHeading = label(board, "Systeme", "", 550, 8, 168, 34, mint, 25, true)
+	self.formationHeading = label(board, "Systeme", "", 550, 8, 168, 34, signal, 25, true)
 	self.formationHeading.FontFace = CareerStyle.headingFont
 	self.formationHeading.TextXAlignment = Enum.TextXAlignment.Right
 	local field = box(board, "Terrain", 14, 46, 706, 260, turf)
@@ -319,28 +318,28 @@ end
 
 function TeamManagement:buildProfile()
 	local profile = surface(self.parent, "Profil", 751, 7, 365, 424, true)
-	local hero = box(profile, "CarteJoueur", 13, 13, 339, 145, raised)
+	local hero = box(profile, "CarteJoueur", 13, 13, 339, 145, ice)
 	hero.ClipsDescendants = true
 	local shade = Instance.new("UIGradient")
-	shade.Color = ColorSequence.new(Color3.fromRGB(17, 24, 30), Color3.fromRGB(107, 141, 156))
+	shade.Color = ColorSequence.new(Color3.new(1, 1, 1), line:Lerp(ice, 0.39))
 	shade.Parent = hero
 	self.updateKit = kitPreview(hero, 192, 4, 137, 137)
-	self.profileRole = label(hero, "Poste", "", 15, 8, 184, 20, mint, 13, true)
-	self.profileName = label(hero, "Nom", "", 14, 29, 190, 48, ice, 28, true)
+	self.profileRole = label(hero, "Poste", "", 15, 8, 184, 20, ink, 13, true)
+	self.profileName = label(hero, "Nom", "", 14, 29, 190, 48, ink, 25, true)
 	self.profileName.FontFace = CareerStyle.headingFont
 	self.profileName.TextWrapped = true
 	self.profileName.TextTruncate = Enum.TextTruncate.None
-	self.profileRating = label(hero, "Note", "", 12, 76, 80, 63, ice, 53, true)
-	self.profileRating.FontFace = CareerStyle.headingFont
-	self.profileFoot = label(hero, "Pied", "", 91, 88, 98, 36, gray, 12, true)
+	self.profileRating = label(hero, "Note", "", 12, 76, 80, 63, ink, 53, true)
+	self.profileRating.FontFace = Palette.readout
+	self.profileFoot = label(hero, "Pied", "", 91, 88, 98, 36, ink, 12, true)
 	label(profile, "Attributs", "Attributs", 14, 171, 339, 24, ice, 21, true).FontFace = CareerStyle.headingFont
 	for index = 1, 6 do
 		local x, y = 14 + (index - 1) % 2 * 175, 206 + math.floor((index - 1) / 2) * 43
 		local name = label(profile, "Stat" .. index, "", x, y, 123, 19, ice, 13, false)
-		local value = label(profile, "Valeur" .. index, "", x + 126, y, 35, 19, mint, 14, true)
+		local value = label(profile, "Valeur" .. index, "", x + 126, y, 35, 19, ice, 14, true)
 		value.TextXAlignment = Enum.TextXAlignment.Right
 		local rail = box(profile, "Jauge", x, y + 24, 161, 4, raised, 2)
-		local fill = box(rail, "Valeur", 0, 0, 0, 4, mint, 2)
+		local fill = box(rail, "Valeur", 0, 0, 0, 4, signal, 2)
 		self.stats[index] = { name = name, value = value, fill = fill }
 	end
 	box(profile, "Filet", 14, 333, 337, 1, line).BackgroundTransparency = 0.52
@@ -410,7 +409,7 @@ end
 function TeamManagement:bindDrag()
 	local host = self.parent:FindFirstAncestorWhichIsA("ScreenGui")
 	local ghost = label(host or self.parent, "JoueurDeplace", "", 0, 0, 136, 34, ink, 13, true)
-	ghost.ZIndex, ghost.BackgroundColor3, ghost.BackgroundTransparency = 50, gold, 0.08
+	ghost.ZIndex, ghost.BackgroundColor3, ghost.BackgroundTransparency = 50, signal, 0.08
 	ghost.AnchorPoint, ghost.TextXAlignment, ghost.Visible =
 		Vector2.new(0.5, 0.5), Enum.TextXAlignment.Center, false
 	rounded(ghost, 6)
@@ -570,7 +569,7 @@ function TeamManagement:refresh()
 			then selection
 			elseif focused then raised:Lerp(turf, 0.40)
 			else ink
-		card.border.Color = if self.pending == slot then gold elseif focused then mint else line
+		card.border.Color = if self.pending == slot then signal elseif focused then ice else line
 		card.border.Transparency = if self.pending == slot then 0.04 elseif focused then 0.21 else 0.68
 	end
 	local actor = self.roster[self.focusNumber]

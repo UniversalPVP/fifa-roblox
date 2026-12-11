@@ -9,17 +9,17 @@ local MenuScene = {}
 MenuScene.__index = MenuScene
 
 local TRANSITION = TweenInfo.new(0.32, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
-local sceneInk = Color3.fromRGB(9, 17, 29)
+local sceneInk = Color3.fromRGB(11, 29, 25)
 local ground = Venue.origin + Venue.playerPosition
 local playerOrientation = CFrame.lookAt(ground, ground + Vector3.new(0.45, 0, -1))
 local dusk = {
-	ClockTime = 18.04,
-	Brightness = 2.24,
-	ExposureCompensation = 0.15,
-	Ambient = Color3.fromRGB(103, 120, 146),
-	OutdoorAmbient = Color3.fromRGB(128, 150, 177),
-	EnvironmentDiffuseScale = 0.38,
-	EnvironmentSpecularScale = 0.24,
+	ClockTime = 18.15,
+	Brightness = 2.08,
+	ExposureCompensation = 0.13,
+	Ambient = Color3.fromRGB(104, 120, 125),
+	OutdoorAmbient = Color3.fromRGB(129, 157, 157),
+	EnvironmentDiffuseScale = 0.39,
+	EnvironmentSpecularScale = 0.17,
 }
 
 local function layer(parent, name, transparency)
@@ -43,41 +43,42 @@ end
 
 function MenuScene.new(parent)
 	local canvas = layer(parent, "ArrierePlan", 1)
-	local left = layer(canvas, "OmbreNavigation", 0)
-	shade(left, 0, {
-		NumberSequenceKeypoint.new(0, 0.08),
-		NumberSequenceKeypoint.new(0.23, 0.18),
-		NumberSequenceKeypoint.new(0.47, 0.31),
-		NumberSequenceKeypoint.new(0.59, 0.63),
-		NumberSequenceKeypoint.new(0.72, 0.97),
-		NumberSequenceKeypoint.new(1, 1),
+	local surround = layer(canvas, "OmbreNavigation", 0)
+	shade(surround, 0, {
+		NumberSequenceKeypoint.new(0, 0.12),
+		NumberSequenceKeypoint.new(0.27, 0.33),
+		NumberSequenceKeypoint.new(0.52, 0.89),
+		NumberSequenceKeypoint.new(0.70, 0.99),
+		NumberSequenceKeypoint.new(0.76, 0.90),
+		NumberSequenceKeypoint.new(0.82, 0.43),
+		NumberSequenceKeypoint.new(1, 0.24),
 	})
 	local edges = layer(canvas, "OmbreVerticale", 0)
 	shade(edges, 90, {
-		NumberSequenceKeypoint.new(0, 0.53),
-		NumberSequenceKeypoint.new(0.19, 0.95),
-		NumberSequenceKeypoint.new(0.62, 1),
-		NumberSequenceKeypoint.new(0.83, 0.81),
-		NumberSequenceKeypoint.new(1, 0.19),
+		NumberSequenceKeypoint.new(0, 0.49),
+		NumberSequenceKeypoint.new(0.18, 0.96),
+		NumberSequenceKeypoint.new(0.69, 1),
+		NumberSequenceKeypoint.new(0.87, 0.80),
+		NumberSequenceKeypoint.new(1, 0.32),
 	})
 	local venue, flags = Venue.new()
 	local ball = venue:FindFirstChild("Ballon de présentation")
 	local player = MenuPlayer.new(canvas, { parent = venue, transform = playerOrientation, ball = ball })
 	local atmosphere = Instance.new("Atmosphere")
 	atmosphere.Name = "AtmosphereAccueil"
-	atmosphere.Color = Color3.fromRGB(177, 198, 238)
-	atmosphere.Decay = Color3.fromRGB(179, 149, 169)
-	atmosphere.Density, atmosphere.Offset, atmosphere.Haze, atmosphere.Glare = 0.32, 0.08, 1.38, 0.17
+	atmosphere.Color = Color3.fromRGB(175, 198, 208)
+	atmosphere.Decay = Color3.fromRGB(175, 146, 122)
+	atmosphere.Density, atmosphere.Offset, atmosphere.Haze, atmosphere.Glare = 0.32, 0.08, 1.32, 0.12
 	local grade = Instance.new("ColorCorrectionEffect")
 	grade.Name = "ÉtalonnageAccueil"
-	grade.Saturation, grade.Contrast = -0.035, 0.055
-	grade.TintColor = Color3.fromRGB(248, 251, 255)
+	grade.Saturation, grade.Contrast = -0.05, 0.07
+	grade.TintColor = Color3.fromRGB(250, 254, 250)
 	local bloom = Instance.new("BloomEffect")
 	bloom.Name = "HalosAccueil"
-	bloom.Intensity, bloom.Threshold, bloom.Size = 0.18, 1.62, 22
+	bloom.Intensity, bloom.Threshold, bloom.Size = 0.16, 1.64, 21
 	local focus = Instance.new("DepthOfFieldEffect")
 	focus.Name = "ProfondeurAccueil"
-	focus.FocusDistance, focus.InFocusRadius, focus.FarIntensity = 8.5, 16, 0.12
+	focus.FocusDistance, focus.InFocusRadius, focus.FarIntensity = 9.0, 17, 0.17
 	local veil = layer(canvas, "VoileInterieur", 1)
 	local self = setmetatable({
 		venue = venue,
@@ -222,18 +223,18 @@ function MenuScene:update(dt: number)
 	local compact = math.clamp((1.07 - aspect) / 0.28, 0, 1)
 	compact = compact * compact * (3 - 2 * compact)
 	local fov = 42 + compact * 3 + self.shot * 2.6
-	local distance = 7.6 + math.clamp((1.52 - aspect) * 2.2, 0, 1.2) + compact * 2.8 + self.shot * 1.65
-	local wideOffset = math.clamp(0.19 + aspect * 0.053, 0.245, 0.293)
+	local distance = 7.7 + math.clamp((1.55 - aspect) * 3.2, 0, 1.42) + compact * 2.52 + self.shot * 1.65
+	local wideOffset = math.clamp(0.149 + aspect * 0.017, 0.168, 0.187)
 	local offset = wideOffset + (0.225 - wideOffset) * compact
 	local horizontalSpan = math.tan(math.rad(fov / 2)) * distance * math.min(aspect, 3.2) * 2
-	local x = ground.X + horizontalSpan * (offset + self.shot * 0.29) + drift * 0.16
+	local x = ground.X + horizontalSpan * (offset + self.shot * 0.38) + drift * 0.078
 	local eye = Vector3.new(
-		x + self.pointer.X * 0.27,
+		x + self.pointer.X * 0.21,
 		2.02 + self.shot * 0.73 + math.sin(angle * 0.74) * 0.068,
 		ground.Z - distance - drift * 0.12
 	)
 	local subject = Vector3.new(
-		x + drift * 0.11 - self.pointer.X * 0.30,
+		x + drift * 0.065 - self.pointer.X * 0.22,
 		1.76 - compact * 1.44 + self.shot * 0.90 + self.pointer.Y * 0.18,
 		ground.Z + 0.45
 	)

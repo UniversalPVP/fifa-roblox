@@ -6,11 +6,12 @@ local Rules = require(Shared.PlayerCareerRules)
 local CareerStyle = require(script.Parent.CareerStyle)
 local Navigation = require(script.Parent.MenuNavigation)
 local PlayerPreview = require(script.Parent.PlayerPreview)
-local Theme = require(script.Parent.Theme)
+local Palette = require(script.Parent.MenuPalette)
 local UIIcons = require(script.Parent.UIIcons)
 
 local PlayerCareerUI = {}
 PlayerCareerUI.__index = PlayerCareerUI
+local fieldColor = Palette.pine:Lerp(Palette.rule, 0.21)
 
 local editorFields = {
 	{ "club", "Club" },
@@ -45,7 +46,7 @@ local function frame(parent, name, color, transparency)
 end
 
 local function line(parent, name, x, y, width)
-	local result = frame(parent, name, Theme.line, 0.53)
+	local result = frame(parent, name, Palette.rule, 0.53)
 	result.Interactable = false
 	place(result, x, y, width, 1)
 	return result
@@ -55,7 +56,7 @@ local function styleText(gui, name, content, size, color, heavy)
 	gui.Name, gui.Text = name, content
 	gui.TextColor3, gui.TextSize = color, size
 	gui.BorderSizePixel = 0
-	gui.Font = if heavy then Enum.Font.GothamBold else Enum.Font.GothamMedium
+	gui.Font = if heavy then Enum.Font.BuilderSansBold else Enum.Font.BuilderSans
 	gui.TextTruncate = Enum.TextTruncate.AtEnd
 	return gui
 end
@@ -75,8 +76,14 @@ local function display(parent, name, content, size, color)
 end
 
 local function button(parent, name, content, handler, primary)
-	local gui =
-		styleText(Instance.new("TextButton"), name, content, 15, if primary then Theme.ink else Theme.ice, true)
+	local gui = styleText(
+		Instance.new("TextButton"),
+		name,
+		content,
+		15,
+		if primary then Palette.pine else Palette.paper,
+		true
+	)
 	CareerStyle.action(gui, primary == true)
 	gui.Parent = parent
 	Navigation.bind(gui, handler)
@@ -92,18 +99,18 @@ end
 local function page(parent, name)
 	local gui = Instance.new("ScrollingFrame")
 	gui.Name, gui.BorderSizePixel = name, 0
-	gui.BackgroundColor3, gui.BackgroundTransparency = Theme.ink, 0.20
-	gui.ScrollBarImageColor3, gui.ScrollBarThickness = Theme.mint, 4
+	gui.BackgroundColor3, gui.BackgroundTransparency = Palette.pine, 0.48
+	gui.ScrollBarImageColor3, gui.ScrollBarThickness = Palette.signal, 4
 	gui.ScrollingDirection = Enum.ScrollingDirection.Y
 	gui.Selectable = false
 	gui.Parent = parent
-	CareerStyle.surface(gui, Theme.mint)
+	CareerStyle.surface(gui, Palette.signal)
 	return gui
 end
 
 local function textbox(parent, name, size)
-	local gui = styleText(Instance.new("TextBox"), name, "", size, Theme.ice, true)
-	gui.ClearTextOnFocus, gui.BackgroundColor3 = false, Theme.raised
+	local gui = styleText(Instance.new("TextBox"), name, "", size, Palette.paper, true)
+	gui.ClearTextOnFocus, gui.BackgroundColor3 = false, fieldColor
 	gui.Parent = parent
 	gui.BackgroundTransparency = 0.21
 	CareerStyle.round(gui, 2)
@@ -111,20 +118,20 @@ local function textbox(parent, name, size)
 end
 
 local function buildPreview(self, parent)
-	local right = frame(parent, "Joueur", Color3.fromRGB(39, 67, 82), 0.04)
-	CareerStyle.surface(right, Theme.mint)
+	local right = frame(parent, "Joueur", Palette.paper, 0.03)
+	CareerStyle.surface(right, Palette.signal)
 	right.ClipsDescendants = true
 	local tint = Instance.new("UIGradient")
-	tint.Rotation = 29
-	tint.Color = ColorSequence.new(Color3.fromRGB(225, 238, 242), Color3.fromRGB(49, 66, 75))
+	tint.Rotation = 75
+	tint.Color = ColorSequence.new(Color3.new(1, 1, 1), Palette.rule:Lerp(Palette.paper, 0.3))
 	tint.Parent = right
 	self.previewPanel = right
-	local midfield = frame(right, "LigneMediane", Theme.ice, 0.89)
+	local midfield = frame(right, "LigneMediane", Palette.pine, 0.79)
 	midfield.AnchorPoint = Vector2.new(0.5, 0)
 	midfield.Position = UDim2.fromScale(0.51, 0)
 	midfield.Size = UDim2.new(0, 1, 1, 0)
 	midfield.Interactable = false
-	local circle = frame(right, "RondCentral", Theme.ink, 1)
+	local circle = frame(right, "RondCentral", Palette.pine, 1)
 	circle.AnchorPoint = Vector2.new(0.5, 0.5)
 	circle.Position = UDim2.fromScale(0.51, 0.48)
 	circle.Size = UDim2.fromScale(0.64, 0.64)
@@ -134,20 +141,20 @@ local function buildPreview(self, parent)
 	local circleShape = Instance.new("UICorner")
 	circleShape.CornerRadius, circleShape.Parent = UDim.new(0.5, 0), circle
 	local ink = Instance.new("UIStroke")
-	ink.Color, ink.Transparency, ink.Parent = Theme.ice, 0.87, circle
-	self.shirtNumber = display(right, "MotifDossard", "", 160, Theme.ice)
-	self.shirtNumber.TextTransparency = 0.83
-	self.previewStage = frame(right, "Apercu", Theme.ink, 1)
+	ink.Color, ink.Transparency, ink.Parent = Palette.pine, 0.79, circle
+	self.shirtNumber = display(right, "MotifDossard", "", 160, Palette.pine)
+	self.shirtNumber.TextTransparency = 0.86
+	self.previewStage = frame(right, "Apercu", Palette.pine, 1)
 	self.preview = PlayerPreview.new(self.previewStage)
-	self.previewBadge = label(right, "Club", "", 14, Theme.mint, true)
+	self.previewBadge = label(right, "Club", "", 14, Palette.pine, true)
 	self.previewBadge.TextXAlignment = Enum.TextXAlignment.Center
-	self.previewBadge.BackgroundColor3, self.previewBadge.BackgroundTransparency = Theme.ink, 0.13
-	local info = frame(right, "Identite", Theme.ink, 0.12)
+	self.previewBadge.BackgroundColor3, self.previewBadge.BackgroundTransparency = Palette.signal, 0.03
+	local info = frame(right, "Identite", Palette.pine, 0.03)
 	self.previewInfo = info
-	self.previewStripe = frame(info, "CouleurClub", Theme.mint)
-	self.previewNumber = display(info, "Dossard", "", 39, Theme.mint)
-	self.previewName = display(info, "Nom", "", 27, Theme.ice)
-	self.previewRole = label(info, "Profil", "", 14, Theme.gray)
+	self.previewStripe = frame(info, "CouleurClub", Palette.signal)
+	self.previewNumber = display(info, "Dossard", "", 39, Palette.signal)
+	self.previewName = display(info, "Nom", "", 27, Palette.paper)
+	self.previewRole = label(info, "Profil", "", 14, Palette.muted)
 end
 
 function PlayerCareerUI:changeChoice(field, options, delta)
@@ -174,8 +181,8 @@ end
 local function buildEditor(self, parent)
 	local editor = page(parent, "Creation")
 	self.editor = editor
-	self.editorTitle = display(editor, "Titre", "Identité du joueur", 26, Theme.ice)
-	self.nameLabel = label(editor, "NomLabel", "Nom sur le maillot", 13, Theme.gray, true)
+	self.editorTitle = display(editor, "Titre", "Identité du joueur", 26, Palette.paper)
+	self.nameLabel = label(editor, "NomLabel", "Nom sur le maillot", 13, Palette.muted, true)
 	self.name = textbox(editor, "Nom", 18)
 	self.name.TextXAlignment = Enum.TextXAlignment.Left
 	self.name.PlaceholderText = Identity.FallbackName
@@ -193,11 +200,11 @@ local function buildEditor(self, parent)
 		self.name:CaptureFocus()
 	end)
 	self.editorRule = line(editor, "Separateur", 14, 108, 660)
-	self.profileTitle = label(editor, "ProfilTitre", "Poste et apparence", 14, Theme.mint, true)
+	self.profileTitle = label(editor, "ProfilTitre", "Poste et apparence", 14, Palette.signal, true)
 	for _, field in editorFields do
 		local key, title, options = field[1], field[2], field[3]
 		local entry = {
-			title = label(editor, key .. "Label", title, 13, Theme.gray, true),
+			title = label(editor, key .. "Label", title, 13, Palette.muted, true),
 			back = button(editor, key .. "Previous", "‹", function()
 				self:changeChoice(key, options, -1)
 			end),
@@ -214,12 +221,12 @@ local function buildEditor(self, parent)
 			end)
 			entry.value = self.number
 		else
-			entry.value = label(editor, key .. "Value", "", 16, Theme.ice, true)
+			entry.value = label(editor, key .. "Value", "", 16, Palette.paper, true)
 		end
 		entry.value.TextXAlignment = Enum.TextXAlignment.Center
 		self.choices[key] = entry
 	end
-	self.editorNotice = label(editor, "Message", "", 14, Theme.mint, true)
+	self.editorNotice = label(editor, "Message", "", 14, Palette.signal, true)
 	self.confirm = button(editor, "Confirmer", "Créer ma carrière", function()
 		self:submit()
 	end, true)
@@ -231,60 +238,60 @@ local function buildEditor(self, parent)
 end
 
 local function buildMatchTab(self, hub)
-	local dashboard = frame(hub, "TableauDeBord", Theme.ink, 1)
+	local dashboard = frame(hub, "TableauDeBord", Palette.pine, 1)
 	self.dashboard = dashboard
-	local matchup = frame(dashboard, "Affiche", Theme.panel, 0.26)
-	CareerStyle.surface(matchup, Theme.mint)
+	local matchup = frame(dashboard, "Affiche", Palette.paper, 0.03)
+	CareerStyle.surface(matchup, Palette.signal)
 	self.matchup = matchup
-	self.season = label(matchup, "Saison", "", 13, Theme.mint, true)
-	self.homeTeam = display(matchup, "Domicile", "", 27, Theme.ice)
-	self.awayTeam = display(matchup, "Exterieur", "", 27, Theme.ice)
+	self.season = label(matchup, "Saison", "", 13, Palette.pine, true)
+	self.homeTeam = display(matchup, "Domicile", "", 27, Palette.pine)
+	self.awayTeam = display(matchup, "Exterieur", "", 27, Palette.pine)
 	self.awayTeam.TextXAlignment = Enum.TextXAlignment.Right
-	self.fixtureMarker = display(matchup, "Rencontre", "VS", 19, Theme.gray)
+	self.fixtureMarker = display(matchup, "Rencontre", "VS", 19, Palette.pine)
 	self.fixtureMarker.TextXAlignment = Enum.TextXAlignment.Center
-	self.homeStripe = frame(matchup, "CouleurDomicile", Theme.mint)
-	self.awayStripe = frame(matchup, "CouleurExterieur", Theme.ice)
-	local goal = frame(dashboard, "Objectif", Theme.ink, 1)
-	CareerStyle.surface(goal, Theme.line)
+	self.homeStripe = frame(matchup, "CouleurDomicile", Palette.signal)
+	self.awayStripe = frame(matchup, "CouleurExterieur", Palette.rule)
+	local goal = frame(dashboard, "Objectif", Palette.pine, 1)
+	CareerStyle.surface(goal, Palette.rule)
 	self.goalPanel = goal
-	UIIcons.mount(goal, "Target", 12, 14, 26, Theme.mint)
-	self.objectiveTitle = label(goal, "Titre", "Objectif du prochain match", 13, Theme.gray, true)
-	self.objective = display(goal, "Cible", "", 22, Theme.ice)
-	local review = frame(dashboard, "DernierMatch", Theme.ink, 1)
-	CareerStyle.surface(review, Theme.line)
+	UIIcons.mount(goal, "Target", 12, 14, 26, Palette.signal)
+	self.objectiveTitle = label(goal, "Titre", "Objectif du prochain match", 13, Palette.muted, true)
+	self.objective = display(goal, "Cible", "", 22, Palette.paper)
+	local review = frame(dashboard, "DernierMatch", Palette.pine, 1)
+	CareerStyle.surface(review, Palette.rule)
 	self.review = review
-	UIIcons.mount(review, "Stats", 12, 12, 24, Theme.gray)
-	self.reviewTitle = label(review, "Titre", "Dernier match", 13, Theme.gray, true)
-	self.last = label(review, "Resume", "", 15, Theme.ice, true)
-	self.lastHint = label(review, "Detail", "", 13, Theme.gray)
+	UIIcons.mount(review, "Stats", 12, 12, 24, Palette.muted)
+	self.reviewTitle = label(review, "Titre", "Dernier match", 13, Palette.muted, true)
+	self.last = label(review, "Resume", "", 15, Palette.paper, true)
+	self.lastHint = label(review, "Detail", "", 13, Palette.muted)
 	self.tacticalHelp = label(
 		dashboard,
 		"Conseil",
 		"Quand un coéquipier a le ballon, demande une passe, une profondeur, un centre ou un tir.",
 		14,
-		Theme.gray
+		Palette.muted
 	)
 	self.tacticalHelp.TextWrapped = true
 end
 
 local function buildProgressTab(self, hub)
-	local progression = frame(hub, "Progression", Theme.ink, 1)
+	local progression = frame(hub, "Progression", Palette.pine, 1)
 	self.progression = progression
-	self.level = display(progression, "Niveau", "", 26, Theme.ice)
-	self.points = label(progression, "Points", "", 14, Theme.mint, true)
+	self.level = display(progression, "Niveau", "", 26, Palette.paper)
+	self.points = label(progression, "Points", "", 14, Palette.signal, true)
 	self.points.TextXAlignment = Enum.TextXAlignment.Right
-	self.xpCaption = label(progression, "Experience", "", 13, Theme.gray, true)
-	self.xpTrack = frame(progression, "Jauge", Theme.raised)
+	self.xpCaption = label(progression, "Experience", "", 13, Palette.muted, true)
+	self.xpTrack = frame(progression, "Jauge", fieldColor)
 	CareerStyle.round(self.xpTrack, 3)
-	self.xpBar = frame(self.xpTrack, "Remplissage", Theme.mint)
+	self.xpBar = frame(self.xpTrack, "Remplissage", Palette.signal)
 	CareerStyle.round(self.xpBar, 3)
 	self.upgrades = {}
 	for _, ability in Rules.Abilities do
 		local key, caption = ability[1], ability[2]
-		local row = frame(progression, key, Theme.ink, 1)
-		CareerStyle.surface(row, Theme.line)
-		local title = label(row, "Titre", caption, 15, Theme.ice, true)
-		local value = label(row, "Rang", "", 14, Theme.gray, true)
+		local row = frame(progression, key, Palette.pine, 1)
+		CareerStyle.surface(row, Palette.rule)
+		local title = label(row, "Titre", caption, 15, Palette.paper, true)
+		local value = label(row, "Rang", "", 14, Palette.muted, true)
 		value.TextXAlignment = Enum.TextXAlignment.Right
 		local control = button(row, key .. "Upgrade", "+", function()
 			if
@@ -296,20 +303,20 @@ local function buildProgressTab(self, hub)
 			end
 		end)
 		control.TextSize = 19
-		local track = frame(row, "Jauge", Theme.raised)
+		local track = frame(row, "Jauge", fieldColor)
 		CareerStyle.round(track, 3)
-		local bar = frame(track, "Remplissage", Theme.mint)
+		local bar = frame(track, "Remplissage", Palette.signal)
 		CareerStyle.round(bar, 3)
 		self.upgrades[key] =
 			{ row = row, control = control, title = title, value = value, track = track, bar = bar }
 	end
 	self.statRule = line(progression, "Separateur", 0, 280, 660)
-	self.statHeading = label(progression, "Statistiques", "Bilan de carrière", 13, Theme.gray, true)
+	self.statHeading = label(progression, "Statistiques", "Bilan de carrière", 13, Palette.muted, true)
 	self.stats = {}
 	for _, stat in tracked do
 		self.stats[stat[1]] = {
-			label = label(progression, stat[1] .. "Label", stat[2], 12, Theme.gray, true),
-			value = display(progression, stat[1], "", 23, Theme.ice),
+			label = label(progression, stat[1] .. "Label", stat[2], 12, Palette.muted, true),
+			value = display(progression, stat[1], "", 23, Palette.paper),
 		}
 	end
 end
@@ -324,10 +331,10 @@ local function buildHub(self, parent)
 		self:selectTab("progress")
 	end)
 	self.tabRule = line(hub, "Separateur", 14, 52, 660)
-	self.tabAccent = frame(hub, "OngletActif", Theme.mint)
+	self.tabAccent = frame(hub, "OngletActif", Palette.signal)
 	buildMatchTab(self, hub)
 	buildProgressTab(self, hub)
-	self.hubNotice = label(hub, "Message", "", 14, Theme.mint, true)
+	self.hubNotice = label(hub, "Message", "", 14, Palette.signal, true)
 	self.play = button(hub, "Jouer", "Jouer la journée", function()
 		if self:canAct() then
 			self.send(if self.career.schedule.complete then "PlayerSeason" else "PlayerPlay")
@@ -356,7 +363,7 @@ function PlayerCareerUI.new(parent, config, send, getHomeClub, onNavigate)
 		tab = "match",
 		choices = {},
 	}, PlayerCareerUI)
-	self.heading = display(parent, "Titre", "Carrière joueur", 49, Theme.ice)
+	self.heading = display(parent, "Titre", "Carrière joueur", 46, Palette.paper)
 	self.headingLine = line(parent, "Soulignement", 0, 61, 1116)
 	buildPreview(self, parent)
 	buildEditor(self, parent)
@@ -571,7 +578,7 @@ function PlayerCareerUI:renderHub(active)
 	self.dashboard.Visible, self.progression.Visible = matchTab, not matchTab
 	place(self.tabAccent, if matchTab then 14 else 180, 51, 160, 2)
 	self.matchTab.TextColor3, self.progressTab.TextColor3 =
-		if matchTab then Theme.mint else Theme.ice, if matchTab then Theme.ice else Theme.mint
+		if matchTab then Palette.signal else Palette.paper, if matchTab then Palette.paper else Palette.signal
 	local club = self.clubs[career.identity.club]
 	local fixture = schedule.next
 	if fixture then

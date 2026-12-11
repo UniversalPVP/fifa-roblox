@@ -3,7 +3,7 @@ local TweenService = game:GetService("TweenService")
 
 local Interaction = require(script.Parent.MenuInteraction)
 local Navigation = require(script.Parent.MenuNavigation)
-local Theme = require(script.Parent.Theme)
+local Palette = require(script.Parent.MenuPalette)
 
 local MenuTextOption = {}
 local hoverScale = 1.04
@@ -11,9 +11,9 @@ local clickScale = 1.015
 local touchScale = 0.985
 local clickDuration = 0.085
 local focusTiming = TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-local idleColor = Theme.gray:Lerp(Theme.ice, 0.28)
-local focusColor = Color3.new(1, 1, 1)
-local clickColor = Theme.mint:Lerp(Theme.ice, 0.48)
+local idleColor = Palette.muted
+local focusColor = Palette.paper
+local clickColor = Palette.signal:Lerp(Palette.paper, 0.33)
 
 local selectionImage = Instance.new("Frame")
 selectionImage.Name = "SelectionTexte"
@@ -32,7 +32,7 @@ end)
 function MenuTextOption.attach(button: TextButton, cue, inset: number, marker: Frame): (boolean) -> ()
 	button:SetAttribute("PleinAxeFeedback", true)
 	button.AutoButtonColor = false
-	button.BackgroundColor3 = Theme.raised
+	button.BackgroundColor3 = Palette.pine
 	button.BackgroundTransparency = 1
 	button.BorderSizePixel = 0
 	button.TextTransparency = 1
@@ -60,8 +60,7 @@ function MenuTextOption.attach(button: TextButton, cue, inset: number, marker: F
 	focus.Name = "Focus"
 	focus.AnchorPoint, focus.Position = Vector2.new(1, 0.5), UDim2.new(1, -5, 0.5, 0)
 	focus.Size = UDim2.fromOffset(0, 2)
-	focus.Rotation = -16
-	focus.BackgroundColor3, focus.BackgroundTransparency = Theme.mint, 0
+	focus.BackgroundColor3, focus.BackgroundTransparency = Palette.signal, 0
 	focus.BorderSizePixel, focus.Interactable = 0, false
 	focus.ZIndex = button.ZIndex
 	focus.Parent = button
@@ -101,7 +100,7 @@ function MenuTextOption.attach(button: TextButton, cue, inset: number, marker: F
 		local color = if clicked
 			then clickColor
 			elseif highlighted then focusColor
-			elseif active then Theme.mint
+			elseif active then Palette.signal
 			else idleColor
 		if color ~= targetColor or immediate then
 			targetColor = color
