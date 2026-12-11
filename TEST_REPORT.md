@@ -1,5 +1,9 @@
 # Rapport de tests
 
+## Version 2.9.0 · Joueurs au repos dans le centre · 11 décembre 2026
+
+Dans Studio, quatre contacts de jongle ont été observés. Le pied d’appui a dérivé de 0,0063 stud. La réponse du partenaire dans la galerie a suivi le premier geste de 3,41 s. L’ajustement du maillot a déplacé son bord de 0,0419 stud, puis le tissu a repris sa pose de repos. Les 15 contrôles de caméra du menu sont passés.
+
 ## Version 2.8.0 · Caméras du menu · 11 décembre 2026
 
 Les validations du rail pilotent une caméra Scriptable dans le centre du Méridien. Un tween de distance suit un parcours qui contourne le but et traverse le tunnel, la coursive et les portes des salles. Chaque nouvelle destination repart de la pose affichée. Dans Mon équipe, le plan de groupe laisse place à un portrait du joueur de la fiche. Le vestiaire présente le personnage de carrière construit avec ses données de personnalisation. Les fenêtres des deux fiches donnent sur la scène 3D.

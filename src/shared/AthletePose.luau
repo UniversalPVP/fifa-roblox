@@ -40,6 +40,31 @@ function AthletePose.arm(torso: CFrame, side: number, swing: number, spread: num
 		wrist * CFrame.Angles(-0.15 - flex * 0.12, side * 0.1, 0) * CFrame.new(0, -0.08, -0.012)
 end
 
+-- Reach a point on the body while keeping both arm lengths and the wrist continuous.
+function AthletePose.reachHand(torso, side, grip, weight, upper, lower, hand)
+	local shoulder = upper * Vector3.new(0, UPPER_ARM / 2, 0)
+	local elbow = upper * Vector3.new(0, -UPPER_ARM / 2, 0)
+	local wrist = lower * Vector3.new(0, -LOWER_ARM / 2, 0)
+	local offset = wrist:Lerp(grip + lower.UpVector * 0.08, weight) - shoulder
+	local axis = offset.Unit
+	local distance = math.clamp(offset.Magnitude, 0.12, UPPER_ARM + LOWER_ARM - 0.006)
+	local across = torso.RightVector
+	local pole = (elbow - shoulder):Lerp(
+		across * side * 0.62 - torso.LookVector * 0.12 - torso.UpVector * 0.45,
+		weight
+	)
+	local bend = pole - axis * pole:Dot(axis)
+	if bend.Magnitude < 0.001 then
+		bend = torso.LookVector - axis * torso.LookVector:Dot(axis)
+	end
+	local along = (UPPER_ARM ^ 2 - LOWER_ARM ^ 2 + distance ^ 2) / (2 * distance)
+	local joint = shoulder + axis * along + bend.Unit * math.sqrt(math.max(0, UPPER_ARM ^ 2 - along ^ 2))
+	local tip = shoulder + axis * distance
+	local a = segment(shoulder, joint, upper.RightVector:Lerp(across, weight))
+	local b = segment(joint, tip, lower.RightVector:Lerp(across, weight))
+	return a, b, b * lower:ToObjectSpace(hand)
+end
+
 function AthletePose.holdBall(
 	torso: CFrame,
 	side: number,

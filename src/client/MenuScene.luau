@@ -84,6 +84,16 @@ function MenuScene.new(parent)
 		route = trainingRoute,
 	})
 	academyPlayer:setKit(Color3.fromRGB(42, 115, 111), Color3.fromRGB(213, 230, 211))
+	local warmupSpot = Venue.origin + Vector3.new(1.5, 0.015, 9.5)
+	local warmup = MenuPlayer.new(canvas, {
+		parent = venue,
+		transform = CFrame.lookAt(warmupSpot, warmupSpot + Vector3.new(-0.49, 0, -1)),
+		name = "Joueur aux étirements",
+		sourceName = "H04",
+		role = "Warmup",
+		seed = 41,
+	})
+	warmup:setKit(Color3.fromRGB(42, 115, 111), Color3.fromRGB(213, 230, 211))
 	local atmosphere = Instance.new("Atmosphere")
 	atmosphere.Name = "AtmosphereAccueil"
 	atmosphere.Color = Color3.fromRGB(175, 198, 208)
@@ -113,6 +123,7 @@ function MenuScene.new(parent)
 		flags = flags,
 		player = player,
 		academyPlayer = academyPlayer,
+		warmup = warmup,
 		ball = ball,
 		atmosphere = atmosphere,
 		grade = grade,
@@ -256,6 +267,7 @@ function MenuScene:setVisible(visible: boolean)
 	self.detail, self.closeup = true, false
 	self.player:setVisible(visible, self.reducedMotion == true)
 	self.academyPlayer:setVisible(visible, self.reducedMotion == true)
+	self.warmup:setVisible(visible, self.reducedMotion == true)
 end
 
 function MenuScene:update(dt: number)
@@ -315,6 +327,8 @@ function MenuScene:update(dt: number)
 	self.academyPlayer:setVisible(outdoors, self.reducedMotion == true)
 	self.player:update(dt)
 	self.academyPlayer:update(dt)
+	self.warmup:setVisible(outdoors, self.reducedMotion == true)
+	self.warmup:update(dt)
 	self.cast:update(dt, position, self.reducedMotion)
 	local shadeTarget = if self.shot == "Pitch" or self.showcase then 1 else 0.68
 	local rate = if self.reducedMotion then 1 else 1 - math.exp(-dt * 9)

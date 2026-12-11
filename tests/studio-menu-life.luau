@@ -1,0 +1,146 @@
+-- Play Solo client. Observe the actual posed models and ball without advancing their clocks.
+local player = game.Players.LocalPlayer
+local menu = player.PlayerGui.PleinAxe.Menu
+local venue = workspace.PleinAxeAccueil
+local rail = menu.Ecran.Navigation
+local input = game.UserInputService:CreateVirtualInput()
+local function click(button)
+	local p = game.GuiService:GetGuiInset() + button.AbsolutePosition + button.AbsoluteSize / 2
+	input:SendMousePosition(p)
+	task.wait()
+	input:SendMouseButton(p, Enum.UserInputType.MouseButton1, true, 1)
+	task.wait()
+	input:SendMouseButton(p, Enum.UserInputType.MouseButton1, false, 1)
+end
+local function sample(seconds, callback)
+	local start = os.clock()
+	while os.clock() - start < seconds do
+		game:GetService("RunService").Heartbeat:Wait()
+		if callback(os.clock() - start) then
+			break
+		end
+	end
+end
+local function bootDistance(boot, center)
+	local p = boot.CFrame:PointToObjectSpace(center)
+	local half = boot.Size * 0.5
+	return (p - Vector3.new(
+		math.clamp(p.X, -half.X, half.X),
+		math.clamp(p.Y, -half.Y, half.Y),
+		math.clamp(p.Z, -half.Z, half.Z)
+	)).Magnitude
+end
+
+assert(menu.Visible and menu.Ecran.Contenu.Match.Visible, "Démarrer sur Match rapide")
+local hero = venue:WaitForChild("Joueur de présentation")
+local ball = venue["Ballon de présentation"]
+local warmup = venue:WaitForChild("Joueur aux étirements")
+local jogger = venue:WaitForChild("Joueur à l’échauffement")
+local jogStart = jogger.Root.Position
+local left, right = hero["Crampon gauche"], hero["Crampon droit"]
+local radius = ball.Size.Y * 0.5
+local rest, active, finished, peaks, direction = nil, false, false, 0, 0
+local last, contact, side, turns = nil, nil, nil, {}
+local apex, support, supportError = 0, 0, 0
+sample(95, function()
+	local y = ball.Position.Y
+	if not rest and y <= radius + 0.04 then
+		rest = { ball = ball.CFrame, feet = { left.Position, right.Position } }
+	end
+	if not rest then
+		return
+	end
+	active = active or y > 1.0
+	local delta = if last then y - last else 0
+	if active then
+		apex = math.max(apex, y)
+		support = math.max(support, math.min(left.Position.Y, right.Position.Y))
+		supportError = math.max(
+			supportError,
+			math.min((left.Position - rest.feet[1]).Magnitude, (right.Position - rest.feet[2]).Magnitude)
+		)
+		if delta > 0.002 and direction == -1 and last > 0.55 and last < 1.20 then
+			table.insert(turns, { side = side, clearance = contact - radius })
+		elseif delta < -0.002 and direction == 1 and last > 1.15 then
+			peaks += 1
+		end
+		if y <= rest.ball.Y + 0.002 and peaks > 0 then
+			finished = true
+			return true
+		end
+	end
+	if math.abs(delta) > 0.002 then
+		direction = math.sign(delta)
+	end
+	local a, b = bootDistance(left, ball.Position), bootDistance(right, ball.Position)
+	side, contact = if a < b then "G" else "D", math.min(a, b)
+	last = y
+end)
+assert(finished and peaks == 4 and #turns == 3, "Série incomplète")
+assert(turns[1].side ~= turns[2].side and turns[2].side ~= turns[3].side, "Alternance des touches")
+for _, turn in turns do
+	assert(math.abs(turn.clearance) < 0.21, "Contact éloigné du crampon")
+end
+assert(support < 0.24 and supportError < 0.12, "Pied d’appui mobile")
+task.wait(0.9)
+assert((ball.Position - rest.ball.Position).Magnitude < 0.02, "Ballon au repos")
+assert((jogger.Root.Position - jogStart).Magnitude > 0.2 and warmup ~= jogger, "Atelier de terrain")
+
+local function faces(a, b)
+	local axis = b["Tête"].Position - a["Tête"].Position
+	return a["Tête"].CFrame.LookVector:Dot(axis.Unit)
+end
+click(rail.Tactics)
+local bothFace, firstGesture, response = 0, nil, nil
+local a = venue:WaitForChild("Équipe · gauche", 8)
+local b = venue:WaitForChild("Équipe · centre", 8)
+sample(8, function(t)
+	bothFace = math.max(bothFace, math.min(faces(a, b), faces(b, a)))
+	if faces(a, b) > 0.68 and faces(b, a) > 0.68 then
+		if a.Root.CFrame:PointToObjectSpace(a["Main droit"].Position).Z < -0.41 and not firstGesture then
+			firstGesture = t
+		end
+		if
+			firstGesture
+			and t > firstGesture + 0.6
+			and b.Root.CFrame:PointToObjectSpace(b["Main gauche"].Position).Z < -0.41
+		then
+			response = t
+		end
+	end
+end)
+assert(bothFace > 0.7 and firstGesture and response, "Échange de regards et de gestes")
+click(rail.PlayerCareer)
+local career = venue:WaitForChild("Joueur carrière", 8)
+local mate = venue:WaitForChild("Partenaire au vestiaire", 8)
+local hem, lockerGaze = math.huge, 0
+local jersey = career["Maillot sculpté"]
+local length, extension = jersey.Size.Y, 0
+sample(13, function()
+	extension = math.max(extension, jersey.Size.Y - length)
+	for _, spec in { { "Main gauche", -1 }, { "Main droit", 1 } } do
+		local hand = career.Root.CFrame:PointToObjectSpace(career[spec[1]].Position)
+			/ career:GetAttribute("RigScale")
+		hem = math.min(hem, (hand - Vector3.new(spec[2] * 0.36, -0.46, -0.37)).Magnitude)
+	end
+	lockerGaze = math.max(lockerGaze, math.min(faces(career, mate), faces(mate, career)))
+end)
+assert(hem < 0.16 and lockerGaze > 0.7, "Geste au maillot et échange au vestiaire")
+assert(
+	extension > 0.015 and math.abs(jersey.Size.Y - length) < 0.005,
+	"Le tissu doit suivre le geste puis reprendre sa taille"
+)
+assert(mate:GetAttribute("Number") ~= career:GetAttribute("Number"), "Numéro du partenaire")
+click(rail.Match)
+task.wait(4)
+return {
+	peaks = peaks,
+	contacts = turns,
+	height = apex,
+	plantedDrift = supportError,
+	gaze = bothFace,
+	answerAfter = response - firstGesture,
+	hem = hem,
+	jerseyExtension = extension,
+	lockerGaze = lockerGaze,
+}

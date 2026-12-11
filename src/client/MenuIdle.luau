@@ -1,0 +1,207 @@
+local Shared = game:GetService("ReplicatedStorage").PleinAxe
+local Pose = require(Shared.AthletePose)
+local Face = require(Shared.FootballerFace)
+local Skeleton = require(Shared.FootballerSkeleton)
+local KeepUps = require(script.Parent.MenuKeepUps)
+
+local Idle = {}
+Idle.__index = Idle
+local v = Vector3.new
+local duration = { Shirt = 3.2, Stretch = 4.7, Look = 3.8, Settle = 3.0, KeepUps = KeepUps.duration }
+local first = { Pitch = "KeepUps", Locker = "Shirt", Warmup = "Stretch", Gallery = "Look" }
+
+local function smooth(t)
+	t = math.clamp(t, 0, 1)
+	return t * t * (3 - 2 * t)
+end
+
+local function window(t, begin, peak, release, finish)
+	return smooth((t - begin) / (peak - begin)) * (1 - smooth((t - release) / (finish - release)))
+end
+
+function Idle.new(role, seed)
+	local random = Random.new(seed)
+	return setmetatable({
+		random = random,
+		role = role,
+		bag = {},
+		time = 0,
+		wait = random:NextNumber(1.0, 2.8),
+		nextAction = first[role],
+		side = 1,
+		elapsed = 0,
+		tempo = 1,
+		phase = random:NextNumber(0, 7),
+		breathRate = random:NextNumber(1.38, 1.77),
+		weight = 0,
+		previousWeight = 0,
+		nextWeight = 0.6,
+		transferAt = 0,
+		nextTransfer = random:NextNumber(2.4, 4.4),
+	}, Idle)
+end
+
+function Idle:rest()
+	self.lastAction, self.action, self.elapsed = self.action or self.lastAction, nil, 0
+	self.wait = self.random:NextNumber(1.3, 2.9)
+	self.previousWeight, self.weight, self.transferAt = 0, 0, self.time
+end
+
+function Idle:advance(dt)
+	self.time += dt
+	if self.time >= self.nextTransfer then
+		self.previousWeight = self.weight
+		self.nextWeight = (if self.nextWeight > 0 then -1 else 1) * self.random:NextNumber(0.35, 0.98)
+		self.transferAt = self.time
+		self.nextTransfer = self.time + self.random:NextNumber(2.8, 5.2)
+	end
+	self.weight = self.previousWeight
+		+ (self.nextWeight - self.previousWeight) * smooth((self.time - self.transferAt) / 1.05)
+	if self.action then
+		self.elapsed += dt * self.tempo
+		if self.elapsed >= duration[self.action] then
+			self.lastAction, self.action = self.action, nil
+			self.wait = self.random:NextNumber(1.1, 3.8)
+		end
+	else
+		self.wait -= dt
+		if self.wait <= 0 then
+			if self.nextAction then
+				self.action, self.nextAction = self.nextAction, nil
+			else
+				if #self.bag == 0 then
+					self.bag = { "Shirt", "Stretch", "Look", "Settle" }
+					if self.role == "Pitch" then
+						table.insert(self.bag, "KeepUps")
+					end
+				end
+				local index = self.random:NextInteger(1, #self.bag)
+				if self.bag[index] == self.lastAction and #self.bag > 1 then
+					index = index % #self.bag + 1
+				end
+				self.action = table.remove(self.bag, index)
+			end
+			self.side = if self.random:NextInteger(0, 1) == 1 then 1 else -1
+			self.elapsed, self.tempo = 0, self.random:NextNumber(0.92, 1.07)
+		end
+	end
+end
+
+function Idle:pose(rig, facing, dt, still, ball, partner, attention, speaking, nod)
+	if not still then
+		self:advance(dt)
+	end
+	local time = if still then 0 else self.time
+	local action = if still then nil else self.action
+	local t, side = self.elapsed, self.side
+	local social = if still then 0 else attention or 0
+	local talk, agree = (speaking or 0) * social, (nod or 0) * social
+	local solo = 1 - social
+	local shirt = if action == "Shirt" then window(t, 0, 0.85, 2.10, 3.16) * solo else 0
+	local tug = if shirt > 0 then window(t, 0.91, 1.40, 1.62, 2.18) else 0
+	local stretch = if action == "Stretch" then window(t, 0, 1.32, 3.26, 4.65) * solo else 0
+	local look = if action == "Look" then window(t, 0, 0.88, 2.68, 3.78) * solo else 0
+	local settle = if action == "Settle" then window(t, 0, 0.90, 1.81, 2.98) * solo else 0
+	local breath = math.sin(time * self.breathRate + self.phase + 0.14 * math.sin(time * 0.37))
+	local shift = if still then 0 else self.weight
+	local left, right = KeepUps.stance(-1), KeepUps.stance(1)
+	local tracking, ballHeight, ballSide = 0, 0, 0
+	if ball then
+		local lead = rig.preferredLeg
+		local p, spin, load
+		left, right, p, spin, load =
+			KeepUps.sample(if action == "KeepUps" then t else 0, ball.Size.Y * 0.5 / rig.scale, lead)
+		tracking = if action == "KeepUps" then window(t, 0, 0.65, KeepUps.duration - 0.48, KeepUps.duration) else 0
+		shift = shift * (1 - tracking) + load * tracking
+		ballHeight, ballSide = p.Y, p.X
+		if action == "KeepUps" or self.parkedRig ~= rig or self.parkedAt ~= facing then
+			ball.CFrame = facing * CFrame.new(p * rig.scale) * CFrame.Angles(spin + 0.24, -0.32, 0.17)
+			self.parkedRig = if action == "KeepUps" then nil else rig
+			self.parkedAt = facing
+		end
+	end
+	local toward = if partner then facing:PointToObjectSpace(partner) else Vector3.zero
+	local turn = -math.clamp(math.atan2(toward.X, -toward.Z), -1.32, 1.32) * social
+	local torso = CFrame.new(
+		0.12 * shift + side * stretch * 0.025,
+		Pose.Height + breath * 0.026 - shirt * 0.047 - tracking * 0.10,
+		-shirt * 0.035
+	) * CFrame.Angles(
+		0.022 + breath * 0.022 - shirt * 0.10 - tracking * 0.08,
+		turn * 0.37 + shift * 0.054 + side * (look * 0.12 + stretch * 0.15),
+		-shift * 0.046 + side * stretch * 0.075
+	)
+	-- Lower the pelvis before the two-bone solver reaches its limit, so planted boots stay still.
+	local drop = math.max(
+		Pose.supportDrop(torso, CFrame.identity, -1, left),
+		Pose.supportDrop(torso, CFrame.identity, 1, right)
+	)
+	torso -= Vector3.yAxis * drop
+	local function world(frame)
+		return facing * Pose.scaleFrame(frame, Vector3.zero, rig.scale)
+	end
+	rig.root.CFrame = world(torso)
+	local neck = CFrame.Angles(
+		-shirt * 0.34 - tracking * (0.50 - 0.16 * ballHeight) - agree * 0.15 + breath * 0.012,
+		turn * 0.59 + side * look * 0.47 - shift * 0.075 - tracking * ballSide * 0.22,
+		side * stretch * 0.12 + shift * 0.028
+	)
+	rig.head.CFrame = world(torso * CFrame.new(0, 0.64, 0) * neck * CFrame.new(0, 0.38, 0))
+	for i, sign in { -1, 1 } do
+		local balance = tracking * (0.5 + 0.5 * sign * shift)
+		local upper, lower, palm = Pose.arm(
+			torso,
+			sign,
+			0.05 + sign * shift * 0.095 + breath * 0.032 + balance * 0.11,
+			0.14 + tracking * 0.085 + balance * 0.23 + settle * 0.05,
+			0.31 + sign * shift * 0.12 + balance * 0.32 + settle * 0.14
+		)
+		local target, weight
+		if shirt > 0 then
+			target = v(sign * (0.33 + tug * 0.035), -0.39 - tug * 0.105, -0.325 - tug * 0.065)
+			weight = shirt * (if sign == side then 1 else 0.62)
+		elseif stretch > 0 then
+			target = if sign == side then v(-side * 0.12, 0.27, -0.43) else v(side * 0.28, 0.055, -0.56)
+			weight = stretch
+		end
+		if target then
+			upper, lower, palm = Pose.reachHand(torso, sign, torso * target, weight, upper, lower, palm)
+		end
+		if talk > 0 and sign == (if toward.X >= 0 then 1 else -1) then
+			local gesture = v(sign * 0.77, -0.05 + talk * 0.10, -0.49)
+			upper, lower, palm = Pose.reachHand(torso, sign, torso * gesture, talk, upper, lower, palm)
+		end
+		rig.arms[i].CFrame, rig.forearms[i].CFrame, rig.hands[i].CFrame = world(upper), world(lower), world(palm)
+		local heel = if sign == -side then settle * 0.075 else 0
+		local thigh, shin, boot =
+			Pose.leg(torso, CFrame.identity, sign, if sign == -1 then left else right, heel, -0.09)
+		rig.legs[i].CFrame, rig.shins[i].CFrame, rig.boots[i].CFrame = world(thigh), world(shin), world(boot)
+	end
+	for _, link in rig.displayDetails do
+		if link.part.Parent then
+			link.part.CFrame = link.driver.CFrame * link.offset
+		end
+	end
+	if tug > 0 or rig.hemExtended then
+		local jersey = rig.jersey or rig.model:FindFirstChild("Maillot sculpté")
+		if jersey then
+			rig.jersey, rig.jerseySize = jersey, rig.jerseySize or jersey.Size
+			local extension = rig.jerseySize.Y * 0.035 * tug * shirt
+			jersey.Size = rig.jerseySize + Vector3.yAxis * extension
+			-- The collar stays at its original height while the hem follows the hand.
+			jersey.CFrame *= CFrame.new(0, -extension * 0.5, 0)
+			rig.hemExtended = extension > 0
+		end
+	end
+	Skeleton.update(rig.model)
+	Face.expression(rig.head, if social > 0.45 then "satisfied" else "focus")
+	Face.step(
+		rig.head,
+		time + self.phase,
+		dt,
+		if social > 0.15 then partner elseif tracking > 0.15 and ball then ball.Position else nil,
+		still
+	)
+end
+
+return Idle
