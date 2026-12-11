@@ -4,6 +4,7 @@ local TweenService = game:GetService("TweenService")
 
 local Field = require(ReplicatedStorage.PleinAxe.Constants).Field
 local ControlGlyphs = require(script.Parent.ControlGlyphs)
+local Interaction = require(script.Parent.MenuInteraction)
 local MenuNavigation = require(script.Parent.MenuNavigation)
 local Theme = require(script.Parent.Theme)
 local UIIcons = require(script.Parent.UIIcons)
@@ -11,7 +12,6 @@ local UIIcons = require(script.Parent.UIIcons)
 local MatchHud = {}
 MatchHud.__index = MatchHud
 
-local press = TweenInfo.new(0.13, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local announcement = TweenInfo.new(0.17, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local center = Enum.TextXAlignment.Center
 
@@ -99,35 +99,11 @@ local function fixedButton(parent, callback, cue)
 	stroke(button, Theme.line, 0.58)
 	MenuNavigation.bind(button, callback)
 	button.Selectable = false
-	local hover, tween
-	local function paint(active)
-		local color = if active then Theme.raised else Theme.panel
-		if tween then
-			tween:Cancel()
-		end
-		if GuiService.ReducedMotionEnabled then
-			button.BackgroundColor3 = color
-		else
-			tween = TweenService:Create(button, press, { BackgroundColor3 = color })
-			tween:Play()
-		end
-	end
-	button.MouseEnter:Connect(function()
-		hover = true
-		paint(true)
-		if cue then
+	Interaction.tint(button, "BackgroundColor3", Theme.panel, Theme.raised)
+	Interaction.observe(button, function(_, _, reason)
+		if cue and reason == "hover" then
 			cue("hover", button)
 		end
-	end)
-	button.MouseLeave:Connect(function()
-		hover = false
-		paint(false)
-	end)
-	button.MouseButton1Down:Connect(function()
-		paint(false)
-	end)
-	button.MouseButton1Up:Connect(function()
-		paint(hover)
 	end)
 	button.Parent = parent
 	return button

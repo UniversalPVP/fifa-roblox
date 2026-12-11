@@ -3,6 +3,7 @@ local TweenService = game:GetService("TweenService")
 local UIS = game:GetService("UserInputService")
 
 local ControlGlyphs = require(script.Parent.ControlGlyphs)
+local Interaction = require(script.Parent.MenuInteraction)
 local ReplayCamera = require(script.Parent.ReplayCamera)
 local Theme = require(script.Parent.Theme)
 
@@ -54,8 +55,9 @@ local function decorate(parent, onSkip)
 	skip.AnchorPoint, skip.Position = Vector2.new(1, 0.5), UDim2.new(1, -6, 0.5, 0)
 	skip.Size = UDim2.new(0.44, -2, 0, 23)
 	skip.Font, skip.TextColor3, skip.TextSize = Enum.Font.GothamMedium, Theme.ice, 10
-	skip.Selectable = false
+	skip.AutoButtonColor, skip.Selectable = false, false
 	corner(skip, 4)
+	Interaction.tint(skip, "BackgroundColor3", Theme.raised, Theme.raised:Lerp(Theme.ice, 0.1))
 	skip.Activated:Connect(onSkip)
 	local track = frame("Frame", parent, "Lecture", Theme.line)
 	track.Position, track.Size = UDim2.new(0, 0, 1, -2), UDim2.new(1, 0, 0, 2)

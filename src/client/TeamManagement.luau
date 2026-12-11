@@ -1,6 +1,5 @@
-local GuiService = game:GetService("GuiService")
-local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
+local Interaction = require(script.Parent.MenuInteraction)
 local Theme = require(script.Parent.Theme)
 local Navigation = require(script.Parent.MenuNavigation)
 
@@ -99,20 +98,7 @@ local function action(parent, name, text, x, y, w, h, callback)
 	gui.Parent = parent
 	rounded(gui, 8)
 	Navigation.bind(gui, callback)
-	gui.MouseEnter:Connect(function()
-		if GuiService.ReducedMotionEnabled then
-			gui.TextColor3 = gold
-		else
-			TweenService:Create(gui, TweenInfo.new(0.13), { TextColor3 = gold }):Play()
-		end
-	end)
-	gui.MouseLeave:Connect(function()
-		if GuiService.ReducedMotionEnabled then
-			gui.TextColor3 = ice
-		else
-			TweenService:Create(gui, TweenInfo.new(0.13), { TextColor3 = ice }):Play()
-		end
-	end)
+	Interaction.tint(gui, "TextColor3", ice, gold)
 	return gui
 end
 

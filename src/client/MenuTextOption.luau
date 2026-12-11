@@ -1,7 +1,7 @@
 local GuiService = game:GetService("GuiService")
 local TweenService = game:GetService("TweenService")
-local UserInputService = game:GetService("UserInputService")
 
+local Interaction = require(script.Parent.MenuInteraction)
 local Navigation = require(script.Parent.MenuNavigation)
 local Theme = require(script.Parent.Theme)
 
@@ -23,23 +23,9 @@ selectionImage.Interactable = false
 
 local options = {}
 
-local function pointerMode(): boolean
-	local inputType = UserInputService:GetLastInputType()
-	return inputType ~= Enum.UserInputType.Touch
-		and inputType ~= Enum.UserInputType.Keyboard
-		and not Navigation.isGamepad(inputType)
-end
-
-UserInputService.LastInputTypeChanged:Connect(function()
-	local cue = if pointerMode() then "hover" else nil
-	for _, option in options do
-		option.paint(false, cue)
-	end
-end)
-
 GuiService:GetPropertyChangedSignal("ReducedMotionEnabled"):Connect(function()
-	for _, option in options do
-		option.paint(true)
+	for _, paint in options do
+		paint(true)
 	end
 end)
 
@@ -81,17 +67,15 @@ function MenuTextOption.attach(button: TextButton, cue, inset: number, marker: F
 
 	local scale = Instance.new("UIScale")
 	scale.Parent = caption
-	local active, hovered, clicked, destroyed = false, false, false, false
+	local active, hovered, focused, destroyed = false, false, false, false
+	local pressTimer: thread?
 	local highlighted = false
 	local targetScale, targetColor, targetShade
 	local scaleTween: Tween?, colorTween: Tween?, shadeTween: Tween?
 	local function paint(immediate: boolean?, sound: string?)
 		local still = GuiService.ReducedMotionEnabled
-		local hasFocus = if pointerMode()
-			then hovered
-			else GuiService.SelectedObject == button
-				and UserInputService:GetLastInputType() ~= Enum.UserInputType.Touch
-		hasFocus = hasFocus and Navigation.canFocus(button)
+		local hasFocus = hovered or focused
+		local clicked = pressTimer ~= nil and Navigation.isAvailable(button)
 		if hasFocus and not highlighted and sound and cue then
 			cue(sound, button)
 		end
@@ -151,42 +135,35 @@ function MenuTextOption.attach(button: TextButton, cue, inset: number, marker: F
 	end
 
 	local function press()
-		if destroyed or clicked or not Navigation.canFocus(button) then
+		if destroyed or not Navigation.canFocus(button) then
 			return
 		end
-		clicked = true
-		paint(true)
-		task.delay(clickDuration, function()
-			if not destroyed then
-				clicked = false
-				paint()
-			end
+		if pressTimer then
+			task.cancel(pressTimer)
+		end
+		pressTimer = task.delay(clickDuration, function()
+			pressTimer = nil
+			paint()
 		end)
+		paint(true)
 	end
 
-	options[button] = { paint = paint }
+	options[button] = paint
 	Navigation.onActivate(button, press)
-	button.MouseEnter:Connect(function()
-		if not hovered and UserInputService:GetLastInputType() ~= Enum.UserInputType.Touch then
-			hovered = true
-			paint(false, if pointerMode() then "hover" else nil)
+	Interaction.observe(button, function(isHovered, isFocused, reason)
+		hovered, focused = isHovered, isFocused
+		if not hovered and not focused and pressTimer then
+			task.cancel(pressTimer)
+			pressTimer = nil
 		end
-	end)
-	button.MouseLeave:Connect(function()
-		hovered = false
-		paint()
-	end)
-	button.SelectionGained:Connect(function()
-		paint(false, "focus")
-	end)
-	button.SelectionLost:Connect(function()
-		paint()
+		paint(reason == "clear", if reason == "hover" or reason == "focus" then reason else nil)
 	end)
 	button.InputBegan:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.Touch then
-			hovered = false
-			press()
-		elseif input.UserInputType == Enum.UserInputType.MouseButton1 then
+		if
+			input.UserInputType == Enum.UserInputType.Touch
+			or input.UserInputType == Enum.UserInputType.MouseButton1
+		then
+			Interaction.useInput(input)
 			press()
 		end
 	end)
@@ -199,6 +176,9 @@ function MenuTextOption.attach(button: TextButton, cue, inset: number, marker: F
 	button.Destroying:Once(function()
 		destroyed = true
 		options[button] = nil
+		if pressTimer then
+			task.cancel(pressTimer)
+		end
 		if scaleTween then
 			scaleTween:Cancel()
 		end

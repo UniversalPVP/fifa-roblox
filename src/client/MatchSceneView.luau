@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local ControlGlyphs = require(script.Parent.ControlGlyphs)
+local Interaction = require(script.Parent.MenuInteraction)
 local Theme = require(script.Parent.Theme)
 local Celebration = require(ReplicatedStorage.PleinAxe.Constants).Celebration
 
@@ -39,9 +40,10 @@ local function button(parent, name, pressed)
 	local gui = Instance.new("TextButton")
 	gui.Name, gui.Text = name, ""
 	gui.BackgroundColor3, gui.BackgroundTransparency = Theme.raised, 0.13
-	gui.AutoButtonColor, gui.Selectable, gui.BorderSizePixel = true, false, 0
+	gui.AutoButtonColor, gui.Selectable, gui.BorderSizePixel = false, false, 0
 	gui.Parent = parent
 	round(gui, 5)
+	Interaction.tint(gui, "BackgroundColor3", Theme.raised, Theme.raised:Lerp(Theme.ice, 0.1))
 	gui.Activated:Connect(pressed)
 	return gui
 end

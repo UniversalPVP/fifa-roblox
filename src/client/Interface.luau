@@ -14,6 +14,7 @@ local DecisionPresentation = require(script.Parent.DecisionPresentation)
 local MatchHud = require(script.Parent.MatchHud)
 local ManagerCareerUI = require(script.Parent.ManagerCareerUI)
 local PlayerCareerUI = require(script.Parent.PlayerCareerUI)
+local MenuInteraction = require(script.Parent.MenuInteraction)
 local MenuNavigation = require(script.Parent.MenuNavigation)
 local MenuScene = require(script.Parent.MenuScene)
 local MenuTextOption = require(script.Parent.MenuTextOption)
@@ -256,7 +257,12 @@ local function percent(value)
 end
 
 local function inputIsGamepad()
-	return ControlGlyphs.activeDevice() == "gamepad"
+	return MenuInteraction.getDevice() == "gamepad"
+end
+
+local function usesMenuFocus()
+	local device = MenuInteraction.getDevice()
+	return device == "gamepad" or device == "keyboard"
 end
 
 local academyDevice = ControlGlyphs.activeDevice
@@ -330,16 +336,17 @@ function Interface.new(parent, config, send, camera, settings, matchOptions, sav
 	self:refreshConfig()
 	self:setProfileStatus("loading")
 	GuiService.AutoSelectGuiEnabled = false
-	UIS.LastInputTypeChanged:Connect(function(inputType)
+	MenuInteraction.deviceChanged:Connect(function(device)
 		self:refreshMenuHint()
 		if self.refreshOverlayHints then
 			self:refreshOverlayHints()
 		end
 		self:refreshAcademyGuide()
 		self.decisions:setDevice(academyDevice())
-		if MenuNavigation.isGamepad(inputType) then
+		if device == "gamepad" then
 			self:syncNavigationFocus()
-		elseif inputType == Enum.UserInputType.MouseButton1 or inputType == Enum.UserInputType.Touch then
+		elseif device == "mouse" or device == "touch" then
+			self.menuFocus = nil
 			local selected = GuiService.SelectedObject
 			if selected and selected:IsDescendantOf(self.gui) then
 				GuiService.SelectedObject = nil
@@ -358,7 +365,7 @@ function Interface.new(parent, config, send, camera, settings, matchOptions, sav
 	UIS.GamepadConnected:Connect(refreshController)
 	UIS.GamepadDisconnected:Connect(refreshController)
 	GuiService.MenuClosed:Connect(function()
-		if inputIsGamepad() then
+		if usesMenuFocus() then
 			self:syncNavigationFocus()
 		end
 	end)
@@ -367,9 +374,6 @@ function Interface.new(parent, config, send, camera, settings, matchOptions, sav
 		self:refreshOverlayHints()
 		self:refreshAcademyGuide()
 		self.decisions:setDevice(academyDevice())
-		if inputIsGamepad() then
-			self:syncNavigationFocus()
-		end
 	end)
 	GuiService:GetPropertyChangedSignal("ReducedMotionEnabled"):Connect(function()
 		self.menuScene:show(self.menuPage, GuiService.ReducedMotionEnabled)
@@ -380,7 +384,11 @@ function Interface.new(parent, config, send, camera, settings, matchOptions, sav
 	GuiService:GetPropertyChangedSignal("SelectedObject"):Connect(function()
 		local selected = GuiService.SelectedObject
 		if selected and selected:IsDescendantOf(self.gui) then
-			MenuNavigation.reveal(selected)
+			if usesMenuFocus() and MenuNavigation.canFocus(selected) then
+				MenuNavigation.reveal(selected)
+			else
+				GuiService.SelectedObject = nil
+			end
 		end
 		if self.menu.Visible then
 			self:refreshMenuHint()
@@ -395,6 +403,7 @@ function Interface.new(parent, config, send, camera, settings, matchOptions, sav
 			self.stickRight = false
 		elseif x >= 0.72 and x > math.abs(y) and not self.stickRight then
 			self.stickRight = true
+			MenuInteraction.useInput(control)
 			if self.menu.Visible and not GuiService.MenuIsOpen and not UIS:GetFocusedTextBox() then
 				if not self.input or not self.input.capture then
 					self:openRailContent(GuiService.SelectedObject, true)
@@ -444,7 +453,7 @@ function Interface:queueMatchNavigation()
 		if scope and scope ~= self.menu then
 			MenuNavigation.linkContent(scope, nil)
 		end
-		if not scope or inputIsGamepad() then
+		if not scope or usesMenuFocus() then
 			self:syncNavigationFocus()
 		end
 	end)
@@ -455,6 +464,7 @@ function Interface:navigationInput(control, processed)
 	if not scope then
 		return false
 	end
+	MenuInteraction.useInput(control)
 	if MenuNavigation.isGamepad(control.UserInputType) then
 		self:syncNavigationFocus()
 	end
@@ -479,8 +489,8 @@ function Interface:navigationInput(control, processed)
 		return true
 	end
 	if
-		not processed
-		and control.UserInputType == Enum.UserInputType.Keyboard
+		control.UserInputType == Enum.UserInputType.Keyboard
+		and (not processed or key == Enum.KeyCode.Return or key == Enum.KeyCode.KeypadEnter)
 		and self:keyboardOverlay(key, scope, fallback)
 	then
 		return true
@@ -605,10 +615,16 @@ function Interface:buildMenu()
 			continue
 		end
 		local tab = button(rail, key, caption, 0, (index - 1) * 54, railWidth, 50, false, function()
-			if self.menuPage == key and self.settings.uiCue then
-				self.settings.uiCue("confirm", self.tabs[key])
+			if self.menuPage == key then
+				if self.settings.uiCue then
+					self.settings.uiCue("confirm", self.tabs[key])
+				end
+				if usesMenuFocus() then
+					self:queueMenuNavigation("content")
+				end
+			else
+				self:selectPage(key)
 			end
-			self:selectPage(key)
 		end)
 		tab.TextSize = 25
 		tab.FontFace = sportsFont
@@ -738,7 +754,7 @@ function Interface:buildMenu()
 	end, function(entry, focus)
 		self.pageEntry.PlayerCareer = entry
 		if self.menuPage == "PlayerCareer" then
-			self:queueMenuNavigation(if inputIsGamepad() then (focus or "content") else nil)
+			self:queueMenuNavigation(if usesMenuFocus() then (focus or "content") else nil)
 		end
 	end)
 	local academy = frame(content, "Academy", 0, 0, 1116, 503, ink, 1)
@@ -1005,7 +1021,7 @@ function Interface:buildControls(parent)
 	self.controlTabs = {}
 	for i, device in controlDevices do
 		local tab = button(box, device, deviceNames[device], 29 + (i - 1) * 122, 102, 110, 39, false, function()
-			self:openControlDevice(device, inputIsGamepad())
+			self:openControlDevice(device, usesMenuFocus())
 		end)
 		tab.BackgroundTransparency = 0.34
 		local activeMark = frame(tab, "OngletActif", 17, 34, 76, 2, mint)
@@ -1477,7 +1493,7 @@ function Interface:refreshMenuHint()
 		then padHint .. (if back
 			then (if playStation then "   ·   Rond   Retour" else "   ·   B   Retour")
 			else "")
-		elseif UIS.PreferredInput == Enum.PreferredInput.Touch then ""
+		elseif MenuInteraction.getDevice() == "touch" then ""
 		else "↑ ↓ ← →   Naviguer   ·   Entrée   Valider" .. (if back
 			then "   ·   Retour arrière"
 			else "")
@@ -1509,12 +1525,12 @@ function Interface:queueMenuNavigation(preferred)
 		end)
 		if GuiService.MenuIsOpen or UIS:GetFocusedTextBox() or (self.input and self.input.capture) then
 			return
-		elseif focus then
+		elseif focus and usesMenuFocus() then
 			local destination = if focus == "rail" then tab elseif focus == "content" then primary else focus
 			if not MenuNavigation.focus(destination, self.menu) then
 				MenuNavigation.focus(tab, self.menu)
 			end
-		elseif inputIsGamepad() then
+		elseif usesMenuFocus() then
 			self:syncNavigationFocus()
 		end
 	end)
@@ -1563,8 +1579,8 @@ function Interface:menuInput(input, processed)
 		end
 	elseif key == Enum.KeyCode.DPadRight then
 		self:openRailContent(current, true)
-	elseif input.UserInputType == Enum.UserInputType.Keyboard and not processed then
-		if keyboardDirections[key] then
+	elseif input.UserInputType == Enum.UserInputType.Keyboard then
+		if keyboardDirections[key] and not processed then
 			current = current or self.tabs[self.activeTab]
 			if key ~= Enum.KeyCode.Right or not self:openRailContent(current, false) then
 				if not MenuNavigation.focus(current[keyboardDirections[key]], self.menu) then
@@ -1574,7 +1590,7 @@ function Interface:menuInput(input, processed)
 		elseif key == Enum.KeyCode.Return or key == Enum.KeyCode.KeypadEnter then
 			if current then
 				MenuNavigation.activate(current)
-			elseif self.menuPage == "Match" or self.menuPage == "MatchSetup" then
+			elseif not processed and (self.menuPage == "Match" or self.menuPage == "MatchSetup") then
 				self:start()
 			end
 		end
@@ -1601,6 +1617,9 @@ function Interface:selectPage(page, focus, cue)
 	local hadMenuFocus = current and current:IsDescendantOf(self.menu)
 	if changed then
 		self:stopMenuTransition()
+		if hadMenuFocus and self.pages[self.menuPage] and current:IsDescendantOf(self.pages[self.menuPage]) then
+			GuiService.SelectedObject = nil
+		end
 	end
 	self.menuPage = page
 	if changed and page == "Controls" then
@@ -1639,7 +1658,7 @@ function Interface:selectPage(page, focus, cue)
 			self.settings.uiCue(cue or "confirm", self.tabs[self.activeTab])
 		end
 	end
-	local target = focus or (if inputIsGamepad() or (changed and hadMenuFocus) then "rail" else nil)
+	local target = focus or (if usesMenuFocus() and changed then "rail" else nil)
 	self:queueMenuNavigation(target)
 end
 
@@ -1944,7 +1963,10 @@ function Interface:showSubstitutions(open)
 		return
 	end
 	local selected = GuiService.SelectedObject
-	local usingFocus = inputIsGamepad() or (selected and selected:IsDescendantOf(self.overlay))
+	local usingFocus = usesMenuFocus() or (selected and selected:IsDescendantOf(self.overlay))
+	if selected and selected:IsDescendantOf(if open then self.overlaySummary else self.subPanel) then
+		GuiService.SelectedObject = nil
+	end
 	self.subPanel.Visible = open
 	self.overlaySummary.Visible = not open
 	if self.overlay.Visible then
@@ -2035,12 +2057,16 @@ function Interface:refreshSubstitutions()
 			end
 		end)
 	end
-	if inputIsGamepad() then
+	if usesMenuFocus() then
 		local current = GuiService.SelectedObject
 		if not canConfirm and current == self.subConfirm then
-			GuiService.SelectedObject = if scheduled then self.subCancel else self.subReturn
+			if not MenuNavigation.focus(if scheduled then self.subCancel else self.subReturn, self.subPanel) then
+				GuiService.SelectedObject = nil
+			end
 		elseif not scheduled and current == self.subCancel then
-			GuiService.SelectedObject = if canConfirm then self.subConfirm else self.subReturn
+			if not MenuNavigation.focus(if canConfirm then self.subConfirm else self.subReturn, self.subPanel) then
+				GuiService.SelectedObject = nil
+			end
 		end
 	end
 end

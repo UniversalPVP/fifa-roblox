@@ -4,9 +4,9 @@ Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en pa
 
 ## Jouer dans Studio
 
-Ouvrir `build/PleinAxe-v2.4.1.rbxl` dans Roblox Studio et appuyer sur **F5**. **Lancer le match** utilise l’affiche et les réglages indiqués à l’accueil. **Configurer** ouvre le choix des clubs, des tenues, de la difficulté, de la durée et du format. Le format **Coupe** départage les égalités en prolongation, puis aux tirs au but.
+Ouvrir `build/PleinAxe-v2.4.2.rbxl` dans Roblox Studio et appuyer sur **F5**. **Lancer le match** utilise l’affiche et les réglages indiqués à l’accueil. **Configurer** ouvre le choix des clubs, des tenues, de la difficulté, de la durée et du format. Le format **Coupe** départage les égalités en prolongation, puis aux tirs au but.
 
-La colonne de gauche donne accès au match rapide, aux deux carrières, à l’équipe, à l’entraînement et aux paramètres. Le multijoueur est indiqué « À venir ». **Entraînement** donne aussi accès à l’arène libre et aux statistiques. Les flèches du clavier, la croix directionnelle et le stick gauche déplacent la sélection. **Entrée** et **A / Croix** valident. Les boutons d’épaule changent de section ou de périphérique dans **Commandes**. **Retour arrière** ou **B / Rond** ramène à l’écran parent, ferme les remplacements ou reprend le match depuis la pause.
+La colonne de gauche donne accès au match rapide, aux deux carrières, à l’équipe, à l’entraînement et aux paramètres. Le multijoueur est indiqué « À venir ». **Entraînement** donne aussi accès à l’arène libre et aux statistiques. Les flèches du clavier, la croix directionnelle et le stick gauche déplacent le focus. **Entrée** et **A / Croix** ouvrent l’onglet ciblé. Sur l’onglet ouvert, une nouvelle validation place le focus dans son contenu. Les boutons d’épaule changent de section ou de périphérique dans **Commandes**. **Retour arrière** ou **B / Rond** ramène à l’écran parent, ferme les remplacements ou reprend le match depuis la pause.
 
 Dans **Carrière manager**, choisir un club et créer une saison. Le championnat comporte six journées. Chaque journée avance après le coup de sifflet final ou après une simulation. L’écran affiche le calendrier, le classement, le dernier résultat et l’objectif de fin de saison. Une nouvelle saison devient disponible après la dernière journée. Le budget, les transferts et les contrats restent à développer.
 
@@ -54,7 +54,7 @@ Le réglage **Replays de match** active le ralenti automatique, en plein écran 
 ## Développer
 
 ```powershell
-rojo build -o build/PleinAxe-v2.4.1.rbxl
+rojo build -o build/PleinAxe-v2.4.2.rbxl
 rojo serve default.project.json --port 34873
 pwsh -NoProfile -File tests/match-smoke.ps1
 pwsh -NoProfile -File tests/match-smoke.ps1 -AISituations

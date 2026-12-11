@@ -1,7 +1,7 @@
 local GuiService = game:GetService("GuiService")
 local TweenService = game:GetService("TweenService")
-local UserInputService = game:GetService("UserInputService")
 
+local Interaction = require(script.Parent.MenuInteraction)
 local Navigation = require(script.Parent.MenuNavigation)
 local Theme = require(script.Parent.Theme)
 
@@ -29,18 +29,24 @@ local function attach(button: GuiButton, cue)
 	corner.CornerRadius, corner.Parent = if shape then shape.CornerRadius else UDim.new(0, 5), tint
 	local rim = Instance.new("UIStroke")
 	rim.Color, rim.Transparency, rim.Thickness, rim.Parent = Theme.mint, 1, 2, tint
-	local hovered, focused, pressed = false, false, false
-	local tintTween, rimTween
-	local function paint()
+	local hovered, focused = false, false
+	local pressTimer: thread?
+	local tintTween: Tween?
+	local rimTween: Tween?
+	local function paint(immediate: boolean?)
 		if tintTween then
 			tintTween:Cancel()
-			rimTween:Cancel()
-			tintTween, rimTween = nil, nil
+			tintTween = nil
 		end
-		local enabled = Navigation.canFocus(button)
+		if rimTween then
+			rimTween:Cancel()
+			rimTween = nil
+		end
+		local enabled = Navigation.isAvailable(button)
+		local pressed = pressTimer ~= nil
 		local fill = if enabled and pressed then 0.79 elseif enabled and (hovered or focused) then 0.92 else 1
 		local edge = if enabled and focused then 0.03 elseif enabled and hovered then 0.58 else 1
-		if GuiService.ReducedMotionEnabled or pressed then
+		if immediate or GuiService.ReducedMotionEnabled or pressed then
 			tint.BackgroundTransparency, rim.Transparency = fill, edge
 		else
 			tintTween = TweenService:Create(tint, timing, { BackgroundTransparency = fill })
@@ -50,49 +56,46 @@ local function attach(button: GuiButton, cue)
 		end
 	end
 	local function press()
-		if not Navigation.canFocus(button) then
+		if not Navigation.isAvailable(button) then
 			return
 		end
-		pressed = true
-		paint()
-		task.delay(0.10, function()
-			if button.Parent then
-				pressed = false
-				paint()
-			end
+		if pressTimer then
+			task.cancel(pressTimer)
+		end
+		pressTimer = task.delay(0.10, function()
+			pressTimer = nil
+			paint()
 		end)
+		paint(true)
 	end
-	button.MouseEnter:Connect(function()
-		if hovered or UserInputService:GetLastInputType() == Enum.UserInputType.Touch then
-			return
+	Interaction.observe(button, function(isHovered, isFocused, reason)
+		hovered, focused = isHovered, isFocused
+		if not hovered and not focused and pressTimer then
+			task.cancel(pressTimer)
+			pressTimer = nil
 		end
-		hovered = true
-		paint()
-		if cue and Navigation.canFocus(button) then
-			cue("hover", button)
-		end
-	end)
-	button.MouseLeave:Connect(function()
-		hovered = false
-		paint()
-	end)
-	button.SelectionGained:Connect(function()
-		focused = true
-		paint()
-		if cue then
-			cue("focus", button)
+		paint(reason == nil or reason == "clear")
+		if cue and (reason == "hover" or reason == "focus") then
+			cue(reason, button)
 		end
 	end)
-	button.SelectionLost:Connect(function()
-		focused = false
-		paint()
+	button.Destroying:Once(function()
+		if pressTimer then
+			task.cancel(pressTimer)
+		end
+		if tintTween then
+			tintTween:Cancel()
+		end
+		if rimTween then
+			rimTween:Cancel()
+		end
 	end)
-	button:GetPropertyChangedSignal("Interactable"):Connect(paint)
 	button.InputBegan:Connect(function(input)
 		if
 			input.UserInputType == Enum.UserInputType.MouseButton1
 			or input.UserInputType == Enum.UserInputType.Touch
 		then
+			Interaction.useInput(input)
 			press()
 		end
 	end)

@@ -1,5 +1,16 @@
 # Rapport de tests
 
+## Version 2.4.2 · Navigation des menus · 11 décembre 2026
+
+| Parcours | Résultat dans Roblox Studio |
+|---|---|
+| Menus à la souris et au clavier | **26 états vérifiés** avec les entrées virtuelles Roblox à **710 × 623**. Les six sections s’ouvrent à la souris, puis avec les flèches et Entrée. Les vérifications couvrent le marqueur de page, le focus unique, l’échelle de survol, le pointeur immobile et le retour depuis la configuration du match, les commandes, l’arène libre et les statistiques. Un second parcours confirme l’ouverture de la saisie du nom en Carrière joueur et le changement de catégorie d’exercice. |
+| Cas du pointeur garé pendant la navigation à la manette | Une sonde locale dans Studio active le mode manette, déplace le focus Roblox sur six onglets, contrôle la remise à l’échelle de chaque onglet quitté et valide Paramètres par le gestionnaire du bouton. Un mouvement de souris rend ensuite le survol au pointeur et garde Paramètres comme rubrique ouverte. La sonde pilote le focus et l’activation. Les entrées natives **A / Croix**, **B / Rond**, croix et stick restent à confirmer avec une manette ou dans son widget Studio. |
+| Menus pendant le match | Lancement du match rapide, pause avec **P**, ouverture des remplacements à la souris, retour à la pause avec **Retour arrière** et restauration du focus sur Remplacements. Reprise au clavier puis à la souris, et retour à l’accueil depuis la pause. |
+| Vérifications statiques et simulation | Compilation Luau, analyse Selene et vérification Git passent. Les trois matchs du banc, les **315** situations de gameplay, les **14** contrôles du tampon de replays et les **6** vérifications de présentation en séance passent. |
+
+Le parcours souris et clavier se rejoue avec `tests/studio-menu-navigation.luau` dans le client d’une session Play démarrée sur Match rapide. Studio affiche encore l’avertissement déjà connu sur le type de ressource `203785492`.
+
 ## Version 2.4.1 · Audit transversal · 11 décembre 2026
 
 L’audit couvre les fonctions exposées par la version 2.4.0 et les correctifs de la 2.4.1. Un essai **Studio interactif** passe par l’interface et les entrées du client. Une **situation dirigée** place les acteurs ou avance le contexte dans une copie locale, puis utilise les systèmes de jeu. Un **test Luau** contrôle les modules de simulation avec un pilote automatisé. Les copies de recette sont exclues de la construction livrée.

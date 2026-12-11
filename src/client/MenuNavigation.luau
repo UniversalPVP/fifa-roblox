@@ -22,7 +22,7 @@ focusLine.BorderSizePixel = 0
 focusLine.Interactable = false
 focusLine.Parent = focusImage
 
-local function isAvailable(button: GuiButton): boolean
+function Navigation.isAvailable(button: GuiButton): boolean
 	local ancestor: Instance? = button
 	while ancestor do
 		if ancestor:IsA("GuiObject") and (not ancestor.Visible or not ancestor.Interactable) then
@@ -38,7 +38,14 @@ end
 function Navigation.bind(button: GuiButton, handler: () -> ())
 	actions[button] = { run = handler }
 	button.SelectionImageObject = focusImage
-	button.Activated:Connect(function()
+	button.Activated:Connect(function(input)
+		-- The menu routes keyboard confirmation explicitly. Roblox owns controller confirmation.
+		if input.UserInputType == Enum.UserInputType.Keyboard then
+			return
+		end
+		if Navigation.isGamepad(input.UserInputType) and GuiService.SelectedObject ~= button then
+			return
+		end
 		Navigation.activate(button, true)
 	end)
 	button.Destroying:Once(function()
@@ -55,7 +62,7 @@ end
 
 function Navigation.activate(button: GuiButton, native: boolean?)
 	local action = actions[button]
-	if action and (native or button.Selectable) and isAvailable(button) then
+	if action and (native or button.Selectable) and Navigation.isAvailable(button) then
 		if action.feedback then
 			action.feedback()
 		end
@@ -75,7 +82,7 @@ function Navigation.isGamepad(inputType: Enum.UserInputType?): boolean
 end
 
 function Navigation.canFocus(button: Instance?): boolean
-	return button ~= nil and button:IsA("GuiButton") and button.Selectable and isAvailable(button)
+	return button ~= nil and button:IsA("GuiButton") and button.Selectable and Navigation.isAvailable(button)
 end
 
 function Navigation.inScope(button: Instance?, scope: Instance): boolean

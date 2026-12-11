@@ -1,6 +1,6 @@
-local TweenService = game:GetService("TweenService")
 local Controls = require(game:GetService("ReplicatedStorage").PleinAxe.Controls)
 local ControlGlyphs = require(script.Parent.ControlGlyphs)
+local Interaction = require(script.Parent.MenuInteraction)
 local Theme = require(script.Parent.Theme)
 local Navigation = require(script.Parent.MenuNavigation)
 
@@ -90,12 +90,7 @@ local function action(parent, name, text, x, y, w, h, callback)
 	item.Parent = parent
 	rounded(item, 8)
 	Navigation.bind(item, callback)
-	item.MouseEnter:Connect(function()
-		TweenService:Create(item, TweenInfo.new(0.13), { TextColor3 = gold }):Play()
-	end)
-	item.MouseLeave:Connect(function()
-		TweenService:Create(item, TweenInfo.new(0.13), { TextColor3 = ice }):Play()
-	end)
+	Interaction.tint(item, "TextColor3", ice, gold)
 	return item
 end
 

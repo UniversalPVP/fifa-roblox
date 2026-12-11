@@ -2,6 +2,7 @@ local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local Interaction = require(script.Parent.MenuInteraction)
 local Theme = require(script.Parent.Theme)
 local UIIcons = require(script.Parent.UIIcons)
 local Prep = require(ReplicatedStorage:WaitForChild("PleinAxe"):WaitForChild("Constants")).RestartPreparation
@@ -94,8 +95,9 @@ function DecisionPresentation.new(parent, send)
 	skip.Font = Enum.Font.GothamBold
 	skip.TextColor3 = Theme.ice
 	skip.TextSize = 12
-	skip.Selectable = false
+	skip.AutoButtonColor, skip.Selectable = false, false
 	skip.Parent = panel
+	Interaction.tint(skip, "BackgroundColor3", Theme.raised, Theme.raised:Lerp(Theme.ice, 0.1))
 	corner(skip, 4)
 	local veil = Instance.new("Frame")
 	veil.Name = "TransitionReprise"
