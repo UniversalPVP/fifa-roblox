@@ -1,6 +1,5 @@
 local UserInputService = game:GetService("UserInputService")
 local CareerStyle = require(script.Parent.CareerStyle)
-local Interaction = require(script.Parent.MenuInteraction)
 local Grid = require(script.Parent.MenuGrid)
 local MenuIcons = require(script.Parent.MenuIcons)
 local Palette = require(script.Parent.MenuPalette)
@@ -94,17 +93,18 @@ local function label(parent, name, text, x, y, w, h, color, size, bold)
 	return gui
 end
 
-local function action(parent, name, text, x, y, w, h, callback)
+local function action(parent, name, text, x, y, w, h, callback, role)
 	local gui = Instance.new("TextButton")
 	gui.Name, gui.Text, gui.TextColor3 = name, text, ice
-	gui.Font, gui.TextSize = Enum.Font.BuilderSansBold, 14
+	gui.FontFace, gui.TextSize = Palette.label, 14
+	gui.TextTruncate = Enum.TextTruncate.AtEnd
 	gui.BackgroundColor3, gui.BorderSizePixel, gui.AutoButtonColor = raised, 0, false
 	gui.BackgroundTransparency = 0.16
+	gui:SetAttribute("MenuButtonRole", role or "secondary")
 	place(gui, x, y, w, h)
 	gui.Parent = parent
-	rounded(gui, 2)
+	rounded(gui, if role == "row" then 3 else 5)
 	Navigation.bind(gui, callback)
-	Interaction.tint(gui, "TextColor3", ice, signal)
 	return gui
 end
 
@@ -298,7 +298,7 @@ function TeamManagement:makeCard(parent, slot, width, height)
 			self:choose(slot)
 		end
 	end
-	local gui = action(parent, "Joueur" .. slot, "", 0, 0, width, height, choose)
+	local gui = action(parent, "Joueur" .. slot, "", 0, 0, width, height, choose, "row")
 	gui.ZIndex = 2
 	local bench = slot > STARTERS
 	local marker = box(gui, "Tenue", 4, 4, if bench then 28 else 24, height - 8, ink, 2)
@@ -409,7 +409,8 @@ function TeamManagement:buildTactics()
 				20,
 				32,
 				32,
-				changeSetting
+				changeSetting,
+				"icon"
 			)
 			MenuIcons.center(arrow, if step < 0 then "ChevronLeft" else "ChevronRight", 16, ice)
 		end
@@ -584,6 +585,7 @@ function TeamManagement:refresh()
 			else ink
 		card.border.Color = if self.pending == slot then signal elseif focused then ice else line
 		card.border.Transparency = if self.pending == slot then 0.04 elseif focused then 0.21 else 0.68
+		card.gui:SetAttribute("MenuButtonSelected", self.pending == slot or focused)
 	end
 	local actor = self.roster[self.focusNumber]
 	local activeSlot = table.find(options.lineup, actor.number)
@@ -600,7 +602,10 @@ function TeamManagement:refresh()
 		row.fill.Size = UDim2.fromScale(value, 1)
 	end
 	local note = options.instructions[tostring(actor.number)] or "Balanced"
-	self.instruction.Active, self.instruction.Selectable = not actor.keeper, not actor.keeper
+	local canChangeInstruction = not actor.keeper
+	self.instruction.Active = canChangeInstruction
+	self.instruction.Selectable = canChangeInstruction
+	self.instruction.Interactable = canChangeInstruction
 	self.instruction.Text = if actor.keeper then "Gardien" else "Équilibré"
 	self.instructionIcon.Visible = not actor.keeper
 	for _, choice in instructions do

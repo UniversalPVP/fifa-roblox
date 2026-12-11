@@ -131,14 +131,16 @@ local function button(parent, name, value, x, y, w, h, primary, handler)
 	obj.Text = value
 	obj.TextColor3 = primary and ink or ice
 	obj.TextSize = 15
-	obj.Font = Enum.Font.GothamBold
-	obj.BackgroundColor3 = primary and gold or raised
-	obj.AutoButtonColor = true
+	obj.FontFace = menuLabel
+	obj.BackgroundColor3 = primary and menuPaper or menuInk
+	obj.BackgroundTransparency = if primary then 0 else 0.26
+	obj.AutoButtonColor = false
+	obj:SetAttribute("MenuButtonRole", if primary then "primary" elseif w <= 48 then "icon" else "secondary")
 	obj.BorderSizePixel = 0
 	place(obj, x, y, w, h)
-	round(obj, 7)
+	round(obj, 6)
 	if not primary then
-		border(obj, line, 0.6)
+		border(obj, menuRule, 0.70)
 	end
 	MenuNavigation.bind(obj, handler)
 	obj.Parent = parent
@@ -185,17 +187,18 @@ local function emblem(parent, x, y, size)
 end
 
 local function menuAction(control: TextButton, primary: boolean, onPaper: boolean?)
+	control:SetAttribute("MenuButtonPaper", onPaper == true)
 	control.BackgroundColor3 = if primary and not onPaper then menuPaper else menuInk
-	control.BackgroundTransparency = if primary then 0 elseif onPaper then 1 else 0.83
+	control.BackgroundTransparency = if primary then 0 elseif onPaper then 0.95 else 0.32
 	control.TextColor3 = if primary == not onPaper then menuInk else menuPaper
 	control.FontFace = menuLabel
 	local corner = control:FindFirstChildOfClass("UICorner")
 	if corner then
-		corner.CornerRadius = UDim.new(0, 2)
+		corner.CornerRadius = UDim.new(0, 6)
 	end
 	local edge = control:FindFirstChildOfClass("UIStroke")
 	if edge then
-		edge.Color, edge.Transparency = if onPaper then menuInk else menuRule, if onPaper then 0.6 else 0.61
+		edge.Color, edge.Transparency = if onPaper then menuInk else menuRule, if onPaper then 0.66 else 0.70
 	end
 end
 
@@ -344,7 +347,7 @@ function Interface.new(parent, config, send, camera, settings, matchOptions, sav
 	self.decisions = DecisionPresentation.new(self.hud, send)
 	self:buildMenu()
 	self:buildOverlay()
-	UIFeedback.watch(self.menu, settings.uiCue, menuSignal)
+	UIFeedback.watch(self.menu, settings.uiCue)
 	UIFeedback.watch(self.overlay, settings.uiCue)
 	self.academyView:buildMatch(self.hud, self.gui, send)
 	UIFeedback.watch(self.academyView.result, settings.uiCue)
@@ -656,6 +659,7 @@ function Interface:buildMenu()
 			unavailable.FontFace = menuLabel
 			unavailable.TextTransparency = 0.23
 			unavailable.Interactable = false
+			unavailable:SetAttribute("PleinAxeButtonState", "disabled")
 			local padding = Instance.new("UIPadding")
 			padding.PaddingLeft, padding.Parent = UDim.new(0, railCaptionInset), unavailable
 			local glyph = MenuIcons.mount(unavailable, icon, 0, 0, 20, MenuPalette.muted)
@@ -1104,7 +1108,7 @@ function Interface:openControlDevice(device, focus)
 		self.controlStatus.Text = "Sélectionne un raccourci pour l’affecter."
 		self:refreshControls()
 	end
-	local tab = self.controlTabs[device][1]
+	local tab = self.controlTabs[device]
 	if self.pageEntry then
 		self.pageEntry.Controls = tab
 	end
@@ -1134,9 +1138,8 @@ function Interface:buildControls(parent)
 			self:openControlDevice(device, usesMenuFocus())
 		end)
 		menuAction(tab, false)
-		local activeMark = frame(tab, "OngletActif", 17, 34, 76, 2, menuSignal)
-		activeMark.Interactable = false
-		self.controlTabs[device] = { tab, activeMark }
+		tab:SetAttribute("MenuButtonRole", "tab")
+		self.controlTabs[device] = tab
 	end
 	self.controlFamily = button(box, "Symboles", "", 692, 102, 196, 39, false, function()
 		self.settings.glyphFamily = if self.settings.glyphFamily == "Auto"
@@ -1257,11 +1260,9 @@ function Interface:layoutSettingsPages(compact, compactHeight)
 	local tabY = ruleY + gap
 	local tabWidth = if compact then (innerWidth - 2 * gap) / 3 else 112
 	for i, device in controlDevices do
-		local tab, underline = table.unpack(self.controlTabs[device])
+		local tab = self.controlTabs[device]
 		place(tab, inset + (i - 1) * (tabWidth + gap), tabY, tabWidth, 40)
 		tab.TextSize = if compact then 18 else 15
-		underline.AnchorPoint = Vector2.new(0.5, 0)
-		underline.Position = UDim2.new(0.5, 0, 1, -6)
 	end
 	local secondaryY = tabY + (if compact then 48 else 0)
 	place(
@@ -1332,8 +1333,8 @@ function Interface:refreshControls()
 	self.controlCursor, self.matchHud.coachMode = nil, nil
 	for name, control in self.controlTabs do
 		local active = name == device
-		control[1].TextColor3 = if active then mint else ice
-		control[2].Visible = active
+		control.TextColor3 = if active then mint else ice
+		control:SetAttribute("MenuButtonSelected", active)
 	end
 	self:refreshOverlayHints()
 	self.controlFamily.Visible = device == "gamepad"
@@ -1929,6 +1930,7 @@ local function playerList(parent, name, title, x, maximum, pick)
 				end
 			end
 		)
+		control:SetAttribute("MenuButtonRole", "row")
 		local number = centered(control, "Numero", "", 4, 0, 30, 40, 13, gold, true)
 		local nameLabel = label(control, "Nom", "", 37, 2, 222, 21, 14, ice, true)
 		nameLabel.TextTruncate = Enum.TextTruncate.AtEnd

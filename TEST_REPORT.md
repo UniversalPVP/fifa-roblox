@@ -1,5 +1,20 @@
 # Rapport de tests
 
+## Version 2.6.3 · Boutons et navigation · 11 décembre 2026
+
+La navigation distingue le survol clair de la souris, le focus avec contour corail et la section ouverte avec son repère persistant. Le texte du rail s’agrandit de 4 % à partir du bord gauche en 150 ms. Les actions principales, les boutons de retour, les sélecteurs, les onglets et les lignes utilisent des traitements adaptés à leur rôle. La pression donne un retour bref. Un bouton désactivé est atténué et ignoré par la navigation. Les quatre sons de survol, de focus, de validation et de retour utilisent le volume des effets et une seule voix d’interface.
+
+| Vérification dans Roblox Studio | Résultat |
+|---|---|
+| Navigation à la souris et au clavier | **26 contrôles** depuis l’accueil, avec ouverture des six sections disponibles, validation, retour de la configuration, des commandes et des sous-pages de l’entraînement. |
+| Survol résiduel et états des boutons | **150 contrôles** sur l’interface en Play Solo. La souris reste au-dessus de Carrière joueur pendant que le focus change. Les anciens boutons retrouvent leur taille et perdent leur repère. La section ouverte garde sa marque. Le test vérifie aussi le maintien du clic sur Configurer, son activation au relâchement, le retour et l’entrée Multijoueur désactivée. Le mode manette est déclenché dans le client et le focus est piloté via GuiService. |
+| Sons | Les quatre ressources sont chargées et chaque son a émis un événement de lecture. Un survol immobile ne relance pas le son. Le clip exporté contient une piste AAC stéréo. |
+| Mise en page | **465 contrôles par résolution** à **1 920 × 1 080** et **2 560 × 1 440**, sans écart signalé par la sonde. |
+| Pause en match rapide | Match lancé depuis son bouton, pause ouverte par le HUD, consultation des remplacements, reprise, seconde pause et retour au menu réussis. |
+| Captures | Onze captures et une vidéo prises dans le place local v2.6.3. La capture de focus et la séquence correspondante dans la vidéo utilisent la simulation de l’état manette dans le client Studio. |
+
+La validation des entrées natives **D-pad, A et B** et du maintien de **A** reste à faire sur une manette physique ou depuis le panneau interactif de l’émulateur. Studio a reconnu la manette émulée, mais le panneau n’a pas pu être piloté dans cette session. Les vérifications ciblées se rejouent avec `tests/studio-menu-navigation.luau`, `tests/studio-menu-buttons.luau` et `tests/studio-menu-layout.luau`. La compilation Luau, Selene et StyLua passent. La console signale toujours l’avertissement antérieur sur la ressource `203785492`.
+
 ## Version 2.6.2 · Alignements du menu · 11 décembre 2026
 
 La grille dans `MenuGrid.luau` fixe le pas, les marges, les gouttières et les dimensions de référence des panneaux. L’accueil aligne les filets sur la feuille de match, recentre les emblèmes et donne un axe commun aux libellés de clubs. Les chevrons encadrent leurs valeurs, les icônes et les textes utilisent le milieu des boutons, les commandes séparent les descriptions des raccourcis et les carrières et l’entraînement ont des zones distinctes pour les titres, tableaux et actions.

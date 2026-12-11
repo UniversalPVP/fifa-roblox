@@ -85,7 +85,7 @@ local function fitTitle(gui: TextLabel)
 	fit.MinTextSize, fit.MaxTextSize, fit.Parent = 14, gui.TextSize, gui
 end
 
-local function button(parent, name, content, handler, primary)
+local function button(parent, name, content, handler, primary, role)
 	local gui = styleText(
 		Instance.new("TextButton"),
 		name,
@@ -94,7 +94,7 @@ local function button(parent, name, content, handler, primary)
 		if primary then Palette.pine else Palette.paper,
 		true
 	)
-	CareerStyle.action(gui, primary == true)
+	CareerStyle.action(gui, primary == true, role)
 	gui.Parent = parent
 	Navigation.bind(gui, handler)
 	return gui
@@ -345,12 +345,11 @@ local function buildHub(self, parent)
 	self.hub = hub
 	self.matchTab = button(hub, "OngletMatch", "Avant-match", function()
 		self:selectTab("match")
-	end)
+	end, false, "tab")
 	self.progressTab = button(hub, "OngletProgression", "Progression", function()
 		self:selectTab("progress")
-	end)
+	end, false, "tab")
 	self.tabRule = line(hub, "Separateur", 14, 52, 660)
-	self.tabAccent = frame(hub, "OngletActif", Palette.signal)
 	buildMatchTab(self, hub)
 	buildProgressTab(self, hub)
 	self.hubNotice = label(hub, "Message", "", 14, Palette.signal, true)
@@ -607,9 +606,10 @@ function PlayerCareerUI:renderHub(active)
 	local career, schedule = self.career, self.career.schedule
 	local matchTab = self.tab == "match"
 	self.dashboard.Visible, self.progression.Visible = matchTab, not matchTab
-	place(self.tabAccent, inset + (if matchTab then 0 else tabSpacing), tabBottom - 1, tabWidth, 2)
 	self.matchTab.TextColor3, self.progressTab.TextColor3 =
 		if matchTab then Palette.signal else Palette.paper, if matchTab then Palette.paper else Palette.signal
+	self.matchTab:SetAttribute("MenuButtonSelected", matchTab)
+	self.progressTab:SetAttribute("MenuButtonSelected", not matchTab)
 	local club = self.clubs[career.identity.club]
 	local fixture = schedule.next
 	if fixture then

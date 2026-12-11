@@ -6,6 +6,7 @@ local Theme = require(script.Parent.Theme)
 local Navigation = {}
 local right, down = Vector2.new(1, 0), Vector2.new(0, 1)
 local actions = setmetatable({}, { __mode = "k" })
+local suppressedActivations = setmetatable({}, { __mode = "k" })
 local scrollTweens = setmetatable({}, { __mode = "k" })
 local scrollTime = TweenInfo.new(0.13, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local focusImage = Instance.new("Frame")
@@ -40,7 +41,7 @@ function Navigation.bind(button: GuiButton, handler: () -> ())
 	button.SelectionImageObject = focusImage
 	button.Activated:Connect(function(input)
 		-- The menu routes keyboard confirmation explicitly. Roblox owns controller confirmation.
-		if input.UserInputType == Enum.UserInputType.Keyboard then
+		if suppressedActivations[input] or input.UserInputType == Enum.UserInputType.Keyboard then
 			return
 		end
 		if Navigation.isGamepad(input.UserInputType) and GuiService.SelectedObject ~= button then
@@ -51,6 +52,10 @@ function Navigation.bind(button: GuiButton, handler: () -> ())
 	button.Destroying:Once(function()
 		actions[button] = nil
 	end)
+end
+
+function Navigation.suppressActivationFor(input: InputObject)
+	suppressedActivations[input] = true
 end
 
 function Navigation.onActivate(button: GuiButton, feedback: () -> ())

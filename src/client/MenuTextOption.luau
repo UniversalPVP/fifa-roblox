@@ -7,13 +7,17 @@ local Palette = require(script.Parent.MenuPalette)
 
 local MenuTextOption = {}
 local hoverScale = 1.04
-local clickScale = 1.015
-local touchScale = 0.985
-local clickDuration = 0.085
-local focusTiming = TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-local idleColor = Palette.muted
-local focusColor = Palette.paper
-local clickColor = Palette.signal:Lerp(Palette.paper, 0.33)
+local pressDuration = 0.095
+local move = TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local pressMove = TweenInfo.new(0.075, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local states = {
+	normal = { text = Palette.muted, icon = Palette.muted, fill = 1, outline = 1 },
+	hover = { text = Palette.paper, icon = Palette.paper, fill = 0.92, outline = 1 },
+	focus = { text = Palette.paper, icon = Palette.paper, fill = 0.89, outline = 0.28 },
+	selected = { text = Palette.signal, icon = Palette.signal, fill = 0.95, outline = 1 },
+	pressed = { text = Palette.paper, icon = Palette.paper, fill = 0.78, outline = 0.14 },
+	disabled = { text = Palette.muted, icon = Palette.muted, fill = 1, outline = 1 },
+}
 
 local selectionImage = Instance.new("Frame")
 selectionImage.Name = "SelectionTexte"
@@ -32,23 +36,31 @@ end)
 function MenuTextOption.attach(button: TextButton, cue, inset: number, marker: Frame): (boolean) -> ()
 	button:SetAttribute("PleinAxeFeedback", true)
 	button.AutoButtonColor = false
-	button.BackgroundColor3 = Palette.pine
+	button.BackgroundColor3 = Palette.paper
 	button.BackgroundTransparency = 1
 	button.BorderSizePixel = 0
 	button.TextTransparency = 1
 	button.TextStrokeTransparency = 1
 	button.SelectionImageObject = selectionImage
 	local edge = button:FindFirstChildOfClass("UIStroke")
-	if edge then
-		edge.Enabled = false
+	if not edge then
+		edge = Instance.new("UIStroke")
+		edge.Parent = button
 	end
+	edge.ApplyStrokeMode, edge.Thickness = Enum.ApplyStrokeMode.Border, 1
+	edge.Color, edge.Transparency = Palette.signal, 1
+	local corner = button:FindFirstChildOfClass("UICorner")
+	if corner then
+		corner.CornerRadius = UDim.new(0, 5)
+	end
+	local icon = button:FindFirstChildWhichIsA("ImageLabel")
 
 	local caption = Instance.new("TextLabel")
 	caption.Name = "Libelle"
 	caption.Active, caption.Selectable, caption.Interactable = false, false, false
 	caption.AnchorPoint = Vector2.new(0, 0.5)
 	caption.Position = UDim2.new(0, inset, 0.5, 0)
-	caption.Size = UDim2.new(1 / hoverScale, -inset, 1, 0)
+	caption.Size = UDim2.new(1 / hoverScale, -inset - 12, 1, 0)
 	caption.BackgroundTransparency = 1
 	caption.BorderSizePixel = 0
 	caption.FontFace, caption.TextSize, caption.Text = button.FontFace, button.TextSize, button.Text
@@ -58,7 +70,7 @@ function MenuTextOption.attach(button: TextButton, cue, inset: number, marker: F
 	caption.Parent = button
 	local focus = Instance.new("Frame")
 	focus.Name = "Focus"
-	focus.AnchorPoint, focus.Position = Vector2.new(1, 0.5), UDim2.new(1, -5, 0.5, 0)
+	focus.AnchorPoint, focus.Position = Vector2.new(1, 0.5), UDim2.new(1, -8, 0.5, 0)
 	focus.Size = UDim2.fromOffset(0, 2)
 	focus.BackgroundColor3, focus.BackgroundTransparency = Palette.signal, 0
 	focus.BorderSizePixel, focus.Interactable = 0, false
@@ -67,105 +79,105 @@ function MenuTextOption.attach(button: TextButton, cue, inset: number, marker: F
 
 	local scale = Instance.new("UIScale")
 	scale.Parent = caption
-	local active, hovered, focused, destroyed = false, false, false, false
+	local active, hovered, focused = false, false, false
 	local pressTimer: thread?
-	local highlighted = false
-	local targetScale, targetColor, targetWidth
-	local scaleTween: Tween?, colorTween: Tween?, signalTween: Tween?
-	local function paint(immediate: boolean?, sound: string?)
-		local still = GuiService.ReducedMotionEnabled
-		local hasFocus = hovered or focused
-		local clicked = pressTimer ~= nil and Navigation.isAvailable(button)
-		if hasFocus and not highlighted and sound and cue then
-			cue(sound, button)
+	local tweens: { Tween } = {}
+	local lastState: string?
+	local function cancelMotion()
+		for _, tween in tweens do
+			tween:Cancel()
 		end
-		highlighted = hasFocus
+		table.clear(tweens)
+	end
+	local function cancelPress()
+		if pressTimer then
+			task.cancel(pressTimer)
+			pressTimer = nil
+		end
+	end
+	local function paint(immediate: boolean?)
+		local enabled = Navigation.canFocus(button)
+		local highlighted = enabled and (hovered or focused)
+		local state = if not enabled
+			then "disabled"
+			elseif pressTimer then "pressed"
+			elseif focused then "focus"
+			elseif hovered then "hover"
+			elseif active then "selected"
+			else "normal"
 		focus.Visible = highlighted
-		marker.Visible = active
-		local width = if clicked then 8 elseif highlighted then 15 else 0
-		if width ~= targetWidth or immediate then
-			targetWidth = width
-			if signalTween then
-				signalTween:Cancel()
-				signalTween = nil
-			end
-			local target = UDim2.fromOffset(width, 2)
+		marker.Visible = active and enabled
+		if not immediate and state == lastState then
+			return
+		end
+		lastState = state
+		button:SetAttribute("PleinAxeButtonState", state)
+		cancelMotion()
+		local style = states[state]
+		local still = GuiService.ReducedMotionEnabled
+		local timing = if state == "pressed" then pressMove else move
+		local function apply(object: Instance, goals)
 			if immediate or still then
-				focus.Size = target
+				for property, value in goals do
+					object[property] = value
+				end
 			else
-				signalTween = TweenService:Create(focus, focusTiming, { Size = target })
-				signalTween:Play()
+				local tween = TweenService:Create(object, timing, goals)
+				table.insert(tweens, tween)
+				tween:Play()
 			end
 		end
-		local color = if clicked
-			then clickColor
-			elseif highlighted then focusColor
-			elseif active then Palette.signal
-			else idleColor
-		if color ~= targetColor or immediate then
-			targetColor = color
-			if colorTween then
-				colorTween:Cancel()
-			end
-			if immediate or still then
-				caption.TextColor3 = color
-				colorTween = nil
-			else
-				colorTween = TweenService:Create(caption, focusTiming, { TextColor3 = color })
-				colorTween:Play()
-			end
+		apply(button, { BackgroundTransparency = style.fill })
+		apply(edge, { Transparency = style.outline })
+		apply(caption, {
+			TextColor3 = style.text,
+			TextTransparency = if enabled then 0 else 0.48,
+		})
+		if icon then
+			apply(icon, { ImageColor3 = style.icon, ImageTransparency = if enabled then 0 else 0.48 })
 		end
-		local size = if still
-			then 1
-			elseif clicked then (if highlighted then clickScale else touchScale)
-			elseif highlighted then hoverScale
-			else 1
-		if size ~= targetScale or immediate then
-			targetScale = size
-			if scaleTween then
-				scaleTween:Cancel()
-			end
-			if immediate or still then
-				scale.Scale = size
-				scaleTween = nil
-			else
-				scaleTween = TweenService:Create(scale, focusTiming, { Scale = size })
-				scaleTween:Play()
-			end
-		end
+		apply(scale, {
+			Scale = if still then 1 elseif state == "pressed" then 0.985 elseif highlighted then hoverScale else 1,
+		})
+		apply(focus, {
+			Size = UDim2.fromOffset(if focused then 12 elseif hovered then 8 else 0, 2),
+			BackgroundColor3 = if focused then Palette.signal else Palette.paper,
+		})
 	end
 
 	local function press()
-		if destroyed or not Navigation.canFocus(button) then
+		if not Navigation.canFocus(button) then
 			return
 		end
-		if pressTimer then
-			task.cancel(pressTimer)
-		end
-		pressTimer = task.delay(clickDuration, function()
+		cancelPress()
+		pressTimer = task.delay(pressDuration, function()
 			pressTimer = nil
 			paint()
 		end)
-		paint(true)
+		paint()
 	end
 
 	options[button] = paint
 	Navigation.onActivate(button, press)
 	Interaction.observe(button, function(isHovered, isFocused, reason)
+		local wasHighlighted = hovered or focused
 		hovered, focused = isHovered, isFocused
-		if not hovered and not focused and pressTimer then
-			task.cancel(pressTimer)
-			pressTimer = nil
+		if not hovered and not focused then
+			cancelPress()
 		end
-		paint(reason == "clear", if reason == "hover" or reason == "focus" then reason else nil)
+		if not wasHighlighted and (hovered or focused) and cue and (reason == "hover" or reason == "focus") then
+			cue(reason, button)
+		end
+		paint(reason == "clear" or reason == "availability" or reason == nil)
 	end)
 	button.InputBegan:Connect(function(input)
 		if
 			input.UserInputType == Enum.UserInputType.Touch
 			or input.UserInputType == Enum.UserInputType.MouseButton1
 		then
-			Interaction.useInput(input)
-			press()
+			if Interaction.useInput(input) then
+				press()
+			end
 		end
 	end)
 	button:GetPropertyChangedSignal("Text"):Connect(function()
@@ -175,22 +187,10 @@ function MenuTextOption.attach(button: TextButton, cue, inset: number, marker: F
 		caption.TextSize = button.TextSize
 	end)
 	button.Destroying:Once(function()
-		destroyed = true
 		options[button] = nil
-		if pressTimer then
-			task.cancel(pressTimer)
-		end
-		if scaleTween then
-			scaleTween:Cancel()
-		end
-		if colorTween then
-			colorTween:Cancel()
-		end
-		if signalTween then
-			signalTween:Cancel()
-		end
+		cancelPress()
+		cancelMotion()
 	end)
-	paint(true)
 	return function(selected: boolean)
 		active = selected
 		paint()

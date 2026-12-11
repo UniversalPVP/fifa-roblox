@@ -1,7 +1,6 @@
 local Controls = require(game:GetService("ReplicatedStorage").PleinAxe.Controls)
 local CareerStyle = require(script.Parent.CareerStyle)
 local ControlGlyphs = require(script.Parent.ControlGlyphs)
-local Interaction = require(script.Parent.MenuInteraction)
 local Grid = require(script.Parent.MenuGrid)
 local MenuIcons = require(script.Parent.MenuIcons)
 local Palette = require(script.Parent.MenuPalette)
@@ -100,15 +99,8 @@ local function action(parent, name, text, x, y, w, h, callback, menuStyle)
 	local item = Instance.new("TextButton")
 	item.Name, item.Text = name, text
 	item.Position, item.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(w, h)
-	item.TextSize, item.Font = 16, Enum.Font.GothamBold
-	item.BackgroundColor3, item.TextColor3, item.AutoButtonColor = raised, ice, false
+	CareerStyle.action(item, menuStyle == "primary", menuStyle)
 	item.Parent = parent
-	if menuStyle then
-		CareerStyle.action(item, menuStyle == "primary")
-	else
-		rounded(item, 8)
-		Interaction.tint(item, "TextColor3", ice, gold)
-	end
 	Navigation.bind(item, callback)
 	return item
 end
@@ -157,7 +149,7 @@ function AcademyUI.new(parent, freePage, statsPage, catalog, launch, settings, o
 			self.category = category
 			self.selected = nil
 			self:refresh()
-		end, "secondary")
+		end, "tab")
 		entry.TextXAlignment = Enum.TextXAlignment.Left
 		local inset = Instance.new("UIPadding")
 		inset.PaddingLeft, inset.Parent = UDim.new(0, 12), entry
@@ -172,7 +164,7 @@ function AcademyUI.new(parent, freePage, statsPage, catalog, launch, settings, o
 		local row = action(list, "Exercice" .. i, "", 16, 56 + (i - 1) * 52, 376, 44, function()
 			self.selected = self.rows[i].entry
 			self:refresh()
-		end, "secondary")
+		end, "row")
 		row.TextXAlignment = Enum.TextXAlignment.Left
 		local pad = Instance.new("UIPadding")
 		pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 12), UDim.new(0, 12)
@@ -370,17 +362,19 @@ function AcademyUI:refresh()
 		end
 	end
 	for i, row in self.rows do
-		row.button.Visible = i <= index
-		local current = row.entry == self.selected
+		local visible = i <= index
+		row.button.Visible = visible
+		local current = visible and row.entry == self.selected
 		row.button.TextColor3 = if current then Palette.signal else Palette.paper
 		row.button.BackgroundTransparency = if current then 0.23 else 0.78
 		row.button.Filet.BackgroundColor3 = if current then Palette.signal else Palette.rule
+		row.button:SetAttribute("MenuButtonSelected", current)
 	end
 	for i, button in self.categories do
 		local current = categoryOrder[i] == self.category
 		button.TextColor3 = if current then Palette.signal else Palette.paper
 		button.BackgroundTransparency = if current then 0.23 else 0.78
-		button.Filet.BackgroundColor3 = if current then Palette.signal else Palette.rule
+		button:SetAttribute("MenuButtonSelected", current)
 	end
 	self.listTitle.Text = self.category
 	self.progress.Text = string.format("%d / %d exercices", count, #self.catalog.Drills)
@@ -451,10 +445,10 @@ function AcademyUI:buildMatch(hud, gui, send)
 	self.resultRecord = write(result, "Record", "", 29, 174, 459, 33, 16, gray, false)
 	self.retry = action(result, "Recommencer", "Recommencer", 29, 228, 219, 45, function()
 		send("RetryDrill")
-	end)
+	end, "primary")
 	self.returnButton = action(result, "Retour", "Retour au centre", 266, 228, 222, 45, function()
 		send("Menu")
-	end)
+	end, "secondary")
 	self.resultScale, self.guideScale = Instance.new("UIScale"), Instance.new("UIScale")
 	self.resultScale.Parent, self.guideScale.Parent = result, guide
 	self.result.Visible, self.guide.Visible = false, false

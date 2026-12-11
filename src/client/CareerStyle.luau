@@ -1,4 +1,3 @@
-local Interaction = require(script.Parent.MenuInteraction)
 local Palette = require(script.Parent.MenuPalette)
 
 local Style = {}
@@ -29,15 +28,16 @@ function Style.surface(frame: GuiObject, color: Color3)
 	end
 end
 
-function Style.action(control: TextButton, primary: boolean)
-	local heading = control.Text ~= "‹" and control.Text ~= "›" and control.Text ~= "+"
+function Style.action(control: TextButton, primary: boolean, role: string?)
+	local buttonRole = role or (if primary then "primary" elseif control.Text == "" then "icon" else "secondary")
+	control:SetAttribute("MenuButtonRole", buttonRole)
 	control.FontFace = Palette.label
-	control.TextSize = if heading then 16 else control.TextSize
+	control.TextSize = 16
+	control.TextTruncate = Enum.TextTruncate.AtEnd
 	control.TextColor3 = if primary then Palette.pine else Palette.paper
-	Style.round(control, 2)
-	local idle = if primary then Palette.signal else Palette.pine
-	local crisp = if primary then idle:Lerp(Palette.paper, 0.16) else idle:Lerp(Palette.rule, 0.29)
+	Style.round(control, if buttonRole == "row" or buttonRole == "tab" then 4 else 5)
 	control.AutoButtonColor = false
+	control.BackgroundColor3 = if primary then Palette.signal else Palette.pine
 	control.BackgroundTransparency = if primary then 0 else 0.43
 	control:SetAttribute("PleinAxeIdleTransparency", control.BackgroundTransparency)
 	if not primary then
@@ -46,7 +46,6 @@ function Style.action(control: TextButton, primary: boolean)
 		keyline.Color, keyline.Transparency = Palette.rule, 0.7
 		keyline.Parent = control
 	end
-	Interaction.tint(control, "BackgroundColor3", idle, crisp, true)
 end
 
 return Style

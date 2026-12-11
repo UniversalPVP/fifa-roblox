@@ -9,10 +9,10 @@ local interfaceCue = "rbxasset://sounds/volume_slider.ogg"
 local stadiumBed = "rbxassetid://1847279317"
 local stadiumMusic = "rbxassetid://9042040977"
 local uiSpecs = {
-	hover = { speed = 1.42, volume = 0.062, low = -10, mid = -2, high = -12, passive = true },
-	focus = { speed = 1.30, volume = 0.074, low = -8, mid = 0, high = -11, passive = true },
-	confirm = { speed = 1.06, volume = 0.14, low = 2, mid = 1, high = -7, passive = false },
-	back = { speed = 0.73, volume = 0.105, low = 1, mid = -4, high = -16, passive = false },
+	hover = { speed = 1.48, volume = 0.052, low = -10, mid = -3, high = -13, passive = true },
+	focus = { speed = 1.28, volume = 0.065, low = -8, mid = 0, high = -12, passive = true },
+	confirm = { speed = 1.06, volume = 0.125, low = 2, mid = 1, high = -8, passive = false },
+	back = { speed = 0.75, volume = 0.095, low = 1, mid = -4, high = -16, passive = false },
 }
 local cueSpecs = {
 	pass = { "rbxassetid://9119322076", 1.14, 0.29 },
