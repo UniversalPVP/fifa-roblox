@@ -4,7 +4,9 @@ Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en pa
 
 ## Jouer dans Studio
 
-Ouvrir `build/PleinAxe-v2.9.0.rbxl` dans Roblox Studio et appuyer sur **F5**. L’accueil présente la feuille du match rapide au centre du Méridien, avec un joueur à l’échauffement derrière la présentation. Le terrain, le tunnel, la coursive, le vestiaire, la salle tactique et la galerie partagent le même décor 3D. Valider une rubrique déplace la caméra dans le centre. Dans **Mon équipe**, un plan de groupe précède le portrait du joueur de la fiche. Dans **Carrière joueur**, le vestiaire présente le personnage en cours de personnalisation. On peut choisir une autre rubrique pendant le trajet. Le réglage Roblox de réduction des animations affiche directement le cadrage d’arrivée.
+Ouvrir `build/PleinAxe-v2.10.0.rbxl` dans Roblox Studio et appuyer sur **F5**. L’accueil présente la feuille du match rapide au centre du Méridien, avec un joueur à l’échauffement derrière la présentation. Le terrain, le tunnel, la coursive, le vestiaire, la salle tactique et la galerie partagent le même décor 3D. Valider une rubrique déplace la caméra dans le centre. Dans **Mon équipe**, un plan de groupe précède le portrait du joueur de la fiche. Dans **Carrière joueur**, le vestiaire présente le personnage en cours de personnalisation. On peut choisir une autre rubrique pendant le trajet. Le réglage Roblox de réduction des animations affiche directement le cadrage d’arrivée.
+
+Les panneaux et le nom du lieu apparaissent en fondu. À la manette ou au clavier, la validation donne accès à la fiche pendant le déplacement de caméra. À la souris, une seconde validation de la rubrique permet d’ouvrir la fiche pendant le plan de présentation.
 
 Au bord du terrain, le joueur de présentation alterne les jongles, les étirements et les gestes de tenue pendant que deux coéquipiers s’échauffent. Dans la galerie et le vestiaire, les partenaires peuvent se regarder, se répondre d’un geste puis reprendre leur préparation. Le vestiaire utilise l’effectif du club choisi en carrière.
 
@@ -58,7 +60,7 @@ Le réglage **Replays de match** active le ralenti automatique, en plein écran 
 ## Développer
 
 ```powershell
-rojo build -o build/PleinAxe-v2.9.0.rbxl
+rojo build -o build/PleinAxe-v2.10.0.rbxl
 rojo serve default.project.json --port 34873
 pwsh -NoProfile -File tests/match-smoke.ps1
 pwsh -NoProfile -File tests/match-smoke.ps1 -AISituations

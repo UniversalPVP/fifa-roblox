@@ -63,6 +63,8 @@ Les objectifs de caméra du menu sont définis dans `MenuClubCameras`. À la val
 
 `MenuScene` prend la caméra à l’accueil. `MenuVenue` construit le centre d’entraînement côté client et `MenuPlayer` y anime un double du footballeur tiré de l’équipe à domicile. Au départ du match, `MenuScene` retire le décor et restaure les réglages d’éclairage du match. `MenuTextOption` anime le libellé à l’intérieur de sa zone interactive fixe. `MenuNavigation` gère les cibles au clavier et à la manette.
 
+`MenuPageMotion` met à jour les deux panneaux et le libellé du lieu après la mise à jour de la caméra. Le panneau sortant conserve temporairement son échelle dans un CanvasGroup inerte. La validation suivante reprend l’opacité affichée si le joueur revient sur ses pas. Le cliché de groupe et le portrait de présentation restent dégagés jusqu’au mouvement de cadrage final, sauf si l’utilisateur demande directement le contenu.
+
 `MatchAudio` fond l’ambiance entre le centre et les tribunes. Une voix active à la fois joue les sons de navigation. Les réglages de musique, d’effets et d’ambiance sont ceux des préférences du profil.
 
 Le rythme du onze contre onze est défini dans `Constants.Player` et appliqué aux titulaires et remplaçants. Les exercices gardent leur cadence de référence. `Rules.tackleContact` balaie la trajectoire du pied et compare le moment du contact avec les jambes et avec le ballon. Le sens de l’intervention, sa vitesse et la protection du porteur entrent dans la décision. Les feintes appliquent leur impulsion au contact tant que le joueur garde le ballon à portée.

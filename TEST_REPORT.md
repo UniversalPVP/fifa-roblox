@@ -1,5 +1,21 @@
 # Rapport de tests
 
+## Version 2.10.0 · Transitions des interfaces du menu · 11 décembre 2026
+
+La page sortante s’efface en 100 ms et libère immédiatement ses commandes. Le panneau entrant se décale de sept unités de mise en page au maximum. Le libellé du lieu et le papier de l’accueil ont leur propre fondu. Le déplacement de la caméra donne le rythme des apparitions. À la manette et au clavier, le contenu arrive en 160 ms, y compris au début d’un long trajet. À la souris, la galerie présente le groupe puis le portrait avant de faire apparaître la fiche. Une seconde validation de la rubrique l’ouvre pendant le trajet.
+
+| Parcours sur la construction locale livrée | Observation dans Studio |
+|---|---|
+| Transitions à 1 920 × 1 080 | Les 15 vérifications de `studio-menu-motion.luau` passent. Pendant le départ vers Paramètres, 5 images intermédiaires ont été relevées pour le panneau sortant, 14 pour l’entrant, 10 pour le nom du lieu et 9 pour le papier. Sur 13 images, le panneau entrait pendant que la caméra se déplaçait. |
+| Interruptions et retours | Galerie → salle tactique → entraînement → salle tactique → accueil, avec validations espacées de quelques images. Après la dernière validation, une seule page est restée visible et interactive. Contrôle répété après 3,5 s. Sur un essai isolé de retour en plein fondu, la transparence mesurée avant et après inversion était de 0,32346. |
+| Souris et clavier | Les 26 états du parcours de navigation passent, dont la sélection des six rubriques, les entrées dans les sous-pages et la restitution du focus au retour. |
+| Commandes de manette simulées | Les 10 vérifications de `studio-menu-motion-gamepad.luau` passent. Des intentions LB/RB et B ont été envoyées au gestionnaire du menu en Play Solo. Le test a aussi activé le bouton focalisé. Le panneau du vestiaire est devenu entièrement opaque 121 ms après le relevé du focus, pendant le trajet. L’émulateur de contrôleur était accessible mais ses entrées natives n’ont pas pu être confirmées. La chaîne matérielle, y compris A/Croix, reste à essayer avec une manette physique. |
+| Caméra et portraits | Les 15 contrôles de `studio-menu-camera.luau` passent, avec 219 images de déplacement comptées sur le parcours vers la galerie. Une seconde validation de Mon équipe à la souris a rendu la fiche visible et interactive pendant le trajet. |
+| Lisibilité et retour du match | À 2 560 × 1 440, les 465 contrôles de géométrie des dix pages et du menu commun sont passés. Match rapide lancé depuis l’accueil, pause ouverte, puis retour au menu vérifié. La feuille était opaque, le panneau revenu à sa position finale et la couche de sortie masquée. |
+| Réduction des animations | La voie d’affichage immédiat du module a été exécutée dans Studio pendant une inversion. Le titre et la page ont atteint leur état final sans couche résiduelle. L’activation du réglage d’accessibilité à l’échelle de Roblox reste à tester. |
+
+Compilation Luau, Selene et StyLua vérifiés. La console du client a signalé l’avertissement antérieur concernant la ressource `203785492`. Le lot contient deux captures directes et deux images extraites de la vidéo de 14,8 s. La capture de l’essai en 1 440p a été exportée par Studio en 1 920 × 1 080. Le projet utilise `LandscapeSensor` et `DeviceSafeInsets`.
+
 ## Version 2.9.0 · Joueurs au repos dans le centre · 11 décembre 2026
 
 Dans Studio, quatre contacts de jongle ont été observés. Le pied d’appui a dérivé de 0,0063 stud. La réponse du partenaire dans la galerie a suivi le premier geste de 3,41 s. L’ajustement du maillot a déplacé son bord de 0,0419 stud, puis le tissu a repris sa pose de repos. Les 15 contrôles de caméra du menu sont passés.

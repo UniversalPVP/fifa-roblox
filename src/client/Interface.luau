@@ -18,6 +18,7 @@ local MenuIcons = require(script.Parent.MenuIcons)
 local PlayerCareerUI = require(script.Parent.PlayerCareerUI)
 local MenuInteraction = require(script.Parent.MenuInteraction)
 local MenuNavigation = require(script.Parent.MenuNavigation)
+local MenuPageMotion = require(script.Parent.MenuPageMotion)
 local MenuPalette = require(script.Parent.MenuPalette)
 local MenuScene = require(script.Parent.MenuScene)
 local MenuTextOption = require(script.Parent.MenuTextOption)
@@ -363,6 +364,10 @@ function Interface.new(parent, config, send, camera, settings, matchOptions, sav
 	self:setProfileStatus("loading")
 	GuiService.AutoSelectGuiEnabled = false
 	MenuInteraction.deviceChanged:Connect(function(device)
+		if self.menu.Visible and (device == "gamepad" or device == "keyboard") then
+			self.revealContent = true
+			self.menuContent.Interactable = true
+		end
 		self:refreshMenuHint()
 		if self.refreshOverlayHints then
 			self:refreshOverlayHints()
@@ -404,7 +409,8 @@ function Interface.new(parent, config, send, camera, settings, matchOptions, sav
 	GuiService:GetPropertyChangedSignal("ReducedMotionEnabled"):Connect(function()
 		self.menuScene:show(self.menuPage, GuiService.ReducedMotionEnabled)
 		if GuiService.ReducedMotionEnabled then
-			self:stopMenuTransition()
+			self.pageMotion:finish()
+			self:paintMenuPaper(if self.menuPage == "Match" then 1 else 0)
 		end
 	end)
 	GuiService:GetPropertyChangedSignal("SelectedObject"):Connect(function()
@@ -690,6 +696,7 @@ function Interface:buildMenu()
 		local tab = button(rail, key, caption, 0, (index - 1) * 54, railWidth, 50, false, function()
 			if self.menuPage == key then
 				self.revealContent = true
+				self.menuContent.Interactable = true
 				if self.settings.uiCue then
 					self.settings.uiCue("confirm", self.tabs[key])
 				end
@@ -944,10 +951,10 @@ function Interface:buildMenu()
 		Settings = settingsPanel.Panneau.Modifier,
 		Controls = controls.Panneau.keyboard,
 	}
-	self.pageShade = fullFrame(content, "FonduOnglet", menuInk, 1)
-	self.pageShade.Interactable = false
-	self.pageShade.ZIndex = 5
-	self.pageShade.Visible = false
+	for _, layer in self.pages do
+		layer.Visible = false
+	end
+	self.pageMotion = MenuPageMotion.new(content, contentScale, location)
 end
 
 local function sectionPanel(parent, width, height)
@@ -1675,15 +1682,18 @@ function Interface:menuInput(input, processed)
 	end
 end
 
-function Interface:stopMenuTransition()
-	if self.menuTransition then
-		self.menuTransition:Cancel()
-	end
-	if self.pageFade then
-		self.pageFade:Cancel()
-	end
-	self.pageShade.Visible = false
-	self.pages[self.menuPage].Position = UDim2.fromOffset(0, 0)
+function Interface:paintMenuPaper(opacity)
+	self.paperOpacity = opacity
+	self.menuSheet.Visible = opacity > 0
+	self.menuSheet.BackgroundTransparency = 1 - opacity
+	self.menuSheet.Lisiere.BackgroundTransparency = 1 - opacity
+	local header = if self.menuPortrait then 0 else opacity
+	self.menuWordmark.TextColor3 = menuPaper:Lerp(menuInk, header)
+	self.menuHeaderRule.BackgroundColor3 = menuRule:Lerp(menuInk, header)
+	self.menuFooterRule.BackgroundColor3 = menuRule:Lerp(menuInk, opacity)
+	self.menuHint.TextColor3 = menuPaper:Lerp(menuInk, opacity)
+	local status = MenuPalette.muted:Lerp(menuInk, if self.menuPortrait then opacity else 0)
+	self.startStatus.TextColor3, self.profileStatus.TextColor3 = status, status
 end
 
 function Interface:selectPage(page, focus, cue)
@@ -1693,55 +1703,40 @@ function Interface:selectPage(page, focus, cue)
 	local changed = page ~= self.menuPage
 	local current = GuiService.SelectedObject
 	local hadMenuFocus = current and current:IsDescendantOf(self.menu)
-	if changed then
-		self:stopMenuTransition()
-		if hadMenuFocus and self.pages[self.menuPage] and current:IsDescendantOf(self.pages[self.menuPage]) then
-			GuiService.SelectedObject = nil
-		end
+	if changed and hadMenuFocus and current:IsDescendantOf(self.pages[self.menuPage]) then
+		GuiService.SelectedObject = nil
 	end
 	self.menuPage = page
-	self.menuSheet.Visible = page == "Match"
 	if changed and page == "Controls" then
 		local device = ControlGlyphs.activeDevice()
 		self:openControlDevice(if device == "touch" then "keyboard" else device)
 	end
 	local tabKey = subpageParent[page] or page
 	self.activeTab = tabKey
-	for key, layer in self.pages do
-		layer.Visible = key == page
-	end
 	for key, style in self.tabStyles do
 		style(key == tabKey)
 	end
-	local layer = self.pages[page]
 	local reducedMotion = GuiService.ReducedMotionEnabled
-	self.menuLocation.Text = self.menuScene:show(page, reducedMotion)
-	self.revealContent = focus == "content" or typeof(focus) == "Instance"
-	if changed and self.menuScene.showcase and not self.revealContent then
-		self.menuContent.GroupTransparency = 1
+	local title = self.menuScene:show(page, reducedMotion)
+	if changed then
+		self.revealContent = false
+	end
+	self.revealContent = self.revealContent or usesMenuFocus() or focus == "content" or typeof(focus) == "Instance"
+	self.pageMotion:present(self.pages[page], title, reducedMotion or not self.resolution, cue == "back")
+	local portraitShot = self.menuScene.shot == "Gallery" or self.menuScene.shot == "Locker"
+	self.menuContent.Interactable = self.revealContent == true
+		or not portraitShot
+		or self.menuContent.GroupTransparency < 0.96
+	if reducedMotion or not self.paperOpacity then
+		self:paintMenuPaper(if page == "Match" then 1 else 0)
 	end
 	self.playerCareer:setActive(page == "PlayerCareer" and self.menu.Visible)
 	self:refreshMenuHint()
 	if changed and self.resolution then
 		self:layoutMenu(self.resolution)
 	end
-	if changed then
-		layer.Position = UDim2.fromOffset(0, 0)
-		if not reducedMotion then
-			layer.Position =
-				UDim2.fromOffset(if self.menuPortrait then 0 else -14, if self.menuPortrait then 8 else 0)
-			self.pageShade.BackgroundColor3 = if page == "Match" then menuPaper else menuInk
-			self.pageFade = fade(self.pageShade, 0.76, 0.20)
-			self.menuTransition = TweenService:Create(
-				layer,
-				TweenInfo.new(0.20, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
-				{ Position = UDim2.fromOffset(0, 0) }
-			)
-			self.menuTransition:Play()
-		end
-		if self.settings.uiCue then
-			self.settings.uiCue(cue or "confirm", self.tabs[self.activeTab])
-		end
+	if changed and self.settings.uiCue then
+		self.settings.uiCue(cue or "confirm", self.tabs[self.activeTab])
 	end
 	local target = focus or (if usesMenuFocus() and changed then "rail" else nil)
 	self:queueMenuNavigation(target)
@@ -2470,6 +2465,8 @@ function Interface:updateState(state)
 	self.hud.Visible = phase ~= "Menu"
 	if menuHandoff then
 		self.menuScene:setVisible(self.menu.Visible)
+		self.pageMotion:finish()
+		self:paintMenuPaper(if self.menuPage == "Match" then 1 else 0)
 		self.playerCareer:setActive(self.menu.Visible and self.menuPage == "PlayerCareer")
 		self.startPending = false
 		if self.curtainFade then
@@ -2829,10 +2826,9 @@ function Interface:layoutMenu(viewport)
 	self.menuBase.Size = UDim2.fromOffset(width, height)
 	self.menuMasthead.Position = UDim2.fromOffset(left, top)
 	self.menuMasthead.Size = UDim2.fromOffset(usableWidth, 64)
-	self.menuWordmark.TextColor3 = if home and not portrait then menuInk else menuPaper
+	self:paintMenuPaper(self.paperOpacity)
 	self.menuHeaderRule.Size =
 		UDim2.fromOffset(if home and not portrait then width * 0.425 - left else usableWidth, 1)
-	self.menuHeaderRule.BackgroundColor3 = if home and not portrait then menuInk else menuRule
 	self.menuLocation.TextSize = if portrait then 13 else 16
 	local shallow = not portrait and viewport.Y < 525
 	local firstRow =
@@ -2899,27 +2895,24 @@ function Interface:layoutMenu(viewport)
 		sheet.Lisiere.Position = UDim2.new(1, -3, 0, 0)
 		sheet.Lisiere.Size = UDim2.new(0, 3, 1, 0)
 	end
-	self.menuFeature.Position = UDim2.fromOffset(0, (featureY - y) / contentScale)
 	local featureScale = if portrait
 		then math.min(usableWidth / fixtureSize.X, (height * 0.91 - y) / fixtureSize.Y, 1.14)
 		else math.min((width * 0.466 - x) / fixtureSize.X, (height * 0.865 - featureY) / fixtureSize.Y, 1.14)
-	self.menuFeatureScale.Scale = math.max(featureScale, 0.24) / contentScale
 	local sheetContentWidth = fixtureSize.X * math.max(featureScale, 0.24)
 	if home then
+		self.menuFeature.Position = UDim2.fromOffset(0, (featureY - y) / contentScale)
+		self.menuFeatureScale.Scale = math.max(featureScale, 0.24) / contentScale
 		self.menuHeaderRule.Size = UDim2.fromOffset(if portrait then usableWidth else sheetContentWidth, 1)
 	end
 	self.play.Size = UDim2.fromOffset(280, if shallow then 72 else 56)
 	self.configure.Size = UDim2.fromOffset(216, if shallow then 72 else 56)
 	self.menuFooter.Position = UDim2.fromOffset(left, height - 64)
 	self.menuFooter.Size = UDim2.fromOffset(usableWidth, 40)
-	self.menuFooterRule.BackgroundColor3 = if home then menuInk else menuRule
 	self.menuFooterRule.Size =
 		UDim2.fromOffset(if home and not portrait then sheetContentWidth else usableWidth, 1)
-	self.menuHint.TextColor3 = if home then menuInk else menuPaper
 	self.menuHint.Size = UDim2.fromOffset(usableWidth * (if portrait then 1 else 0.58), 36)
 	self.menuHint.TextSize = math.clamp(math.ceil(12 / scale), 15, 24)
 	for _, status in { self.startStatus, self.profileStatus } do
-		status.TextColor3 = if home and portrait then menuInk else MenuPalette.muted
 		local statusWidth = usableWidth * (if portrait then 0.96 else 0.39)
 		status.Position = UDim2.fromOffset(
 			usableWidth - statusWidth,
@@ -2963,17 +2956,18 @@ function Interface:updateFrame(power, dt)
 	if not self.hud.Visible then
 		self.menuScene:update(dt)
 		if self.menu.Visible then
-			local scene = self.menuScene
-			local hidden = scene.showcase and not self.revealContent
-			local alpha = if hidden then 1 else 0
-			if hidden and scene.detail and scene.travel.tween then
-				alpha = math.clamp((1 - scene.travel.progress.Value) * 2.4, 0, 1)
+			self.revealContent = self.revealContent or usesMenuFocus()
+			self.pageMotion:update(dt, self.menuScene, self.revealContent)
+			if not self.menuContent.Interactable and self.menuContent.GroupTransparency < 0.96 then
+				self.menuContent.Interactable = true
+				self:queueMenuNavigation()
 			end
-			local previous = self.menuContent.GroupTransparency
-			local nextAlpha = if scene.reducedMotion
-				then alpha
-				else previous + (alpha - previous) * (1 - math.exp(-dt * 14))
-			self.menuContent.GroupTransparency = if math.abs(nextAlpha - alpha) < 0.003 then alpha else nextAlpha
+			local target = if self.menuPage == "Match" then 1 else 0
+			if self.paperOpacity ~= target then
+				self:paintMenuPaper(
+					self.paperOpacity + math.clamp(target - self.paperOpacity, -dt / 0.17, dt / 0.17)
+				)
+			end
 		end
 		if self.startPending and os.clock() > self.nextStart + 1 then
 			self.startStatus.Text = "Le lancement prend du temps. Réessaie."
