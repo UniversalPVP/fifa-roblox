@@ -7,7 +7,14 @@ local Face = require(Shared.FootballerFace)
 local Skeleton = require(Shared.FootballerSkeleton)
 local Mesh = require(Shared.CharacterMesh)
 
-type Scene = { parent: Instance, transform: CFrame, ball: BasePart? }
+type Scene = {
+	parent: Instance,
+	transform: CFrame,
+	ball: BasePart?,
+	sourceName: string?,
+	name: string?,
+	route: ((number) -> CFrame)?,
+}
 
 local MenuPlayer = {}
 MenuPlayer.__index = MenuPlayer
@@ -24,13 +31,13 @@ local function part(model, name)
 	return if child and child:IsA("BasePart") then child else nil
 end
 
-local function sourcePlayer()
+local function sourcePlayer(sourceName: string?)
 	local stadium = Workspace:FindFirstChild("PleinAxeArena")
 	local footballers = stadium and stadium:FindFirstChild("Footballers")
 	if not footballers then
 		return nil
 	end
-	local striker = footballers:FindFirstChild("H11")
+	local striker = footballers:FindFirstChild(sourceName or "H11")
 	if striker and striker:IsA("Model") then
 		return striker
 	end
@@ -137,7 +144,24 @@ local function beat(time: number, beginning: number, ending: number): number
 	return math.sin(t * math.pi) ^ 2
 end
 
-local function pose(rig, time, dt, ball, still)
+local stridePeriod = 0.64
+local supportFraction = 0.56
+
+local function runningFoot(route, time, side, transform, scale)
+	local phase = (time / stridePeriod + (if side == 1 then 0.5 else 0)) % 1
+	local contact = time + (supportFraction / 2 - phase) * stridePeriod
+	local toe = Vector3.new(side * 0.28 * scale, AthletePose.BootHeight * scale, 0)
+	local worldFoot = route(contact) * toe
+	if phase > supportFraction then
+		local swing = (phase - supportFraction) / (1 - supportFraction)
+		local travel = swing * swing * (3 - 2 * swing)
+		worldFoot = worldFoot:Lerp(route(contact + stridePeriod) * toe, travel)
+			+ Vector3.yAxis * (math.sin(swing * math.pi) * 0.36 * scale)
+	end
+	return transform:PointToObjectSpace(worldFoot) / scale
+end
+
+local function pose(rig, time, dt, ball, still, route)
 	local breath = math.sin(time * 1.52)
 	local shift = math.sin(time * 0.53 + 0.6) * 0.78 + math.sin(time * 0.93) * 0.22
 	local cycle = time % 12.6
@@ -149,6 +173,15 @@ local function pose(rig, time, dt, ball, still)
 		AthletePose.Height + 0.020 * breath - adjust * 0.027,
 		0.014 - 0.032 * shift
 	) * CFrame.Angles(0.028 + breath * 0.017 - glance * 0.046, 0.08 + 0.08 * shift, -0.033 + 0.036 * shift)
+	local jog = route and not still
+	local stride = if jog then time / stridePeriod * math.pi * 2 else 0
+	if route then
+		rig.transform = route(time)
+	end
+	if jog then
+		torso = CFrame.new(0, AthletePose.Height - 0.16 + math.cos(stride * 2) * 0.06, 0)
+			* CFrame.Angles(-0.15, math.sin(stride) * 0.095, math.cos(stride) * 0.045)
+	end
 	local function world(frame)
 		return rig.transform * AthletePose.scaleFrame(frame, Vector3.zero, rig.scale)
 	end
@@ -165,17 +198,21 @@ local function pose(rig, time, dt, ball, still)
 	)
 	for _, limb in ipairs(rig.limbs) do
 		local side = limb.side
+		local swing = side * (0.12 + 0.105 * shift) + 0.037 * breath + adjust * 0.06
 		local arm, forearm, hand = AthletePose.arm(
 			torso,
 			side,
-			side * (0.12 + 0.105 * shift) + 0.037 * breath + adjust * 0.06,
-			0.22 + side * 0.054 + breath * 0.019,
-			0.31 + side * 0.12 + 0.083 * shift
+			if jog then math.cos(stride) * side * 0.46 else swing,
+			if jog then 0.16 else 0.22 + side * 0.054 + breath * 0.019,
+			if jog then 0.98 else 0.31 + side * 0.12 + 0.083 * shift
 		)
 		limb.arm.CFrame, limb.forearm.CFrame, limb.hand.CFrame = world(arm), world(forearm), world(hand)
 		local heel = if side == 1 then adjust else 0
-		local shoe = Vector3.new(side * 0.36, AthletePose.BootHeight, limb.bootZ + heel * 0.026)
-		local thigh, shin, boot = AthletePose.leg(torso, CFrame.identity, side, shoe, heel * 0.085, -0.15)
+		local shoe = if jog
+			then runningFoot(route, time, side, rig.transform, rig.scale)
+			else Vector3.new(side * 0.36, AthletePose.BootHeight, limb.bootZ + heel * 0.026)
+		local thigh, shin, boot =
+			AthletePose.leg(torso, CFrame.identity, side, shoe, if jog then 0 else heel * 0.085, -0.15)
 		limb.thigh.CFrame, limb.shin.CFrame, limb.boot.CFrame = world(thigh), world(shin), world(boot)
 	end
 	for _, link in ipairs(rig.details) do
@@ -284,12 +321,15 @@ function MenuPlayer:setKit(shirt: Color3, accent: Color3)
 end
 
 function MenuPlayer:loadRig()
-	local source = sourcePlayer()
+	local scene = self.scene
+	local source = sourcePlayer(scene and scene.sourceName)
 	if not source or not source.Archivable or (source:GetAttribute("SculptPending") or 0) > 0 then
 		return
 	end
 	local model = source:Clone()
-	local scene = self.scene
+	if scene then
+		model.Name = scene.name or "Joueur de présentation"
+	end
 	local rig = prepareRig(model, if scene then scene.transform else CFrame.identity, scene ~= nil)
 	if not rig then
 		model:Destroy()
@@ -298,7 +338,14 @@ function MenuPlayer:loadRig()
 	self.rig, self.source = rig, source
 	self:applyKit()
 	Face.expression(rig.head, "focus")
-	pose(rig, if self.reducedMotion then 0 else self.time, POSE_INTERVAL, scene and scene.ball, self.reducedMotion)
+	pose(
+		rig,
+		if self.reducedMotion then 0 else self.time,
+		POSE_INTERVAL,
+		scene and scene.ball,
+		self.reducedMotion,
+		scene and scene.route
+	)
 	if self.visible or not scene then
 		model.Parent = self.world
 	end
@@ -307,6 +354,20 @@ function MenuPlayer:loadRig()
 			self:clearRig()
 		end
 	end)
+end
+
+function MenuPlayer:place(transform: CFrame)
+	self.scene.transform = transform
+	if self.rig then
+		self.rig.transform = transform
+		pose(
+			self.rig,
+			if self.reducedMotion then 0 else self.time,
+			POSE_INTERVAL,
+			self.scene.ball,
+			self.reducedMotion
+		)
+	end
 end
 
 function MenuPlayer:setVisible(visible: boolean, reducedMotion: boolean)
@@ -320,7 +381,7 @@ function MenuPlayer:setVisible(visible: boolean, reducedMotion: boolean)
 		end
 	elseif self.rig then
 		if visible and reducedMotion and motionChanged then
-			pose(self.rig, 0, POSE_INTERVAL, self.scene and self.scene.ball, true)
+			pose(self.rig, 0, POSE_INTERVAL, self.scene and self.scene.ball, true, self.scene and self.scene.route)
 		end
 		if self.scene then
 			local parent = if visible then self.world else nil
@@ -345,7 +406,14 @@ function MenuPlayer:update(dt: number)
 		self.time += math.min(dt, 0.1)
 		self.elapsed += dt
 		if self.elapsed >= POSE_INTERVAL then
-			pose(self.rig, self.time, self.elapsed, self.scene and self.scene.ball, false)
+			pose(
+				self.rig,
+				self.time,
+				self.elapsed,
+				self.scene and self.scene.ball,
+				false,
+				self.scene and self.scene.route
+			)
 			self.elapsed %= POSE_INTERVAL
 		end
 	end

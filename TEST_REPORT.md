@@ -1,5 +1,19 @@
 # Rapport de tests
 
+## Version 2.7.0 · Centre du Méridien · 11 décembre 2026
+
+Le terrain éclairé avec son atelier de conduite débouche sur le tunnel et la coursive du pavillon. La coursive dessert le vestiaire, la salle tactique et la galerie, qui expose la tenue de Vesper Rive et accueille le joueur de présentation sur un podium. Un second joueur suit une boucle d’échauffement sur la pelouse avec des appuis animés. Le décor utilise des matériaux et lumières Roblox. Les cadrages sont définis dans `MenuClubCameras.luau` avec un fondu court entre les espaces. Le menu charge le centre côté client et le retire du monde pendant le match.
+
+| Vérification dans Roblox Studio | Résultat |
+|---|---|
+| Parcours **1 920 × 1 080** | **32 contrôles** depuis l’accueil. Les cadrages du terrain, du tunnel, de la salle tactique, de la galerie, du vestiaire et de la coursive sont atteints par les boutons du jeu. Le joueur se déplace sur la pelouse, le ballon suit la présentation jusqu’au podium et l’échauffement est suspendu dans les pièces. |
+| Passage menu–match–menu | Match rapide lancé depuis l’accueil, puis retour via le menu de pause. Le centre et son étalonnage sont retirés en match, l’éclairage du stade reprend et le même centre réapparaît au retour. |
+| Lisibilité | **439 contrôles** de mise en page à **2 560 × 1 440**, aucun écart signalé par la sonde. L’accueil paysage **750 × 382** et son intitulé ont aussi été contrôlés visuellement. Les **26 contrôles** de navigation à la souris et au clavier passent en 1080p. |
+| Mesures à **1 920 × 1 080** | Sept cadrages échantillonnés. Le poste de test approche **60 i/s** dans six cadrages. Le terrain est passé de **50,6 i/s** sur le premier échantillon à **60 i/s** sur 120 images après stabilisation, avec un 95e centile à **18,1 ms**. L’analyse de scène a relevé jusqu’à **63 031 triangles et 194 appels de rendu**, passe d’ombres exclue, pour l’accueil avec interface et deux joueurs. |
+| Captures | Neuf captures et un clip de 17 secondes pris sur le place local v2.7.0. Les vues des espaces masquent temporairement l’interface dans Studio. Le clip montre les cadrages tels qu’ils changent en naviguant dans le jeu. |
+
+La compilation Luau, Selene et StyLua passent. La console signale toujours l’avertissement antérieur sur la ressource `203785492`. Les mesures de rendu concernent la machine de test et la simulation d’écran de Studio. Il reste à mesurer les performances sur un téléphone physique.
+
 ## Version 2.6.3 · Boutons et navigation · 11 décembre 2026
 
 La navigation distingue le survol clair de la souris, le focus avec contour corail et la section ouverte avec son repère persistant. Le texte du rail s’agrandit de 4 % à partir du bord gauche en 150 ms. Les actions principales, les boutons de retour, les sélecteurs, les onglets et les lignes utilisent des traitements adaptés à leur rôle. La pression donne un retour bref. Un bouton désactivé est atténué et ignoré par la navigation. Les quatre sons de survol, de focus, de validation et de retour utilisent le volume des effets et une seule voix d’interface.

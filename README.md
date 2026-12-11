@@ -4,7 +4,9 @@ Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en pa
 
 ## Jouer dans Studio
 
-Ouvrir `build/PleinAxe-v2.6.3.rbxl` dans Roblox Studio et appuyer sur **F5**. L’accueil présente la feuille du match rapide et le joueur au centre d’entraînement du Méridien. **Lancer le match** utilise les clubs et les réglages affichés. **Configurer** ouvre le choix des clubs, des tenues, de la difficulté, de la durée et du format. Le format **Coupe** départage les égalités en prolongation, puis aux tirs au but.
+Ouvrir `build/PleinAxe-v2.7.0.rbxl` dans Roblox Studio et appuyer sur **F5**. L’accueil présente la feuille du match rapide au centre du Méridien, avec un joueur à l’échauffement derrière la présentation. Le terrain, le tunnel, la coursive, le vestiaire, la salle tactique et la galerie partagent le même décor 3D. La caméra choisit un cadrage par rubrique.
+
+**Lancer le match** utilise les clubs et les réglages affichés. **Configurer** ouvre le choix des clubs, des tenues, de la difficulté, de la durée et du format. Le format **Coupe** départage les égalités en prolongation, puis aux tirs au but.
 
 La colonne des modes, à droite sur les écrans larges, donne accès au match rapide, aux deux carrières, à l’équipe, à l’entraînement et aux paramètres. Le multijoueur est indiqué « À venir ». **Entraînement** donne aussi accès à l’arène libre et aux statistiques. Les flèches du clavier, la croix directionnelle et le stick gauche déplacent le focus. **Entrée** et **A / Croix** ouvrent l’onglet ciblé. Sur l’onglet ouvert, une nouvelle validation place le focus dans son contenu. Les boutons d’épaule changent de section ou de périphérique dans **Commandes**. **Retour arrière** ou **B / Rond** ramène à l’écran parent, ferme les remplacements ou reprend le match depuis la pause.
 
@@ -54,7 +56,7 @@ Le réglage **Replays de match** active le ralenti automatique, en plein écran 
 ## Développer
 
 ```powershell
-rojo build -o build/PleinAxe-v2.6.3.rbxl
+rojo build -o build/PleinAxe-v2.7.0.rbxl
 rojo serve default.project.json --port 34873
 pwsh -NoProfile -File tests/match-smoke.ps1
 pwsh -NoProfile -File tests/match-smoke.ps1 -AISituations

@@ -1704,7 +1704,7 @@ function Interface:selectPage(page, focus, cue)
 	end
 	local layer = self.pages[page]
 	local reducedMotion = GuiService.ReducedMotionEnabled
-	self.menuScene:show(page, reducedMotion)
+	self.menuLocation.Text = self.menuScene:show(page, reducedMotion)
 	self.playerCareer:setActive(page == "PlayerCareer" and self.menu.Visible)
 	self:refreshMenuHint()
 	if changed and self.resolution then
