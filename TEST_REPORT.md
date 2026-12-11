@@ -1,5 +1,56 @@
 # Rapport de tests
 
+## Version 2.11.1 · Accueil et déplacements de caméra · 12 décembre 2026
+
+Construction locale Rojo `build/PleinAxe-v2.11.1.rbxl`. SHA-256 `C0A6DDB01091A73DFB2649D8337C1356452E3E22241CA7BD18085926BABCF356`. Play Solo dans Studio, profil de session locale. Aucune publication Roblox.
+
+### Changements et problèmes reproduits
+
+- **Accueil.** L’ancien écran créait les modèles de 22 joueurs dès l’ouverture puis les recréait au lancement du match. Les deux effectifs restent disponibles dans les données. Le premier affichage ne prépare que les trois joueurs de la scène. Les intérieurs et les doubles de présentation sont répartis sur plusieurs images. La construction de l’interface se fait par lots hors de `PlayerGui`. La texture du tissu réutilise le motif périodique de 8 × 8 pixels à sa résolution d’origine.
+- **Match rapide.** Suppression de la grande feuille inclinée. Les clubs, les écussons, les conditions et les deux actions occupent environ 31 % de la largeur en 16:9. Le panneau de configuration passe de 1116 × 536 à 976 × 424 unités en paysage. En portrait, le contenu descend sous le personnage. Le premier essai laissait le format d’équipe sur ses jambes.
+- **Carrière manager.** Le panneau est invisible et inactif pendant le trajet. Le bandeau de navigation reste disponible. La validation anticipée est reportée à l’arrivée et annulée en cas de changement de destination. L’entrée du contenu dure 160 ms.
+- **Caméra.** Chaque déplacement élémentaire prend 0,27 à 1,10 s au lieu de 0,70 à 3,25 s. Les pauses de cadrage passent de 520 à 150 ms. Les portraits peuvent enchaîner plusieurs trajets. Le flou de vitesse utilise un `BlurEffect` sur le décor et une ouverture transitoire du champ de 4 degrés au maximum. Ce flou est uniforme, sans calcul de vecteurs de mouvement par pixel. Le texte reste net. Le visionnage de la première vidéo a révélé une trajectoire qui pouvait croiser la course d’échauffement. Le détour ajouté dans la version livrée laisse au moins 3,12 studs de marge sur le trajet mesuré vers la galerie.
+- **Ressource 203785492.** Même avertissement dans une place témoin vide. Rojo 7.6.1 passait son son de notification au préchargement des images. Sur ce poste uniquement, `RojoManagedPlugin.rbxm` ignore désormais la branche `Assets.Sounds` dans ce préchargement. Le son reste référencé pour les notifications. Le témoin relancé a conservé l’interface de Rojo et le message a disparu. Le fichier du plugin ne fait partie ni du jeu ni de l’archive. Voir `BUGS.md` pour la sauvegarde et la restauration.
+
+### Mesures du premier affichage
+
+La sonde `tests/studio-menu-startup.client.luau` est montée dans `ReplicatedFirst` de constructions locales distinctes. Les colonnes de temps partent du démarrage du script client, et non du clic sur F5. Les images sont échantillonnées sur les cinq premières secondes qui suivent l’apparition du menu, sans enregistrement vidéo, à 1990 × 1124. « Joueur » correspond à la présence du modèle principal dans la scène. La sonde de finitions a été exécutée avant le dernier détour de caméra, inactif à l’accueil. Les captures livrées sont prises sur la construction finale sans sonde.
+
+| Construction | Menu | Joueur | Images | 95e centile | Maximum | Images > 33,33 ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2.10.1 | 3,066 s | 5,889 s | 217 | 43,62 ms | 275,92 ms | 17 |
+| Après optimisation, premier Play | 2,174 s | 3,840 s | 219 | 43,40 ms | 304,95 ms | 11 |
+| Deuxième Play | 2,179 s | 3,338 s | 265 | 18,98 ms | 132,71 ms | 6 |
+| Troisième Play | 2,147 s | 3,419 s | 260 | 19,96 ms | 261,82 ms | 5 |
+
+Le menu s’affiche environ 0,9 s plus tôt sur cette série. Le joueur principal apparaît au moins deux secondes plus tôt. Les pointes n’ont pas disparu. La charge de Studio, la mémoire libre, les caches et le nombre de fenêtres ouvertes varient entre les passages. On ne peut pas attribuer chaque pic à un composant précis avec ces mesures.
+
+### Contrôles dans la construction livrée
+
+- `studio-menu-motion-gamepad` a mesuré 1,068 s entre le départ et l’arrivée en salle tactique. Le contenu était invisible et inactif pendant les 65 échantillons du trajet. Le flou a atteint 12 puis est revenu à zéro. La validation anticipée a bien transféré le focus sur la commande du club. Ce test appelle le gestionnaire de navigation du jeu. L’émulateur officiel a été utilisé en complément pour vérifier la distribution des entrées par Roblox.
+- `studio-menu-camera` a validé 16 contrôles, dont le passage près du filet, le tunnel, le plan de groupe, le portrait, l’interruption et le retour. `studio-menu-motion` a validé les 16 contrôles de disparition de l’ancien panneau, de transition, de netteté et d’interruption.
+- 26 états souris et clavier vérifiés, 150 contrôles des boutons validés, y compris les signaux de lecture sonore. Les 29 icônes ont été contrôlées à quatre tailles. Une rafale de clics virtuels à un intervalle d’une seule image entre les événements n’a pas activé chaque commande lors de la première passe. Le parcours de configuration a été repris avec 85 ms entre déplacement et appui, puis entre appui et relâchement. Cette rafale extrême reste une limite de l’essai.
+- Mesures `RenderStepped` en 1920 × 1080 sans enregistrement. Chaque série comprend cinq secondes au repos puis six changements et la stabilisation de la caméra.
+
+| Parcours | Images | Médiane | 95e centile | Maximum | Images > 33,33 ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Accueil, premier passage | 299 | 16,74 ms | 17,55 ms | 50,36 ms | 1 |
+| Navigation, premier passage | 356 | 16,77 ms | 20,05 ms | 220,36 ms | 3 |
+| Accueil, deuxième passage | 300 | 16,69 ms | 17,74 ms | 20,94 ms | 0 |
+| Navigation, deuxième passage | 385 | 16,70 ms | 17,81 ms | 25,62 ms | 0 |
+
+La mémoire libre mesurée sur le poste est passée d’environ 1 Go à 4 Go après fermeture des constructions de contrôle. Les deux séries ne sont donc pas strictement comparables. Le pic du premier parcours n’a pas été reproduit au deuxième.
+
+### Parcours, médias et limites
+
+- **Présentation.** `studio-menu-layout` a validé 2 653 contrôles sur six vues simulées, soit 459 en 2560 × 1440, 459 en 1920 × 1080, 461 en 1366 × 768, 432 en 896 × 414, 421 en 414 × 896 et 421 en 390 × 844. Les 23 fiches d’exercice ont été ouvertes. Les contrôles visibles au clavier, à la souris et avec les symboles Xbox et PlayStation ont été parcourus. Le contrôle automatique n’a relevé aucun libellé coupé ni pictogramme manquant dans ces listes.
+- **Commandes.** Émulateur officiel de Studio détecté comme `Gamepad1`. Essais de LB/RB, de changements rapides de rubrique, de A, B et de la croix directionnelle, y compris le passage de Jouer à Configurer et le retour. Lors d’un appui sur A juste après RB, le focus est resté sur Carrière manager pendant le trajet puis a rejoint `CarriereAction` à l’arrivée. Les commandes de ces essais sont émulées. Aucune manette physique ni dalle tactile n’a été testée.
+- **Match rapide.** Changement des deux clubs, du maillot, du niveau, de la durée et du format sur le profil Studio. Vérification du récapitulatif Marée Boréale contre Aube Solaire, Élite, 6 min, Coupe, puis du retour à Vesper Rive contre Forge d’Onyx, Club, 4 min, Match simple. Départ par le bouton Jouer. Trois modèles à l’ouverture, onze par camp après lancement, aucun maillage en attente au contrôle, décor et flou d’accueil retirés. Pause, écran des remplacements, reprise, coup d’envoi au clic droit, chronomètre observé à 01:09 puis retour au menu. Le joueur de présentation et la caméra sont revenus sans flou résiduel.
+- **Animations.** Sur une session déjà parcourue, le test initial attendait dans les huit secondes un dialogue entre les joueurs de gauche et du centre. Il a échoué. Repris au premier passage sur une session neuve, il valide les quatre sommets des jongles, les trois touches gauche-droite-gauche, les regards, la réponse et le geste sur le maillot. Le second contrôle `studio-menu-gallery` observe les trois joueurs pendant un retour dans la galerie. Il a détecté le joueur du centre puis celui de droite en 12,00 s, avec une réponse après 2,33 s. La sélection des interlocuteurs varie. Aucun changement de comportement des joueurs n’a été nécessaire.
+- **Portée du test.** Pas de match complet dans Studio sur cette passe, ni de test de reconnexion. `tests/match-smoke.ps1` a exécuté séparément trois matchs déterministes avec les modules de simulation Luau, 315 scénarios, 14 vérifications du tampon de replay et six de la séance de tirs au but. Les visuels y sont remplacés par des doublures.
+- **Compilation et console.** Compilation Luau, analyse Selene, contrôle StyLua, `git diff --check` et construction Rojo réussis. Aucun avertissement ou erreur dans la console MCP relevée en fin de parcours. L’identifiant 203785492 ne réapparaît pas sur le poste corrigé. Une réinstallation du plugin pourrait rétablir son comportement initial.
+- **Livraison.** 29 JPEG dont une planche de contrôle des icônes et deux MP4 H.264 avec piste AAC mesurable, 16,50 s à la manette émulée et 14,37 s à la souris. Captures issues de la version 2.11.1. La simulation 1440p est contrôlée dans Studio à sa résolution cible, mais les captures sont limitées à 1080p par l’outil. Les deux vidéos ont été visionnées par échantillonnage et contrôlées par décodage. Aucun réglage d’API Studio ni import manuel n’est requis pour les changements de menu sur cette installation.
+
 ## Version 2.10.1 · Finitions du menu · 11 décembre 2026
 
 Parcours en Play Solo dans la construction locale Rojo `build/PleinAxe-v2.10.1.rbxl` (SHA-256 `8DDFD130CF488D029D394842337969AE7163C4C03437BD4714A67ACDBB30C37B`). Les essais utilisent le profil local de Studio. Les captures de la première session de référence, où la vue 3D était noire, ont été écartées. La comparaison a été reprise dans une session où le centre, les personnages et les éclairages étaient visibles.

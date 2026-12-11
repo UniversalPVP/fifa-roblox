@@ -58,7 +58,7 @@ local function newStats()
 	}
 end
 
-function Match.new(arena)
+function Match.new(arena, previewOnly: boolean?)
 	local self = setmetatable({
 		arena = arena,
 		ball = Ball.new(),
@@ -119,7 +119,7 @@ function Match.new(arena)
 	if arena.model then
 		self.officials = Officials.new(arena.model)
 	end
-	self:createTeams()
+	self:createTeams(previewOnly)
 	if self.officials then
 		self.officials:reset(self)
 	end
@@ -130,7 +130,11 @@ function Match:team(side: string)
 	return if side == "H" then self.home else self.away
 end
 
-function Match:createTeams()
+-- At initial login the menu borrows just these three models. Keep both lineups
+-- complete for snapshots. Match:start always constructs the actual 22 after selection.
+local menuModels = { H11 = true, H08 = true, H04 = true }
+
+function Match:createTeams(previewOnly: boolean?)
 	self.selectionPreview = nil
 	self.arena.footballers:ClearAllChildren()
 	self.home = Config.newTeam("H", self.homeClub, self.homeKit, self.formation)
@@ -152,8 +156,10 @@ function Match:createTeams()
 		actor.intent = Vector3.zero
 		actor.cards = 0
 		actor.matchPace = if self.mode == "Match" then Constants.Player.MatchPace else nil
-		actor.visual = Arena.spawnFootballer(self.arena, actor)
-		Arena.pose(actor.visual, actor.pos, actor.face, 0, self.time)
+		if not previewOnly or menuModels[actor.id] then
+			actor.visual = Arena.spawnFootballer(self.arena, actor)
+			Arena.pose(actor.visual, actor.pos, actor.face, 0, self.time)
+		end
 	end
 	self.selected = self.playerCareerActor or self.home[#self.home]
 end
@@ -2211,6 +2217,9 @@ function Match:render()
 	local goalCelebration = self.phase == "Goal" and self.goalCelebration
 	local missedShot = self.missReaction
 	for _, actor in self.actors do
+		if self.phase == "Menu" and not actor.visual then
+			continue
+		end
 		local dismissed = actor.sentOff and decision and decision.card == "Red" and decision.offender == actor
 		if not actor.sentOff or dismissed then
 			local performing = actor.actionEnd and actor.actionEnd > self.time

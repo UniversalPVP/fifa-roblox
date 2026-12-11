@@ -19,7 +19,7 @@ local Command, State, Profile = Net.Command, Net.State, Net.Profile
 Players.CharacterAutoLoads = false
 
 local arena = Arena.build()
-local match = Match.new(arena)
+local match = Match.new(arena, true)
 local host, budgets = nil, {}
 local pendingMove
 local careerMatch

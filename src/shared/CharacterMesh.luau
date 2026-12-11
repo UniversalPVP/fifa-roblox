@@ -82,8 +82,11 @@ local function textile(color)
 		return nil
 	end
 	local pixels = buffer.create(dimension * dimension * 4)
-	for y = 0, dimension - 1 do
-		for x = 0, dimension - 1 do
+	-- Both weave waves repeat every eight texels. Tile the original 128² image
+	-- without evaluating trig or quantizing the same colour 256 times per texel.
+	local period = 8
+	for y = 0, period - 1 do
+		for x = 0, period - 1 do
 			local stitch = math.sin((x + y * 0.5) * (math.pi * 0.5)) * math.sin(y * math.pi * 0.5)
 			local rib = math.cos((x - y) * math.pi * 0.25)
 			local shade = (250 + stitch * 4 + rib * 3) / 255
@@ -93,6 +96,14 @@ local function textile(color)
 			buffer.writeu8(pixels, offset + 2, math.clamp(math.round(color.B * shade * 255), 0, 255))
 			buffer.writeu8(pixels, offset + 3, 255)
 		end
+		local row = y * dimension * 4
+		for x = period, dimension - 1, period do
+			buffer.copy(pixels, row + x * 4, pixels, row, period * 4)
+		end
+	end
+	local block = dimension * period * 4
+	for offset = block, buffer.len(pixels) - block, block do
+		buffer.copy(pixels, offset, pixels, 0, block)
 	end
 	image:WritePixelsBuffer(Vector2.zero, size, pixels)
 	local result, data = AssetService:CreateDataModelContentAsync(Content.fromObject(image))

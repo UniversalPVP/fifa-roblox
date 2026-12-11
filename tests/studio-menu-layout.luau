@@ -207,6 +207,13 @@ for index, name in { home, away } do
 	check(close(role.AbsolutePosition.X, name.AbsolutePosition.X), "Le statut du club et le nom sont décalés")
 	fits(role)
 end
+if viewport.X > viewport.Y then
+	check(fixture.AbsoluteSize.X < viewport.X * 0.34, "Affiche trop large")
+end
+for i = 1, 3 do
+	fits(fixture["Titre" .. i])
+	fits(fixture["Valeur" .. i])
+end
 fits(fixture.FormatEquipe)
 fits(fixture.Affiche)
 separated(fixture.Affiche, fixture.FormatEquipe, "X")
@@ -227,6 +234,10 @@ fits(setup.Intitule)
 separated(setup.Intitule, setup.Retour, "X")
 action(setup.Retour)
 action(setup.Jouer)
+for _, slot in { setup.HomeClub, setup.AwayClub } do
+	fits(slot.Nom)
+	separated(slot.Nom, slot.Suivant, "X")
+end
 inside(setup.HomeClub, setup)
 inside(setup.AwayClub, setup)
 if close(setup.HomeClub.AbsolutePosition.X, setup.AwayClub.AbsolutePosition.X) then

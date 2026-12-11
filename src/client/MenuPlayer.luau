@@ -347,11 +347,7 @@ function MenuPlayer:setVisible(visible: boolean, reducedMotion: boolean)
 		self.idle:rest()
 	end
 	self.view.Visible = visible and not self.scene
-	if visible and not self.rig then
-		if becameVisible then
-			self:loadRig()
-		end
-	elseif self.rig then
+	if self.rig then
 		if visible and reducedMotion and (motionChanged or becameVisible) then
 			self:pose(0)
 		end
@@ -364,15 +360,16 @@ function MenuPlayer:setVisible(visible: boolean, reducedMotion: boolean)
 	end
 end
 
-function MenuPlayer:update(dt: number)
+function MenuPlayer:update(dt: number, allowLoad: boolean): boolean
 	if not self.visible then
-		return
+		return false
 	end
 	if not self.rig then
 		self.retry -= dt
-		if self.retry <= 0 then
-			self.retry = 0.25
+		if allowLoad and self.retry <= 0 then
+			self.retry = 0.08
 			self:loadRig()
+			return self.rig ~= nil
 		end
 	elseif not self.reducedMotion then
 		self.time += math.min(dt, 0.1)
@@ -383,6 +380,7 @@ function MenuPlayer:update(dt: number)
 			self.elapsed %= POSE_INTERVAL
 		end
 	end
+	return false
 end
 
 return MenuPlayer

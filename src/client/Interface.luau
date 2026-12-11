@@ -38,7 +38,8 @@ local menuSize = Vector2.new(1440, 810)
 local menuInk, menuPaper, menuRule = MenuPalette.pine, MenuPalette.paper, MenuPalette.rule
 local menuSignal = MenuPalette.signal
 local menuHeadline, menuLabel, menuReadout = MenuPalette.headline, MenuPalette.label, MenuPalette.readout
-local fixtureSize = Vector2.new(512, 424)
+local fixtureSize = Vector2.new(416, 364)
+local setupSize = Vector2.new(976, 424)
 local railWidth, railIconInset, railCaptionInset = 256, 8, 40
 local railItems = {
 	{ "Match rapide", "Match", "Pitch" },
@@ -317,7 +318,6 @@ function Interface.new(parent, config, send, camera, settings, matchOptions, sav
 	gui.IgnoreGuiInset = true
 	gui.ResetOnSpawn = false
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	gui.Parent = parent
 
 	local self = setmetatable({
 		gui = gui,
@@ -346,7 +346,11 @@ function Interface.new(parent, config, send, camera, settings, matchOptions, sav
 	self.hud = self.matchHud.root
 	self.careerMatchHUD = CareerMatchHUD.new(self.hud)
 	self.decisions = DecisionPresentation.new(self.hud, send)
+	-- Assemble off the live GUI tree so hidden tabs never trigger layout passes
+	-- on the first frame. Yield between the most expensive independent batches.
+	task.wait()
 	self:buildMenu()
+	task.wait()
 	self:buildOverlay()
 	UIFeedback.watch(self.menu, settings.uiCue)
 	UIFeedback.watch(self.overlay, settings.uiCue)
@@ -359,6 +363,8 @@ function Interface.new(parent, config, send, camera, settings, matchOptions, sav
 	self.curtain.ZIndex = 30
 	self.curtain.Interactable = false
 	self.curtain.Visible = false
+	gui.Parent = parent
+	self.menuScene:setVisible(true)
 	self:selectPage("Match")
 	self:refreshConfig()
 	self:setProfileStatus("loading")
@@ -366,7 +372,7 @@ function Interface.new(parent, config, send, camera, settings, matchOptions, sav
 	MenuInteraction.deviceChanged:Connect(function(device)
 		if self.menu.Visible and (device == "gamepad" or device == "keyboard") then
 			self.revealContent = true
-			self.menuContent.Interactable = true
+			self.menuContent.Interactable = not self.menuScene:waitingForTactics()
 		end
 		self:refreshMenuHint()
 		if self.refreshOverlayHints then
@@ -410,7 +416,6 @@ function Interface.new(parent, config, send, camera, settings, matchOptions, sav
 		self.menuScene:show(self.menuPage, GuiService.ReducedMotionEnabled)
 		if GuiService.ReducedMotionEnabled then
 			self.pageMotion:finish()
-			self:paintMenuPaper(if self.menuPage == "Match" then 1 else 0)
 		end
 	end)
 	GuiService:GetPropertyChangedSignal("SelectedObject"):Connect(function()
@@ -623,16 +628,6 @@ function Interface:buildMenu()
 	self.menuScene = MenuScene.new(shade)
 	self.menu = shade
 
-	local sheetViewport = fullFrame(shade, "Papier", menuInk, 1)
-	sheetViewport.Interactable, sheetViewport.ClipsDescendants = false, true
-	local sheet = frame(sheetViewport, "FeuilleDeMatch", 0, 0, 0, 0, menuPaper)
-	sheet.Rotation = -8
-	sheet.Interactable = false
-	self.menuSheet = sheet
-	local sheetEdge = frame(sheet, "Lisiere", 0, 0, 3, 0, menuSignal)
-	sheetEdge.Size, sheetEdge.Position = UDim2.new(0, 3, 1, 0), UDim2.new(1, -3, 0, 0)
-	sheetEdge.Interactable = false
-
 	local base = frame(shade, "Ecran", 0, 0, menuSize.X, menuSize.Y, ink, 1)
 	base.ZIndex = 2
 	self.menuBase = base
@@ -705,7 +700,7 @@ function Interface:buildMenu()
 		local tab = button(rail, key, caption, 0, (index - 1) * 54, railWidth, 50, false, function()
 			if self.menuPage == key then
 				self.revealContent = true
-				self.menuContent.Interactable = true
+				self.menuContent.Interactable = not self.menuScene:waitingForTactics()
 				if self.settings.uiCue then
 					self.settings.uiCue("confirm", self.tabs[key])
 				end
@@ -755,6 +750,7 @@ function Interface:buildMenu()
 	self.startStatus = label(footer, "Etat", "", 656, 5, 550, 36, 15, ice, true, Enum.TextXAlignment.Right)
 	self.profileStatus = label(footer, "Profil", "", 656, -23, 550, 22, 13, gray, false, Enum.TextXAlignment.Right)
 	for _, status in { self.startStatus, self.profileStatus } do
+		status.TextColor3 = menuPaper
 		status.TextTruncate = Enum.TextTruncate.AtEnd
 	end
 
@@ -770,72 +766,61 @@ function Interface:buildMenu()
 	local match = frame(content, "Match", 0, 0, 1116, 580, ink, 1)
 	local feature = frame(match, "AvantMatch", 0, 68, fixtureSize.X, fixtureSize.Y, menuInk, 1)
 	self.menuFeature = feature
-	self.menuFeatureScale = Instance.new("UIScale")
-	self.menuFeatureScale.Parent = feature
-	frame(feature, "Accent", 0, 10, 24, 4, menuSignal)
-	local fixtureTitle = label(feature, "Affiche", "MATCH RAPIDE", 32, 0, 288, 24, 18, menuInk, true)
+	local fixtureTitle = label(feature, "Affiche", "Match rapide", 0, 0, 288, 48, 36, menuPaper, true)
 	fixtureTitle.FontFace = menuHeadline
 	local formatLabel = label(
 		feature,
 		"FormatEquipe",
 		"11 CONTRE 11",
-		320,
-		0,
-		192,
-		24,
+		296,
+		4,
+		120,
+		44,
 		14,
-		menuInk,
+		menuSignal,
 		true,
 		Enum.TextXAlignment.Right
 	)
 	formatLabel.FontFace = menuReadout
-	frame(feature, "FiletAffiche", 0, 32, fixtureSize.X, 1, menuInk, 0.62)
+	frame(feature, "FiletAffiche", 0, 56, fixtureSize.X, 1, menuRule, 0.3)
+	frame(feature, "Accent", 0, 55, 32, 3, menuSignal)
 	self.fixtureBadges = {}
-	for index, spec in
-		{
-			{ "ClubDomicile", "DOMICILE", 48 },
-			{ "ClubVisiteur", "ADVERSAIRE", 160 },
-		}
-	do
+	for index, spec in { { "ClubDomicile", "DOMICILE", 104 }, { "ClubVisiteur", "ADVERSAIRE", 180 } } do
 		local y = spec[3]
-		local badge = frame(feature, "Blason" .. index, 0, y + 16, 64, 64, menuInk)
-		round(badge, 2)
-		local mark = MenuIcons.center(badge, "ClubVES", 56, menuPaper)
+		local badge = frame(feature, "Blason" .. index, 0, y - 25, 50, 50, menuInk)
+		round(badge, 4)
+		local mark = MenuIcons.center(badge, "ClubVES", 44, menuPaper)
 		mark.Name = "Signe"
-		local caption = label(feature, spec[1] .. "Role", spec[2], 80, y, 432, 24, 13, menuInk, true)
+		local caption =
+			label(feature, spec[1] .. "Role", spec[2], 66, y - 26, 350, 16, 13, MenuPalette.muted, true)
 		caption.FontFace = menuReadout
-		local name = label(feature, spec[1], "", 80, y + 24, 432, 56, 47, menuInk, true)
+		local name = label(feature, spec[1], "", 66, y - 9, 350, 36, 31, menuPaper, true)
 		name.FontFace = menuHeadline
-		name.TextScaled = true
-		local size = Instance.new("UITextSizeConstraint")
-		size.MinTextSize, size.MaxTextSize, size.Parent = 23, 47, name
 		self.fixtureBadges[index] = { badge = badge, mark = mark, name = name }
 	end
-	frame(feature, "FiletContre", 0, 144, 64, 1, menuInk, 0.65)
-	local versus = centered(feature, "Contre", "/", 64, 132, 24, 24, 17, menuInk, true)
-	versus.FontFace = menuHeadline
-	frame(feature, "FiletOppose", 88, 144, fixtureSize.X - 88, 1, menuInk, 0.65)
-	frame(feature, "Filet", 0, 256, fixtureSize.X, 1, menuInk, 0.44)
+	frame(feature, "FiletOppose", 66, 142, 350, 1, menuRule, 0.68)
+	frame(feature, "Filet", 0, 224, fixtureSize.X, 1, menuRule, 0.35)
 	self.matchFacts = {}
 	for index, fact in { "NIVEAU", "DURÉE", "FORMAT" } do
-		local x = (index - 1) * 176
-		local title = label(feature, "Titre" .. index, fact, x, 272, 160, 24, 13, menuInk, true)
+		local x = (index - 1) * 144
+		local title = label(feature, "Titre" .. index, fact, x, 236, 128, 18, 13, MenuPalette.muted, true)
 		title.FontFace = menuReadout
-		self.matchFacts[index] = label(feature, "Valeur" .. index, "", x, 296, 160, 32, 20, menuInk, true)
+		self.matchFacts[index] = label(feature, "Valeur" .. index, "", x, 254, 128, 28, 19, menuPaper, true)
 		self.matchFacts[index].FontFace = menuLabel
 	end
-	self.play = button(feature, "Jouer", "LANCER LE MATCH", 0, 352, 280, 56, true, function()
+	self.play = button(feature, "Jouer", "Lancer le match", 0, 300, 218, 52, true, function()
 		self:start()
 	end)
-	menuAction(self.play, true, true)
+	menuAction(self.play, true)
 	self.play.TextSize = 17
-	menuActionIcon(self.play, "Play", 16, 20, menuPaper)
-	self.configure = button(feature, "Configurer", "CONFIGURER", 296, 352, 216, 56, false, function()
+	self.play.BackgroundColor3 = menuSignal
+	menuActionIcon(self.play, "Play", 16, 19, menuInk)
+	self.configure = button(feature, "Configurer", "Configurer", 230, 300, 186, 52, false, function()
 		self:selectPage("MatchSetup", "content")
 	end)
-	menuAction(self.configure, false, true)
-	self.configure.TextSize = 16
-	menuActionIcon(self.configure, "Settings", 16, 20, menuInk)
+	menuAction(self.configure, false)
+	self.configure.TextSize = 17
+	menuActionIcon(self.configure, "Settings", 16, 19, menuPaper)
 
 	local setup = frame(content, "MatchSetup", 0, 0, 1116, 580, ink, 1)
 	local options = readingSurface(setup, "Configuration", 1116, 548)
@@ -878,6 +863,7 @@ function Interface:buildMenu()
 		self:start()
 	end)
 	menuAction(self.setupPlay, true)
+	self.setupPlay.BackgroundColor3 = menuSignal
 	self.setupPlay.TextSize = 19
 	menuActionIcon(self.setupPlay, "Play", 20, 23, menuInk)
 
@@ -933,6 +919,7 @@ function Interface:buildMenu()
 		end)
 		MenuIcons.edge(control, "ArrowLeft", 17, MenuPalette.muted, true)
 	end
+	task.wait()
 	local settingsPanel = frame(content, "Settings", 0, 0, 1116, 503, ink, 1)
 	self:buildSettings(settingsPanel)
 	local controls = frame(content, "Controls", 0, 0, 1116, 503, ink, 1)
@@ -1560,7 +1547,7 @@ function Interface:refreshConfig()
 		if fixture.signature ~= signature then
 			fixture.signature = signature
 			fixture.badge.BackgroundColor3 = primary
-			fixture.name.Text = string.upper(club.name):gsub("é", "É")
+			fixture.name.Text = club.name
 			MenuIcons.set(fixture.mark, "Club" .. club.code, accent)
 		end
 		card.kitButton.Text = string.format("Tenue %02d", spec[3])
@@ -1600,6 +1587,11 @@ end
 
 function Interface:queueMenuNavigation(preferred)
 	if preferred then
+		-- Never send focus to an invisible manager panel. Rail changes remain immediate.
+		if self.menuScene:waitingForTactics() and preferred == "content" then
+			self.deferredMenuFocus = self.activeTab
+			preferred = "rail"
+		end
 		self.menuFocus = preferred
 	end
 	if self.navigationQueued then
@@ -1698,20 +1690,6 @@ function Interface:menuInput(input, processed)
 	end
 end
 
-function Interface:paintMenuPaper(opacity)
-	self.paperOpacity = opacity
-	self.menuSheet.Visible = opacity > 0
-	self.menuSheet.BackgroundTransparency = 1 - opacity
-	self.menuSheet.Lisiere.BackgroundTransparency = 1 - opacity
-	local header = if self.menuPortrait then 0 else opacity
-	self.menuWordmark.TextColor3 = menuPaper:Lerp(menuInk, header)
-	self.menuHeaderRule.BackgroundColor3 = menuRule:Lerp(menuInk, header)
-	self.menuFooterRule.BackgroundColor3 = menuRule:Lerp(menuInk, opacity)
-	self.menuHint.TextColor3 = menuPaper:Lerp(menuInk, opacity)
-	local status = menuPaper:Lerp(menuInk, if self.menuPortrait then opacity else 0)
-	self.startStatus.TextColor3, self.profileStatus.TextColor3 = status, status
-end
-
 function Interface:selectPage(page, focus, cue)
 	if self.menuPage == "Controls" and page ~= "Controls" and self.input then
 		self.input:cancelRebind()
@@ -1721,6 +1699,9 @@ function Interface:selectPage(page, focus, cue)
 	local hadMenuFocus = current and current:IsDescendantOf(self.menu)
 	if changed and hadMenuFocus and current:IsDescendantOf(self.pages[self.menuPage]) then
 		GuiService.SelectedObject = nil
+	end
+	if changed then
+		self.deferredMenuFocus = nil
 	end
 	self.menuPage = page
 	if changed and page == "Controls" then
@@ -1740,12 +1721,8 @@ function Interface:selectPage(page, focus, cue)
 	self.revealContent = self.revealContent or usesMenuFocus() or focus == "content" or typeof(focus) == "Instance"
 	self.pageMotion:present(self.pages[page], title, reducedMotion or not self.resolution, cue == "back")
 	local portraitShot = self.menuScene.shot == "Gallery" or self.menuScene.shot == "Locker"
-	self.menuContent.Interactable = self.revealContent == true
-		or not portraitShot
-		or self.menuContent.GroupTransparency < 0.96
-	if reducedMotion or not self.paperOpacity then
-		self:paintMenuPaper(if page == "Match" then 1 else 0)
-	end
+	self.menuContent.Interactable = not self.menuScene:waitingForTactics()
+		and (self.revealContent == true or not portraitShot or self.menuContent.GroupTransparency < 0.96)
 	self.playerCareer:setActive(page == "PlayerCareer" and self.menu.Visible)
 	self:refreshMenuHint()
 	if changed and self.resolution then
@@ -2482,7 +2459,7 @@ function Interface:updateState(state)
 	if menuHandoff then
 		self.menuScene:setVisible(self.menu.Visible)
 		self.pageMotion:finish()
-		self:paintMenuPaper(if self.menuPage == "Match" then 1 else 0)
+
 		self.playerCareer:setActive(self.menu.Visible and self.menuPage == "PlayerCareer")
 		self.startPending = false
 		if self.curtainFade then
@@ -2789,13 +2766,13 @@ function Interface:layoutMatchSetup(compact)
 	end
 	self.matchSetupCompact = compact
 	local box = self.matchSetupPanel
-	local width = if compact then MenuGrid.compactWidth else MenuGrid.pageWidth
+	local width = if compact then MenuGrid.compactWidth else setupSize.X
 	local inset, gap = MenuGrid.inset, MenuGrid.gap
 	local right, inner = width - inset, width - 2 * inset
-	local clubWidth = if compact then inner else 480
+	local clubWidth = if compact then inner else 424
 	local awayX = if compact then inset else right - clubWidth
 	local ruleY = MenuGrid.headerRule
-	box.Size = UDim2.fromOffset(width, if compact then 656 else 536)
+	box.Size = UDim2.fromOffset(width, if compact then 656 else setupSize.Y)
 	place(box.Intitule, inset, 0, inner - (if compact then 136 else 184), MenuGrid.titleHeight)
 	box.Intitule.TextSize = if compact then 29 else 42
 	place(box.Retour, right - (if compact then 120 else 168), 8, if compact then 120 else 168, 40)
@@ -2805,7 +2782,7 @@ function Interface:layoutMatchSetup(compact)
 	place(box.AwayClub, awayX, if compact then 216 else 88, clubWidth, 112)
 	place(box.IconeSwap, width / 2 - 12, 136, 24, 24)
 	box.IconeSwap.Visible = not compact
-	local settingsY = if compact then 356 else 256
+	local settingsY = if compact then 352 else 224
 	local selectorWidth = if compact then (inner - gap) / 2 else (clubWidth - gap) / 2
 	for _, control in { "Difficulte", "Duree" } do
 		local x = if control == "Difficulte" then inset else inset + selectorWidth + gap
@@ -2817,7 +2794,7 @@ function Interface:layoutMatchSetup(compact)
 	local formatX, formatY = if compact then inset else awayX, if compact then 436 else settingsY
 	place(box.FormatLabel, formatX, formatY, clubWidth, 24)
 	place(box.Format, formatX, formatY + 24, clubWidth, 40)
-	local footerY = if compact then 536 else 400
+	local footerY = if compact then 528 else 328
 	place(box.Pied, inset, footerY, inner, 1)
 	place(box.IconePitch, inset, footerY + 32, 24, 24)
 	place(box.Stade, inset + 36, footerY + 16, if compact then 200 else 488, 56)
@@ -2842,9 +2819,7 @@ function Interface:layoutMenu(viewport)
 	self.menuBase.Size = UDim2.fromOffset(width, height)
 	self.menuMasthead.Position = UDim2.fromOffset(left, top)
 	self.menuMasthead.Size = UDim2.fromOffset(usableWidth, 64)
-	self:paintMenuPaper(self.paperOpacity)
-	self.menuHeaderRule.Size =
-		UDim2.fromOffset(if home and not portrait then width * 0.425 - left else usableWidth, 1)
+	self.menuHeaderRule.Size = UDim2.fromOffset(usableWidth, 1)
 	self.menuLocation.TextSize = if portrait then 13 else 16
 	local shallow = not portrait and viewport.Y < 525
 	local firstRow =
@@ -2872,7 +2847,8 @@ function Interface:layoutMenu(viewport)
 	local compactSettings = portrait or viewport.Y < 525 or viewport.X < 980
 	local compactCareer = compactSettings and self.menuPage == "PlayerCareer"
 	local compactManager = compactSettings and self.menuPage == "Career"
-	local compactSetup = portrait and self.menuPage == "MatchSetup"
+	local setup = self.menuPage == "MatchSetup"
+	local compactSetup = portrait and setup
 	local compactAcademy = (portrait or shallow)
 		and (self.menuPage == "Academy" or self.menuPage == "Stats" or self.menuPage == "FreeArena")
 	local compactPage = (compactSettings and settingsPage)
@@ -2884,6 +2860,7 @@ function Interface:layoutMenu(viewport)
 	local contentWidth = if stackedTeam
 		then TeamManagement.stackedSize.X
 		elseif compactPage then MenuGrid.compactWidth
+		elseif setup then setupSize.X
 		else MenuGrid.pageWidth
 	local compactTarget = math.clamp(contentSpace / MenuGrid.compactWidth, 0.16, 1.27)
 	local compactHeight = if compactSettings
@@ -2893,48 +2870,42 @@ function Interface:layoutMenu(viewport)
 		then TeamManagement.stackedSize.Y + 8
 		elseif compactSetup then 656
 		elseif compactPage then compactHeight + 8
+		elseif setup then setupSize.Y
 		else MenuGrid.pageHeight
 	local contentScale = math.clamp(
 		math.min(contentSpace / contentWidth, (height * 0.92 - y) / contentHeight),
 		0.16,
-		if compactPage then 1.27 else 1.03
+		if compactPage then 1.27 elseif setup then 0.90 else 1.03
 	)
-	self.menuContent.Position = UDim2.fromOffset(x, y)
+	local shift = if setup and not portrait
+		then math.max(0, MenuGrid.snap((height * 0.94 - y - contentHeight * contentScale) * 0.4))
+		else 0
+	self.menuContent.Position = UDim2.fromOffset(x, y + shift)
 	self.menuContent.Size = UDim2.fromOffset(contentWidth, contentHeight)
 	self.menuContentScale.Scale = contentScale
-	local featureY = if portrait then y else math.max(y, firstRow + 8)
-	local sheet = self.menuSheet
-	if portrait then
-		local beginning = featureY * scale - 18
-		place(sheet, 0, beginning, viewport.X, viewport.Y - beginning)
-		sheet.Rotation = 0
-		place(sheet.Lisiere, 0, 0, viewport.X, 2)
-	else
-		sheet.Position = UDim2.fromOffset(-180, -145)
-		sheet.Size = UDim2.new(0.512, 180, 1, 290)
-		sheet.Rotation = -8
-		sheet.Lisiere.Position = UDim2.new(1, -3, 0, 0)
-		sheet.Lisiere.Size = UDim2.new(0, 3, 1, 0)
-	end
-	local featureScale = if portrait
-		then math.min(usableWidth / fixtureSize.X, (height * 0.91 - y) / fixtureSize.Y, 1.14)
-		else math.min((width * 0.466 - x) / fixtureSize.X, (height * 0.865 - featureY) / fixtureSize.Y, 1.14)
-	local sheetContentWidth = fixtureSize.X * math.max(featureScale, 0.24)
 	if home then
-		-- CanvasGroup clips its descendants, including the hit areas of scaled buttons.
-		local featureBottom = featureY - y + fixtureSize.Y * math.max(featureScale, 0.24)
-		self.menuContent.Size =
-			UDim2.fromOffset(contentWidth, math.max(contentHeight, featureBottom / contentScale + 8))
-		self.menuFeature.Position = UDim2.fromOffset(0, (featureY - y) / contentScale)
-		self.menuFeatureScale.Scale = math.max(featureScale, 0.24) / contentScale
-		self.menuHeaderRule.Size = UDim2.fromOffset(if portrait then usableWidth else sheetContentWidth, 1)
+		local featureScale = math.max(
+			0.24,
+			math.min(
+				(if portrait then usableWidth else width * 0.31) / fixtureSize.X,
+				(height * 0.87 - y) / fixtureSize.Y,
+				if portrait then 1.48 elseif shallow then 1.26 else 1.14
+			)
+		)
+		local offset = if portrait
+			then math.max(0, MenuGrid.snap((height * 0.87 - y - fixtureSize.Y * featureScale) * 0.91))
+			else math.max(0, MenuGrid.snap((height * 0.94 - y - fixtureSize.Y * featureScale) * 0.4))
+		-- Bound the offscreen CanvasGroup to the fixture, including the focus rings.
+		self.menuContent.Size = UDim2.fromOffset(fixtureSize.X + 12, fixtureSize.Y + 12)
+		self.menuContent.Position = UDim2.fromOffset(x - 6 * featureScale, y + offset - 6 * featureScale)
+		self.menuContentScale.Scale = featureScale
+		self.menuFeature.Position = UDim2.fromOffset(6, 6)
 	end
-	self.play.Size = UDim2.fromOffset(280, if shallow then 72 else 56)
-	self.configure.Size = UDim2.fromOffset(216, if shallow then 72 else 56)
+	self.play.Size = UDim2.fromOffset(218, if shallow then 64 else 52)
+	self.configure.Size = UDim2.fromOffset(186, if shallow then 64 else 52)
 	self.menuFooter.Position = UDim2.fromOffset(left, height - 64)
 	self.menuFooter.Size = UDim2.fromOffset(usableWidth, 40)
-	self.menuFooterRule.Size =
-		UDim2.fromOffset(if home and not portrait then sheetContentWidth else usableWidth, 1)
+	self.menuFooterRule.Size = UDim2.fromOffset(usableWidth, 1)
 	self.menuHint.Size = UDim2.fromOffset(usableWidth * (if portrait then 1 else 0.58), 36)
 	self.menuHint.TextSize = math.clamp(math.ceil(12 / scale), 15, 24)
 	for _, status in { self.startStatus, self.profileStatus } do
@@ -2989,13 +2960,10 @@ function Interface:updateFrame(power, dt)
 			self.pageMotion:update(dt, self.menuScene, self.revealContent)
 			if not self.menuContent.Interactable and self.menuContent.GroupTransparency < 0.96 then
 				self.menuContent.Interactable = true
-				self:queueMenuNavigation()
-			end
-			local target = if self.menuPage == "Match" then 1 else 0
-			if self.paperOpacity ~= target then
-				self:paintMenuPaper(
-					self.paperOpacity + math.clamp(target - self.paperOpacity, -dt / 0.17, dt / 0.17)
-				)
+				local requested = self.deferredMenuFocus
+					and GuiService.SelectedObject == self.tabs[self.deferredMenuFocus]
+				self.deferredMenuFocus = nil
+				self:queueMenuNavigation(if requested then "content" else nil)
 			end
 		end
 		if self.startPending and os.clock() > self.nextStart + 1 then

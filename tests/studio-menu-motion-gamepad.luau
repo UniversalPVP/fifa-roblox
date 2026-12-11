@@ -33,6 +33,34 @@ local function section(name)
 end
 press(Enum.KeyCode.ButtonR1)
 section("Career")
+local start = os.clock()
+local hidden, peak = 0, 0
+local function checkTrip()
+	local blur = game.Lighting.CalmeCoursive
+	peak = math.max(peak, blur.Size)
+	check(
+		ui.menuContent.GroupTransparency == 1 and not ui.menuContent.Interactable,
+		"Le panneau manager précède la caméra"
+	)
+	hidden += 1
+end
+checkTrip()
+navigation.activate(gui.SelectedObject)
+while ui.menuScene.showcase and os.clock() - start < 2 do
+	checkTrip()
+	render:Wait()
+end
+local trip = os.clock() - start
+check(hidden > 3 and trip <= 1.3 and peak > 6, "Trajet vers le manager")
+task.wait(0.26)
+check(ui.menuContent.GroupTransparency == 0 and ui.menuContent.Interactable, "Panneau manager resté masqué")
+check(
+	gui.SelectedObject and gui.SelectedObject:IsDescendantOf(ui.pages.Career),
+	"Validation perdue pendant le trajet"
+)
+check(not game.Lighting.CalmeCoursive.Enabled, "Flou résiduel en salle tactique")
+press(Enum.KeyCode.ButtonB)
+section("Career")
 press(Enum.KeyCode.ButtonR1)
 section("PlayerCareer")
 local began = os.clock()
@@ -56,4 +84,4 @@ press(Enum.KeyCode.ButtonB)
 section("Match")
 task.wait(0.26)
 check(not ui.pageMotion.exit.Visible and ui.menuContent.GroupTransparency == 0, "Couche résiduelle")
-return { checks = checks, secondsAfterFocus = readDelay }
+return { checks = checks, secondsAfterFocus = readDelay, trip = trip, hidden = hidden, peak = peak }

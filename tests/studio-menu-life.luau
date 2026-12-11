@@ -1,3 +1,4 @@
+-- Start from a fresh Play session before the first visit to the gallery or locker room.
 -- Play Solo client. Observe the actual posed models and ball without advancing their clocks.
 local player = game.Players.LocalPlayer
 local menu = player.PlayerGui.PleinAxe.Menu

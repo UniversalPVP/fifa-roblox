@@ -46,11 +46,13 @@ check(pages.Match.Visible and (eye() - first).Magnitude < 0.6, "Le survol a dép
 click(rail.Tactics)
 local bypass, tunnel, gallery, group, steps = false, false, false, false, 0
 local closeup = false
+local clearance = math.huge
 local previous = eye()
 local deadline = os.clock() + 7.4
 while os.clock() < deadline do
 	local dt = game:GetService("RunService").Heartbeat:Wait()
 	local p = eye()
+	clearance = math.min(clearance, Vector2.new(p.X - 1.5, p.Z - 16).Magnitude - 3.35)
 	if p.Z > 32 and p.Z < 36 then
 		assert(p.X > 4.7 or p.Y > 5, "Passage à travers le filet")
 		bypass = true
@@ -71,6 +73,7 @@ while os.clock() < deadline do
 	previous = p
 end
 check(steps > 15 and bypass and tunnel and gallery, "Parcours du terrain à la galerie incomplet")
+check(clearance > 1.8, "La caméra traverse la boucle d’échauffement")
 check(group, "Plan de groupe absent")
 check(closeup, "Portrait cinématique du joueur sélectionné")
 local teamPage = pages.Tactics
@@ -129,4 +132,4 @@ check(
 	pages.Match.Visible and eye().Z < -7 and venue:FindFirstChild("Ballon de présentation"),
 	"Retour au joueur et au ballon"
 )
-return { checks = checks, movingFrames = steps }
+return { checks = checks, movingFrames = steps, clearance = clearance }

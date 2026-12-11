@@ -576,8 +576,7 @@ local function locker(parent)
 	return room
 end
 
-function Rooms.new(parent)
-	return { Tactics = tactics(parent), Locker = locker(parent) }
-end
+Rooms.tactics = tactics
+Rooms.locker = locker
 
 return Rooms

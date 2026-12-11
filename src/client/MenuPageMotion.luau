@@ -56,7 +56,7 @@ function Motion:present(layer, title, instant, back)
 	if self.active == layer then
 		return
 	end
-	local carry = if self.previous == layer then 1 - self.exit.GroupTransparency else 0
+	local carry = if self.previous == layer and layer.Name ~= "Career" then 1 - self.exit.GroupTransparency else 0
 	local visible = 1 - self.content.GroupTransparency
 	if self.previous == layer or (self.active and visible > 0) then
 		self:clearExit()
@@ -109,7 +109,10 @@ function Motion:update(dt, scene, direct)
 		return
 	end
 	local nextProgress = self.progress + dt / entryTime
-	if scene.showcase and not direct then
+	if scene:waitingForTactics() then
+		self.entryAlpha = 1
+		nextProgress = 0
+	elseif scene.showcase and not direct then
 		local travel = if scene.travel.tween then scene.travel.progress.Value else 0
 		if scene.shot == "Gallery" or scene.shot == "Locker" then
 			-- Keep the establishing shot and close-up clear. Reveal into the final framing.

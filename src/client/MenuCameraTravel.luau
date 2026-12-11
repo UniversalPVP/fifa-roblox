@@ -33,6 +33,15 @@ local function route(start, finish)
 	local a, b = sector(start), sector(finish)
 	local points = { start }
 	local function add(p)
+		local previous = points[#points]
+		-- The warm-up loop is centred at (1.5, 16) with a 3.35 stud radius.
+		-- Pass outside it in either direction, including when reversing mid-route.
+		if (previous.Z - 11) * (p.Z - 11) < 0 then
+			local crossing = previous:Lerp(p, (11 - previous.Z) / (p.Z - previous.Z))
+			if crossing.X < 7.8 then
+				table.insert(points, v(7.8, math.max(5.3, crossing.Y), 11))
+			end
+		end
 		if (p - points[#points]).Magnitude > 0.02 then
 			table.insert(points, p)
 		end
@@ -124,7 +133,7 @@ function Travel:start(frame, fov, focus, destination)
 	self.frame, self.fov = frame, fov
 	self.focusDistance = (focus - frame.Position).Magnitude
 	self.samples, self.length = track(route(frame.Position - self.origin, destination.Position - self.origin))
-	local duration = math.clamp(0.65 + self.length / 45, 0.7, 3.25)
+	local duration = math.clamp(0.24 + self.length / 130, 0.27, 1.10)
 	self.progress.Value = 0
 	self.tween = TweenService:Create(
 		self.progress,

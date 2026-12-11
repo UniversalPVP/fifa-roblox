@@ -726,14 +726,10 @@ local function exhibition(parent)
 	return scene
 end
 
-function Gallery.new(parent)
-	return {
-		Tunnel = tunnel(parent),
-		Concourse = concourse(parent),
-		Reception = reception(parent),
-		Gallery = exhibition(parent),
-	}
-end
+Gallery.tunnel = tunnel
+Gallery.concourse = concourse
+Gallery.reception = reception
+Gallery.exhibition = exhibition
 
 Gallery.presentation = presentation
 Gallery.portraits = portraits

@@ -3,7 +3,8 @@ local player = game.Players.LocalPlayer
 local menu = player.PlayerGui.PleinAxe.Menu
 local base = menu.Ecran
 local pages, exit, rail = base.Contenu, base.SortieRubrique, base.Navigation
-local location, paper = base.Entete.Lieu, menu.Papier.FeuilleDeMatch
+local location = base.Entete.Lieu
+local blur = game.Lighting.CalmeCoursive
 local gui = game:GetService("GuiService")
 local render = game:GetService("RunService").RenderStepped
 local input = game:GetService("UserInputService"):CreateVirtualInput()
@@ -31,7 +32,7 @@ end
 local function between(value)
 	return value > 0.001 and value < 0.999
 end
-local frames = { entry = 0, exit = 0, title = 0, paper = 0, moving = 0 }
+local frames = { entry = 0, exit = 0, title = 0, blur = 0, moving = 0 }
 local eye = workspace.CurrentCamera.CFrame.Position
 local function sample()
 	local camera = workspace.CurrentCamera.CFrame.Position
@@ -48,8 +49,8 @@ local function sample()
 	if between(location.TextTransparency) then
 		frames.title += 1
 	end
-	if between(paper.BackgroundTransparency) then
-		frames.paper += 1
+	if blur.Enabled and blur.Size > 0.1 then
+		frames.blur += 1
 	end
 end
 check(pages.Match.Visible and not gui.ReducedMotionEnabled, "Commencer sur Match rapide, animations activées")
@@ -78,7 +79,7 @@ click(rail.Academy)
 click(rail.Career)
 click(rail.Match)
 task.wait(0.36)
-check(pages.Match.Visible and not exit.Visible and paper.BackgroundTransparency == 0, "Interruption ou inversion")
+check(pages.Match.Visible and not exit.Visible, "Interruption ou inversion")
 local visible = 0
 for _, layer in pages:GetChildren() do
 	if layer:IsA("Frame") and layer.Visible then
@@ -86,7 +87,8 @@ for _, layer in pages:GetChildren() do
 	end
 end
 check(visible == 1 and pages.GroupTransparency == 0 and location.Text == "CENTRE DU MÉRIDIEN", "État final")
-task.wait(3.5)
+task.wait(1.3)
+check(not blur.Enabled and blur.Size == 0, "Flou résiduel")
 check(
 	pages.Match.Visible and not exit.Visible and pages.GroupTransparency == 0 and location.TextTransparency == 0,
 	"Un ancien fondu a repris"

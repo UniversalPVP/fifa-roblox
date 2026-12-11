@@ -56,7 +56,7 @@ function MenuScene.new(parent)
 	local surround = layer(canvas, "OmbreNavigation", 0)
 	shade(surround, 0, {
 		NumberSequenceKeypoint.new(0, 0.12),
-		NumberSequenceKeypoint.new(0.27, 0.33),
+		NumberSequenceKeypoint.new(0.31, 0.18),
 		NumberSequenceKeypoint.new(0.52, 0.89),
 		NumberSequenceKeypoint.new(0.69, 1),
 		NumberSequenceKeypoint.new(0.73, 0.74),
@@ -72,8 +72,6 @@ function MenuScene.new(parent)
 		NumberSequenceKeypoint.new(1, 0.23),
 	})
 	local venue, flags = Venue.new()
-	Gallery.new(venue)
-	Rooms.new(venue)
 	local ball = venue:FindFirstChild("Ballon de présentation")
 	local player = MenuPlayer.new(canvas, { parent = venue, transform = playerOrientation, ball = ball })
 	local academyPlayer = MenuPlayer.new(canvas, {
@@ -109,6 +107,13 @@ function MenuScene.new(parent)
 	local focus = Instance.new("DepthOfFieldEffect")
 	focus.Name = "ProfondeurAccueil"
 	focus.FocusDistance, focus.InFocusRadius, focus.FarIntensity = 9.0, 24, 0.10
+	local lower = layer(canvas, "ContrasteAffiche", 1)
+	shade(lower, 90, {
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.32, 1),
+		NumberSequenceKeypoint.new(0.48, 0.12),
+		NumberSequenceKeypoint.new(1, 0.06),
+	})
 	local interiorShade = layer(canvas, "ContrasteDesRubriques", 1)
 	shade(interiorShade, 0, {
 		NumberSequenceKeypoint.new(0, 0.10),
@@ -131,6 +136,7 @@ function MenuScene.new(parent)
 		focus = focus,
 		stadiumEffects = {},
 		surround = surround.UIGradient,
+		buildRoom = 1,
 		wideShade = surround.UIGradient.Transparency,
 		stackedShade = NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 0.06),
@@ -139,6 +145,7 @@ function MenuScene.new(parent)
 			NumberSequenceKeypoint.new(0.76, 1),
 			NumberSequenceKeypoint.new(1, 0.55),
 		}),
+		lower = lower,
 		interiorShade = interiorShade,
 		canvas = canvas,
 		blur = blur,
@@ -154,7 +161,6 @@ function MenuScene.new(parent)
 			self:suspendStadiumEffect(effect)
 		end
 	end)
-	self:setVisible(true)
 	canvas.Destroying:Once(function()
 		stadiumConnection:Disconnect()
 		self:setVisible(false)
@@ -189,6 +195,7 @@ end
 
 -- Keep the dark end of the gradient behind the rail, clear of the 3D preview.
 function MenuScene:layout(portrait, home, compactCareer, contentTop)
+	self.lower.BackgroundTransparency = if home and portrait then 0 else 1
 	local gradient = self.surround
 	gradient.Rotation = 0
 	if portrait and not home then
@@ -229,6 +236,10 @@ function MenuScene:show(pageKey: string, reducedMotion: boolean): string
 		self.detail = not self.pendingMove
 	end
 	return Cameras.label(shot)
+end
+
+function MenuScene:waitingForTactics(): boolean
+	return self.shot == "Tactics" and self.showcase == true
 end
 
 function MenuScene:frame(viewport, drift, breath)
@@ -282,6 +293,7 @@ function MenuScene:setVisible(visible: boolean)
 	self.grade.Parent = if visible then Lighting else nil
 	self.bloom.Parent = if visible then Lighting else nil
 	self.focus.Parent = if visible then Lighting else nil
+	self.blur.Enabled, self.blur.Size, self.ambientBlur = false, 0, 0
 	self.blur.Parent = if visible then Lighting else nil
 	if visible then
 		self.matchLighting = {}
@@ -308,6 +320,11 @@ function MenuScene:setVisible(visible: boolean)
 	self.academyPlayer:setVisible(visible, self.reducedMotion == true)
 	self.warmup:setVisible(visible, self.reducedMotion == true)
 end
+
+-- Only the pitch and its backdrop are visible on the opening shot. Build hidden
+-- interiors in approach order, one per frame. An immediate cut must see all rooms.
+local interiors =
+	{ Gallery.tunnel, Gallery.concourse, Gallery.reception, Rooms.tactics, Rooms.locker, Gallery.exhibition }
 
 function MenuScene:update(dt: number)
 	local camera = workspace.CurrentCamera
@@ -348,7 +365,7 @@ function MenuScene:update(dt: number)
 	if not self.travel.tween and self.showcase then
 		if portrait and not self.detail then
 			self.hold = (self.hold or 0) + dt
-			if self.hold >= 0.52 then
+			if self.hold >= 0.15 then
 				if self.shot == "Gallery" and not self.closeup then
 					self.closeup = true
 				else
@@ -364,23 +381,42 @@ function MenuScene:update(dt: number)
 	local outdoors = position.Z < 49
 	self.player:setVisible(outdoors, self.reducedMotion == true)
 	self.academyPlayer:setVisible(outdoors, self.reducedMotion == true)
-	self.player:update(dt)
-	self.academyPlayer:update(dt)
+	local madeRig = self.player:update(dt, true)
+	local madeRunner = self.academyPlayer:update(dt, not madeRig)
 	self.warmup:setVisible(outdoors, self.reducedMotion == true)
-	self.warmup:update(dt)
+	local madePartner = self.warmup:update(dt, not madeRig and not madeRunner)
+	if self.buildRoom <= #interiors then
+		local immediate = self.shot ~= "Pitch" and (not self.travel.tween or position.Z > 28)
+		if immediate or not (madeRig or madeRunner or madePartner) then
+			repeat
+				interiors[self.buildRoom](self.venue)
+				self.buildRoom += 1
+			until not immediate or self.buildRoom > #interiors
+		end
+	end
 	self.cast:update(dt, position, self.reducedMotion)
 	local shadeTarget = if self.shot == "Pitch" or self.showcase then 1 else 0.68
 	local rate = if self.reducedMotion then 1 else 1 - math.exp(-dt * 9)
 	self.interiorShade.BackgroundTransparency += (shadeTarget - self.interiorShade.BackgroundTransparency) * rate
 	self.focus.Enabled = outdoors
-	local blur = if self.shot == "Concourse" and position.Z > 60 then 4.5 else 0
-	self.blur.Size += (blur - self.blur.Size) * rate
+	local blur = if self.shot == "Concourse" then 4.5 else 0
+	self.ambientBlur = (self.ambientBlur or 0) + (blur - (self.ambientBlur or 0)) * rate
+	if math.abs(self.ambientBlur - blur) < 0.05 then
+		self.ambientBlur = blur
+	end
+	-- Only blur the 3D world. Use the same eased travel sample as the camera:
+	-- no delayed effect survives a route change or a reduced-motion request.
+	local rush = 0
+	if self.travel.tween and not self.reducedMotion then
+		rush = math.sin(math.pi * self.travel.progress.Value) ^ 2 * math.clamp((self.travel.length - 8) / 55, 0, 1)
+	end
+	self.blur.Size = if self.reducedMotion then 0 else self.ambientBlur + 12 * rush
 	self.blur.Enabled = self.blur.Size > 0.05
 	self.lastFrame, self.lastFov, self.lastFocus = frame, fov, focusPoint
 	camera.CameraType = Enum.CameraType.Scriptable
 	camera.CFrame = frame
 	camera.Focus = CFrame.new(focusPoint)
-	camera.FieldOfView = fov
+	camera.FieldOfView = fov + 4 * rush
 end
 
 return MenuScene
