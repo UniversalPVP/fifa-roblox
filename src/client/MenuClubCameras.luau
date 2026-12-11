@@ -82,11 +82,12 @@ function Cameras.portrait(ground, scale, aperture, viewport, isTeam, drift, canv
 	-- The stacked career page has room for a bust; its arrival shot still shows the whole player.
 	local bust = isTeam or height < 0.24
 	local subject = ground + Vector3.yAxis * ((if bust then 3.36 else 2.12) * scale)
-	local distance = if isTeam then 8.5 else 8.8
+	local narrow = bust and viewport.X < viewport.Y
+	local distance = if narrow then 11.6 elseif isTeam then 8.5 else 8.8
 	local fov = math.clamp(
 		math.deg(2 * math.atan((if bust then 1.70 else 4.65) * scale / (2 * distance * height))),
 		36,
-		67
+		if narrow then 82 else 67
 	)
 	local tangent = math.tan(math.rad(fov * 0.5))
 	local x = (2 * center.X - viewport.X) / math.max(1, viewport.Y) * tangent
@@ -97,7 +98,7 @@ function Cameras.portrait(ground, scale, aperture, viewport, isTeam, drift, canv
 		+ Vector3.new(
 			math.clamp(track.X, -5, 5),
 			math.clamp(subject.Y + track.Y, 1.40, 5.55) - subject.Y,
-			math.clamp(track.Z, -10.0, -6.7)
+			math.clamp(track.Z, if narrow then -12.0 else -10.0, -6.7)
 		)
 	local d = (subject - eye).Unit
 	local pitch = math.asin(math.clamp(d.Y * math.sqrt((1 + x * x + y * y) / (1 + y * y)), -1, 1)) - math.atan(y)
@@ -111,14 +112,16 @@ function Cameras.frame(shot, origin, ground, aspect, drift, breath, pointer)
 	if shot == "Pitch" then
 		local fov = 42 + compact * 3
 		local distance = 7.7 + math.clamp((1.55 - aspect) * 3.2, 0, 1.42) + compact * 2.52
-		local wideOffset = math.clamp(0.149 + aspect * 0.017, 0.168, 0.187)
+		local wideOffset = math.clamp(0.13 + aspect * 0.017, 0.15, 0.17)
 		local offset = wideOffset + (0.225 - wideOffset) * compact
 		local span = math.tan(math.rad(fov / 2)) * distance * math.min(aspect, 3.2) * 2
 		local x = ground.X + span * offset + drift * 0.12
-		local eye = Vector3.new(x + pointer.X * 0.21, 2.02 + breath * 0.072, ground.Z - distance - drift * 0.16)
+		local eyeHeight = 1.36 + compact * 0.66
+		local eye =
+			Vector3.new(x + pointer.X * 0.21, eyeHeight + breath * 0.072, ground.Z - distance - drift * 0.16)
 		local target = Vector3.new(
 			x + drift * 0.065 - pointer.X * 0.22,
-			1.76 - compact * 1.44 + pointer.Y * 0.18,
+			1.84 - compact * 1.52 + pointer.Y * 0.18,
 			ground.Z + 0.45
 		)
 		return CFrame.lookAt(eye, target), fov, ground + Vector3.yAxis * 2.10

@@ -278,7 +278,7 @@ local function signage(parent, x, y, z, width, title, caption)
 		text.TextColor3 = if index == 1 then chalk else amber
 		text.Font = if index == 1 then Enum.Font.BuilderSansBold else Enum.Font.Code
 		text.BackgroundTransparency, text.TextScaled = 1, true
-		text.TextXAlignment = Enum.TextXAlignment.Left
+		text.TextXAlignment = Enum.TextXAlignment.Center
 		text.Parent = gui
 	end
 end
@@ -708,7 +708,7 @@ function Venue.new()
 		Vector3.new(1.2, 4.45, -8.7),
 		Color3.fromRGB(255, 240, 223),
 		18,
-		1.16,
+		0.96,
 		true
 	)
 	lightPlayer(
@@ -717,7 +717,7 @@ function Venue.new()
 		Vector3.new(-7.3, 4.85, 1.9),
 		Color3.fromRGB(248, 201, 145),
 		14,
-		0.75,
+		0.54,
 		false
 	)
 	local animated = flags(scene)

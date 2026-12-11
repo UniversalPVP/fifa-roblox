@@ -112,7 +112,7 @@ end
 local function page(parent, name)
 	local gui = Instance.new("ScrollingFrame")
 	gui.Name, gui.BorderSizePixel = name, 0
-	gui.BackgroundColor3, gui.BackgroundTransparency = Palette.pine, 0.48
+	gui.BackgroundColor3, gui.BackgroundTransparency = Palette.pine, 0.11
 	gui.ScrollBarImageColor3, gui.ScrollBarThickness = Palette.signal, 4
 	gui.ScrollingDirection = Enum.ScrollingDirection.Y
 	gui.Selectable = false

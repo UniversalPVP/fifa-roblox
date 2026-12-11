@@ -379,11 +379,12 @@ function AcademyUI:refresh()
 	self.listTitle.Text = self.category
 	self.progress.Text = string.format("%d / %d exercices", count, #self.catalog.Drills)
 	self.medalStats.Text = string.format(
-		"%d or     %d argent     %d bronze     ·     %d exercices réussis",
+		"Or  %d     ·     Argent  %d     ·     Bronze  %d     ·     %d / %d réussis",
 		total.gold,
 		total.silver,
 		total.bronze,
-		count
+		count,
+		#self.catalog.Drills
 	)
 	local drill = self.selected
 	if drill then

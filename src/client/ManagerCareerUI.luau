@@ -65,7 +65,7 @@ function ManagerCareerUI.new(parent, config, send, getHomeClub)
 	)
 	local root = Instance.new("ScrollingFrame")
 	root.Name = "CarriereManager"
-	root.BorderSizePixel, root.BackgroundColor3, root.BackgroundTransparency = 0, Palette.pine, 0.53
+	root.BorderSizePixel, root.BackgroundColor3, root.BackgroundTransparency = 0, Palette.pine, 0.19
 	root.ScrollBarImageColor3, root.ScrollBarThickness = Palette.signal, 4
 	root.ScrollingDirection, root.Selectable = Enum.ScrollingDirection.Y, false
 	self.root = place(root, parent, 0, 0, Grid.pageWidth, 560)

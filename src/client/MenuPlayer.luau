@@ -124,10 +124,6 @@ local function prepareRig(model, transform, worldSpace)
 			item.LocalTransparencyModifier = 0
 			if worldSpace then
 				item.CastShadow = item.CastShadow or (silhouette and item.Transparency < 1)
-				local kitTint = item:GetAttribute("KitTint")
-				if kitTint and kitTint ~= "accent" and item.Material == Enum.Material.Plastic then
-					item.Material = Enum.Material.Fabric
-				end
 			end
 		elseif item:IsA("BillboardGui") or item:IsA("BaseScript") then
 			item:Destroy()

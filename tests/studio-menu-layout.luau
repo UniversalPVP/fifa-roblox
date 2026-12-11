@@ -216,6 +216,8 @@ sameCenter(fixture.Jouer, fixture.Configurer, "Y")
 separated(fixture.Jouer, fixture.Configurer, "X")
 inside(fixture.Jouer, fixture)
 inside(fixture.Configurer, fixture)
+inside(fixture.Configurer, pages)
+inside(fixture.Jouer, pages)
 
 open(fixture.Configurer, pages.MatchSetup)
 usePage(pages.MatchSetup)
@@ -264,6 +266,15 @@ do
 	local title = parent[spec[3]]
 	inside(title, menu)
 	fits(title)
+	if page == pages.Tactics then
+		for _, part in { page.Composition, page.Banc, page.Profil, page.TactiqueCollective } do
+			inside(part, pages)
+		end
+		local stacked = viewport.X < viewport.Y
+		separated(page.Composition, page.Banc, "Y")
+		separated(if stacked then page.Banc else page.Composition, page.Profil, if stacked then "Y" else "X")
+		separated(page.Profil, page.TactiqueCollective, if stacked then "X" else "Y")
+	end
 end
 
 local academy = pages.Academy

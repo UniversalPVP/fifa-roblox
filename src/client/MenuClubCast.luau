@@ -29,7 +29,7 @@ function Cast.new(venue)
 			Architecture.colors.metal,
 			Enum.Material.Metal
 		)
-		Architecture.light(lamp, Enum.NormalId.Front, Color3.fromRGB(255, 235, 213), 3.2, 15, 98, false)
+		Architecture.light(lamp, Enum.NormalId.Front, Color3.fromRGB(255, 235, 213), 2.15, 15, 98, false)
 	end
 	return setmetatable({
 		venue = venue,
@@ -138,6 +138,8 @@ function Cast:update(dt, localEye, still)
 	if lockerVisible and not still and self.career.actor then
 		exchange(self.lockerTalk, step, 2)
 	end
+	-- Spread first entry into the gallery over several poses. Show the portrait first.
+	local created = false
 	local function update(marking, visible, index, scene, actors)
 		if not visible or not marking.actor then
 			if marking.rig and marking.rig.model.Parent then
@@ -147,6 +149,10 @@ function Cast:update(dt, localEye, still)
 		end
 		local rig = marking.rig
 		if not rig then
+			if created and not still then
+				return
+			end
+			created = true
 			rig = FootballerModel.new(marking.actor)
 			rig.model.Name = marking.name
 			FootballerModel.prepareDisplay(rig)
@@ -164,8 +170,10 @@ function Cast:update(dt, localEye, still)
 			rig.model.Parent = self.venue
 		end
 	end
-	for i, marking in self.group do
-		update(marking, groupVisible, i, self.galleryTalk, self.group)
+	local first = table.find(self.group, self.selected) or 2
+	for offset = 0, #self.group - 1 do
+		local i = (first + offset - 1) % #self.group + 1
+		update(self.group[i], groupVisible, i, self.galleryTalk, self.group)
 	end
 	local locker = { self.career, self.mate }
 	for i, marking in locker do

@@ -27,7 +27,7 @@ local dusk = {
 
 local function trainingRoute(time: number): CFrame
 	local angle = time * 0.59
-	local position = Venue.origin + Vector3.new(-5.65 + math.cos(angle) * 3.35, 0.015, 13 + math.sin(angle) * 3.1)
+	local position = Venue.origin + Vector3.new(1.5 + math.cos(angle) * 3.35, 0.015, 16 + math.sin(angle) * 3.1)
 	local direction = Vector3.new(-math.sin(angle) * 3.35, 0, math.cos(angle) * 3.1)
 	return CFrame.lookAt(position, position + direction)
 end
@@ -58,18 +58,18 @@ function MenuScene.new(parent)
 		NumberSequenceKeypoint.new(0, 0.12),
 		NumberSequenceKeypoint.new(0.27, 0.33),
 		NumberSequenceKeypoint.new(0.52, 0.89),
-		NumberSequenceKeypoint.new(0.70, 0.99),
-		NumberSequenceKeypoint.new(0.76, 0.90),
-		NumberSequenceKeypoint.new(0.82, 0.43),
-		NumberSequenceKeypoint.new(1, 0.24),
+		NumberSequenceKeypoint.new(0.69, 1),
+		NumberSequenceKeypoint.new(0.73, 0.74),
+		NumberSequenceKeypoint.new(0.785, 0.11),
+		NumberSequenceKeypoint.new(1, 0.06),
 	})
 	local edges = layer(canvas, "OmbreVerticale", 0)
 	shade(edges, 90, {
 		NumberSequenceKeypoint.new(0, 0.54),
 		NumberSequenceKeypoint.new(0.18, 0.98),
 		NumberSequenceKeypoint.new(0.69, 1),
-		NumberSequenceKeypoint.new(0.87, 0.80),
-		NumberSequenceKeypoint.new(1, 0.32),
+		NumberSequenceKeypoint.new(0.87, 0.62),
+		NumberSequenceKeypoint.new(1, 0.23),
 	})
 	local venue, flags = Venue.new()
 	Gallery.new(venue)
@@ -130,6 +130,15 @@ function MenuScene.new(parent)
 		bloom = bloom,
 		focus = focus,
 		stadiumEffects = {},
+		surround = surround.UIGradient,
+		wideShade = surround.UIGradient.Transparency,
+		stackedShade = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.06),
+			NumberSequenceKeypoint.new(0.39, 0.14),
+			NumberSequenceKeypoint.new(0.62, 0.90),
+			NumberSequenceKeypoint.new(0.76, 1),
+			NumberSequenceKeypoint.new(1, 0.55),
+		}),
 		interiorShade = interiorShade,
 		canvas = canvas,
 		blur = blur,
@@ -176,6 +185,36 @@ end
 function MenuScene:setCareer(actor, aperture)
 	self.cast:identity(actor)
 	self.careerAperture = aperture
+end
+
+-- Keep the dark end of the gradient behind the rail, clear of the 3D preview.
+function MenuScene:layout(portrait, home, compactCareer, contentTop)
+	local gradient = self.surround
+	gradient.Rotation = 0
+	if portrait and not home then
+		local edge = math.clamp(contentTop, 0.1, 0.76)
+		gradient.Rotation = 90
+		gradient.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.16),
+			NumberSequenceKeypoint.new(edge, 0.09),
+			NumberSequenceKeypoint.new(edge + 0.08, 1),
+			NumberSequenceKeypoint.new(0.90, 1),
+			NumberSequenceKeypoint.new(1, 0.17),
+		})
+	elseif portrait then
+		gradient.Transparency = self.stackedShade
+	elseif compactCareer then
+		gradient.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.46),
+			NumberSequenceKeypoint.new(0.09, 1),
+			NumberSequenceKeypoint.new(0.26, 1),
+			NumberSequenceKeypoint.new(0.58, 0.64),
+			NumberSequenceKeypoint.new(0.785, 0.11),
+			NumberSequenceKeypoint.new(1, 0.06),
+		})
+	else
+		gradient.Transparency = self.wideShade
+	end
 end
 
 function MenuScene:show(pageKey: string, reducedMotion: boolean): string

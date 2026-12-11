@@ -192,7 +192,9 @@ local function icon(parent, code, device, settings, menu: boolean?)
 	if device == "gamepad" then
 		local ps = ControlGlyphs.family(settings) == "PlayStation"
 		local key = Enum.KeyCode[code]
-		local native = if settings.glyphFamily ~= "Xbox"
+		-- Studio's generic controller mixes A/B with L2/R2. Match the menu's reported family.
+		local native = if not menu
+				and settings.glyphFamily ~= "Xbox"
 				and settings.glyphFamily ~= "PlayStation"
 				and key
 			then UserInputService:GetImageForKeyCode(key)
@@ -202,7 +204,7 @@ local function icon(parent, code, device, settings, menu: boolean?)
 			native = textureRoot
 				.. (if ps then "PlayStationController/" else "XboxController/")
 				.. filename
-				.. ".png"
+				.. (if menu then "@2x.png" else ".png")
 		end
 		local result = texture(parent, native, 33, 25)
 		result.Name = code

@@ -20,6 +20,7 @@ local PITCH_HALF_WIDTH = 59
 local BOARD_WIDTH = 736
 local FIELD_WIDTH = 704
 local PROFILE_WIDTH = Grid.pageWidth - BOARD_WIDTH - Grid.gap
+TeamManagement.stackedSize = Vector2.new(BOARD_WIDTH, 432 * 2 + Grid.gap)
 local roleDepthAdjustment = { MDC = -6 }
 
 local fieldTraits = {
@@ -118,7 +119,7 @@ end
 
 local function surface(parent, name, x, y, w, h, accent)
 	local result = box(parent, name, x, y, w, h, ink)
-	result.BackgroundTransparency = 0.43
+	result.BackgroundTransparency = 0.12
 	CareerStyle.surface(result, if accent then signal else line)
 	return result
 end
@@ -197,6 +198,7 @@ function TeamManagement.new(parent, sharedConfig, matchOptions, changedCallback,
 	self:buildPitch()
 	self:buildProfile()
 	self:buildTactics()
+	self:layout(false)
 	self:bindDrag()
 	self:refresh()
 	return self
@@ -240,9 +242,9 @@ function TeamManagement:makeCard(parent, slot, width, height)
 	local marker = box(gui, "Tenue", 4, 4, if bench then 28 else 24, height - 8, ink, 2)
 	local number = label(marker, "Numero", "", 0, 0, marker.Size.X.Offset, height - 8, ice, 14, true)
 	number.TextXAlignment = Enum.TextXAlignment.Center
-	local textX = if bench then 40 else 34
-	local name = label(gui, "Nom", "", textX, if bench then 4 else 2, width - textX - 4, 15, ice, 13, true)
-	local meta = label(gui, "Poste", "", textX, if bench then 22 else 17, width - textX - 4, 13, gray, 11, true)
+	local textX = if bench then 38 else 32
+	local name = label(gui, "Nom", "", textX, if bench then 3 else 1, width - textX - 3, 16, ice, 14, true)
+	local meta = label(gui, "Poste", "", textX, if bench then 21 else 17, width - textX - 3, 14, gray, 12, true)
 	if not bench then
 		gui.AnchorPoint = Vector2.new(0.5, 0.5)
 	end
@@ -267,8 +269,10 @@ function TeamManagement:buildProfile()
 	hero.ClipsDescendants = true
 	hero.BackgroundTransparency = 1
 	profile.BackgroundTransparency = 1
-	local details = box(profile, "FondAttributs", 0, 164, PROFILE_WIDTH, 268, ink)
-	details.BackgroundTransparency = 0.18
+	box(profile, "BordGauche", 0, 0, profileInset, 160, ink)
+	box(profile, "BordDroit", PROFILE_WIDTH - profileInset, 0, profileInset, 160, ink)
+	box(profile, "BordHaut", profileInset, 0, profileContent, 16, ink)
+	box(profile, "FondAttributs", 0, 160, PROFILE_WIDTH, 272, ink)
 	box(hero, "Identité", 0, 0, 188, 144, ice)
 	self.portrait = box(hero, "Portrait", 188, 0, profileContent - 188, 144, ink)
 	self.portrait.BackgroundTransparency = 1
@@ -319,11 +323,10 @@ end
 function TeamManagement:buildTactics()
 	local controls = surface(self.parent, "TactiqueCollective", 0, 448, Grid.pageWidth, 56)
 	for i, option in tacticalOptions do
-		local x = 16 + (i - 1) * 220
-		local title = label(controls, "Nom" .. i, option.title, x, 4, 204, 16, gray, 11, true)
+		local title = label(controls, "Nom" .. i, option.title, 0, 0, 0, 0, gray, 12, true)
 		title.TextXAlignment = Enum.TextXAlignment.Center
 		if i > 1 then
-			box(controls, "Separation", x - 8, 12, 1, 32, line).BackgroundTransparency = 0.52
+			box(controls, "Separation" .. i, 0, 0, 0, 0, line).BackgroundTransparency = 0.52
 		end
 		for _, step in { -1, 1 } do
 			local function changeSetting()
@@ -340,22 +343,47 @@ function TeamManagement:buildTactics()
 					else nextValue
 				self:changed()
 			end
-			local arrow = action(
-				controls,
-				option.key .. tostring(step),
-				"",
-				x + (if step < 0 then 0 else 172),
-				20,
-				32,
-				32,
-				changeSetting,
-				"icon"
-			)
+			local arrow = action(controls, option.key .. tostring(step), "", 0, 0, 0, 0, changeSetting, "icon")
 			MenuIcons.center(arrow, if step < 0 then "ChevronLeft" else "ChevronRight", 16, ice)
 		end
-		local value = label(controls, "Valeur" .. i, "", x + 36, 20, 132, 32, ice, 15, true)
+		local value = label(controls, "Valeur" .. i, "", 0, 0, 0, 0, ice, 15, true)
 		value.TextXAlignment = Enum.TextXAlignment.Center
 		self.settings[option.key] = value
+	end
+end
+
+function TeamManagement:layout(stacked)
+	if self.stacked == stacked then
+		return
+	end
+	self.stacked = stacked
+	local controls = self.parent.TactiqueCollective
+	local width = if stacked then BOARD_WIDTH - PROFILE_WIDTH - Grid.gap else Grid.pageWidth
+	local size = if stacked then TeamManagement.stackedSize else Vector2.new(Grid.pageWidth, 504)
+	self.parent.Size = UDim2.fromOffset(size.X, size.Y)
+	self.parent.Profil.Position = if stacked
+		then UDim2.fromOffset(0, 448)
+		else UDim2.fromOffset(BOARD_WIDTH + Grid.gap, 0)
+	place(controls, if stacked then PROFILE_WIDTH + Grid.gap else 0, 448, width, if stacked then 432 else 56)
+	for i, option in tacticalOptions do
+		local x = if stacked then 16 else 16 + (i - 1) * 220
+		local y = if stacked then 12 + (i - 1) * 84 else 0
+		local span = if stacked then width - 32 else 204
+		local buttonSize = if stacked then 48 else 32
+		local title = controls["Nom" .. i]
+		place(title, x, y + 4, span, 16)
+		title.TextSize = if stacked then 14 else 12
+		place(controls[option.key .. "-1"], x, y + 20, buttonSize, buttonSize)
+		place(controls[option.key .. "1"], x + span - buttonSize, y + 20, buttonSize, buttonSize)
+		place(self.settings[option.key], x + buttonSize + 4, y + 20, span - 2 * buttonSize - 8, buttonSize)
+		if i > 1 then
+			local rule = controls["Separation" .. i]
+			if stacked then
+				place(rule, x, y - 6, span, 1)
+			else
+				place(rule, x - 8, 12, 1, 32)
+			end
+		end
 	end
 end
 

@@ -1,5 +1,51 @@
 # Rapport de tests
 
+## Version 2.10.1 · Finitions du menu · 11 décembre 2026
+
+Parcours en Play Solo dans la construction locale Rojo `build/PleinAxe-v2.10.1.rbxl` (SHA-256 `8DDFD130CF488D029D394842337969AE7163C4C03437BD4714A67ACDBB30C37B`). Les essais utilisent le profil local de Studio. Les captures de la première session de référence, où la vue 3D était noire, ont été écartées. La comparaison a été reprise dans une session où le centre, les personnages et les éclairages étaient visibles.
+
+### Défauts reproduits et corrections
+
+- En 414 × 896, le groupe de contenu découpait la partie inférieure de l’affiche de match, y compris les deux boutons et leurs zones cliquables. La hauteur inclut désormais l’échelle réelle de l’affiche. Un clic sur Configurer ouvre la préparation du match. Le test de mise en page contrôle aussi les limites du groupe.
+- En portrait, la composition et le banc occupent la largeur disponible. La fiche et les réglages collectifs passent dessous. Les cadres du portrait, du banc et des attributs protègent les textes du décor. Le gradient suit la navigation et libère les aperçus en petit format.
+- Les lumières de la coursive et les silhouettes du vestiaire gênaient la lecture. Les fonds des formulaires, la hiérarchie des titres, l’accent des onglets et le contraste des indications ont été repris. À l’accueil, la caméra, l’enseigne, les joueurs au second plan et les lampes ont été ajustés. Le matériau des tenues ne produit plus les taches observées sur les épaules et les maillots suspendus.
+- Le mode Auto indiquait Xbox mais montrait R2 et L2 sur la manette générique. Dans le menu, les pictogrammes utilisent les variantes haute définition de la famille annoncée. Les captures montrent RT/LT et A sur Xbox, R2/L2 et Croix sur PlayStation.
+- Dans la galerie, la préparation des modèles est répartie entre les mises à jour de pose. Le joueur de la fiche passe en premier. La présentation immédiate reste disponible avec les animations réduites.
+
+### Contrôles sur la construction livrée
+
+| Parcours | Résultat observé |
+|---|---|
+| Mise en page | `studio-menu-layout.luau` a validé 3 487 assertions sur huit tailles simulées. 448 chacune en 2560 × 1440, 1920 × 1080 et 1280 × 720, 450 chacune en 1366 × 768 et 1024 × 768, 421 en 896 × 414, 411 chacune en 414 × 896 et 390 × 844. Les huit parcours ont ouvert la configuration. |
+| Vérification visuelle | Accueil, configuration, choix du club, saison, création de joueur, avant-match, progression, équipe, entraînement, arène, statistiques, paramètres, trois types de commandes, choix des symboles et affectation. Les deux premières prises des onglets de carrière montraient encore l’éditeur. Elles ont été refaites après l’arrivée de la caméra et contrôlées visuellement. |
+| Icônes, fiches et boutons | 29 pictogrammes de l’atlas chargés en 116 exemplaires à 16, 21, 31 et 42 px. Aucun texte débordant détecté sur les 23 fiches de l’académie. Défilement des 24 entrées clavier, 20 souris et 25 manette en Auto, Xbox et PlayStation. Toutes les images contrôlées ont chargé une fois visibles. Annulation de la saisie et retour à Auto. |
+| Souris et clavier | 26 états de navigation et 150 contrôles des boutons validés, dont le survol, la pression, la désactivation du multijoueur et les événements de lecture sonore. Le premier lancement des tests en série a trouvé le pointeur sur Match rapide. Le test replace maintenant le pointeur sur l’en-tête avant de vérifier l’état sélectionné au repos. |
+| Manette | L’émulateur générique de Studio a envoyé 38 entrées Gamepad1 observées dans le client, dont les quatre directions, A, B, LB et RB. Le focus est revenu sur Configurer après B, puis sur Jouer et sur la liste. Une série de 16 pressions avec 55 ms de pause demandée entre les touches finit sur Match rapide, un seul repère actif, opacité complète, couche sortante masquée. Les 10 contrôles complémentaires du gestionnaire simulé passent aussi. |
+| Transitions et caméra | 15 contrôles de fondus, retours et interruptions, dont 13 images d’entrée en mouvement de caméra. 15 contrôles de caméra dont 221 images en déplacement vers la galerie, portrait du gardien, sélection du n° 14, passage au vestiaire et retour au terrain. |
+| Personnages | Quatre sommets de jongle et trois contacts alternés gauche, droite, gauche. Dérive du pied d’appui mesurée à 0,0074 stud. Échange de regards, réponse gestuelle et ajustement du maillot avec retour à la longueur initiale vérifiés sur les objets 3D animés. |
+| Menu en match | Match rapide lancé depuis l’accueil, pause au clavier avec P, ouverture de Remplacements, retour à la pause et retour au menu. Les cinq boutons de la pause et les 14 du panneau des remplacements étaient présents. Aucun changement de joueur programmé. |
+
+### Durée des images à 1920 × 1080
+
+`studio-menu-frame-times.luau` relève RenderStepped sans vidéo. Après 5 s au repos, six clics espacés de 650 ms ouvrent équipe, joueur, paramètres, manager, entraînement et accueil. Les relevés incluent la fin du trajet. Les valeurs sont exprimées en millisecondes.
+
+| Session | Accueil médiane / P95 / max. | Navigation médiane / P95 / max. | Images > 33,33 ms au repos puis en navigation |
+|---|---|---|---|
+| Référence 2.10.0 | 16,69 / 17,91 / 18,58 | 16,78 / 17,84 / 163,52 | 0 sur 300 puis 3 sur 374 |
+| 2.10.1 premier parcours | 16,93 / 23,76 / 46,79 | 16,74 / 17,89 / 29,70 | 2 sur 280 puis 0 sur 388 |
+| 2.10.1 répétition 1 | 16,71 / 17,80 / 18,62 | 16,79 / 17,76 / 24,92 | 0 sur 300 puis 0 sur 388 |
+| 2.10.1 répétition 2 | 16,78 / 17,81 / 21,12 | 16,81 / 18,34 / 28,89 | 0 sur 300 puis 0 sur 382 |
+
+Le pic de navigation initial ne s’est pas reproduit. Les durées typiques restent proches et deux images lentes subsistent sur le premier accueil. Ces mesures dépendent de la charge de la machine et de Studio.
+
+### Livraison et limites
+
+Compilation Luau, Selene et StyLua sur les fichiers concernés. Dossier `build/PLEIN-AXE-Captures` avec galerie locale, 29 captures dont une planche de contrôle, deux clips Studio sonorisés à vitesse réelle, place et rapport. Les clips montrent le parcours à la manette émulée (23,9 s) et à la souris (21,6 s).
+
+La simulation et les contrôles géométriques des vues 19 et 20 ont eu lieu en 2560 × 1440. L’outil de capture de Studio a livré ces deux JPEG en 1920 × 1080. Les deux clips ont une définition de 1920 × 1072. À la manette, les fiches apparaissent pendant le trajet. Le portrait 3D se place à l’arrivée de la caméra.
+
+La console signale toujours le type incompatible de la ressource `203785492`, absente des références directes des sources. Un avertissement concerne le retrait du LocalScript temporaire `ControleMenu` de la sonde de test. Cette sonde est exclue de la construction. Aucune erreur d’exécution du menu relevée. Les profils, le rendu et les commandes ont été vérifiés en local. Restent à essayer une manette physique, le tactile sur appareil réel, les performances sur matériel modeste et le réglage système de réduction des animations. Le parcours des menus ne couvre ni une rencontre complète ni la persistance en ligne.
+
 ## Version 2.10.0 · Transitions des interfaces du menu · 11 décembre 2026
 
 La page sortante s’efface en 100 ms et libère immédiatement ses commandes. Le panneau entrant se décale de sept unités de mise en page au maximum. Le libellé du lieu et le papier de l’accueil ont leur propre fondu. Le déplacement de la caméra donne le rythme des apparitions. À la manette et au clavier, le contenu arrive en 160 ms, y compris au début d’un long trajet. À la souris, la galerie présente le groupe puis le portrait avant de faire apparaître la fiche. Une seconde validation de la rubrique l’ouvre pendant le trajet.

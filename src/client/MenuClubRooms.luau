@@ -341,18 +341,34 @@ local function tactics(parent)
 end
 
 local function jersey(parent, x, y, z, club, number)
-	local shirt =
-		slab(parent, "Maillot suspendu", Vector3.new(1.68, 1.59, 0.14), x, y, z, club.color, material.Fabric, true)
+	local shirt = slab(
+		parent,
+		"Maillot suspendu",
+		Vector3.new(1.68, 1.59, 0.14),
+		x,
+		y,
+		z,
+		club.color,
+		material.SmoothPlastic,
+		true
+	)
 	for _, side in { -1, 1 } do
 		local rotation = CFrame.new(x + side * 0.98, y + 0.39, z) * CFrame.Angles(0, 0, side * math.rad(27))
-		Architecture.part(parent, "Manche", Vector3.new(0.55, 0.59, 0.13), rotation, club.color, material.Fabric)
+		Architecture.part(
+			parent,
+			"Manche",
+			Vector3.new(0.55, 0.59, 0.13),
+			rotation,
+			club.color,
+			material.SmoothPlastic
+		)
 		Architecture.part(
 			parent,
 			"Liseré de manche",
 			Vector3.new(0.55, 0.094, 0.15),
 			rotation * CFrame.new(0, -0.23, 0),
 			club.accent,
-			material.Fabric
+			material.SmoothPlastic
 		)
 	end
 	local backing = Instance.new("SurfaceGui")

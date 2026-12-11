@@ -609,6 +609,15 @@ function Interface:makeClubCard(parent, side, caption, x, y)
 	}
 end
 
+-- A single low-contrast surface keeps bright 3D signs out of the reading area.
+local function readingSurface(parent, name, width, height)
+	local box = frame(parent, name, 0, 0, width, height, menuInk)
+	local veil = Instance.new("UIGradient")
+	veil.Transparency = NumberSequence.new(0.06, 0.09)
+	veil.Parent = box
+	return box
+end
+
 function Interface:buildMenu()
 	local shade = fullFrame(self.gui, "Menu", menuInk, 1)
 	self.menuScene = MenuScene.new(shade)
@@ -829,9 +838,9 @@ function Interface:buildMenu()
 	menuActionIcon(self.configure, "Settings", 16, 20, menuInk)
 
 	local setup = frame(content, "MatchSetup", 0, 0, 1116, 580, ink, 1)
-	local options = frame(setup, "Configuration", 0, 0, 1116, 548, menuInk, 1)
+	local options = readingSurface(setup, "Configuration", 1116, 548)
 	self.matchSetupPanel = options
-	frame(options, "Accent", 31, 30, 26, 2, mint)
+	frame(options, "Accent", 31, 30, 26, 2, menuSignal)
 	local setupTitle = label(options, "Intitule", "Configuration du match", 31, 43, 745, 63, 44, ice, true)
 	setupTitle.FontFace = menuHeadline
 	frame(options, "Filet", 31, 112, 1054, 1, ice, 0.78)
@@ -957,10 +966,6 @@ function Interface:buildMenu()
 	self.pageMotion = MenuPageMotion.new(content, contentScale, location)
 end
 
-local function sectionPanel(parent, width, height)
-	return frame(parent, "Panneau", 0, 0, width, height, menuInk, 1)
-end
-
 local function actionRow(parent, name, title, x, y, width, height, icon, primary, handler)
 	local control = button(parent, name, title, x, y, width, height, primary, handler)
 	control.TextTransparency = 1
@@ -978,9 +983,9 @@ local function actionRow(parent, name, title, x, y, width, height, icon, primary
 end
 
 function Interface:buildSettings(parent)
-	local box = sectionPanel(parent, 1116, 526)
+	local box = readingSurface(parent, "Panneau", 1116, 526)
 	self.settingsPanel = box
-	local title = label(box, "T", "PARAMÈTRES", 29, 15, 560, 57, 48, ice, true)
+	local title = label(box, "T", "Paramètres", 29, 15, 560, 57, 48, ice, true)
 	title.FontFace = menuHeadline
 	self.settingsButton, self.settingsButtonCaption = actionRow(
 		box,
@@ -1001,7 +1006,7 @@ function Interface:buildSettings(parent)
 	local scroll = Instance.new("ScrollingFrame")
 	scroll.Name = "Categories"
 	scroll.BackgroundTransparency, scroll.BorderSizePixel = 1, 0
-	scroll.ScrollBarImageColor3, scroll.ScrollingDirection = mint, Enum.ScrollingDirection.Y
+	scroll.ScrollBarImageColor3, scroll.ScrollingDirection = menuSignal, Enum.ScrollingDirection.Y
 	scroll.VerticalScrollBarInset = Enum.ScrollBarInset.ScrollBar
 	scroll.ScrollBarThickness, scroll.Selectable = 0, false
 	scroll.CanvasSize = UDim2.fromOffset(1058, 396)
@@ -1136,9 +1141,9 @@ function Interface:openControlDevice(device, focus)
 end
 
 function Interface:buildControls(parent)
-	local box = sectionPanel(parent, 1116, 536)
+	local box = readingSurface(parent, "Panneau", 1116, 536)
 	self.controlsPanel = box
-	local title = label(box, "T", "COMMANDES", 29, 15, 540, 57, 48, ice, true)
+	local title = label(box, "T", "Commandes", 29, 15, 540, 57, 48, ice, true)
 	title.FontFace = menuHeadline
 	local tutoriel = actionRow(box, "Tutoriel", "Tutoriel guidé", 706, 24, 185, 43, "Play", true, function()
 		self:start("Tutorial", Catalog.TutorialId)
@@ -1177,6 +1182,8 @@ function Interface:buildControls(parent)
 		self:refreshControls()
 		self.savePreferences({ settings = self.settings })
 	end)
+	menuAction(self.controlFamily, false)
+	menuAction(reset, false)
 	reset.TextSize = 14
 	MenuIcons.edge(reset, "Refresh", 16, MenuPalette.muted, true)
 	frame(box, "Filet", 29, 154, 1058, 1, line, 0.27)
@@ -1185,14 +1192,23 @@ function Interface:buildControls(parent)
 	rows.Name = "Actions"
 	rows.Position, rows.Size = UDim2.fromOffset(29, 166), UDim2.fromOffset(1058, 279)
 	rows.BackgroundTransparency, rows.BorderSizePixel, rows.ScrollBarThickness = 1, 0, 5
-	rows.ScrollBarImageColor3, rows.ScrollingDirection = mint, Enum.ScrollingDirection.Y
+	rows.ScrollBarImageColor3, rows.ScrollingDirection = menuSignal, Enum.ScrollingDirection.Y
 	rows.Parent = box
 	self.controlRows = rows
 	frame(box, "FiletInfo", 29, 459, 1058, 1, line, 0.27)
-	self.controlStatus =
-		label(box, "Message", "Sélectionne un raccourci pour l’affecter.", 29, 465, 1058, 28, 14, gray)
+	self.controlStatus = label(
+		box,
+		"Message",
+		"Sélectionne un raccourci pour l’affecter.",
+		29,
+		465,
+		1058,
+		28,
+		14,
+		MenuPalette.muted
+	)
 	self.controlStatus.TextWrapped = true
-	self.controlsHint = label(box, "Indication", "", 29, 498, 1058, 20, 12, mint, true)
+	self.controlsHint = label(box, "Indication", "", 29, 498, 1058, 20, 12, MenuPalette.muted, true)
 
 	local capture = fullFrame(box, "Saisie", menuInk, 0.20)
 	capture.ZIndex, capture.Visible, capture.Active = 14, false, true
@@ -1200,7 +1216,7 @@ function Interface:buildControls(parent)
 	local prompt = frame(capture, "Dialogue", 274, 174, 570, 168, panel)
 	prompt.ZIndex = 15
 	round(prompt, 8)
-	border(prompt, mint, 0.65)
+	border(prompt, menuSignal, 0.65)
 	self.controlPrompt = label(prompt, "Consigne", "", 31, 19, 510, 74, 16, ice, true)
 	self.controlPrompt.Size = UDim2.new(1, -60, 0, 74)
 	self.controlPrompt.ZIndex, self.controlPrompt.TextWrapped = 15, true
@@ -1351,7 +1367,7 @@ function Interface:refreshControls()
 	self.controlCursor, self.matchHud.coachMode = nil, nil
 	for name, control in self.controlTabs do
 		local active = name == device
-		control.TextColor3 = if active then mint else ice
+		control.TextColor3 = if active then menuSignal else ice
 		control:SetAttribute("MenuButtonSelected", active)
 	end
 	self:refreshOverlayHints()
@@ -1385,7 +1401,7 @@ function Interface:refreshControls()
 			cellWidth,
 			24,
 			if compact then 17 else 13,
-			mint,
+			menuSignal,
 			true
 		)
 		y += 32
@@ -1425,7 +1441,7 @@ function Interface:refreshControls()
 				cellWidth - 32,
 				cellHeight - 48,
 				if compact then 16 else 14,
-				gray
+				MenuPalette.muted
 			)
 			description.TextWrapped = true
 			description.TextYAlignment = Enum.TextYAlignment.Top
@@ -1692,7 +1708,7 @@ function Interface:paintMenuPaper(opacity)
 	self.menuHeaderRule.BackgroundColor3 = menuRule:Lerp(menuInk, header)
 	self.menuFooterRule.BackgroundColor3 = menuRule:Lerp(menuInk, opacity)
 	self.menuHint.TextColor3 = menuPaper:Lerp(menuInk, opacity)
-	local status = MenuPalette.muted:Lerp(menuInk, if self.menuPortrait then opacity else 0)
+	local status = menuPaper:Lerp(menuInk, if self.menuPortrait then opacity else 0)
 	self.startStatus.TextColor3, self.profileStatus.TextColor3 = status, status
 end
 
@@ -2864,13 +2880,18 @@ function Interface:layoutMenu(viewport)
 		or compactManager
 		or compactSetup
 		or compactAcademy
-	local contentWidth = if compactPage then MenuGrid.compactWidth else MenuGrid.pageWidth
+	local stackedTeam = portrait and self.menuPage == "Tactics"
+	local contentWidth = if stackedTeam
+		then TeamManagement.stackedSize.X
+		elseif compactPage then MenuGrid.compactWidth
+		else MenuGrid.pageWidth
 	local compactTarget = math.clamp(contentSpace / MenuGrid.compactWidth, 0.16, 1.27)
 	local compactHeight = if compactSettings
 		then math.clamp(math.floor((height * 0.9 - y) / compactTarget), 459, 730)
 		else nil
-	local contentHeight = if compactSetup
-		then 656
+	local contentHeight = if stackedTeam
+		then TeamManagement.stackedSize.Y + 8
+		elseif compactSetup then 656
 		elseif compactPage then compactHeight + 8
 		else MenuGrid.pageHeight
 	local contentScale = math.clamp(
@@ -2900,6 +2921,10 @@ function Interface:layoutMenu(viewport)
 		else math.min((width * 0.466 - x) / fixtureSize.X, (height * 0.865 - featureY) / fixtureSize.Y, 1.14)
 	local sheetContentWidth = fixtureSize.X * math.max(featureScale, 0.24)
 	if home then
+		-- CanvasGroup clips its descendants, including the hit areas of scaled buttons.
+		local featureBottom = featureY - y + fixtureSize.Y * math.max(featureScale, 0.24)
+		self.menuContent.Size =
+			UDim2.fromOffset(contentWidth, math.max(contentHeight, featureBottom / contentScale + 8))
 		self.menuFeature.Position = UDim2.fromOffset(0, (featureY - y) / contentScale)
 		self.menuFeatureScale.Scale = math.max(featureScale, 0.24) / contentScale
 		self.menuHeaderRule.Size = UDim2.fromOffset(if portrait then usableWidth else sheetContentWidth, 1)
@@ -2923,8 +2948,12 @@ function Interface:layoutMenu(viewport)
 		)
 		status.Size = UDim2.fromOffset(statusWidth, if portrait then 22 else status.Size.Y.Offset)
 	end
+	self.menuScene:layout(portrait, home, compactCareer, y / height)
 	self:layoutSettingsPages(compactSettings, compactHeight)
 	self:layoutMatchSetup(compactSetup)
+	if self.menuPage == "Tactics" then
+		self.teamManagement:layout(stackedTeam)
+	end
 	self.manager:layout(compactManager, compactHeight)
 	self.academyView:layout(compactAcademy, compactHeight)
 	self.playerCareer:layout(compactCareer, compactHeight)

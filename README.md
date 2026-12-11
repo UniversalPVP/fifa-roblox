@@ -4,7 +4,9 @@ Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en pa
 
 ## Jouer dans Studio
 
-Ouvrir `build/PleinAxe-v2.10.0.rbxl` dans Roblox Studio et appuyer sur **F5**. L’accueil présente la feuille du match rapide au centre du Méridien, avec un joueur à l’échauffement derrière la présentation. Le terrain, le tunnel, la coursive, le vestiaire, la salle tactique et la galerie partagent le même décor 3D. Valider une rubrique déplace la caméra dans le centre. Dans **Mon équipe**, un plan de groupe précède le portrait du joueur de la fiche. Dans **Carrière joueur**, le vestiaire présente le personnage en cours de personnalisation. On peut choisir une autre rubrique pendant le trajet. Le réglage Roblox de réduction des animations affiche directement le cadrage d’arrivée.
+Ouvrir `build/PleinAxe-v2.10.1.rbxl` dans Roblox Studio et appuyer sur **F5**. L’accueil présente la feuille du match rapide au centre du Méridien, avec un joueur à l’échauffement derrière la présentation. Le terrain, le tunnel, la coursive, le vestiaire, la salle tactique et la galerie partagent le même décor 3D. Valider une rubrique déplace la caméra dans le centre. Dans **Mon équipe**, un plan de groupe précède le portrait du joueur de la fiche. Dans **Carrière joueur**, le vestiaire présente le personnage en cours de personnalisation. On peut choisir une autre rubrique pendant le trajet. Le réglage Roblox de réduction des animations affiche directement le cadrage d’arrivée.
+
+En portrait, la composition et le banc précèdent la fiche du joueur et les réglages tactiques. Pour contrôler le cadrage après une modification, lancer `tests/studio-menu-layout.luau` côté client en paysage et en portrait. Vérifier aussi les deux boutons sous la feuille de match et le visage dans chaque aperçu. Le test `tests/studio-menu-frame-times.luau` mesure les durées des images au repos puis pendant six changements de rubrique. Le lancer à l’accueil, sans enregistrement vidéo.
 
 Les panneaux et le nom du lieu apparaissent en fondu. À la manette ou au clavier, la validation donne accès à la fiche pendant le déplacement de caméra. À la souris, une seconde validation de la rubrique permet d’ouvrir la fiche pendant le plan de présentation.
 
@@ -60,7 +62,7 @@ Le réglage **Replays de match** active le ralenti automatique, en plein écran 
 ## Développer
 
 ```powershell
-rojo build -o build/PleinAxe-v2.10.0.rbxl
+rojo build -o build/PleinAxe-v2.10.1.rbxl
 rojo serve default.project.json --port 34873
 pwsh -NoProfile -File tests/match-smoke.ps1
 pwsh -NoProfile -File tests/match-smoke.ps1 -AISituations

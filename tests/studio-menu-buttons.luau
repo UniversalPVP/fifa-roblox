@@ -82,6 +82,9 @@ end
 
 local function run()
 	check(menu.Visible and pages.Match.Visible, "Lancer le test sur Match rapide")
+	-- A preceding navigation pass may have left the pointer on the active tab.
+	move(menu.Ecran.Entete)
+	task.wait(0.18)
 	local disabled = rail:FindFirstChild("Indisponible4")
 	check(
 		disabled and not disabled.Interactable and not disabled.Selectable,
