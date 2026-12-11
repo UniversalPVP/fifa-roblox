@@ -7,7 +7,6 @@ local CareerStyle = require(script.Parent.CareerStyle)
 local Grid = require(script.Parent.MenuGrid)
 local MenuIcons = require(script.Parent.MenuIcons)
 local Navigation = require(script.Parent.MenuNavigation)
-local PlayerPreview = require(script.Parent.PlayerPreview)
 local Palette = require(script.Parent.MenuPalette)
 
 local PlayerCareerUI = {}
@@ -132,32 +131,11 @@ local function textbox(parent, name, size)
 end
 
 local function buildPreview(self, parent)
-	local right = frame(parent, "Joueur", Palette.paper, 0.03)
+	local right = frame(parent, "Joueur", Palette.pine, 1)
 	CareerStyle.surface(right, Palette.signal)
 	right.ClipsDescendants = true
-	local tint = Instance.new("UIGradient")
-	tint.Rotation = 75
-	tint.Color = ColorSequence.new(Color3.new(1, 1, 1), Palette.rule:Lerp(Palette.paper, 0.3))
-	tint.Parent = right
 	self.previewPanel = right
-	local midfield = frame(right, "LigneMediane", Palette.pine, 0.79)
-	midfield.AnchorPoint = Vector2.new(0.5, 0)
-	midfield.Size = UDim2.new(0, 1, 1, 0)
-	midfield.Interactable = false
-	self.previewMidfield = midfield
-	local circle = frame(right, "RondCentral", Palette.pine, 1)
-	circle.AnchorPoint = Vector2.new(0.5, 0.5)
-	circle.Interactable = false
-	self.previewCircle = circle
-	local circleShape = Instance.new("UICorner")
-	circleShape.CornerRadius, circleShape.Parent = UDim.new(0.5, 0), circle
-	local ink = Instance.new("UIStroke")
-	ink.Color, ink.Transparency, ink.Parent = Palette.pine, 0.79, circle
-	self.shirtNumber = display(right, "MotifDossard", "", 160, Palette.pine)
-	self.shirtNumber.TextXAlignment = Enum.TextXAlignment.Center
-	self.shirtNumber.TextTransparency = 0.86
 	self.previewStage = frame(right, "Apercu", Palette.pine, 1)
-	self.preview = PlayerPreview.new(self.previewStage)
 	self.previewBadge = label(right, "Club", "", 14, Palette.pine, true)
 	self.previewBadge.TextXAlignment = Enum.TextXAlignment.Center
 	self.previewBadge.BackgroundColor3, self.previewBadge.BackgroundTransparency = Palette.signal, 0.03
@@ -369,12 +347,13 @@ local function buildHub(self, parent)
 	end)
 end
 
-function PlayerCareerUI.new(parent, config, send, getHomeClub, onNavigate)
+function PlayerCareerUI.new(parent, config, send, getHomeClub, onNavigate, present)
 	local self = setmetatable({
 		clubs = config.Clubs,
 		send = send,
 		getHomeClub = getHomeClub,
 		onNavigate = onNavigate,
+		present = present,
 		status = "loading",
 		draft = Identity.defaults(),
 		active = false,
@@ -403,15 +382,6 @@ local function layoutPreview(self, compact, width)
 		place(self.previewBadge, gap, gap, 64, 32)
 		place(self.previewInfo, 0, h - 96, w, 96)
 	end
-	local stageX, stageWidth = self.previewStage.Position.X.Offset, self.previewStage.Size.X.Offset
-	local stageHeight = self.previewStage.Size.Y.Offset
-	local centerX, centerY = stageX + stageWidth / 2, stageHeight / 2
-	local diameter = if compact then 112 else 232
-	self.previewMidfield.Position = UDim2.fromOffset(centerX, 0)
-	self.previewCircle.Position = UDim2.fromOffset(centerX, centerY)
-	self.previewCircle.Size = UDim2.fromOffset(diameter, diameter)
-	place(self.shirtNumber, stageX, 0, stageWidth, stageHeight)
-	self.shirtNumber.TextSize = if compact then 104 else 192
 	local infoWidth = self.previewInfo.Size.X.Offset
 	local infoHeight = self.previewInfo.Size.Y.Offset
 	place(self.previewStripe, 0, 0, infoWidth, 2)
@@ -549,7 +519,7 @@ function PlayerCareerUI:renderPreview()
 	local club = self.clubs[data.club]
 	local number = string.format("%02d", data.number)
 	self.previewName.Text = name
-	self.shirtNumber.Text, self.previewNumber.Text = number, number
+	self.previewNumber.Text = number
 	self.previewBadge.Text, self.previewStripe.BackgroundColor3 = club.code, club.color
 	self.previewRole.Text = (Identity.roleLabel(data.position) or "") .. "  ·  " .. club.name
 	local key = string.format(
@@ -568,7 +538,7 @@ function PlayerCareerUI:renderPreview()
 		self.previewKey = key
 		local appearance = table.clone(data)
 		appearance.name = name
-		self.preview:show(Identity.actor(appearance))
+		self.present(Identity.actor(appearance), self.previewStage)
 	end
 end
 
@@ -750,7 +720,6 @@ end
 
 function PlayerCareerUI:setActive(active)
 	self.active = active
-	self.preview:setActive(active)
 	if active then
 		self:renderPreview()
 	end

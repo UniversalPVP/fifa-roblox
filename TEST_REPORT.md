@@ -1,5 +1,20 @@
 # Rapport de tests
 
+## Version 2.8.0 · Caméras du menu · 11 décembre 2026
+
+Les validations du rail pilotent une caméra Scriptable dans le centre du Méridien. Un tween de distance suit un parcours qui contourne le but et traverse le tunnel, la coursive et les portes des salles. Chaque nouvelle destination repart de la pose affichée. Dans Mon équipe, le plan de groupe laisse place à un portrait du joueur de la fiche. Le vestiaire présente le personnage de carrière construit avec ses données de personnalisation. Les fenêtres des deux fiches donnent sur la scène 3D.
+
+| Essai dans le place local | Résultat observé |
+|---|---|
+| Six rubriques, souris, 1 920 × 1 080 | Les 15 contrôles de `tests/studio-menu-camera.luau` passent. La sonde a relevé 222 images avec déplacement sur l’aller du terrain à la galerie, le passage à l’extérieur du filet et à l’intérieur du tunnel, le plan de groupe et le gros plan. Le survol a conservé la page et la caméra de départ. |
+| Interruptions et retours | Une validation vers la salle tactique pendant le départ vers l’entraînement a redirigé la caméra. Le flou de la coursive a atteint 4,5 dans Paramètres puis a disparu au retour sur le terrain. Les 26 vérifications de navigation souris/clavier passent, y compris les retours des sous-pages. |
+| Joueurs réellement cadrés | Le gardien et le remplaçant n° 14 correspondent au nom de la fiche. La sélection du n° 15 est visible dans la vidéo. Dans le vestiaire, les boutons de personnalisation ont changé le dossard du modèle de 18 à 19 puis de 19 à 18. Le test s’est limité au brouillon de carrière. |
+| Écrans | À 2 560 × 1 440, les 439 vérifications de mise en page passent. À 750 × 1 334, la tête du personnage de carrière se projette dans la fenêtre en buste et celle du gardien dans sa fiche d’équipe. Le premier essai vertical plaçait le visage derrière le titre de carrière. Le cadrage a été corrigé puis contrôlé par projection et capture. |
+| Menu → match → menu | Match rapide lancé pendant le retour à l’accueil. Le décor et le flou du menu quittent la scène, la caméra reprend le match, puis le bouton de retour en pause rétablit le centre et le joueur au ballon. |
+| Livraison | Neuf images et un clip de 22,6 secondes de la construction livrée. Sept captures directes, deux photogrammes du clip. Les panneaux et le rail sont ceux du jeu. Compilation Luau, Selene et vérification de formatage réussies. |
+
+Les entrées et les résolutions ont été simulées dans Studio. Le réglage système de réduction des animations était désactivé et sa propriété est en lecture seule dans la session de test. Le parcours avec ce réglage activé et l’essai sur manette physique restent à vérifier. La console signale l’avertissement antérieur sur la ressource `203785492`.
+
 ## Version 2.7.0 · Centre du Méridien · 11 décembre 2026
 
 Le terrain éclairé avec son atelier de conduite débouche sur le tunnel et la coursive du pavillon. La coursive dessert le vestiaire, la salle tactique et la galerie, qui expose la tenue de Vesper Rive et accueille le joueur de présentation sur un podium. Un second joueur suit une boucle d’échauffement sur la pelouse avec des appuis animés. Le décor utilise des matériaux et lumières Roblox. Les cadrages sont définis dans `MenuClubCameras.luau` avec un fondu court entre les espaces. Le menu charge le centre côté client et le retire du monde pendant le match.

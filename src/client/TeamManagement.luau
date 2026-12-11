@@ -173,71 +173,6 @@ local function paintPitch(parent)
 	end
 end
 
-local function kitPreview(parent, x, y, width, height)
-	local viewport = Instance.new("ViewportFrame")
-	viewport.Name = "ApercuMaillot"
-	viewport.BackgroundTransparency = 1
-	viewport.Ambient, viewport.LightColor = Color3.fromRGB(160, 176, 173), Color3.fromRGB(252, 228, 185)
-	viewport.LightDirection = Vector3.new(-2, -2, -4)
-	viewport.Interactable = false
-	place(viewport, x, y, width, height)
-	viewport.Parent = parent
-	local camera = Instance.new("Camera")
-	camera.CFrame = CFrame.lookAt(Vector3.new(1.43, 2.55, -4.7), Vector3.new(0, 1.84, 0))
-	camera.FieldOfView = 31
-	camera.Parent = viewport
-	viewport.CurrentCamera = camera
-	local world = Instance.new("WorldModel")
-	world.Parent = viewport
-	local function piece(name, size, transform, color)
-		local part = Instance.new("Part")
-		part.Name, part.Size, part.CFrame, part.Color = name, size, transform, color
-		part.Anchored, part.CanCollide, part.CastShadow = true, false, false
-		part.Material = Enum.Material.SmoothPlastic
-		part.Parent = world
-		return part
-	end
-	local shirt = piece("Maillot", Vector3.new(1.28, 0.95, 0.58), CFrame.new(0, 1.57, 0), signal)
-	local logo = piece(
-		"Écusson",
-		Vector3.new(0.16, 0.16, 0.024),
-		CFrame.new(0.29, 1.81, -0.3) * CFrame.Angles(0, 0, math.pi / 4),
-		ice
-	)
-	local numberBand = piece(
-		"Bande",
-		Vector3.new(0.11, 0.76, 0.025),
-		CFrame.new(-0.31, 1.59, -0.3) * CFrame.Angles(0, 0, -0.46),
-		ice
-	)
-	local neck = piece("Cou", Vector3.new(0.35, 0.34, 0.34), CFrame.new(0, 2.04, 0), gray)
-	local head = piece("Visage", Vector3.new(0.83, 0.83, 0.78), CFrame.new(0, 2.54, 0), gray)
-	local mesh = Instance.new("SpecialMesh")
-	mesh.MeshType = Enum.MeshType.Head
-	mesh.Parent = head
-	local hair = piece("Cheveux", Vector3.new(0.86, 0.28, 0.81), CFrame.new(0, 2.86, 0.015), ink)
-	hair.Shape = Enum.PartType.Ball
-	piece("Bouche", Vector3.new(0.17, 0.035, 0.024), CFrame.new(0, 2.39, -0.393), ink)
-	local limbs = {}
-	for _, direction in { -1, 1 } do
-		local shoulderX = direction * 0.78
-		piece("Œil", Vector3.new(0.05, 0.085, 0.025), CFrame.new(direction * 0.16, 2.60, -0.39), ink)
-		local shoulder = CFrame.new(shoulderX, 1.81, 0) * CFrame.Angles(0.075, 0, direction * 0.12)
-		table.insert(limbs, {
-			piece("Manche", Vector3.new(0.38, 0.43, 0.44), shoulder, signal),
-			piece("Bras", Vector3.new(0.30, 0.59, 0.35), shoulder * CFrame.new(0, -0.45, -0.04), gray),
-			piece("Short", Vector3.new(0.56, 0.57, 0.50), CFrame.new(direction * 0.34, 0.89, 0), ice),
-		})
-	end
-	return function(actor)
-		shirt.Color, logo.Color, numberBand.Color = actor.color, actor.accent, actor.accent
-		head.Color, neck.Color, hair.Color = actor.skin, actor.skin, actor.hair
-		for _, row in limbs do
-			row[1].Color, row[2].Color, row[3].Color = actor.color, actor.skin, actor.color:Lerp(ink, 0.70)
-		end
-	end
-end
-
 local function rating(actor)
 	local sum = 0
 	for _, trait in if actor.keeper then keeperTraits else fieldTraits do
@@ -246,12 +181,13 @@ local function rating(actor)
 	return math.round(sum / 6 * 100)
 end
 
-function TeamManagement.new(parent, sharedConfig, matchOptions, changedCallback)
+function TeamManagement.new(parent, sharedConfig, matchOptions, changedCallback, present)
 	local self = setmetatable({
 		parent = parent,
 		config = sharedConfig,
 		options = matchOptions,
 		onChanged = changedCallback,
+		present = present,
 		cards = {},
 		plans = {},
 		settings = {},
@@ -329,10 +265,13 @@ function TeamManagement:buildProfile()
 	local profileContent = PROFILE_WIDTH - 2 * profileInset
 	local hero = box(profile, "CarteJoueur", profileInset, 16, profileContent, 144, ice)
 	hero.ClipsDescendants = true
-	local shade = Instance.new("UIGradient")
-	shade.Color = ColorSequence.new(Color3.new(1, 1, 1), line:Lerp(ice, 0.39))
-	shade.Parent = hero
-	self.updateKit = kitPreview(hero, 188, 4, 136, 136)
+	hero.BackgroundTransparency = 1
+	profile.BackgroundTransparency = 1
+	local details = box(profile, "FondAttributs", 0, 164, PROFILE_WIDTH, 268, ink)
+	details.BackgroundTransparency = 0.18
+	box(hero, "Identité", 0, 0, 188, 144, ice)
+	self.portrait = box(hero, "Portrait", 188, 0, profileContent - 188, 144, ink)
+	self.portrait.BackgroundTransparency = 1
 	self.profileRole = label(hero, "Poste", "", 16, 8, 168, 24, ink, 13, true)
 	self.profileName = label(hero, "Nom", "", 16, 32, 168, 48, ink, 24, true)
 	self.profileName.FontFace = CareerStyle.headingFont
@@ -595,7 +534,7 @@ function TeamManagement:refresh()
 		string.format("N° %d  ·  %s  ·  %s", actor.number, role, if activeSlot then "Titulaire" else "Banc")
 	self.profileRating.Text = tostring(rating(actor))
 	self.profileFoot.Text = if actor.foot == "G" then "Pied gauche" else "Pied droit"
-	self.updateKit(actor)
+	self.present(self.roster, self.numbers, actor.number, self.portrait)
 	for i, trait in if actor.keeper then keeperTraits else fieldTraits do
 		local row, value = self.stats[i], actor.stats[trait[1]]
 		row.name.Text, row.value.Text = trait[2], tostring(math.round(value * 100))

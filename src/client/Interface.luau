@@ -409,6 +409,9 @@ function Interface.new(parent, config, send, camera, settings, matchOptions, sav
 	end)
 	GuiService:GetPropertyChangedSignal("SelectedObject"):Connect(function()
 		local selected = GuiService.SelectedObject
+		if selected and self.menuContent and selected:IsDescendantOf(self.menuContent) then
+			self.revealContent = true
+		end
 		if selected and selected:IsDescendantOf(self.gui) then
 			if usesMenuFocus() and MenuNavigation.canFocus(selected) then
 				MenuNavigation.reveal(selected)
@@ -686,6 +689,7 @@ function Interface:buildMenu()
 		end
 		local tab = button(rail, key, caption, 0, (index - 1) * 54, railWidth, 50, false, function()
 			if self.menuPage == key then
+				self.revealContent = true
 				if self.settings.uiCue then
 					self.settings.uiCue("confirm", self.tabs[key])
 				end
@@ -738,7 +742,10 @@ function Interface:buildMenu()
 		status.TextTruncate = Enum.TextTruncate.AtEnd
 	end
 
-	local content = frame(base, "Contenu", 394, 119, 1116, 580, menuInk, 1)
+	local content = Instance.new("CanvasGroup")
+	content.Name, content.BackgroundTransparency, content.BorderSizePixel = "Contenu", 1, 0
+	place(content, 394, 119, 1116, 580)
+	content.Parent = base
 	self.menuContent = content
 	local contentScale = Instance.new("UIScale")
 	contentScale.Scale = 0.90
@@ -862,6 +869,8 @@ function Interface:buildMenu()
 	self.teamManagement = TeamManagement.new(tactics, self.sharedConfig, self.config, function()
 		self:queueMenuNavigation()
 		self:saveTeam()
+	end, function(roster, order, number, aperture)
+		self.menuScene:setSquad(roster, order, number, aperture)
 	end)
 	local career = frame(content, "Career", 0, 0, 1116, 580, ink, 1)
 	self.manager = ManagerCareerUI.new(career, self.sharedConfig, self.send, function()
@@ -875,6 +884,8 @@ function Interface:buildMenu()
 		if self.menuPage == "PlayerCareer" then
 			self:queueMenuNavigation(if usesMenuFocus() then (focus or "content") else nil)
 		end
+	end, function(actor, aperture)
+		self.menuScene:setCareer(actor, aperture)
 	end)
 	local academy = frame(content, "Academy", 0, 0, 1116, 503, ink, 1)
 	local freeArena = frame(content, "FreeArena", 0, 0, 1116, 503, ink, 1)
@@ -1705,6 +1716,10 @@ function Interface:selectPage(page, focus, cue)
 	local layer = self.pages[page]
 	local reducedMotion = GuiService.ReducedMotionEnabled
 	self.menuLocation.Text = self.menuScene:show(page, reducedMotion)
+	self.revealContent = focus == "content" or typeof(focus) == "Instance"
+	if changed and self.menuScene.showcase and not self.revealContent then
+		self.menuContent.GroupTransparency = 1
+	end
 	self.playerCareer:setActive(page == "PlayerCareer" and self.menu.Visible)
 	self:refreshMenuHint()
 	if changed and self.resolution then
@@ -2947,6 +2962,19 @@ function Interface:updateFrame(power, dt)
 	end
 	if not self.hud.Visible then
 		self.menuScene:update(dt)
+		if self.menu.Visible then
+			local scene = self.menuScene
+			local hidden = scene.showcase and not self.revealContent
+			local alpha = if hidden then 1 else 0
+			if hidden and scene.detail and scene.travel.tween then
+				alpha = math.clamp((1 - scene.travel.progress.Value) * 2.4, 0, 1)
+			end
+			local previous = self.menuContent.GroupTransparency
+			local nextAlpha = if scene.reducedMotion
+				then alpha
+				else previous + (alpha - previous) * (1 - math.exp(-dt * 14))
+			self.menuContent.GroupTransparency = if math.abs(nextAlpha - alpha) < 0.003 then alpha else nextAlpha
+		end
 		if self.startPending and os.clock() > self.nextStart + 1 then
 			self.startStatus.Text = "Le lancement prend du temps. Réessaie."
 			self.startPending = false

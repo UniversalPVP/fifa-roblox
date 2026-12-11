@@ -1,6 +1,8 @@
 local Lighting = game:GetService("Lighting")
 local UserInputService = game:GetService("UserInputService")
 
+local Travel = require(script.Parent.MenuCameraTravel)
+local Cast = require(script.Parent.MenuClubCast)
 local Cameras = require(script.Parent.MenuClubCameras)
 local Gallery = require(script.Parent.MenuClubGallery)
 local Rooms = require(script.Parent.MenuClubRooms)
@@ -10,7 +12,6 @@ local Venue = require(script.Parent.MenuVenue)
 local MenuScene = {}
 MenuScene.__index = MenuScene
 
-local CUT_DARKNESS = 0.96
 local sceneInk = Color3.fromRGB(11, 29, 25)
 local ground = Venue.origin + Venue.playerPosition
 local playerOrientation = CFrame.lookAt(ground, ground + Vector3.new(0.45, 0, -1))
@@ -105,27 +106,28 @@ function MenuScene.new(parent)
 		NumberSequenceKeypoint.new(0.74, 0.92),
 		NumberSequenceKeypoint.new(1, 0.46),
 	})
-	local veil = layer(canvas, "FonduCamera", 1)
+	local blur = Instance.new("BlurEffect")
+	blur.Name, blur.Size = "CalmeCoursive", 0
 	local self = setmetatable({
 		venue = venue,
 		flags = flags,
 		player = player,
 		academyPlayer = academyPlayer,
 		ball = ball,
-		pitchBall = ball.CFrame,
 		atmosphere = atmosphere,
 		grade = grade,
 		bloom = bloom,
 		focus = focus,
 		stadiumEffects = {},
 		interiorShade = interiorShade,
-		veil = veil,
+		canvas = canvas,
+		blur = blur,
+		travel = Travel.new(Venue.origin),
+		cast = Cast.new(venue),
 		time = 0,
 		ambientSample = 0,
 		pointer = Vector2.zero,
 		shot = "Pitch",
-		requestedShot = "Pitch",
-		darkness = 0,
 	}, MenuScene)
 	local stadiumConnection = Lighting.ChildAdded:Connect(function(effect)
 		if self.visible then
@@ -144,45 +146,68 @@ function MenuScene.new(parent)
 		grade:Destroy()
 		bloom:Destroy()
 		focus:Destroy()
+		blur:Destroy()
+		self.travel.progress:Destroy()
+		self.cast:destroy()
 	end)
 	return self
 end
 
-function MenuScene:applyShot()
-	local shot = self.shot
-	local visible = self.visible == true
-	local pitch = shot == "Pitch"
-	local gallery = shot == "Gallery"
-	local outdoor = pitch or shot == "Overview"
-	local display = visible and (pitch or gallery)
-	self.interiorShade.BackgroundTransparency = if pitch then 1 else 0.49
-	self.focus.Enabled = outdoor
-	if display then
-		local galleryPosition = Venue.origin + Gallery.presentation
-		local orientation = if gallery
-			then CFrame.lookAt(galleryPosition, galleryPosition + Vector3.new(0.23, 0, -1))
-			else playerOrientation
-		self.ball.CFrame = if gallery
-			then orientation * CFrame.new(0.68, self.ball.Size.X * 0.5, -0.62)
-			else self.pitchBall
-		self.player:place(orientation)
+function MenuScene:setSquad(roster, order, number, aperture)
+	local previous = self.cast.selected and self.cast.selected.actor
+	self.cast:lineup(roster, order, number)
+	self.teamAperture = aperture
+	if self.shot == "Gallery" and self.detail and self.cast.selected.actor ~= previous then
+		self.pendingMove = not self.reducedMotion
 	end
-	self.ball.Parent = if display then self.venue else nil
-	self.player:setVisible(display, self.reducedMotion == true)
-	self.academyPlayer:setVisible(visible and outdoor, self.reducedMotion == true)
+end
+
+function MenuScene:setCareer(actor, aperture)
+	self.cast:identity(actor)
+	self.careerAperture = aperture
 end
 
 function MenuScene:show(pageKey: string, reducedMotion: boolean): string
-	local requested = Cameras.shotFor(pageKey)
-	local motionChanged = reducedMotion ~= self.reducedMotion
-	self.requestedShot, self.reducedMotion = requested, reducedMotion
-	if reducedMotion or not self.visible then
-		self.shot, self.darkness, self.veil.BackgroundTransparency = requested, 0, 1
-		self:applyShot()
-	elseif motionChanged then
-		self:applyShot()
+	local shot = Cameras.shotFor(pageKey)
+	if shot ~= self.shot or reducedMotion ~= self.reducedMotion then
+		local changed = shot ~= self.shot
+		self.travel:cancel()
+		self.pendingMove = changed and self.visible and self.lastFrame ~= nil and not reducedMotion
+		self.showcase = self.pendingMove
+		self.hold, self.closeup = nil, false
+		self.shot, self.reducedMotion = shot, reducedMotion
+		self.detail = not self.pendingMove
 	end
-	return Cameras.label(requested)
+	return Cameras.label(shot)
+end
+
+function MenuScene:frame(viewport, drift, breath)
+	local aspect = viewport.X / math.max(viewport.Y, 1)
+	local team = self.shot == "Gallery"
+	local marking = if team then self.cast.selected else self.cast.career
+	local aperture = if team then self.teamAperture else self.careerAperture
+	local scale = if marking and marking.rig then marking.rig.scale else 1
+	if self.closeup and team and marking then
+		return Cameras.closeup(marking.position, scale)
+	end
+	if
+		self.detail
+		and (team or self.shot == "Locker")
+		and marking
+		and aperture
+		and aperture.AbsoluteSize.Y > 0
+	then
+		return Cameras.portrait(
+			marking.position,
+			scale,
+			aperture,
+			viewport,
+			team,
+			drift,
+			self.canvas.AbsolutePosition
+		)
+	end
+	return Cameras.frame(self.shot, Venue.origin, ground, aspect, drift, breath, self.pointer)
 end
 
 function MenuScene:suspendStadiumEffect(effect: Instance)
@@ -207,6 +232,7 @@ function MenuScene:setVisible(visible: boolean)
 	self.grade.Parent = if visible then Lighting else nil
 	self.bloom.Parent = if visible then Lighting else nil
 	self.focus.Parent = if visible then Lighting else nil
+	self.blur.Parent = if visible then Lighting else nil
 	if visible then
 		self.matchLighting = {}
 		for property, value in dusk do
@@ -225,8 +251,11 @@ function MenuScene:setVisible(visible: boolean)
 		end
 		table.clear(self.stadiumEffects)
 	end
-	self.shot, self.darkness, self.veil.BackgroundTransparency = self.requestedShot, 0, 1
-	self:applyShot()
+	self.travel:cancel()
+	self.lastFrame, self.pendingMove, self.hold, self.showcase = nil, false, nil, false
+	self.detail, self.closeup = true, false
+	self.player:setVisible(visible, self.reducedMotion == true)
+	self.academyPlayer:setVisible(visible, self.reducedMotion == true)
 end
 
 function MenuScene:update(dt: number)
@@ -235,18 +264,6 @@ function MenuScene:update(dt: number)
 		return
 	end
 	local frameTime = math.min(dt, 0.1)
-	if self.shot ~= self.requestedShot then
-		self.darkness = math.min(CUT_DARKNESS, self.darkness + frameTime * 9.6)
-		if self.darkness >= CUT_DARKNESS then
-			self.shot = self.requestedShot
-			self:applyShot()
-		end
-	else
-		self.darkness = math.max(0, self.darkness - frameTime * 5.0)
-	end
-	self.veil.BackgroundTransparency = 1 - self.darkness
-	self.player:update(dt)
-	self.academyPlayer:update(dt)
 	local viewport = camera.ViewportSize
 	local pointer = Vector2.zero
 	if not self.reducedMotion and UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse then
@@ -268,16 +285,46 @@ function MenuScene:update(dt: number)
 		end
 	end
 	local angle = if self.reducedMotion then 0 else self.time * math.pi / 25
-	local aspect = viewport.X / math.max(viewport.Y, 1)
-	local frame, fov, focusPoint = Cameras.frame(
-		self.shot,
-		Venue.origin,
-		ground,
-		aspect,
-		math.sin(angle),
-		math.sin(angle * 0.74),
-		self.pointer
-	)
+	local frame, fov, focusPoint = self:frame(viewport, math.sin(angle), math.sin(angle * 0.74))
+	if self.pendingMove and self.lastFrame then
+		self.travel:start(self.lastFrame, self.lastFov, self.lastFocus, frame)
+		self.pendingMove = false
+	end
+	if self.travel.tween then
+		frame, fov, focusPoint = self.travel:sample(frame, fov, focusPoint)
+	end
+	local portrait = self.shot == "Gallery" or self.shot == "Locker"
+	if not self.travel.tween and self.showcase then
+		if portrait and not self.detail then
+			self.hold = (self.hold or 0) + dt
+			if self.hold >= 0.52 then
+				if self.shot == "Gallery" and not self.closeup then
+					self.closeup = true
+				else
+					self.closeup, self.detail = false, true
+				end
+				self.pendingMove, self.hold = true, nil
+			end
+		else
+			self.showcase = false
+		end
+	end
+	local position = frame.Position - Venue.origin
+	local outdoors = position.Z < 49
+	self.player:setVisible(outdoors, self.reducedMotion == true)
+	self.academyPlayer:setVisible(outdoors, self.reducedMotion == true)
+	self.player:update(dt)
+	self.academyPlayer:update(dt)
+	self.cast:update(dt, position, self.reducedMotion)
+	local shadeTarget = if self.shot == "Pitch" or self.showcase then 1 else 0.68
+	local rate = if self.reducedMotion then 1 else 1 - math.exp(-dt * 9)
+	self.interiorShade.BackgroundTransparency += (shadeTarget - self.interiorShade.BackgroundTransparency) * rate
+	self.focus.Enabled = outdoors
+	local blur = if self.shot == "Concourse" and position.Z > 60 then 4.5 else 0
+	self.blur.Size += (blur - self.blur.Size) * rate
+	self.blur.Enabled = self.blur.Size > 0.05
+	self.lastFrame, self.lastFov, self.lastFocus = frame, fov, focusPoint
+	camera.CameraType = Enum.CameraType.Scriptable
 	camera.CFrame = frame
 	camera.Focus = CFrame.new(focusPoint)
 	camera.FieldOfView = fov

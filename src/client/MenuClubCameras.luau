@@ -51,8 +51,8 @@ local pages = {
 	Match = "Pitch",
 	MatchSetup = "Tunnel",
 	Career = "Tactics",
-	PlayerCareer = "Gallery",
-	Tactics = "Locker",
+	PlayerCareer = "Locker",
+	Tactics = "Gallery",
 	Academy = "Overview",
 	FreeArena = "Overview",
 	Stats = "Overview",
@@ -66,6 +66,43 @@ end
 
 function Cameras.label(shot: string): string
 	return if shot == "Pitch" then "CENTRE DU MÉRIDIEN" else shots[shot].label
+end
+
+-- Aim the world camera through the transparent portrait area of the actual page.
+-- Off-axis framing keeps the horizon level even in the stacked mobile layout.
+function Cameras.closeup(ground, scale)
+	local focus = ground + Vector3.yAxis * (2.98 * scale)
+	local eye = focus + Vector3.new(0.25, 0.06, -1).Unit * 4.65
+	return CFrame.lookAt(eye, focus), 39, focus
+end
+
+function Cameras.portrait(ground, scale, aperture, viewport, isTeam, drift, canvasOrigin)
+	local center = aperture.AbsolutePosition - canvasOrigin + aperture.AbsoluteSize * 0.5
+	local height = math.clamp(aperture.AbsoluteSize.Y / math.max(1, viewport.Y), 0.06, 0.8)
+	-- The stacked career page has room for a bust; its arrival shot still shows the whole player.
+	local bust = isTeam or height < 0.24
+	local subject = ground + Vector3.yAxis * ((if bust then 3.36 else 2.12) * scale)
+	local distance = if isTeam then 8.5 else 8.8
+	local fov = math.clamp(
+		math.deg(2 * math.atan((if bust then 1.70 else 4.65) * scale / (2 * distance * height))),
+		36,
+		67
+	)
+	local tangent = math.tan(math.rad(fov * 0.5))
+	local x = (2 * center.X - viewport.X) / math.max(1, viewport.Y) * tangent
+	local y = (1 - 2 * center.Y / math.max(1, viewport.Y)) * tangent
+	local axis = CFrame.lookAt(Vector3.zero, Vector3.new(-0.10 + drift * 0.007, -0.035, 1))
+	local track = axis:VectorToWorldSpace(Vector3.new(-x, -y, 1) * distance)
+	local eye = subject
+		+ Vector3.new(
+			math.clamp(track.X, -5, 5),
+			math.clamp(subject.Y + track.Y, 1.40, 5.55) - subject.Y,
+			math.clamp(track.Z, -10.0, -6.7)
+		)
+	local d = (subject - eye).Unit
+	local pitch = math.asin(math.clamp(d.Y * math.sqrt((1 + x * x + y * y) / (1 + y * y)), -1, 1)) - math.atan(y)
+	local yaw = math.atan2(-d.X, -d.Z) - math.atan2(-x, math.cos(pitch) - y * math.sin(pitch))
+	return CFrame.new(eye) * CFrame.fromOrientation(pitch, yaw, 0), fov, subject
 end
 
 function Cameras.frame(shot, origin, ground, aspect, drift, breath, pointer)

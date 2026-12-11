@@ -198,10 +198,12 @@ function FootballerModel.prepareDisplay(rig)
 		if item:IsA("WeldConstraint") then
 			local driver, detail = item.Part0, item.Part1
 			if driver and detail then
-				table.insert(
-					details,
-					{ driver = driver, part = detail, offset = driver.CFrame:ToObjectSpace(detail.CFrame) }
-				)
+				local offset = driver.CFrame:ToObjectSpace(detail.CFrame)
+				if detail.Name == "Numéro poitrine" then
+					local pitch, yaw, roll = offset:ToOrientation()
+					offset = CFrame.new(-offset.X, offset.Y, offset.Z) * CFrame.fromOrientation(pitch, -yaw, -roll)
+				end
+				table.insert(details, { driver = driver, part = detail, offset = offset })
 				detail.Anchored = true
 			end
 			item:Destroy()

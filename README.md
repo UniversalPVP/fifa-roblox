@@ -4,7 +4,7 @@ Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en pa
 
 ## Jouer dans Studio
 
-Ouvrir `build/PleinAxe-v2.7.0.rbxl` dans Roblox Studio et appuyer sur **F5**. L’accueil présente la feuille du match rapide au centre du Méridien, avec un joueur à l’échauffement derrière la présentation. Le terrain, le tunnel, la coursive, le vestiaire, la salle tactique et la galerie partagent le même décor 3D. La caméra choisit un cadrage par rubrique.
+Ouvrir `build/PleinAxe-v2.8.0.rbxl` dans Roblox Studio et appuyer sur **F5**. L’accueil présente la feuille du match rapide au centre du Méridien, avec un joueur à l’échauffement derrière la présentation. Le terrain, le tunnel, la coursive, le vestiaire, la salle tactique et la galerie partagent le même décor 3D. Valider une rubrique déplace la caméra dans le centre. Dans **Mon équipe**, un plan de groupe précède le portrait du joueur de la fiche. Dans **Carrière joueur**, le vestiaire présente le personnage en cours de personnalisation. On peut choisir une autre rubrique pendant le trajet. Le réglage Roblox de réduction des animations affiche directement le cadrage d’arrivée.
 
 **Lancer le match** utilise les clubs et les réglages affichés. **Configurer** ouvre le choix des clubs, des tenues, de la difficulté, de la durée et du format. Le format **Coupe** départage les égalités en prolongation, puis aux tirs au but.
 
@@ -56,7 +56,7 @@ Le réglage **Replays de match** active le ralenti automatique, en plein écran 
 ## Développer
 
 ```powershell
-rojo build -o build/PleinAxe-v2.7.0.rbxl
+rojo build -o build/PleinAxe-v2.8.0.rbxl
 rojo serve default.project.json --port 34873
 pwsh -NoProfile -File tests/match-smoke.ps1
 pwsh -NoProfile -File tests/match-smoke.ps1 -AISituations
