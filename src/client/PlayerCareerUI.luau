@@ -4,6 +4,7 @@ local Shared = ReplicatedStorage.PleinAxe
 local Identity = require(Shared.PlayerIdentity)
 local Rules = require(Shared.PlayerCareerRules)
 local CareerStyle = require(script.Parent.CareerStyle)
+local Grid = require(script.Parent.MenuGrid)
 local MenuIcons = require(script.Parent.MenuIcons)
 local Navigation = require(script.Parent.MenuNavigation)
 local PlayerPreview = require(script.Parent.PlayerPreview)
@@ -12,6 +13,9 @@ local Palette = require(script.Parent.MenuPalette)
 local PlayerCareerUI = {}
 PlayerCareerUI.__index = PlayerCareerUI
 local fieldColor = Palette.pine:Lerp(Palette.rule, 0.21)
+local inset, gap = Grid.inset, Grid.gap
+local tabWidth, tabSpacing, tabBottom = 160, 168, 64
+local panelHeight = 488
 
 local editorFields = {
 	{ "club", "Club" },
@@ -75,6 +79,12 @@ local function display(parent, name, content, size, color)
 	return gui
 end
 
+local function fitTitle(gui: TextLabel)
+	gui.TextScaled = true
+	local fit = Instance.new("UITextSizeConstraint")
+	fit.MinTextSize, fit.MaxTextSize, fit.Parent = 14, gui.TextSize, gui
+end
+
 local function button(parent, name, content, handler, primary)
 	local gui = styleText(
 		Instance.new("TextButton"),
@@ -132,21 +142,19 @@ local function buildPreview(self, parent)
 	self.previewPanel = right
 	local midfield = frame(right, "LigneMediane", Palette.pine, 0.79)
 	midfield.AnchorPoint = Vector2.new(0.5, 0)
-	midfield.Position = UDim2.fromScale(0.51, 0)
 	midfield.Size = UDim2.new(0, 1, 1, 0)
 	midfield.Interactable = false
+	self.previewMidfield = midfield
 	local circle = frame(right, "RondCentral", Palette.pine, 1)
 	circle.AnchorPoint = Vector2.new(0.5, 0.5)
-	circle.Position = UDim2.fromScale(0.51, 0.48)
-	circle.Size = UDim2.fromScale(0.64, 0.64)
 	circle.Interactable = false
-	local proportions = Instance.new("UIAspectRatioConstraint")
-	proportions.Parent = circle
+	self.previewCircle = circle
 	local circleShape = Instance.new("UICorner")
 	circleShape.CornerRadius, circleShape.Parent = UDim.new(0.5, 0), circle
 	local ink = Instance.new("UIStroke")
 	ink.Color, ink.Transparency, ink.Parent = Palette.pine, 0.79, circle
 	self.shirtNumber = display(right, "MotifDossard", "", 160, Palette.pine)
+	self.shirtNumber.TextXAlignment = Enum.TextXAlignment.Center
 	self.shirtNumber.TextTransparency = 0.86
 	self.previewStage = frame(right, "Apercu", Palette.pine, 1)
 	self.preview = PlayerPreview.new(self.previewStage)
@@ -157,7 +165,9 @@ local function buildPreview(self, parent)
 	self.previewInfo = info
 	self.previewStripe = frame(info, "CouleurClub", Palette.signal)
 	self.previewNumber = display(info, "Dossard", "", 39, Palette.signal)
+	self.previewNumber.TextXAlignment = Enum.TextXAlignment.Center
 	self.previewName = display(info, "Nom", "", 27, Palette.paper)
+	fitTitle(self.previewName)
 	self.previewRole = label(info, "Profil", "", 14, Palette.muted)
 end
 
@@ -251,6 +261,8 @@ local function buildMatchTab(self, hub)
 	self.season = label(matchup, "Saison", "", 13, Palette.pine, true)
 	self.homeTeam = display(matchup, "Domicile", "", 27, Palette.pine)
 	self.awayTeam = display(matchup, "Exterieur", "", 27, Palette.pine)
+	fitTitle(self.homeTeam)
+	fitTitle(self.awayTeam)
 	self.awayTeam.TextXAlignment = Enum.TextXAlignment.Right
 	self.fixtureMarker = display(matchup, "Rencontre", "VS", 19, Palette.pine)
 	self.fixtureMarker.TextXAlignment = Enum.TextXAlignment.Center
@@ -259,13 +271,15 @@ local function buildMatchTab(self, hub)
 	local goal = frame(dashboard, "Objectif", Palette.pine, 1)
 	CareerStyle.surface(goal, Palette.rule)
 	self.goalPanel = goal
-	MenuIcons.mount(goal, "Target", 12, 19, 26, Palette.signal)
+	local goalIcon = MenuIcons.mount(goal, "Target", gap, 0, 24, Palette.signal)
+	goalIcon.Position, goalIcon.AnchorPoint = UDim2.new(0, gap, 0.5, 0), Vector2.new(0, 0.5)
 	self.objectiveTitle = label(goal, "Titre", "Objectif du prochain match", 13, Palette.muted, true)
 	self.objective = display(goal, "Cible", "", 22, Palette.paper)
 	local review = frame(dashboard, "DernierMatch", Palette.pine, 1)
 	CareerStyle.surface(review, Palette.rule)
 	self.review = review
-	MenuIcons.mount(review, "Stats", 12, 26.5, 24, Palette.muted)
+	local reviewIcon = MenuIcons.mount(review, "Stats", gap, 0, 24, Palette.muted)
+	reviewIcon.Position, reviewIcon.AnchorPoint = UDim2.new(0, gap, 0.5, 0), Vector2.new(0, 0.5)
 	self.reviewTitle = label(review, "Titre", "Dernier match", 13, Palette.muted, true)
 	self.last = label(review, "Resume", "", 15, Palette.paper, true)
 	self.lastHint = label(review, "Detail", "", 13, Palette.muted)
@@ -379,123 +393,135 @@ function PlayerCareerUI.new(parent, config, send, getHomeClub, onNavigate)
 end
 
 local function layoutPreview(self, compact, width)
-	local w, h = if compact then width else 397, if compact then 166 else 484
-	place(self.previewPanel, if compact then 0 else 719, 69, w, h)
+	local w, h = if compact then width else width - 728, if compact then 160 else panelHeight
+	place(self.previewPanel, if compact then 0 else 728, 72, w, h)
 	if compact then
-		place(self.shirtNumber, 10, 4, 140, 136)
-		self.shirtNumber.TextSize = 124
-		place(self.previewStage, 36, 0, 175, h)
-		place(self.previewBadge, 12, 12, 51, 25)
-		place(self.previewInfo, 223, 22, w - 235, 119)
+		place(self.previewStage, inset, 0, 192, h)
+		place(self.previewBadge, gap, gap, 48, 24)
+		place(self.previewInfo, 232, inset, w - 248, 112)
 	else
-		place(self.shirtNumber, 21, 26, w - 43, 309)
-		self.shirtNumber.TextSize = 199
-		place(self.previewStage, 1, 1, w - 2, h - 94)
-		place(self.previewBadge, 15, 13, 61, 31)
-		place(self.previewInfo, 0, h - 92, w, 92)
+		place(self.previewStage, 0, 0, w, h - 96)
+		place(self.previewBadge, gap, gap, 64, 32)
+		place(self.previewInfo, 0, h - 96, w, 96)
 	end
+	local stageX, stageWidth = self.previewStage.Position.X.Offset, self.previewStage.Size.X.Offset
+	local stageHeight = self.previewStage.Size.Y.Offset
+	local centerX, centerY = stageX + stageWidth / 2, stageHeight / 2
+	local diameter = if compact then 112 else 232
+	self.previewMidfield.Position = UDim2.fromOffset(centerX, 0)
+	self.previewCircle.Position = UDim2.fromOffset(centerX, centerY)
+	self.previewCircle.Size = UDim2.fromOffset(diameter, diameter)
+	place(self.shirtNumber, stageX, 0, stageWidth, stageHeight)
+	self.shirtNumber.TextSize = if compact then 104 else 192
 	local infoWidth = self.previewInfo.Size.X.Offset
 	local infoHeight = self.previewInfo.Size.Y.Offset
 	place(self.previewStripe, 0, 0, infoWidth, 2)
-	place(self.previewNumber, 11, 12, 56, infoHeight - 24)
-	place(self.previewName, 75, if compact then 27 else 15, infoWidth - 86, 35)
-	place(self.previewRole, 75, if compact then 64 else 51, infoWidth - 85, 24)
+	place(self.previewNumber, gap, 0, 56, infoHeight)
+	place(self.previewName, 88, (infoHeight - 56) / 2, infoWidth - 104, 32)
+	place(self.previewRole, 88, (infoHeight - 56) / 2 + 32, infoWidth - 104, 24)
 end
 
 local function layoutEditor(self, width)
-	place(self.editorTitle, 14, 8, width - 28, 37)
-	place(self.nameLabel, 14, 45, width - 28, 19)
-	place(self.name, 14, 68, width - 164, 37)
-	place(self.nameFocus, width - 140, 68, 122, 37)
-	place(self.editorRule, 14, 116, width - 28, 1)
-	place(self.profileTitle, 14, 125, width - 28, 21)
-	local column = (width - 51) / 2
+	local inner = width - 2 * inset
+	place(self.editorTitle, inset, 8, inner, 40)
+	place(self.nameLabel, inset, 48, inner, 24)
+	place(self.name, inset, 72, inner - 128 - gap, 40)
+	place(self.nameFocus, width - inset - 128, 72, 128, 40)
+	place(self.editorRule, inset, 120, inner, 1)
+	place(self.profileTitle, inset, 128, inner, 24)
+	local column = (inner - gap) / 2
 	for index, field in editorFields do
 		local entry = self.choices[field[1]]
-		local x = 14 + (index - 1) % 2 * (column + 18)
-		local y = 151 + ((index - 1) // 2) * 62
-		place(entry.title, x, y, column, 19)
-		place(entry.back, x, y + 23, 43, 34)
-		place(entry.value, x + 47, y + 22, column - 94, 36)
-		place(entry.next, x + column - 43, y + 23, 43, 34)
+		local x = inset + (index - 1) % 2 * (column + gap)
+		local y = 152 + ((index - 1) // 2) * 60
+		place(entry.title, x, y, column, 24)
+		place(entry.back, x, y + 24, 40, 32)
+		place(entry.value, x + 48, y + 24, column - 96, 32)
+		place(entry.next, x + column - 40, y + 24, 40, 32)
 	end
-	place(self.editorNotice, 14, 399, width - 28, 25)
-	place(self.confirm, 14, 428, 216, 41)
-	place(self.cancel, 240, 428, 166, 41)
+	place(self.editorNotice, inset, 400, inner, 24)
+	place(self.confirm, inset, 432, 216, 40)
+	place(self.cancel, inset + 216 + gap, 432, 176, 40)
 end
 
 local function layoutMatchTab(self, width)
-	place(self.dashboard, 14, 65, width, 334)
-	place(self.matchup, 0, 0, width, 106)
-	place(self.season, 14, 11, width - 28, 23)
-	local half = (width - 66) / 2
-	place(self.homeTeam, 14, 42, half - 12, 35)
-	place(self.awayTeam, half + 52, 42, half - 2, 35)
-	place(self.fixtureMarker, half + 15, 43, 36, 30)
-	place(self.homeStripe, 15, 83, 46, 3)
-	place(self.awayStripe, width - 61, 83, 46, 3)
+	place(self.dashboard, inset, 80, width, 328)
+	place(self.matchup, 0, 0, width, 104)
+	place(self.season, gap, 8, width - 2 * gap, 24)
+	local teamWidth = width / 2 - gap - 40
+	place(self.homeTeam, gap, 40, teamWidth, 40)
+	place(self.awayTeam, width - gap - teamWidth, 40, teamWidth, 40)
+	place(self.fixtureMarker, width / 2 - 24, 40, 48, 40)
+	place(self.homeStripe, gap, 88, 48, 3)
+	place(self.awayStripe, width - gap - 48, 88, 48, 3)
 	place(self.goalPanel, 0, 120, width, 64)
-	place(self.objectiveTitle, 49, 9, width - 63, 18)
-	place(self.objective, 49, 28, width - 63, 28)
-	place(self.review, 0, 196, width, 77)
-	place(self.reviewTitle, 48, 8, width - 62, 18)
-	place(self.last, 48, 29, width - 61, 20)
-	place(self.lastHint, 48, 51, width - 62, 18)
-	place(self.tacticalHelp, 0, 287, width, 37)
+	place(self.objectiveTitle, 56, 8, width - 72, 20)
+	place(self.objective, 56, 28, width - 72, 28)
+	place(self.review, 0, 200, width, 72)
+	place(self.reviewTitle, 56, 8, width - 72, 16)
+	place(self.last, 56, 24, width - 72, 24)
+	place(self.lastHint, 56, 48, width - 72, 16)
+	place(self.tacticalHelp, 0, 280, width, 40)
 end
 
 local function layoutProgressTab(self, width)
-	place(self.progression, 14, 62, width, 343)
-	place(self.level, 0, 0, width * 0.45, 37)
-	place(self.points, width * 0.46, 4, width * 0.54, 28)
-	place(self.xpCaption, 0, 40, width, 20)
-	place(self.xpTrack, 0, 65, width, 6)
+	place(self.progression, inset, 80, width, 320)
+	local half = width / 2
+	place(self.level, 0, 0, half, 32)
+	place(self.points, half, 0, half, 32)
+	place(self.xpCaption, 0, 32, width, 24)
+	place(self.xpTrack, 0, 56, width, 8)
+	local trackStart = Grid.snap(width * 0.33)
+	local valueStart = width - 128
 	for index, ability in Rules.Abilities do
 		local entry = self.upgrades[ability[1]]
-		place(entry.row, 0, 84 + (index - 1) * 36, width, 32)
-		place(entry.title, 11, 0, width * 0.29, 32)
-		place(entry.track, width * 0.33, 13, width * 0.37, 5)
-		place(entry.value, width * 0.72, 0, width * 0.14, 32)
-		place(entry.control, width - 36, 2, 31, 28)
+		place(entry.row, 0, 80 + (index - 1) * 32, width, 32)
+		place(entry.title, 8, 0, trackStart - 16, 32)
+		place(entry.track, trackStart, 13, valueStart - trackStart - gap, 6)
+		place(entry.value, valueStart, 0, 80, 32)
+		place(entry.control, width - 32, 2, 32, 28)
 	end
-	place(self.statRule, 0, 266, width, 1)
-	place(self.statHeading, 0, 277, width, 20)
-	local column = width / #tracked
+	place(self.statRule, 0, 248, width, 1)
+	place(self.statHeading, 0, 256, width, 24)
 	for index, stat in tracked do
 		local entry = self.stats[stat[1]]
-		place(entry.label, (index - 1) * column, 303, column - 3, 17)
-		place(entry.value, (index - 1) * column, 321, column - 4, 28)
+		local x = math.round((index - 1) * width / #tracked)
+		local column = math.round(index * width / #tracked) - x
+		entry.label.TextXAlignment, entry.value.TextXAlignment =
+			Enum.TextXAlignment.Center, Enum.TextXAlignment.Center
+		place(entry.label, x, 280, column, 16)
+		place(entry.value, x, 296, column, 24)
 	end
 end
 
 function PlayerCareerUI:layout(compact: boolean, height: number?)
-	local width = if compact then 580 else 1116
-	local viewportHeight = if compact then math.max(430, height or 520) else 580
+	local width = if compact then Grid.compactWidth else Grid.pageWidth
+	local viewportHeight = if compact then math.max(432, height or 520) else Grid.pageHeight
 	if self.layoutWidth == width and self.layoutHeight == viewportHeight then
 		return
 	end
 	self.layoutWidth, self.layoutHeight = width, viewportHeight
 	local column = if compact then width else 704
-	local y = if compact then 247 else 69
-	local available = if compact then viewportHeight - y else 484
-	place(self.heading, 0, 0, width, 56)
-	place(self.headingLine, 0, 61, width, 1)
+	local y = if compact then 248 else 72
+	local available = if compact then viewportHeight - y else panelHeight
+	place(self.heading, 0, 0, width, Grid.titleHeight)
+	place(self.headingLine, 0, Grid.headerRule, width, 1)
 	layoutPreview(self, compact, width)
 	for _, scroller in { self.editor, self.hub } do
 		place(scroller, 0, y, column, available)
-		scroller.CanvasSize = UDim2.fromOffset(column, 484)
+		scroller.CanvasSize = UDim2.fromOffset(column, panelHeight)
 		scroller.ScrollingEnabled = compact
 		scroller.ScrollBarThickness = if compact then 4 else 0
 	end
 	layoutEditor(self, column)
-	place(self.matchTab, 14, 11, 160, 35)
-	place(self.progressTab, 180, 11, 160, 35)
-	place(self.tabRule, 14, 52, column - 28, 1)
-	layoutMatchTab(self, column - 28)
-	layoutProgressTab(self, column - 28)
-	place(self.hubNotice, 14, 403, column - 28, 24)
-	place(self.play, 14, 428, 216, 41)
-	place(self.modify, 240, 428, 176, 41)
+	place(self.matchTab, inset, 16, tabWidth, 40)
+	place(self.progressTab, inset + tabSpacing, 16, tabWidth, 40)
+	place(self.tabRule, inset, tabBottom, column - 2 * inset, 1)
+	layoutMatchTab(self, column - 2 * inset)
+	layoutProgressTab(self, column - 2 * inset)
+	place(self.hubNotice, inset, 408, column - 2 * inset, 24)
+	place(self.play, inset, 440, 216, 40)
+	place(self.modify, inset + 216 + gap, 440, 176, 40)
 	self:resolveEntry(self.editing or not self.career)
 end
 
@@ -581,7 +607,7 @@ function PlayerCareerUI:renderHub(active)
 	local career, schedule = self.career, self.career.schedule
 	local matchTab = self.tab == "match"
 	self.dashboard.Visible, self.progression.Visible = matchTab, not matchTab
-	place(self.tabAccent, if matchTab then 14 else 180, 51, 160, 2)
+	place(self.tabAccent, inset + (if matchTab then 0 else tabSpacing), tabBottom - 1, tabWidth, 2)
 	self.matchTab.TextColor3, self.progressTab.TextColor3 =
 		if matchTab then Palette.signal else Palette.paper, if matchTab then Palette.paper else Palette.signal
 	local club = self.clubs[career.identity.club]
@@ -648,7 +674,7 @@ function PlayerCareerUI:renderHub(active)
 end
 
 function PlayerCareerUI:resolveEntry(editing: boolean)
-	local compact = self.layoutWidth == 580
+	local compact = self.layoutWidth == Grid.compactWidth
 	self.entry = if editing
 		then (if compact then self.nameFocus else self.confirm)
 		elseif compact then (if self.tab == "match" then self.matchTab else self.progressTab)

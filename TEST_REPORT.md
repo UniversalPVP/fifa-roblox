@@ -1,5 +1,19 @@
 # Rapport de tests
 
+## Version 2.6.2 · Alignements du menu · 11 décembre 2026
+
+La grille dans `MenuGrid.luau` fixe le pas, les marges, les gouttières et les dimensions de référence des panneaux. L’accueil aligne les filets sur la feuille de match, recentre les emblèmes et donne un axe commun aux libellés de clubs. Les chevrons encadrent leurs valeurs, les icônes et les textes utilisent le milieu des boutons, les commandes séparent les descriptions des raccourcis et les carrières et l’entraînement ont des zones distinctes pour les titres, tableaux et actions.
+
+| Vérification dans Studio | Résultat |
+|---|---|
+| 1 920 × 1 080 et 2 560 × 1 440, à résolution simulée réelle | **439 contrôles par résolution** sur dix pages et les repères communs. Aucune anomalie signalée par la sonde. L’emblème d’accueil mesure **53,33 × 53,33** puis **71,11 × 71,11 px**, soit une hausse de **33,3 %** pour les deux axes. |
+| Comparaison avec la v2.6.1 à 2 560 × 1 440 | La sonde relevait cinq écarts sur l’affiche, dont les emblèmes décentrés verticalement de **1,63 px**, les axes distincts des noms et statuts et le chevauchement des boîtes du titre et du format. La suppression du plafond rétablit la mise à l’échelle proportionnelle en QHD. |
+| Mobile simulé | **437 contrôles** à **750 × 382** en paysage et **421** à **402 × 778** en portrait forcé. La sonde place le focus puis valide au clavier sur les préréglages tactiles. Le jeu reste en paysage en utilisation mobile normale. |
+| Carrières et navigation | Une saison manager locale affiche le classement et le calendrier. Une carrière joueur locale affiche les capacités et le bilan de progression. Les **26 contrôles** de navigation souris et clavier passent aussi dans le volet **710 × 623**. |
+| Captures | Quatorze captures de la v2.6.2, dont les deux accueils sur les préréglages 1080p et 1440p, et un clip de navigation. L’export des captures QHD est ramené à 1 920 × 1 080 par Studio. Les mesures de la sonde sont prises sur le client en résolution native simulée. |
+
+Compiler, analyser et vérifier le format des sources passent. La sonde se rejoue dans le client avec `tests/studio-menu-layout.luau`. L’avertissement antérieur sur la ressource `203785492` reste visible dans Studio.
+
 ## Version 2.6.1 · Pictogrammes du menu · 11 décembre 2026
 
 L’atlas du menu regroupe **29 images à partir de SVG**, avec une cellule de **64 × 64 px** par pictogramme. Les vingt dessins Lucide conservent leurs tracés. Les variantes de souris distinguent le bouton gauche, le bouton droit, l’appui sur la molette et le défilement. Le terrain est centré, sans diagonale sur le dessin, et les quatre écussons reprennent les motifs des clubs. Les notices et la procédure de génération se trouvent dans [assets/menu-icons](assets/menu-icons).

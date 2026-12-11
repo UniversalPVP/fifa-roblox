@@ -1,6 +1,7 @@
 local UserInputService = game:GetService("UserInputService")
 local CareerStyle = require(script.Parent.CareerStyle)
 local Interaction = require(script.Parent.MenuInteraction)
+local Grid = require(script.Parent.MenuGrid)
 local MenuIcons = require(script.Parent.MenuIcons)
 local Palette = require(script.Parent.MenuPalette)
 local Navigation = require(script.Parent.MenuNavigation)
@@ -17,6 +18,9 @@ local selection = Palette.pine:Lerp(Palette.signal, 0.26)
 local STARTERS = 11
 local PITCH_DEPTH = 140
 local PITCH_HALF_WIDTH = 59
+local BOARD_WIDTH = 736
+local FIELD_WIDTH = 704
+local PROFILE_WIDTH = Grid.pageWidth - BOARD_WIDTH - Grid.gap
 local roleDepthAdjustment = { MDC = -6 }
 
 local fieldTraits = {
@@ -122,7 +126,7 @@ end
 local function pitchPoint(depth, flank)
 	local fraction = (depth + PITCH_DEPTH / 2) / PITCH_DEPTH
 	local halfWidth = 339 - fraction * 66
-	return Vector2.new(353 + flank / PITCH_HALF_WIDTH * halfWidth, 245 - fraction * 230)
+	return Vector2.new(FIELD_WIDTH / 2 + flank / PITCH_HALF_WIDTH * halfWidth, 245 - fraction * 230)
 end
 
 local function pitchLine(parent, a, b)
@@ -263,27 +267,28 @@ function TeamManagement.new(parent, sharedConfig, matchOptions, changedCallback)
 end
 
 function TeamManagement:buildPitch()
-	local board = surface(self.parent, "Composition", 0, 7, 735, 335, true)
-	self.clubHeading = label(board, "Club", "", 17, 2, 515, 44, ice, 35, true)
+	local board = surface(self.parent, "Composition", 0, 0, BOARD_WIDTH, 336, true)
+	self.clubHeading = label(board, "Club", "", 16, 0, 512, 48, ice, 35, true)
 	self.clubHeading.FontFace = CareerStyle.headingFont
-	self.formationHeading = label(board, "Systeme", "", 550, 8, 168, 34, signal, 25, true)
+	self.formationHeading = label(board, "Systeme", "", 552, 0, 168, 48, signal, 25, true)
 	self.formationHeading.FontFace = CareerStyle.headingFont
 	self.formationHeading.TextXAlignment = Enum.TextXAlignment.Right
-	local field = box(board, "Terrain", 14, 46, 706, 260, turf)
+	local field = box(board, "Terrain", 16, 48, FIELD_WIDTH, 260, turf)
 	field.ClipsDescendants = true
 	self.field = field
 	paintPitch(field)
 	for slot = 1, STARTERS do
-		self:makeCard(field, slot, 108, 37)
+		self:makeCard(field, slot, 100, 32)
 	end
-	self.help = label(board, "Conseil", "", 17, 309, 695, 23, gray, 14, false)
-	local bench = surface(self.parent, "Banc", 0, 352, 735, 79)
-	label(bench, "Titre", "Remplaçants", 14, 2, 688, 24, ice, 20, true).FontFace = CareerStyle.headingFont
+	self.help = label(board, "Conseil", "", 16, 308, FIELD_WIDTH, 28, gray, 14, false)
+	local bench = surface(self.parent, "Banc", 0, 352, BOARD_WIDTH, 80)
+	label(bench, "Titre", "Remplaçants", 16, 0, FIELD_WIDTH, 28, ice, 20, true).FontFace = CareerStyle.headingFont
 	local count = self.config.SquadSize - STARTERS
-	local gap, step = 9, math.floor(707 / count)
+	local gap = Grid.unit
+	local step = (FIELD_WIDTH + gap) / count
 	for index = 1, count do
-		local card = self:makeCard(bench, STARTERS + index, step - gap, 42)
-		card.gui.Position = UDim2.fromOffset(14 + (index - 1) * step, 27)
+		local card = self:makeCard(bench, STARTERS + index, step - gap, 40)
+		card.gui.Position = UDim2.fromOffset(16 + (index - 1) * step, 32)
 	end
 end
 
@@ -296,11 +301,12 @@ function TeamManagement:makeCard(parent, slot, width, height)
 	local gui = action(parent, "Joueur" .. slot, "", 0, 0, width, height, choose)
 	gui.ZIndex = 2
 	local bench = slot > STARTERS
-	local marker = box(gui, "Tenue", 6, 5, if bench then 28 else 26, height - 10, ink, 2)
-	local number = label(marker, "Numero", "", 0, 0, marker.Size.X.Offset, height - 10, ice, 14, true)
+	local marker = box(gui, "Tenue", 4, 4, if bench then 28 else 24, height - 8, ink, 2)
+	local number = label(marker, "Numero", "", 0, 0, marker.Size.X.Offset, height - 8, ice, 14, true)
 	number.TextXAlignment = Enum.TextXAlignment.Center
-	local name = label(gui, "Nom", "", 40, if bench then 4 else 3, width - 45, 17, ice, 13, true)
-	local meta = label(gui, "Poste", "", 40, if bench then 23 else 19, width - 45, 14, gray, 11, true)
+	local textX = if bench then 40 else 34
+	local name = label(gui, "Nom", "", textX, if bench then 4 else 2, width - textX - 4, 15, ice, 13, true)
+	local meta = label(gui, "Poste", "", textX, if bench then 22 else 17, width - textX - 4, 13, gray, 11, true)
 	if not bench then
 		gui.AnchorPoint = Vector2.new(0.5, 0.5)
 	end
@@ -318,33 +324,36 @@ function TeamManagement:makeCard(parent, slot, width, height)
 end
 
 function TeamManagement:buildProfile()
-	local profile = surface(self.parent, "Profil", 751, 7, 365, 424, true)
-	local hero = box(profile, "CarteJoueur", 13, 13, 339, 145, ice)
+	local profile = surface(self.parent, "Profil", BOARD_WIDTH + Grid.gap, 0, PROFILE_WIDTH, 432, true)
+	local profileInset = Grid.gap
+	local profileContent = PROFILE_WIDTH - 2 * profileInset
+	local hero = box(profile, "CarteJoueur", profileInset, 16, profileContent, 144, ice)
 	hero.ClipsDescendants = true
 	local shade = Instance.new("UIGradient")
 	shade.Color = ColorSequence.new(Color3.new(1, 1, 1), line:Lerp(ice, 0.39))
 	shade.Parent = hero
-	self.updateKit = kitPreview(hero, 192, 4, 137, 137)
-	self.profileRole = label(hero, "Poste", "", 15, 8, 184, 20, ink, 13, true)
-	self.profileName = label(hero, "Nom", "", 14, 29, 190, 48, ink, 25, true)
+	self.updateKit = kitPreview(hero, 188, 4, 136, 136)
+	self.profileRole = label(hero, "Poste", "", 16, 8, 168, 24, ink, 13, true)
+	self.profileName = label(hero, "Nom", "", 16, 32, 168, 48, ink, 24, true)
 	self.profileName.FontFace = CareerStyle.headingFont
 	self.profileName.TextWrapped = true
 	self.profileName.TextTruncate = Enum.TextTruncate.None
-	self.profileRating = label(hero, "Note", "", 12, 76, 80, 63, ink, 53, true)
+	self.profileRating = label(hero, "Note", "", 16, 80, 68, 56, ink, 48, true)
 	self.profileRating.FontFace = Palette.readout
-	self.profileFoot = label(hero, "Pied", "", 91, 88, 98, 36, ink, 12, true)
-	label(profile, "Attributs", "Attributs", 14, 171, 339, 24, ice, 21, true).FontFace = CareerStyle.headingFont
+	self.profileFoot = label(hero, "Pied", "", 92, 80, 92, 56, ink, 12, true)
+	label(profile, "Attributs", "Attributs", profileInset, 176, profileContent, 24, ice, 21, true).FontFace =
+		CareerStyle.headingFont
 	for index = 1, 6 do
-		local x, y = 14 + (index - 1) % 2 * 175, 206 + math.floor((index - 1) / 2) * 43
-		local name = label(profile, "Stat" .. index, "", x, y, 123, 19, ice, 13, false)
-		local value = label(profile, "Valeur" .. index, "", x + 126, y, 35, 19, ice, 14, true)
+		local x, y = profileInset + (index - 1) % 2 * 172, 208 + math.floor((index - 1) / 2) * 40
+		local name = label(profile, "Stat" .. index, "", x, y, 120, 20, ice, 13, false)
+		local value = label(profile, "Valeur" .. index, "", x + 128, y, 32, 20, ice, 14, true)
 		value.TextXAlignment = Enum.TextXAlignment.Right
-		local rail = box(profile, "Jauge", x, y + 24, 161, 4, raised, 2)
+		local rail = box(profile, "Jauge", x, y + 24, 160, 4, raised, 2)
 		local fill = box(rail, "Valeur", 0, 0, 0, 4, signal, 2)
 		self.stats[index] = { name = name, value = value, fill = fill }
 	end
-	box(profile, "Filet", 14, 333, 337, 1, line).BackgroundTransparency = 0.52
-	label(profile, "Consigne", "Consigne individuelle", 14, 340, 338, 23, gray, 13, true)
+	box(profile, "Filet", profileInset, 328, profileContent, 1, line).BackgroundTransparency = 0.52
+	label(profile, "Consigne", "Consigne individuelle", profileInset, 336, profileContent, 24, gray, 13, true)
 	local function changeInstruction()
 		local actor = self.roster[self.focusNumber]
 		if not actor or actor.keeper then
@@ -362,19 +371,20 @@ function TeamManagement:buildProfile()
 		self.options.instructions[id] = instructions[cycle(index, 1, #instructions)][1]
 		self:changed()
 	end
-	self.instruction = action(profile, "ChangerConsigne", "", 14, 371, 337, 40, changeInstruction)
+	self.instruction =
+		action(profile, "ChangerConsigne", "", profileInset, 368, profileContent, 48, changeInstruction)
 	self.instruction.TextSize = 15
 	self.instructionIcon = MenuIcons.edge(self.instruction, "ChevronRight", 18, ice)
 end
 
 function TeamManagement:buildTactics()
-	local controls = surface(self.parent, "TactiqueCollective", 0, 441, 1116, 59)
+	local controls = surface(self.parent, "TactiqueCollective", 0, 448, Grid.pageWidth, 56)
 	for i, option in tacticalOptions do
-		local x = 14 + (i - 1) * 222
-		local title = label(controls, "Nom" .. i, option.title, x, 4, 201, 15, gray, 11, true)
+		local x = 16 + (i - 1) * 220
+		local title = label(controls, "Nom" .. i, option.title, x, 4, 204, 16, gray, 11, true)
 		title.TextXAlignment = Enum.TextXAlignment.Center
 		if i > 1 then
-			box(controls, "Separation", x - 11, 12, 1, 35, line).BackgroundTransparency = 0.52
+			box(controls, "Separation", x - 8, 12, 1, 32, line).BackgroundTransparency = 0.52
 		end
 		for _, step in { -1, 1 } do
 			local function changeSetting()
@@ -395,15 +405,15 @@ function TeamManagement:buildTactics()
 				controls,
 				option.key .. tostring(step),
 				"",
-				x + (if step < 0 then 0 else 178),
-				22,
-				27,
-				29,
+				x + (if step < 0 then 0 else 172),
+				20,
+				32,
+				32,
 				changeSetting
 			)
 			MenuIcons.center(arrow, if step < 0 then "ChevronLeft" else "ChevronRight", 16, ice)
 		end
-		local value = label(controls, "Valeur" .. i, "", x + 30, 22, 145, 29, ice, 15, true)
+		local value = label(controls, "Valeur" .. i, "", x + 36, 20, 132, 32, ice, 15, true)
 		value.TextXAlignment = Enum.TextXAlignment.Center
 		self.settings[option.key] = value
 	end

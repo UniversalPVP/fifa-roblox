@@ -13,6 +13,7 @@ local ControlGlyphs = require(script.Parent.ControlGlyphs)
 local DecisionPresentation = require(script.Parent.DecisionPresentation)
 local MatchHud = require(script.Parent.MatchHud)
 local ManagerCareerUI = require(script.Parent.ManagerCareerUI)
+local MenuGrid = require(script.Parent.MenuGrid)
 local MenuIcons = require(script.Parent.MenuIcons)
 local PlayerCareerUI = require(script.Parent.PlayerCareerUI)
 local MenuInteraction = require(script.Parent.MenuInteraction)
@@ -36,7 +37,8 @@ local menuSize = Vector2.new(1440, 810)
 local menuInk, menuPaper, menuRule = MenuPalette.pine, MenuPalette.paper, MenuPalette.rule
 local menuSignal = MenuPalette.signal
 local menuHeadline, menuLabel, menuReadout = MenuPalette.headline, MenuPalette.label, MenuPalette.readout
-local fixtureSize = Vector2.new(510, 420)
+local fixtureSize = Vector2.new(512, 424)
+local railWidth, railIconInset, railCaptionInset = 256, 8, 40
 local railItems = {
 	{ "Match rapide", "Match", "Pitch" },
 	{ "Carrière manager", "Career", "Briefcase" },
@@ -52,7 +54,6 @@ for _, item in railItems do
 		table.insert(pageOrder, item[2])
 	end
 end
-local railX, railWidth = 60, 254
 local subpageParent = { MatchSetup = "Match", Controls = "Settings", FreeArena = "Academy", Stats = "Academy" }
 local keyboardDirections = {
 	[Enum.KeyCode.Up] = "NextSelectionUp",
@@ -201,6 +202,11 @@ end
 local function menuActionIcon(control: TextButton, name: string, x: number, size: number, color: Color3)
 	local icon = MenuIcons.mount(control, name, x, 0, size, color)
 	icon.AnchorPoint = Vector2.new(0, 0.5)
+	control.TextTransparency = 1
+	local caption = label(control, "Libelle", control.Text, 0, 0, 0, 0, control.TextSize, color, true)
+	caption.FontFace, caption.Interactable = control.FontFace, false
+	caption.Position, caption.Size = UDim2.fromOffset(x + size + 12, 0), UDim2.new(1, -x - size - 24, 1, 0)
+	caption.TextTruncate = Enum.TextTruncate.AtEnd
 	local move: Tween?
 	local timing = TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 	MenuInteraction.observe(control, function(hovered, focused, reason)
@@ -549,32 +555,35 @@ function Interface:changeClub(field, other, step)
 end
 
 function Interface:makeClubCard(parent, side, caption, x, y)
-	local slot = frame(parent, side .. "Club", x, y, 482, 112, menuInk, 1)
-	frame(slot, "Repere", 68, 0, 336, 1, menuRule, 0.58)
-	local swatch = frame(slot, "Maillot", 68, 28, 54, 54, gold)
+	local slot = frame(parent, side .. "Club", x, y, 480, 112, menuInk, 1)
+	local rule = frame(slot, "Repere", 64, 0, 344, 1, menuRule, 0.58)
+	rule.Size = UDim2.new(1, -128, 0, 1)
+	local swatch = frame(slot, "Maillot", 64, 32, 56, 56, gold)
 	round(swatch, 9)
-	local mark = MenuIcons.mount(swatch, "ClubVES", 0, -8, 54, gold)
+	local mark = MenuIcons.mount(swatch, "ClubVES", 0, -8, 56, gold)
 	mark.Name = "Blason"
-	local code = centered(swatch, "Code", "", 0, 35, 54, 17, 11, ice, true)
-	local detail = label(slot, "Role", caption, 139, 14, 228, 22, 12, gray, true)
-	local name = label(slot, "Nom", "", 139, 36, 272, 31, 23, ice, true)
+	local code = centered(swatch, "Code", "", 0, 36, 56, 16, 11, ice, true)
+	local detail = label(slot, "Role", caption, 136, 16, 256, 24, 12, gray, true)
+	local name = label(slot, "Nom", "", 136, 40, 256, 32, 23, ice, true)
+	name.Size = UDim2.new(1, -200, 0, 32)
 	name.TextTruncate = Enum.TextTruncate.AtEnd
 	local indexField = side == "Home" and "home" or "away"
 	local otherField = side == "Home" and "away" or "home"
 	local kitField = indexField .. "Kit"
 	local kitButton
-	kitButton = button(slot, "Tenue", "Tenue 01", 139, 73, 104, 29, false, function()
+	kitButton = button(slot, "Tenue", "Tenue 01", 136, 76, 104, 32, false, function()
 		self.config[kitField] = cycle(self.config[kitField], 1, 2)
 		self:refreshConfig()
 		self:saveTeam()
 	end)
 	kitButton.TextSize = 13
-	local previous = button(slot, "Precedent", "‹", 14, 34, 41, 46, false, function()
+	local previous = button(slot, "Precedent", "‹", 0, 36, 40, 48, false, function()
 		self:changeClub(indexField, otherField, -1)
 	end)
-	local following = button(slot, "Suivant", "›", 427, 34, 41, 46, false, function()
+	local following = button(slot, "Suivant", "›", 0, 36, 40, 48, false, function()
 		self:changeClub(indexField, otherField, 1)
 	end)
+	following.AnchorPoint, following.Position = Vector2.new(1, 0), UDim2.new(1, 0, 0, 36)
 	MenuIcons.center(previous, "ChevronLeft", 18, menuPaper)
 	MenuIcons.center(following, "ChevronRight", 18, menuPaper)
 	return {
@@ -609,10 +618,10 @@ function Interface:buildMenu()
 	self.menuScale = Instance.new("UIScale")
 	self.menuScale.Parent = base
 
-	local masthead = frame(base, "Entete", railX, 51, 1320, 68, menuInk, 1)
+	local masthead = frame(base, "Entete", 64, 56, 1312, 64, menuInk, 1)
 	self.menuMasthead = masthead
-	emblem(masthead, 0, 4, 42)
-	self.menuWordmark = label(masthead, "Marque", "PLEIN AXE", 54, 0, 267, 50, 34, menuPaper, true)
+	emblem(masthead, 0, 4, 40)
+	self.menuWordmark = label(masthead, "Marque", "PLEIN AXE", 56, 0, 264, 48, 34, menuPaper, true)
 	self.menuWordmark.FontFace = menuHeadline
 	local headerRule = frame(masthead, "Filet", 0, 64, 0, 1, menuRule, 0.48)
 	self.menuHeaderRule = headerRule
@@ -621,19 +630,19 @@ function Interface:buildMenu()
 		"Lieu",
 		"CENTRE DU MÉRIDIEN",
 		0,
-		5,
-		253,
-		38,
+		0,
+		256,
+		48,
 		15,
 		menuPaper,
 		true,
 		Enum.TextXAlignment.Right
 	)
-	location.Position = UDim2.new(1, -253, 0, 5)
+	location.Position = UDim2.new(1, -256, 0, 0)
 	location.FontFace = menuReadout
 	self.menuLocation = location
 
-	local rail = frame(base, "Navigation", railX, 158, railWidth, 438, ink, 1)
+	local rail = frame(base, "Navigation", 0, 0, railWidth, 392, ink, 1)
 	self.menuRail = rail
 	self.tabs = {}
 	self.tabStyles = {}
@@ -648,13 +657,26 @@ function Interface:buildMenu()
 			unavailable.TextTransparency = 0.23
 			unavailable.Interactable = false
 			local padding = Instance.new("UIPadding")
-			padding.PaddingLeft, padding.Parent = UDim.new(0, 34), unavailable
-			local glyph = MenuIcons.mount(unavailable, icon, -29, 0, 21, MenuPalette.muted)
-			glyph.AnchorPoint, glyph.Position = Vector2.new(0, 0.5), UDim2.new(0, -29, 0.5, 0)
-			local status = label(unavailable, "État", "À VENIR", 0, 0, 57, 18, 11, MenuPalette.muted, true)
+			padding.PaddingLeft, padding.Parent = UDim.new(0, railCaptionInset), unavailable
+			local glyph = MenuIcons.mount(unavailable, icon, 0, 0, 20, MenuPalette.muted)
+			glyph.AnchorPoint, glyph.Position =
+				Vector2.new(0, 0.5), UDim2.new(0, railIconInset - railCaptionInset, 0.5, 0)
+			local status = label(
+				unavailable,
+				"État",
+				"À VENIR",
+				0,
+				0,
+				64,
+				20,
+				11,
+				MenuPalette.muted,
+				true,
+				Enum.TextXAlignment.Right
+			)
 			status.FontFace = menuReadout
 			status.AnchorPoint = Vector2.new(1, 0.5)
-			status.Position = UDim2.new(1, -3, 0.5, 1)
+			status.Position = UDim2.new(1, -8, 0.5, 0)
 			self.railRows[index] = unavailable
 			continue
 		end
@@ -676,19 +698,30 @@ function Interface:buildMenu()
 		self.tabs[key] = tab
 		table.insert(self.railButtons, tab)
 		self.railRows[index] = tab
-		local glyph = MenuIcons.mount(tab, icon, 5, 0, 21, menuPaper)
-		glyph.AnchorPoint, glyph.Position = Vector2.new(0, 0.5), UDim2.new(0, 5, 0.5, 0)
+		local glyph = MenuIcons.mount(tab, icon, railIconInset, 0, 20, menuPaper)
+		glyph.AnchorPoint, glyph.Position = Vector2.new(0, 0.5), UDim2.new(0, railIconInset, 0.5, 0)
 		local marker = frame(tab, "OngletActif", -13, 0, 3, 19, menuSignal)
 		marker.AnchorPoint = Vector2.new(0, 0.5)
 		marker.Position = UDim2.new(0, -13, 0.5, 0)
 		marker.Interactable = false
-		self.tabStyles[key] = MenuTextOption.attach(tab, self.settings.uiCue, 34, marker)
+		self.tabStyles[key] = MenuTextOption.attach(tab, self.settings.uiCue, railCaptionInset, marker)
 	end
-	local railHeader = label(rail, "Rubrique", "MODES DE JEU", 0, -42, railWidth, 24, 13, MenuPalette.muted, true)
+	local railHeader = label(
+		rail,
+		"Rubrique",
+		"MODES DE JEU",
+		railIconInset,
+		-40,
+		railWidth - 16,
+		24,
+		13,
+		MenuPalette.muted,
+		true
+	)
 	railHeader.FontFace = menuReadout
 	self.menuRailHeader = railHeader
-	frame(rail, "Separation", -13, -10, railWidth + 13, 1, menuRule, 0.40)
-	local footer = frame(base, "Pied", railX, 748, 1206, 41, menuInk, 1)
+	frame(rail, "Separation", 0, -8, railWidth, 1, menuRule, 0.40)
+	local footer = frame(base, "Pied", 0, 0, 0, 40, menuInk, 1)
 	self.menuFooter = footer
 	local footerRule = frame(footer, "Filet", 0, 0, 0, 1, menuRule, 0.60)
 	self.menuFooterRule = footerRule
@@ -712,70 +745,70 @@ function Interface:buildMenu()
 	self.menuFeature = feature
 	self.menuFeatureScale = Instance.new("UIScale")
 	self.menuFeatureScale.Parent = feature
-	frame(feature, "Accent", 0, 8, 24, 4, menuSignal)
-	local fixtureTitle = label(feature, "Affiche", "MATCH RAPIDE", 34, -2, 290, 28, 18, menuInk, true)
+	frame(feature, "Accent", 0, 10, 24, 4, menuSignal)
+	local fixtureTitle = label(feature, "Affiche", "MATCH RAPIDE", 32, 0, 288, 24, 18, menuInk, true)
 	fixtureTitle.FontFace = menuHeadline
 	local formatLabel = label(
 		feature,
 		"FormatEquipe",
 		"11 CONTRE 11",
-		310,
-		-2,
-		200,
-		28,
+		320,
+		0,
+		192,
+		24,
 		14,
 		menuInk,
 		true,
 		Enum.TextXAlignment.Right
 	)
 	formatLabel.FontFace = menuReadout
-	frame(feature, "FiletAffiche", 0, 35, fixtureSize.X, 1, menuInk, 0.62)
+	frame(feature, "FiletAffiche", 0, 32, fixtureSize.X, 1, menuInk, 0.62)
 	self.fixtureBadges = {}
 	for index, spec in
 		{
 			{ "ClubDomicile", "DOMICILE", 48 },
-			{ "ClubVisiteur", "ADVERSAIRE", 163 },
+			{ "ClubVisiteur", "ADVERSAIRE", 160 },
 		}
 	do
 		local y = spec[3]
-		local badge = frame(feature, "Blason" .. index, 0, y + 23, 58, 60, menuInk)
+		local badge = frame(feature, "Blason" .. index, 0, y + 16, 64, 64, menuInk)
 		round(badge, 2)
-		local mark = MenuIcons.mount(badge, "ClubVES", 2, 2, 54, menuPaper)
+		local mark = MenuIcons.center(badge, "ClubVES", 56, menuPaper)
 		mark.Name = "Signe"
-		local caption = label(feature, spec[1] .. "Role", spec[2], 76, y + 1, 434, 24, 13, menuInk, true)
+		local caption = label(feature, spec[1] .. "Role", spec[2], 80, y, 432, 24, 13, menuInk, true)
 		caption.FontFace = menuReadout
-		local name = label(feature, spec[1], "", 74, y + 22, 436, 63, 47, menuInk, true)
+		local name = label(feature, spec[1], "", 80, y + 24, 432, 56, 47, menuInk, true)
 		name.FontFace = menuHeadline
 		name.TextScaled = true
 		local size = Instance.new("UITextSizeConstraint")
 		size.MinTextSize, size.MaxTextSize, size.Parent = 23, 47, name
 		self.fixtureBadges[index] = { badge = badge, mark = mark, name = name }
 	end
-	frame(feature, "FiletContre", 0, 151, 66, 1, menuInk, 0.65)
-	local versus = label(feature, "Contre", "/", 69, 136, 20, 28, 17, menuInk, true)
+	frame(feature, "FiletContre", 0, 144, 64, 1, menuInk, 0.65)
+	local versus = centered(feature, "Contre", "/", 64, 132, 24, 24, 17, menuInk, true)
 	versus.FontFace = menuHeadline
-	frame(feature, "FiletOppose", 92, 151, fixtureSize.X - 92, 1, menuInk, 0.65)
-	frame(feature, "Filet", 0, 265, fixtureSize.X, 1, menuInk, 0.44)
+	frame(feature, "FiletOppose", 88, 144, fixtureSize.X - 88, 1, menuInk, 0.65)
+	frame(feature, "Filet", 0, 256, fixtureSize.X, 1, menuInk, 0.44)
 	self.matchFacts = {}
 	for index, fact in { "NIVEAU", "DURÉE", "FORMAT" } do
-		local x = (index - 1) * 170
-		local title = label(feature, "Titre" .. index, fact, x, 277, 153, 24, 13, menuInk, true)
+		local x = (index - 1) * 176
+		local title = label(feature, "Titre" .. index, fact, x, 272, 160, 24, 13, menuInk, true)
 		title.FontFace = menuReadout
-		self.matchFacts[index] = label(feature, "Valeur" .. index, "", x, 304, 158, 26, 20, menuInk, true)
+		self.matchFacts[index] = label(feature, "Valeur" .. index, "", x, 296, 160, 32, 20, menuInk, true)
 		self.matchFacts[index].FontFace = menuLabel
 	end
-	self.play = button(feature, "Jouer", "LANCER LE MATCH", 0, 355, 278, 58, true, function()
+	self.play = button(feature, "Jouer", "LANCER LE MATCH", 0, 352, 280, 56, true, function()
 		self:start()
 	end)
 	menuAction(self.play, true, true)
 	self.play.TextSize = 17
-	menuActionIcon(self.play, "Play", 18, 19, menuPaper)
-	self.configure = button(feature, "Configurer", "CONFIGURER", 292, 355, 218, 58, false, function()
+	menuActionIcon(self.play, "Play", 16, 20, menuPaper)
+	self.configure = button(feature, "Configurer", "CONFIGURER", 296, 352, 216, 56, false, function()
 		self:selectPage("MatchSetup", "content")
 	end)
 	menuAction(self.configure, false, true)
 	self.configure.TextSize = 16
-	menuActionIcon(self.configure, "Settings", 16, 18, menuInk)
+	menuActionIcon(self.configure, "Settings", 16, 20, menuInk)
 
 	local setup = frame(content, "MatchSetup", 0, 0, 1116, 580, ink, 1)
 	local options = frame(setup, "Configuration", 0, 0, 1116, 548, menuInk, 1)
@@ -821,7 +854,7 @@ function Interface:buildMenu()
 	self.setupPlay.TextSize = 19
 	menuActionIcon(self.setupPlay, "Play", 20, 23, menuInk)
 
-	local tactics = frame(content, "Tactics", 0, 0, 1116, 503, ink, 1)
+	local tactics = frame(content, "Tactics", 0, 0, 1116, 504, ink, 1)
 	self.teamManagement = TeamManagement.new(tactics, self.sharedConfig, self.config, function()
 		self:queueMenuNavigation()
 		self:saveTeam()
@@ -903,7 +936,7 @@ function Interface:buildMenu()
 end
 
 local function sectionPanel(parent, width, height)
-	return frame(parent, "Panneau", 0, 5, width, height, menuInk, 1)
+	return frame(parent, "Panneau", 0, 0, width, height, menuInk, 1)
 end
 
 local function actionRow(parent, name, title, x, y, width, height, icon, primary, handler)
@@ -915,8 +948,8 @@ local function actionRow(parent, name, title, x, y, width, height, icon, primary
 	local hue = if primary then ink else ice
 	local glyph = MenuIcons.mount(control, icon, 13, 0, 20, hue)
 	glyph.Position, glyph.AnchorPoint = UDim2.new(0, 13, 0.5, 0), Vector2.new(0, 0.5)
-	local caption = label(control, "Libelle", title, 43, 0, width - 58, height, 15, hue, true)
-	caption.Size = UDim2.new(1, -58, 0, height)
+	local caption = label(control, "Libelle", title, 43, 0, width - 56, height, 15, hue, true)
+	caption.Size = UDim2.new(1, -56, 1, 0)
 	caption.Interactable = false
 	caption.TextTruncate = Enum.TextTruncate.AtEnd
 	return control, caption
@@ -990,20 +1023,21 @@ function Interface:buildSettings(parent)
 	self.settingValues, self.settingColumns = {}, {}
 	for index, group in ipairs(groups) do
 		local column = frame(scroll, group[2], (index - 1) * 362, 0, 334, 396, menuInk, 1)
-		MenuIcons.mount(column, group[2], 15, 12, 21, menuSignal)
-		local category = label(column, "Categorie", group[1], 48, 0, 270, 46, 18, ice, true)
+		MenuIcons.mount(column, group[2], 16, 10, 20, menuSignal)
+		local category = label(column, "Categorie", group[1], 48, 0, 272, 40, 18, ice, true)
 		category.FontFace = menuLabel
-		local divider = frame(column, "Separateur", 15, 45, 304, 1, menuRule, 0.68)
-		divider.Size = UDim2.new(1, -30, 0, 1)
+		local divider = frame(column, "Separateur", 16, 40, 304, 1, menuRule, 0.68)
+		divider.Size = UDim2.new(1, -32, 0, 1)
 		table.insert(self.settingColumns, { column, category, #group[3] })
 		for order, entry in ipairs(group[3]) do
 			local field, caption, values = entry[1], entry[2], entry[3]
-			local y = 52 + (order - 1) * 66
-			local heading = label(column, field .. "Label", caption, 15, y, 305, 23, 13, gray, true)
-			local choice = frame(column, field .. "Choix", 15, y + 24, 304, 32, menuInk, 0.72)
-			choice.Size = UDim2.new(1, -30, 0, 32)
-			local display = centered(choice, field .. "Value", "", 45, 0, 214, 27, 15, ice, true)
-			display.Position, display.Size = UDim2.fromOffset(46, 0), UDim2.new(1, -92, 0, 27)
+			local y = 48 + (order - 1) * 72
+			local heading = label(column, field .. "Label", caption, 16, y, 304, 24, 13, gray, true)
+			heading.Size = UDim2.new(1, -32, 0, 24)
+			local choice = frame(column, field .. "Choix", 16, y + 24, 304, 40, menuInk, 0.72)
+			choice.Size = UDim2.new(1, -32, 0, 40)
+			local display = centered(choice, field .. "Value", "", 48, 0, 208, 32, 15, ice, true)
+			display.Size = UDim2.new(1, -96, 0, 32)
 			local function selectedIndex()
 				local current = self.settings[field]
 				if type(current) == "boolean" then
@@ -1019,10 +1053,10 @@ function Interface:buildSettings(parent)
 					choice,
 					field .. (if previous then "Previous" else "Next"),
 					if previous then "‹" else "›",
-					if previous then 0 else 263,
 					0,
-					41,
-					32,
+					0,
+					40,
+					40,
 					false,
 					function()
 						local nextIndex = cycle(selectedIndex(), direction, #values)
@@ -1049,9 +1083,9 @@ function Interface:buildSettings(parent)
 			end
 			local segments = {}
 			for segment = 1, #values do
-				local notch = frame(choice, "Niveau" .. segment, 0, 28, 8, 2, line, 0.18)
+				local notch = frame(choice, "Niveau" .. segment, 0, 34, 8, 2, line, 0.18)
 				notch.AnchorPoint = Vector2.new(0.5, 0)
-				notch.Position = UDim2.new(0.5, (segment - (#values + 1) / 2) * 13, 0, 28)
+				notch.Position = UDim2.new(0.5, (segment - (#values + 1) / 2) * 12, 0, 34)
 				segments[segment] = notch
 			end
 			table.insert(self.settingValues, { display, values, selectedIndex, segments, heading })
@@ -1163,142 +1197,94 @@ function Interface:layoutSettingsPages(compact, compactHeight)
 		return
 	end
 	self.compactSettings, self.compactSettingsHeight = compact, compactHeight
-	local extension = if compact then compactHeight - 459 else 0
-	self.settingsPanel.Size =
-		UDim2.fromOffset(if compact then 580 else 1116, if compact then 434 + extension else 526)
+	local width = if compact then MenuGrid.compactWidth else MenuGrid.pageWidth
+	local height = if compact then compactHeight else 536
+	local inset, gap = MenuGrid.inset, MenuGrid.gap
+	local innerWidth = width - 2 * inset
+	local right = width - inset
+	local ruleY = MenuGrid.headerRule + (if compact then 56 else 0)
+
+	local settings = self.settingsPanel
+	settings.Size = UDim2.fromOffset(width, height)
+	place(settings.T, inset, 0, if compact then innerWidth else 552, MenuGrid.titleHeight)
+	settings.T.TextSize = if compact then 40 else 44
 	place(
 		self.settingsButton,
-		if compact then 24 else 793,
-		if compact then 72 else 24,
-		if compact then 532 else 294,
-		43
+		if compact then inset else right - 288,
+		if compact then 64 else 8,
+		if compact then innerWidth else 288,
+		40
 	)
-	self.settingsButtonCaption.TextSize = if compact then 19 else 15
-	place(
-		self.settingsRule,
-		if compact then 24 else 29,
-		if compact then 126 else 87,
-		if compact then 532 else 1058,
-		1
-	)
+	self.settingsButtonCaption.TextSize = if compact then 19 else 16
+	place(self.settingsRule, inset, ruleY, innerWidth, 1)
 	local scroll = self.settingsScroll
-	place(
-		scroll,
-		if compact then 24 else 29,
-		if compact then 141 else 107,
-		if compact then 532 else 1058,
-		if compact then 275 + extension else 396
-	)
+	local settingsY = ruleY + gap
+	place(scroll, inset, settingsY, innerWidth, height - settingsY - gap)
 	scroll.ScrollBarThickness = if compact then 5 else 0
+	local columnWidth = if compact then innerWidth - 8 else (innerWidth - 2 * gap) / 3
 	local y = 0
 	for index, descriptor in self.settingColumns do
-		local groupHeight = if compact then 56 + descriptor[3] * 66 else 396
+		local groupHeight = 48 + descriptor[3] * 72
 		place(
 			descriptor[1],
-			if compact then 0 else (index - 1) * 362,
+			if compact then 0 else (index - 1) * (columnWidth + gap),
 			if compact then y else 0,
-			if compact then 518 else 334,
+			columnWidth,
 			groupHeight
 		)
 		descriptor[2].TextSize = if compact then 22 else 18
-		y += groupHeight + 10
+		y += groupHeight + gap
 	end
-	scroll.CanvasSize = UDim2.fromOffset(if compact then 518 else 1058, if compact then y - 10 else 396)
+	scroll.CanvasSize = UDim2.fromOffset(0, if compact then y - gap else height - settingsY - gap)
 	scroll.CanvasPosition = Vector2.zero
 	for _, descriptor in self.settingValues do
 		descriptor[1].TextSize = if compact then 21 else 15
-		descriptor[5].TextSize = if compact then 19 else 13
+		descriptor[5].TextSize = if compact then 18 else 14
 	end
 
 	local controls = self.controlsPanel
-	controls.Size = UDim2.fromOffset(if compact then 580 else 1116, if compact then compactHeight else 536)
-	place(
-		controls.Tutoriel,
-		if compact then 24 else 706,
-		if compact then 64 else 24,
-		if compact then 258 else 185,
-		if compact then 36 else 43
-	)
-	place(
-		controls.Retour,
-		if compact then 298 else 902,
-		if compact then 64 else 24,
-		if compact then 258 else 185,
-		if compact then 36 else 43
-	)
-	controls.Tutoriel.Libelle.TextSize = if compact then 18 else 15
-	controls.Retour.Libelle.TextSize = if compact then 18 else 15
-	place(
-		controls.Entete,
-		if compact then 24 else 29,
-		if compact then 108 else 87,
-		if compact then 532 else 1058,
-		1
-	)
+	controls.Size = UDim2.fromOffset(width, height)
+	place(controls.T, inset, 0, if compact then innerWidth else 520, MenuGrid.titleHeight)
+	controls.T.TextSize = settings.T.TextSize
+	local actionWidth = if compact then (innerWidth - gap) / 2 else 184
+	local headerY = if compact then 64 else 8
+	place(controls.Tutoriel, if compact then inset else right - 2 * actionWidth - gap, headerY, actionWidth, 40)
+	place(controls.Retour, right - actionWidth, headerY, actionWidth, 40)
+	controls.Tutoriel.Libelle.TextSize = if compact then 18 else 16
+	controls.Retour.Libelle.TextSize = if compact then 18 else 16
+	place(controls.Entete, inset, ruleY, innerWidth, 1)
+
+	local tabY = ruleY + gap
+	local tabWidth = if compact then (innerWidth - 2 * gap) / 3 else 112
 	for i, device in controlDevices do
 		local tab, underline = table.unpack(self.controlTabs[device])
-		place(
-			tab,
-			if compact then 24 + (i - 1) * 180 else 29 + (i - 1) * 122,
-			if compact then 114 else 102,
-			if compact then 172 else 110,
-			if compact then 34 else 39
-		)
+		place(tab, inset + (i - 1) * (tabWidth + gap), tabY, tabWidth, 40)
 		tab.TextSize = if compact then 18 else 15
-		underline.Position = UDim2.new(0.5, -38, 0, if compact then 30 else 34)
+		underline.AnchorPoint = Vector2.new(0.5, 0)
+		underline.Position = UDim2.new(0.5, 0, 1, -6)
 	end
+	local secondaryY = tabY + (if compact then 48 else 0)
 	place(
 		self.controlFamily,
-		if compact then 24 else 692,
-		if compact then 153 else 102,
-		if compact then 258 else 196,
-		if compact then 34 else 39
+		if compact then inset else right - 2 * actionWidth - gap,
+		secondaryY,
+		actionWidth,
+		40
 	)
-	place(
-		controls.Reset,
-		if compact then 298 else 902,
-		if compact then 153 else 102,
-		if compact then 258 else 185,
-		if compact then 34 else 39
-	)
-	place(
-		controls.Filet,
-		if compact then 24 else 29,
-		if compact then 193 else 154,
-		if compact then 532 else 1058,
-		1
-	)
-	place(
-		self.controlRows,
-		if compact then 24 else 29,
-		if compact then 202 else 166,
-		if compact then 532 else 1058,
-		if compact then 182 + extension else 279
-	)
-	place(
-		controls.FiletInfo,
-		if compact then 24 else 29,
-		if compact then 399 + extension else 459,
-		if compact then 532 else 1058,
-		1
-	)
-	place(
-		self.controlStatus,
-		if compact then 24 else 29,
-		if compact then 405 + extension else 465,
-		if compact then 532 else 1058,
-		if compact then 36 else 28
-	)
-	place(
-		self.controlsHint,
-		if compact then 24 else 29,
-		if compact then 439 + extension else 503,
-		if compact then 532 else 1058,
-		20
-	)
+	place(controls.Reset, right - actionWidth, secondaryY, actionWidth, 40)
+	local actionsRuleY = secondaryY + 56
+	local actionsY = actionsRuleY + 8
+	local footerY = height - 80
+	place(controls.Filet, inset, actionsRuleY, innerWidth, 1)
+	place(self.controlRows, inset, actionsY, innerWidth, footerY - actionsY - 8)
+	place(controls.FiletInfo, inset, footerY, innerWidth, 1)
+	place(self.controlStatus, inset, footerY + 8, innerWidth, 32)
+	place(self.controlsHint, inset, footerY + 48, innerWidth, 24)
 	self.controlStatus.TextSize = if compact then 16 else 14
 	self.controlsHint.TextSize = if compact then 15 else 12
-	place(self.controlCapture.Dialogue, if compact then 24 else 274, 174, if compact then 532 else 570, 168)
+	local dialogue = self.controlCapture.Dialogue
+	dialogue.AnchorPoint, dialogue.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+	dialogue.Size = UDim2.fromOffset(if compact then innerWidth else 568, 168)
 	self:refreshControls()
 end
 
@@ -1356,7 +1342,9 @@ function Interface:refreshControls()
 
 	local compact = self.compactSettings
 	local columns = if compact then 1 else 2
-	local cellWidth, cellHeight = if compact then 516 else 505, if compact then 85 else 75
+	local innerWidth = (if compact then MenuGrid.compactWidth else MenuGrid.pageWidth) - 2 * MenuGrid.inset - 8
+	local cellWidth = (innerWidth - (columns - 1) * MenuGrid.gap) / columns
+	local cellHeight = if compact then 88 else 80
 	local groups, categoryOrder = {}, {}
 	for _, action in Inputs.actions(device) do
 		local group = action.category or "Commandes"
@@ -1373,25 +1361,25 @@ function Interface:refreshControls()
 			rows,
 			"Categorie",
 			string.upper(category),
-			1,
+			0,
 			y,
 			cellWidth,
-			26,
+			24,
 			if compact then 17 else 13,
 			mint,
 			true
 		)
-		y += 29
+		y += 32
 		for i, action in actions do
 			local index = i - 1
-			local x = (index % columns) * 525
+			local x = (index % columns) * (cellWidth + MenuGrid.gap)
 			local cell = frame(
 				rows,
 				action.id,
 				x,
 				y + math.floor(index / columns) * cellHeight,
 				cellWidth,
-				cellHeight - 4,
+				cellHeight - 8,
 				panel,
 				0.14
 			)
@@ -1400,10 +1388,10 @@ function Interface:refreshControls()
 				cell,
 				"Action",
 				action.label,
-				13,
-				2,
-				cellWidth - 158,
-				33,
+				16,
+				0,
+				cellWidth - 168,
+				40,
 				if compact then 20 else 17,
 				ice,
 				true
@@ -1413,10 +1401,10 @@ function Interface:refreshControls()
 				cell,
 				"Utilite",
 				action.description or "",
-				13,
-				35,
-				cellWidth - 26,
-				cellHeight - 42,
+				16,
+				40,
+				cellWidth - 32,
+				cellHeight - 48,
 				if compact then 16 else 14,
 				gray
 			)
@@ -1425,9 +1413,9 @@ function Interface:refreshControls()
 			description.Interactable = false
 			local slot
 			if action.editable == false then
-				slot = frame(cell, "Raccourci", cellWidth - 139, 4, 129, 31, ink, 1)
+				slot = frame(cell, "Raccourci", cellWidth - 144, 4, 128, 32, ink, 1)
 			else
-				slot = button(cell, "Raccourci", "", cellWidth - 139, 4, 129, 31, false, function()
+				slot = button(cell, "Raccourci", "", cellWidth - 144, 4, 128, 32, false, function()
 					self:rebindControl(device, action.id, action.label)
 				end)
 				slot:SetAttribute("Description", action.description)
@@ -2771,34 +2759,40 @@ function Interface:layoutMatchSetup(compact)
 	end
 	self.matchSetupCompact = compact
 	local box = self.matchSetupPanel
-	box.Size = UDim2.fromOffset(if compact then 580 else 1116, if compact then 662 else 548)
-	place(box.Intitule, 31, if compact then 17 else 43, if compact then 382 else 745, 63)
-	box.Intitule.TextSize = if compact then 37 else 44
-	place(box.Filet, 31, if compact then 90 else 112, if compact then 518 else 1054, 1)
-	place(box.Retour, if compact then 433 else 923, if compact then 26 else 46, if compact then 116 else 162, 46)
-	place(box.HomeClub, 31, if compact then 110 else 137, 482, 112)
-	place(box.AwayClub, if compact then 31 else 603, if compact then 232 else 137, 482, 112)
+	local width = if compact then MenuGrid.compactWidth else MenuGrid.pageWidth
+	local inset, gap = MenuGrid.inset, MenuGrid.gap
+	local right, inner = width - inset, width - 2 * inset
+	local clubWidth = if compact then inner else 480
+	local awayX = if compact then inset else right - clubWidth
+	local ruleY = MenuGrid.headerRule
+	box.Size = UDim2.fromOffset(width, if compact then 656 else 536)
+	place(box.Intitule, inset, 0, inner - (if compact then 136 else 184), MenuGrid.titleHeight)
+	box.Intitule.TextSize = if compact then 29 else 42
+	place(box.Retour, right - (if compact then 120 else 168), 8, if compact then 120 else 168, 40)
+	place(box.Accent, inset, ruleY, 24, 2)
+	place(box.Filet, inset, ruleY, inner, 1)
+	place(box.HomeClub, inset, 88, clubWidth, 112)
+	place(box.AwayClub, awayX, if compact then 216 else 88, clubWidth, 112)
+	place(box.IconeSwap, width / 2 - 12, 136, 24, 24)
 	box.IconeSwap.Visible = not compact
+	local settingsY = if compact then 356 else 256
+	local selectorWidth = if compact then (inner - gap) / 2 else (clubWidth - gap) / 2
 	for _, control in { "Difficulte", "Duree" } do
-		local y = if compact then 369 else 299
-		local x = if control == "Difficulte" then 31 else 286
-		place(box[control .. "Label"], x, y, 227, 18)
-		place(box[control .. "Previous"], x, y + 22, 38, 40)
-		place(box[control .. "Next"], x + 189, y + 22, 38, 40)
-		place(box[control .. "Value"], x + 41, y + 22, 145, 40)
+		local x = if control == "Difficulte" then inset else inset + selectorWidth + gap
+		place(box[control .. "Label"], x, settingsY, selectorWidth, 24)
+		place(box[control .. "Previous"], x, settingsY + 24, 40, 40)
+		place(box[control .. "Next"], x + selectorWidth - 40, settingsY + 24, 40, 40)
+		place(box[control .. "Value"], x + 48, settingsY + 24, selectorWidth - 96, 40)
 	end
-	place(box.FormatLabel, if compact then 31 else 603, if compact then 452 else 299, 482, 18)
-	place(box.Format, if compact then 31 else 603, if compact then 474 else 321, 482, 40)
-	place(box.Pied, 31, if compact then 553 else 441, if compact then 518 else 1054, 1)
-	place(box.IconePitch, 31, if compact then 591 else 480, 26, 26)
-	place(box.Stade, 68, if compact then 579 else 468, if compact then 216 else 489, 51)
-	place(
-		self.setupPlay,
-		if compact then 294 else 751,
-		if compact then 575 else 461,
-		if compact then 255 else 334,
-		57
-	)
+	local formatX, formatY = if compact then inset else awayX, if compact then 436 else settingsY
+	place(box.FormatLabel, formatX, formatY, clubWidth, 24)
+	place(box.Format, formatX, formatY + 24, clubWidth, 40)
+	local footerY = if compact then 536 else 400
+	place(box.Pied, inset, footerY, inner, 1)
+	place(box.IconePitch, inset, footerY + 32, 24, 24)
+	place(box.Stade, inset + 36, footerY + 16, if compact then 200 else 488, 56)
+	local actionWidth = if compact then 264 else 336
+	place(self.setupPlay, right - actionWidth, footerY + 16, actionWidth, 56)
 end
 
 function Interface:layoutMenu(viewport)
@@ -2809,54 +2803,63 @@ function Interface:layoutMenu(viewport)
 	local home = self.menuPage == "Match"
 	self.menuPortrait = portrait
 	local referenceWidth = if portrait then 680 else menuSize.X
-	local scale = math.max(0.18, math.min(viewport.X / referenceWidth, viewport.Y / menuSize.Y, 1.43))
+	local scale = math.max(0.18, math.min(viewport.X / referenceWidth, viewport.Y / menuSize.Y))
 	self.menuScale.Scale = scale
 	local width, height = viewport.X / scale, viewport.Y / scale
-	local left = math.max(19, 0.043 * viewport.X) / scale
-	local top = math.max(54, 0.065 * viewport.Y) / scale
+	local left = MenuGrid.snap(math.max(20, 0.043 * viewport.X) / scale)
+	local top = MenuGrid.snap(math.max(54, 0.065 * viewport.Y) / scale)
 	local usableWidth = width - 2 * left
 	self.menuBase.Size = UDim2.fromOffset(width, height)
 	self.menuMasthead.Position = UDim2.fromOffset(left, top)
-	self.menuMasthead.Size = UDim2.fromOffset(usableWidth, 68)
+	self.menuMasthead.Size = UDim2.fromOffset(usableWidth, 64)
 	self.menuWordmark.TextColor3 = if home and not portrait then menuInk else menuPaper
 	self.menuHeaderRule.Size =
 		UDim2.fromOffset(if home and not portrait then width * 0.425 - left else usableWidth, 1)
 	self.menuHeaderRule.BackgroundColor3 = if home and not portrait then menuInk else menuRule
 	self.menuLocation.TextSize = if portrait then 13 else 16
-	local firstRow = math.max(top + 113, height * (if portrait then 0.14 else 0.231))
 	local shallow = not portrait and viewport.Y < 525
-	local rowHeight = if portrait or shallow
-		then math.clamp(32 / scale, 45, if portrait then 58 else 66)
-		else math.clamp(height * 0.065, 48, 63)
+	local firstRow =
+		MenuGrid.snap(math.max(top + (if shallow then 88 else 112), height * (if portrait then 0.14 else 0.232)))
+	local rowHeight = MenuGrid.snap(
+		if portrait or shallow
+			then math.clamp(32 / scale, 48, if portrait then 56 else 64)
+			else math.clamp(height * 0.065, 48, 64)
+	)
 	local railLeft = if portrait then left else width - left - railWidth
 	self.menuRail.Position = UDim2.fromOffset(railLeft, firstRow)
+	self.menuRail.Size = UDim2.fromOffset(railWidth, #railItems * rowHeight - MenuGrid.unit)
 	self.menuRailHeader.Visible = not shallow
 	for index, option in self.railRows do
 		option.TextSize = math.clamp(math.ceil((if portrait or shallow then 13 else 12) / scale), 21, 26)
 		option.Position = UDim2.fromOffset(0, (index - 1) * rowHeight)
-		option.Size = UDim2.fromOffset(railWidth, rowHeight - 5)
+		option.Size = UDim2.fromOffset(railWidth, rowHeight - MenuGrid.unit)
 	end
 	local x = left
-	local y = if portrait then firstRow + 7 * rowHeight + 38 else math.max(top + 96, height * 0.195)
-	local contentSpace = if portrait then usableWidth else railLeft - x - 48
+	local y = if portrait
+		then firstRow + #railItems * rowHeight + MenuGrid.inset
+		else MenuGrid.snap(math.max(top + 96, height * 0.195))
+	local contentSpace = if portrait then usableWidth else railLeft - x - 3 * MenuGrid.gap
 	local settingsPage = self.menuPage == "Settings" or self.menuPage == "Controls"
 	local compactSettings = portrait or viewport.Y < 525 or viewport.X < 980
 	local compactCareer = compactSettings and self.menuPage == "PlayerCareer"
 	local compactManager = compactSettings and self.menuPage == "Career"
 	local compactSetup = portrait and self.menuPage == "MatchSetup"
-	local compactAcademy = portrait
+	local compactAcademy = (portrait or shallow)
 		and (self.menuPage == "Academy" or self.menuPage == "Stats" or self.menuPage == "FreeArena")
 	local compactPage = (compactSettings and settingsPage)
 		or compactCareer
 		or compactManager
 		or compactSetup
 		or compactAcademy
-	local contentWidth = if compactPage then 580 else 1116
-	local compactTarget = math.clamp(contentSpace / 580, 0.16, 1.27)
+	local contentWidth = if compactPage then MenuGrid.compactWidth else MenuGrid.pageWidth
+	local compactTarget = math.clamp(contentSpace / MenuGrid.compactWidth, 0.16, 1.27)
 	local compactHeight = if compactSettings
 		then math.clamp(math.floor((height * 0.9 - y) / compactTarget), 459, 730)
 		else nil
-	local contentHeight = if compactSetup then 662 elseif compactPage then compactHeight + 6 else 580
+	local contentHeight = if compactSetup
+		then 656
+		elseif compactPage then compactHeight + 8
+		else MenuGrid.pageHeight
 	local contentScale = math.clamp(
 		math.min(contentSpace / contentWidth, (height * 0.92 - y) / contentHeight),
 		0.16,
@@ -2865,7 +2868,7 @@ function Interface:layoutMenu(viewport)
 	self.menuContent.Position = UDim2.fromOffset(x, y)
 	self.menuContent.Size = UDim2.fromOffset(contentWidth, contentHeight)
 	self.menuContentScale.Scale = contentScale
-	local featureY = if portrait then y else math.max(y, height * 0.249)
+	local featureY = if portrait then y else math.max(y, firstRow + 8)
 	local sheet = self.menuSheet
 	if portrait then
 		local beginning = featureY * scale - 18
@@ -2883,14 +2886,18 @@ function Interface:layoutMenu(viewport)
 	local featureScale = if portrait
 		then math.min(usableWidth / fixtureSize.X, (height * 0.91 - y) / fixtureSize.Y, 1.14)
 		else math.min((width * 0.466 - x) / fixtureSize.X, (height * 0.865 - featureY) / fixtureSize.Y, 1.14)
-	self.menuFeatureScale.Scale = math.max(featureScale, 0.30) / contentScale
-	self.play.Size = UDim2.fromOffset(278, if shallow then 68 else 58)
-	self.configure.Size = UDim2.fromOffset(218, if shallow then 68 else 58)
-	self.menuFooter.Position = UDim2.fromOffset(left, height - 61)
-	self.menuFooter.Size = UDim2.fromOffset(usableWidth, 41)
+	self.menuFeatureScale.Scale = math.max(featureScale, 0.24) / contentScale
+	local sheetContentWidth = fixtureSize.X * math.max(featureScale, 0.24)
+	if home then
+		self.menuHeaderRule.Size = UDim2.fromOffset(if portrait then usableWidth else sheetContentWidth, 1)
+	end
+	self.play.Size = UDim2.fromOffset(280, if shallow then 72 else 56)
+	self.configure.Size = UDim2.fromOffset(216, if shallow then 72 else 56)
+	self.menuFooter.Position = UDim2.fromOffset(left, height - 64)
+	self.menuFooter.Size = UDim2.fromOffset(usableWidth, 40)
 	self.menuFooterRule.BackgroundColor3 = if home then menuInk else menuRule
 	self.menuFooterRule.Size =
-		UDim2.fromOffset(if home and not portrait then width * 0.49 - left else usableWidth, 1)
+		UDim2.fromOffset(if home and not portrait then sheetContentWidth else usableWidth, 1)
 	self.menuHint.TextColor3 = if home then menuInk else menuPaper
 	self.menuHint.Size = UDim2.fromOffset(usableWidth * (if portrait then 1 else 0.58), 36)
 	self.menuHint.TextSize = math.clamp(math.ceil(12 / scale), 15, 24)

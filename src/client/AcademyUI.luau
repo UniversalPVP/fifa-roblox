@@ -2,6 +2,7 @@ local Controls = require(game:GetService("ReplicatedStorage").PleinAxe.Controls)
 local CareerStyle = require(script.Parent.CareerStyle)
 local ControlGlyphs = require(script.Parent.ControlGlyphs)
 local Interaction = require(script.Parent.MenuInteraction)
+local Grid = require(script.Parent.MenuGrid)
 local MenuIcons = require(script.Parent.MenuIcons)
 local Palette = require(script.Parent.MenuPalette)
 local Theme = require(script.Parent.Theme)
@@ -14,6 +15,8 @@ local ink, panel, raised = Theme.ink, Theme.panel, Theme.raised
 local ice, gray, gold, mint = Theme.ice, Theme.gray, Theme.gold, Theme.mint
 local medals = { bronze = "Bronze", silver = "Argent", gold = "Or" }
 local categoryOrder = { "Fondamentaux", "Construction", "Finition", "Défense", "Reprises" }
+local panelHeight = 400
+local menuWidth, compactWidth = Grid.pageWidth, Grid.compactWidth - 4
 local actionNames = {
 	move = "Déplacement",
 	sprint = "Sprint",
@@ -141,67 +144,70 @@ function AcademyUI.new(parent, freePage, statsPage, catalog, launch, settings, o
 		onRefresh = onRefresh,
 	}, AcademyUI)
 	self.menuPage, self.freePage, self.statsPage = parent, freePage, statsPage
-	self.menuHeading = menuTitle(parent, "Titre", "Entraînement", 0, 0, 517, 60, 43)
-	self.guideEntry = action(parent, "TutorielGuide", "Tutoriel guidé", 542, 13, 206, 36, function()
+	self.menuHeading = menuTitle(parent, "Titre", "Entraînement", 0, 0, 508, Grid.titleHeight, 42)
+	self.guideEntry = action(parent, "TutorielGuide", "Tutoriel guidé", 548, 8, 208, 40, function()
 		launch("Tutorial", catalog.TutorialId)
 	end, "secondary")
 	MenuIcons.edge(self.guideEntry, "ChevronRight", 16, Palette.paper)
-	local overview = menuSheet(parent, "Disciplines", 0, 76, 222, 399, 0.39, false)
+	local overview = menuSheet(parent, "Disciplines", 0, 80, 216, panelHeight, 0.39, false)
 	self.overview = overview
-	self.progress = write(overview, "Progression", "", 12, 12, 198, 41, 15, Palette.signal, true)
+	self.progress = write(overview, "Progression", "", 16, 8, 184, 40, 15, Palette.signal, true)
 	for i, category in categoryOrder do
-		local entry = action(overview, "Categorie" .. i, category, 11, 67 + (i - 1) * 55, 199, 46, function()
+		local entry = action(overview, "Categorie" .. i, category, 16, 56 + (i - 1) * 52, 184, 44, function()
 			self.category = category
 			self.selected = nil
 			self:refresh()
 		end, "secondary")
 		entry.TextXAlignment = Enum.TextXAlignment.Left
 		local inset = Instance.new("UIPadding")
-		inset.PaddingLeft, inset.Parent = UDim.new(0, 13), entry
-		local rule = box(entry, "Filet", 0, 44, 186, 1, Palette.rule, 0)
+		inset.PaddingLeft, inset.Parent = UDim.new(0, 12), entry
+		local rule = box(entry, "Filet", 0, 42, 160, 1, Palette.rule, 0)
 		rule.BackgroundTransparency, rule.Interactable = 0.52, false
 		self.categories[i] = entry
 	end
-	local list = menuSheet(parent, "Exercices", 237, 76, 410, 399, 0.31, false)
+	local list = menuSheet(parent, "Exercices", 232, 80, 408, panelHeight, 0.31, false)
 	self.list = list
-	self.listTitle = menuTitle(list, "Discipline", "", 18, 10, 376, 40, 26)
+	self.listTitle = menuTitle(list, "Discipline", "", 16, 8, 376, 40, 26)
 	for i = 1, 6 do
-		local row = action(list, "Exercice" .. i, "", 14, 55 + (i - 1) * 53, 382, 46, function()
+		local row = action(list, "Exercice" .. i, "", 16, 56 + (i - 1) * 52, 376, 44, function()
 			self.selected = self.rows[i].entry
 			self:refresh()
 		end, "secondary")
 		row.TextXAlignment = Enum.TextXAlignment.Left
 		local pad = Instance.new("UIPadding")
-		pad.PaddingLeft = UDim.new(0, 14)
+		pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 12), UDim.new(0, 12)
 		pad.Parent = row
-		local rule = box(row, "Filet", 0, 44, 352, 1, Palette.rule, 0)
+		local rule = box(row, "Filet", 0, 42, 352, 1, Palette.rule, 0)
 		rule.BackgroundTransparency, rule.Interactable = 0.54, false
 		self.rows[i] = { button = row }
 	end
-	local details = menuSheet(parent, "Fiche", 662, 76, 454, 399, 0.03, true)
+	local details = menuSheet(parent, "Fiche", 656, 80, 460, panelHeight, 0.03, true)
 	self.details = details
-	self.drillTitle = menuTitle(details, "Titre", "", 23, 18, 406, 60, 30, Palette.pine)
-	self.drillGoal = write(details, "Objectif", "", 23, 84, 406, 46, 17, Palette.pine, true)
-	self.drillInstructions = write(details, "Consigne", "", 23, 139, 406, 82, 16, Palette.pine, false)
-	self.drillRecord = write(details, "Record", "", 23, 228, 406, 54, 17, Palette.pine, true)
-	self.drillEntry = action(details, "Demarrer", "Lancer l’exercice", 23, 327, 408, 48, function()
+	self.drillTitle = menuTitle(details, "Titre", "", 24, 24, 412, 64, 30, Palette.pine)
+	self.drillGoal = write(details, "Objectif", "", 24, 96, 412, 48, 17, Palette.pine, true)
+	self.drillInstructions = write(details, "Consigne", "", 24, 152, 412, 96, 16, Palette.pine, false)
+	self.drillRecord = write(details, "Record", "", 24, 256, 412, 40, 17, Palette.pine, true)
+	for _, text in { self.drillTitle, self.drillGoal, self.drillInstructions, self.drillRecord } do
+		text.TextYAlignment = Enum.TextYAlignment.Top
+	end
+	self.drillEntry = action(details, "Demarrer", "Lancer l’exercice", 24, 328, 412, 48, function()
 		if self.selected then
 			launch("Academy", self.selected.id)
 		end
 	end, "primary")
 	MenuIcons.edge(self.drillEntry, "ChevronRight", 18, Palette.pine)
 
-	local free = menuSheet(freePage, "Espace", 0, 64, 565, 350, 0.03, true)
-	menuTitle(free, "Titre", "Arène libre", 29, 22, 501, 75, 54, Palette.pine)
-	write(free, "Consigne", catalog.Free.instructions, 29, 110, 498, 78, 20, Palette.pine, false)
-	write(free, "Mode", "AVEC GARDIEN   ·   TEMPS ILLIMITÉ", 29, 204, 500, 33, 15, Palette.pine, true)
-	local enter = action(free, "Entrer", "Entrer sur le terrain", 29, 262, 505, 56, function()
+	local free = menuSheet(freePage, "Espace", 0, 80, compactWidth, 352, 0.03, true)
+	menuTitle(free, "Titre", "Arène libre", 24, 24, 528, 64, 42, Palette.pine)
+	write(free, "Consigne", catalog.Free.instructions, 24, 104, 528, 88, 20, Palette.pine, false)
+	write(free, "Mode", "AVEC GARDIEN   ·   TEMPS ILLIMITÉ", 24, 200, 528, 32, 15, Palette.pine, true)
+	local enter = action(free, "Entrer", "Entrer sur le terrain", 24, 272, 528, 56, function()
 		launch("FreeArena", catalog.FreeId)
 	end, "primary")
 	MenuIcons.edge(enter, "ChevronRight", 18, Palette.pine)
 
-	self.statsHeading = menuTitle(statsPage, "Titre", "Statistiques", 0, 0, 786, 62, 48)
-	local tally = menuSheet(statsPage, "Matchs", 0, 82, 1116, 112, 0.03, true)
+	self.statsHeading = menuTitle(statsPage, "Titre", "Statistiques", 0, 0, 784, Grid.titleHeight, 42)
+	local tally = menuSheet(statsPage, "Matchs", 0, 80, menuWidth, 112, 0.03, true)
 	self.statsTally, self.stats, self.tallyColumns = tally, {}, {}
 	for index, description in
 		{
@@ -212,21 +218,24 @@ function AcademyUI.new(parent, freePage, statsPage, catalog, launch, settings, o
 			{ "goals", "BUTS" },
 		}
 	do
-		local x = (index - 1) * 224 + 17
+		local step = menuWidth / 5
+		local x = (index - 1) * step
 		local column
 		if index > 1 then
-			column = box(tally, "Colonne", x - 17, 14, 1, 84, Palette.rule, 0)
+			column = box(tally, "Colonne", x, 16, 1, 80, Palette.rule, 0)
 			column.BackgroundTransparency = 0.64
 		end
-		local name = write(tally, "Nom", description[2], x, 12, 174, 27, 13, Palette.pine, true)
-		local value = menuTitle(tally, description[1], "0", x, 43, 174, 52, 44, Palette.pine)
+		local name = write(tally, "Nom", description[2], x + 8, 16, step - 16, 24, 13, Palette.pine, true)
+		local value = menuTitle(tally, description[1], "0", x + 8, 40, step - 16, 56, 44, Palette.pine)
+		name.TextXAlignment, value.TextXAlignment = Enum.TextXAlignment.Center, Enum.TextXAlignment.Center
 		self.stats[description[1]] = value
 		self.tallyColumns[index] = { column = column, name = name, value = value }
 	end
-	local progress = menuSheet(statsPage, "Medailles", 0, 214, 1116, 236, 0.26, false)
+	local progress = menuSheet(statsPage, "Medailles", 0, 208, menuWidth, 224, 0.26, false)
 	self.statsProgress = progress
-	self.statsProgressHeading = menuTitle(progress, "Titre", "Palmarès de l’académie", 22, 17, 1050, 53, 35)
-	self.medalStats = write(progress, "Total", "", 22, 92, 1072, 68, 23, Palette.paper, true)
+	self.statsProgressHeading =
+		menuTitle(progress, "Titre", "Palmarès de l’académie", 24, 24, menuWidth - 48, 56, 32)
+	self.medalStats = write(progress, "Total", "", 24, 88, menuWidth - 48, 72, 23, Palette.paper, true)
 	local scroller = Instance.new("ScrollingFrame")
 	scroller.Name = "DisciplinesEtExercices"
 	scroller.BackgroundTransparency, scroller.BorderSizePixel = 1, 0
@@ -246,8 +255,8 @@ function AcademyUI:layout(compact: boolean, height: number?)
 	self.compact, self.layoutHeight = compact, viewportHeight
 	local scroller = self.menuScroller
 	scroller.Visible = compact
-	place(scroller, 0, 110, 580, viewportHeight - 110)
-	scroller.CanvasSize = UDim2.fromOffset(580, 496)
+	place(scroller, 0, 120, Grid.compactWidth, viewportHeight - 120)
+	scroller.CanvasSize = UDim2.fromOffset(Grid.compactWidth, 96 + panelHeight)
 	local content = if compact then scroller else self.menuPage
 	for _, column in { self.overview, self.list, self.details } do
 		if column.Parent ~= content then
@@ -258,78 +267,88 @@ function AcademyUI:layout(compact: boolean, height: number?)
 		scroller.CanvasPosition = Vector2.zero
 	end
 
-	place(self.menuHeading, 0, 0, if compact then 580 else 517, 60)
-	self.menuHeading.TextSize = if compact then 38 else 43
-	place(
-		self.guideEntry,
-		if compact then 0 else 542,
-		if compact then 63 else 13,
-		if compact then 183 else 206,
-		36
-	)
+	place(self.menuHeading, 0, 0, if compact then compactWidth else 508, Grid.titleHeight)
+	self.menuHeading.TextSize = if compact then 38 else 42
+	place(self.guideEntry, if compact then 0 else 548, if compact then 64 else 8, if compact then 184 else 208, 40)
 	local arena = self.menuPage:FindFirstChild("FreeArena")
 	local stats = self.menuPage:FindFirstChild("Stats")
 	if arena and stats then
-		place(arena, if compact then 191 else 756, if compact then 63 else 13, if compact then 183 else 173, 36)
-		place(stats, if compact then 382 else 936, if compact then 63 else 13, if compact then 183 else 173, 36)
+		place(arena, if compact then 196 else 772, if compact then 64 else 8, if compact then 184 else 164, 40)
+		place(stats, if compact then 392 else 952, if compact then 64 else 8, if compact then 184 else 164, 40)
 	end
 
-	place(self.overview, 0, if compact then 0 else 76, if compact then 575 else 222, if compact then 84 else 399)
-	place(self.progress, 12, if compact then 5 else 12, 198, if compact then 30 else 41)
+	place(
+		self.overview,
+		0,
+		if compact then 0 else 80,
+		if compact then compactWidth else 216,
+		if compact then 80 else panelHeight
+	)
+	place(self.progress, 16, 8, 184, if compact then 24 else 40)
 	for index, button in self.categories do
-		local x = if compact then 3 + (index - 1) * 114 else 11
-		place(button, x, if compact then 37 else 67 + (index - 1) * 55, if compact then 111 else 199, 46)
+		local x = if compact then 12 + (index - 1) * 112 else 16
+		place(button, x, if compact then 36 else 56 + (index - 1) * 52, if compact then 104 else 184, 44)
 		button.TextSize = if compact then 14 else 17
 		button.TextXAlignment = if compact then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
-		button:FindFirstChildOfClass("UIPadding").PaddingLeft = UDim.new(0, if compact then 0 else 13)
-		button.Filet.Size = UDim2.fromOffset(if compact then 109 else 186, 1)
+		local padding = button:FindFirstChildOfClass("UIPadding")
+		local inset = UDim.new(0, if compact then 0 else 12)
+		padding.PaddingLeft, padding.PaddingRight = inset, inset
+		button.Filet.Size = UDim2.fromOffset(if compact then 104 else 160, 1)
 	end
 
-	place(self.list, if compact then 0 else 237, if compact then 94 else 76, if compact then 253 else 410, 399)
-	place(self.listTitle, if compact then 12 else 18, 10, if compact then 230 else 376, 40)
+	place(
+		self.list,
+		if compact then 0 else 232,
+		if compact then 96 else 80,
+		if compact then 248 else 408,
+		panelHeight
+	)
+	place(self.listTitle, 16, 8, if compact then 216 else 376, 40)
 	for index, row in self.rows do
 		local button = row.button
-		place(button, if compact then 8 else 14, 55 + (index - 1) * 53, if compact then 237 else 382, 46)
+		place(button, 16, 56 + (index - 1) * 52, if compact then 216 else 376, 44)
 		button.TextSize = if compact then 16 else 17
 		button.TextTruncate = Enum.TextTruncate.AtEnd
-		button.Filet.Size = UDim2.fromOffset(if compact then 215 else 352, 1)
+		button.Filet.Size = UDim2.fromOffset(if compact then 192 else 352, 1)
 	end
 
 	place(
 		self.details,
-		if compact then 261 else 662,
-		if compact then 94 else 76,
-		if compact then 310 else 454,
-		399
+		if compact then 264 else 656,
+		if compact then 96 else 80,
+		if compact then 312 else 460,
+		panelHeight
 	)
-	local inset, width = if compact then 14 else 23, if compact then 282 else 406
-	place(self.drillTitle, inset, 18, width, 60)
-	place(self.drillGoal, inset, 84, width, 46)
-	place(self.drillInstructions, inset, 136, width, if compact then 111 else 82)
-	place(self.drillRecord, inset, if compact then 254 else 228, width, 54)
-	place(self.drillEntry, inset, 327, width, 48)
+	local inset, width = if compact then 16 else Grid.inset, if compact then 280 else 412
+	place(self.drillTitle, inset, 24, width, 64)
+	place(self.drillGoal, inset, 96, width, 48)
+	place(self.drillInstructions, inset, 152, width, if compact then 112 else 96)
+	place(self.drillRecord, inset, if compact then 272 else 256, width, 40)
+	place(self.drillEntry, inset, 328, width, 48)
 	self.drillTitle.TextSize = if compact then 24 else 30
 
 	for _, page in { self.freePage, self.statsPage } do
 		local back = page:FindFirstChild("RetourAcademie")
 		if back then
-			place(back, if compact then 382 else 926, 11, 183, 39)
+			place(back, if compact then 384 else 924, 8, 192, 40)
 		end
 	end
-	place(self.statsHeading, 0, 0, if compact then 370 else 786, 62)
-	place(self.statsTally, 0, 82, if compact then 573 else 1116, 112)
-	local step = if compact then 115 else 224
+	place(self.statsHeading, 0, 0, if compact then 360 else 784, Grid.titleHeight)
+	self.statsHeading.TextSize = if compact then 38 else 42
+	local statsWidth = if compact then compactWidth else menuWidth
+	place(self.statsTally, 0, 80, statsWidth, 112)
+	local step = statsWidth / 5
 	for index, entry in self.tallyColumns do
-		local x = (index - 1) * step + (if compact then 10 else 17)
+		local x = (index - 1) * step
 		if entry.column then
-			entry.column.Position = UDim2.fromOffset((index - 1) * step, 14)
+			entry.column.Position = UDim2.fromOffset(x, 16)
 		end
-		place(entry.name, x, 12, if compact then 102 else 174, 27)
-		place(entry.value, x, 43, if compact then 102 else 174, 52)
+		place(entry.name, x + 8, 16, step - 16, 24)
+		place(entry.value, x + 8, 40, step - 16, 56)
 	end
-	place(self.statsProgress, 0, 214, if compact then 573 else 1116, if compact then 208 else 236)
-	place(self.statsProgressHeading, 22, 17, if compact then 529 else 1050, 53)
-	place(self.medalStats, 22, 92, if compact then 529 else 1072, 68)
+	place(self.statsProgress, 0, 208, statsWidth, if compact then 208 else 224)
+	place(self.statsProgressHeading, Grid.inset, 24, statsWidth - 2 * Grid.inset, 56)
+	place(self.medalStats, Grid.inset, 88, statsWidth - 2 * Grid.inset, 72)
 	self.medalStats.TextSize = if compact then 20 else 23
 end
 
