@@ -141,12 +141,14 @@ local function new(store, readOptions)
 					profile.preferences, profile.savedPreferences = preferences, preferences
 					setCareer(profile, ManagerCareer.load(stored.manager))
 					profile.savedCareer = profile.career
+					profile.storedCareer = if profile.career then stored.manager else nil
 					local playerCareer = PlayerCareer.load(stored.playerCareer)
 					local displayName = if playerCareer
 						then PlayerCareer.publicName(playerCareer.identity.name, userId)
 						else nil
 					setPlayerCareer(profile, playerCareer, displayName)
 					profile.savedPlayerCareer = playerCareer
+					profile.storedPlayerCareer = if playerCareer then stored.playerCareer else nil
 					profile.preferenceStatus, profile.preferenceRevision = "ready", 1
 					profile.persistence = "clean"
 					if not equal(profile.academy, records) then
@@ -289,11 +291,13 @@ local function new(store, readOptions)
 			local teamChanged = not equal(previous.team, current.team)
 			local career, savedCareer = profile.career, profile.savedCareer
 			local careerChanged = career ~= savedCareer
-			local previousManager = if savedCareer then ManagerCareer.serialize(savedCareer) else nil
+			-- A valid older snapshot can acquire defaults when loaded. UpdateAsync must compare
+			-- against the snapshot read from storage to distinguish migration from a competing write.
+			local previousManager = profile.storedCareer
 			local nextManager = if careerChanged then ManagerCareer.serialize(career) else nil
 			local playerCareer, savedPlayerCareer = profile.playerCareer, profile.savedPlayerCareer
 			local playerCareerChanged = playerCareer ~= savedPlayerCareer
-			local previousPlayer = if savedPlayerCareer then PlayerCareer.serialize(savedPlayerCareer) else nil
+			local previousPlayer = profile.storedPlayerCareer
 			local nextPlayer = if playerCareerChanged then PlayerCareer.serialize(playerCareer) else nil
 			local ok, committed = pcall(store.UpdateAsync, store, tostring(userId), function(stored, keyInfo)
 				if stored ~= nil and type(stored) ~= "table" then
@@ -334,6 +338,7 @@ local function new(store, readOptions)
 							setCareer(profile, career)
 						end
 						profile.savedCareer = career
+						profile.storedCareer = if career then committed.manager else nil
 					end
 					if playerCareerChanged then
 						if not equal(committed.playerCareer, nextPlayer) then
@@ -344,6 +349,7 @@ local function new(store, readOptions)
 							setPlayerCareer(profile, playerCareer, displayName)
 						end
 						profile.savedPlayerCareer = playerCareer
+						profile.storedPlayerCareer = if playerCareer then committed.playerCareer else nil
 					end
 					profile.savedPreferences, profile.savedAcademy = current, records
 					saved = true

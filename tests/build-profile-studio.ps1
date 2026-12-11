@@ -1,6 +1,10 @@
+param([string] $Output)
+
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$place = Join-Path $root 'build/PleinAxe-profile-test.rbxlx'
+$place = if ($Output) { $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Output) } else {
+    Join-Path $root 'build/PleinAxe-profile-test.rbxlx'
+}
 & rojo build (Join-Path $root 'default.project.json') -o $place
 if ($LASTEXITCODE -ne 0) { throw 'Rojo build failed.' }
 

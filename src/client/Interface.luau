@@ -260,6 +260,7 @@ local function inputIsGamepad()
 end
 
 local academyDevice = ControlGlyphs.activeDevice
+local touchDefence = { pass = "Pressing", shoot = "Tacle", through = "Gardien", cross = "Glissé" }
 
 local function setPieceViewActive(state): boolean
 	if state.isHost == false or state.phase == "Paused" then
@@ -2201,7 +2202,8 @@ function Interface:bindTouch(input)
 			local request = spec and self.touchCareer and CareerControls.byBinding[spec[2]]
 			obj.Text = if request
 				then request.touch
-				elseif spec then (if self.touchKeeper and spec[2] == "shoot" then "Plonger" else spec[1])
+				elseif spec and self.touchKeeper and spec[2] == "shoot" then "Plonger"
+				elseif spec then (self.touchDefence and touchDefence[spec[2]]) or spec[1]
 				else ""
 			local primary = spec and spec[2] == "shoot"
 			obj.BackgroundColor3, obj.TextColor3 = if primary then mint else panel, if primary then ink else ice
@@ -2278,6 +2280,11 @@ function Interface:bindTouch(input)
 		actionScale.Scale, joystickScale.Scale = factor, factor
 	end
 	local thumbInput = nil
+	input.resetTouch = function()
+		thumbInput = nil
+		table.clear(touches)
+		knob.Position = UDim2.fromScale(0.5, 0.5)
+	end
 	local function drag(gesture)
 		local center = thumb.AbsolutePosition + thumb.AbsoluteSize / 2
 		local delta = Vector2.new(gesture.Position.X, gesture.Position.Y) - center
@@ -2447,12 +2454,27 @@ function Interface:updateState(state)
 	local awayColor = kit(away, state.awayKit or self.config.awayKit)
 	local score = state.score or { 0, 0 }
 	local shootout = state.shootout
+	local restart = state.restart
 	local shootoutScore = shootout and shootout.score
 	self.matchHud:updateScore(state, score, home, away, homeColor, awayColor)
-	local touchKeeper = phase == "Shootout" and shootout ~= nil and shootout.side == "A"
-	if self.updateTouchActions and self.touchKeeper ~= touchKeeper then
-		self.touchKeeper = touchKeeper
-		self.updateTouchActions()
+	if self.updateTouchActions then
+		local penalty = if shootout
+			then "Shootout" .. shootout.side
+			elseif (restart and restart.kind == "Penalty") or state.penaltyFlight then "Penalty"
+			else nil
+		local keeper = (shootout and shootout.side == "A")
+			or (restart and restart.kind == "Penalty" and restart.aim and restart.aim.defending == true)
+			or (state.penaltyFlight and state.penaltyFlight.defending == true)
+			or false
+		local defending = phase == "Playing" and state.possession == "A" and not penalty
+		if penalty ~= self.touchPenalty or keeper ~= self.touchKeeper or defending ~= self.touchDefence then
+			if penalty and penalty ~= self.touchPenalty then
+				self.touchPage = Inputs.touchPage("shoot") or 1
+				self:refreshAcademyGuide()
+			end
+			self.touchPenalty, self.touchKeeper, self.touchDefence = penalty, keeper, defending
+			self.updateTouchActions()
+		end
 	end
 	local messages = {
 		Kickoff = "Coup d’envoi",
@@ -2462,7 +2484,6 @@ function Interface:updateState(state)
 		Shootout = "Tirs au but",
 	}
 	local banner = state.message and state.message ~= "" and state.message or messages[phase]
-	local restart = state.restart
 	if phase == "Goal" and state.canCelebrate and not state.goalCelebration and banner then
 		banner ..= "  ·  " .. ControlGlyphs.label(self.settings, academyDevice(), "celebrate") .. "  Célébrer"
 	elseif restart and not state.academy then

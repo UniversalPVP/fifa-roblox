@@ -1,0 +1,85 @@
+-- Run in the Server DataModel of a PLEIN AXE playtest.
+local server = game:GetService("ServerScriptService").PleinAxeServer
+local shared = game:GetService("ReplicatedStorage").PleinAxe
+local Profiles = require(server.Profiles)
+local ManagerCareer = require(server.ManagerCareer)
+local PlayerCareer = require(server.PlayerCareer)
+local Identity = require(shared.PlayerIdentity)
+local Controls = require(shared.Controls)
+
+local playerId = 1782
+local draft = Identity.defaults(2)
+draft.name = "Maël Arven"
+local identity = assert(Identity.validate(draft))
+local rawPlayer = PlayerCareer.serialize(PlayerCareer.new(identity))
+rawPlayer.identity = table.clone(rawPlayer.identity)
+rawPlayer.identity.bodyBuild = nil
+local rawManager = ManagerCareer.serialize(ManagerCareer.new(2, 54321))
+rawManager.oldDisplayLabel = "Club"
+
+local stored = {
+	manager = rawManager,
+	playerCareer = rawPlayer,
+	settings = {
+		layout = "AZERTY",
+		bindings = { keyboard = { pause = "Z" }, gamepad = { pause = "ButtonStart", call = "DPadLeft" } },
+	},
+}
+local store = {
+	GetAsync = function()
+		return stored
+	end,
+	UpdateAsync = function(_, _, transform)
+		stored = transform(stored)
+		return stored
+	end,
+}
+
+local function join(profiles)
+	local profile = profiles.join(playerId)
+	for _ = 1, 60 do
+		if profile.preferenceStatus ~= "loading" then
+			break
+		end
+		task.wait()
+	end
+	assert(profile.preferenceStatus == "ready", "Le profil doit être chargé")
+	return profile
+end
+
+local firstServer = Profiles.new(store)
+local otherServer = Profiles.new(store)
+local first = join(firstServer)
+local stale = join(otherServer)
+assert(first.playerCareer.identity.bodyBuild == 1, "La carrure par défaut complète l'ancien profil")
+local settings = first.preferences.settings
+assert(Controls.resolve(settings, "gamepad", "ButtonSelect") == "pause", "La pause doit rester accessible")
+assert(not Controls.resolve(settings, "gamepad", "ButtonStart"), "Le bouton Roblox est réservé")
+assert(
+	Controls.resolve(settings, "gamepad", "DPadLeft") == "call",
+	"Les autres raccourcis doivent être conservés"
+)
+assert(Controls.resolve(settings, "keyboard", "Z") == "pause", "La touche personnalisée doit rester prioritaire")
+assert(Controls.glyphs(settings, "keyboard", "moveUp") == "Up", "L’alias actif doit rester affiché")
+local fixture = assert(PlayerCareer.nextFixture(first.playerCareer))
+local progressed =
+	assert(PlayerCareer.finish(first.playerCareer, fixture.id, { 2, 1 }, { goals = 1, minutes = 90 }))
+assert(firstServer.updateCareer(playerId, ManagerCareer.advance(first.career)))
+assert(firstServer.updatePlayerCareer(playerId, progressed, identity.name))
+assert(firstServer.release(playerId), "La sauvegarde doit se terminer")
+
+local restored = join(Profiles.new(store))
+assert(#restored.career.results == 1, "La saison issue d'une sauvegarde ancienne doit progresser")
+assert(
+	restored.playerCareer.matches == 1 and restored.playerCareer.xp > 0,
+	"Les XP du profil ancien sont conservés"
+)
+assert(stored.playerCareer.identity.bodyBuild == 1, "La sauvegarde doit inclure la carrure normalisée")
+
+local obsolete = assert(PlayerCareer.finish(stale.playerCareer, fixture.id, { 0, 3 }, { minutes = 90 }))
+assert(otherServer.updatePlayerCareer(playerId, obsolete, identity.name))
+assert(otherServer.release(playerId), "La résolution du conflit doit se terminer")
+local afterConflict = join(Profiles.new(store))
+assert(afterConflict.playerCareer.xp == progressed.xp, "Un serveur ancien ne doit pas écraser la progression")
+assert(afterConflict.playerCareer.schedule.results[1].goals == 2, "Le premier résultat doit survivre au conflit")
+return { managerRound = 2, playerRound = 2, xp = progressed.xp, conflictProtected = true, bindingsRestored = true }

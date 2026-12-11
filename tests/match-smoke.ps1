@@ -365,6 +365,18 @@ print(string.format("%d goalkeeper scenarios passed.", #results))
     [void] $program.AppendLine('end)()')
     [void] $program.AppendLine('local passed, frames, bytes = replayCases(ReplayBuffer, Constants.Replay)')
     [void] $program.AppendLine('print(string.format("%d replay buffer checks passed (%d frames, %d bytes).", passed, frames, bytes))')
+    foreach ($name in @('MatchAudio', 'CrowdMotion')) {
+        $source = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $repoRoot "src/client/$name.luau")
+        $source = $source -replace '(?m)^local \w+ = game:GetService\(.*\r?\n', ''
+        [void] $program.AppendLine("local $name = (function()")
+        [void] $program.AppendLine($source)
+        [void] $program.AppendLine('end)()')
+    }
+    $presentationCases = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $PSScriptRoot 'shootout-presentation.luau')
+    [void] $program.AppendLine('local shootoutPresentation = (function()')
+    [void] $program.AppendLine($presentationCases)
+    [void] $program.AppendLine('end)()')
+    [void] $program.AppendLine('print(string.format("%d shootout presentation checks passed.", shootoutPresentation(MatchAudio, CrowdMotion)))')
 }
 
 $temporaryScript = Join-Path ([System.IO.Path]::GetTempPath()) ([System.IO.Path]::GetRandomFileName() + '.luau')

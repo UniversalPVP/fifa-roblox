@@ -272,13 +272,13 @@ function MatchAudio:match(cue: string?)
 	end
 end
 
-function MatchAudio:react(kind: string, side: string?)
+function MatchAudio:react(kind: string, side: string?, hold: number?)
 	local spec = crowdReaction[kind]
 	local now = os.clock()
 	if now < self.priorityUntil and spec.priority <= self.reactionPriority then
 		return
 	end
-	self.priorityUntil = now + (if kind == "Goal" then 3.2 else 1.55)
+	self.priorityUntil = now + (hold or (if kind == "Goal" then 3.2 else 1.55))
 	self.reactionPriority = spec.priority
 	local awayGoal = kind == "Goal" and side == "A"
 	self.lift = math.max(self.lift, spec.lift * (if awayGoal then 0.65 else 1))
@@ -303,6 +303,7 @@ function MatchAudio:observe(state)
 	if state.mode ~= "Match" or state.phase == "Menu" then
 		self.inMatch = false
 		self.lastReplay, self.lastMiss, self.lastGoal = nil, nil, nil
+		self.lastShootoutEvent = nil
 		self.lift, self.chantUntil = 0, 0
 		self.priorityUntil = -math.huge
 		if self.reaction then
@@ -337,6 +338,17 @@ function MatchAudio:observe(state)
 		self.lastGoal = goalCount
 		local score = state.goalCelebration or replay or state.scene
 		self:react("Goal", score and score.side)
+	elseif
+		state.phase == "Shootout"
+		and state.shootout
+		and state.shootout.stage == "Result"
+		and state.event ~= self.lastShootoutEvent
+	then
+		self.lastShootoutEvent = state.event
+		if state.cue == "goal" or state.cue == "save" then
+			-- The next attempt can be resolved before a regular goal's celebration ends.
+			self:react(if state.cue == "goal" then "Goal" else "Save", state.shootout.side, 1.25)
+		end
 	elseif newReplay and replay.kind ~= "Goal" and crowdReaction[replay.kind] then
 		self:react(replay.kind, replay.side)
 	elseif newMiss then

@@ -251,7 +251,7 @@ local gamepad = {
 	call = "DPadDown",
 	sole = "ButtonR3",
 	modifier = "ButtonR1",
-	pause = "ButtonStart",
+	pause = "ButtonSelect",
 }
 local mouse = { pass = "MouseButton2", shoot = "MouseButton1", cross = "MouseButton3" }
 local mouseLabels = {
@@ -269,7 +269,6 @@ local keyboardAliases = {
 	switch = { "L" },
 }
 local gamepadAliases = {
-	pause = { "ButtonSelect" },
 	press = { "DPadRight" },
 	feint = { "DPadLeft" },
 	tackle = { "ButtonL3" },
@@ -286,7 +285,7 @@ local padLabels = {
 	ButtonR2 = "RT / R2",
 	ButtonR3 = "RS / R3",
 	ButtonStart = "Menu / Options",
-	ButtonSelect = "Affichage / Create",
+	ButtonSelect = "Affichage / Pavé tactile",
 	DPadLeft = "Croix gauche",
 	DPadRight = "Croix droite",
 	DPadUp = "Croix haut",
@@ -329,6 +328,9 @@ local function validCode(device, action, code): (boolean, string?)
 		return false, "Commande inconnue."
 	end
 	if device == "gamepad" then
+		if code == "ButtonStart" then
+			return false, "Menu / Options est réservé au menu Roblox."
+		end
 		if not padLabels[code] then
 			return false, "Utilise une touche de la manette."
 		end
@@ -440,10 +442,14 @@ function Controls.glyphs(settings, device: string, action: string): (string?, st
 					return modifier
 				end
 			end
-			for _, alias in gamepadAliases[action] or {} do
-				if Controls.resolve(settings, device, alias) == action then
-					return alias
-				end
+		end
+		local aliases = if device == "gamepad"
+			then gamepadAliases
+			elseif device == "keyboard" then keyboardAliases
+			else {}
+		for _, alias in aliases[action] or {} do
+			if Controls.resolve(settings, device, alias) == action then
+				return alias
 			end
 		end
 		return nil

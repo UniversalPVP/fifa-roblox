@@ -1,5 +1,62 @@
 # Rapport de tests
 
+## Version 2.4.1 · Audit transversal · 11 décembre 2026
+
+L’audit couvre les fonctions exposées par la version 2.4.0 et les correctifs de la 2.4.1. Un essai **Studio interactif** passe par l’interface et les entrées du client. Une **situation dirigée** place les acteurs ou avance le contexte dans une copie locale, puis utilise les systèmes de jeu. Un **test Luau** contrôle les modules de simulation avec un pilote automatisé. Les copies de recette sont exclues de la construction livrée.
+
+### 1 · Fonctionnalités implémentées et testées avec succès
+
+| Périmètre | Vérification réalisée |
+|---|---|
+| Match rapide 11 contre 11 et Coupe | Deux matchs complets depuis l’accueil dans Studio. Le match de référence v2.4.0 finit à 90+2 sur **0–6**. Le match court v2.4.1 finit à 90:00 sur **0–2**. Mi-temps, buts, remises et retour au menu vérifiés. Trois matchs complets et le cycle prolongation/séance passent en Luau. Une séance est également lancée en situation dirigée dans Studio. |
+| Déplacements, gestes et ballon | La souris a chargé un tir et marqué dans une situation préparée. Le moteur a confirmé la rotation du ballon, le contact avec le filet et les sons distincts. Dans une séquence dirigée de 17 poses, le client a relevé des transformations des articulations pendant l’attente, la marche, la course, le sprint, le freinage, le déplacement latéral, le recul, le demi-tour, le dribble, la passe, la réception, le tir et les deux tacles avec relevé. Le serveur a compté deux contacts de tacle et aucune faute sur ces deux gestes réguliers. |
+| IA de terrain et gardiens | 27 situations Luau couvrent les appels, passes en profondeur, centres, renversements, contre-attaques, interceptions et marquage. Les 17 cas du gardien passent en Luau et dans le moteur Studio avec un pilote. Ils couvrent les arrêts au sol et en hauteur, les plongeons, la sortie, les relances et deux reprises après pause. |
+| Arbitrage, reprises et chronomètre | En Studio, faute avec carton, hors-jeu signalé et remplacement observés. Sur un corner, le chrono passe de **600 à 610** pour **10,003 secondes** réelles. Un seul ballon et un seul tireur, récupération, approche, pose, placement, reprise disponible, puis retour au jeu avec **E**. Une frappe enroulée a été chargée au clavier devant un mur de cinq joueurs. Un penalty a accepté la charge et enclenché sa course d’élan. Le banc Luau couvre les contacts réguliers, l’avantage et la reprise après passage des présentations. |
+| Entraînement et arène libre | Exercice « Les premiers appuis », tutoriel et arène libre ouverts depuis le menu Studio. Déplacement, pause et retour depuis l’arène vérifiés dans la construction v2.4.1. Le pilote a terminé **23/23 exercices et 8/8 étapes** avec les modules de jeu dans Studio. Le banc Luau donne le même résultat avec les pilotes clavier et analogique. Les gestes automatisés utilisent la simulation du serveur, avec des entrées de direction et d’action. |
+| Carrière manager | Saison créée depuis l’interface, journée simulée, puis lancement de la deuxième journée et résultat enregistré après une fin dirigée. Après redémarrage du stockage local, le serveur a retrouvé la **saison 1, journée 3**. Les tests Luau couvrent les six journées, le calendrier, le classement, le changement de saison et le rechargement. |
+| Carrière joueur et réglages | Création avec le numéro **19**, coiffure modifiée et pied gauche, puis journée avec le même joueur contrôlé. En situations dirigées, la profondeur, le centre et la demande de tir ont été acceptés, et un appel hors-jeu a été refusé. Après fermeture du serveur et du client Studio, redémarrage du stockage sur disque et reconnexion, le profil a restauré la **journée 2**, les **130 XP**, le point dépensé en **Passe**, l’apparence, la formation **4-4-2** et le volume de stade. |
+| Interfaces et commandes | Ouverture des modes au clavier, tir à la souris, pause et retour vérifiés. L’émulateur Xbox a envoyé de vrais événements Roblox `Gamepad1` pour la navigation, le stick gauche et une passe. Les 33 chargements de pictogrammes Auto/Xbox/PlayStation ont réussi. Sur iPhone 17 Pro simulé en paysage, le tactile a changé de page d’actions. Un penalty adverse a ramené les commandes à la page 1 et affiché **Plonger** lorsque le gardien local était placé. |
+| Géométrie, stade et son | 22 joueurs avec **812 maillages**, **292 éléments textiles**, **286 moteurs**, **220 flexions**, huit coiffures et six formes de visage. Aucun volume de secours. Ballon de **0,52 stud** avec 48 panneaux. Les 23 pistes du mixeur ont chargé dans Studio. Les pistes de tir, filet et clameur ont joué une fois sur le même but. Les chants et le réglage de détail des tribunes ont également été vérifiés en v2.4.0. |
+| Ralentis et cinématiques | Les cinq types de ralentis ont affiché leurs copies animées dans Studio. Le but montre le changement de cadrage et conserve le score pendant la lecture. Arrêt, poteau, occasion et faute importante s’affichent en fenêtre. Les **14 contrôles** du tampon couvrent l’interpolation, le nettoyage et les limites de mémoire. Le tampon testé retient **194 images** pour environ **1,91 Mo**. |
+| Fluidité | À **710 × 623** dans Studio, la v2.4.0 atteint **16,75 ms** en médiane et **22,06 ms** au 95e centile sur **2 400 images** de jeu actif. La v2.4.1 avec une seule session Play atteint **18,81 ms** et **24,59 ms** sur **505 images**. Avec deux sessions Play ouvertes en parallèle, l’échantillon atteint **22,28 ms** et **33,83 ms**. Ces mesures décrivent la machine et la charge d’essai. |
+
+#### Régressions corrigées
+
+- En chargeant d’anciennes sauvegardes, les deux carrières pouvaient perdre leur mise à jour suivante. La comparaison de concurrence se fait maintenant avec la valeur d’origine lue dans le stockage. La sonde Studio échoue avant le correctif et passe après, avec ouverture de la deuxième journée, **154 XP** et protection contre un autre serveur détenant une copie ancienne.
+- Mettre en pause au milieu d’un plongeon invalidait un arrêt pourtant engagé. Les deux tests ciblés passent après correction, en match et aux tirs au but, avec temps et ballon figés et un seul arrêt au retour.
+- La foule est de nouveau déclenchée pour les buts et arrêts aux tirs au but. Dans une séance dirigée en Studio, un but puis un arrêt ont déclenché une fois chacun la clameur, le bruit d’arrêt et les applaudissements. Le camp vainqueur de la séance est utilisé dans la réaction de fin de Coupe. Six contrôles ciblés passent.
+- Le bouton **Menu/Options** ouvre l’interface système Roblox, qui ne transmet pas cette touche au jeu. La pause manette utilise désormais **Affichage Xbox / pavé tactile PlayStation**. Un profil ancien assignant la touche réservée revient au raccourci valide, sans perdre les autres affectations. Le nouveau routage passe en injection de commandes.
+- Un penalty replace les options tactiles sur la page qui contient le geste utile. Les libellés en défense correspondent aux actions réellement envoyées. Une remise à zéro désarme le joystick tactile précédent, et la flèche Haut reste affichée si le déplacement clavier utilise cet alias.
+- La construction Rojo renseigne la technologie historique d’éclairage et les deux propriétés actuelles. La propriété **Realistic** est lue en match sur la v2.4.1, et le fichier contient les trois réglages qui évitent la migration de valeurs absentes.
+
+### 2 · Fonctionnalités implémentées qui demandent encore un essai
+
+- La pause corrigée, les combinaisons de frappe, les gestes au stick droit et les raccourcis personnalisés restent à passer sur des manettes **Xbox et PlayStation physiques**. Les phases tactiles restantes, dont le plongeon au contact, restent à essayer sur téléphone réel.
+- Le chargement de toutes les ressources et la sauvegarde via le **DataStore Roblox réel**, sur une expérience publiée, restent à vérifier. Le profil de recette sur disque exerce le jeu et la reconnexion avec un adaptateur local.
+- Les performances sur appareils peu puissants, l’équilibre sonore au casque et sur haut-parleurs et le passage systématique de toutes les caméras restent à mesurer. La lecture audio a été mesurée dans le moteur Studio.
+- Les variantes individuelles de célébrations, réactions de fin, expressions, dégagements et rappels arbitraux n’ont pas toutes été rejouées une par une pendant cet audit.
+
+### 3 · Fonctionnalités partiellement terminées
+
+- Les deux carrières permettent actuellement de jouer, progresser ou simuler suivant le mode. La gestion sportive s’arrête au calendrier, au classement, à la composition et aux consignes. Le joueur reste dans le club de sa carrière.
+- Les ralentis couvrent **but, arrêt, occasion franche, poteau et faute importante**. La décision de hors-jeu dispose d’un signal de l’assistant et d’un bandeau. Le ralenti explicatif de la ligne est absent, et le tampon restitue les poses et positions sans la bande-son originale.
+- Les trois difficultés se distinguent sur les résultats du lot de **36 matchs simulés**. L’IA marque en moyenne **0,67**, **1,00** puis **1,17** but par match. Ses tirs par match varient de façon non monotone (**0,92**, **1,75**, **1,42**). La variété offensive reste à affiner sur des affiches supplémentaires.
+
+### 4 · Fonctionnalités non implémentées
+
+- Multijoueur compétitif, salons, matchmaking et reprise après déconnexion. L’option **À venir** à l’accueil est inactive.
+- Budgets, contrats et transferts en Carrière manager, changement de club en Carrière joueur, clubs personnalisés et compétitions de clubs au-delà du format Coupe du match rapide.
+- Commentaires sportifs vocaux. Ils ont été retirés sur demande avant cet audit. Les chants, le sifflet et le rappel verbal court de l’arbitre sont des sons distincts. Les statistiques générales du match rapide sont limitées à la session.
+
+### 5 · Interventions manuelles nécessaires dans Roblox Studio
+
+1. Sur une expérience privée de recette autorisée, ouvrir **Fichier → Paramètres de l’expérience → Sécurité** et activer **Autoriser les API Mesh / Image**. Rejouer [la sonde client des personnages](tests/studio-characters.luau) et inspecter quelques tenues et articulations à la caméra rapprochée. [Documentation Roblox](https://create.roblox.com/docs/reference/engine/classes/EditableMesh)
+2. Sur cette même expérience de recette, lancer le jeu depuis le client Roblox, gagner de l’XP, modifier l’équipe et les réglages, quitter puis reconnecter. Vérifier également l’affichage des noms filtrés. La configuration standard de Studio garde les données en mémoire. [Documentation Roblox](https://create.roblox.com/docs/cloud-services/data-stores)
+3. Brancher une manette de chaque famille, contrôler la pause et la reprise avec le bouton affiché et rejouer les gestes de priorité attaque/défense. Vérifier les touches remappées et leurs pictogrammes. [Commandes Roblox](https://create.roblox.com/docs/input)
+4. Rejouer sur téléphone réel et sur un appareil moins puissant avec les deux niveaux de détail. Vérifier le confort audio sur casque et haut-parleurs et le chargement des pistes en expérience privée. [Tests matériels Roblox](https://create.roblox.com/docs/performance-optimization/test-on-hardware)
+
+Les contrôles de compilation Luau, Selene, StyLua et Rojo passent. La suite principale contient **315 scénarios ciblés**. Les avertissements de l’éditeur pour `203785492` apparaissent aussi hors mode Play. Cet identifiant est absent des sources de PLEIN AXE. Studio a aussi signalé un avertissement de sélection de bouton pendant des essais de focus. La navigation testée est restée utilisable.
+
 ## Version 2.4.0 · Stade du Méridien · 7 décembre 2026
 
 ### Pelouse, éclairage et tribunes

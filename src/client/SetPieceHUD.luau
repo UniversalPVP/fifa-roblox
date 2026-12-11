@@ -418,9 +418,9 @@ function SetPieceHUD:update(ball, input, hidden)
 	if piece.defending then
 		self.status.Text = "GARDIEN"
 		local dive = ControlGlyphs.label(self.settings, device, "keeper")
-		self.caption.Text = if runup or piece.flying
+		self.caption.Text = if piece.flying
 			then aimLabel .. "   Déplace-toi   ·   " .. (if touch
-				then "Tir pour plonger"
+				then "Appuie sur Plonger"
 				else dive .. "   Plonge")
 			else aimLabel .. "   Place-toi sur la ligne"
 		self.caption.Position = UDim2.fromOffset(11, 55)

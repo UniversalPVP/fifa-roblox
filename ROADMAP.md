@@ -10,7 +10,7 @@ Les étapes suivent l’ordre de stabilisation du cahier des charges. Le détail
 | 4 · Match | Mise en jeu, score, mi-temps, statistiques, remises, fautes, cartons, banc, temps additionnel, prolongations, tirs au but et équipe arbitrale | Vérifier le match rapide et le format Coupe jusqu’au résultat, puis relancer un second match |
 | 5 · Direction artistique | Stade du Méridien, maillots, personnages et animations procédurales, menu et interface de match | Contrôler la lisibilité à chaque caméra et valider les réglages sur les appareils cibles |
 | 6 · Multijoueur | Travail futur | Attribuer une équipe à chaque client, mesurer la réplication, gérer les déconnexions, puis ajouter salons et matchmaking |
-| 7 · Contenu | Centre de 23 exercices avec médailles et arène libre. Carrière, compétition et clubs personnalisés à développer | Valider chaque exercice sur appareils cibles, puis tester les futurs modes indépendamment |
-| 8 · Finalisation | Travail futur | Profiler, équilibrer les matchs, revoir les licences et préparer une construction publiable |
+| 7 · Contenu | Centre de 23 exercices, tutoriel guidé, arène libre, deux carrières et format Coupe disponibles. Finances, contrats, transferts et clubs personnalisés à développer | Rejouer les parcours sur appareils cibles et valider la persistance en expérience privée de recette |
+| 8 · Finalisation | Audit inclus en v2.4.1. Validation matérielle et contrôle en expérience publiée à faire | Mesurer le rendu et l’audio sur appareils cibles, puis vérifier les ressources et la sauvegarde en ligne |
 
-Le onze d’entrée, les consignes individuelles et l’académie sont intégrés dans la version 0.3.0. Les prochaines vérifications concernent l’équilibrage des difficultés, la gestion du banc par l’IA et les essais sur appareils cibles.
+Le onze d’entrée, les consignes individuelles et l’académie sont intégrés depuis la version 0.3.0. Les essais sur appareils cibles et la gestion du banc par l’IA restent des points de suivi.

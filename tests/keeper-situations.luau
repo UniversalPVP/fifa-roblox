@@ -59,13 +59,46 @@ local function arrange(match, scenario)
 	return keeper
 end
 
+local function pauseDuringSave(match, step)
+	local phase, time, clock = match.phase, match.time, match.clock
+	local position, contactSequence = match.ball.pos, match.ball.contactSequence
+	match:pause()
+	for _ = 1, 60 do
+		match:step(step)
+	end
+	assert(
+		match.phase == "Paused"
+			and match.time == time
+			and match.clock == clock
+			and match.ball.pos == position
+			and match.ball.contactSequence == contactSequence,
+		"Pause must freeze the play and the ball during a save"
+	)
+	match:resume()
+	assert(match.phase == phase, "Resume must return to the same phase")
+end
+
 local function run(deps)
 	local Match, step = deps.Match, deps.Constants.Match.Step
+	local names = {
+		"low",
+		"waist",
+		"high",
+		"jump",
+		"left",
+		"right",
+		"highLeft",
+		"highRight",
+		"wide",
+		"smother",
+		"pausedDive",
+	}
 	local results = {}
-	for _, name in { "low", "waist", "high", "jump", "left", "right", "highLeft", "highRight", "wide", "smother" } do
+	for _, name in names do
+		local scenario = if name == "pausedDive" then situations.highRight else situations[name]
 		local match = Match.new(deps.arena)
 		match:start(options)
-		local keeper = arrange(match, situations[name])
+		local keeper = arrange(match, scenario)
 		local pose, point, starts, touches
 		touches = 0
 		local before = match.ball.contactSequence
@@ -73,6 +106,10 @@ local function run(deps)
 			match:step(step)
 			if keeper.keeperPlay and not pose then
 				pose, starts = keeper.action, i
+				if name == "pausedDive" then
+					assert(not keeper.keeperPlay.attempted, "Pause must happen before glove contact")
+					pauseDuringSave(match, step)
+				end
 			end
 			if match.ball.contactSequence ~= before then
 				before = match.ball.contactSequence
@@ -84,7 +121,7 @@ local function run(deps)
 		end
 		local row = {
 			situation = name,
-			expected = situations[name].pose,
+			expected = scenario.pose,
 			pose = pose,
 			touches = touches,
 			point = point,
@@ -94,7 +131,7 @@ local function run(deps)
 		}
 		table.insert(results, row)
 		assert(not pose or (starts > 1 or name == "smother"), name .. " reacted before the strike")
-		assert(pose == situations[name].pose, name .. " played " .. tostring(pose))
+		assert(pose == scenario.pose, name .. " played " .. tostring(pose))
 		assert(touches == (if name == "wide" then 0 else 1), name .. " produced the wrong contact count")
 		assert(name ~= "wide" or match.phase == "Goal", "Out-of-reach shot should score")
 	end
@@ -136,7 +173,8 @@ local function run(deps)
 		table.insert(results, { situation = action, pose = keeper.action })
 	end
 	if deps.Shootout then
-		for _, sign in { -1, 1 } do
+		for _, variant in { { sign = -1 }, { sign = 1 }, { sign = 1, pause = true } } do
+			local sign = variant.sign
 			local match = Match.new(deps.arena)
 			match:start(options)
 			match.phase, match.restart = "Shootout", nil
@@ -154,6 +192,10 @@ local function run(deps)
 			match:action("keeper", 0, Vector3.zAxis * sign, 2)
 			local pose = if sign < 0 then "diveRight" else "diveLeft"
 			assert(shootout.keeper.action == pose, "Manual shootout dive")
+			if variant.pause then
+				assert(not shootout.keeper.keeperPlay.attempted, "Pause must happen before glove contact")
+				pauseDuringSave(match, step)
+			end
 			for _ = 1, 27 do
 				match:step(step)
 			end
@@ -168,7 +210,10 @@ local function run(deps)
 				)
 			)
 			assert(match.ball.contactKind == "save", "Shootout goalkeeper contact")
-			table.insert(results, { situation = "shootout", pose = pose })
+			table.insert(
+				results,
+				{ situation = if variant.pause then "pausedShootout" else "shootout", pose = pose }
+			)
 		end
 	end
 	return results

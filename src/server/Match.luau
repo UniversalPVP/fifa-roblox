@@ -490,9 +490,6 @@ function Match:pause()
 		self:cancelKick()
 		self:resolveCareerRequest(self.careerRequest, "Declined", "Interrupted")
 		for _, actor in self.actors do
-			if actor.keeperPlay and not actor.keeperPlay.attempted then
-				actor.keeperPlay.attempted = true
-			end
 			if actor.pendingTackle then
 				actor.pendingTackle, actor.actionEnd, actor.slideUntil = nil, nil, nil
 			end

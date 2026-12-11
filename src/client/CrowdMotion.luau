@@ -146,9 +146,17 @@ function CrowdMotion:react(state)
 		if not side and self.homeScore then
 			side = if home > self.homeScore then "H" elseif away > self.awayScore then "A" else nil
 		end
+	elseif newEvent and state.phase == "Shootout" and state.shootout and state.shootout.stage == "Result" then
+		local takerSide = state.shootout.side
+		if state.cue == "goal" then
+			kind, side = "Goal", takerSide
+		elseif state.cue == "save" then
+			kind, side = "Save", if takerSide == "H" then "A" else "H"
+		end
 	elseif newEvent and state.phase == "Fulltime" then
 		kind = "Fulltime"
-		side = if home == away then nil elseif home > away then "H" else "A"
+		side = (state.shootout and state.shootout.winner)
+			or (if home == away then nil elseif home > away then "H" else "A")
 	elseif newReplay and REACTIONS[replay.kind] then
 		kind, side = replay.kind, replay.side
 	elseif newEvent and state.cue == "save" then
@@ -166,7 +174,16 @@ function CrowdMotion:react(state)
 		self.miss = miss.id
 	end
 	local reaction = kind and REACTIONS[kind]
-	if reaction and (self.reactionKind ~= "Goal" or self.time - self.reactAt >= 4.1 or kind == "Goal") then
+	if
+		reaction
+		and (
+			self.reactionKind ~= "Goal"
+			or self.time - self.reactAt >= 4.1
+			or kind == "Goal"
+			or kind == "Fulltime"
+			or state.phase == "Shootout"
+		)
+	then
 		self.reaction, self.reactAt = reaction, self.time
 		self.reactionKind, self.reactSide = kind, side
 		self.reactPressure = if math.abs(home - away) <= 1 then 1 else 0.85

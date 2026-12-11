@@ -203,6 +203,9 @@ function Input:clear()
 	self.touchStick = Vector2.zero
 	self.touchSprint = false
 	self.touchProtect = false
+	if self.resetTouch then
+		self.resetTouch()
+	end
 	self.lastAim = Vector3.zero
 	if self.lastMove.Magnitude > 0 or self.lastSprint or self.lastProtect then
 		self:sendMove(Vector3.zero, false, false, os.clock())

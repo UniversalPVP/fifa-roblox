@@ -4,7 +4,7 @@ Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en pa
 
 ## Jouer dans Studio
 
-Ouvrir `build/PleinAxe-v2.4.0.rbxl` dans Roblox Studio et appuyer sur **F5**. **Lancer le match** utilise l’affiche et les réglages indiqués à l’accueil. **Configurer** ouvre le choix des clubs, des tenues, de la difficulté, de la durée et du format. Le format **Coupe** départage les égalités en prolongation, puis aux tirs au but.
+Ouvrir `build/PleinAxe-v2.4.1.rbxl` dans Roblox Studio et appuyer sur **F5**. **Lancer le match** utilise l’affiche et les réglages indiqués à l’accueil. **Configurer** ouvre le choix des clubs, des tenues, de la difficulté, de la durée et du format. Le format **Coupe** départage les égalités en prolongation, puis aux tirs au but.
 
 La colonne de gauche donne accès au match rapide, aux deux carrières, à l’équipe, à l’entraînement et aux paramètres. Le multijoueur est indiqué « À venir ». **Entraînement** donne aussi accès à l’arène libre et aux statistiques. Les flèches du clavier, la croix directionnelle et le stick gauche déplacent la sélection. **Entrée** et **A / Croix** valident. Les boutons d’épaule changent de section ou de périphérique dans **Commandes**. **Retour arrière** ou **B / Rond** ramène à l’écran parent, ferme les remplacements ou reprend le match depuis la pause.
 
@@ -29,7 +29,7 @@ Dans **Paramètres → Configurer les commandes**, chaque action montre son rôl
 | Sélection directionnelle | — | Impulsion au stick droit sans ballon |
 | Pressing, appel, sortie du gardien | H, G, T | RB / R1 en défense, croix bas, Y / Triangle en défense |
 | Feinte et arrêt semelle | Y + direction, J | Impulsion au stick droit avec ballon, clic du stick droit |
-| Pause, reprise | P, ou Entrée sur l’écran de pause | Menu / Options |
+| Pause, reprise | P, ou Entrée sur l’écran de pause | Affichage Xbox / pavé tactile PlayStation |
 
 Maintenir une commande de frappe pour doser la puissance. Le pied d’appui se place pendant la préparation de la frappe. Pour défendre, cadrer le porteur avec **Ctrl**, puis lancer le tacle à portée du ballon. La récupération se décide au moment du contact. Avec le gardien, après avoir sécurisé un ballon, **E** relance à la main et **F** dégage de volée. Lors d’une reprise, le bandeau indique le moment où le tireur peut jouer et le délai avant la relance automatique. Le tactile utilise un joystick et des pages d’actions. La visée à la souris, l’entraîneur visuel et les ralentis se règlent séparément. Trois angles, trois hauteurs et trois niveaux de zoom sont disponibles. La musique, les effets sonores et l’ambiance du stade ont chacun leur volume dans **Paramètres**.
 
@@ -54,7 +54,7 @@ Le réglage **Replays de match** active le ralenti automatique, en plein écran 
 ## Développer
 
 ```powershell
-rojo build -o build/PleinAxe-v2.4.0.rbxl
+rojo build -o build/PleinAxe-v2.4.1.rbxl
 rojo serve default.project.json --port 34873
 pwsh -NoProfile -File tests/match-smoke.ps1
 pwsh -NoProfile -File tests/match-smoke.ps1 -AISituations
@@ -79,3 +79,5 @@ Le Stade du Méridien joue en fin d’après-midi sous six sources lumineuses. L
 Dans une place publiée, le profil Roblox conserve automatiquement les réglages, les raccourcis du clavier et de la manette, les choix du match rapide, le onze de chaque club modifié, les consignes individuelles, les records d’entraînement et les deux carrières. Les statistiques générales des matchs rapides restent liées à la session.
 
 La construction locale standard utilise un profil en mémoire pour chaque session Studio. Pour vérifier une reconnexion sur disque, créer une copie de test avec `pwsh -NoProfile -File tests/build-profile-studio.ps1`, lancer `python tests/profile-studio-store.py` et ouvrir `build/PleinAxe-profile-test.rbxlx`. Modifier les réglages et l’équipe, arrêter Play puis relancer la même place et contrôler les choix dans les menus. Le processus de test écoute sur la boucle locale et sauvegarde dans `build/studio-profile-qa.json`.
+
+La sonde [tests/studio-profiles.luau](tests/studio-profiles.luau), exécutée côté serveur en mode Play, contrôle la progression depuis des sauvegardes anciennes et la protection face à une écriture concurrente. La vérification du DataStore Roblox se fait depuis le client Roblox sur une expérience privée de recette. Le mode Play de Studio utilise le stockage local décrit ci-dessus.
