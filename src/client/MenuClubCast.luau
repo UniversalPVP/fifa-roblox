@@ -150,12 +150,13 @@ end
 function Cast:update(dt, localEye, still, shot)
 	self.elapsed += dt
 	self.sincePose += dt
-	if self.elapsed < 1 / 24 then
+	local interval = if not still and (shot == "Locker" or shot == "Gallery") then 1 / 60 else 1 / 24
+	if self.elapsed < interval then
 		return
 	end
 	local step = math.min(self.sincePose, 0.15)
 	self.sincePose = 0
-	self.elapsed %= 1 / 24
+	self.elapsed %= interval
 	-- Start submitting portraits before the camera reaches their door. Keep
 	-- the outgoing cast visible until it is no longer in the field of view.
 	local groupVisible = (shot == "Gallery" and localEye.Z > 42)

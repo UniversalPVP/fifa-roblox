@@ -16,17 +16,16 @@ function Replay.new()
 		tracks = table.create(Tune.MaxRigs),
 		sources = {},
 		presentation = nil,
+		retired = {},
 	}, Replay)
 end
 
-local function hide(model: Instance, render)
+local function collectMask(model: Instance, render)
 	local function conceal(item)
-		if item:IsA("BasePart") then
-			render.hiddenParts[item] = item.LocalTransparencyModifier
-			item.LocalTransparencyModifier = 1
+		if item:IsA("BasePart") and item.Transparency < 1 then
+			table.insert(render.maskParts, item)
 		elseif item:IsA("BillboardGui") or item:IsA("SurfaceGui") then
-			render.hiddenGui[item] = { adornee = item.Adornee }
-			item.Adornee = render.anchor
+			table.insert(render.maskGui, item)
 		end
 	end
 	conceal(model)
@@ -36,7 +35,8 @@ local function hide(model: Instance, render)
 end
 
 function Replay:release()
-	local render = self.render
+	local render = self.render or self.pending
+	self.pending = nil
 	if not render then
 		return
 	end
@@ -51,6 +51,13 @@ function Replay:release()
 				gui.Adornee = prior.adornee
 			end
 		end
+	end
+	-- Take everything out of view atomically, amortise destruction of the
+	-- disconnected joints, clothing and faces over the next heartbeats.
+	render.folder.Parent = nil
+	for _, rig in render.rigs do
+		rig.model.Parent = nil
+		table.insert(self.retired, rig.model)
 	end
 	render.folder:Destroy()
 	self.scene, self.render, self.presentation = nil, nil, nil
@@ -215,20 +222,14 @@ local function shortlist(history, tracks, event, first, action, last)
 	return candidates
 end
 
-function Replay:begin(
-	event,
-	duration: number,
-	clock: number,
-	ball: BasePart,
-	players: Instance,
-	officials,
-	replayWorld
-)
+-- Only the event id is committed at this point. The buffer keeps recording
+-- during the post-roll. Sample boundaries are resolved again at playback.
+function Replay:plan(event, ball, players, officials, replayWorld)
 	local history = self.buffer
 	if not history or history.count < 4 then
 		return
 	end
-	local first, action, last, count = clipRange(history, self.eventAt, event.ballPoint)
+	local first, action, last = clipRange(history, self.eventAt, event.ballPoint)
 	if not first then
 		return
 	end
@@ -239,33 +240,78 @@ function Replay:begin(
 		rigs = {},
 		visible = {},
 		world = if event.fullScreen then workspace else replayWorld,
-		from = history.times[first],
-		to = history.times[last],
-		start = clock,
-		duration = duration,
+		ball = ball,
+		players = players,
+		officials = officials,
+		event = event,
+		candidates = shortlist(history, self.tracks, event, first, action, last),
+		nextRig = 1,
+		maskParts = {},
+		maskGui = {},
 		left = {},
 		right = {},
 		transforms = {},
 	}
-	render.folder.Name = "PleinAxeReplay"
+	render.folder.Name = "Préparation du ralenti"
 	render.folder:SetAttribute("EventId", event.id)
 	render.folder:SetAttribute("Kind", event.kind)
-	render.folder:SetAttribute("SampleCount", count)
-	render.folder:SetAttribute("SampleBytes", history.bytes)
 	render.folder:SetAttribute("FullScreen", event.fullScreen)
-	if not ReplayRig.cloneBall(ball, render) then
-		render.folder:Destroy()
+	render.folder.Parent = render.world
+	self.pending = render
+end
+
+-- Called from Heartbeat, never inside the camera's render callback.
+-- The staging folder is in the target world, but its anchored copies are
+-- below the pitch. No live object changes until all the copies are posed.
+function Replay:prepareNext()
+	if #self.retired > 0 then
+		table.remove(self.retired):Destroy()
+	end
+	local render = self.pending
+	if not render or render.prepared then
 		return
 	end
-	local candidates = shortlist(history, self.tracks, event, first, action, last)
+	local event = render.event
+	if not render.parts[1] then
+		if not ReplayRig.cloneBall(render.ball, render) then
+			self.started = true
+			self:release()
+			return
+		end
+		if event.fullScreen then
+			collectMask(render.ball, render)
+			collectMask(render.players, render)
+			if render.officials then
+				collectMask(render.officials, render)
+			end
+		end
+		return
+	end
 	local limit = if event.fullScreen then Tune.MaxFullscreenRigs else Tune.MaxInsetRigs
-	for i = 1, math.min(limit, #candidates) do
-		local rig = ReplayRig.clone(candidates[i].track, render, Tune.MaxPoseParts)
+	local candidate = render.candidates[render.nextRig]
+	if candidate and render.nextRig <= limit then
+		render.nextRig += 1
+		local rig = ReplayRig.clone(candidate.track, render, Tune.MaxPoseParts)
 		if rig then
 			table.insert(render.rigs, rig)
 			render.visible[rig.name] = rig.indices[1]
 		end
 	end
+	render.prepared = render.nextRig > math.min(limit, #render.candidates)
+end
+
+function Replay:begin(event, duration, clock)
+	local render, history = self.pending, self.buffer
+	local first, action, last, count = clipRange(history, self.eventAt, event.ballPoint)
+	if not first then
+		self:release()
+		return
+	end
+	render.from, render.to = history.times[first], history.times[last]
+	render.start, render.duration = clock, duration
+	render.folder.Name = "PleinAxeReplay"
+	render.folder:SetAttribute("SampleCount", count)
+	render.folder:SetAttribute("SampleBytes", history.bytes)
 	if event.fullScreen then
 		local anchor = Instance.new("Part")
 		anchor.Name = "Masque local"
@@ -273,12 +319,20 @@ function Replay:begin(
 		anchor.Transparency, anchor.CFrame = 1, nowhere
 		anchor.Parent = render.folder
 		render.anchor, render.hiddenParts, render.hiddenGui = anchor, {}, {}
-		hide(ball, render)
-		hide(players, render)
-		if officials then
-			hide(officials, render)
+		for _, part in render.maskParts do
+			if part.Parent then
+				render.hiddenParts[part] = part.LocalTransparencyModifier
+				part.LocalTransparencyModifier = 1
+			end
+		end
+		for _, gui in render.maskGui do
+			if gui.Parent then
+				render.hiddenGui[gui] = { adornee = gui.Adornee }
+				gui.Adornee = anchor
+			end
 		end
 	end
+	self.pending = nil
 	self.scene, self.render = render.folder, render
 	local flight = history:readPosition(action, 0, 0)
 	local origin = history:readPosition(first, 0, 0)
@@ -295,7 +349,6 @@ function Replay:begin(
 		otherId = event.otherId,
 		progress = 0,
 	}
-	render.folder.Parent = render.world
 end
 
 local function decode(history, render, frame, poses)
@@ -314,6 +367,18 @@ function Replay:play(clock: number, dt: number)
 	if progress >= 1 then
 		self:release()
 		return nil
+	end
+	-- Reuse the last inset between samples, including its camera. Redrawing
+	-- a second 3D world every render frame competes with the live match.
+	if not view.fullScreen then
+		local tickIndex = math.floor((clock - render.start) * Tune.Rate)
+		if render.tickIndex == tickIndex then
+			view.progress = progress
+			return view.ball, self.goalSide, self.cameraSide, view
+		end
+		dt = if render.lastDraw then clock - render.lastDraw else dt
+		render.lastDraw, render.tickIndex = clock, tickIndex
+		view.drawTime, view.drawStep = clock, dt
 	end
 	local ease = progress + 0.71 * progress * progress * (1 - progress)
 	local time = render.from + (render.to - render.from) * ease
@@ -366,6 +431,9 @@ function Replay:play(clock: number, dt: number)
 	view.progress, view.ball = progress, ball.Position
 	view.actor, view.target = position(view.actorId), position(view.otherId)
 	view.focus = view.actor or view.action
+	if not view.fullScreen then
+		view.rigs, view.transforms = render.rigs, render.transforms
+	end
 	return ball.Position, self.goalSide, self.cameraSide, view
 end
 
@@ -407,17 +475,22 @@ function Replay:update(
 	if incident or (normal and (not scene or continuousScenes[scene.kind])) then
 		self:record(clock, ball, players, officials)
 	end
-	if not event or not event.ready or phase == "Paused" then
+	if not event or phase == "Paused" then
 		self:release()
 		return nil
 	end
-	if not self.started and (event.fullScreen or replayWorld) and clock >= self.eventAt + Tune.PostRoll then
+	if not self.started and not self.pending and (event.fullScreen or replayWorld) then
+		self:plan(event, ball, players, officials, replayWorld)
+	end
+	if self.pending and self.pending.prepared and event.ready and clock >= self.eventAt + Tune.PostRoll then
 		local maxDuration = event.duration or (if event.fullScreen then Tune.GoalWindow else Tune.LiveWindow)
 		local remaining = event.availableFor - math.max(0, clock - (state.sentAt or clock))
 		local duration = math.min(maxDuration - 0.12, remaining - 0.09)
 		self.started = true
 		if duration > 0.6 then
-			self:begin(event, duration, clock, ball, players, officials, replayWorld)
+			self:begin(event, duration, clock)
+		else
+			self:release()
 		end
 	end
 	if self.render then

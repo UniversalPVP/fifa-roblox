@@ -2516,6 +2516,37 @@ do
 	)
 end
 
+do
+	local staging, proxy = Instance.new("Folder"), Instance.new("Part")
+	local warm = Match.new({ footballers = staging, ball = proxy }, true)
+	check(
+		"les fiches de l’accueil ne répliquent aucun modèle de terrain",
+		#staging:GetChildren() == 0 and #warm.actors == 22
+	)
+	warm:start(options, true)
+	warm:prepareLineups()
+	warm:menu()
+	check("quitter pendant la préparation annule la file", not warm.nextVisual and warm.phase == "Menu")
+	local before = warm.time
+	warm:start(options, true)
+	for i = 1, 21 do
+		warm:prepareLineups()
+		warm:step(Constants.Match.Step)
+		assert(
+			#staging:GetChildren() == i and warm.phase == "Menu" and not warm.restart,
+			"Chargement partiel du onze"
+		)
+	end
+	check("aucun temps débité au chargement", warm.time == before and warm.clock == 0)
+	warm:prepareLineups()
+	check(
+		"la reprise attend les deux onze",
+		not warm.nextVisual and #staging:GetChildren() == 22 and warm.restart and warm.restart.kind == "Kickoff"
+	)
+	staging:Destroy()
+	proxy:Destroy()
+end
+
 footballers:Destroy()
 ballPart:Destroy()
 return passed

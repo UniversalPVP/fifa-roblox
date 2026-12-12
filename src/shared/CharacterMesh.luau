@@ -6,6 +6,7 @@ local templates, queues = {}, {}
 local jobs = {}
 local running, unavailable = false, false
 local cacheName = "CharacterMeshCache"
+local weaveTag = "PleinAxeWovenMesh"
 
 function CharacterMesh.surface(mesh, rows: number, slices: number, point, tint, bind, map)
 	local vertices, colors, normals, uv, seam = {}, {}, {}, {}, {}
@@ -106,21 +107,10 @@ local function textile(color)
 		buffer.copy(pixels, offset, pixels, 0, block)
 	end
 	image:WritePixelsBuffer(Vector2.zero, size, pixels)
-	-- Local previews never need a replicated asset. Reuse the cached weave
-	-- directly, without yielding for a round trip through DataModel content.
-	if RunService:IsClient() then
-		local holder = Instance.new("MeshPart")
-		holder.TextureContent = Content.fromObject(image)
-		return holder
-	end
-	local result, data = AssetService:CreateDataModelContentAsync(Content.fromObject(image))
-	image:Destroy()
-	if result == Enum.CreateContentResult.Success then
-		local holder = Instance.new("MeshPart")
-		holder.TextureContent = data
-		return holder
-	end
-	return nil
+	-- Shared by the menu, match and replays on this client.
+	local holder = Instance.new("MeshPart")
+	holder.TextureContent = Content.fromObject(image)
+	return holder
 end
 
 local function bake(build)
@@ -210,6 +200,12 @@ end
 function CharacterMesh.recolor(part: BasePart, color: Color3)
 	part.Color = color
 	if part:IsA("MeshPart") and part:GetAttribute("WovenDetail") then
+		-- Publish the finished fabric's colour, not an uploaded image for
+		-- every dye. ApplyMesh must finish before the client binds its weave.
+		if RunService:IsServer() then
+			part:AddTag(weaveTag)
+			return
+		end
 		local assigned = part.Color
 		whenReady("textile/" .. assigned:ToHex(), function()
 			return textile(assigned)
@@ -218,6 +214,19 @@ function CharacterMesh.recolor(part: BasePart, color: Color3)
 				part.TextureContent = template.TextureContent
 			end
 		end)
+	end
+end
+
+function CharacterMesh.bindTextiles()
+	local collection = game:GetService("CollectionService")
+	local function weave(part)
+		if part:IsA("MeshPart") and part:IsDescendantOf(workspace) then
+			CharacterMesh.recolor(part, part.Color)
+		end
+	end
+	collection:GetInstanceAddedSignal(weaveTag):Connect(weave)
+	for _, part in collection:GetTagged(weaveTag) do
+		weave(part)
 	end
 end
 

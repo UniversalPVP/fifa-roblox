@@ -116,7 +116,7 @@ function Match.new(arena, previewOnly: boolean?)
 		local direction = if side == "H" then 1 else -1
 		return if self.half % 2 == 1 then direction else -direction
 	end
-	if arena.model then
+	if arena.model and not previewOnly then
 		self.officials = Officials.new(arena.model)
 	end
 	self:createTeams(previewOnly)
@@ -130,9 +130,11 @@ function Match:team(side: string)
 	return if side == "H" then self.home else self.away
 end
 
--- At initial login the menu borrows just these three models. Keep both lineups
--- complete for snapshots. Match:start always constructs the actual 22 after selection.
-local menuModels = { H11 = true, H08 = true, H04 = true }
+-- The menu renders its own local previews. The server still owns both rosters.
+local function spawnVisual(match, actor)
+	actor.visual = Arena.spawnFootballer(match.arena, actor)
+	Arena.pose(actor.visual, actor.pos, actor.face, 0, match.time)
+end
 
 function Match:createTeams(previewOnly: boolean?)
 	self.selectionPreview = nil
@@ -152,21 +154,12 @@ function Match:createTeams(previewOnly: boolean?)
 	for _, actor in self.away do
 		table.insert(self.actors, actor)
 	end
-	-- Queue the foreground model before the two distant training partners.
-	-- Do not change the order of the team or of the simulation.
-	local function spawnVisual(actor)
-		actor.visual = Arena.spawnFootballer(self.arena, actor)
-		Arena.pose(actor.visual, actor.pos, actor.face, 0, self.time)
-	end
-	if previewOnly then
-		spawnVisual(self.home[#self.home])
-	end
 	for _, actor in self.actors do
 		actor.intent = Vector3.zero
 		actor.cards = 0
 		actor.matchPace = if self.mode == "Match" then Constants.Player.MatchPace else nil
-		if not previewOnly or (menuModels[actor.id] and not actor.visual) then
-			spawnVisual(actor)
+		if not previewOnly then
+			spawnVisual(self, actor)
 		end
 	end
 	self.selected = self.playerCareerActor or self.home[#self.home]
@@ -409,7 +402,7 @@ function Match:changePlayer(direction: Vector3)
 	self:select(preview or self:switchCandidate(direction), Selection.ManualLock)
 end
 
-function Match:start(options)
+function Match:start(options, stageLineups: boolean?)
 	self:cancelKick()
 	self:clearScene()
 	self.decision, self.advantage = nil, nil
@@ -443,7 +436,33 @@ function Match:start(options)
 	self.score, self.stats = { 0, 0 }, newStats()
 	self.pressUntil, self.keeperUntil, self.callUntil = 0, 0, 0
 	self.ai = FootballAI.new()
-	self:createTeams()
+	if self.arena.model and not self.officials then
+		self.officials = Officials.new(self.arena.model)
+	end
+	-- Only the server can opt in, from an idle menu. Do not start the
+	-- restart timer, replay recording or introduction with a partial squad.
+	local staged = stageLineups and self.phase == "Menu" and self.mode == "Match"
+	self:createTeams(staged)
+	if staged then
+		self.nextVisual = 1
+		return
+	end
+	self:finishLineups()
+end
+
+function Match:prepareLineups()
+	local index = self.nextVisual
+	spawnVisual(self, self.actors[index])
+	if index < #self.actors then
+		self.nextVisual = index + 1
+	else
+		self.nextVisual = nil
+		self:finishLineups()
+	end
+end
+
+function Match:finishLineups()
+	local options = self.options
 	if self.mode == "Academy" or self.mode == "FreeArena" then
 		self.academy = Academy.new(self, options.drill, self.academyRecords)
 	else
@@ -461,6 +480,7 @@ function Match:start(options)
 end
 
 function Match:menu()
+	self.nextVisual = nil
 	self:cancelKick()
 	self:clearScene()
 	self:finishDecision()

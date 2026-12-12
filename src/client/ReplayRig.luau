@@ -101,9 +101,24 @@ function ReplayRig.cloneBall(source: BasePart, scene)
 	isolate(ball)
 	scene.parts[1] = ball
 	bindDetails(ball, scene, { [ball] = 1 })
+	-- A BasePart pivot does not carry its now-unwelded panels.
+	for _, part in scene.parts do
+		part.CFrame = CFrame.new(0, -510, 0)
+	end
 	ball.Parent = scene.folder
 	return ball
 end
+
+-- Subpixel stitching and studs account for hundreds of independent drawables
+-- in a 375 px inset. Keep the silhouettes, names/numbers and all face drivers.
+local fineDetails = {
+	["Crampon moulé"] = true,
+	["Lacet tissé"] = true,
+	["Fil de l’écusson"] = true,
+	["Reflet"] = true,
+	["Conque"] = true,
+	["Narine"] = true,
+}
 
 function ReplayRig.clone(source, scene, limit: number)
 	local model = source.model:Clone()
@@ -111,6 +126,13 @@ function ReplayRig.clone(source, scene, limit: number)
 		return nil
 	end
 	Skeleton.detach(model)
+	if not scene.event.fullScreen then
+		for _, part in model:GetChildren() do
+			if fineDetails[part.Name] then
+				part:Destroy()
+			end
+		end
+	end
 	isolate(model)
 	local driverParts = ReplayRig.poses(model, limit)
 	local drivers, indices = {}, table.create(limit)
@@ -120,6 +142,8 @@ function ReplayRig.clone(source, scene, limit: number)
 		drivers[part], indices[pose] = index, index
 	end
 	bindDetails(model, scene, drivers)
+	model:PivotTo(CFrame.new(0, -510, 0))
+	Skeleton.update(model)
 	model.Parent = scene.folder
 	return {
 		model = model,

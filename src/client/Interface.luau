@@ -350,6 +350,7 @@ function Interface.new(parent, config, send, camera, settings, matchOptions, sav
 	-- Submit the pitch, lighting and initial camera before the two UI batches.
 	-- The renderer can prepare the first shot while we build the detached GUI.
 	self.menu = fullFrame(self.gui, "Menu", menuInk, 1)
+	self.menu.Visible = false
 	self.menuScene = MenuScene.new(self.menu)
 	self.menuScene:setVisible(true)
 	self.menuScene:show("Match", GuiService.ReducedMotionEnabled)
@@ -358,15 +359,16 @@ function Interface.new(parent, config, send, camera, settings, matchOptions, sav
 	self:buildMenu()
 	-- Let Studio resolve the GUI's actual pixel size while the menu is hidden.
 	-- The first camera viewport can still be the engine's provisional 1 x 1.
-	self.menu.Visible = false
+	UIFeedback.watch(self.menu, settings.uiCue)
+	MenuNavigation.confine(self.menu)
+	self:refreshConfig()
 	gui.Parent = parent
 	task.wait()
-	UIFeedback.watch(self.menu, settings.uiCue)
 	self:buildOverlay()
 	UIFeedback.watch(self.overlay, settings.uiCue)
 	self.academyView:buildMatch(self.hud, self.gui, send)
 	UIFeedback.watch(self.academyView.result, settings.uiCue)
-	for _, scope in { self.menu, self.overlay, self.academyView.result } do
+	for _, scope in { self.overlay, self.academyView.result } do
 		MenuNavigation.confine(scope)
 	end
 	self.curtain = fullFrame(self.gui, "Fondu", ink, 1)
@@ -385,7 +387,6 @@ function Interface.new(parent, config, send, camera, settings, matchOptions, sav
 	self.menuScene:update(0)
 	self.menu.Visible = true
 	self:selectPage("Match")
-	self:refreshConfig()
 	self:setProfileStatus("loading")
 	GuiService.AutoSelectGuiEnabled = false
 	MenuInteraction.deviceChanged:Connect(function(device)

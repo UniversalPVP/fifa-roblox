@@ -84,6 +84,7 @@ function Motion:present(layer, title, instant, back)
 end
 
 function Motion:update(dt, scene, direct)
+	dt = math.min(dt, 0.05)
 	if self.previous then
 		self.exitElapsed += dt
 		local t = self.exitElapsed / exitTime
@@ -113,7 +114,7 @@ function Motion:update(dt, scene, direct)
 		self.entryAlpha = 1
 		nextProgress = 0
 	elseif scene.showcase and not direct then
-		local travel = if scene.travel.tween then scene.travel.progress.Value else 0
+		local travel = if scene.travel.tween then scene.travel.fraction else 0
 		if scene.shot == "Gallery" or scene.shot == "Locker" then
 			-- Keep the establishing shot and close-up clear. Reveal into the final framing.
 			nextProgress = if scene.detail then math.min(nextProgress, (travel - 0.55) / 0.40) else 0
@@ -123,7 +124,9 @@ function Motion:update(dt, scene, direct)
 		end
 	end
 	self.progress = math.clamp(nextProgress, self.progress, 1)
-	local alpha = self.entryAlpha * (1 - smooth(self.progress))
+	-- Fast legible reveal, soft landing. The incoming position and opacity
+	-- stay on the same curve even when reversing an unfinished transition.
+	local alpha = self.entryAlpha * (1 - self.progress) ^ 2
 	self.content.GroupTransparency = alpha
 	self.active.Position = UDim2.fromOffset(0, self.lift * alpha)
 end

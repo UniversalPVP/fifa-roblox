@@ -88,7 +88,6 @@ function MenuScene.new(parent)
 		parent = venue,
 		transform = trainingRoute(0),
 		name = "Joueur à l’échauffement",
-		sourceName = "H08",
 		route = trainingRoute,
 	})
 	academyPlayer:setKit(Color3.fromRGB(42, 115, 111), Color3.fromRGB(213, 230, 211))
@@ -97,7 +96,6 @@ function MenuScene.new(parent)
 		parent = venue,
 		transform = CFrame.lookAt(warmupSpot, warmupSpot + Vector3.new(-0.49, 0, -1)),
 		name = "Joueur aux étirements",
-		sourceName = "H04",
 		role = "Warmup",
 		seed = 41,
 	})
@@ -198,6 +196,9 @@ end
 function MenuScene:setSquad(roster, order, number, aperture)
 	local previous = self.cast.selected and self.cast.selected.actor
 	self.cast:lineup(roster, order, number)
+	self.player:setActor(roster[11])
+	self.academyPlayer:setActor(roster[8])
+	self.warmup:setActor(roster[4])
 	self.teamAperture = aperture
 	if self.shot == "Gallery" and self.detail and self.cast.selected.actor ~= previous then
 		self.pendingMove = not self.reducedMotion
@@ -245,6 +246,7 @@ function MenuScene:show(pageKey: string, reducedMotion: boolean): string
 	if shot ~= self.shot or reducedMotion ~= self.reducedMotion then
 		local changed = shot ~= self.shot
 		self.travel:cancel()
+		self.rushAtCut = self.rush or 0
 		self.pendingMove = changed and self.visible and self.lastFrame ~= nil and not reducedMotion
 		self.showcase = self.pendingMove
 		self.hold, self.closeup = nil, false
@@ -330,6 +332,7 @@ function MenuScene:setVisible(visible: boolean)
 		table.clear(self.stadiumEffects)
 	end
 	self.travel:cancel()
+	self.rush, self.rushAtCut = 0, 0
 	self.lastFrame, self.pendingMove, self.hold, self.showcase = nil, false, nil, false
 	self.detail, self.closeup = true, false
 	self.player:setVisible(visible, self.reducedMotion == true)
@@ -352,6 +355,15 @@ end
 
 function MenuScene:prepare(dt)
 	local travellingInside = self.shot ~= "Pitch" and self.shot ~= "Overview"
+	if not self.lastFrame then
+		return
+	end
+	-- Use any heartbeats before Studio resolves the viewport. The buttons
+	-- never wait for geometry. Defer the rest until the GUI has a size.
+	if not self.canvas.Parent.Visible then
+		self.player:tryLoad()
+		return
+	end
 	if travellingInside then
 		if not self:buildNextRoom() then
 			self.cast:prepareNext(self.shot)
@@ -359,7 +371,7 @@ function MenuScene:prepare(dt)
 		return
 	end
 	-- Do not add a room on top of a long startup frame or a new player.
-	if self.player:tryLoad(dt) then
+	if self.player:tryLoad() then
 		return
 	end
 	self.spareTime = (self.spareTime or 0) + dt
@@ -367,7 +379,7 @@ function MenuScene:prepare(dt)
 		return
 	end
 	self.spareTime = 0
-	if self.academyPlayer:tryLoad(dt) or self.warmup:tryLoad(dt) then
+	if self.academyPlayer:tryLoad() or self.warmup:tryLoad() then
 		return
 	end
 	self:buildNextRoom()
@@ -406,7 +418,7 @@ function MenuScene:update(dt: number)
 		self.pendingMove = false
 	end
 	if self.travel.tween then
-		frame, fov, focusPoint = self.travel:sample(frame, fov, focusPoint)
+		frame, fov, focusPoint = self.travel:sample(frame, fov, focusPoint, dt)
 	end
 	local portrait = self.shot == "Gallery" or self.shot == "Locker"
 	if not self.travel.tween and self.showcase then
@@ -452,15 +464,19 @@ function MenuScene:update(dt: number)
 	-- no delayed effect survives a route change or a reduced-motion request.
 	local rush = 0
 	if self.travel.tween and not self.reducedMotion then
-		rush = math.sin(math.pi * self.travel.progress.Value) ^ 2 * math.clamp((self.travel.length - 8) / 55, 0, 1)
+		rush = math.sin(math.pi * self.travel.fraction) ^ 2 * math.clamp((self.travel.length - 8) / 55, 0, 1)
 	end
-	self.blur.Size = if self.reducedMotion then 0 else self.ambientBlur + 12 * rush
+	if self.travel.tween then
+		rush += (self.rushAtCut or 0) * math.max(0, 1 - self.travel.elapsed / 0.11) ^ 2
+	end
+	self.rush = math.min(1, rush)
+	self.blur.Size = if self.reducedMotion then 0 else self.ambientBlur + 12 * self.rush
 	self.blur.Enabled = self.blur.Size > 0.05
 	self.lastFrame, self.lastFov, self.lastFocus = frame, fov, focusPoint
 	camera.CameraType = Enum.CameraType.Scriptable
 	camera.CFrame = frame
 	camera.Focus = CFrame.new(focusPoint)
-	camera.FieldOfView = fov + 4 * rush
+	camera.FieldOfView = fov + 4 * self.rush
 end
 
 return MenuScene

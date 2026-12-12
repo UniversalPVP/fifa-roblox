@@ -1,5 +1,72 @@
 # Rapport de tests
 
+## Version 2.13.0 · Premier affichage, transitions et ralentis · 12 décembre 2026
+
+Construction locale Rojo `build/PleinAxe-v2.13.0.rbxl`. SHA-256 `90A7AF4A917131D5813248989F727E6798D82CAFE51B5FEE85C7922D765BCEEB`. Aucun changement de sauvegarde. Aucune publication Roblox.
+
+### Chargement et commandes
+
+Play Solo sur le même poste, fenêtre 2531 × 1124, sans vidéo pendant la mesure. Chaque essai repart de F5 avec une nouvelle session. Les caches de Studio et du système peuvent rester chauds. `studio-menu-startup.client.luau` est ajouté à ReplicatedFirst dans une copie locale de diagnostic. Les délais partent de la sonde. La première image désigne l’intervalle de rendu où les commandes deviennent visibles. Les colonnes suivantes couvrent les cinq secondes qui suivent. Toutes les durées sont en ms.
+
+| Version et essai | Boutons visibles | Joueur visible | Première image | Images suivantes | P95 | Maximum | Plus de 33,33 ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2.12.0 · 1 | 2107 | 2797 | 141,0 | 294 | 18,41 | 73,9 | 1 |
+| 2.12.0 · 2 | 2179 | 2955 | 120,3 | 276 | 18,93 | 264,5 | 2 |
+| 2.13.0 · 1 | 2098 | 2391 | 143,3 | 295 | 17,79 | 77,5 | 1 |
+| 2.13.0 · 2 | 1972 | 2245 | 120,2 | 294 | 18,22 | 67,6 | 2 |
+| 2.13.0 · 3 | 2006 | 2295 | 128,1 | 297 | 17,85 | 60,4 | 1 |
+| 2.13.0 · 4 | 2033 | 2309 | 125,2 | 296 | 17,93 | 67,9 | 1 |
+
+La médiane d’apparition des commandes passe de 2143 à 2019,5 ms sur ces essais. Le pic après affichage de 264,5 ms a été reproduit sur l’ancienne version. Une version intermédiaire a aussi eu une première image à 255,7 ms. La version retenue lance la préparation du joueur dès que l’effectif local est prêt, y compris pendant la résolution de la taille initiale de l’écran. Elle ne bloque pas la navigation sur la fabrication des personnages. Ces séries courtes ne garantissent pas la disparition de tout pic.
+
+Essai séparé avec `studio-menu-early.client.luau`. Clic souris dès la première image de Match rapide, puis Carrière manager, Carrière joueur, Mon équipe, Paramètres, Entraînement et retour. Six destinations atteintes, déplacement de la cible 0 px. Sur 300 images, médiane 16,64 ms, P95 19,97 ms et maximum 55,08 ms. Le joueur extérieur n’apparaît alors qu’au retour sur le terrain.
+
+### Premières transitions et passage au match
+
+Maximum par trajet en ms à 1920 × 1080. Deux sessions Play Solo du fichier livré. `studio-menu-cold.luau` clique sur les mêmes rubriques dans le même ordre dès le premier parcours puis les revisite.
+
+| Parcours | Manager | Joueur | Équipe | Entraînement | Paramètres | Match rapide |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A · premier | 25 | 28 | 35 | 21 | 35 | 25 |
+| A · suivant | 25 | 25 | 28 | 21 | 18 | 25 |
+| B · premier | 25 | 25 | 39 | 22 | 29 | 25 |
+| B · suivant | 22 | 30 | 25 | 20 | 18 | 24 |
+
+P95 entre 17 et 19 ms. Le retour sur la page Match rapide et la validation de Lancer le match sont mesurés séparément. Après validation, les 22 modèles sont présents à 604 et 680 ms, la caméra sort du menu à 674 et 769 ms et la sculpture des maillages se termine à 2694 et 2224 ms. Les pics sur les sept secondes du lancement atteignent encore 150 et 219 ms. Sur la copie de test des ralentis à 2531 × 1124, la caméra a quitté le menu à 616 ms, le pic était de 189 ms et les maillages ont fini de charger à 4880 ms. Le chargement du stade et des effectifs reste variable. La répartition des créations sur plusieurs battements serveur peut prolonger le passage au terrain.
+
+### Navigation, caméra et personnages dans le fichier livré
+
+À 1920 × 1080, `studio-menu-frame-times` a compté 300 images à l’accueil (médiane 16,58 ms, P95 17,83 ms, maximum 18,44 ms). Six changements de rubrique rapprochés ont produit 383 images (médiane 16,61 ms, P95 17,98 ms, maximum 33,84 ms, une au-delà de 33,33 ms). Les trajets lissent les virages, gardent le flou lors d’une inversion et limitent le rattrapage de la caméra après une image longue. Le personnage principal suit le rendu et les portraits se mettent à jour jusqu’à 60 Hz.
+
+- 16 contrôles caméra réussis, avec 89 images en mouvement et 3,19 studs de dégagement minimal sur la boucle d’échauffement. 16 contrôles d’apparition et d’interruption à la souris. 82 contrôles du gestionnaire manette, dont le trajet vers le manager en 1,10 s et la visibilité du contenu après focus en 132 ms. 26 états de navigation, 150 contrôles des boutons et sons, 116 mesures sur 29 icônes. L’émulateur de manette de Studio a aussi servi au clip LB/RB, validation, retour et focus sur Configurer.
+- `studio-menu-layout` sur les dix pages et la navigation. Aucune anomalie signalée à 1920 × 1080 (459 contrôles), 2560 × 1440 (459), 1366 × 768 (461), 896 × 414 (432), 414 × 896 (442) et 390 × 844 (442). Simulateur de Studio, commandes clavier et souris virtuelles. Aucune manette physique ni téléphone réel testés.
+- La première mesure des jongles a échoué sur l’appui. La sonde pouvait mémoriser le pied déjà engagé sous le ballon encore au sol. Elle exige maintenant que les deux pieds soient à moins de 0,02 stud de la pose de repos pour établir sa référence, sans changer les seuils de contrôle. Nouvelle session, quatre trajectoires, touches gauche, droite, gauche. Dérive maximale 0,017 stud, centre du pied d’appui au plus à 0,146 stud, écart maximal au ballon sur les trois contacts 0,027 stud. Sur une deuxième session, dérive de 0,007 stud et écart maximal au ballon de 0,030 stud. Échange dans la galerie, regards au vestiaire et retour du maillot à sa longueur initiale vérifiés.
+- Lancement depuis Match rapide, 22 joueurs et rappel de l’arbitre chargé. Pause, écran de remplacements, reprise, nouvelle pause et retour à Match rapide. Aperçus des deux carrières en profil de session locale. Aucun test de conservation après reconnexion pour cette modification.
+
+### Entrée, lecture et fermeture du replay
+
+Dans une copie Studio des mêmes sources, départ par Match rapide. Les tirs de `tests/studio-replay-shot.luau` imposent les placements, la reprise de l’horloge et la vitesse initiale pour répéter un but et un montant. Le moteur gère le contact, l’incident et les caméras. Aucune commande de diagnostic dans le fichier livré. `tests/studio-replay-sample.luau` observe la fenêtre réellement affichée, la position du ballon et sa fermeture. Comparaison à 2531 × 1124 sans enregistrement vidéo. Entrée = maximum pendant les premières 450 ms, sortie = maximum des dix images suivantes. Les mesures portent sur les intervalles entre images du client, toutes tâches confondues.
+
+| Incident | Entrée (ms) | P95 lecture (ms) | Sortie (ms) | Images pendant le replay |
+| --- | ---: | ---: | ---: | ---: |
+| But 2.12.0 · 1 | 129,2 | 25,3 | 55,3 | 155 |
+| But 2.12.0 · 2 | 127,6 | 25,6 | 56,1 | 151 |
+| But 2.13.0 · 1 | 45,9 | 26,6 | 58,6 | 145 |
+| But 2.13.0 · 2 | 43,1 | 27,4 | 52,9 | 149 |
+| Poteau 2.12.0 | 66,9 | 49,9 | 31,8 | 57 |
+| Poteau 2.13.0 · 1 | 48,0 | 42,8 | 23,9 | 81 |
+| Poteau 2.13.0 · 2 | 49,0 | 45,1 | 25,7 | 81 |
+
+Le but démarre plus régulièrement. Son P95 pendant la lecture reste légèrement supérieur à celui de 2.12.0 et sa sortie peut encore dépasser 50 ms. Les deux incrustations affichent 81 images du client sur environ 2,33 s. La scène secondaire est rééchantillonnée à 24 Hz, la vue principale reste indépendante. Le plein écran conserve 20 personnages, la fenêtre jusqu’à 9. Les tirages complets de cette série ont relu 57 échantillons et le ballon a parcouru plus de 41 studs dans les deux cas.
+
+Deux essais supplémentaires avec Entrée ont fermé la vue au bout de 0,69 et 0,72 s. Après fermeture, aucune copie dans le WorldModel ni dans la scène de replay et aucun élément masqué sur les 22 joueurs. Vérification de 812 MeshParts renseignés et de 292 textures présentes sur les 292 éléments tissés. Nouvelle paire de tirs enregistrée à 1920 × 1080 pour la vidéo, avec 3,26 s de replay après but et 2,35 s en incrustation. Les arrêts, occasions manquées et fautes importantes empruntent cette préparation commune et restent à rejouer individuellement dans Studio.
+
+### Vérifications techniques et dossier d’envoi
+
+- Selene sur les fichiers Luau modifiés ou créés, aucun diagnostic. Compilation Luau, contrôle StyLua, `git diff --check` et construction Rojo réussis. La console Studio n’a signalé aucune erreur de jeu lors des dernières sessions de validation.
+- `tests/match-smoke.ps1` exécute les modules Luau hors Studio. Trois matchs complets, 319 contrôles ciblés, 14 contrôles du tampon de replay et 6 de présentation des tirs au but. Une première exécution a détecté que le retour de l’arène libre ne reconstruisait plus les 22 joueurs. Le retour à l’effectif complet est rétabli. Quatre nouveaux cas contrôlent notamment l’annulation de la préparation et l’absence de temps débité. Dans Studio, les tests ont porté sur les lancements, les actions préparées, la pause, la reprise et le retour. Aucun match complet joué manuellement dans cette série.
+- `build/PLEIN-AXE-Captures/A-LIRE.html` réunit 29 captures, deux parcours du menu et un clip des deux replays. Vidéos Studio à vitesse réelle avec audio, encodées en H.264 et AAC. Les vidéos illustrent les actions. Les mesures de fluidité proviennent des lectures du client hors enregistrement.
+
 ## Version 2.12.0 · Menu vert du Méridien · 12 décembre 2026
 
 Construction locale Rojo `build/PleinAxe-v2.12.0.rbxl`. SHA-256 `EF3F423712993EC5D8FBA0D5CF17D0096580D876F79B609DBE3BF8277313610F`. Aucun changement de format de profil. Aucune publication Roblox.

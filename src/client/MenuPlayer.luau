@@ -1,5 +1,4 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("PleinAxe")
 local Idle = require(script.Parent.MenuIdle)
@@ -7,12 +6,12 @@ local AthletePose = require(Shared.AthletePose)
 local Face = require(Shared.FootballerFace)
 local Skeleton = require(Shared.FootballerSkeleton)
 local Mesh = require(Shared.CharacterMesh)
+local FootballerModel = require(Shared.FootballerModel)
 
 type Scene = {
 	parent: Instance,
 	transform: CFrame,
 	ball: BasePart?,
-	sourceName: string?,
 	role: string?,
 	seed: number?,
 	name: string?,
@@ -32,31 +31,6 @@ local SIDES = {
 local function part(model, name)
 	local child = model:FindFirstChild(name)
 	return if child and child:IsA("BasePart") then child else nil
-end
-
-local function sourcePlayer(sourceName: string?)
-	local stadium = Workspace:FindFirstChild("PleinAxeArena")
-	local footballers = stadium and stadium:FindFirstChild("Footballers")
-	if not footballers then
-		return nil
-	end
-	local striker = footballers:FindFirstChild(sourceName or "H11")
-	if striker and striker:IsA("Model") then
-		return striker
-	end
-	if sourceName then
-		return nil
-	end
-	local fallback, number = nil, 1
-	for _, model in footballers:GetChildren() do
-		if model:IsA("Model") and model.Name:sub(1, 1) == "H" and model:GetAttribute("Keeper") == false then
-			local candidate = model:GetAttribute("Number") or 0
-			if candidate > number then
-				fallback, number = model, candidate
-			end
-		end
-	end
-	return fallback
 end
 
 local function prepareRig(model, transform, worldSpace)
@@ -251,7 +225,7 @@ function MenuPlayer.new(parent: GuiObject, scene: Scene?)
 		visible = false,
 		time = 0,
 		elapsed = 0,
-		retry = 0,
+		interval = if scene and scene.ball then 0 else POSE_INTERVAL,
 	}, MenuPlayer)
 	view.Destroying:Once(function()
 		self:clearRig()
@@ -260,14 +234,21 @@ function MenuPlayer.new(parent: GuiObject, scene: Scene?)
 end
 
 function MenuPlayer:clearRig()
-	if self.sourceConnection then
-		self.sourceConnection:Disconnect()
-		self.sourceConnection = nil
+	if self.pending then
+		self.pending:Destroy()
+		self.pending = nil
 	end
 	if self.rig then
 		self.rig.model:Destroy()
+		self.rig = nil
 	end
-	self.rig, self.source, self.retry = nil, nil, 0
+end
+
+function MenuPlayer:setActor(actor)
+	if actor ~= self.actor then
+		self:clearRig()
+		self.actor = actor
+	end
 end
 
 function MenuPlayer:applyKit()
@@ -302,33 +283,33 @@ function MenuPlayer:setKit(shirt: Color3, accent: Color3)
 	end
 end
 
-function MenuPlayer:loadRig()
+-- Build off-stage, then pose the finished rig before the first visible frame.
+function MenuPlayer:tryLoad(): boolean
+	if not self.visible or self.rig or not self.actor then
+		return false
+	end
+	if not self.pending then
+		self.pending = FootballerModel.new(self.actor).model
+		return true
+	end
+	local model = self.pending
+	if (model:GetAttribute("SculptPending") or 0) > 0 then
+		return false
+	end
+	self.pending = nil
 	local scene = self.scene
-	local source = sourcePlayer(scene and scene.sourceName)
-	if not source or not source.Archivable or (source:GetAttribute("SculptPending") or 0) > 0 then
-		return
-	end
-	local model = source:Clone()
-	if scene then
-		model.Name = scene.name or "Joueur de présentation"
-	end
+	model.Name = if scene then scene.name or "Joueur de présentation" else model.Name
 	local rig = prepareRig(model, if scene then scene.transform else CFrame.identity, scene ~= nil)
 	if not rig then
 		model:Destroy()
-		return
+		return false
 	end
-	self.rig, self.source = rig, source
+	self.rig = rig
 	self:applyKit()
 	Face.expression(rig.head, "focus")
 	self:pose(0)
-	if self.visible or not scene then
-		model.Parent = self.world
-	end
-	self.sourceConnection = source.AncestryChanged:Connect(function()
-		if not source:IsDescendantOf(Workspace) then
-			self:clearRig()
-		end
-	end)
+	model.Parent = self.world
+	return true
 end
 
 function MenuPlayer:place(transform: CFrame)
@@ -360,26 +341,14 @@ function MenuPlayer:setVisible(visible: boolean, reducedMotion: boolean)
 	end
 end
 
-function MenuPlayer:tryLoad(dt: number): boolean
-	if self.visible and not self.rig then
-		self.retry -= dt
-		if self.retry <= 0 then
-			self.retry = 0.08
-			self:loadRig()
-			return self.rig ~= nil
-		end
-	end
-	return false
-end
-
 function MenuPlayer:update(dt: number)
 	if self.visible and self.rig and not self.reducedMotion then
 		self.time += math.min(dt, 0.1)
 		self.elapsed += dt
-		if self.elapsed >= POSE_INTERVAL then
+		if self.elapsed >= self.interval then
 			self:pose(self.time - self.lastPose)
 			self.lastPose = self.time
-			self.elapsed %= POSE_INTERVAL
+			self.elapsed = if self.interval == 0 then 0 else self.elapsed % self.interval
 		end
 	end
 end

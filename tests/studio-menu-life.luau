@@ -40,12 +40,25 @@ local jogger = venue:WaitForChild("Joueur à l’échauffement")
 local jogStart = jogger.Root.Position
 local left, right = hero["Crampon gauche"], hero["Crampon droit"]
 local radius = ball.Size.Y * 0.5
+-- The ball can still be on the ground while one boot is already
+-- scooping it. Only record a reference when BOTH boots are at rest.
+local scene = require(player.PlayerScripts.PleinAxeClient.MenuVenue)
+local keepUps = require(player.PlayerScripts.PleinAxeClient.MenuKeepUps)
+local ground = scene.origin + scene.playerPosition
+local pose = CFrame.lookAt(ground, ground + Vector3.new(0.45, 0, -1))
+local scale = hero:GetAttribute("RigScale")
+local homeL, homeR = pose * (keepUps.stance(-1) * scale), pose * (keepUps.stance(1) * scale)
 local rest, active, finished, peaks, direction = nil, false, false, 0, 0
 local last, contact, side, turns = nil, nil, nil, {}
 local apex, support, supportError = 0, 0, 0
 sample(95, function()
 	local y = ball.Position.Y
-	if not rest and y <= radius + 0.04 then
+	if
+		not rest
+		and y <= radius + 0.04
+		and (left.Position - homeL).Magnitude < 0.02
+		and (right.Position - homeR).Magnitude < 0.02
+	then
 		rest = { ball = ball.CFrame, feet = { left.Position, right.Position } }
 	end
 	if not rest then
@@ -82,7 +95,10 @@ assert(turns[1].side ~= turns[2].side and turns[2].side ~= turns[3].side, "Alter
 for _, turn in turns do
 	assert(math.abs(turn.clearance) < 0.21, "Contact éloigné du crampon")
 end
-assert(support < 0.24 and supportError < 0.12, "Pied d’appui mobile")
+assert(
+	support < 0.24 and supportError < 0.12,
+	string.format("Pied d’appui mobile (hauteur %.3f, dérive %.3f)", support, supportError)
+)
 task.wait(0.9)
 assert((ball.Position - rest.ball.Position).Magnitude < 0.02, "Ballon au repos")
 assert((jogger.Root.Position - jogStart).Magnitude > 0.2 and warmup ~= jogger, "Atelier de terrain")
@@ -139,6 +155,7 @@ return {
 	contacts = turns,
 	height = apex,
 	plantedDrift = supportError,
+	plantedHeight = support,
 	gaze = bothFace,
 	answerAfter = response - firstGesture,
 	hem = hem,

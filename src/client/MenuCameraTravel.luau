@@ -135,27 +135,33 @@ function Travel:start(frame, fov, focus, destination)
 	self.samples, self.length = track(route(frame.Position - self.origin, destination.Position - self.origin))
 	local duration = math.clamp(0.24 + self.length / 130, 0.27, 1.10)
 	self.progress.Value = 0
-	self.tween = TweenService:Create(
-		self.progress,
-		TweenInfo.new(duration, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut),
-		{ Value = 1 }
-	)
+	self.elapsed, self.duration = 0, duration
+	self.tween =
+		TweenService:Create(self.progress, TweenInfo.new(duration, Enum.EasingStyle.Linear), { Value = 1 })
 	self.tween:Play()
 end
 
-function Travel:sample(target, fov, focus)
-	local t = self.progress.Value
+function Travel:sample(target, fov, focus, dt)
+	-- A long render must not skip the whole approach or dump the missed
+	-- time into the next frame. The page and lens read this same sample.
+	self.elapsed = math.min(self.duration * self.progress.Value, self.elapsed + math.min(dt, 0.05))
+	local t =
+		TweenService:GetValue(self.elapsed / self.duration, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+	self.fraction = t
 	if t >= 1 then
 		self:cancel()
 		return target, fov, focus
 	end
 	local distance = self.length * t
 	local p = at(self.samples, distance)
-	local ahead = at(self.samples, math.min(self.length, distance + 6))
-	local heading = ahead - p
-	local arrival = ease((t - 0.60) / 0.40)
+	-- Centre the tangent on a point slightly ahead, smoothing both sides
+	-- of each bend instead of snapping as the camera passes the door.
+	local ahead = at(self.samples, math.min(self.length, distance + 7))
+	local behind = at(self.samples, math.max(0, distance - 3.5))
+	local heading = ahead - behind
+	local arrival = ease((t - 0.57) / 0.43)
 	local rotation = self.frame.Rotation
-	if self.length > 15 and heading.Magnitude > 0.01 then
+	if self.length > 15 and heading.X * heading.X + heading.Z * heading.Z > 0.0001 then
 		local guide = CFrame.lookAt(Vector3.zero, heading)
 		rotation = rotation:Lerp(guide, ease(t / 0.30))
 	end

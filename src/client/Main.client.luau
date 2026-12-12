@@ -27,6 +27,7 @@ local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 playerGui.ScreenOrientation = Enum.ScreenOrientation.LandscapeSensor
 
+require(resources.CharacterMesh).bindTextiles()
 local defaults = Preferences.defaults()
 local settings = defaults.settings
 local audio = MatchAudio.new(settings, Constants)
@@ -136,6 +137,14 @@ task.spawn(function()
 	end
 end)
 
+RunService.Heartbeat:Connect(function()
+	camera.replay:prepareNext()
+	local pending = camera.replay.pending
+	if pending and not pending.event.fullScreen then
+		replayView:prepareField(camera.arena, pending.event)
+	end
+end)
+
 RunService:BindToRenderStep("PleinAxe", Enum.RenderPriority.Camera.Value + 2, function(dt)
 	camera:update(
 		dt,
@@ -161,7 +170,15 @@ RunService:BindToRenderStep("PleinAxe", Enum.RenderPriority.Camera.Value + 2, fu
 	local view = workspace.CurrentCamera
 	if view then
 		cinematics:update(view.ViewportSize, settings)
-		replayView:update(view.ViewportSize, camera.arena, camera.playback, camera.replayAngle, settings, dt)
+		replayView:update(
+			view.ViewportSize,
+			camera.arena,
+			camera.playback,
+			camera.replayAngle,
+			settings,
+			dt,
+			camera.replay.pending
+		)
 	end
 end)
 

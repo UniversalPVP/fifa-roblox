@@ -247,7 +247,7 @@ local function careerCommand(player, verb, data)
 				if plan then plan.lineup else nil, if plan then plan.instructions else nil
 			team.home, team.away, team.overtime = career.club, fixture.opponent, false
 			careerMatch = { userId = player.UserId, fixture = fixture.id, career = career }
-			match:start(options(team, match))
+			match:start(options(team, match), true)
 		end
 	end
 end
@@ -317,7 +317,7 @@ local function playerCareerCommand(player, verb, data, budget)
 			local setup = options(team, match)
 			setup.playerCareer = PlayerCareer.startingPlayer(career, profile.playerCareerName)
 			playerCareerMatch = { userId = player.UserId, fixture = fixture.id, career = career }
-			match:start(setup)
+			match:start(setup, true)
 		end
 	end
 end
@@ -365,7 +365,7 @@ Command.OnServerEvent:Connect(function(player, verb, payload)
 		end
 		return
 	end
-	if player ~= host then
+	if player ~= host or match.nextVisual then
 		return
 	end
 	local data = if type(payload) == "table" then payload else {}
@@ -421,7 +421,7 @@ Command.OnServerEvent:Connect(function(player, verb, payload)
 	if verb == "Start" and (match.phase == "Menu" or match.phase == "Fulltime") then
 		careerMatch = nil
 		playerCareerMatch = nil
-		match:start(options(data, match))
+		match:start(options(data, match), true)
 	elseif verb == "CareerNew" or verb == "CareerPlay" or verb == "CareerSim" or verb == "CareerSeason" then
 		careerCommand(player, verb, data)
 	elseif
@@ -466,6 +466,18 @@ Command.OnServerEvent:Connect(function(player, verb, payload)
 end)
 
 RunService.Heartbeat:Connect(function(frameTime)
+	if match.nextVisual then
+		-- One rendered actor per heartbeat. Nothing enters the fixed-step
+		-- accumulator during staging, including the frame that ends it.
+		match:prepareLineups()
+		if not match.nextVisual then
+			pendingMove = nil
+			accumulator, renderTime, snapshotTime = 0, 0, 0
+			match:render()
+			sendState()
+		end
+		return
+	end
 	applyPendingMove(os.clock())
 	accumulator = math.min(accumulator + frameTime, 0.14)
 	while accumulator >= MatchTune.Step do
