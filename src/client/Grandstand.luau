@@ -4,7 +4,7 @@ local Plan = require(Shared.StadiumPlan)
 local Mesh = require(script.Parent.VenueMesh)
 local V, C, R = Vector3.new, CFrame.new, Color3.fromRGB
 local coal, cream, ochre = R(42, 44, 52), R(241, 231, 211), R(218, 159, 68)
-local rail, seat, steel = R(184, 183, 170), R(39, 92, 103), R(83, 89, 90)
+local rail, seat, steel = R(184, 183, 170), R(225, 227, 233), R(83, 89, 90)
 local home = { R(24, 93, 76), R(25, 118, 92), R(30, 74, 71), cream, R(71, 130, 106), R(23, 58, 50) }
 local away = { R(148, 52, 43), R(184, 62, 47), R(57, 62, 98), cream, R(196, 99, 51), R(112, 60, 55) }
 local neutral = {
@@ -24,7 +24,7 @@ local Grandstand = {}
 local function seats(g)
 	for j = 1, S.Seats do
 		local p = C((j - 6.5) * 1.68, 0, 0.2)
-		local tone = if j % 3 == 0 then R(49, 104, 115) else seat
+		local tone = if j % 3 == 0 then R(250, 248, 245) else seat
 		g:box(p * C(0, 0.39, 0.2), 0.59, 0.78, 0.41, steel)
 		g:box(p * C(0, 0.84, -0.09), 1.37, 0.17, 1.04, tone)
 		g:loft(
@@ -32,6 +32,19 @@ local function seats(g)
 			6,
 			{ { 0.79, 0.74, 0.16, seat }, { 1.68, 0.78, 0.16, tone, 0.14 }, { 1.95, 0.64, 0.12, tone, 0.18 } }
 		)
+	end
+end
+-- The high tiers are permanently occupied. Retain the rolled top and
+-- seat pan there, without hidden pedestals, side walls and undersides.
+local function highSeats(g)
+	for j = 1, S.Seats do
+		local x = (j - 6.5) * 1.68
+		local function at(w, h, z)
+			return V(x + w, h, z)
+		end
+		g:face(at(-0.67, 0.88, -0.41), at(-0.67, 0.88, 0.61), at(0.67, 0.88, 0.61), at(0.67, 0.88, -0.41), seat)
+		g:face(at(-0.67, 0.88, 0.61), at(-0.63, 1.96, 0.81), at(0.63, 1.96, 0.81), at(0.67, 0.88, 0.61), seat)
+		g:bar(at(-0.63, 1.93, 0.81), at(0.63, 1.93, 0.81), 0.14, seat)
 	end
 end
 local function stairs(g)
@@ -46,37 +59,20 @@ local function stairs(g)
 	g:bar(V(x, 0, 0), V(x, 2.18, 0), 0.087, steel)
 	g:bar(V(x, 2.18 - S.Rise * 0.5, -S.Tread * 0.5), V(x, 2.18 + S.Rise * 0.5, S.Tread * 0.5), 0.104, rail)
 end
-local function truss(g)
-	for i = -1, 1 do
-		local x = i * 7
-		g:box(V(x, 28, 43.6), 0.42, 6.1, 0.42, steel)
-		local function upper(z)
-			return V(x, 34.59 - z * 0.092, z)
-		end
-		local function lower(z)
-			return V(x, 34.33 - z * 0.15, z)
-		end
-		g:bar(lower(3), lower(44), 0.27, steel)
-		g:bar(upper(3), upper(44), 0.28, rail)
-		for j = 1, 8 do
-			local z = 3 + (j - 1) * 5.1
-			g:bar(upper(z), lower(z + 5.1), 0.16, steel)
-			g:bar(lower(z + 5.1), upper(z + 5.1), 0.13, steel)
-		end
-		for j = 1, 4 do
-			g:box(V(x - 6 + j * 2.7, 27.85, 44.22), 0.12, 5.6, 0.24, rail)
-		end
-	end
-	for j = 0, 7 do
-		local x = -10.5 + j * 3
-		g:bar(V(x, 35.35, 2.1), V(x, 31.33, 46), 0.116, steel)
-	end
-	g:box(V(0, 32.88, 4.2), 11.2, 1.12, 0.38, coal)
-	for i = -5, 5 do
-		g:box(V(i, 32.87, 3.98), 0.82, 0.76, 0.14, cream)
-	end
+local palettes = {
+	{ R(28, 114, 208), R(41, 147, 226), cream },
+	{ R(204, 56, 36), R(240, 156, 47), R(151, 49, 41) },
+	{ R(200, 43, 33), cream, R(144, 37, 29) },
+	{ R(32, 58, 98), R(56, 83, 130), R(26, 46, 74) },
+}
+local function seatTone(id, row, j)
+	local choice = if id == 3
+		then (if row == 4 or row == 13 then 2 else 1)
+		elseif id == 2 then 1 + ((row * 7 + j * j) % 11) % 3
+		elseif id == 1 then (if row == 3 then 2 else 1)
+		else 1 + (row + j) % 3
+	return palettes[id][choice]
 end
-
 local function fan(g, rng, cf, palette, style)
 	local function pick(t)
 		return t[rng:NextInteger(1, #t)]
@@ -164,6 +160,44 @@ local function fan(g, rng, cf, palette, style)
 	end
 end
 
+-- Short-range rows keep the animated rigs. Higher bends share a compact
+-- seated profile with a tapered jacket and head, under a third of the faces.
+local function seated(g, rng, cf, palette)
+	local jacket = if rng:NextNumber() > 0.52
+		then palette[rng:NextInteger(1, #palette)]
+		else neutral[rng:NextInteger(1, #neutral)]
+	local tone = skin[rng:NextInteger(1, #skin)]
+	g:loft(cf, 5, {
+		{ 0.91, 0.54, 0.39, coal },
+		{ 1.31, 0.53, 0.42, coal, -0.25 },
+		{ 2.1, 0.61, 0.38, jacket, -0.12 },
+		{
+			2.29,
+			0.34,
+			0.29,
+			jacket,
+			-0.14,
+		},
+	})
+	local head = cf
+		* C(rng:NextNumber(-0.056, 0.056), rng:NextNumber(2.16, 2.29), -0.16)
+		* CFrame.Angles(0, rng:NextNumber(-0.24, 0.24), 0)
+	g:loft(head, 5, {
+		{ 0, 0.21, 0.23, tone },
+		{ 0.29, 0.34, 0.34, tone },
+		{ 0.52, 0.32, 0.32, tone },
+		{
+			0.68,
+			0.22,
+			0.21,
+			hair[rng:NextInteger(1, #hair)],
+		},
+	})
+	for _, s in { -1, 1 } do
+		g:bar(cf * V(0.31 * s, 0.19, -0.71), cf * V(0.29 * s, 1.3, -0.56), 0.3, coal)
+		g:bar(cf * V(0.55 * s, 1.89, -0.22), cf * V(0.38 * s, 1.35, -0.78), 0.22, tone)
+	end
+end
 local function rowTemplate(side, index)
 	local palette = if side == "H" then home else away
 	local key = "Public " .. side .. " " .. index
@@ -174,7 +208,7 @@ local function rowTemplate(side, index)
 			if rng:NextNumber() < (if index > 10 then 0 elseif index > 8 then 0.61 else 0.11) then
 				continue
 			end
-			fan(
+			(if index >= 14 then seated else fan)(
 				g,
 				rng,
 				C((j - 6.5) * 1.68, 0, rng:NextNumber(-0.07, 0.08)),
@@ -224,8 +258,9 @@ function Grandstand.build(arena, scenery, id)
 		return
 	end
 	local chair = Mesh:bake("Coques", seats)
+	local high = if id >= 2 then Mesh:bake("Coques de balcon", highSeats) else chair
 	local stairsMesh = Mesh:bake("Allée", stairs)
-	local steelwork = Mesh:bake("Charpente", truss)
+
 	local crowd = Instance.new("Folder")
 	crowd.Name = "Spectators"
 	local rng = Random.new(322)
@@ -236,19 +271,11 @@ function Grandstand.build(arena, scenery, id)
 		local scale = V(st.width / S.Bay, 1, 1)
 		for bay = 1, st.count do
 			local tile = Plan.place(st, bay)
-			if id >= 3 or id == 2 and st.covered then
-				Mesh.put(
-					steelwork,
-					scenery,
-					tile * C(0, if id == 4 then S.CrownLift else 0, 0),
-					if id == 4 then scale * V(1, 1, 1.28) else scale
-				)
-			end
 			local portal = Plan.isPortal(st, bay)
 			for row = if portal then 8 else 1, Plan.rows(id, i, bay) do
 				local y, z = Plan.row(row)
 				local step = tile * C(0, y, z)
-				Mesh.put(chair, scenery, step, scale)
+				Mesh.put(if row > S.Rows then high else chair, scenery, step, scale).Color = seatTone(id, row, bay)
 				Mesh.put(stairsMesh, scenery, step, scale)
 				places += S.Seats
 				local style = if row == 1 or (i == 2 or i == 3) and row % 5 == 0
@@ -260,6 +287,8 @@ function Grandstand.build(arena, scenery, id)
 				end
 				if id == 1 then
 					style = rng:NextInteger(9, 10)
+				elseif row > S.Rows and style ~= 1 and style ~= 7 then
+					style = rng:NextInteger(14, 16)
 				elseif id >= 3 and style >= 3 and style <= 6 and (id == 4 or row % 2 == 0) then
 					style = rng:NextInteger(11, 13)
 				end
@@ -271,6 +300,46 @@ function Grandstand.build(arena, scenery, id)
 			end
 		end
 		task.wait()
+	end
+	if id == 1 then
+		for j = 3, 7 do
+			local detail = folders(folders(crowd, "Presse " .. j), "Detail")
+			for r = 0, 3 do
+				local y, z = Plan.gallery(r)
+				local step = Plan.place(Plan.stands[1], j) * C(0, y, z)
+				Mesh.put(chair, scenery, step).Color = seatTone(1, r, j)
+				places += S.Seats
+				table.insert(
+					grids,
+					{ detail, step, "H", rng:NextInteger(9, 10), Vector3.one, rng:NextNumber(0, 6) }
+				)
+			end
+		end
+	elseif id >= 2 then
+		for i, origin in Plan.corners do
+			local detail = folders(folders(crowd, "Quart de virage " .. i), "Detail")
+			local team = if i < 3 then "A" else "H"
+			for row = 1, Plan.cornerRows(id, i) do
+				local y, z = Plan.row(row)
+				local radius = Plan.radius + z
+				local n = math.max(2, math.ceil(radius * math.pi / (2 * S.Bay)))
+				local da = math.pi / (2 * n)
+				-- Bring the centre of each chord inwards by half of the sagitta.
+				local off = radius * (1 + math.cos(da / 2)) * 0.5
+				local scale = V(2 * radius * math.sin(da / 2) / S.Bay, 1, 1)
+				for k = 1, n do
+					local step = origin * CFrame.Angles(0, (k - 0.5) * da, 0) * C(0, y, off)
+					Mesh.put(if row > S.Rows then high else chair, scenery, step, scale).Color =
+						seatTone(id, row, k)
+					places += S.Seats
+					local index = if row % 4 == 0 and k == 1
+						then 1
+						elseif row > 3 then rng:NextInteger(14, 16)
+						else rng:NextInteger(3, 6)
+					table.insert(grids, { detail, step, team, index, scale, rng:NextNumber(0, math.pi * 2) })
+				end
+			end
+		end
 	end
 	-- Reuse a strip of spectators per draw, independently of the twelve moulded seats.
 	local templates = { H = {}, A = {} }

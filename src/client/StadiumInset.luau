@@ -9,7 +9,7 @@ local shells = {}
 function Inset.prepare(id)
 	shells[id] = Mesh:bake("Fond du ralenti " .. id, function(g)
 		local stone, iron = R(144, 144, 133), R(54, 63, 69)
-		local tone = ({ R(67, 100, 67), R(41, 81, 73), R(171, 81, 49), R(201, 162, 94), R(32, 77, 83) })[id]
+		local tone = ({ R(28, 114, 208), R(163, 64, 40), R(176, 45, 38), R(44, 59, 94), R(32, 77, 83) })[id]
 		g:box(C(0, -1.2, 0), 980, 1, 980, R(61, 99, 53))
 		g:box(C(0, -0.52, 0), 254, 0.5, 174, R(76, 88, 79))
 		for i, st in Plan.stands do
@@ -33,6 +33,22 @@ function Inset.prepare(id)
 						)
 					end
 					g:box(tile * C(0, y + 3, z + 2), st.width, 1.3, 5, stone)
+				end
+			end
+		end
+		if id >= 2 and id <= 4 then
+			for k, frame in Plan.corners do
+				local y, z = Plan.row(Plan.cornerRows(id, k))
+				for j = 1, 6 do
+					local a, b = (j - 1) / 6, j / 6
+					g:face(
+						frame * Plan.arc(a, 0, 0),
+						frame * Plan.arc(a, y + 3, z),
+						frame * Plan.arc(b, y + 3, z),
+						frame * Plan.arc(b, 0, 0),
+						tone
+					)
+					g:bar(frame * Plan.arc(a, y + 3, z), frame * Plan.arc(b, y + 3, z), 1.2, stone)
 				end
 			end
 		end

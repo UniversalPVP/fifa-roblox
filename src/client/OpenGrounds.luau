@@ -5,7 +5,8 @@ local Mesh = require(script.Parent.VenueMesh)
 local District = require(script.Parent.StadiumDistrict)
 local V, C, R = Vector3.new, CFrame.new, Color3.fromRGB
 local white, wire, teal = R(237, 235, 215), R(51, 76, 69), R(24, 78, 78)
-local glass, brick, concrete = R(48, 72, 86), R(149, 90, 57), R(155, 146, 131)
+local Campus = require(script.Parent.TrainingCampus)
+local concrete = R(161, 155, 146)
 local orange, gold = R(244, 87, 18), R(255, 209, 64)
 local metal = Enum.Material.Metal
 local function fence(g)
@@ -97,42 +98,6 @@ local function practice(root, make)
 		end
 	end
 end
-local function clubhouse(make, text, training)
-	local ext = if training then 74 else 39
-	local h = if training then 20 else 10
-	make(
-		"Maison du club",
-		0,
-		h * 0.5,
-		-121,
-		ext * 2,
-		h + 1,
-		22,
-		if training then white else brick,
-		if training then Enum.Material.Concrete else Enum.Material.Brick
-	)
-	for floor = 0, if training then 1 else 0 do
-		for j = -1, 1 do
-			local x = j * ext * 0.63
-			make("Baies", x, 5 + floor * 10, -109.87, ext * 0.55, 6, 0.37, glass, metal)
-			for k = -3, 3 do
-				make("Châssis", x + k * ext * 0.078, 5 + floor * 10, -109.58, 0.2, 6, 0.3, white, metal)
-			end
-		end
-		make("Balcon", 0, 9.3 + floor * 10, -109, 2 * ext + 1, 0.63, 7.1, teal, metal).CastShadow = true
-	end
-	if training then
-		for j = -6, 6 do
-			make("Brise-soleil", j * 11.85, 10, -106, 0.73, 20, 1.4, white, metal)
-		end
-		local plate = make("Enseigne", 0, 15, -105, 43, 5, 0.44, teal)
-		text(plate, Enum.NormalId.Back, "LES RIVES   /   ACADÉMIE", white)
-	else
-		for _, i in { -1, 1 } do
-			make("Pente", 0, 11.9, -121 + i * 6, 83, 0.62, 12.85, wire, metal, i * 0.24)
-		end
-	end
-end
 local function annex(root, make)
 	local mini = Mesh:bake("Mini-but", miniature)
 	for _, sign in { -1, 1 } do
@@ -172,13 +137,13 @@ local function build(root, id, builder, block, text)
 		)
 		for j = 1, n do
 			local x = (j - (n + 1) * 0.5) * 24
-			if i ~= 1 or x ~= 0 then
+			if i ~= 1 or math.abs(x) > (if training then 108 else 60) then
 				Mesh.put(mesh, root, st.frame * C(x, -0.29, d))
 			end
 			if
 				j % 2 == 0
 				and (not training or n == 11 or math.abs(x) > 60)
-				and (i ~= 1 or math.abs(x) > (if training then 88 else 58))
+				and (i ~= 1 or math.abs(x) > (if training then 111 else 67))
 			then
 				Mesh.put(tree, root, st.frame * C(x, -0.44, d + 15), V(1.05, if training then 1.2 else 1.58, 1.1)).CastShadow =
 					true
@@ -211,17 +176,14 @@ local function build(root, id, builder, block, text)
 					Enum.Material.Concrete
 				)
 			end
-			if i == 1 and rows > 0 then
-				bay("Toit de tôle", 0, 13, 6.4, 24, 0.32, 15.2, wire, metal, 0.11).CastShadow = true
-				bay("Fond de tribune", 0, 5.86, 12.7, 24, 12.56, 0.84, brick, Enum.Material.Brick)
-				bay("Poteau", 11.4, 6.7, -0.32, 0.18, 14.2, 0.2, white, metal)
-			end
 		end
 	end
-	clubhouse(make, text, training)
 	if training then
+		Campus.academy(root, make, text)
 		practice(root, make)
 		annex(root, make)
+	else
+		Campus.saules(root, make, text)
 	end
 end
 return table.freeze({ build = build })

@@ -1,5 +1,58 @@
 # Rapport de tests
 
+## Version 2.21.0 · Architecture des stades · 12 décembre 2026
+
+**Fichier livré** `build/PleinAxe-v2.21.0.rbxl` construit depuis `default.project.json`. SHA-256 `d755c228d68657a78fdf9f4bf31c8b8ec8e2bf19e14010505c6552ffcc8a36b1`. Les contrôles ont été menés dans la copie locale identique `Final221.rbxl` avant tout enregistrement de Studio. Les sondes restent hors du jeu.
+
+### Étude photographique effectuée avant la modélisation
+
+| Site photographié | Lecture de la photo | Travail original dans PLEIN AXE |
+|---|---|---|
+| [AlbinoLeffe Stadium, Archistadia](https://archistadia.it/albinoleffe-nuovo-stadio/) | La peau de la couverture se replie sur les côtés. Une galerie en retrait sépare les gradins bleus. | Les Saules ont un balcon de presse, une rive pliée en zinc, des châssis fins, des ailes découvertes et une charpente en porte-à-faux. |
+| [Gtech Community Stadium, Brentford FC](https://www.brentfordfc.com/en/filming-and-stadium-hire) | Les pentes de toiture rattrapent la différence de hauteur entre tribunes, au-dessus d’une mosaïque de sièges chauds. | La tribune sud du Méridien reste basse. Les deux virages voisins raccordent ses deux rives à celles des tribunes latérales. |
+| [Europa-Park-Stadion, HPP sur Archello](https://archello.com/project/europa-park-stadium-freiburg) | Des fermes fines, un bord de verrière, des marches grises et des gradins rouges structurent la vue du terrain. | Les Docks ont une rive claire, une charpente triangulée, des modules de couverture quadrillés, des contreventements blancs et un bardage nervuré. |
+| [Tottenham Hotspur Stadium, Football Ground Guide](https://footballgroundguide.com/news/why-the-emirates-cant-keep-up-with-tottenham-hotspur-stadium-despite-arsenals-on-pitch-success.html) | Les balcons suivent le bol continu sous une ouverture lumineuse à nervures radiales. | Trois niveaux à la Couronne, des rangées en éventail, des lames horizontales, une couverture bombée et une ceinture de câbles. |
+| [Manchester City Football Academy, Will Pryce](https://www.willpryce.com/manchester-city-football-academynew-gallery-48) | Les volumes bas, les retours courbes et les baies filantes cadrent le terrain. | Aux Rives, le bâtiment se recourbe aux deux extrémités, avec bandeaux clairs, verrières en toiture et accès aux terrains. |
+
+Les maillages sont générés en Luau et réutilisés par travée. Les photos ont servi à l’étude visuelle uniquement. Aucun fichier de modèle tiers, nom de club réel ou logo de référence n’a été importé. Le terrain, les collisions de jeu, les règles et les sauvegardes gardent leur fonctionnement.
+
+### Corrections vérifiées
+
+- Les anciens pavillons coupaient les virages. Le test client vérifie les deux raccords géométriques de chaque rangée construite dans chaque angle, à moins de 0,001 stud. Les trois stades couverts possèdent chacun quatre virages et 68 pièces de toiture et verrière.
+- Les mâts traversaient les supporters. Les 164 éléments visibles des quatre mâts sont maintenant présents uniquement aux Saules et aux Rives. Les rampes intégrées en bord de toiture prennent le relais visuel dans les stades couverts.
+- La première galerie des Saules bouchait le tunnel. Sa dalle passe maintenant au-dessus du passage. Une erreur de construction de la galerie des Rives a été reproduite et corrigée. Le contrôle final retrouve les deux galeries.
+- Les vues extérieures à hauteur intermédiaire masquaient le toit proche de la caméra. Le masquage tient maintenant compte de la cible. La même vue des Docks depuis la rue montre le toit entier après correction. Aux Docks, depuis (0, 83, 104), le contrôle de transparence relève 20 pièces masquées sur 68 en regardant le centre du terrain et 0 sur 68 en visant la façade. Au sol, le total masqué est également nul.
+- Les rangées hautes utilisent des coques et silhouettes allégées. Le petit ralenti dispose d’un fond simplifié avec les virages. Sa lecture en situation de replay complet reste à vérifier.
+
+### Essais sur le fichier livré
+
+Dans Studio Play Solo avec le profil HD 1080 (vue 1919 × 1079), démarrage via Match rapide, choix manuel des autres stades depuis Configurer, Arène libre depuis Entraînement, puis retour au menu entre les essais. Lancement de cinq matchs courts interrompus depuis la pause, dont deux passages aux Docks. Les captures de visite utilisent une caméra de contrôle temporaire. La capture 08 est la vue normale du coup d’envoi.
+
+- `tests/studio-envelope.luau` exécuté sur les cinq sites. Les cinq constructions se terminent sans erreur et tous les MeshParts contrôlés sous Enceinte sont exclus des collisions, contacts et requêtes.
+- `tests/studio-match-kits.luau` retrouve 25 acteurs habillés, 429 maillages et 982 liaisons au Méridien. Console finale sans message d’erreur.
+- `tests/studio-venues.luau` retrouve 1, 1, 2, 2, 3, 4 puis 2, 2, 3, 3, 3, 4 sur deux saisons simulées. Les 319 contrôles de `tests/studio-smoke.luau` côté serveur ont abouti. Aucun changement de sauvegarde demandé.
+- StyLua, Selene et luau-compile sur les neuf fichiers Luau modifiés ou créés. Aucun avertissement ou erreur final. Construction Rojo réussie.
+
+### Durée des images dans Studio
+
+Séries de 210 images RenderStepped, caméra fixe de contrôle (0, 48, 61) vers (0, 6, −17), champ de 60°, hors enregistrement. Chaque série couvre environ 3,5 secondes d’une simulation active. Plusieurs fenêtres locales de Studio étaient ouvertes. Les maxima sont les valeurs relevées dans ces échantillons.
+
+| Site | Supporters | Médiane en ms | 95e percentile en ms | Maximum en ms |
+|---|---:|---:|---:|---:|
+| Parc des Saules | 177 | 16,72 | 18,80 | 22,85 |
+| Méridien | 6241 | 16,72 | 20,11 | 22,53 |
+| Docks | 7598 | 16,78 | 18,42 | 22,42 |
+| Couronne | 10702 | 16,75 | 20,39 | 22,25 |
+| Rives | 0 | 16,69 | 18,16 | 18,84 |
+| Méridien, répétition | 6241 | 16,77 | 28,51 | 46,08 |
+| Couronne, répétition | 10702 | 16,83 | 18,94 | 47,69 |
+
+Le premier lancement automatique du Méridien mesuré avec `tests/studio-match-launch.luau` a rendu 392 images en sept secondes, avec un 95e percentile de 20,35 ms et un maximum de 94,14 ms. Les pics de 124,6 et 218,6 ms pendant les essais préliminaires des Docks et de la Couronne n’ont pas été reproduits dans les courtes séries finales. Leur disparition définitive n’est pas établie.
+
+### Livraison et limites
+
+Le dossier local contient 19 captures du jeu et cinq vidéos de visite d’environ 11 secondes en H.264 et AAC. Les mouvements de caméra de visite servent à l’inspection. Le test ne couvre pas un match entier, une reconnexion, toutes les cinématiques, les appareils mobiles, les consoles ou la session publiée. La lecture en production des maillages dynamiques dépend des autorisations Roblox du propriétaire. Aucune publication effectuée.
+
 ## Version 2.20.0 · Quatre stades et le centre des Rives · 12 décembre 2026
 
 **Place local** `build/PleinAxe-v2.20.0.rbxl` produit avec Rojo. SHA-256 `565e7992b11c69acf39c4b0371858765422682b4c7eafcda4cde705346139e9d`. Les scripts de test restent hors du place livré. Aucun import, téléversement ou changement de profil en production.

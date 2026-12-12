@@ -108,32 +108,14 @@ end
 -- Only the canopy on the camera side can cut into the high broadcast shot.
 -- Build this list once per venue, never traverse the crowd on a render step.
 local roofs = {}
-local roofNames = {
-	["Charpente"] = true,
-	["Couverture nervurée"] = true,
-	["Rive"] = true,
-	["Sous-face"] = true,
-	["Arc de rive"] = true,
-	["Filet doré"] = true,
-	["Rampe de feux"] = true,
-	["Faîtage"] = true,
-	["Hauban"] = true,
-	["Nervure"] = true,
-	["Arche en acier"] = true,
-	["Bandeau portuaire"] = true,
-	["Casquette"] = true,
-}
+local roofNames = { Toiture = true }
 local function indexRoof(root)
 	roofs = {}
 	for _, v in root:GetDescendants() do
 		if v:IsA("BasePart") and roofNames[v.Name] then
 			local p = v.Position
-			-- A partial ring leaves a cut end in front of the goal when
-			-- the camera follows the ball along the touchline.
-			local surround = v.Name == "Arc de rive" or v.Name == "Rampe de feux" or v.Name == "Filet doré"
-			local side = if surround
-				then 5
-				elseif math.abs(p.X) / 125 > math.abs(p.Z) / 86 then (if p.X > 0 then 1 else 2)
+			local side = if math.abs(p.X) / 125 > math.abs(p.Z) / 86
+				then (if p.X > 0 then 1 else 2)
 				elseif p.Z > 0 then 3
 				else 4
 			roofs[side] = roofs[side] or { parts = {}, hidden = false }
@@ -145,13 +127,13 @@ function StadiumScenery.update(cam)
 	if not cam or not playing then
 		return
 	end
-	local p = cam.CFrame.Position
+	local p, target = cam.CFrame.Position, cam.Focus.Position
+	-- The street and the forecourt must show a complete roof, even at TV elevation.
+	local pitchView = math.abs(target.X) <= f.HalfLength + 7 and math.abs(target.Z) <= f.HalfWidth + 8
 	for i, list in roofs do
 		local d = if i == 1 then p.X elseif i == 2 then -p.X elseif i == 3 then p.Z else -p.Z
-		local nearSide = if i == 5
-			then math.abs(p.X) > 112 or math.abs(p.Z) > 73
-			else d > (if i < 3 then 112 else 73)
-		local hidden = p.Y > 22 and p.Y < 117 and nearSide
+		local nearSide = d > (if i < 3 then 112 else 73)
+		local hidden = pitchView and p.Y > 22 and p.Y < 117 and nearSide
 		if list.hidden ~= hidden then
 			list.hidden = hidden
 			for _, part in list.parts do
@@ -179,12 +161,27 @@ local function floodlight(root, id)
 		end
 	end
 end
+-- The four field emitters still light the pitch. Enclosed grounds carry
+-- their visible projectors on the inner ring instead of freestanding towers.
+local function setTowers(arena, id)
+	local stadium = arena:FindFirstChild("Stade")
+	local towers = stadium and stadium:FindFirstChild("Projecteurs")
+	if not towers then
+		return
+	end
+	for _, part in towers:GetDescendants() do
+		if part:IsA("BasePart") and part.Parent.Name == "Pylône d’angle" then
+			part.LocalTransparencyModifier = if id == 1 or id == 5 then 0 else 1
+		end
+	end
+end
 local function assemble()
 	if building or not architecture or active and active:GetAttribute("Id") == wanted then
 		return
 	end
 	building = true
 	architecture:SetAttribute("Ready", false)
+	architecture:SetAttribute("Erreur", nil)
 	task.defer(function()
 		while true do
 			local id = wanted
@@ -209,6 +206,7 @@ local function assemble()
 				end
 				active = root
 				indexRoof(root)
+				setTowers(architecture.Parent, id)
 				root.Parent = architecture.Parent
 				architecture:SetAttribute("Ready", ok)
 				if ok then

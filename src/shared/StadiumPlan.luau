@@ -23,11 +23,18 @@ section("Tribune Nord", CFrame.new(0, 0, -z) * CFrame.Angles(0, math.pi, 0), lon
 section("Virage Ouest", CFrame.new(-x, 0, 0) * CFrame.Angles(0, -math.pi / 2, 0), short, edge, "H", true, false)
 section("Virage Est", CFrame.new(x, 0, 0) * CFrame.Angles(0, math.pi / 2, 0), short, edge, "A", true, false)
 section("Tribune Sud", CFrame.new(0, 0, z), long, s.Bay, "H", false, false)
-for _, i in { -1, 1 } do
-	for _, j in { -1, 1 } do
-		local pos = Vector3.new((ends + x) * 0.5 * i, 0, (half + z) * 0.5 * j)
-		table.insert(Plan.corners, CFrame.lookAt(pos, pos - Vector3.new(i, 0, j)))
-	end
+-- Each quarter turn starts at the end of one straight and ends at the next.
+Plan.radius = x - ends
+for j = 0, 3 do
+	local sx, sz = if j < 2 then 1 else -1, if j == 0 or j == 3 then 1 else -1
+	table.insert(Plan.corners, CFrame.new(ends * sx, 0, half * sz) * CFrame.Angles(0, j * math.pi / 2, 0))
+end
+function Plan.cornerRows(id, j)
+	return if id == 2 and (j == 1 or j == 4) then s.Rows else Plan.rows(id, 1, 1)
+end
+function Plan.arc(t, y, depth)
+	local a = t * math.pi / 2
+	return Vector3.new(math.sin(a) * (Plan.radius + depth), y, math.cos(a) * (Plan.radius + depth))
 end
 function Plan.place(stand, index)
 	return stand.frame * CFrame.new((index - (stand.count + 1) * 0.5) * stand.width, 0, 0)
@@ -59,6 +66,9 @@ function Plan.row(row)
 		return s.UpperDeck + (row - s.Rows - 1) * s.Rise, s.UpperStart + (row - s.Rows - 0.5) * s.Tread
 	end
 	return s.First + (row - 1) * s.Rise, (row - 0.5) * s.Tread
+end
+function Plan.gallery(j)
+	return 13.12 + j * 1.23, 11.4 + j * 2.51
 end
 function Plan.isPortal(stand, bay)
 	return stand.tunnel and bay == (stand.count + 1) / 2
