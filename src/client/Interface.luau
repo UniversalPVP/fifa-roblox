@@ -395,7 +395,10 @@ function Interface.new(parent, config, send, camera, settings, matchOptions, sav
 	MenuInteraction.deviceChanged:Connect(function(device)
 		if self.menu.Visible and (device == "gamepad" or device == "keyboard") then
 			self.revealContent = true
-			self.menuContent.Interactable = not self.menuScene:waitingForTactics()
+			if not self.menuContent.Interactable and not self.menuScene:waitingForTactics() then
+				self.menuContent.Interactable = true
+				self:queueMenuNavigation()
+			end
 		end
 		self:refreshMenuHint()
 		if self.refreshOverlayHints then
@@ -726,9 +729,7 @@ function Interface:buildMenu()
 				if self.settings.uiCue then
 					self.settings.uiCue("confirm", self.tabs[key])
 				end
-				if usesMenuFocus() then
-					self:queueMenuNavigation("content")
-				end
+				self:queueMenuNavigation(if usesMenuFocus() then "content" else nil)
 			else
 				self:selectPage(key)
 			end
@@ -1656,7 +1657,11 @@ function Interface:queueMenuNavigation(preferred)
 		end
 		local tab = self.tabs[self.activeTab]
 		local railOnRight = not self.menuPortrait
-		local first = MenuNavigation.linkContent(self.pages[self.menuPage], tab, railOnRight)
+		-- A masked panel has no focusable children. It will be linked on
+		-- reveal, or immediately if keyboard/gamepad takes over during travel.
+		local first = if self.menuContent.Interactable
+			then MenuNavigation.linkContent(self.pages[self.menuPage], tab, railOnRight)
+			else nil
 		local primary = self.pageEntry[self.menuPage]
 		if not MenuNavigation.canFocus(primary) then
 			primary = first
@@ -2930,10 +2935,11 @@ function Interface:layoutMenu(viewport)
 	local shift = if setup and not portrait
 		then math.max(0, MenuGrid.snap((height * 0.94 - y - contentHeight * contentScale) * 0.4))
 		else 0
-	self.menuContent.Position = UDim2.fromOffset(x, y + shift)
-	self.menuContent.Size = UDim2.fromOffset(contentWidth, contentHeight)
-	self.menuContentScale.Scale = contentScale
-	if home then
+	if not home then
+		self.menuContent.Position = UDim2.fromOffset(x, y + shift)
+		self.menuContent.Size = UDim2.fromOffset(contentWidth, contentHeight)
+		self.menuContentScale.Scale = contentScale
+	else
 		local featureScale = math.max(
 			0.24,
 			math.min(

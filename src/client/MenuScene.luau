@@ -205,6 +205,7 @@ end
 function MenuScene:setSquad(roster, order, number, aperture)
 	local previous = self.cast.selected and self.cast.selected.actor
 	self.cast:lineup(roster, order, number)
+	self.galleryReady = false
 	self.player:setActor(roster[11])
 	self.academyPlayer:setActor(roster[8])
 	self.warmup:setActor(roster[4])
@@ -216,6 +217,7 @@ end
 
 function MenuScene:setCareer(actor, aperture)
 	self.cast:identity(actor)
+	self.lockerReady = false
 	self.careerAperture = aperture
 end
 
@@ -259,6 +261,8 @@ function MenuScene:show(pageKey: string, reducedMotion: boolean): string
 		self.rushAtCut = self.rush or 0
 		self.pendingMove = changed and self.visible and self.lastFrame ~= nil and not reducedMotion
 		self.showcase = self.pendingMove
+		self.idleBudget = 0
+		self.castSlot = not self.pendingMove
 		self.hold, self.closeup = nil, false
 		self.shot, self.reducedMotion = shot, reducedMotion
 		self.detail = not self.pendingMove
@@ -376,8 +380,20 @@ function MenuScene:prepare(dt)
 		return
 	end
 	if travellingInside then
-		if not self:buildNextRoom() then
-			self.cast:prepareNext(self.shot)
+		if self:buildNextRoom() then
+			return
+		end
+		-- Studio can run several heartbeats between two displayed frames.
+		-- Spend a single slot on the requested cast, outside the page switch.
+		if not self.castSlot and not self.reducedMotion then
+			return
+		end
+		if self.shot == "Gallery" and not self.galleryReady then
+			self.castSlot = false
+			self.galleryReady = not self.cast:prepareNext(self.shot)
+		elseif self.shot == "Locker" and not self.lockerReady then
+			self.castSlot = false
+			self.lockerReady = not self.cast:prepareNext(self.shot)
 		end
 		return
 	end
@@ -393,7 +409,24 @@ function MenuScene:prepare(dt)
 	if self.academyPlayer:tryLoad() or self.warmup:tryLoad() then
 		return
 	end
-	self:buildNextRoom()
+	if self:buildNextRoom() then
+		return
+	end
+	-- Only warm the squad after the pitch, hero, training partners and
+	-- rooms are ready. Keep the models unparented until the gallery opens.
+	if self.shot ~= "Pitch" or self.showcase or self.galleryReady or not self.castSlot then
+		self.idleBudget = 0
+		return
+	end
+	if dt > 1 / 45 then
+		return
+	end
+	self.idleBudget = (self.idleBudget or 0) + dt
+	if self.idleBudget >= 0.45 then
+		self.idleBudget = 0
+		self.castSlot = false
+		self.galleryReady = not self.cast:prepareNext("Gallery")
+	end
 end
 
 -- Use screen pixels to follow the aperture even during page easing.
@@ -467,6 +500,7 @@ function MenuScene:update(dt: number)
 	end
 	local angle = if self.reducedMotion then 0 else self.time * math.pi / 25
 	local frame, fov, focusPoint = self:frame(viewport, math.sin(angle), math.sin(angle * 0.74))
+	self.castSlot = not (self.pendingMove and self.showcase)
 	if self.pendingMove and self.lastFrame then
 		self.travel:start(self.lastFrame, self.lastFov, self.lastFocus, frame)
 		self.pendingMove = false
@@ -514,8 +548,13 @@ function MenuScene:update(dt: number)
 		end
 	end
 	local matteRate = if self.reducedMotion then 1 else 1 - math.exp(-frameTime * 28)
-	self.matteWeight += (target - self.matteWeight) * matteRate
-	self:shadePortrait(self.matteWeight)
+	if target > 0 or self.matteWeight > 0 then
+		self.matteWeight += (target - self.matteWeight) * matteRate
+		if math.abs(target - self.matteWeight) < 0.001 then
+			self.matteWeight = target
+		end
+		self:shadePortrait(self.matteWeight)
+	end
 	local position = frame.Position - Venue.origin
 	local outdoors = position.Z < 49
 	self.player:setVisible(outdoors, self.reducedMotion == true)

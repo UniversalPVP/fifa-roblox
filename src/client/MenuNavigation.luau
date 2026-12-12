@@ -4,7 +4,6 @@ local UserInputService = game:GetService("UserInputService")
 local Theme = require(script.Parent.Theme)
 
 local Navigation = {}
-local right, down = Vector2.new(1, 0), Vector2.new(0, 1)
 local actions = setmetatable({}, { __mode = "k" })
 local suppressedActivations = setmetatable({}, { __mode = "k" })
 local scrollTweens = setmetatable({}, { __mode = "k" })
@@ -152,20 +151,25 @@ end
 local function nearest(
 	items: { FocusItem },
 	from: FocusItem,
-	direction: Vector2,
-	across: Vector2,
+	horizontal: boolean,
+	sign: number,
 	fallback: GuiButton?
 ): GuiButton?
 	local chosen, best = nil, math.huge
 	local diagonal, diagonalScore = nil, math.huge
 	for _, candidate in items do
-		local offset = candidate.center - from.center
-		local forward = offset:Dot(direction)
+		-- All four directions are axis-aligned. Avoid allocating vectors and
+		-- dispatching three dot products per candidate in this quadratic loop.
+		local dx = candidate.center.X - from.center.X
+		local dy = candidate.center.Y - from.center.Y
+		local forward = (if horizontal then dx else dy) * sign
 		if forward <= 1 then
 			continue
 		end
-		local lateral = math.abs(offset:Dot(across))
-		local shoulders = (from.halfSize + candidate.halfSize):Dot(across)
+		local lateral = math.abs(if horizontal then dy else dx)
+		local shoulders = if horizontal
+			then from.halfSize.Y + candidate.halfSize.Y
+			else from.halfSize.X + candidate.halfSize.X
 		local gap = math.max(0, lateral - shoulders)
 		-- Prefer neighbors in the same row or column before reaching diagonally.
 		local score = forward + lateral * 0.4 + gap * 2.4
@@ -210,10 +214,10 @@ function Navigation.linkContent(container: GuiObject, railTab: GuiButton?, railO
 	local back = if Navigation.canFocus(railTab) then railTab else nil
 	for _, item in items do
 		local button = item.button
-		button.NextSelectionUp = nearest(items, item, -down, right) or button
-		button.NextSelectionDown = nearest(items, item, down, right) or button
-		button.NextSelectionLeft = nearest(items, item, -right, down, if railOnRight then nil else back) or button
-		button.NextSelectionRight = nearest(items, item, right, down, if railOnRight then back else nil) or button
+		button.NextSelectionUp = nearest(items, item, false, -1) or button
+		button.NextSelectionDown = nearest(items, item, false, 1) or button
+		button.NextSelectionLeft = nearest(items, item, true, -1, if railOnRight then nil else back) or button
+		button.NextSelectionRight = nearest(items, item, true, 1, if railOnRight then back else nil) or button
 	end
 	return if items[1] then items[1].button else nil
 end

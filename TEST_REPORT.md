@@ -1,5 +1,70 @@
 # Rapport de tests
 
+## Version 2.18.0 · Fluidité et stabilité de la navigation · 12 décembre 2026
+
+Construction locale Rojo `build/PleinAxe-v2.18.0.rbxl` · SHA-256 `3A29E722931D2A95363FB9082ADFDA8725766A21D12384B4E99FCAC7D69DB6AE`. Retouches limitées au menu. Aucun nouveau mode, aucune modification du serveur, des réglages sauvegardés, du match ou du moteur de replay. Aucune publication Roblox.
+
+### Diagnostic et changements
+
+- **Fiches d’entraînement.** Un profil sans record déclenchait une reconstruction à chaque arrivée d’un état du serveur. L’affichage est maintenant recalculé seulement quand un record est ajouté, modifié ou retiré. Le test local de présentation a fourni 120 listes vides puis 120 listes identiques contenant un résultat. Aucune actualisation superflue. L’ajout, la modification du temps, le changement de médaille et la suppression du dernier résultat ont provoqué exactement quatre mises à jour. Restauration de l’affichage initial sans écriture sur le serveur.
+- **Navigation.** Les liaisons directionnelles sont calculées quand la fiche est interactive, avec une actualisation si le clavier ou la manette reprend la main en route. La règle de choix des voisins reste la même. Les projections sur les deux axes utilisent les coordonnées directement. L’accueil passe à sa taille finale sans demander d’abord un panneau plus grand.
+- **Portraits.** Avant ajustement, une séquence de préparation de trois joueurs de la galerie se terminait à 51, 64 et 68 ms après le déplacement du pointeur, avant une image observée à 72 ms. Le premier correctif a limité la préparation à un personnage entre deux rendus, mais deux parcours ont encore atteint 46,11 et 112,99 ms en galerie. La version livrée prépare aussi les modèles hors scène quand l’accueil est stable. Elle attend que le terrain et les acteurs extérieurs soient chargés et espace les préparations de 0,45 s de temps disponible. L’ouverture immédiate reste possible. L’identité et l’effectif invalident leur préparation respective.
+- **Mesures à interpréter avec précaution.** Sur la 2.17, une première trace a atteint 136,14 ms sur l’accueil et la répétition 26,26 ms au maximum. Un autre premier tour a été perturbé par le chargement de LibMP pendant la mesure, avec une image à 579 ms. Ce tour est exclu de la comparaison. Les trois essais de première ouverture avec MicroProfiler sur une version intermédiaire ont mesuré de 24,74 à 25,97 ms. La cause exacte des pics isolés de 78 et 136 ms n’a pas été démontrée.
+
+### Parcours de navigation en 1920 × 1080
+
+`studio-menu-trace` simule 42 changements de rubrique par clics, avec des intervalles de 2,10, 0,65 et 0,16 s. Le temps par image vient de `RenderStepped`. Les mesures de chaque fonction utilisent `os.clock` et peuvent s’imbriquer. La comparaison porte sur les mêmes parcours, hors vidéo, avec un profil Studio local sans records. Les deux séries finales démarrent dans deux sessions Play distinctes d’une copie instrumentée. La sonde de démarrage et le scénario de tirs ne figurent pas dans le fichier livré.
+
+| Indicateur | 2.17, témoin répété | 2.18, essai 1 | 2.18, essai 2 |
+|---|---:|---:|---:|
+| Actualisations de la liste d’entraînement | 449 | 0 | 0 |
+| Recalculs des liens de navigation | 103 | 27 | 27 |
+| Temps cumulé de ces recalculs | 43,02 ms | 28,24 ms | 26,66 ms |
+| Temps maximum en galerie | 26,26 ms | 25,35 ms | 28,21 ms |
+| Maximum toutes rubriques | 26,26 ms | 28,94 ms | 29,87 ms |
+| Images au-dessus de 33,33 ms | 0 / 2 239 | 0 / 2 235 | 0 / 2 234 |
+
+La baisse du nombre de recalculs est reproductible. Les maxima varient selon les passages, et le témoin répété est lui-même resté sous 30 ms. Les résultats ne démontrent donc pas une baisse systématique du temps par image. Le contrôle n’a repéré aucune préparation groupée de personnages pendant les parcours. La préparation des portraits hors scène avant la première interaction n’entre pas dans cette fenêtre de mesure.
+
+Sur un démarrage instrumenté, le menu est apparu 2,02 s après le démarrage de la sonde, avec une première image de 128,04 ms. Sur les cinq secondes suivantes, P95 de 18,11 ms et maximum de 60,19 ms. Le joueur principal est apparu à 2,31 s et les deux joueurs du terrain avant 2,39 s. **Le démarrage reste perfectible.** Les mesures de la navigation ne comprennent pas ce chargement initial.
+
+### Fichier livré dans Studio
+
+Ouverture du fichier local dans Studio et démarrage par Match rapide. Sur un profil local, hors enregistrement, les maxima par rubrique du premier tour puis du second sont arrondis à la milliseconde.
+
+| Rubrique | Premier tour | Retour |
+|---|---:|---:|
+| Carrière manager | 25 | 26 |
+| Carrière joueur | 22 | 20 |
+| Mon équipe | 25 | 26 |
+| Entraînement | 21 | 20 |
+| Paramètres | 29 | 19 |
+| Match rapide | 25 | 24 |
+
+Sur un autre enchaînement de six changements espacés de 0,65 s, médiane de 16,72 ms, P95 de 17,80 ms et maximum de 25,36 ms sur 386 images. Au repos, P95 de 17,75 ms et maximum de 18,25 ms sur 300 images. La sortie du menu pour lancer un match est une opération distincte. Sur un lancement enregistré, le maximum atteint 63,00 ms et les 22 tenues sont prêtes à 496 ms. Aucune modification du chargement du match dans cette version.
+
+150 contrôles de boutons réussis, avec reprise à la souris, validation, retour et déclenchement audio. Planche de 29 icônes à quatre tailles, soit 116 rendus chargés.
+
+L’émulateur de commandes de Studio a enchaîné 14 changements rapides entre rubriques, sans survol ni focus résiduel au moment des contrôles. Après stabilisation, seule la page Match rapide était affichée, sans flou ni couche de sortie. Lancement de match, ouverture de la pause et du panneau de remplacements, reprise et retour au menu vérifiés.
+
+| Surface de jeu | Mise en page | Finitions | Échecs |
+|---|---:|---:|---:|
+| 1920 × 1080 | 459 | 634 | 0 |
+| 2560 × 1440 | 459 | 634 | 0 |
+| 1366 × 768 | 461 | 634 | 0 |
+| 896 × 414 | 432 | 639 | 0 |
+| 414 × 896 | 442 | 656 | 0 |
+| 390 × 844 | 442 | 656 | 0 |
+
+6 548 assertions sur six formats de Studio, avec répétition des contrôles de géométrie, de débordement de texte, de cadrage et de fin de fondu.
+
+### Vérifications et limites
+
+- **Navigation et mouvement.** 26 états de navigation et 16 contrôles de transition réussis sur la copie instrumentée. 81 vérifications de la commande manette injectée, avec validation dès le départ vers la salle tactique. Arrivée en 1,08 s. Après changement de focus, contenu de la Carrière joueur lisible en 135 ms environ. Ces mesures dépendent du nombre d’images rendues. Les tests de boutons et le trajet avec l’émulateur de contrôleur ont été rejoués dans le fichier livré.
+- **Contenu.** Parcours des 16 portraits et 23 fiches en 1080p sur profil local, 570 vérifications sans anomalie. La lecture des fiches n’inclut pas l’exécution des 23 exercices. Le test des records est local au client et ne valide pas la persistance du profil.
+- **Médias.** 34 captures et cinq clips du mode Play dans `build/PLEIN-AXE-Captures`. Les vues de menu, la pause et le lancement utilisent le fichier livré. La planche des icônes est temporaire. Les buts et tirs sur le poteau utilisent une copie de test avec préparation côté serveur. Les replays proviennent du jeu. Les vidéos contiennent une piste audio et sont limitées à environ 30 images/s. Le 1440p est contrôlé à sa taille simulée, puis exporté en 1080p par Studio.
+- **Périmètre.** L’émulateur de Studio ne valide pas une manette physique, un écran tactile réel ou une console. Sur les formats verticaux, le test dirige le focus avec une validation au clavier. Pas d’essai exhaustif des saisons, du jeu en ligne ou de toutes les cartes graphiques. Selene, StyLua, compilation Luau et vérification Git sur les fichiers concernés. Aucune intervention sur les données du joueur.
+
 ## Version 2.17.0 · Finitions des menus · 12 décembre 2026
 
 Construction locale Rojo `build/PleinAxe-v2.17.0.rbxl` · SHA-256 `51EDA168E1729C2C0306C129B7152521F77B2D0AE967602A178211D088977881`. Les changements portent sur l’affichage du menu. Les modes, la simulation, les sauvegardes, les commandes et les ressources externes restent inchangés. Aucune publication Roblox.

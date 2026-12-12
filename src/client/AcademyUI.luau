@@ -415,7 +415,17 @@ function AcademyUI:updateMenu(records, stats)
 				break
 			end
 		end
-		if changed or next(self.records) == nil then
+		-- An empty profile is a valid, stable result. Rebuilding the list
+		-- here also invalidates gamepad links on every menu snapshot.
+		if not changed then
+			for id in self.records do
+				if not records[id] then
+					changed = true
+					break
+				end
+			end
+		end
+		if changed then
 			self.records = records
 			self:refresh()
 		end
