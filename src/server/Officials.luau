@@ -150,16 +150,6 @@ local function makeOfficial(folder: Folder, name: string, index: number, flank: 
 			item:Destroy()
 		end
 	end
-	for _, item in model:GetChildren() do
-		if
-			item.Name == "Numéro poitrine"
-			or item.Name == "Écusson tissé"
-			or item.Name == "Galon haut"
-			or item.Name == "Galon bas"
-		then
-			item:Destroy()
-		end
-	end
 	local breadth = model:GetAttribute("RigBreadth") or 1
 	local function chest(label, dimensions, x, y, depth, color)
 		local surface = FootballerModel.chestFrame(breadth, x, y)
@@ -169,10 +159,10 @@ local function makeOfficial(folder: Folder, name: string, index: number, flank: 
 	local function held(label, dimensions, offset, color)
 		return accessory(model, palm, label, dimensions, offset, color, size)
 	end
-	chest("Écusson arbitral", Vector3.new(0.218, 0.187, 0.035), -0.31, 0.25, 0.005, TRIM)
-	chest("Bandeau arbitral", Vector3.new(0.140, 0.042, 0.027), -0.31, 0.27, -0.012, WHITE)
-	chest("Poche intérieure", Vector3.new(0.24, 0.151, 0.037), 0.30, 0.20, 0.009, TRIM)
-	chest("Rabat", Vector3.new(0.24, 0.035, 0.034), 0.30, 0.275, -0.008, WHITE)
+	chest("Écusson arbitral", Vector3.new(0.147, 0.134, 0.026), -0.19, 0.27, 0.005, TRIM)
+	chest("Bandeau arbitral", Vector3.new(0.119, 0.028, 0.021), -0.19, 0.29, -0.012, WHITE)
+	chest("Poche intérieure", Vector3.new(0.179, 0.125, 0.032), 0.191, 0.20, 0.009, TRIM)
+	chest("Rabat", Vector3.new(0.179, 0.028, 0.028), 0.191, 0.262, -0.008, WHITE)
 
 	local card, whistle
 	if not byline then

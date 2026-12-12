@@ -123,21 +123,7 @@ function ReplayRig.cloneBall(source: BasePart, scene)
 end
 
 -- Only in the 375 x 209 inset. A typical player is 25–55 pixels tall.
--- Remove subpixel trim, number strokes and facial accessories before
--- building the pose list. Keep the actual sculpted head, hair and kit.
-local fineDetails = {
-	["Crampon moulé"] = true,
-	["Lacet tissé"] = true,
-	["Plaque de semelle"] = true,
-	["Fil de l’écusson"] = true,
-	["Galon haut"] = true,
-	["Galon bas"] = true,
-	["Galon extérieur du short"] = true,
-	["Galon de chaussette"] = true,
-	["Numéro poitrine"] = true,
-	["Numéro dos"] = true,
-}
-
+-- Keep shirt printing baked into the body UVs, even at inset size.
 function ReplayRig.clone(source, scene, limit: number)
 	local model = source.model:Clone()
 	if not model then
@@ -148,13 +134,13 @@ function ReplayRig.clone(source, scene, limit: number)
 		local face = model:FindFirstChild("Tête")
 		if face then
 			for _, feature in face:GetChildren() do
-				if feature:IsA("BasePart") and not feature:IsA("MeshPart") then
+				if feature:IsA("BasePart") and (not feature:IsA("MeshPart") or feature.Name == "Sourcil") then
 					feature:Destroy()
 				end
 			end
 		end
 		for _, part in model:GetChildren() do
-			if fineDetails[part.Name] then
+			if part.Name == "Parement" then
 				part:Destroy()
 			end
 		end

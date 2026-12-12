@@ -5,7 +5,7 @@ local Idle = require(script.Parent.MenuIdle)
 local AthletePose = require(Shared.AthletePose)
 local Face = require(Shared.FootballerFace)
 local Skeleton = require(Shared.FootballerSkeleton)
-local Mesh = require(Shared.CharacterMesh)
+local Print = require(Shared.ShirtPrint)
 local FootballerModel = require(Shared.FootballerModel)
 
 type Scene = {
@@ -81,12 +81,6 @@ local function prepareRig(model, transform, worldSpace)
 			local offset = driver.CFrame:ToObjectSpace(detail.CFrame)
 			if offset.Position.Magnitude > 2.2 then
 				return nil
-			end
-			if worldSpace and detail.Name == "Numéro poitrine" then
-				-- The presentation camera reads the physical shirt number from the front.
-				local x, y, z = offset:ToOrientation()
-				local position = offset.Position
-				offset = CFrame.new(-position.X, position.Y, position.Z) * CFrame.fromOrientation(x, -y, -z)
 			end
 			if detail ~= head then
 				table.insert(rig.displayDetails, { driver = driver, part = detail, offset = offset })
@@ -261,13 +255,14 @@ function MenuPlayer:applyKit()
 		shirt = shirt,
 		shorts = shorts,
 		accent = accent,
-		panel = shirt:Lerp(KIT_SHADE, 0.20),
 	}
 	for _, item in ipairs(self.rig.model:GetDescendants()) do
 		if item:IsA("BasePart") then
 			local color = palette[item:GetAttribute("KitTint")]
-			if color then
-				Mesh.recolor(item, color)
+			if item:GetAttribute("PrintDesign") then
+				Print.apply(item, shirt, accent)
+			elseif color then
+				item.Color = color
 			end
 		elseif item:IsA("TextLabel") then
 			item.TextColor3 = accent

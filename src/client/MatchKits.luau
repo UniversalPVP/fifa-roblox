@@ -32,11 +32,6 @@ local function mount(model, rig, parts)
 			if index then
 				local target = parts[index]
 				local offset = base.CFrame:ToObjectSpace(trim.CFrame)
-				-- Match the chest number orientation used by the menu.
-				if trim.Name == "Numéro poitrine" then
-					local pitch, yaw, roll = offset:ToOrientation()
-					offset = CFrame.new(-offset.X, offset.Y, offset.Z) * CFrame.fromOrientation(pitch, -yaw, -roll)
-				end
 				link.Part0 = nil
 				trim.CFrame = target.CFrame * offset
 				local proxy = trim:FindFirstChild("Volume de secours")
@@ -95,7 +90,7 @@ function MatchKits.bind()
 
 	local elapsed = 0
 	RunService.Heartbeat:Connect(function(dt)
-		-- The rig is animated at 30 Hz. Update the soft joint inserts
+		-- The rig is animated at 30 Hz. Update the continuous skinned surfaces
 		-- locally so their bone transforms need no extra network traffic.
 		elapsed += dt
 		if elapsed >= 1 / 30 then

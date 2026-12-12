@@ -184,7 +184,13 @@ function Cast:update(dt, localEye, still, shot)
 			return
 		end
 		local rig = marking.rig
-		if not rig or (mounted and not still and not rig.model.Parent) then
+		if
+			not rig
+			or (
+				not rig.model.Parent
+				and ((mounted and not still) or (rig.model:GetAttribute("SculptPending") or 0) > 0)
+			)
+		then
 			return
 		end
 		if not still or not marking.still or not rig.model.Parent then

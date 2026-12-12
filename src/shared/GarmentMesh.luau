@@ -1,0 +1,196 @@
+-- Patterns use driver-local coordinates. Only the baked, centred template
+-- is shared. Each occurrence gets its own pose bones and palette.
+local Mesh = require(script.Parent.CharacterMesh)
+local Garment = {}
+Garment.__index = Garment
+local cache = {}
+local v = Vector3.new
+
+function Garment.new()
+	return setmetatable(
+		{ points = {}, faces = {}, axes = {}, lower = Vector3.one * math.huge, upper = -Vector3.one * math.huge },
+		Garment
+	)
+end
+
+function Garment:axis(name, pivot)
+	self.axes[name] = pivot
+end
+
+function Garment:point(p, shade, axis, weight)
+	local i = #self.points + 1
+	self.lower = self.lower:Min(p)
+	self.upper = self.upper:Max(p)
+	self.points[i] = { p = p, shade = shade or 1, axis = axis, weight = weight, normal = Vector3.zero }
+	return i
+end
+
+function Garment:ring(count, at)
+	local ring = table.create(count)
+	for j = 0, count - 1 do
+		ring[j + 1] = self:point(at(2 * math.pi * j / count, j))
+	end
+	return ring
+end
+
+function Garment:face(i, j, k, map)
+	local a, b, c = self.points[i], self.points[j], self.points[k]
+	local n = (b.p - a.p):Cross(c.p - a.p)
+	if n.Magnitude < 0.0000001 then
+		return
+	end
+	n = n.Unit
+	a.normal += n
+	b.normal += n
+	c.normal += n
+	table.insert(self.faces, { i, j, k, map })
+end
+
+function Garment:sew(lower, upper, map, skip)
+	for j = 1, #lower do
+		if skip and skip(j - 1) then
+			continue
+		end
+		local nextJ = j % #lower + 1
+		self:face(lower[j], upper[j], lower[nextJ], map)
+		self:face(lower[nextJ], upper[j], upper[nextJ], map)
+	end
+end
+
+function Garment:cap(ring, top, map)
+	for j = 2, #ring - 1 do
+		self:face(ring[1], ring[if top then j + 1 else j], ring[if top then j else j + 1], map)
+	end
+end
+
+-- Sweep an anatomical section from its distal end to its proximal end.
+function Garment:loft(count, rows, point, open, previous)
+	for i, row in rows do
+		local ring = self:ring(count, function(a, j)
+			return point(row, a, j, i)
+		end)
+		if previous then
+			self:sew(previous, ring)
+		elseif open ~= true then
+			self:cap(ring, false)
+		end
+		previous = ring
+	end
+	if not open then
+		self:cap(previous, true)
+	end
+	return previous
+end
+
+local function bake(self, mesh)
+	local base, bones, colors = nil, {}, {}
+	if next(self.axes) then
+		base = mesh:AddBone({ Name = "Base", CFrame = CFrame.identity, Virtual = false })
+		for name, offset in self.axes do
+			bones[name] = mesh:AddBone({
+				Name = name,
+				ParentId = base,
+				CFrame = CFrame.new(offset - self.center),
+				Virtual = false,
+			})
+		end
+	end
+	for _, pt in self.points do
+		local vertex = mesh:AddVertex(pt.p - self.center)
+		pt.id = vertex
+		pt.n = mesh:AddNormal(if pt.normal.Magnitude < 1e-5 then Vector3.yAxis else pt.normal.Unit)
+		local shade = pt.shade
+		local gray = type(shade) == "number"
+		local key = if gray then math.clamp(math.round(shade * 255), 0, 255) else shade:ToHex()
+		if not colors[key] then
+			colors[key] = mesh:AddColor(if gray then Color3.fromRGB(key, key, key) else shade, 1)
+		end
+		pt.c = colors[key]
+		if base then
+			if pt.axis and pt.weight > 0 then
+				mesh:SetVertexBones(vertex, { base, bones[pt.axis] })
+				mesh:SetVertexBoneWeights(vertex, { 1 - pt.weight, pt.weight })
+			else
+				mesh:SetVertexBones(vertex, { base })
+				mesh:SetVertexBoneWeights(vertex, { 1 })
+			end
+		end
+	end
+	local function uv(pt, chart)
+		if not pt[chart] then
+			pt[chart] = mesh:AddUV(self.project(pt.p, chart))
+		end
+		return pt[chart]
+	end
+	for _, tri in self.faces do
+		local a, b, c, map = self.points[tri[1]], self.points[tri[2]], self.points[tri[3]], tri[4]
+		local face = mesh:AddTriangle(a.id, b.id, c.id)
+		mesh:SetFaceNormals(face, { a.n, b.n, c.n })
+		mesh:SetFaceColors(face, { a.c, b.c, c.c })
+		if map then
+			if map == "body" then
+				map = if a.p.Z + b.p.Z + c.p.Z < 0 then "front" else "back"
+			end
+			mesh:SetFaceUVs(face, { uv(a, map), uv(b, map), uv(c, map) })
+		end
+	end
+end
+
+function Garment.fit(model, driver, key, label, make, color, material, width, tint, targets)
+	local pattern = cache[key]
+	if not pattern then
+		local shape = Garment.new()
+		make(shape)
+		local center = (shape.lower + shape.upper) * 0.5
+		shape.center = center
+		-- Pending build jobs capture the shape, then release the CPU-side geometry.
+		pattern = {
+			axes = shape.axes,
+			center = center,
+			size = shape.upper - shape.lower,
+			triangles = #shape.faces,
+			shape = shape,
+		}
+		cache[key] = pattern
+	end
+	local stretch = v(width or 1, 1, 1)
+	local part = Mesh.create(
+		"tailor/" .. key,
+		model,
+		label,
+		pattern.size * stretch,
+		driver.CFrame * CFrame.new(pattern.center * stretch),
+		color,
+		material,
+		function(mesh)
+			bake(pattern.shape, mesh)
+			pattern.shape = nil
+		end
+	)
+	part.Anchored, part.Massless = false, true
+	part:SetAttribute("Triangles", pattern.triangles)
+	if driver.Name == "Tête" and label == "Coiffure" then
+		Mesh.matte(part)
+	end
+	if tint then
+		part:SetAttribute("KitTint", tint)
+	end
+	if targets then
+		local support = Instance.new("Bone")
+		support.Name = "Base"
+		support.Parent = part
+		part:SetAttribute("RelativeSocket", driver.Name)
+		for name, offset in pattern.axes do
+			local joint = Instance.new("Bone")
+			joint.Name = name
+			joint.CFrame = CFrame.new((offset - pattern.center) * stretch)
+			joint:SetAttribute("RelativeLimb", targets[name].Name)
+			joint.Parent = support
+		end
+	end
+	local link = Instance.new("WeldConstraint")
+	link.Part0, link.Part1, link.Parent = driver, part, part
+	return part
+end
+
+return table.freeze(Garment)

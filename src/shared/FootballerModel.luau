@@ -36,7 +36,7 @@ local function proportions(actor)
 		+ ((math.floor(seed / 101) % 31) / 30 - 0.5) * 0.134
 		+ (roleBreadth[role] or 0)
 		+ (buildBreadth[actor.bodyBuild] or 0)
-	return height, breadth, seed
+	return height, 1 + (breadth - 1) * 0.58, seed
 end
 
 FootballerModel.chestFrame = Kit.chestFrame
@@ -85,12 +85,17 @@ function FootballerModel.new(actor, driversOnly: boolean?)
 	model:SetAttribute("RigScale", scale)
 	model:SetAttribute("RigBreadth", breadth)
 
+	-- Leave the saved identity and the server's colour attributes untouched.
+	-- Reserve highlight detail on skin under the stadium spotlights.
+	if not driversOnly then
+		actor = table.clone(actor)
+		local tone = actor.skin
+		local hot = math.clamp((tone.R - 0.48) / 0.45, 0, 1)
+		actor.skin = Color3.new(tone.R * (1 - 0.10 * hot), tone.G * (1 - 0.151 * hot), tone.B * (1 - 0.168 * hot))
+	end
 	local rest = CFrame.new(UP * AthletePose.Height)
 	local shorts = actor.color:Lerp(INK, 0.72)
 	local torso = anchor(model, "Root", Vector3.new(1.13 * breadth, 1.16, 0.56), rest)
-	if not driversOnly then
-		Kit.torso(model, torso, actor, shorts, breadth)
-	end
 	local head = FootballerFace.make(model, torso, actor, driversOnly)
 	local arms, forearms, hands, legs, shins, boots = {}, {}, {}, {}, {}, {}
 	for index, side in { -1, 1 } do
@@ -104,8 +109,9 @@ function FootballerModel.new(actor, driversOnly: boolean?)
 			0,
 			-0.08
 		)
-		arms[index] = anchor(model, "Bras" .. suffix, Vector3.new(0.31, 0.55, 0.31), arm)
-		forearms[index] = anchor(model, "Avant-bras" .. suffix, Vector3.new(0.21, 0.52, 0.23), forearm)
+		arms[index] = anchor(model, "Bras" .. suffix, Vector3.new(0.26, AthletePose.UpperArm, 0.26), arm)
+		forearms[index] =
+			anchor(model, "Avant-bras" .. suffix, Vector3.new(0.19, AthletePose.LowerArm, 0.21), forearm)
 		hands[index] = anchor(model, "Main" .. suffix, Vector3.new(0.20, 0.27, 0.14), hand)
 		legs[index] = anchor(model, "Cuisse" .. suffix, Vector3.new(0.40, 0.91, 0.42), thigh)
 		shins[index] = anchor(model, "Mollet" .. suffix, Vector3.new(0.28, 0.97, 0.29), shin)
@@ -113,71 +119,11 @@ function FootballerModel.new(actor, driversOnly: boolean?)
 		if driversOnly then
 			continue
 		end
-		Kit.arm(model, arms[index], forearms[index], hands[index], actor, side, breadth, seed)
-		Kit.leg(model, legs[index], shins[index], boots[index], actor, shorts, side, breadth, seed)
-		local cloth, skin = Enum.Material.Plastic, Enum.Material.SmoothPlastic
-		local armMaterial = if actor.keeper then cloth else skin
-		local armTint = if actor.keeper then actor.color else actor.skin
-		local sleeveTag = if actor.keeper then "shirt" else nil
-		Skeleton.join(
-			model,
-			torso,
-			arms[index],
-			"Épaulette souple" .. suffix,
-			"shoulder",
-			arm * CFrame.new(0, AthletePose.UpperArm * 0.5, 0),
-			breadth,
-			cloth,
-			actor.color,
-			"shirt"
-		)
-		Skeleton.join(
-			model,
-			arms[index],
-			forearms[index],
-			"Coude souple" .. suffix,
-			"elbow",
-			arm * CFrame.new(0, -AthletePose.UpperArm * 0.5, 0),
-			breadth,
-			armMaterial,
-			armTint,
-			sleeveTag
-		)
-		Skeleton.join(
-			model,
-			torso,
-			legs[index],
-			"Pli de hanche" .. suffix,
-			"hip",
-			thigh * CFrame.new(0, AthletePose.UpperLeg * 0.5, 0),
-			breadth,
-			cloth,
-			shorts,
-			"shorts"
-		)
-		Skeleton.join(
-			model,
-			legs[index],
-			shins[index],
-			"Genou souple" .. suffix,
-			"knee",
-			thigh * CFrame.new(0, -AthletePose.UpperLeg * 0.5, 0),
-			breadth,
-			skin,
-			actor.skin
-		)
-		Skeleton.join(
-			model,
-			shins[index],
-			boots[index],
-			"Cheville souple" .. suffix,
-			"ankle",
-			shin * CFrame.new(0, -AthletePose.LowerLeg * 0.5, 0),
-			breadth,
-			cloth,
-			actor.color,
-			"shirt"
-		)
+		Kit.arm(model, arms[index], forearms[index], hands[index], actor, side, breadth)
+		Kit.leg(model, legs[index], shins[index], boots[index], actor, side, breadth, seed)
+	end
+	if not driversOnly then
+		Kit.torso(model, torso, actor, shorts, breadth, arms, legs, head)
 	end
 
 	local shadow = anchor(
@@ -242,10 +188,6 @@ function FootballerModel.prepareDisplay(rig)
 			local driver, detail = item.Part0, item.Part1
 			if driver and detail then
 				local offset = driver.CFrame:ToObjectSpace(detail.CFrame)
-				if detail.Name == "Numéro poitrine" then
-					local pitch, yaw, roll = offset:ToOrientation()
-					offset = CFrame.new(-offset.X, offset.Y, offset.Z) * CFrame.fromOrientation(pitch, -yaw, -roll)
-				end
 				table.insert(details, { driver = driver, part = detail, offset = offset })
 				detail.Anchored = true
 			end

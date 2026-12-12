@@ -1,527 +1,564 @@
-local Mesh = require(script.Parent.CharacterMesh)
-
+local Pose = require(script.Parent.AthletePose)
+local Tailor = require(script.Parent.GarmentMesh)
+local Print = require(script.Parent.ShirtPrint)
 local Kit = {}
-local INK = Color3.fromRGB(20, 34, 41)
-local WHITE = Color3.fromRGB(242, 245, 234)
-local FABRIC, SKIN = Enum.Material.Plastic, Enum.Material.SmoothPlastic
-local LEATHER, RUBBER = Enum.Material.Leather, Enum.Material.Rubber
-
-local function weld(driver, part)
-	part.Anchored, part.Massless = false, true
-	local link = Instance.new("WeldConstraint")
-	link.Part0, link.Part1, link.Parent = driver, part, part
+local skin, cloth = Enum.Material.SmoothPlastic, Enum.Material.Plastic
+local ink = Color3.fromRGB(19, 31, 42)
+local chalk = Color3.fromRGB(240, 245, 236)
+local v = Vector3.new
+local function signed(x, e)
+	return math.sign(x) * math.abs(x) ^ e
 end
 
-local function tint(part, role)
-	if role then
-		part:SetAttribute("KitTint", role)
-		local fallback = part:FindFirstChild("Volume de secours")
-		if fallback then
-			fallback:SetAttribute("KitTint", role)
-		end
-	end
-	return part
-end
-
-local function mark(model, driver, name, size, offset, color, material, role)
-	local part = Instance.new("Part")
-	part.Name, part.Size, part.CFrame, part.Color = name, size, driver.CFrame * offset, color
-	part.Material = material
-	part.CanCollide, part.CanTouch, part.CanQuery, part.CastShadow = false, false, false, false
-	part.Parent = model
-	weld(driver, part)
-	return tint(part, role)
-end
-
-local function outline(angle, exponent)
-	local x, z = math.cos(angle), math.sin(angle)
-	return math.sign(x) * math.abs(x) ^ exponent, math.sign(z) * math.abs(z) ^ exponent
-end
-
-local function band(model, driver, key, label, rows, width, material, color, role, shade, exponent, offset)
-	local bottom, top = rows[1][1], rows[#rows][1]
-	local middle = (top + bottom) * 0.5
-	local radiusX, radiusZ = 0, 0
-	for _, row in rows do
-		radiusX, radiusZ = math.max(radiusX, row[2]), math.max(radiusZ, row[3])
-	end
-	local size = Vector3.new(2 * radiusX * width, top - bottom, 2 * radiusZ)
-	local shape = Mesh.create(
-		key,
-		model,
-		label,
-		size,
-		driver.CFrame * CFrame.new(0, middle, offset or 0),
-		color,
-		material,
-		function(mesh)
-			Mesh.surface(mesh, #rows, 24, function(index, angle)
-				local row = rows[index]
-				local x, z = outline(angle, row[4] or exponent or 0.84)
-				return Vector3.new(row[2] * x, row[1] - middle, row[3] * z)
-			end, shade, nil, material == FABRIC)
-		end,
-		Enum.PartType.Ball,
-		material == FABRIC
-	)
-	weld(driver, shape)
-	return tint(shape, role)
-end
-
-local torso = {
-	{ -0.62, 0.418, 0.232 },
-	{ -0.58, 0.441, 0.255 },
-	{ -0.48, 0.431, 0.246 },
-	{ -0.32, 0.405, 0.225 },
-	{ -0.18, 0.428, 0.243 },
-	{ -0.02, 0.473, 0.263 },
-	{ 0.15, 0.517, 0.282 },
-	{ 0.30, 0.580, 0.291 },
-	{ 0.40, 0.602, 0.266 },
-	{ 0.47, 0.528, 0.225 },
-	{ 0.52, 0.305, 0.166 },
-	{ 0.55, 0.177, 0.155 },
+-- Front/back widths, hem ease, waist folds and a dropped front neckline.
+local body = {
+	{ -0.605, 0.384, 0.254 },
+	{ -0.589, 0.389, 0.259 },
+	{ -0.57, 0.386, 0.249 },
+	{ -0.518, 0.375, 0.23 },
+	{ -0.482, 0.38, 0.221 },
+	{ -0.434, 0.36, 0.204 },
+	{ -0.34, 0.352, 0.207 },
+	{ -0.298, 0.347, 0.203 },
+	{ -0.19, 0.337, 0.199 },
+	{ -0.053, 0.339, 0.206 },
+	{ 0.046, 0.36, 0.213 },
+	{ 0.157, 0.388, 0.233 },
+	{ 0.252, 0.418, 0.248 },
+	{ 0.341, 0.433, 0.245 },
+	{ 0.436, 0.442, 0.228 },
+	{ 0.516, 0.429, 0.2 },
+	{ 0.558, 0.396, 0.177 },
+	{ 0.594, 0.296, 0.158 },
+	{ 0.634, 0.184, 0.146 },
+	{ 0.648, 0.165, 0.138 },
+	{ 0.658, 0.156, 0.129 },
+	{ 0.661, 0.143, 0.122 },
 }
-
-function Kit.chestFrame(breadth: number, x: number, y: number): CFrame
-	local index = 2
-	while index < #torso and y > torso[index][1] do
-		index += 1
+local function cut(row, a, i)
+	local x, z = math.sin(a), -math.cos(a)
+	local fold = math.sin(9 * a + row[1] * 13) + 0.6 * math.cos(15 * a - row[1] * 14)
+	local slack = (if i < 8 then 0.008 elseif i < 12 then 0.004 else 0.001) * fold
+	local drop = math.clamp((i - 16) / 3, 0, 1) * math.max(0, -z) ^ 3
+	local y = row[1] - 0.097 * drop
+	if i < 8 then
+		y += math.sin(4 * a + i * 0.55) * 0.011
 	end
-	local lower, upper = torso[index - 1], torso[index]
-	local alpha = math.clamp((y - lower[1]) / (upper[1] - lower[1]), 0, 1)
-	local xRadius, zRadius =
-		(lower[2] + (upper[2] - lower[2]) * alpha) * breadth, lower[3] + (upper[3] - lower[3]) * alpha
-	local u = math.clamp(x / xRadius, -0.94, 0.94)
-	local front = (1 - math.abs(u) ^ (2 / 0.69)) ^ (0.69 * 0.5)
-	return CFrame.new(x, y, -zRadius * front) * CFrame.Angles(0, -u * math.abs(u) * 0.86, 0)
+	local front = math.max(-z, 0)
+	local depth = (row[3] + slack) * signed(z, 0.82) - 0.009 * front
+	if i >= 13 and i <= 17 then
+		depth -= 0.007 * front * math.sin(4 * a) ^ 2
+	end
+	return v((row[2] + slack) * signed(x, 0.87), y, depth)
+end
+function Kit.chestFrame(breadth, x, y)
+	local i = 2
+	while i < #body and body[i][1] < y do
+		i += 1
+	end
+	local a = math.asin(math.clamp(signed(x / (breadth * body[i][2]), 1 / 0.87), -0.96, 0.96))
+	local p = cut(body[i], a, i)
+	return CFrame.new(x, y, p.Z) * CFrame.Angles(0, -a * 0.52, 0)
 end
 
-local function weave(pattern)
-	return function(index, angle, column)
-		local x, z = outline(angle, 1)
-		local y = torso[index][1]
-		local value = if math.abs(x) > 0.86 then 0.61 else 0.96
-		if z < -0.06 then
-			local stroke = if pattern == 1
-				then math.abs(y - (0.12 - 0.38 * math.abs(x)))
-				elseif pattern == 2 then math.abs(y - 0.34 * x - 0.05)
-				elseif pattern == 3 then math.abs(y + 0.12)
-				else math.abs(math.abs(x) - 0.46)
-			if stroke < 0.155 then
-				value *= 0.68
-			elseif stroke < 0.245 then
-				value *= 0.87
-			end
+local function opening(j)
+	return (j >= 5 and j < 11) or (j >= 21 and j < 27)
+end
+
+local function jersey(g)
+	g.project = Print.uv
+	local rings = {}
+	for i, r in body do
+		local ring = g:ring(32, function(a, j)
+			local p = cut(r, a, i)
+			local border = math.min(math.abs(j - 8), math.abs(j - 24))
+			local arm = if j < 16 then "Droite" else "Gauche"
+			local w = if border <= 3 and i >= 11 and i <= 17 then 0.06 else 0
+			local shade = 1
+				- (if i == 2 or i == 6 then 0.07 else 0)
+				- math.max(0, math.abs(math.sin(a)) - 0.76) * 0.44
+			return p, shade, arm, w
+		end)
+		rings[i] = ring
+		if i > 1 then
+			local chart = if i >= 21 then 2 elseif i == 20 then 3 elseif i == 19 then 1 else "body"
+			g:sew(rings[i - 1], ring, chart, if i > 11 and i <= 17 then opening else nil)
 		end
-		if index >= 9 then
-			value *= 0.86
+	end
+	g:cap(rings[1], false, 3)
+	-- Each sleeve shares its 24 armhole vertices with the bodice.
+	-- No overlapping shoulder pads when the arm swings across the chest.
+	for _, side in { -1, 1 } do
+		local name = if side > 0 then "Droite" else "Gauche"
+		local pivot = v(side * Pose.ShoulderX, Pose.ShoulderY, -0.015)
+		g:axis(name, pivot)
+		local lo = if side > 0 then 5 else 21
+		local seam = {}
+		for j = lo, lo + 5 do
+			table.insert(seam, rings[11][j + 1])
 		end
-		value *= if (index + column) % 4 == 0 then 0.965 else 1
-		return Color3.new(value, value, value)
+		for i = 11, 16 do
+			table.insert(seam, rings[i][lo + 7])
+		end
+		for j = lo + 6, lo + 1, -1 do
+			table.insert(seam, rings[17][j + 1])
+		end
+		for i = 17, 12, -1 do
+			table.insert(seam, rings[i][lo + 1])
+		end
+		local first = seam
+		local rows = {
+			{ 0.34, 0.22, 0.151, 0.166, 0.14, 1 },
+			{ 0.73, 0.59, 0.146, 0.163, 0.18, 1 },
+			{ 1, 0.91, 0.147, 0.152, 0.236, 1 },
+			{ 1, 1, 0.141, 0.144, 0.307, 1 },
+			{ 1, 1, 0.14, 0.141, 0.322, 3 },
+			{ 1, 1, 0.143, 0.142, 0.337, 2 },
+			{ 1, 1, 0.14, 0.14, 0.355, 1 },
+			{ 1, 1, 0.13, 0.132, 0.362, 3 },
+		}
+		for _, r in rows do
+			local nextRing = g:ring(24, function(a, j)
+				local t = (if side == 1 then math.pi * 1.25 else math.pi * 0.25) - a
+				local x, z = math.cos(t), math.sin(t)
+				local cap = math.max(0, x * side)
+				local ease = cap * (1 - r[1]) * 0.042
+				local p = pivot + v(r[3] * x, -r[5] + x * side * (if r[1] < 1 then 0.13 else 0.022), z * r[4])
+				local q = g.points[first[j + 1]].p:Lerp(p, r[1]) + v(side * ease, -ease * 0.24, 0)
+				return q, 0.88 + cap * 0.12, name, r[2]
+			end)
+			g:sew(seam, nextRing, r[6])
+			seam = nextRing
+		end
+		-- The sleeve path runs around the arm in reverse.
+		g:cap(seam, true, 3)
 	end
 end
 
-local figures = {
-	[0] = 0x3F,
-	[1] = 0x06,
-	[2] = 0x5B,
-	[3] = 0x4F,
-	[4] = 0x66,
-	[5] = 0x6D,
-	[6] = 0x7D,
-	[7] = 0x07,
-	[8] = 0x7F,
-	[9] = 0x6F,
-}
-
-local function shirtNumber(model, driver, breadth, number, color, back)
-	local text = tostring(number)
-	local size = if back then 1.48 else 0.75
-	for digit = 1, #text do
-		local mask = figures[tonumber(text:sub(digit, digit))]
-		if not mask then
-			continue
+local function shorts(g)
+	local prev
+	for k, row in
+		{
+			{ -0.524, 0.318, 0.17 },
+			{ -0.59, 0.335, 0.193 },
+			{ -0.656, 0.372, 0.226 },
+			{ -0.735, 0.382, 0.240 },
+			{
+				-0.822,
+				0.387,
+				0.242,
+			},
+		}
+	do
+		local ring = g:ring(32, function(a)
+			local x, z = math.sin(a), -math.cos(a)
+			local side = if x < 0 then "Gauche" else "Droite"
+			local w = math.min(1, math.abs(x) * 2) * math.max(0, (k - 2.5) * 0.184)
+			local y = row[1] + (if k == 5 then 0.039 * (1 - math.abs(x)) ^ 4 else 0)
+			return v(row[2] * signed(x, 0.84), y, row[3] * signed(z, 0.79) + 0.017),
+				if k == 2 then 0.78 else 0.97,
+				side,
+				w
+		end)
+		if prev then
+			g:sew(ring, prev)
+		else
+			g:cap(ring, true)
 		end
-		local x0 = (digit - (#text + 1) * 0.5) * 0.19
-		local name = if back then "Numéro dos" else "Numéro poitrine"
-		local function stroke(x, y, w, h, tilt)
-			local tangent = Kit.chestFrame(breadth, (x0 + x + y * 0.14) * size, -0.045 + y * size)
-			if back then
-				tangent = CFrame.Angles(0, math.pi, 0) * tangent
-			end
-			mark(
-				model,
-				driver,
-				name,
-				Vector3.new(w * size, h * size, 0.008),
-				tangent * CFrame.new(0, 0, -0.005) * CFrame.Angles(0, 0, tilt),
-				color,
-				FABRIC,
-				"accent"
-			)
+		prev = ring
+	end
+	local bridge = {}
+	for i = 1, 5 do
+		local t = i / 6
+		bridge[i] = g:point(v(0, -0.8 - 0.092 * math.sin(t * math.pi), 0.253 - 0.486 * t), 0.69)
+	end
+	for _, s in { -1, 1 } do
+		local name = if s > 0 then "Droite" else "Gauche"
+		local pivot = v(Pose.HipX * s, Pose.HipY, 0)
+		g:axis(name, pivot)
+		local seam = {}
+		for j = 0, 16 do
+			table.insert(seam, prev[(j + (if s > 0 then 0 else 16)) % 32 + 1])
 		end
-		if text:sub(digit, digit) == "1" then
-			stroke(0.018, 0.005, 0.033, 0.268, -0.14)
-			stroke(-0.020, 0.111, 0.092, 0.023, 0.48)
-			stroke(0.011, -0.128, 0.102, 0.021, 0)
-			continue
+		for j = 1, 5 do
+			table.insert(seam, bridge[if s > 0 then j else 6 - j])
 		end
-		for _, line in { { 1, 0.139 }, { 64, 0 }, { 8, -0.139 } } do
-			if bit32.btest(mask, line[1]) then
-				stroke(0, line[2], 0.130, 0.027, 0)
-			end
+		local rim = seam
+		for k, row in
+			{
+				{ 0.247, 0.193, 0.227, 0.62, 0.68 },
+				{ 0.317, 0.189, 0.217, 0.85, 0.86 },
+				{ 0.39, 0.182, 0.199, 1, 0.96 },
+				{ 0.487, 0.181, 0.191, 1, 1 },
+				{ 0.518, 0.179, 0.185, 1, 1 },
+				{ 0.534, 0.182, 0.187, 1, 1 },
+				{ 0.542, 0.174, 0.181, 1, 1 },
+			}
+		do
+			local ring = g:ring(22, function(a, j)
+				local theta = a + (if s < 0 then math.pi else 0) - 0.428
+				local x, z = math.sin(theta), -math.cos(theta)
+				local rumple = math.sin(7 * theta + k * 0.46) * 0.005
+				local p = pivot
+					+ v(
+						(row[2] + rumple) * signed(x, 0.88),
+						-row[1] + 0.026 * s * x,
+						(row[3] + rumple) * signed(z, 0.92) + 0.014
+					)
+				local shade = if k == 5 or k == 7 then 0.65 elseif s * x > 0.89 then 0.80 else 0.99
+				return g.points[rim[j + 1]].p:Lerp(p, row[4]), shade, name, row[5]
+			end)
+			g:sew(ring, seam)
+			seam = ring
 		end
-		for _, line in { { 32, -0.063, 0.069 }, { 16, -0.063, -0.069 }, { 2, 0.063, 0.069 }, { 4, 0.063, -0.069 } } do
-			if bit32.btest(mask, line[1]) then
-				stroke(line[2], line[3], 0.032, 0.144, -0.14)
-			end
-		end
+		g:cap(seam, false)
 	end
 end
 
-function Kit.torso(model, driver, actor, shorts, breadth)
-	local shirt, trim = actor.color, actor.accent
-	local pattern = if actor.official then 3 elseif actor.keeper then 1 else actor.clubIndex or 1
-	band(
+local function neck(g)
+	g:axis("Nuque", v(0, 0.64, 0))
+	g:loft(18, {
+		{ 0.49, 0.18, 0.146, 0 },
+		{ 0.59, 0.159, 0.143, 0 },
+		{ 0.66, 0.134, 0.125, 0.18 },
+		{ 0.73, 0.125, 0.12, 0.43 },
+		{ 0.803, 0.127, 0.126, 0.8 },
+		{ 0.91, 0.158, 0.15, 1 },
+	}, function(r, a)
+		local muscle = 0.008 * math.cos(4 * a)
+		return v((r[2] + muscle) * math.sin(a), r[1], -r[3] * math.cos(a) + 0.008),
+			0.8 + 0.15 * math.sin(r[1] * 4),
+			"Nuque",
+			r[4]
+	end)
+end
+
+function Kit.torso(model, driver, actor, shortColor, width, arms, legs, head)
+	Tailor.fit(model, driver, "neck", "Cou sculpté", neck, actor.skin, skin, 1, nil, { Nuque = head })
+	local top = Tailor.fit(
 		model,
 		driver,
-		"jersey/" .. pattern,
+		"jersey",
 		"Maillot sculpté",
-		torso,
-		breadth,
-		FABRIC,
-		shirt,
+		jersey,
+		actor.color,
+		Enum.Material.Fabric,
+		width,
 		"shirt",
-		weave(pattern),
-		0.69
+		{ Gauche = arms[1], Droite = arms[2] }
 	)
-	band(model, driver, "waistband", "Taille et bassin", {
-		{ -0.86, 0.347, 0.201 },
-		{ -0.82, 0.397, 0.249 },
-		{ -0.70, 0.447, 0.273 },
-		{ -0.62, 0.445, 0.261 },
-		{ -0.56, 0.425, 0.247 },
-	}, breadth, FABRIC, shorts, "shorts", nil, 0.77)
-	band(model, driver, "neckBand", "Col tricoté", {
-		{ 0.493, 0.197, 0.157 },
-		{ 0.51, 0.207, 0.163 },
-		{ 0.548, 0.197, 0.157 },
-	}, 1, FABRIC, trim, "accent", nil, 0.86, -0.016)
-	if actor.official then
-		return
-	end
-	local function badge(label, x, y, w, h, angle, color, role)
-		mark(
-			model,
-			driver,
-			label,
-			Vector3.new(w, h, 0.012),
-			Kit.chestFrame(breadth, x, y) * CFrame.new(0, 0, -0.008) * CFrame.Angles(0, 0, angle),
-			color,
-			FABRIC,
-			role
-		)
-	end
-	badge("Écusson tissé", 0.28, 0.267, 0.125, 0.125, math.pi * 0.25, trim, "accent")
-	badge("Fil de l’écusson", 0.28, 0.267, 0.052, 0.052, math.pi * 0.25, shirt:Lerp(INK, 0.46), "panel")
-	badge("Galon haut", -0.274, 0.278, 0.124, 0.021, 0.28, trim, "accent")
-	badge("Galon bas", -0.282, 0.245, 0.083, 0.015, 0.28, trim, "accent")
-	shirtNumber(model, driver, breadth, actor.number, trim, false)
-	shirtNumber(model, driver, breadth, actor.number, trim, true)
+	top:SetAttribute("PrintDesign", if actor.official then 0 elseif actor.keeper then 5 else actor.clubIndex or 1)
+	top:SetAttribute("PrintNumber", actor.number or 0)
+	top:SetAttribute("WovenDetail", true)
+	Print.apply(top, actor.color, actor.accent)
+	Tailor.fit(
+		model,
+		driver,
+		"short",
+		"Short à empiècements",
+		shorts,
+		shortColor,
+		cloth,
+		width,
+		"shorts",
+		{ Gauche = legs[1], Droite = legs[2] }
+	)
+end
+-- Y is measured from the elbow or patella. Section weights span the
+-- joint itself, including on the inside of a deeply bent knee.
+local function armShape(g, seam)
+	local y = Pose.LowerArm / 2
+	g:axis("Coude", v(0, y, 0))
+	g:loft(16, {
+		{ if seam then -0.485 else -0.578, 0.065, 0.069, 1 },
+		{ -0.41, 0.069, 0.077, 1 },
+		{ -0.316, 0.08, 0.092, 1 },
+		{ -0.213, 0.093, 0.106, 1 },
+		{ -0.144, 0.099, 0.107, 1 },
+		{ -0.07, 0.091, 0.097, 0.94 },
+		{ -0.034, 0.088, 0.09, 0.77 },
+		{ 0, 0.09, 0.094, 0.5 },
+		{ 0.035, 0.093, 0.095, 0.23 },
+		{ 0.085, 0.1, 0.106, 0.045 },
+		{ 0.159, 0.111, 0.121, 0 },
+		{ 0.231, 0.116, 0.122, 0 },
+		{ 0.316, 0.11, 0.119, 0 },
+		{ 0.37, 0.096, 0.105, 0 },
+	}, function(r, a)
+		local x, z = math.sin(a), -math.cos(a)
+		local tip = math.exp(-(r[1] / 0.066) ^ 2)
+		local muscle = math.exp(-((r[1] - 0.17) / 0.11) ^ 2)
+		return v(r[2] * x, y + r[1], r[3] * z + tip * 0.017 - muscle * 0.011),
+			0.944 - 0.07 * tip + 0.05 * x * x,
+			"Coude",
+			1 - r[4]
+	end, false, seam)
+end
+local function legShape(g)
+	local y = -Pose.UpperLeg / 2
+	g:axis("Genou", v(0, y, 0))
+	g:loft(18, {
+		{ -0.251, 0.103, 0.119, 1 },
+		{ -0.19, 0.108, 0.122, 1 },
+		{ -0.12, 0.105, 0.118, 1 },
+		{ -0.074, 0.105, 0.112, 0.96 },
+		{ -0.039, 0.108, 0.117, 0.79 },
+		{ 0.002, 0.115, 0.117, 0.49 },
+		{ 0.046, 0.117, 0.115, 0.21 },
+		{ 0.097, 0.12, 0.124, 0.05 },
+		{ 0.16, 0.139, 0.149, 0 },
+		{ 0.233, 0.149, 0.164, 0 },
+		{ 0.33, 0.158, 0.18, 0 },
+		{ 0.41, 0.148, 0.163, 0 },
+	}, function(r, a)
+		local x, z = math.sin(a), -math.cos(a)
+		local patella = math.exp(-(r[1] / 0.069) ^ 2) * math.max(0, -z) ^ 4
+		local tendon = math.exp(-((r[1] - 0.08) / 0.05) ^ 2) * x * x
+		local leg = v((r[2] + tendon * 0.006) * x, y + r[1], z * r[3] - 0.023 * patella + 0.01)
+		return leg, 0.97 - 0.085 * tendon - 0.06 * math.abs(z), "Genou", r[4]
+	end)
 end
 
-local function palm(model, hand, side, keeper, skin, trim)
-	local sculpt = Mesh.create(
-		(if keeper then "glove/" else "hand/") .. side,
-		model,
-		if keeper then "Gant de gardien sculpté" else "Main sculptée",
-		if keeper then Vector3.new(0.255, 0.321, 0.164) else Vector3.new(0.226, 0.303, 0.138),
-		hand.CFrame,
-		if keeper then trim else skin,
-		if keeper then LEATHER else SKIN,
-		function(mesh)
-			local profile = {
-				{ -0.115, 0.066, 0.034 },
-				{ -0.086, 0.083, 0.048 },
-				{ -0.027, 0.086, 0.065 },
-				{ 0.042, 0.071, 0.062 },
-				{ 0.111, 0.058, 0.055 },
-				{ 0.137, 0.052, 0.046 },
-			}
-			local function material(_, angle)
-				local value = if math.sin(angle) < -0.16 and keeper then 0.64 else 1
-				return Color3.new(value, value, value)
-			end
-			Mesh.surface(mesh, #profile, 16, function(index, angle)
-				local row = profile[index]
-				local x, z = outline(angle, 0.68)
-				return Vector3.new(row[2] * x, row[1], row[3] * z)
-			end, material)
-			for index = 1, 4 do
-				local x = (index - 2.5) * 0.037
-				local length = ({ 0.146, 0.165, 0.157, 0.134 })[index]
-				local bumps = { 0.30, 0.86, 1, 0.92 }
-				Mesh.surface(mesh, 4, 8, function(row, angle)
-					local ratio = (row - 1) / 3
-					return Vector3.new(
-						x * (1.025 - ratio * 0.05) + math.cos(angle) * 0.0195 * bumps[row],
-						-length + (length - 0.064) * ratio,
-						-0.014 * (1 - ratio) + math.sin(angle) * 0.027 * bumps[row]
-					)
-				end, material)
-			end
-			local thumb = {
-				{ -0.086, 0.091, 0.010 },
-				{ -0.071, 0.099, 0.029 },
-				{ -0.036, 0.089, 0.035 },
-				{ 0.020, 0.056, 0.039 },
-			}
-			Mesh.surface(mesh, #thumb, 10, function(index, angle)
-				local row = thumb[index]
-				return Vector3.new(
-					-side * row[2] + math.cos(angle) * row[3],
-					row[1],
-					-0.019 + math.sin(angle) * row[3]
-				)
-			end, material)
-		end
-	)
-	weld(hand, sculpt)
-	if keeper then
-		tint(sculpt, "accent")
-	end
+local function sock(g)
+	g:axis("Cheville", v(0, -Pose.LowerLeg / 2, 0))
+	g:loft(16, {
+		{ -0.55, 0.067, 0.075, 1 },
+		{ -0.47, 0.073, 0.08, 0.61 },
+		{ -0.394, 0.073, 0.077, 0.04 },
+		{ -0.31, 0.078, 0.084, 0 },
+		{ -0.235, 0.086, 0.091, 0 },
+		{ -0.11, 0.103, 0.116, 0 },
+		{ 0.038, 0.125, 0.139, 0 },
+		{ 0.136, 0.129, 0.135, 0 },
+		{ 0.206, 0.119, 0.13, 0 },
+		{ 0.236, 0.118, 0.128, 0 },
+		{ 0.26, 0.116, 0.127, 0 },
+		{ 0.275, 0.114, 0.125, 0 },
+	}, function(r, a, j, i)
+		local stretch = math.max(0, math.cos(a))
+		return v(r[2] * math.sin(a), r[1], -r[3] * math.cos(a) + 0.012 - 0.012 * stretch),
+			if i == 9 or i == 11 then 0.58 else 0.86 + 0.12 * (j % 2),
+			"Cheville",
+			r[4]
+	end)
+end
+local function band(g)
+	g:loft(16, { { 0.236, 0.12 }, { 0.25, 0.12 }, { 0.258, 0.118 } }, function(r, a)
+		return v(r[2] * math.sin(a), r[1], -(r[2] + 0.01) * math.cos(a) + 0.012 - 0.012 * math.max(0, math.cos(a))),
+			0.96
+	end, true)
 end
 
-function Kit.arm(model, arm, forearm, hand, actor, side, breadth, seed)
-	local shirt, skin, trim = actor.color, actor.skin, actor.accent
-	local keeper = actor.keeper
-	local flesh, material, role =
-		if keeper then shirt else skin, if keeper then FABRIC else SKIN, if keeper then "shirt" else nil
-	if not keeper then
-		band(model, arm, "bicep", "Biceps", {
-			{ -0.33, 0.076, 0.081 },
-			{ -0.266, 0.101, 0.109 },
-			{ -0.16, 0.119, 0.134 },
-			{ 0.055, 0.129, 0.135 },
-		}, breadth, SKIN, skin)
+local function handShape(g, s, keeper)
+	local function loft(count, rows, point, open)
+		return g:loft(count, rows, function(...)
+			local p, shade = point(...)
+			if keeper then
+				return p, shade
+			end
+			local flex = math.clamp((0.138 - p.Y) / 0.105, 0, 1)
+			return p - v(0, Pose.LowerArm * 0.5 + 0.08, 0.012), shade, "Poignet", flex
+		end, open)
 	end
-	local sleeveEnd = if keeper then -0.271 else -0.076
-	band(
-		model,
-		arm,
-		(if keeper then "sleeve/long/" else "sleeve/short/") .. side,
-		"Manche sculptée",
+	local palm = if keeper then Color3.fromRGB(57, 66, 79) else Color3.new(0.89, 0.84, 0.82)
+	local seam = loft(16, {
+		{ -0.048, 0.033, 0.053 },
+		{ -0.025, 0.042, 0.087 },
+		{ 0.018, 0.052, 0.084 },
+		{ 0.053, 0.052, 0.072 },
 		{
-			{ sleeveEnd, 0.146, 0.140 },
-			{ sleeveEnd + 0.023, 0.152, 0.153 },
-			{ 0.095, 0.173, 0.177 },
-			{ 0.225, 0.181, 0.177 },
-			{ 0.284, 0.157, 0.151 },
-			{ 0.343, 0.091, 0.100 },
+			0.081,
+			0.053,
+			0.062,
 		},
-		breadth,
-		FABRIC,
-		shirt,
-		"shirt",
-		function(index, angle)
-			local amount = if index < 3 or math.cos(angle) * side > 0.63 then 0.76 else 0.98
-			return Color3.new(amount, amount, amount)
-		end
-	)
-	if not keeper then
-		band(model, arm, "sleeve/trim", "Ourlet renforcé", {
-			{ -0.087, 0.147, 0.145 },
-			{ -0.072, 0.152, 0.149 },
-			{ -0.054, 0.151, 0.148 },
-		}, breadth, FABRIC, trim, "accent")
+		{
+			0.111,
+			0.058,
+			0.061,
+		},
+	}, function(r, a)
+		local x = math.sin(a)
+		return v(r[2] * signed(x, 0.82), r[1], r[3] * signed(-math.cos(a), 0.77) + 0.013),
+			if x * s < -0.25 then palm else 1
+	end, if not keeper then "join" else nil)
+	for i, len in { 0.157, 0.168, 0.153, 0.127 } do
+		local z = (i - 2.5) * (if keeper then 0.047 else 0.041) + 0.015
+		loft(9, {
+			{ 1, 0.009 },
+			{ 0.93, 0.017 },
+			{ 0.72, 0.019 },
+			{ 0.54, 0.02 },
+			{ 0.33, 0.021 },
+			{ 0.10, 0.023 },
+			{
+				0,
+				0.021,
+			},
+		}, function(r, a)
+			local t, d = r[1], r[2] * (if keeper then 1.15 else 1)
+			local curl = if keeper then 0.032 else 0.057 + (0.012 * i)
+			return v(
+				-s * curl * t * t + math.sin(a) * d,
+				-0.011 - len * t + math.sin(a) * d * s * t * 0.46,
+				z * (1 + 0.09 * t) - math.cos(a) * d
+			),
+				if keeper and t > 0.79 then palm else 0.8 + 0.19 * math.abs(math.sin(a))
+		end)
 	end
-	band(model, forearm, if keeper then "arm/glove" else "arm/skin", "Avant-bras anatomique", {
-		{ -0.289, 0.064, 0.070 },
-		{ -0.187, 0.068, 0.079 },
-		{ -0.076, 0.089, 0.097 },
-		{ 0.075, 0.109, 0.121 },
-		{ 0.214, 0.104, 0.112 },
-		{ 0.283, 0.082, 0.094 },
-	}, breadth, material, flesh, role)
-	if keeper or (seed % 5 == 0 and side > 0 and not actor.official) then
-		band(model, forearm, "wristBand", if keeper then "Sangle du gant" else "Bande de poignet", {
-			{ -0.245, 0.091, 0.092 },
-			{ -0.233, 0.101, 0.099 },
-			{ -0.169, 0.105, 0.101 },
-			{ -0.155, 0.098, 0.096 },
-		}, 1, FABRIC, if keeper then INK else trim, if keeper then nil else "accent")
-	end
-	palm(model, hand, side, keeper, skin, trim)
+	loft(9, {
+		{ -0.096, 0.07, 0.012 },
+		{ -0.081, 0.064, 0.021 },
+		{ -0.047, 0.044, 0.026 },
+		{ -0.004, 0.023, 0.032 },
+		{
+			0.055,
+			0.005,
+			0.028,
+		},
+	}, function(r, a)
+		return v(s * (-r[2] + r[3] * math.sin(a)), r[1], -0.077 - r[3] * math.cos(a) + r[1] * 0.25), 0.92
+	end)
 	if keeper then
-		mark(
-			model,
-			hand,
-			"Renfort du gant",
-			Vector3.new(0.177, 0.093, 0.031),
-			CFrame.new(0, -0.066, 0.053),
-			INK,
-			RUBBER
-		)
-	end
-end
-
-local shoe = {
-	{ -0.317, 0.085, 0.037, -0.045 },
-	{ -0.281, 0.130, 0.061, -0.023 },
-	{ -0.208, 0.148, 0.070, -0.021 },
-	{ -0.100, 0.141, 0.089, -0.008 },
-	{ 0.024, 0.115, 0.111, 0.009 },
-	{ 0.129, 0.117, 0.106, 0.011 },
-	{ 0.235, 0.106, 0.099, 0.018 },
-	{ 0.276, 0.081, 0.084, 0.014 },
-}
-
-local function bootShell(model, boot, color)
-	local shape = Mesh.create(
-		"boot",
-		model,
-		"Crampon profilé",
-		Vector3.new(0.296, 0.227, 0.593),
-		boot.CFrame * CFrame.new(0, 0.003, -0.020),
-		color,
-		LEATHER,
-		function(mesh)
-			Mesh.surface(mesh, #shoe, 20, function(index, angle)
-				local row = shoe[index]
-				local across, rise = outline(-angle, 0.74)
-				return Vector3.new(row[2] * across, math.max(-0.102, row[4] + row[3] * rise), row[1])
-			end, function(index, angle)
-				local side = math.abs(math.cos(angle))
-				local shade = if math.sin(angle) > 0.45
-					then 0.51
-					elseif side > 0.85 and index >= 3 and index <= 6 then 0.71
-					else 0.98
-				return Color3.new(shade, shade, shade)
+		-- Flexible padded plates on the back of the glove.
+		for i = -1, 1 do
+			loft(8, { { -0.029, 0.009 }, { -0.018, 0.018 }, { 0.023, 0.019 }, { 0.041, 0.013 } }, function(r, a)
+				return v(s * 0.041 + 0.014 * math.sin(a), r[1], 0.012 + 0.039 * i - r[2] * math.cos(a)),
+					if i == 0 then 0.63 else 0.88
 			end)
 		end
-	)
-	weld(boot, shape)
+		loft(
+			12,
+			{ { 0.047, 0.063 }, { 0.056, 0.065 }, { 0.09, 0.067 }, { 0.116, 0.065 }, { 0.12, 0.059 } },
+			function(r, a, _, i)
+				return v(r[2] * math.sin(a), r[1], -(r[2] + 0.012) * math.cos(a) + 0.01),
+					if i == 3 then 1 else palm
+			end
+		)
+	end
+	return seam
 end
 
-function Kit.leg(model, thigh, shin, boot, actor, shorts, side, breadth, seed)
-	local shirt, skin, trim = actor.color, actor.skin, actor.accent
-	band(model, thigh, "thigh", "Cuisse et genou", {
-		{ -0.490, 0.084, 0.091 },
-		{ -0.437, 0.112, 0.126 },
-		{ -0.323, 0.124, 0.140 },
-		{ -0.18, 0.149, 0.154 },
-		{ 0.105, 0.164, 0.178 },
-	}, breadth, SKIN, skin)
-	band(
-		model,
-		thigh,
-		"shortLeg/" .. side,
-		"Short à empiècements",
-		{
-			{ -0.16, 0.165, 0.171 },
-			{ -0.14, 0.185, 0.200 },
-			{ -0.080, 0.194, 0.202 },
-			{ 0.043, 0.207, 0.220 },
-			{ 0.225, 0.222, 0.229 },
-			{ 0.371, 0.211, 0.232 },
-			{ 0.493, 0.156, 0.175 },
-		},
-		breadth,
-		FABRIC,
-		shorts,
-		"shorts",
-		function(index, angle)
-			local shade = if index == 2 or math.cos(angle) * side > 0.62 then 0.73 else 0.97
-			return Color3.new(shade, shade, shade)
-		end,
-		0.76
-	)
-	mark(
-		model,
-		thigh,
-		"Galon extérieur du short",
-		Vector3.new(0.022, 0.223, 0.047),
-		CFrame.new(side * 0.192 * breadth, -0.015, -0.079) * CFrame.Angles(0.08, side * -0.27, side * -0.12),
-		trim,
-		FABRIC,
-		"accent"
-	)
-	band(model, shin, "ankle", "Zone du genou", {
-		{ 0.193, 0.101, 0.108 },
-		{ 0.290, 0.114, 0.127 },
-		{ 0.405, 0.117, 0.114 },
-		{ 0.501, 0.104, 0.105 },
-		{ 0.549, 0.078, 0.086 },
-	}, breadth, SKIN, skin)
-	band(
+-- A curved last, asymmetric toe and heel, midsole, moulded studs, tongue
+-- and laces are one multicolour mesh rather than welded decorations.
+local function bootShape(g, s, palette)
+	local base = ({ ink, Color3.fromRGB(204, 232, 95), chalk, Color3.fromRGB(232, 85, 51) })[palette]
+	local trim = if palette == 1 then chalk else ink
+	local rows = {
+		{ -0.321, 0.029, -0.043, 0.029 },
+		{ -0.299, 0.094, -0.032, 0.059 },
+		{ -0.245, 0.125, -0.023, 0.074 },
+		{ -0.176, 0.135, -0.016, 0.082 },
+		{ -0.12, 0.131, -0.011, 0.089 },
+		{ -0.046, 0.114, 0.008, 0.103 },
+		{ 0.03, 0.102, 0.018, 0.112 },
+		{ 0.105, 0.097, 0.019, 0.118 },
+		{ 0.172, 0.092, 0.008, 0.112 },
+		{ 0.221, 0.084, -0.006, 0.095 },
+		{ 0.248, 0.053, -0.019, 0.067 },
+		{ 0.256, 0.024, -0.024, 0.033 },
+	}
+	local function contour(r, a)
+		local x = math.cos(a)
+		return v(
+			signed(x, 0.8) * r[2] - s * math.max(0, -r[1] - 0.19) * 0.14,
+			r[3] - signed(math.sin(a), 0.72) * r[4],
+			r[1]
+		)
+	end
+	g:loft(20, rows, function(r, a, _, j)
+		local p = contour(r, a)
+		local stripe = math.cos(a) * s > 0.66 and (j == 6 or j == 7)
+		local tone = if stripe then base:Lerp(trim, 0.22) elseif p.Y < -0.054 then base:Lerp(ink, 0.55) else base
+		return p, tone
+	end)
+	g:loft(16, rows, function(r, a)
+		local p = contour(r, a)
+		return v(p.X * 1.026, -0.086 - 0.015 * signed(math.sin(a), 0.5) + math.max(0, -r[1] - 0.21) * 0.27, p.Z),
+			trim
+	end)
+	for _, z in { -0.202, -0.116, 0.107, 0.177 } do
+		for _, side in { -1, 1 } do
+			local x = side * (if z > 0 then 0.054 else 0.079)
+			g:loft(6, { { -0.132, 0.015 }, { -0.092, 0.023 } }, function(r, a)
+				return v(x + r[2] * math.sin(a), r[1], z - r[2] * math.cos(a)), if z < 0 then trim else base
+			end)
+		end
+	end
+	-- Raised lateral seam, kept inside the boot silhouette.
+	for _, side in { -1, 1 } do
+		g:loft(6, {
+			{ -0.196, 0.131, -0.036 },
+			{ -0.11, 0.128, -0.023 },
+			{ -0.046, 0.114, 0.004 },
+			{ 0.032, 0.106, 0.043 },
+			{
+				0.091,
+				0.089,
+				0.073,
+			},
+		}, function(r, a)
+			return v(side * r[2] + 0.006 * math.cos(a), r[3] - 0.009 * math.sin(a), r[1]), trim
+		end)
+	end
+	for i = 0, 4 do
+		local z = -0.128 + 0.039 * i
+		local y = 0.077 + i * 0.014
+		g:loft(6, { { -0.055 }, { -0.021 }, { 0.021 }, { 0.055 } }, function(r, a)
+			return v(
+				r[1],
+				y + 0.006 * math.cos(a) - 0.19 * math.abs(r[1]),
+				z - 0.009 * math.sin(a) + 0.19 * r[1] * (-1) ^ i
+			),
+				trim
+		end)
+	end
+end
+
+function Kit.arm(model, arm, forearm, hand, actor, s, width)
+	-- Drive the whole arm from its central segment. Both the elbow and
+	-- wrist have fixed pivots in this space, even with a fully flexed hand.
+	if actor.keeper then
+		Tailor.fit(
+			model,
+			forearm,
+			"underSleeve",
+			"Manche longue",
+			armShape,
+			actor.color,
+			cloth,
+			width,
+			"shirt",
+			{ Coude = arm }
+		)
+		Tailor.fit(model, hand, "glove" .. s, "Gant de gardien sculpté", function(g)
+			handShape(g, s, true)
+		end, actor.accent, Enum.Material.Leather, width * 1.21, "accent")
+	else
+		Tailor.fit(model, forearm, "arm/" .. s, "Bras continu", function(g)
+			g:axis("Poignet", v(0, -Pose.LowerArm * 0.5, 0))
+			local wrist = handShape(g, s, false)
+			armShape(g, wrist)
+		end, actor.skin, skin, width, nil, { Coude = arm, Poignet = hand })
+	end
+end
+function Kit.leg(model, thigh, shin, boot, actor, s, width, seed)
+	Tailor.fit(model, thigh, "knee", "Jambe continue", legShape, actor.skin, skin, width, nil, { Genou = shin })
+	Tailor.fit(
 		model,
 		shin,
 		"sock",
 		"Chaussette côtelée",
-		{
-			{ -0.539, 0.073, 0.078 },
-			{ -0.477, 0.087, 0.095 },
-			{ -0.335, 0.089, 0.101 },
-			{ -0.207, 0.114, 0.116 },
-			{ -0.075, 0.133, 0.143 },
-			{ 0.053, 0.143, 0.144 },
-			{ 0.189, 0.124, 0.127 },
-			{ 0.242, 0.119, 0.122 },
-			{ 0.277, 0.115, 0.114 },
-		},
-		breadth,
-		FABRIC,
-		shirt,
+		sock,
+		actor.color,
+		cloth,
+		width,
 		"shirt",
-		function(index, _angle, column)
-			local amount = (if column % 2 == 0 then 0.88 else 0.99) * (if index < 3 then 0.77 else 1)
-			return Color3.new(amount, amount, amount)
-		end
+		{ Cheville = boot }
 	)
-	band(model, shin, "sockBand", "Galon de chaussette", {
-		{ 0.192, 0.124, 0.127 },
-		{ 0.210, 0.127, 0.130 },
-		{ 0.233, 0.123, 0.124 },
-	}, breadth, FABRIC, trim, "accent")
-	local finish = (seed % 4)
-	local upper = if finish == 0 then WHITE:Lerp(trim, 0.22) elseif finish == 1 then INK:Lerp(trim, 0.36) else INK
-	local studs = if finish == 3 then WHITE else trim
-	bootShell(model, boot, upper)
-	mark(
-		model,
-		boot,
-		"Plaque de semelle",
-		Vector3.new(0.235, 0.027, 0.51),
-		CFrame.new(0, -0.095, 0.003),
-		INK,
-		RUBBER
-	)
-	for _, z in { -0.217, -0.089, 0.165 } do
-		for _, lateral in { -1, 1 } do
-			local lug = mark(
-				model,
-				boot,
-				"Crampon moulé",
-				Vector3.new(0.039, 0.025, 0.052),
-				CFrame.new(lateral * 0.082, -0.120, z),
-				studs,
-				RUBBER
-			)
-			lug.Shape = Enum.PartType.Ball
-		end
-	end
-	for index = 1, 3 do
-		mark(
-			model,
-			boot,
-			"Lacet tissé",
-			Vector3.new(0.121 - 0.009 * index, 0.010, 0.022),
-			CFrame.new(0, 0.097 - index * 0.011, -0.026 - index * 0.043) * CFrame.Angles(0, -0.12 * side, 0),
-			WHITE:Lerp(upper, 0.34),
-			FABRIC
-		)
-	end
+	Tailor.fit(model, shin, "band", "Parement", band, actor.accent, cloth, width, "accent")
+	local palette = seed % 4 + 1
+	Tailor.fit(model, boot, "boot" .. s .. "/" .. palette, "Chaussure à crampons", function(g)
+		bootShape(g, s, palette)
+	end, Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, 1)
 end
-
 return table.freeze(Kit)

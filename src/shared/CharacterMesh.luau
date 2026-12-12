@@ -5,18 +5,11 @@ local templates, queues = {}, {}
 local jobs = {}
 local running, unavailable = false, false
 
-function CharacterMesh.surface(mesh, rows: number, slices: number, point, tint, bind, map)
-	local vertices, colors, normals, uv, seam = {}, {}, {}, {}, {}
-	local function triangle(a, b, c, wrap)
+function CharacterMesh.surface(mesh, rows: number, slices: number, point, tint)
+	local vertices, colors, normals = {}, {}, {}
+	local function triangle(a, b, c)
 		local face = mesh:AddTriangle(vertices[a], vertices[b], vertices[c])
 		mesh:SetFaceNormals(face, { normals[a], normals[b], normals[c] })
-		if map then
-			mesh:SetFaceUVs(face, {
-				if wrap then seam[a] or uv[a] else uv[a],
-				if wrap then seam[b] or uv[b] else uv[b],
-				if wrap then seam[c] or uv[c] else uv[c],
-			})
-		end
 		if tint then
 			mesh:SetFaceColors(face, { colors[a], colors[b], colors[c] })
 		end
@@ -41,17 +34,6 @@ function CharacterMesh.surface(mesh, rows: number, slices: number, point, tint, 
 						else (if row <= 1 then -Vector3.yAxis else Vector3.yAxis)
 				)
 			)
-			if bind then
-				bind(vertex, row, angle)
-			end
-			if map then
-				local v = 1 - (row - 1) / (rows - 1)
-				local index = #vertices
-				uv[index] = mesh:AddUV(Vector2.new((column - 1) / slices, v))
-				if column == 1 then
-					seam[index] = mesh:AddUV(Vector2.new(1, v))
-				end
-			end
 			if tint then
 				table.insert(colors, mesh:AddColor(tint(row, angle, column), 1))
 			end
@@ -61,8 +43,8 @@ function CharacterMesh.surface(mesh, rows: number, slices: number, point, tint, 
 		local first, nextRing = (row - 1) * slices, row * slices
 		for column = 1, slices do
 			local nextColumn = column % slices + 1
-			triangle(first + column, nextRing + column, first + nextColumn, column == slices)
-			triangle(first + nextColumn, nextRing + column, nextRing + nextColumn, column == slices)
+			triangle(first + column, nextRing + column, first + nextColumn)
+			triangle(first + nextColumn, nextRing + column, nextRing + nextColumn)
 		end
 	end
 	local top = (rows - 1) * slices
@@ -70,44 +52,6 @@ function CharacterMesh.surface(mesh, rows: number, slices: number, point, tint, 
 		triangle(1, column, column + 1)
 		triangle(top + 1, top + column + 1, top + column)
 	end
-end
-
-local function textile(color)
-	local dimension = 128
-	local size = Vector2.new(dimension, dimension)
-	local image = AssetService:CreateEditableImage({ Size = size })
-	if not image then
-		return nil
-	end
-	local pixels = buffer.create(dimension * dimension * 4)
-	-- Both weave waves repeat every eight texels. Tile the original 128² image
-	-- without evaluating trig or quantizing the same colour 256 times per texel.
-	local period = 8
-	for y = 0, period - 1 do
-		for x = 0, period - 1 do
-			local stitch = math.sin((x + y * 0.5) * (math.pi * 0.5)) * math.sin(y * math.pi * 0.5)
-			local rib = math.cos((x - y) * math.pi * 0.25)
-			local shade = (250 + stitch * 4 + rib * 3) / 255
-			local offset = (y * dimension + x) * 4
-			buffer.writeu8(pixels, offset, math.clamp(math.round(color.R * shade * 255), 0, 255))
-			buffer.writeu8(pixels, offset + 1, math.clamp(math.round(color.G * shade * 255), 0, 255))
-			buffer.writeu8(pixels, offset + 2, math.clamp(math.round(color.B * shade * 255), 0, 255))
-			buffer.writeu8(pixels, offset + 3, 255)
-		end
-		local row = y * dimension * 4
-		for x = period, dimension - 1, period do
-			buffer.copy(pixels, row + x * 4, pixels, row, period * 4)
-		end
-	end
-	local block = dimension * period * 4
-	for offset = block, buffer.len(pixels) - block, block do
-		buffer.copy(pixels, offset, pixels, 0, block)
-	end
-	image:WritePixelsBuffer(Vector2.zero, size, pixels)
-	-- Shared by the menu, match and replays on this client.
-	local holder = Instance.new("MeshPart")
-	holder.TextureContent = Content.fromObject(image)
-	return holder
 end
 
 local function bake(build)
@@ -178,18 +122,12 @@ local function whenReady(key, build, receive)
 	end
 end
 
-function CharacterMesh.recolor(part: BasePart, color: Color3)
-	part.Color = color
-	if part:IsA("MeshPart") and part:GetAttribute("WovenDetail") then
-		local assigned = part.Color
-		whenReady("textile/" .. assigned:ToHex(), function()
-			return textile(assigned)
-		end, function(template)
-			if template and part.Parent and part.Color == assigned then
-				part.TextureContent = template.TextureContent
-			end
-		end)
-	end
+-- Matte skin without tiled material normals on facial features. Studio
+-- clones this local surface along with the mesh for close replay shots.
+function CharacterMesh.matte(part)
+	local surface = Instance.new("SurfaceAppearance")
+	surface.Color = part.Color
+	surface.Parent = part
 end
 
 function CharacterMesh.create(
@@ -201,24 +139,17 @@ function CharacterMesh.create(
 	color: Color3,
 	material: Enum.Material,
 	build,
-	fallbackShape: Enum.PartType?,
-	cloth: boolean?
+	fallbackShape: Enum.PartType?
 ): BasePart
 	local positive = templates[key]
 	local part = Instance.new("MeshPart")
 	part.Name, part.Size, part.CFrame, part.Color, part.Material = name, size, transform, color, material
 	part.Anchored, part.CanCollide, part.CanTouch, part.CanQuery = true, false, false, false
 	part.CastShadow = true
-	if cloth then
-		part:SetAttribute("WovenDetail", true)
-	end
 	part.Parent = parent
 	if positive then
 		part:ApplyMesh(positive)
 		part.Size, part.Color, part.Material = size, color, material
-		if cloth then
-			CharacterMesh.recolor(part, color)
-		end
 		return part
 	end
 	part.Transparency = 1
@@ -240,13 +171,14 @@ function CharacterMesh.create(
 		end, function(template)
 			if part.Parent and template then
 				local appliedSize, appliedColor, appliedMaterial = part.Size, part.Color, part.Material
+				local texture = part.TextureContent
 				part:ApplyMesh(template)
 				part.Size, part.Color, part.Material = appliedSize, appliedColor, appliedMaterial
+				if texture ~= Content.none then
+					part.TextureContent = texture
+				end
 				part.Transparency = 0
 				fallback:Destroy()
-				if cloth then
-					CharacterMesh.recolor(part, appliedColor)
-				end
 			end
 			if model then
 				model:SetAttribute("SculptPending", math.max(0, (model:GetAttribute("SculptPending") or 1) - 1))

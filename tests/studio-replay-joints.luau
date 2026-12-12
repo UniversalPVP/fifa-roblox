@@ -14,6 +14,22 @@ for _, copy in copies:GetChildren() do
 	local render = assert(copy:FindFirstChild("Rendu"), copy.Name)
 	assert(render:IsA("Humanoid") and not render.EvaluateStateMachine, "État actif sur une copie")
 end
+-- Inspect the deforming kit itself. Welds alone also pass on a frozen mesh.
+local poses, changed = {}, {}
+result.printed, result.animated = 0, 0
+for _, copy in copies:GetChildren() do
+	local shirt = assert(copy:FindFirstChild("Maillot sculpté"), copy.Name)
+	assert(shirt.TextureContent ~= Content.none and shirt:GetAttribute("PrintKey"), "Flocage absent")
+	if shirt:GetAttribute("PrintDesign") ~= 0 then
+		assert(shirt:GetAttribute("PrintNumber") == copy:GetAttribute("Number"), "Numéro du ralenti")
+		result.printed += 1
+	end
+	for _, part in copy:GetDescendants() do
+		if part:IsA("Bone") and part:GetAttribute("RelativeLimb") then
+			poses[part] = part.Transform
+		end
+	end
+end
 local links, parts = {}, {}
 for _, group in { copies, clips } do
 	for _, item in group:GetDescendants() do
@@ -49,9 +65,16 @@ repeat
 		local expected = item[1].CFrame * item[3]
 		result.drift = math.max(result.drift, (expected.Position - item[2].Position).Magnitude)
 	end
+	for bone, initial in poses do
+		if not changed[bone] and not bone.Transform:FuzzyEq(initial, 0.02) then
+			changed[bone] = true
+			result.animated += 1
+		end
+	end
 	result.frames += 1
 	run.RenderStepped:Wait()
 until not ui.Visible or os.clock() > limit
+assert(result.printed > 0 and result.animated > 0, "Tenue absente ou figée")
 assert(result.drift < 0.005, "Dérive des raccords " .. result.drift)
 assert(result.ballVisible > 0 and not ui.Visible and not clips.Parent, "Sortie ou cadrage invalide")
 for _, item in parts do

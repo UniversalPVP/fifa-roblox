@@ -1,6 +1,8 @@
 local CharacterMesh = require(script.Parent.CharacterMesh)
 local Geometry = require(script.Parent.FootballerFaceGeometry)
 
+local Tailor = require(script.Parent.GarmentMesh)
+local Hair = require(script.Parent.FootballerHair)
 local Face = {}
 
 local shadow = Color3.fromRGB(28, 31, 39)
@@ -14,9 +16,9 @@ local irisColors = {
 	Color3.fromRGB(65, 87, 78),
 	Color3.fromRGB(55, 75, 93),
 }
-local faceScale = 0.825
+local faceScale = 0.659
 local neutralScale = Vector3.one
-local eyeBasis = CFrame.Angles(0, -0.22, 0)
+local eyeBasis = CFrame.Angles(0, -0.26, 0)
 local poses = {
 	focus = { eye = 0.95, brow = -0.003, inner = -0.004, mouth = 0.52, width = 1, corner = 0, lip = 0 },
 	effort = {
@@ -130,6 +132,8 @@ local function sculpted(head, key, name, rings, segments, vertex, tint, shades, 
 		end,
 		Enum.PartType.Ball
 	)
+	CharacterMesh.matte(surface)
+	surface:SetAttribute("Triangles", 2 * rings * segments - 4)
 	local weld = Instance.new("WeldConstraint")
 	surface.Anchored, surface.Massless, surface.CastShadow = false, true, false
 	weld.Part0, weld.Part1, weld.Parent = head, surface, surface
@@ -147,114 +151,6 @@ local function piece(head, name, size, position, color, rotation)
 	)
 end
 
-local function hairOval(head, hair, name, width, tall, depth, x, y, z, pitch, yaw, roll, shade)
-	local part = piece(
-		head,
-		name,
-		Vector3.new(width, tall, depth),
-		Vector3.new(x, y, z),
-		hair:Lerp(hairShade, shade or 0),
-		CFrame.Angles(pitch or 0, yaw or 0, roll or 0)
-	)
-	part.Material = Enum.Material.Plastic
-	return part
-end
-
-local function fallbackHair(head, hair, style, sweep, parent)
-	local function add(...)
-		hairOval(head, hair, ...).Parent = parent
-	end
-	add("Implantation", 0.716, 0.283, 0.721, 0, 0.270, 0.035, -0.15)
-	add("Nuque", 0.638, 0.252, 0.49, 0, 0.171, 0.168, 0.24, 0, 0, 0.14)
-	if style == 1 then
-		return
-	end
-	if style == 4 then
-		for i = 0, 8 do
-			local angle = i * 2.4
-			local radius = math.sqrt(i / 9) * 0.26
-			add(
-				"Boucle serrée",
-				0.222,
-				0.195,
-				0.199,
-				radius * math.sin(angle),
-				0.385 + (1 - radius * 2) * 0.067,
-				0.035 + radius * math.cos(angle),
-				angle,
-				0,
-				0,
-				(i % 3) * 0.061
-			)
-		end
-	elseif style == 7 then
-		for i = -2, 2 do
-			add(
-				"Tresse plaquée",
-				0.091,
-				0.072,
-				0.545,
-				i * 0.113,
-				0.414 - math.abs(i) * 0.026,
-				0.018,
-				0.13,
-				i * 0.12,
-				i * 0.12,
-				0.18
-			)
-		end
-	else
-		local crest = if style == 3 then 0.19 else 0.116
-		local z = if style == 6 or style == 8 then 0.108 else -0.147
-		for i = -1, 1 do
-			add(
-				"Mèche",
-				0.242,
-				crest - math.abs(i) * 0.026,
-				0.52,
-				(i * 0.159 + 0.04) * sweep,
-				0.372 + crest * 0.28,
-				z + i * 0.042,
-				-0.24,
-				sweep * 0.18,
-				sweep * 0.11,
-				0.04 * (i + 1)
-			)
-		end
-	end
-end
-
-local function buildHair(head, hair, style, sweep)
-	local asymmetric = style == 2 or style == 3 or style == 6
-	local direction = if asymmetric then sweep else 1
-	local surface = sculpted(
-		head,
-		"coiffure-" .. style .. "-" .. direction,
-		"Coiffure",
-		Geometry.HairRings,
-		Geometry.HairSegments,
-		function(row, angle)
-			return Geometry.hair(style, direction, row, angle)
-		end,
-		hair,
-		function(row, angle)
-			local t = (row - 1) / (Geometry.HairRings - 1)
-			local band = 0.5 + 0.5 * math.cos(angle * (if style == 7 then 13 else 5) * direction - t * 5)
-			local shade = 0.79 + t * 0.13 + band * (0.03 + t * 0.045)
-			return Color3.new(shade, shade, shade)
-		end,
-		Enum.Material.Plastic
-	)
-	local fallback = surface:FindFirstChild("Volume de secours")
-	if fallback then
-		fallbackHair(head, hair, style, direction, fallback)
-	end
-	if style == 8 then
-		hairOval(head, hair, "Attache", 0.180, 0.170, 0.089, 0.016, 0.309, 0.302, 0.17, 0, -0.14, 0.63)
-		hairOval(head, hair, "Chignon", 0.279, 0.235, 0.314, 0.023, 0.319, 0.431, -0.13, 0, -0.14, 0.13)
-		hairOval(head, hair, "Mèche nouée", 0.158, 0.127, 0.158, -0.044, 0.349, 0.524, 0.39, 0.18, 0, 0.10)
-	end
-end
 local faces = setmetatable({}, { __mode = "k" })
 local faceParts = {
 	["Blanc de l’œil"] = "white",
@@ -262,8 +158,6 @@ local faceParts = {
 	["Pupille"] = "pupil",
 	["Reflet"] = "glint",
 	["Paupière"] = "lid",
-	["Sourcil"] = "brow",
-	["Tête du sourcil"] = "innerBrow",
 }
 
 local function faceData(head: BasePart)
@@ -291,7 +185,10 @@ local function faceData(head: BasePart)
 		end
 		local mesh = part:FindFirstChildOfClass("SpecialMesh")
 		local feature = faceParts[part.Name]
-		if feature then
+		if part.Name == "Sourcil" then
+			local eye = face.eyes[part:GetAttribute("Side")]
+			eye.brow, eye.innerBrow = part.Base.Arc, part.Base.Tete
+		elseif feature then
 			local index = if head.CFrame:PointToObjectSpace(part.Position).X < 0 then 1 else 2
 			face.eyes[index][feature] = mesh
 		elseif part.Name == "Ligne de bouche" then
@@ -324,8 +221,8 @@ end
 local function morph(face)
 	local pose, factor = face.pose, face.factor
 	for _, eye in face.eyes do
-		move(eye.brow, neutralScale, 0, pose.brow * factor)
-		move(eye.innerBrow, neutralScale, 0, (pose.brow + pose.inner) * factor)
+		eye.brow.Transform = CFrame.new(0, pose.brow * factor, 0)
+		eye.innerBrow.Transform = CFrame.new(0, (pose.brow + pose.inner * 0.76) * factor, 0)
 	end
 	move(face.mouth, Vector3.new(pose.width, pose.mouth, 1), 0, pose.lip * factor * 0.58)
 	move(face.lowerLip, Vector3.new(pose.width, 1, 1), 0, pose.lip * factor)
@@ -431,12 +328,9 @@ function Face.make(model: Model, torso: BasePart, actor, driversOnly: boolean?):
 		then plan
 		else (identity % 8) + 1
 	model:SetAttribute("HairStyle", style)
-	if not driversOnly then
-		oval(model, "Cou", Vector3.new(0.25, 0.483, 0.264), CFrame.new(0, 0.685, 0.017), skin, torso)
-	end
 	local traits = Geometry.traits(identity)
 	local variant = traits.variant
-	local stubble = math.floor(identity / 13) % 4 == 0
+	local stubble = math.floor(identity / 13) % 3 == 0 or variant == 2
 	local width = 0.67 * traits.width
 	local head = oval(
 		model,
@@ -466,10 +360,10 @@ function Face.make(model: Model, torso: BasePart, actor, driversOnly: boolean?):
 		end
 	)
 	local sweep = if identity % 2 == 0 then 1 else -1
-	buildHair(head, hairColor, style, sweep)
+	Hair.make(head, hairColor, style, sweep, faceScale)
 
 	local eyeTint = sclera:Lerp(skin, 0.13)
-	local earTint = skin:Lerp(lipTint, 0.24)
+	local earTint = skin:Lerp(lipTint, 0.36)
 	local iris = irisColors[math.floor(identity / 8) % #irisColors + 1]
 	local browTint = hairColor:Lerp(shadow, 0.57)
 	local face = { eyes = {}, corners = {}, pose = poses.focus, factor = faceScale, gaze = Vector3.zero }
@@ -498,49 +392,64 @@ function Face.make(model: Model, torso: BasePart, actor, driversOnly: boolean?):
 			earTint,
 			CFrame.Angles(0, -side * 0.49, -side * 0.20)
 		)
-		local eyeWidth = traits.eyeWidth
+		local eyeWidth = traits.eyeWidth * 1.14
 		local _, white =
-			feature("Blanc de l’œil", Vector3.new(eyeWidth, 0.041, 0.026), x, y, -0.008, eyeTint, tilt)
+			feature("Blanc de l’œil", Vector3.new(eyeWidth, 0.047, 0.021), x, y, -0.008, eyeTint, tilt)
 		local _, irisMesh =
-			feature("Iris", Vector3.new(0.041, 0.041, 0.018), x - side * 0.004, y, -0.022, iris, tilt)
+			feature("Iris", Vector3.new(0.053, 0.052, 0.016), x - side * 0.006, y + 0.002, -0.019, iris, tilt)
 		local _, pupil =
-			feature("Pupille", Vector3.new(0.023, 0.026, 0.012), x - side * 0.006, y, -0.028, shadow, tilt)
+			feature("Pupille", Vector3.new(0.029, 0.032, 0.012), x - side * 0.007, y + 0.002, -0.026, shadow, tilt)
 		local _, lid = feature(
 			"Paupière",
-			Vector3.new(eyeWidth * 0.93, 0.013, 0.015),
+			Vector3.new(eyeWidth * 0.97, 0.013, 0.018),
 			x,
-			y + 0.021,
+			y + 0.022,
 			-0.017,
-			skin:Lerp(shadow, 0.31),
+			skin:Lerp(shadow, 0.68),
 			tilt
 		)
 		local _, glint = feature(
 			"Reflet",
-			Vector3.new(0.010, 0.009, 0.007),
+			Vector3.new(0.012, 0.011, 0.007),
 			x - side * 0.009 + 0.006,
-			y + 0.007,
+			y + 0.009,
 			-0.033,
 			sclera,
 			tilt
 		)
-		local _, brow = feature(
-			"Sourcil",
-			Vector3.new(eyeWidth * 1.30, traits.brow, 0.019),
-			x + side * 0.009,
-			y + 0.061,
-			-0.004,
-			browTint,
-			tilt * CFrame.Angles(0, 0, side * -0.055)
-		)
-		local _, inner = feature(
-			"Tête du sourcil",
-			Vector3.new(0.047, traits.brow * 1.02, 0.018),
-			x - side * eyeWidth * 0.34,
-			y + 0.058,
-			-0.006,
-			browTint,
-			tilt
-		)
+		local browPart = Tailor.fit(head, head, "arch/" .. side, "Sourcil", function(g)
+			g:axis("Arc", Vector3.zero)
+			g:axis("Tete", Vector3.zero)
+			local shape = {
+				{ -0.078, 0.005, -0.011 },
+				{ -0.066, 0.012, -0.008 },
+				{ -0.04, 0.013, -0.003 },
+				{ 0.008, 0.011, 0.002 },
+				{ 0.04, 0.009, 0.005 },
+				{ 0.068, 0.006, 0.003 },
+				{ 0.086, 0.001, -0.008 },
+			}
+			g:loft(8, shape, function(row, a)
+				return Vector3.new(
+					row[1] * side,
+					row[3] + math.cos(a) * row[2],
+					0.73 * row[1] ^ 2 - side * math.sin(a) * row[2] * 0.7
+				) * faceScale,
+					if row[1] < 0.04 then 0.94 else 0.76,
+					if row[1] < 0 then "Tete" else "Arc",
+					1
+			end)
+		end, browTint, Enum.Material.SmoothPlastic, 1, nil, { Arc = head, Tete = head })
+		browPart:SetAttribute("Side", index)
+		local browY = y + 0.064
+		local joint = browPart:FindFirstChildOfClass("WeldConstraint")
+		joint.Part0 = nil
+		browPart.CFrame = head.CFrame
+			* CFrame.new(Vector3.new(x, browY, Geometry.front(variant, x, browY) - 0.009) * faceScale)
+			* rotation
+			* head.CFrame:ToObjectSpace(browPart.CFrame)
+		joint.Part0 = head
+		local brow, inner = browPart.Base.Arc, browPart.Base.Tete
 		face.eyes[index] = {
 			white = white,
 			iris = irisMesh,
@@ -560,17 +469,17 @@ function Face.make(model: Model, torso: BasePart, actor, driversOnly: boolean?):
 			CFrame.Angles(-0.15, side * -0.22, side * 0.20)
 		)
 	end
-	local mouthTint = skin:Lerp(shadow, 0.61):Lerp(lipTint, 0.17)
+	local mouthTint = skin:Lerp(shadow, 0.69):Lerp(lipTint, 0.17)
 	local mouthY, mouthWidth = traits.mouthY, traits.mouthWidth
 	local _, mouth =
-		feature("Ligne de bouche", Vector3.new(mouthWidth, 0.039, 0.020), 0, mouthY, -0.006, mouthTint)
+		feature("Ligne de bouche", Vector3.new(mouthWidth, 0.033, 0.018), 0, mouthY, -0.006, mouthTint)
 	local _, lowerLip = feature(
 		"Lèvre inférieure",
-		Vector3.new(mouthWidth * 0.81, 0.016, 0.025),
+		Vector3.new(mouthWidth * 0.85, 0.025, 0.021),
 		0,
-		mouthY - 0.024,
+		mouthY - 0.013,
 		-0.005,
-		skin:Lerp(lipTint, 0.31)
+		skin:Lerp(lipTint, 0.29)
 	)
 	local _, teeth =
 		feature("Dents", Vector3.new(mouthWidth * 0.73, 0.010, 0.009), 0, mouthY + 0.004, -0.017, sclera)
@@ -580,7 +489,7 @@ function Face.make(model: Model, torso: BasePart, actor, driversOnly: boolean?):
 			"Commissure",
 			Vector3.new(0.043, 0.014, 0.011),
 			side * mouthWidth * 0.42,
-			mouthY - 0.001,
+			mouthY + 0.003,
 			-0.002,
 			mouthTint,
 			CFrame.Angles(0, -side * 0.22, side * 0.18)

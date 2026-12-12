@@ -743,18 +743,19 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 	torso -= UP * Locomotion.drop(locomotion, neededDrop)
 	if gloveBall then
 		local side = if diving or action == "keeperThrow" then gestureFoot else 0
-		local shoulder = torso * Vector3.new(side * 0.66, 0.37, -0.015)
+		local shoulder = torso * Vector3.new(side * AthletePose.ShoulderX, AthletePose.ShoulderY, -0.015)
 		local offset = gloveBall - shoulder
 		local distance = offset.Magnitude
-		if distance > 0.76 then
-			local shiftToBall = offset.Unit * math.min(1.05, distance - 0.76) * reach
+		local freeReach = (AthletePose.UpperArm + AthletePose.LowerArm) * 0.8
+		if distance > freeReach then
+			local shiftToBall = offset.Unit * math.min(1.05, distance - freeReach) * reach
 			torso += Vector3.new(shiftToBall.X, math.max(0.82 - torso.Position.Y, shiftToBall.Y), shiftToBall.Z)
 		end
 	end
 	local armSwing = stride
 		* (0.29 + locomotion.run * 0.25 + sprint * 0.28)
 		* (1 - jockey * 0.53 - locomotion.backward * 0.22)
-	local armSpread = 0.17
+	local armSpread = 0.118
 		+ raise * 0.28
 		+ gesture.spread
 		+ jockey * 0.28
@@ -823,8 +824,8 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 		visual.frames[index + 3], visual.frames[index + 6], visual.frames[index + 8] =
 			AthletePose.leg(torso, basis, side, shoe, foot.tilt + ankle, -0.09, foot.facing)
 		local elbowFlex = math.clamp(
-			0.27
-				+ run * (0.12 + locomotion.run * 0.22 + sprint * 0.49)
+			0.22
+				+ run * (0.22 + locomotion.run * 0.28 + sprint * 0.48)
 				+ side * armSwing * 0.24
 				+ jockey * 0.22
 				+ reaction.flex
@@ -839,6 +840,7 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 			torso,
 			side,
 			side * (armSwing - gesture.arm * visual.preferredLeg)
+				- run * (0.08 + 0.16 * sprint) * (1 - brace)
 				+ raise * 1.65
 				+ (if side == 1 then gesture.rightArm else gesture.leftArm)
 				+ breath * 0.053

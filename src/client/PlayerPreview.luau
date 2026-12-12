@@ -77,13 +77,16 @@ function PlayerPreview:show(actor)
 	self.rig = FootballerModel.new(actor)
 	FootballerModel.prepareDisplay(self.rig)
 	FootballerModel.stand(self.rig, nil, if GuiService.ReducedMotionEnabled then 0 else self.age)
-	self.rig.model.Parent = self.world
-	self.view.Visible = self.active
+	self.ready = (self.rig.model:GetAttribute("SculptPending") or 0) == 0
+	if self.ready then
+		self.rig.model.Parent = self.world
+	end
+	self.view.Visible = self.active and self.ready
 end
 
 function PlayerPreview:setActive(visible: boolean)
 	self.active = visible
-	self.view.Visible = visible and self.rig ~= nil
+	self.view.Visible = visible and self.ready == true
 	if not visible then
 		if self.renderConnection then
 			self.renderConnection:Disconnect()
@@ -93,6 +96,14 @@ function PlayerPreview:setActive(visible: boolean)
 		self.renderConnection = RunService.PreRender:Connect(function(dt)
 			if not self.rig then
 				return
+			end
+			if not self.ready then
+				if (self.rig.model:GetAttribute("SculptPending") or 0) > 0 then
+					return
+				end
+				self.ready = true
+				self.rig.model.Parent = self.world
+				self.view.Visible = true
 			end
 			local reduceMotion = GuiService.ReducedMotionEnabled
 			if reduceMotion then

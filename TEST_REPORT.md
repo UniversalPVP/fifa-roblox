@@ -1,5 +1,40 @@
 # Rapport de tests
 
+## Version 2.19.0 · Personnages et tenues articulées · 12 décembre 2026
+
+**Construction locale** — `build/PleinAxe-v2.19.0.rbxl` par Rojo, empreinte SHA-256 `deb4072802b304fe44931f9d3d2bd521dffa05bfb5fb902c7acd1da6bd1ca684`. Aucun import tiers. Le dossier de livraison contient la galerie, le place, ce rapport et quatre clips Studio.
+
+### Contrôles effectués
+
+- Référence 27 isolée dans Studio. Examen frontal, latéral et dorsal, gros plan du visage, flexion en course. Après le premier essai, reprise de la forme du menton et des raccords du vêtement, puis nouvelle passe sur les poignets. La main du joueur de champ prolonge le bras. Le gant du gardien garde sa manchette. Les vues de référence sont des poses de contrôle hors match. Le clip de terrain suit les acteurs en Play.
+- Accueil ouvert normalement, test `studio-menu-life` dans une session neuve. Quatre sommets de jongles, dérive maximale de l’appui de 0,0071 stud. Échange de regards, gestes et retour du maillot après un étirement de 0,0457 stud. `studio-menu-details` a parcouru 16 fiches de joueurs et 23 fiches d’entraînement sans anomalie signalée. Il ne valide pas le contenu des exercices.
+- Carrière locale, huit coiffures parcourues, changement de numéro 18 vers 19, de carrure, de teint et de couleur de cheveux. Un maillot noir restait possible en réutilisant l’image d’un aperçu détruit, y compris avec des pixels lisibles côté script. Désormais chaque nouveau maillot reçoit sa propre image à partir du patron partagé. Parcours refait deux fois après correction et contrôle visuel. Le n° 19 du vestiaire et le H07 du match partagent gabarit, taille, coiffure, forme de visage, numéro et clé d’impression. Contrôle du sens des chiffres devant et derrière. Cinématique d’entrée, accélération, changement de direction et arrêt avec entrées clavier simulées, retour au menu depuis la pause.
+- Deux lancements de match rapide sur le fichier livré et un troisième dans une copie avec le scénario de tir. `studio-characters` a trouvé 22 joueurs, 286 moteurs, 282 os mobiles de corps, 88 os de sourcils, six formes de visage, huit coiffures, quatre gants et 22 textures de maillot. Aucun volume de secours. 355 738 triangles déclarés pour les maillages générés des deux équipes en match rapide, 359 090 en carrière. `studio-match-kits` a trouvé 25 tenues, 429 MeshParts et 982 liaisons avec les officiels, y compris après le ralenti.
+- La copie de test ajoute uniquement `studio-replay-shot` au script serveur. Les 94 autres sources comparées dans Studio sont identiques. Tirs préparés, but, célébration, ralenti plein écran et retour au jeu. `studio-replay-joints` a contrôlé 811 attaches pendant 162 puis 171 images. Dérive maximale inférieure à 0,00007 stud. Sur le second passage, le contrôle étendu a détecté 20 maillots numérotés et 121 os dont la transformation a varié dans les doublures retenues par le replay. Ballon dans le champ à chaque mesure, retrait des copies vérifié. Aucun déclencheur de tir dans la livraison.
+- `studio-smoke` côté serveur a renvoyé 319 contrôles. Une erreur de capture `MatchSceneView:261` est apparue en réactivant de force une interface de scène terminée. La sonde de prise de vues ne touche désormais plus cette interface. Nouvelle session, tirs, ralentis et parcours carrière sans erreur console relevée. Les gros plans sur le terrain utilisent une caméra d’inspection temporaire et masquent les repères. Les vues de jeu ordinaires gardent la caméra du match.
+- Compilation Luau, vérification StyLua, Selene et construction Rojo réussies. Les scripts de test restent hors du place livré.
+
+### Mesures et limites
+
+Studio local, fenêtre de rendu 1 919 × 1 079, séries de 300 images sans enregistrement, 22 joueurs. Temps entre images en millisecondes avec `studio-character-profile`. Les scènes ne sont pas strictement identiques.
+
+| Version et série | Médiane | P95 | Maximum | Images au-delà de 33,33 ms |
+|---|---:|---:|---:|---:|
+| 2.18.0 · A | 16,71 | 18,53 | 30,90 | 0 |
+| 2.18.0 · B | 16,69 | 17,90 | 18,80 | 0 |
+| 2.19.0 · A1 | 16,75 | 18,76 | 70,89 | 2 |
+| 2.19.0 · A2 | 16,65 | 18,41 | 22,86 | 0 |
+| 2.19.0 · A3 | 17,16 | 22,10 | 24,85 | 0 |
+| 2.19.0 · B | 16,71 | 19,03 | 20,75 | 0 |
+| 2.19.0 · copie C1 | 16,69 | 18,24 | 19,91 | 0 |
+| 2.19.0 · copie C2 | 16,77 | 19,43 | 24,94 | 0 |
+
+Pour les 22 joueurs, le nombre de BaseParts passe de 2 532 à 1 170, dont 812 puis 378 MeshParts. Le nombre d’os passe de 440 à 612. La médiane reste proche de 16,7 ms. Deux images lentes sur 1 800 et une dispersion supérieure sur certaines séries empêchent de conclure à un gain général de fréquence.
+
+Au clic de lancement, `studio-match-launch` relève les 22 tenues à 537 puis 480 ms dans la livraison, et 479 ms dans la copie. Les maxima respectifs sont de 94,4, 81,6 et 73,3 ms contre 77,7 ms sur une mesure en 2.18.0. Il reste des à-coups à froid.
+
+Contrôles locaux sur PC, sans publication. Restent à qualifier le matériel mobile, la mémoire sur les appareils limités, les API Mesh / Image sur le serveur de production, la reconnexion avec les données distantes, les poses extrêmes, les remplacements, tous les clubs et les scènes de match non parcourues. Les rencontres de cette passe ont été interrompues depuis la pause. Aucun changement de format de sauvegarde.
+
 ## Version 2.18.0 · Fluidité et stabilité de la navigation · 12 décembre 2026
 
 Construction locale Rojo `build/PleinAxe-v2.18.0.rbxl` · SHA-256 `3A29E722931D2A95363FB9082ADFDA8725766A21D12384B4E99FCAC7D69DB6AE`. Retouches limitées au menu. Aucun nouveau mode, aucune modification du serveur, des réglages sauvegardés, du match ou du moteur de replay. Aucune publication Roblox.
