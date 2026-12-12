@@ -413,7 +413,7 @@ function Face.step(head: BasePart, clock: number, dt: number, worldTarget: Vecto
 	eyes(face, if still then 0 else blink(clock, face.seed))
 end
 
-function Face.make(model: Model, torso: BasePart, actor): BasePart
+function Face.make(model: Model, torso: BasePart, actor, driversOnly: boolean?): BasePart
 	local skin, hair = actor.skin, actor.hair
 	local warmth = math.clamp((hair.G - 0.34) * 0.96, 0.038, 0.28)
 	local hairColor = hair:Lerp(straw, warmth)
@@ -431,7 +431,9 @@ function Face.make(model: Model, torso: BasePart, actor): BasePart
 		then plan
 		else (identity % 8) + 1
 	model:SetAttribute("HairStyle", style)
-	oval(model, "Cou", Vector3.new(0.25, 0.483, 0.264), CFrame.new(0, 0.685, 0.017), skin, torso)
+	if not driversOnly then
+		oval(model, "Cou", Vector3.new(0.25, 0.483, 0.264), CFrame.new(0, 0.685, 0.017), skin, torso)
+	end
 	local traits = Geometry.traits(identity)
 	local variant = traits.variant
 	local stubble = math.floor(identity / 13) % 4 == 0
@@ -444,6 +446,11 @@ function Face.make(model: Model, torso: BasePart, actor): BasePart
 		skin
 	)
 	head.Transparency, head.CastShadow = 1, false
+	if driversOnly then
+		model:SetAttribute("FaceShape", variant)
+		Face.expression(head, "focus")
+		return head
+	end
 	sculpted(
 		head,
 		"visage-" .. variant .. (if stubble then "-barbe" else ""),

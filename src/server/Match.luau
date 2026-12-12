@@ -452,7 +452,10 @@ end
 
 function Match:prepareLineups()
 	local index = self.nextVisual
-	spawnVisual(self, self.actors[index])
+	-- Dress both files from the front of the tunnel. Keep the simulation
+	-- roster unchanged and send just one rig per heartbeat.
+	local team = if index % 2 == 1 then self.home else self.away
+	spawnVisual(self, team[math.ceil(index / 2)])
 	if index < #self.actors then
 		self.nextVisual = index + 1
 	else

@@ -181,26 +181,6 @@ function ReplayView.handle(control, playback, replay)
 	return false
 end
 
--- WorldModel submits even tiny off-camera MeshParts at a high cost in
--- Studio. Bound the full figure, including a diving keeper, with a margin.
--- Visibility only affects client copies and persists until a frustum crossing.
-local function cullInset(playback, pose, fov, aspect)
-	local slope = math.tan(math.rad(fov * 0.5))
-	for _, rig in playback.rigs do
-		local center = pose:PointToObjectSpace(playback.transforms[rig.indices[1]].Position)
-		local h = math.max(0, -center.Z) * slope
-		local visible = center.Z < 4 and math.abs(center.Y) < h + 4 and math.abs(center.X) < h * aspect + 4
-		if visible ~= (rig.visible ~= false) then
-			rig.visible = visible
-			for _, part in rig.model:GetDescendants() do
-				if part:IsA("BasePart") then
-					part.LocalTransparencyModifier = if visible then 0 else 1
-				end
-			end
-		end
-	end
-end
-
 function ReplayView:update(viewport: Vector2, arena, playback, fullAngle: string?, settings, dt: number, pending)
 	if not playback then
 		if self.full.Visible then
@@ -254,7 +234,7 @@ function ReplayView:update(viewport: Vector2, arena, playback, fullAngle: string
 			local weight = if new or self.angle ~= angle then 1 else 1 - math.exp(-(playback.drawStep or dt) * 14)
 			self.camera.CFrame = self.camera.CFrame:Lerp(pose, weight)
 			self.camera.FieldOfView = fov
-			cullInset(playback, self.camera.CFrame, fov, width / height)
+			self.aspect = width / height
 		else
 			angle = self.angle
 		end

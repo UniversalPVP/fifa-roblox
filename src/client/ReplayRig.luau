@@ -46,7 +46,7 @@ function ReplayRig.state(track): number
 	return state
 end
 
-local function isolate(clone: Instance)
+local function isolate(clone: Instance, hidden: boolean?)
 	if clone:IsA("BasePart") then
 		clone.Anchored, clone.CanCollide, clone.CanTouch, clone.CanQuery = true, false, false, false
 		clone.LocalTransparencyModifier = 0
@@ -54,7 +54,7 @@ local function isolate(clone: Instance)
 	for _, item in clone:GetDescendants() do
 		if item:IsA("BasePart") then
 			item.Anchored, item.CanCollide, item.CanTouch, item.CanQuery = true, false, false, false
-			item.LocalTransparencyModifier = 0
+			item.LocalTransparencyModifier = if hidden then 1 else 0
 		elseif
 			item:IsA("BillboardGui")
 			or item:IsA("BaseScript")
@@ -101,6 +101,7 @@ function ReplayRig.cloneBall(source: BasePart, scene)
 	isolate(ball)
 	scene.parts[1] = ball
 	bindDetails(ball, scene, { [ball] = 1 })
+	scene.ballEnd, scene.ballDetails = #scene.parts, #scene.details
 	-- A BasePart pivot does not carry its now-unwelded panels.
 	for _, part in scene.parts do
 		part.CFrame = CFrame.new(0, -510, 0)
@@ -109,15 +110,20 @@ function ReplayRig.cloneBall(source: BasePart, scene)
 	return ball
 end
 
--- Subpixel stitching and studs account for hundreds of independent drawables
--- in a 375 px inset. Keep the silhouettes, names/numbers and all face drivers.
+-- Only in the 375 x 209 inset. A typical player is 25–55 pixels tall.
+-- Remove subpixel trim, number strokes and facial accessories before
+-- building the pose list. Keep the actual sculpted head, hair and kit.
 local fineDetails = {
 	["Crampon moulé"] = true,
 	["Lacet tissé"] = true,
+	["Plaque de semelle"] = true,
 	["Fil de l’écusson"] = true,
-	["Reflet"] = true,
-	["Conque"] = true,
-	["Narine"] = true,
+	["Galon haut"] = true,
+	["Galon bas"] = true,
+	["Galon extérieur du short"] = true,
+	["Galon de chaussette"] = true,
+	["Numéro poitrine"] = true,
+	["Numéro dos"] = true,
 }
 
 function ReplayRig.clone(source, scene, limit: number)
@@ -127,15 +133,24 @@ function ReplayRig.clone(source, scene, limit: number)
 	end
 	Skeleton.detach(model)
 	if not scene.event.fullScreen then
+		local face = model:FindFirstChild("Tête")
+		if face then
+			for _, feature in face:GetChildren() do
+				if feature:IsA("BasePart") and not feature:IsA("MeshPart") then
+					feature:Destroy()
+				end
+			end
+		end
 		for _, part in model:GetChildren() do
 			if fineDetails[part.Name] then
 				part:Destroy()
 			end
 		end
 	end
-	isolate(model)
+	isolate(model, not scene.event.fullScreen)
 	local driverParts = ReplayRig.poses(model, limit)
 	local drivers, indices = {}, table.create(limit)
+	local start, firstLink = #scene.parts + 1, #scene.details + 1
 	for pose, part in driverParts do
 		local index = #scene.parts + 1
 		scene.parts[index] = part
@@ -150,15 +165,21 @@ function ReplayRig.clone(source, scene, limit: number)
 		slot = source.slot,
 		name = source.name,
 		indices = indices,
-		head = driverParts[15],
+		onScreen = false,
+		first = start,
+		last = #scene.parts,
+		firstLink = firstLink,
+		lastLink = #scene.details,
+		head = if scene.event.fullScreen then driverParts[15] else nil,
 		card = model:FindFirstChild("Carton disciplinaire"),
 		whistle = model:FindFirstChild("Sifflet"),
 	}
 end
 
-function ReplayRig.applyDetails(scene)
+function ReplayRig.applyDetails(scene, first, last)
 	local frames = scene.transforms
-	for _, link in scene.details do
+	for i = first, last do
+		local link = scene.details[i]
 		frames[link[1]] = frames[link[2]] * link[3]
 	end
 end

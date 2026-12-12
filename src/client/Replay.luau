@@ -52,14 +52,14 @@ function Replay:release()
 			end
 		end
 	end
-	-- Take everything out of view atomically, amortise destruction of the
-	-- disconnected joints, clothing and faces over the next heartbeats.
+	-- Detach once, including the ball. No last pose or off-field jump
+	-- can leak into the live camera. Dispose of the copies off-world.
 	render.folder.Parent = nil
+	local models = {}
 	for _, rig in render.rigs do
-		rig.model.Parent = nil
-		table.insert(self.retired, rig.model)
+		table.insert(models, rig.model)
 	end
-	render.folder:Destroy()
+	table.insert(self.retired, { folder = render.folder, models = models, defer = true })
 	self.scene, self.render, self.presentation = nil, nil, nil
 end
 
@@ -251,6 +251,8 @@ function Replay:plan(event, ball, players, officials, replayWorld)
 		left = {},
 		right = {},
 		transforms = {},
+		drawParts = {},
+		drawFrames = {},
 	}
 	render.folder.Name = "Préparation du ralenti"
 	render.folder:SetAttribute("EventId", event.id)
@@ -264,8 +266,18 @@ end
 -- The staging folder is in the target world, but its anchored copies are
 -- below the pitch. No live object changes until all the copies are posed.
 function Replay:prepareNext()
-	if #self.retired > 0 then
-		table.remove(self.retired):Destroy()
+	local old = self.retired[1]
+	if old and old.defer then
+		-- The renderer is already removing the detached scene this frame.
+		old.defer = false
+	elseif old then
+		for _ = 1, math.min(2, #old.models) do
+			table.remove(old.models):Destroy()
+		end
+		if #old.models == 0 then
+			old.folder:Destroy()
+			table.remove(self.retired, 1)
+		end
 	end
 	local render = self.pending
 	if not render or render.prepared then
@@ -416,12 +428,7 @@ function Replay:play(clock: number, dt: number)
 		end
 		rig.state = state
 	end
-	ReplayRig.applyDetails(render)
-	render.world:BulkMoveTo(render.parts, render.transforms, Enum.BulkMoveMode.FireCFrameChanged)
-	for _, rig in render.rigs do
-		local face = rig.name == view.actorId or rig.name == view.otherId
-		ReplayRig.animate(rig, rig.state, time, dt, ball.Position, face)
-	end
+	render.drawTime, render.drawStep = time, dt
 	debug.profileend()
 	local function position(id)
 		local index = id and render.visible[id]
@@ -431,10 +438,63 @@ function Replay:play(clock: number, dt: number)
 	view.progress, view.ball = progress, ball.Position
 	view.actor, view.target = position(view.actorId), position(view.otherId)
 	view.focus = view.actor or view.action
-	if not view.fullScreen then
-		view.rigs, view.transforms = render.rigs, render.transforms
-	end
+
 	return ball.Position, self.goalSide, self.cameraSide, view
+end
+
+-- Render after the final camera blend. Keep every recorded pose available
+-- for angle changes, but only submit assemblies which can be seen this frame.
+function Replay:draw(camera, aspect)
+	local render, view = self.render, self.presentation
+	if not render or not render.drawTime then
+		return
+	end
+	debug.profilebegin("PleinAxe Replay Visible")
+	local frame = camera.CFrame
+	local slope = math.tan(math.rad(camera.FieldOfView * 0.5))
+	local parts, targets = render.drawParts, render.drawFrames
+	table.clear(parts)
+	table.clear(targets)
+	local function append(first, last)
+		local dest = #parts + 1
+		table.move(render.parts, first, last, dest, parts)
+		table.move(render.transforms, first, last, dest, targets)
+	end
+	ReplayRig.applyDetails(render, 1, render.ballDetails)
+	append(1, render.ballEnd)
+	for _, rig in render.rigs do
+		local center = frame:PointToObjectSpace(render.transforms[rig.indices[1]].Position)
+		local h = math.max(0, -center.Z) * slope
+		-- Include a diving player's full reach, with hysteresis at the edge.
+		local margin = if rig.onScreen then 5.5 else 4
+		local visible = rig.state > 0
+			and center.Z < margin
+			and math.abs(center.Y) < h + margin
+			and math.abs(center.X) < h * aspect + margin
+		-- WorldModel still prepares geometry behind its camera. Hide only
+		-- on crossings, and let the next visible draw place the whole rig.
+		if not view.fullScreen and visible ~= rig.onScreen then
+			for i = rig.first, rig.last do
+				render.parts[i].LocalTransparencyModifier = if visible then 0 else 1
+			end
+		end
+		if visible then
+			ReplayRig.applyDetails(render, rig.firstLink, rig.lastLink)
+			append(rig.first, rig.last)
+		elseif view.fullScreen and rig.onScreen then
+			rig.model:PivotTo(nowhere)
+		end
+		rig.onScreen = visible
+	end
+	render.world:BulkMoveTo(parts, targets, Enum.BulkMoveMode.FireCFrameChanged)
+	for _, rig in render.rigs do
+		if rig.onScreen then
+			local face = rig.name == view.actorId or rig.name == view.otherId
+			ReplayRig.animate(rig, rig.state, render.drawTime, render.drawStep, view.ball, face)
+		end
+	end
+	render.drawTime = nil
+	debug.profileend()
 end
 
 function Replay:status()

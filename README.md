@@ -4,11 +4,13 @@ Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en pa
 
 ## Jouer dans Studio
 
-Ouvrir `build/PleinAxe-v2.13.0.rbxl` dans Roblox Studio et appuyer sur **F5**. Le match rapide affiche les deux clubs, la difficulté, la durée et le format directement sur le terrain. Choisir **Configurer** pour changer les équipes et les règles, ou **Lancer le match** pour jouer. Le terrain, le tunnel, la coursive, le vestiaire, la salle tactique et la galerie partagent le même décor 3D. Valider une rubrique déplace la caméra dans le centre. Dans **Mon équipe**, un plan de groupe précède le portrait du joueur de la fiche. Dans **Carrière joueur**, le vestiaire présente le personnage en cours de personnalisation. Dans **Carrière manager**, les commandes apparaissent à l’arrivée en salle tactique. Une validation anticipée à la manette y transfère le focus à l’arrivée. On peut toujours rejoindre une autre rubrique en cours de trajet. Le réglage Roblox de réduction des animations affiche directement le cadrage d’arrivée.
+Ouvrir `build/PleinAxe-v2.14.0.rbxl` dans Roblox Studio et appuyer sur **F5**. Le match rapide affiche les deux clubs, la difficulté, la durée et le format directement sur le terrain. Choisir **Configurer** pour changer les équipes et les règles, ou **Lancer le match** pour jouer. Le terrain, le tunnel, la coursive, le vestiaire, la salle tactique et la galerie partagent le même décor 3D. Valider une rubrique déplace la caméra dans le centre. Dans **Mon équipe**, un plan de groupe précède le portrait du joueur de la fiche. Dans **Carrière joueur**, le vestiaire présente le personnage en cours de personnalisation. Dans **Carrière manager**, les commandes apparaissent à l’arrivée en salle tactique. Une validation anticipée à la manette y transfère le focus à l’arrivée. On peut toujours rejoindre une autre rubrique en cours de trajet. Le réglage Roblox de réduction des animations affiche directement le cadrage d’arrivée.
 
 En portrait, la composition et le banc précèdent la fiche du joueur et les réglages tactiques. Pour contrôler le cadrage après une modification, lancer `tests/studio-menu-layout.luau` côté client en paysage et en portrait. Vérifier aussi les deux actions de l’accueil et le visage dans chaque aperçu. Le test `tests/studio-menu-frame-times.luau` mesure les durées des images au repos puis pendant six changements de rubrique. Le lancer à l’accueil, sans enregistrement vidéo.
 
 Pour chronométrer le premier affichage, inclure `tests/studio-menu-startup.client.luau` dans `ReplicatedFirst` uniquement dans une construction de diagnostic. Après F5, lire l’attribut client `Workspace.MenuStartup` cinq secondes après l’apparition du menu. Les repères partent du démarrage de la sonde, en millisecondes. La construction livrée ne contient aucune sonde.
+
+Pour mesurer le premier match, démarrer une session F5 neuve, attendre la stabilisation du menu sur **Match rapide**, puis exécuter `tests/studio-match-launch.luau` côté client sans vidéo. La sonde clique sur le vrai bouton et suit le rendu pendant sept secondes. Elle relève l’arrivée des 22 squelettes, la sortie du menu et la présence des 22 maillots. Après un ralenti ou un retour au jeu, exécuter `tests/studio-match-kits.luau` avec les API Mesh / Image disponibles pour contrôler les tenues, les soudures et le retrait des copies.
 
 Pour reproduire les ralentis, lancer un match rapide avec les replays activés. Exécuter `tests/studio-replay-sample.luau` sur le client avant le tir. Pour comparer plusieurs prises identiques, travailler sur une copie de diagnostic et ajouter à la fin de `Server` le contenu de `tests/studio-replay-shot.luau` en remplaçant son dernier `return installReplayTest` par `installReplayTest(match, Constants)` avant F5. Une fois les 22 joueurs présents, déclencher côté serveur `game.ServerStorage.ReplayShot:Fire("Goal")` ou `game.ServerStorage.ReplayShot:Fire("Post")`. La préparation impose les placements et la vitesse initiale. La collision, la décision de match, le ralenti et sa fermeture passent par le jeu. Conserver cette procédure hors de la construction de livraison.
 
@@ -68,7 +70,7 @@ Le réglage **Replays de match** active le ralenti automatique, en plein écran 
 ## Développer
 
 ```powershell
-rojo build -o build/PleinAxe-v2.13.0.rbxl
+rojo build -o build/PleinAxe-v2.14.0.rbxl
 rojo serve default.project.json --port 34873
 pwsh -NoProfile -File tests/match-smoke.ps1
 pwsh -NoProfile -File tests/match-smoke.ps1 -AISituations

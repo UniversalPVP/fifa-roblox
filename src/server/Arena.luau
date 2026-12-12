@@ -606,7 +606,7 @@ local RIG_HEIGHT = AthletePose.Height
 local SHOE_HEIGHT = AthletePose.BootHeight
 
 function Arena.spawnFootballer(arena, actor)
-	local visual = FootballerModel.new(actor)
+	local visual = FootballerModel.new(actor, true)
 	visual.model.Parent = arena.footballers
 	return visual
 end

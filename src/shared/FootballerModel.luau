@@ -41,7 +41,39 @@ end
 
 FootballerModel.chestFrame = Kit.chestFrame
 
-function FootballerModel.new(actor)
+-- The simulation replicates the same 15 drivers and 13 joints as before.
+-- All appearance inputs are server-authored, including the seed inputs used
+-- by customised career players. No gameplay data is accepted from clients.
+local appearance = {
+	"color",
+	"accent",
+	"skin",
+	"hair",
+	"hairStyle",
+	"index",
+	"clubIndex",
+	"role",
+	"preferredRole",
+	"bodyRole",
+	"bodyBuild",
+	"official",
+}
+
+function FootballerModel.appearance(model)
+	local actor = {
+		id = model.Name,
+		name = model:GetAttribute("DisplayName"),
+		number = model:GetAttribute("Number"),
+		keeper = model:GetAttribute("Keeper"),
+		foot = model:GetAttribute("PreferredFoot"),
+	}
+	for _, field in appearance do
+		actor[field] = model:GetAttribute("Look_" .. field)
+	end
+	return actor
+end
+
+function FootballerModel.new(actor, driversOnly: boolean?)
 	local model = Instance.new("Model")
 	model.Name = actor.id or "Joueur"
 	model:SetAttribute("DisplayName", actor.name)
@@ -56,8 +88,10 @@ function FootballerModel.new(actor)
 	local rest = CFrame.new(UP * AthletePose.Height)
 	local shorts = actor.color:Lerp(INK, 0.72)
 	local torso = anchor(model, "Root", Vector3.new(1.13 * breadth, 1.16, 0.56), rest)
-	Kit.torso(model, torso, actor, shorts, breadth)
-	local head = FootballerFace.make(model, torso, actor)
+	if not driversOnly then
+		Kit.torso(model, torso, actor, shorts, breadth)
+	end
+	local head = FootballerFace.make(model, torso, actor, driversOnly)
 	local arms, forearms, hands, legs, shins, boots = {}, {}, {}, {}, {}, {}
 	for index, side in { -1, 1 } do
 		local suffix = if side < 0 then " gauche" else " droit"
@@ -76,6 +110,9 @@ function FootballerModel.new(actor)
 		legs[index] = anchor(model, "Cuisse" .. suffix, Vector3.new(0.40, 0.91, 0.42), thigh)
 		shins[index] = anchor(model, "Mollet" .. suffix, Vector3.new(0.28, 0.97, 0.29), shin)
 		boots[index] = anchor(model, "Crampon" .. suffix, Vector3.new(0.30, 0.24, 0.61), boot)
+		if driversOnly then
+			continue
+		end
 		Kit.arm(model, arms[index], forearms[index], hands[index], actor, side, breadth, seed)
 		Kit.leg(model, legs[index], shins[index], boots[index], actor, shorts, side, breadth, seed)
 		local cloth, skin = Enum.Material.Plastic, Enum.Material.SmoothPlastic
@@ -188,6 +225,12 @@ function FootballerModel.new(actor)
 		footfall = 0,
 	}
 	Skeleton.rig(rig)
+	if driversOnly then
+		for _, field in appearance do
+			model:SetAttribute("Look_" .. field, actor[field])
+		end
+		model:AddTag("PleinAxeMatchRig")
+	end
 	return rig
 end
 

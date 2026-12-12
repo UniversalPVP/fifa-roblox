@@ -31,7 +31,7 @@ repeat
 		result.entry = math.max(dt, result.entry)
 	end
 	result.peak = math.max(dt, result.peak)
-	if ball.Parent then
+	if ball:IsDescendantOf(folder) and folder.Parent then
 		result.distance = math.max(result.distance, (ball.Position - start).Magnitude)
 	end
 	table.insert(frames, dt)

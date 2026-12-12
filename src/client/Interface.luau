@@ -160,10 +160,13 @@ local function fullFrame(parent, name, color, transparency)
 	return obj
 end
 
-local function fade(shade, transparency, seconds)
+local function fade(shade, transparency, seconds, walkout)
 	shade.BackgroundTransparency = transparency
 	shade.Visible = true
-	local tween = TweenService:Create(shade, TweenInfo.new(seconds, Enum.EasingStyle.Quad), {
+	-- Keep the tunnel dimmer while the first rows assemble, within the
+	-- original transition time. Input and the scene clock never wait for it.
+	local direction = if walkout then Enum.EasingDirection.In else Enum.EasingDirection.Out
+	local tween = TweenService:Create(shade, TweenInfo.new(seconds, Enum.EasingStyle.Quad, direction), {
 		BackgroundTransparency = 1,
 	})
 	tween.Completed:Once(function(state)
@@ -2514,7 +2517,7 @@ function Interface:updateState(state)
 		end
 		self.curtain.Visible = false
 		if not GuiService.ReducedMotionEnabled then
-			self.curtainFade = fade(self.curtain, 0, 0.34)
+			self.curtainFade = fade(self.curtain, 0, 0.34, state.scene and state.scene.kind == "Intro")
 		end
 		local selection = GuiService.SelectedObject
 		if not self.menu.Visible and selection and selection:IsDescendantOf(self.menu) then

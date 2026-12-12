@@ -10,6 +10,7 @@ local Interface = require(script.Parent.Interface)
 local MatchAudio = require(script.Parent.MatchAudio)
 local MatchSceneView = require(script.Parent.MatchSceneView)
 local MatchFaces = require(script.Parent.MatchFaces)
+local MatchKits = require(script.Parent.MatchKits)
 local PitchEffects = require(script.Parent.PitchEffects)
 local PlayerIndicators = require(script.Parent.PlayerIndicators)
 local ReplayView = require(script.Parent.ReplayView)
@@ -27,7 +28,7 @@ local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 playerGui.ScreenOrientation = Enum.ScreenOrientation.LandscapeSensor
 
-require(resources.CharacterMesh).bindTextiles()
+MatchKits.bind()
 local defaults = Preferences.defaults()
 local settings = defaults.settings
 local audio = MatchAudio.new(settings, Constants)
@@ -179,6 +180,13 @@ RunService:BindToRenderStep("PleinAxe", Enum.RenderPriority.Camera.Value + 2, fu
 			dt,
 			camera.replay.pending
 		)
+		if camera.playback then
+			if camera.replaying then
+				camera.replay:draw(view, view.ViewportSize.X / math.max(1, view.ViewportSize.Y))
+			else
+				camera.replay:draw(replayView.camera, replayView.aspect)
+			end
+		end
 	end
 end)
 

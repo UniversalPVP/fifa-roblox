@@ -1,5 +1,57 @@
 # Rapport de tests
 
+## Version 2.14.0 · Lancement de match et ralentis · 12 décembre 2026
+
+Construction locale Rojo `build/PleinAxe-v2.14.0.rbxl` · SHA-256 `30E44E19883B7A02719992A4B9138EA72E7CFB6BE98AD23A1B23A54465432534`. Les sondes et la commande de tir de test sont absentes du place livré. Aucun changement de sauvegarde. Aucune publication Roblox.
+
+### Premier match depuis le menu
+
+Play Solo, écran Studio 1920 × 1080, session F5 neuve à chaque ligne, même poste, sans capture vidéo. Les caches de Studio et du système peuvent rester chauds. Le débit de rendu de Studio varie entre les essais, particulièrement sur B et C. Les valeurs sont des mesures locales, sans limite d’images imposée par le test. Le pic historique de 219 ms n’a pas été reproduit pendant les deux nouveaux essais de la version précédente.
+
+`tests/studio-match-launch.luau` simule le clic sur **Lancer le match** et suit les intervalles de rendu dans les sept premières secondes. Durées en millisecondes. P95 indique que 95 % des images sont rendues en ce temps ou moins. Les trois dernières colonnes donnent les délais depuis le clic jusqu’aux 22 modèles, à la fermeture du menu et aux 22 maillots sculptés chargés. Ces délais ne mesurent ni le démarrage de Studio ni la durée de l’introduction.
+
+| Version | Images | P95 | Pic | Images > 50 ms | 22 modèles | Sortie menu | 22 maillots |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2.13 A | 356 | 38,2 | 115,6 | 7 | 501 | 501 | 1898 |
+| 2.13 B | 332 | 47,5 | 139,4 | 14 | 541 | 541 | 2197 |
+| 2.14 A | 401 | 21,2 | 54,3 | 1 | 296 | 296 | 575 |
+| 2.14 B | 677 | 19,3 | 48,1 | 0 | 293 | 293 | 568 |
+| 2.14 C | 1077 | 11,3 | 40,9 | 0 | 402 | 473 | 1000 |
+| 2.14 D | 401 | 20,3 | 61,0 | 2 | 246 | 283 | 582 |
+
+Le serveur crée toujours un squelette par battement. Les deux files entrent maintenant par rang, gardiens en tête. L’ordre de simulation reste identique. Le client réutilise les maillages du menu et monte les détails sur les repères animés. Le fondu du tunnel garde sa durée de 340 ms et s’éclaircit plus progressivement. Aucun délai supplémentaire n’est imposé aux boutons. La relecture de la première vidéo d’essai a montré un gardien apparaissant derrière les premiers joueurs. Sur la prise retenue, les deux gardiens sont visibles en tête dès la sortie du tunnel.
+
+Le comptage des descendants de Footballers et Officiels passe de 6 876 à 806 sur le serveur, soit 88 % d’objets en moins dans ces deux groupes. Il s’agit d’un nombre d’instances, pas d’une mesure en octets réseau. Le client conserve 6 876 descendants. `tests/studio-match-kits.luau` a retrouvé 25 personnages, 13 articulations par personnage, 923 maillages, 331 textures appliquées et 2 485 soudures actives, sans masque de replay résiduel. Les 22 footballeurs totalisent 812 maillages et 292 textiles.
+
+### Replays de tirs reproductibles
+
+Dans la copie de mesure, `tests/studio-replay-shot.luau` prépare les positions et la vitesse du tir côté serveur. Les collisions, le but ou le poteau déclenchent le vrai replay. `tests/studio-replay-sample.luau` relève les intervalles de rendu pendant la lecture. Entrée = maximum des 450 premières ms visibles. Sortie = maximum des dix images qui suivent la fermeture. Chaque ligne associe un but en plein écran et un poteau en incrustation, sans enregistrement vidéo. La quatrième session a servi à la vidéo des tirs et aux interruptions.
+
+| Version | But images | Entrée | P95 | Pic | Sortie | Poteau images | Entrée | P95 | Pic | Sortie |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2.13 A | 148 | 41,5 | 26,4 | 41,5 | 52,1 | 63 | 53,7 | 56,9 | 67,0 | 42,1 |
+| 2.13 B | 151 | 45,0 | 26,4 | 45,0 | 51,3 | 83 | 42,5 | 39,7 | 42,5 | 27,5 |
+| 2.14 A | 178 | 42,0 | 25,7 | 50,8 | 51,4 | 106 | 34,2 | 33,1 | 34,2 | 19,4 |
+| 2.14 B | 334 | 38,9 | 14,1 | 38,9 | 55,0 | 220 | 30,3 | 24,2 | 30,3 | 13,7 |
+| 2.14 C | 181 | 37,6 | 26,8 | 37,6 | 51,1 | 104 | 34,9 | 33,8 | 35,2 | 23,1 |
+
+Les deux caméras utilisent la pose finale de l’image pour écarter les copies hors champ avant de calculer les accessoires. La balle et tous les acteurs visibles sont déplacés en un seul lot. Les angles peuvent changer sans perdre l’historique des autres joueurs. L’incrustation à 24 Hz simplifie les très petits éléments du visage, des numéros et des chaussures. Le plein écran garde les détails. Le dossier de replay est détaché en une fois, puis les copies sont détruites par groupes de deux hors scène. Un essai intermédiaire de déplacement sous le stade a entraîné un pic de 98 ms en sortie et a été abandonné.
+
+- Lecture complète des trois paires, 55 à 57 échantillons par séquence, environ 49 unités de déplacement de balle sur but et 42 sur poteau. Les six lectures sont arrivées à leur terme.
+- Entrée clavier pour interrompre le but puis le poteau après environ 0,7 s. Aucun dossier résiduel, aucune pièce du match restée masquée. Pause, retour au menu et deuxième lancement réussis. Pic de 65,8 ms sur cette relance, exclue des premiers lancements car l’ancien effectif est encore présent au clic.
+- La fenêtre sur poteau progresse sur les trois essais. Pour le plein écran, la sortie à 51–55 ms reste perceptible et le pic de lecture atteint encore 50,8 ms sur un essai. Les mesures ne permettent pas de conclure à une amélioration systématique du plein écran.
+
+### Vérifications complémentaires
+
+- Ouverture de la construction destinée à l’envoi dans Studio, sans commande de tir de test ni script ajouté dans ReplicatedFirst. Un dernier lancement sans vidéo sur ce fichier (399 images) a donné un pic de 51,4 ms, un P95 de 22,4 ms, une sortie du menu à 304 ms et les 22 maillots à 574 ms. La prise de lancement 1080p a mesuré un pic de 54,4 ms avec vidéo activée. Une tentative de capture précédente visait le bouton d’une page inactive alors que la carrière manager était ouverte. Elle a été écartée. La sonde vérifie maintenant que Match rapide est affiché avant d’envoyer le clic.
+- 150 contrôles des boutons réussis avec la souris virtuelle et les événements de focus. La planche des 29 icônes a chargé 116 échantillons. Les contrôles de disposition n’ont signalé aucun défaut sur les vues simulées 1920 × 1080, 2560 × 1440, 1366 × 768, 896 × 414, 414 × 896 et 390 × 844. Les films de navigation utilisent l’entrée virtuelle et l’émulateur de manette de Studio.
+- Compilation Luau, Selene, StyLua et contrôle des différences Git sur les fichiers modifiés sans erreur. `tests/match-smoke.ps1` a joué trois matchs complets hors Studio sur les modules serveur (1–0, 0–0 et 0–2). Les 319 situations de jeu, les 14 contrôles de mémoire du replay et les 6 contrôles de présentation des tirs au but ont réussi.
+- Les séquences dans Studio couvrent les démarrages, les tirs préparés, les ralentis, la pause, l’ouverture du panneau de remplacements, la reprise et le retour au menu. Les dernières sessions de validation n’ont affiché aucune erreur dans la console. Aucun match entier chronométré dans Studio, aucune mesure sur appareil physique mobile, manette physique, appareil sans accès aux API Mesh / Image ou serveur public en réseau. Il reste à mesurer la fermeture du plein écran sur ces configurations. Aucun test de persistance sur un compte distant pendant cette passe.
+
+### Dossier d’envoi
+
+`build/PLEIN-AXE-Captures` contient le place local, le rapport, une galerie, 33 captures et quatre vidéos avec audio. Les deux captures de replay et le clip but/poteau proviennent de la copie de test aux trajectoires préparées. Les autres prises viennent du place livré. Les vidéos sont encodées à partir de la capture Studio, à vitesse réelle. Leur cadence d’enregistrement ne mesure pas celle du jeu.
+
 ## Version 2.13.0 · Premier affichage, transitions et ralentis · 12 décembre 2026
 
 Construction locale Rojo `build/PleinAxe-v2.13.0.rbxl`. SHA-256 `90A7AF4A917131D5813248989F727E6798D82CAFE51B5FEE85C7922D765BCEEB`. Aucun changement de sauvegarde. Aucune publication Roblox.

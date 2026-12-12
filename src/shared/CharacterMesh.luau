@@ -1,12 +1,9 @@
 local AssetService = game:GetService("AssetService")
-local RunService = game:GetService("RunService")
 
 local CharacterMesh = {}
 local templates, queues = {}, {}
 local jobs = {}
 local running, unavailable = false, false
-local cacheName = "CharacterMeshCache"
-local weaveTag = "PleinAxeWovenMesh"
 
 function CharacterMesh.surface(mesh, rows: number, slices: number, point, tint, bind, map)
 	local vertices, colors, normals, uv, seam = {}, {}, {}, {}, {}
@@ -137,34 +134,18 @@ local function bake(build)
 	return template
 end
 
-local function cached(key)
-	local saved = templates[key]
-	if saved then
-		return saved
-	end
-	local cache = script.Parent:FindFirstChild(cacheName)
-	return cache and cache:FindFirstChild(key)
-end
-
+-- Local templates are shared across menu portraits, lineups, substitutes
+-- and replays. Only the server-authoritative pose drivers replicate.
 local function work()
-	local server = RunService:IsServer()
-	local cache = if server then script.Parent:FindFirstChild(cacheName) else nil
-	if server and not cache then
-		cache = Instance.new("Folder")
-		cache.Name, cache.Parent = cacheName, script.Parent
-	end
 	local head = 1
 	while head <= #jobs do
 		local job = jobs[head]
 		local key, build = job[1], job[2]
-		local template = cached(key)
+		local template = templates[key]
 		if not template and not unavailable then
 			local ok, result = pcall(build)
 			if ok then
 				template = result
-				if template and cache then
-					template.Name, template.Parent = key, cache
-				end
 			else
 				unavailable = true
 				warn("PLEIN AXE · utiliser Autoriser les API Mesh / Image pour les maillages détaillés", result)
@@ -182,7 +163,7 @@ local function work()
 end
 
 local function whenReady(key, build, receive)
-	local template = cached(key)
+	local template = templates[key]
 	if template or unavailable or templates[key] == false then
 		receive(template)
 	elseif queues[key] then
@@ -200,12 +181,6 @@ end
 function CharacterMesh.recolor(part: BasePart, color: Color3)
 	part.Color = color
 	if part:IsA("MeshPart") and part:GetAttribute("WovenDetail") then
-		-- Publish the finished fabric's colour, not an uploaded image for
-		-- every dye. ApplyMesh must finish before the client binds its weave.
-		if RunService:IsServer() then
-			part:AddTag(weaveTag)
-			return
-		end
 		local assigned = part.Color
 		whenReady("textile/" .. assigned:ToHex(), function()
 			return textile(assigned)
@@ -214,19 +189,6 @@ function CharacterMesh.recolor(part: BasePart, color: Color3)
 				part.TextureContent = template.TextureContent
 			end
 		end)
-	end
-end
-
-function CharacterMesh.bindTextiles()
-	local collection = game:GetService("CollectionService")
-	local function weave(part)
-		if part:IsA("MeshPart") and part:IsDescendantOf(workspace) then
-			CharacterMesh.recolor(part, part.Color)
-		end
-	end
-	collection:GetInstanceAddedSignal(weaveTag):Connect(weave)
-	for _, part in collection:GetTagged(weaveTag) do
-		weave(part)
 	end
 end
 
@@ -242,7 +204,7 @@ function CharacterMesh.create(
 	fallbackShape: Enum.PartType?,
 	cloth: boolean?
 ): BasePart
-	local positive = cached(key)
+	local positive = templates[key]
 	local part = Instance.new("MeshPart")
 	part.Name, part.Size, part.CFrame, part.Color, part.Material = name, size, transform, color, material
 	part.Anchored, part.CanCollide, part.CanTouch, part.CanQuery = true, false, false, false
