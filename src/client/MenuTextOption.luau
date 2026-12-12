@@ -13,8 +13,8 @@ local pressMove = TweenInfo.new(0.075, Enum.EasingStyle.Quad, Enum.EasingDirecti
 local states = {
 	normal = { text = Palette.muted, icon = Palette.muted, fill = 1, outline = 1 },
 	hover = { text = Palette.paper, icon = Palette.paper, fill = 0.92, outline = 1 },
-	focus = { text = Palette.paper, icon = Palette.paper, fill = 0.89, outline = 0.28 },
-	selected = { text = Palette.signal, icon = Palette.signal, fill = 0.95, outline = 1 },
+	focus = { text = Palette.paper, icon = Palette.paper, fill = 0.79, outline = 0.28 },
+	selected = { text = Palette.signal, icon = Palette.signal, fill = 0.84, outline = 1 },
 	pressed = { text = Palette.paper, icon = Palette.paper, fill = 0.78, outline = 0.14 },
 	disabled = { text = Palette.muted, icon = Palette.muted, fill = 1, outline = 1 },
 }
@@ -36,7 +36,16 @@ end)
 function MenuTextOption.attach(button: TextButton, cue, inset: number, marker: Frame): (boolean) -> ()
 	button:SetAttribute("PleinAxeFeedback", true)
 	button.AutoButtonColor = false
-	button.BackgroundColor3 = Palette.paper
+	button.BackgroundColor3 = Palette.signal
+	-- A wash that fades along the rail, independent of the label and hit area.
+	local wash = Instance.new("UIGradient")
+	wash.Name = "Élan"
+	wash.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(0.65, 0.69),
+		NumberSequenceKeypoint.new(1, 0.96),
+	})
+	wash.Parent = button
 	button.BackgroundTransparency = 1
 	button.BorderSizePixel = 0
 	button.TextTransparency = 1

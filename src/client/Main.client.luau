@@ -46,6 +46,9 @@ local replayView = ReplayView.new(playerGui, function()
 end)
 local function send(name, data)
 	command:FireServer(name, data)
+	if name == "Start" or name == "CareerPlay" or name == "PlayerPlay" then
+		audio:prepareReferee()
+	end
 end
 local cinematics = MatchSceneView.new(playerGui, config, send)
 local profileLoaded = false
@@ -99,6 +102,9 @@ incoming.OnClientEvent:Connect(function(update)
 	end
 	local resetInput = update.phase ~= state.phase
 		and (update.phase == "Menu" or update.phase == "Paused" or update.phase == "Fulltime")
+	if state.phase == "Menu" and update.phase ~= "Menu" then
+		audio:prepareReferee()
+	end
 	state = update
 	audio:observe(state)
 	cinematics:present(state)

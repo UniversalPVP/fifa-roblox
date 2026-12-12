@@ -1,3 +1,4 @@
+local RunService = game:GetService("RunService")
 local Lighting = game:GetService("Lighting")
 local UserInputService = game:GetService("UserInputService")
 
@@ -12,7 +13,8 @@ local Venue = require(script.Parent.MenuVenue)
 local MenuScene = {}
 MenuScene.__index = MenuScene
 
-local sceneInk = Color3.fromRGB(11, 29, 25)
+local Palette = require(script.Parent.MenuPalette)
+local sceneInk = Palette.pine
 local ground = Venue.origin + Venue.playerPosition
 local playerOrientation = CFrame.lookAt(ground, ground + Vector3.new(0.45, 0, -1))
 local dusk = {
@@ -62,6 +64,14 @@ function MenuScene.new(parent)
 		NumberSequenceKeypoint.new(0.73, 0.74),
 		NumberSequenceKeypoint.new(0.785, 0.11),
 		NumberSequenceKeypoint.new(1, 0.06),
+	})
+	-- Keep the grass and the kit neutral in the open centre of the composition.
+	surround.BackgroundColor3 = Color3.new(1, 1, 1)
+	surround.UIGradient.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Palette.pine),
+		ColorSequenceKeypoint.new(0.48, Palette.turf),
+		ColorSequenceKeypoint.new(0.78, Palette.pine),
+		ColorSequenceKeypoint.new(1, Palette.pine:Lerp(Palette.turf, 0.38)),
 	})
 	local edges = layer(canvas, "OmbreVerticale", 0)
 	shade(edges, 90, {
@@ -161,7 +171,13 @@ function MenuScene.new(parent)
 			self:suspendStadiumEffect(effect)
 		end
 	end)
+	local staging = RunService.Heartbeat:Connect(function(dt)
+		if self.visible then
+			self:prepare(dt)
+		end
+	end)
 	canvas.Destroying:Once(function()
+		staging:Disconnect()
 		stadiumConnection:Disconnect()
 		self:setVisible(false)
 		if self.ball and not self.ball.Parent then
@@ -321,10 +337,41 @@ function MenuScene:setVisible(visible: boolean)
 	self.warmup:setVisible(visible, self.reducedMotion == true)
 end
 
--- Only the pitch and its backdrop are visible on the opening shot. Build hidden
--- interiors in approach order, one per frame. An immediate cut must see all rooms.
 local interiors =
 	{ Gallery.tunnel, Gallery.concourse, Gallery.reception, Rooms.tactics, Rooms.locker, Gallery.exhibition }
+
+function MenuScene:buildNextRoom()
+	local build = interiors[self.buildRoom]
+	if not build then
+		return false
+	end
+	self.buildRoom += 1
+	build(self.venue)
+	return true
+end
+
+function MenuScene:prepare(dt)
+	local travellingInside = self.shot ~= "Pitch" and self.shot ~= "Overview"
+	if travellingInside then
+		if not self:buildNextRoom() then
+			self.cast:prepareNext(self.shot)
+		end
+		return
+	end
+	-- Do not add a room on top of a long startup frame or a new player.
+	if self.player:tryLoad(dt) then
+		return
+	end
+	self.spareTime = (self.spareTime or 0) + dt
+	if dt > 1 / 30 and self.spareTime < 0.12 then
+		return
+	end
+	self.spareTime = 0
+	if self.academyPlayer:tryLoad(dt) or self.warmup:tryLoad(dt) then
+		return
+	end
+	self:buildNextRoom()
+end
 
 function MenuScene:update(dt: number)
 	local camera = workspace.CurrentCamera
@@ -381,20 +428,17 @@ function MenuScene:update(dt: number)
 	local outdoors = position.Z < 49
 	self.player:setVisible(outdoors, self.reducedMotion == true)
 	self.academyPlayer:setVisible(outdoors, self.reducedMotion == true)
-	local madeRig = self.player:update(dt, true)
-	local madeRunner = self.academyPlayer:update(dt, not madeRig)
+	self.player:update(dt)
+	self.academyPlayer:update(dt)
 	self.warmup:setVisible(outdoors, self.reducedMotion == true)
-	local madePartner = self.warmup:update(dt, not madeRig and not madeRunner)
-	if self.buildRoom <= #interiors then
-		local immediate = self.shot ~= "Pitch" and (not self.travel.tween or position.Z > 28)
-		if immediate or not (madeRig or madeRunner or madePartner) then
-			repeat
-				interiors[self.buildRoom](self.venue)
-				self.buildRoom += 1
-			until not immediate or self.buildRoom > #interiors
+	self.warmup:update(dt)
+	-- A direct cut (reduced motion) must never expose an unfinished room.
+	if self.shot ~= "Pitch" and self.shot ~= "Overview" and (not self.travel.tween or position.Z > 28) then
+		while self.buildRoom <= #interiors do
+			self:buildNextRoom()
 		end
 	end
-	self.cast:update(dt, position, self.reducedMotion)
+	self.cast:update(dt, position, self.reducedMotion, self.shot)
 	local shadeTarget = if self.shot == "Pitch" or self.showcase then 1 else 0.68
 	local rate = if self.reducedMotion then 1 else 1 - math.exp(-dt * 9)
 	self.interiorShade.BackgroundTransparency += (shadeTarget - self.interiorShade.BackgroundTransparency) * rate

@@ -1,5 +1,6 @@
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UIS = game:GetService("UserInputService")
 
@@ -184,13 +185,13 @@ end
 
 local function emblem(parent, x, y, size)
 	local crest = frame(parent, "Embleme", x, y, size, size, menuInk)
-	MenuIcons.center(crest, "Pitch", 35, menuPaper)
+	MenuIcons.center(crest, "Pitch", 35, menuSignal)
 	return crest
 end
 
 local function menuAction(control: TextButton, primary: boolean, onPaper: boolean?)
 	control:SetAttribute("MenuButtonPaper", onPaper == true)
-	control.BackgroundColor3 = if primary and not onPaper then menuPaper else menuInk
+	control.BackgroundColor3 = if primary and not onPaper then menuSignal else menuInk
 	control.BackgroundTransparency = if primary then 0 elseif onPaper then 0.95 else 0.32
 	control.TextColor3 = if primary == not onPaper then menuInk else menuPaper
 	control.FontFace = menuLabel
@@ -346,13 +347,22 @@ function Interface.new(parent, config, send, camera, settings, matchOptions, sav
 	self.hud = self.matchHud.root
 	self.careerMatchHUD = CareerMatchHUD.new(self.hud)
 	self.decisions = DecisionPresentation.new(self.hud, send)
-	-- Assemble off the live GUI tree so hidden tabs never trigger layout passes
-	-- on the first frame. Yield between the most expensive independent batches.
+	-- Submit the pitch, lighting and initial camera before the two UI batches.
+	-- The renderer can prepare the first shot while we build the detached GUI.
+	self.menu = fullFrame(self.gui, "Menu", menuInk, 1)
+	self.menuScene = MenuScene.new(self.menu)
+	self.menuScene:setVisible(true)
+	self.menuScene:show("Match", GuiService.ReducedMotionEnabled)
+	self.menuScene:update(0)
 	task.wait()
 	self:buildMenu()
+	-- Let Studio resolve the GUI's actual pixel size while the menu is hidden.
+	-- The first camera viewport can still be the engine's provisional 1 x 1.
+	self.menu.Visible = false
+	gui.Parent = parent
 	task.wait()
-	self:buildOverlay()
 	UIFeedback.watch(self.menu, settings.uiCue)
+	self:buildOverlay()
 	UIFeedback.watch(self.overlay, settings.uiCue)
 	self.academyView:buildMatch(self.hud, self.gui, send)
 	UIFeedback.watch(self.academyView.result, settings.uiCue)
@@ -363,8 +373,17 @@ function Interface.new(parent, config, send, camera, settings, matchOptions, sav
 	self.curtain.ZIndex = 30
 	self.curtain.Interactable = false
 	self.curtain.Visible = false
-	gui.Parent = parent
-	self.menuScene:setVisible(true)
+	-- Commit the hit targets at the correct scale before the first click.
+	-- Otherwise a press can start at the design coordinates and end elsewhere.
+	local view = workspace.CurrentCamera
+	if not view or view.ViewportSize.X < 64 or view.ViewportSize.Y < 64 then
+		-- The first render resolves ScreenGui.AbsoluteSize before the camera.
+		-- Wait at most one frame, including when the window is minimised.
+		RunService.PreRender:Wait()
+	end
+	self:layoutMenu(gui.AbsoluteSize)
+	self.menuScene:update(0)
+	self.menu.Visible = true
 	self:selectPage("Match")
 	self:refreshConfig()
 	self:setProfileStatus("loading")
@@ -624,9 +643,7 @@ local function readingSurface(parent, name, width, height)
 end
 
 function Interface:buildMenu()
-	local shade = fullFrame(self.gui, "Menu", menuInk, 1)
-	self.menuScene = MenuScene.new(shade)
-	self.menu = shade
+	local shade = self.menu
 
 	local base = frame(shade, "Ecran", 0, 0, menuSize.X, menuSize.Y, ink, 1)
 	base.ZIndex = 2
@@ -639,6 +656,7 @@ function Interface:buildMenu()
 	emblem(masthead, 0, 4, 40)
 	self.menuWordmark = label(masthead, "Marque", "PLEIN AXE", 56, 0, 264, 48, 34, menuPaper, true)
 	self.menuWordmark.FontFace = menuHeadline
+	frame(masthead, "LigneDeJeu", 0, 63, 40, 3, menuSignal)
 	local headerRule = frame(masthead, "Filet", 0, 64, 0, 1, menuRule, 0.48)
 	self.menuHeaderRule = headerRule
 	local location = label(
@@ -813,7 +831,9 @@ function Interface:buildMenu()
 	end)
 	menuAction(self.play, true)
 	self.play.TextSize = 17
-	self.play.BackgroundColor3 = menuSignal
+	local sweep = Instance.new("UIGradient")
+	sweep.Color = ColorSequence.new(Color3.fromRGB(217, 255, 234), Color3.fromRGB(255, 240, 150))
+	sweep.Rotation, sweep.Parent = 15, self.play
 	menuActionIcon(self.play, "Play", 16, 19, menuInk)
 	self.configure = button(feature, "Configurer", "Configurer", 230, 300, 186, 52, false, function()
 		self:selectPage("MatchSetup", "content")
@@ -863,7 +883,6 @@ function Interface:buildMenu()
 		self:start()
 	end)
 	menuAction(self.setupPlay, true)
-	self.setupPlay.BackgroundColor3 = menuSignal
 	self.setupPlay.TextSize = 19
 	menuActionIcon(self.setupPlay, "Play", 20, 23, menuInk)
 
@@ -1213,7 +1232,7 @@ function Interface:buildControls(parent)
 	cancel.ZIndex, cancel.Selectable = 15, false
 	MenuIcons.edge(cancel, "X", 16, MenuPalette.muted, true)
 	self.controlCancel = cancel
-	self:refreshControls()
+	self.controlsDirty = true
 end
 
 function Interface:layoutSettingsPages(compact, compactHeight)
@@ -1346,6 +1365,24 @@ function Interface:rebindControl(device, id, title)
 end
 
 function Interface:refreshControls()
+	-- Only the newest profile, input device and column width may populate the list.
+	-- Split the hidden binding sheet into small batches while Settings is open.
+	self.controlBatch = nil
+	self.controlsDirty = true
+	if self.menuPage == "Controls" then
+		self:buildControlRows()
+	elseif self.menuPage == "Settings" then
+		local token = {}
+		self.controlBatch = token
+		task.defer(function()
+			if self.controlBatch == token then
+				self:buildControlRows(token)
+			end
+		end)
+	end
+end
+
+function Interface:buildControlRows(token)
 	local rows, device = self.controlRows, self.controlDevice
 	local selected = GuiService.SelectedObject
 	local actionId = selected and selected:IsDescendantOf(rows) and selected.Parent.Name or self.controlCursor
@@ -1376,7 +1413,7 @@ function Interface:refreshControls()
 		end
 		table.insert(groups[group], action)
 	end
-	local y = 0
+	local y, count = 0, 0
 	for _, category in categoryOrder do
 		local actions = groups[category]
 		label(
@@ -1451,9 +1488,17 @@ function Interface:refreshControls()
 			local icons = fullFrame(slot, "Touches", menuInk, 1)
 			icons.Interactable = false
 			ControlGlyphs.show(icons, self.settings, device, action.id, true, true)
+			count += 1
+			if token and count % 5 == 0 then
+				task.wait()
+				if self.controlBatch ~= token or not self.gui.Parent then
+					return
+				end
+			end
 		end
 		y += math.ceil(#actions / columns) * cellHeight + 8
 	end
+	self.controlsDirty, self.controlBatch = false, nil
 	rows.CanvasSize = UDim2.fromOffset(0, y)
 	rows.CanvasPosition = scroll
 	if self.pages and self.menuPage == "Controls" then
@@ -1702,6 +1747,7 @@ function Interface:selectPage(page, focus, cue)
 	end
 	if changed then
 		self.deferredMenuFocus = nil
+		self.controlBatch = nil
 	end
 	self.menuPage = page
 	if changed and page == "Controls" then
@@ -2920,15 +2966,25 @@ function Interface:layoutMenu(viewport)
 		status.Size = UDim2.fromOffset(statusWidth, if portrait then 22 else status.Size.Y.Offset)
 	end
 	self.menuScene:layout(portrait, home, compactCareer, y / height)
-	self:layoutSettingsPages(compactSettings, compactHeight)
-	self:layoutMatchSetup(compactSetup)
+	if settingsPage then
+		self:layoutSettingsPages(compactSettings, compactHeight)
+		if self.controlsDirty and (self.menuPage == "Controls" or not self.controlBatch) then
+			self:refreshControls()
+		end
+	elseif setup then
+		self:layoutMatchSetup(compactSetup)
+	end
 	if self.menuPage == "Tactics" then
 		self.teamManagement:layout(stackedTeam)
 	end
-	self.manager:layout(compactManager, compactHeight)
-	self.academyView:layout(compactAcademy, compactHeight)
-	self.playerCareer:layout(compactCareer, compactHeight)
-	self.pageEntry.PlayerCareer = self.playerCareer.entry
+	if self.menuPage == "Career" then
+		self.manager:layout(compactManager, compactHeight)
+	elseif self.activeTab == "Academy" then
+		self.academyView:layout(compactAcademy, compactHeight)
+	elseif self.menuPage == "PlayerCareer" then
+		self.playerCareer:layout(compactCareer, compactHeight)
+		self.pageEntry.PlayerCareer = self.playerCareer.entry
+	end
 	if self.menu.Visible then
 		self:queueMenuNavigation()
 	end

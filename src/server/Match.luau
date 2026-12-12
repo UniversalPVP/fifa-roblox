@@ -152,13 +152,21 @@ function Match:createTeams(previewOnly: boolean?)
 	for _, actor in self.away do
 		table.insert(self.actors, actor)
 	end
+	-- Queue the foreground model before the two distant training partners.
+	-- Do not change the order of the team or of the simulation.
+	local function spawnVisual(actor)
+		actor.visual = Arena.spawnFootballer(self.arena, actor)
+		Arena.pose(actor.visual, actor.pos, actor.face, 0, self.time)
+	end
+	if previewOnly then
+		spawnVisual(self.home[#self.home])
+	end
 	for _, actor in self.actors do
 		actor.intent = Vector3.zero
 		actor.cards = 0
 		actor.matchPace = if self.mode == "Match" then Constants.Player.MatchPace else nil
-		if not previewOnly or menuModels[actor.id] then
-			actor.visual = Arena.spawnFootballer(self.arena, actor)
-			Arena.pose(actor.visual, actor.pos, actor.face, 0, self.time)
+		if not previewOnly or (menuModels[actor.id] and not actor.visual) then
+			spawnVisual(actor)
 		end
 	end
 	self.selected = self.playerCareerActor or self.home[#self.home]

@@ -117,7 +117,37 @@ local function conversation(scene, index, actors)
 	return peer.position + Vector3.yAxis * 3.70, weight, hand, nod
 end
 
-function Cast:update(dt, localEye, still)
+local function prepare(marking)
+	if not marking.actor or marking.rig then
+		return false
+	end
+	local rig = FootballerModel.new(marking.actor)
+	rig.model.Name = marking.name
+	FootballerModel.prepareDisplay(rig)
+	marking.rig = rig
+	return true
+end
+
+-- Start as soon as the route is confirmed. Prepare one actor per heartbeat
+-- outside the rendered tree, prioritising the selected portrait. No work for
+-- a room that the camera merely crosses on its way to another destination.
+function Cast:prepareNext(shot)
+	if shot == "Locker" then
+		return prepare(self.career) or prepare(self.mate)
+	elseif shot == "Gallery" then
+		if self.selected and prepare(self.selected) then
+			return true
+		end
+		for _, marking in self.group do
+			if prepare(marking) then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+function Cast:update(dt, localEye, still, shot)
 	self.elapsed += dt
 	self.sincePose += dt
 	if self.elapsed < 1 / 24 then
@@ -126,8 +156,13 @@ function Cast:update(dt, localEye, still)
 	local step = math.min(self.sincePose, 0.15)
 	self.sincePose = 0
 	self.elapsed %= 1 / 24
-	local groupVisible = localEye.Z > 66 and math.abs(localEye.X) < 19
-	local lockerVisible = localEye.Z > 66 and localEye.X > 18
+	-- Start submitting portraits before the camera reaches their door. Keep
+	-- the outgoing cast visible until it is no longer in the field of view.
+	local groupVisible = (shot == "Gallery" and localEye.Z > 42)
+		or (self.groupVisible and localEye.Z > 66 and math.abs(localEye.X) < 19)
+	local lockerVisible = (shot == "Locker" and localEye.Z > 42)
+		or (self.lockerVisible and localEye.Z > 66 and localEye.X > 18)
+	self.groupVisible, self.lockerVisible = groupVisible, lockerVisible
 	if still and not self.still then
 		self.galleryTalk.clock, self.lockerTalk.clock = -2.0, -3.2
 	end
@@ -138,8 +173,8 @@ function Cast:update(dt, localEye, still)
 	if lockerVisible and not still and self.career.actor then
 		exchange(self.lockerTalk, step, 2)
 	end
-	-- Spread first entry into the gallery over several poses. Show the portrait first.
-	local created = false
+	-- Spread the first GPU uploads, not only the Lua work, across frames.
+	local mounted = false
 	local function update(marking, visible, index, scene, actors)
 		if not visible or not marking.actor then
 			if marking.rig and marking.rig.model.Parent then
@@ -148,15 +183,8 @@ function Cast:update(dt, localEye, still)
 			return
 		end
 		local rig = marking.rig
-		if not rig then
-			if created and not still then
-				return
-			end
-			created = true
-			rig = FootballerModel.new(marking.actor)
-			rig.model.Name = marking.name
-			FootballerModel.prepareDisplay(rig)
-			marking.rig = rig
+		if not rig or (mounted and not still and not rig.model.Parent) then
+			return
 		end
 		if not still or not marking.still or not rig.model.Parent then
 			if still and not marking.still then
@@ -167,6 +195,7 @@ function Cast:update(dt, localEye, still)
 		end
 		marking.still = still
 		if not rig.model.Parent then
+			mounted = true
 			rig.model.Parent = self.venue
 		end
 	end

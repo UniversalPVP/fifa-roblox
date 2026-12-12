@@ -620,7 +620,7 @@ local function exhibition(parent)
 		colors.pine,
 		colors.paper
 	)
-	strip(scene, "Signature corail", Vector3.new(2.25, 0.05, 0.08), -2.12, 4.98, 91.89, colors.signal)
+	strip(scene, "Signature verte", Vector3.new(2.25, 0.05, 0.08), -2.12, 4.98, 91.89, colors.signal)
 	local stageX, stageZ = presentation.X, presentation.Z
 	plinth(
 		scene,

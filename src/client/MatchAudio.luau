@@ -170,7 +170,7 @@ function MatchAudio.new(settings, constants)
 		lastBallCollision = -math.huge,
 		lastImpact = {},
 		lastStep = -math.huge,
-		refereeVoice = makeRefereeVoice(folder),
+		folder = folder,
 	}, MatchAudio)
 	self:levels()
 	task.spawn(function()
@@ -199,8 +199,19 @@ function MatchAudio.new(settings, constants)
 	return self
 end
 
+-- Voice synthesis belongs to match preparation, not the first menu frame.
+-- Reuse the same graph on later matches and for clients joining in progress.
+function MatchAudio:prepareReferee()
+	if not self.refereeVoice then
+		self.refereeVoice = makeRefereeVoice(self.folder)
+	end
+end
+
 function MatchAudio:decision(decision, warningTime: number)
 	local voice = self.refereeVoice
+	if not voice then
+		return
+	end
 	if not decision or not decision.warning then
 		if self.refereeSpeaking then
 			voice:Pause()

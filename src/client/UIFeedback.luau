@@ -217,7 +217,7 @@ function UIFeedback.watch(root: GuiObject, cue)
 		end
 	end
 	root.DescendantAdded:Connect(function(control)
-		if control:IsA("GuiButton") then
+		if control:IsA("GuiButton") and not control:GetAttribute("PleinAxeFeedback") then
 			task.defer(function()
 				if control:IsDescendantOf(root) then
 					attach(control, cue)

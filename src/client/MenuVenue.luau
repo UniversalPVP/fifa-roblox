@@ -15,7 +15,7 @@ local bronze = Color3.fromRGB(158, 113, 72)
 local amber = Color3.fromRGB(255, 213, 164)
 local chalk = Color3.fromRGB(231, 234, 213)
 local cool = Color3.fromRGB(216, 236, 250)
-local coral = Color3.fromRGB(241, 130, 90)
+local lime = Color3.fromRGB(65, 241, 106)
 local turf = { Color3.fromRGB(72, 111, 57), Color3.fromRGB(61, 93, 49) }
 
 local function model(parent, name)
@@ -444,7 +444,7 @@ local function pavilion(parent)
 			limestone,
 			Enum.Material.Concrete
 		)
-		strip(hall, "Balise d’accès", Vector3.new(0.12, 4.32, 0.072), CFrame.new(x * 0.952, 2.62, 44.24), coral)
+		strip(hall, "Balise d’accès", Vector3.new(0.12, 4.32, 0.072), CFrame.new(x * 0.952, 2.62, 44.24), lime)
 	end
 	strip(hall, "Guide lumineux d’accès", Vector3.new(14.9, 0.07, 0.10), CFrame.new(0, 7.01, 44.31), amber)
 	signage(hall, -22.3, 7.79, 44.56, 20.7, "PLEIN AXE", "CENTRE DU MÉRIDIEN")
@@ -494,14 +494,14 @@ local function trainingEquipment(parent)
 	local group = model(parent, "Atelier de conduite de balle")
 	for index = 0, 5 do
 		local base = Vector3.new(19.3 + math.sin(index * 1.57) * 0.86, 0.08, 8 + index * 2.25)
-		oval(group, "Coupelle fluo", Vector3.new(0.50, 0.19, 0.46), base, if index % 2 == 0 then coral else amber)
+		oval(group, "Coupelle fluo", Vector3.new(0.50, 0.19, 0.46), base, if index % 2 == 0 then lime else amber)
 	end
 	for index = 0, 2 do
 		local z = 10 + index * 2.8
 		local first, last = Vector3.new(23, 0.54, z), Vector3.new(24.73, 0.54, z)
-		beam(group, "Barre de haie", first, last, 0.10, coral)
+		beam(group, "Barre de haie", first, last, 0.10, lime)
 		for _, p in { first, last } do
-			beam(group, "Montant de haie", p, p * Vector3.new(1, 0, 1) + Vector3.new(0, 0.04, 0.30), 0.10, coral)
+			beam(group, "Montant de haie", p, p * Vector3.new(1, 0, 1) + Vector3.new(0, 0.04, 0.30), 0.10, lime)
 			at(
 				group,
 				"Pied antidérapant",

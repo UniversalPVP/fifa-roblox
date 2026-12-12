@@ -106,6 +106,13 @@ local function textile(color)
 		buffer.copy(pixels, offset, pixels, 0, block)
 	end
 	image:WritePixelsBuffer(Vector2.zero, size, pixels)
+	-- Local previews never need a replicated asset. Reuse the cached weave
+	-- directly, without yielding for a round trip through DataModel content.
+	if RunService:IsClient() then
+		local holder = Instance.new("MeshPart")
+		holder.TextureContent = Content.fromObject(image)
+		return holder
+	end
 	local result, data = AssetService:CreateDataModelContentAsync(Content.fromObject(image))
 	image:Destroy()
 	if result == Enum.CreateContentResult.Success then

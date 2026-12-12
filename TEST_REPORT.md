@@ -1,5 +1,47 @@
 # Rapport de tests
 
+## Version 2.12.0 · Menu vert du Méridien · 12 décembre 2026
+
+Construction locale Rojo `build/PleinAxe-v2.12.0.rbxl`. SHA-256 `EF3F423712993EC5D8FBA0D5CF17D0096580D876F79B609DBE3BF8277313610F`. Aucun changement de format de profil. Aucune publication Roblox.
+
+### Démarrage et premières transitions
+
+Trois sessions Play Solo par version, d’abord sur l’ancienne construction puis sur la nouvelle dans la même fenêtre à 2531 × 1124, une seule place ouverte, sans vidéo. Les copies de diagnostic embarquent `studio-menu-startup.client.luau`. Le temps se compte en millisecondes depuis le départ du script client dans ReplicatedFirst. Le repère joueur mesure l’arrivée du modèle au premier plan dans la scène. La durée de la première image est isolée des cinq secondes suivantes. Les caches de Studio et du système ne sont pas vidés.
+
+| Version · essai | Menu | Joueur | Première image | Images suivantes | P95 en ms | Pic en ms | Plus de 33,33 ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2.11.1 · 1 | 2180 | 3174 | 16,7 | 278 | 20,64 | 135,4 | 3 |
+| 2.11.1 · 2 | 2196 | 3404 | 16,7 | 280 | 19,33 | 134,1 | 4 |
+| 2.11.1 · 3 | 2138 | 3429 | 16,7 | 274 | 20,39 | 136,5 | 4 |
+| 2.12.0 · 1 | 2288 | 2910 | 143,3 | 287 | 18,58 | 117,3 | 2 |
+| 2.12.0 · 2 | 2270 | 3349 | 149,3 | 266 | 19,38 | 250,5 | 4 |
+| 2.12.0 · 3 | 2322 | 3000 | 137,6 | 287 | 18,77 | 73,8 | 3 |
+
+- Le joueur arrive en médiane à 3 000 ms contre 3 404 ms. Le menu exploitable apparaît à 2 288 ms contre 2 180 ms. La caméra signale parfois 1 × 1 au départ. Attendre la première mise en page dans ce cas décale une partie du coût avant les premières interactions. Le P95 médian des cinq secondes suivantes descend de 20,39 à 18,77 ms. Le pic le plus long de la nouvelle série atteint 250,5 ms. La disparition des saccades au démarrage n’est donc pas acquise.
+- Sur une étape intermédiaire, un clic sur Carrière manager partait à des coordonnées provisoires puis le bouton se déplaçait de 1 450 pixels. Les deux parcours de `studio-menu-early.client.luau` avec le code livré ont validé les six destinations dès la première image, à 0,82 s d’intervalle, avec un déplacement de 0 pixel. Sur ces essais avec une autre place ouverte, le P95 du parcours atteint 25,47 et 24,96 ms. Des pics de 249 et 373 ms subsistent. La valeur de 637 ms de la première exploration en 1990 × 1124 n’a pas été utilisée comme point de comparaison.
+- `studio-menu-cold.luau` a rejoué le même trajet deux fois sur la première session de chaque version. Les clics commencent après la mesure du chargement. Chaque case ci-dessous indique le maximum observé en ms. La première visite du vestiaire reste irrégulière sur cet essai. Les six rubriques de la nouvelle version ont un P95 de 18 ms à l’arrondi, sur les deux passages.
+
+| Parcours | Manager | Joueur | Équipe | Entraînement | Paramètres | Match rapide |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2.11.1 · premier | 30 | 25 | 46 | 24 | 18 | 25 |
+| 2.11.1 · suivant | 25 | 20 | 22 | 22 | 19 | 24 |
+| 2.12.0 · premier | 24 | 67 | 33 | 20 | 30 | 25 |
+| 2.12.0 · suivant | 22 | 21 | 26 | 21 | 18 | 25 |
+
+Les changements portent sur le rendu anticipé de la scène, le calcul des pages visibles, la préparation des raccourcis en lots de cinq, la priorité du joueur au premier plan et le chargement des portraits en dehors de la mise à jour de la caméra. Le tissu des aperçus locaux réutilise directement son image. La voix de l’arbitre est demandée au lancement du match. Un essai avec deux files de création de maillages a dégradé la fluidité et a été écarté.
+
+Dans le fichier de livraison ouvert directement en 1920 × 1080, deux nouveaux lancements sans sondes de démarrage ont donné 1483 images sur les douze premières ouvertures cumulées, dont deux au-dessus de 33,33 ms. Le maximum par premier parcours était de 33 et 35 ms à l’arrondi. Le vestiaire a culminé à 24 et 21 ms. Les retours sur les mêmes pages ont donné un maximum de 25 puis 79 ms, le dernier en passant vers la carrière manager. Ces mesures excluent l’enregistrement vidéo.
+
+### Vérifications dans le fichier livré
+
+- **Présentation.** Le vert vif sert aux actions prioritaires, à l’emblème, aux repères et aux états actifs. Le vert sombre protège les textes de part et d’autre de la pelouse. Les tenues et blasons conservent leurs couleurs. Le menu comptait 1 603 descendants avant les premières visites sur le profil local contrôlé, contre 1 982 relevés sur l’ancienne construction. Ce comptage varie avec la page et les raccourcis chargés.
+- **Animation et caméra.** Quatre sommets de jongles et trois contacts gauche, droite, gauche. Dérive maximale du pied d’appui de 0,0073 stud. Les regards, le geste au maillot et le dialogue entre partenaires ont satisfait `studio-menu-life`. Les 16 contrôles de caméra et les 16 contrôles de transition ont réussi, y compris les inversions sans résidu de flou. Après chargement en 1920 × 1080, 300 images à l’accueil et 386 en déplacement, avec des maxima de 18,54 et 27,16 ms. Aucune image au-dessus de 33,33 ms sur ces deux fenêtres.
+- **Navigation.** Les tests de boutons ont réussi 150 contrôles, y compris les retours sonores, et le parcours souris et clavier a validé 26 états. Les 81 contrôles de `studio-menu-motion-gamepad` appellent le gestionnaire de navigation. La salle tactique est restée masquée pendant les 66 échantillons du trajet de 1,08 s. La validation anticipée a bien transféré le focus. Quatre passages rapides depuis les paramètres vers les commandes ont conservé les 29 éléments de la liste clavier. Une autre passe avec l’émulateur officiel de Studio a reçu les événements Gamepad1 pour LB, RB, A, B et la croix directionnelle. Le bouton Configurer a reçu le focus depuis Jouer. Aucune manette physique utilisée.
+- **Tailles et icônes.** Les 3 136 contrôles de `studio-menu-layout` ont réussi. Les vues utiles étaient de 1920 × 1080 (459), 2560 × 1440 (459), 1366 × 768 (461), 896 × 414 (432), 414 × 896 (442), 390 × 844 (442) et 414 × 815 sur le profil iPhone 11 (441). Les tests en portrait utilisent le clavier et le focus dans le simulateur. Les 29 icônes de l’atlas ont été contrôlées sur 116 échantillons. Les quatre captures portrait couvrent 414 × 916 pixels, dont 414 × 896 de jeu. L’export des vues 1440p par Studio est limité à 1920 × 1080.
+- **Retour au menu.** Création des carrières joueur et manager en session locale, ouverture des pages avant-match, progression et classement. Le bouton de match rapide a lancé les deux équipes, soit 22 footballeurs. L’avertissement vocal de l’arbitre était absent en menu avant le match, chargé en match et présent en un seul exemplaire au retour. Pause, ouverture des remplacements, reprise, déplacement du ballon puis retour au menu interactif avec le joueur et le ballon. Pas de faute provoquée pour écouter cet avertissement, de match complet dans Studio ou de reconnexion sur cette passe.
+- **Contrôles complémentaires.** Compilation Luau, Selene, StyLua, Rojo et contrôle des différences Git. Hors Studio, `tests/match-smoke.ps1` a exécuté trois simulations complètes, 315 scénarios, 14 contrôles de replay et 6 de présentation des tirs au but. Aucun message dans la console MCP relue après les parcours sur la version livrée.
+- **Dossier d’envoi.** 29 images JPEG et deux enregistrements à vitesse réelle dans Studio, dont 16,37 s de navigation à la manette émulée et 15,20 s à la souris. Les vidéos conservent la sortie de Studio en 1920 × 1072 avec piste AAC. Les captures du dossier ne proviennent pas des constructions de diagnostic.
+
 ## Version 2.11.1 · Accueil et déplacements de caméra · 12 décembre 2026
 
 Construction locale Rojo `build/PleinAxe-v2.11.1.rbxl`. SHA-256 `C0A6DDB01091A73DFB2649D8337C1356452E3E22241CA7BD18085926BABCF356`. Play Solo dans Studio, profil de session locale. Aucune publication Roblox.

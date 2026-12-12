@@ -3,9 +3,9 @@ local Architecture = {}
 -- A separate client-side set, beyond the match stadium and its cameras.
 Architecture.origin = Vector3.new(540, 0, 0)
 Architecture.colors = table.freeze({
-	pine = Color3.fromRGB(20, 42, 37),
-	paper = Color3.fromRGB(233, 227, 207),
-	signal = Color3.fromRGB(232, 104, 72),
+	pine = Color3.fromRGB(15, 44, 32),
+	paper = Color3.fromRGB(228, 238, 230),
+	signal = Color3.fromRGB(61, 232, 111),
 	concrete = Color3.fromRGB(130, 139, 131),
 	oak = Color3.fromRGB(137, 98, 68),
 	metal = Color3.fromRGB(37, 49, 50),
