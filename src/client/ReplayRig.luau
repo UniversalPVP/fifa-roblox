@@ -130,6 +130,16 @@ function ReplayRig.clone(source, scene, limit: number)
 		return nil
 	end
 	Skeleton.detach(model)
+	-- Only these locally animated copies need separate render clusters.
+	if scene.event.fullScreen then
+		local group = Instance.new("Humanoid")
+		group.Name = "Rendu"
+		group.EvaluateStateMachine = false
+		group.RequiresNeck = false
+		group.BreakJointsOnDeath = false
+		group.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+		group.Parent = model
+	end
 	if not scene.event.fullScreen then
 		local face = model:FindFirstChild("Tête")
 		if face then

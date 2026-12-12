@@ -3,6 +3,7 @@
 | Ressource | Provenance | Conditions et suivi |
 |---|---|---|
 | Nom PLEIN AXE, clubs, joueurs, sponsors, tenues et signes graphiques | Création originale du projet, déclarée dans Luau | Conserver les sources avec le projet |
+| Stades et centre des Rives, v2.20.0 | Architecture, sièges, silhouettes du public, drapeaux, filets, matériel, quartier et reliefs originaux créés en Luau avec VenueMesh, Grandstand, StadiumBowl, StadiumDistrict et OpenGrounds | Sources du projet, matériaux intégrés Roblox et pistes sonores déjà recensées. Aucun asset tiers supplémentaire. Les captures et vidéos proviennent du place local dans Studio |
 | Joueurs et officiels de la v2.19.0 | Maillages, patrons, graphisme des chiffres, écusson, tissage, poids d’articulation et coiffures originaux dans `GarmentMesh`, `ShirtPrint`, `FootballerKit`, `FootballerFaceGeometry` et `FootballerHair` | Sources du projet et matériaux intégrés de Roblox. Aucun modèle, motif ou fichier de texture tiers importé |
 | Stade du Méridien, terrain, cages, filets, ballon et foule | Primitives et assemblages originaux produits par `src/server/Arena.luau` | Les formes et les matériaux prédéfinis proviennent de Roblox Studio et servent au rendu dans Roblox |
 | Animations du joueur | Poses et transitions générées par code dans `Arena.luau` | Aucun fichier d’animation externe pour ces mouvements |

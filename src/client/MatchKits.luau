@@ -44,15 +44,8 @@ local function mount(model, rig, parts)
 		end
 	end
 	parts[15]:SetAttribute("FaceSeed", rig.head:GetAttribute("FaceSeed"))
-	-- Keep the character's render cluster separate from its neighbours.
-	-- No humanoid navigation, animation state machine or name display.
-	local group = Instance.new("Humanoid")
-	group.Name = "Rendu"
-	group.EvaluateStateMachine = false
-	group.RequiresNeck = false
-	group.BreakJointsOnDeath = false
-	group.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
-	group.Parent = model
+	-- The authoritative Motor6D rig must not acquire a client Humanoid.
+	-- Its rigid head/boots would render ahead of the skinned jersey during replication.
 	Skeleton.update(model)
 	model:SetAttribute("KitReady", true)
 	rig.model:Destroy()

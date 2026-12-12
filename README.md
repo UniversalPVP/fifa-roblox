@@ -1,6 +1,12 @@
 # PLEIN AXE
 
-Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en passant d’un footballeur à l’autre depuis une caméra télévisée. L’ordinateur anime les autres joueurs. Le Stade du Méridien accueille quatre clubs fictifs, avec deux tenues par club.
+Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en passant d’un footballeur à l’autre depuis une caméra télévisée. L’ordinateur anime les autres joueurs. Quatre clubs fictifs, chacun avec deux tenues, jouent dans quatre stades. Le centre des Rives accueille les entraînements.
+
+## Choisir un stade · 2.20.0
+
+Dans **Match rapide → Configurer**, utiliser la commande à côté du pictogramme de terrain. Le réglage automatique alterne le Méridien, les Docks, les Saules et La Couronne pendant la session. En coupe automatique, La Couronne accueille le match. Un choix manuel reste actif pour les matchs rapides de la session jusqu'au prochain changement.
+
+Les carrières suivent le calendrier sauvegardé. En première saison, les journées 1 et 2 se jouent au Parc des Saules, 3 et 4 au Méridien, 5 aux Docks et 6 à La Couronne. Dès la deuxième saison, les deux premières rencontres ont lieu au Méridien, les trois suivantes aux Docks et la dernière à La Couronne. L'arène libre, le tutoriel et les exercices se déroulent au centre des Rives. Pour revoir le contrôle des calendriers, lancer `tests/studio-venues.luau` côté serveur dans Play Solo.
 
 ## Personnages de la version 2.19.0
 
@@ -10,7 +16,7 @@ Pour vérifier les joueurs au repos et en mouvement, exécuter `tests/studio-cha
 
 ## Jouer dans Studio
 
-Ouvrir `build/PleinAxe-v2.19.0.rbxl` dans Roblox Studio et appuyer sur **F5**. Le match rapide affiche les deux clubs, la difficulté, la durée et le format directement sur le terrain. Choisir **Configurer** pour changer les équipes et les règles, ou **Lancer le match** pour jouer. Le terrain, le tunnel, la coursive, le vestiaire, la salle tactique et la galerie partagent le même décor 3D. Valider une rubrique déplace la caméra dans le centre. Dans **Mon équipe**, un plan de groupe précède le portrait du joueur de la fiche. Dans **Carrière joueur**, le vestiaire présente le personnage en cours de personnalisation. Dans **Carrière manager**, les commandes apparaissent à l’arrivée en salle tactique. Une validation anticipée à la manette y transfère le focus à l’arrivée. On peut toujours rejoindre une autre rubrique en cours de trajet. Le réglage Roblox de réduction des animations affiche directement le cadrage d’arrivée.
+Ouvrir `build/PleinAxe-v2.20.0.rbxl` dans Roblox Studio et appuyer sur **F5**. Le match rapide affiche les deux clubs, la difficulté, la durée et le format directement sur le terrain. Choisir **Configurer** pour changer les équipes et les règles, ou **Lancer le match** pour jouer. Le terrain, le tunnel, la coursive, le vestiaire, la salle tactique et la galerie partagent le même décor 3D. Valider une rubrique déplace la caméra dans le centre. Dans **Mon équipe**, un plan de groupe précède le portrait du joueur de la fiche. Dans **Carrière joueur**, le vestiaire présente le personnage en cours de personnalisation. Dans **Carrière manager**, les commandes apparaissent à l’arrivée en salle tactique. Une validation anticipée à la manette y transfère le focus à l’arrivée. On peut toujours rejoindre une autre rubrique en cours de trajet. Le réglage Roblox de réduction des animations affiche directement le cadrage d’arrivée.
 
 En portrait, la composition et le banc précèdent la fiche du joueur et les réglages tactiques. Pour contrôler le cadrage après une modification, lancer `tests/studio-menu-layout.luau` côté client en paysage et en portrait. Vérifier aussi les deux actions de l’accueil et le visage dans chaque aperçu. Le test `tests/studio-menu-frame-times.luau` mesure les durées des images au repos puis pendant six changements de rubrique. Le lancer à l’accueil, sans enregistrement vidéo.
 
@@ -82,7 +88,7 @@ Le réglage **Replays de match** active le ralenti automatique, en plein écran 
 ## Développer
 
 ```powershell
-rojo build -o build/PleinAxe-v2.19.0.rbxl
+rojo build -o build/PleinAxe-v2.20.0.rbxl
 rojo serve default.project.json --port 34873
 pwsh -NoProfile -File tests/match-smoke.ps1
 pwsh -NoProfile -File tests/match-smoke.ps1 -AISituations
@@ -93,11 +99,11 @@ pwsh -NoProfile -File tests/match-smoke.ps1 -Academy -Keyboard
 
 Les outils et leurs versions sont définis dans `rokit.toml`. Le compilateur Luau autonome sert aux tests. Les trois dossiers `src/shared`, `src/server` et `src/client` alimentent les conteneurs déclarés dans `default.project.json`. Le stade se construit au démarrage de la partie. Le plugin Rojo peut se connecter au port 34873. Pour synchroniser ponctuellement depuis MCP, exécuter [`scripts/sync-studio.luau`](scripts/sync-studio.luau) dans le DataModel `Edit` de la place locale.
 
-Les personnages et leurs textures originales sont générés au lancement de chaque session. Pour une expérience publiée, le propriétaire active **Fichier → Paramètres de l’expérience → Sécurité → Autoriser les API Mesh / Image** dans Roblox Studio. Dans le Creator Dashboard, le réglage équivalent se trouve dans **Configurer → Paramètres → Enable Mesh / Image APIs**. Ouvrir ensuite un nouveau test et exécuter [`tests/studio-characters.luau`](tests/studio-characters.luau) dans le client pour vérifier que les maillages détaillés arrivent sur les 22 joueurs. Si l’option est désactivée, le jeu affiche des volumes de secours. [Documentation Roblox](https://create.roblox.com/docs/reference/engine/classes/EditableMesh)
+Les personnages et leurs textures originales sont générés au lancement de chaque session. Pour une expérience publiée, le propriétaire active **Fichier → Paramètres de l’expérience → Sécurité → Autoriser les API Mesh / Image** dans Roblox Studio. Dans le Creator Dashboard, le réglage équivalent se trouve dans **Configurer → Paramètres → Enable Mesh / Image APIs**. Ouvrir ensuite un nouveau test et exécuter [`tests/studio-characters.luau`](tests/studio-characters.luau) dans le client pour vérifier que les maillages détaillés arrivent sur les 22 joueurs. Sans cet accès, certains volumes de secours restent visibles et les maillages du stade peuvent manquer. Vérifier les attributs de `PleinAxeArena.Architecture` dans le client. [Documentation Roblox](https://create.roblox.com/docs/reference/engine/classes/EditableMesh)
 
 Le centre d’entraînement de l’accueil, son éclairage, son footballeur et son ballon sont rendus en 3D par Roblox. La caméra suit légèrement les mouvements de la souris. L’option Roblox de réduction des animations neutralise ce mouvement et les principales animations d’interface. Les paramètres se déploient en colonnes sur grand écran et défilent sur les petits écrans. **Musique**, **Effets sonores** et **Ambiance du stade** se règlent séparément. [Registre des ressources](ASSET_LICENSES.md)
 
-Le Stade du Méridien joue en fin d’après-midi sous six sources lumineuses. La pelouse présente 14 bandes de tonte et des zones d’usure. Les tribunes ont des gradins, des écharpes et des drapeaux aux couleurs locales. Un maximum de 20 groupes visibles s’anime en même temps. Le réglage graphique réduit conserve la foule de fond. Les chants montent par séquences et le niveau des tribunes évolue en fonction du danger, du score et de la fin de match. Des enregistrements distincts accompagnent les buts, les arrêts, les occasions manquées, les pas sur le gazon et les impacts sur le poteau et le filet.
+Le Stade du Méridien joue en fin d’après-midi sous six sources lumineuses. La pelouse présente 14 bandes de tonte et des zones d’usure. Les tribunes ont des gradins, des écharpes et des drapeaux aux couleurs locales. Le client anime jusqu’à 72 groupes visibles à 15 Hz et jusqu’à 245 pendant une réaction. Le réglage graphique réduit conserve la foule de fond. Les chants montent par séquences et le niveau des tribunes évolue en fonction du danger, du score et de la fin de match. Des enregistrements distincts accompagnent les buts, les arrêts, les occasions manquées, les pas sur le gazon et les impacts sur le poteau et le filet.
 
 - [Architecture](ARCHITECTURE.md)
 - [Rapport de tests](TEST_REPORT.md)

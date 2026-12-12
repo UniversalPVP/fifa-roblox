@@ -192,7 +192,7 @@ function MatchSceneView:present(state)
 	local home, away = clubs[state.home or 1], clubs[state.away or 2]
 	local score = state.score or { 0, 0 }
 	local fixture = string.format("%s    %d – %d    %s", home.name, score[1], score[2], away.name)
-	self.kicker.Text = "PLEIN AXE   /   STADE DU MÉRIDIEN"
+	self.kicker.Text = "PLEIN AXE   /   " .. (state.venueName or "STADE DU MÉRIDIEN")
 	self.detail.Text, self.secondary.Text = fixture, ""
 	for _, band in self.colors do
 		band.Visible = scene.kind == "Intro"

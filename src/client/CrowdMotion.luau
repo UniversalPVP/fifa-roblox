@@ -4,8 +4,8 @@ local CrowdMotion = {}
 CrowdMotion.__index = CrowdMotion
 
 local SAMPLE_INTERVAL = 1 / 15
-local MAX_MOVING_GROUPS = 20
-local CAMERA_REACH = 240
+local MAX_MOVING_GROUPS = 72
+local CAMERA_REACH = 315
 local REACTIONS = {
 	Goal = { duration = 4.1, energy = 0.96 },
 	Save = { duration = 1.65, energy = 0.64 },
@@ -24,7 +24,6 @@ function CrowdMotion.new(settings)
 		time = 0,
 		carry = 0,
 		groups = {},
-		details = {},
 		candidates = {},
 		parts = {},
 		poses = {},
@@ -48,6 +47,10 @@ end
 function CrowdMotion:resetGroup(group)
 	for _, entry in group.parts do
 		if entry.part.Parent then
+			if entry.arms then
+				entry.arms.Levee.Transform = CFrame.identity
+				entry.arms.Chant.Transform = CFrame.identity
+			end
 			self:queue(entry.part, entry.base)
 		end
 	end
@@ -67,10 +70,8 @@ function CrowdMotion:track(section)
 		connection:Disconnect()
 	end
 	self.section, self.dirty = section, false
-	self.reducedQuality = nil
 	table.clear(self.connections)
 	table.clear(self.groups)
-	table.clear(self.details)
 	if not section then
 		return
 	end
@@ -90,14 +91,11 @@ function CrowdMotion:track(section)
 			if not origin then
 				continue
 			end
-			local shoulder = rig:GetAttribute("Shoulder")
 			local group = {
 				origin = origin,
 				family = rig:GetAttribute("Motion"),
 				side = rig:GetAttribute("Side"),
 				phase = rig:GetAttribute("Phase") or 0,
-				shoulder = shoulder and CFrame.new(shoulder),
-				shoulderInverse = shoulder and CFrame.new(-shoulder),
 				parts = {},
 				segments = {},
 			}
@@ -105,13 +103,12 @@ function CrowdMotion:track(section)
 				if not part:IsA("BasePart") then
 					continue
 				end
-				table.insert(self.details, part)
 				if not part:GetAttribute("Stationary") then
 					local entry = {
 						part = part,
+						arms = part:FindFirstChild("Fixe"),
 						base = part.CFrame,
 						offset = origin:ToObjectSpace(part.CFrame),
-						lift = part:GetAttribute("Lift"),
 					}
 					table.insert(group.parts, entry)
 					local segment = part:GetAttribute("Segment")
@@ -212,15 +209,22 @@ end
 
 function CrowdMotion:animateFan(group, energy)
 	local phase = group.phase
-	local sway = math.sin(self.time * 2.1 + phase)
-	local jump = math.max(0, math.sin(self.time * 8 + phase))
-	local base = group.origin
-		* CFrame.new(0.06 * sway, jump * energy * 0.43, 0)
-		* CFrame.Angles(0.036 * sway, 0, 0.06 * sway)
-	local raise = 0.06 + math.sin(self.time * 3.8 + phase) * 0.14 + energy * (1.18 + jump * 0.56)
-	local armPose = base * group.shoulder * CFrame.Angles(raise, 0, 0) * group.shoulderInverse
+	local kop = group.family == "Kop"
+	local jump = math.max(0, math.sin(self.time * 8 + phase * 0.6))
+	local wave = math.sin(self.time * 2.05 + phase)
+	local intensity = if kop then 1 else 0.34
+	local pose = group.origin
+		* CFrame.new(0, (energy * jump * 0.39 + wave * 0.022) * intensity, 0)
+		* CFrame.Angles((0.011 * wave + 0.069 * energy * math.sin(phase + self.time * 5)) * intensity, 0, 0)
 	for _, entry in group.parts do
-		self:queue(entry.part, (if entry.lift then armPose else base) * entry.offset)
+		if entry.arms then
+			local left = math.sin(self.time * 2.7 + phase)
+			local right = math.sin(self.time * 3.1 - phase * 0.71)
+			local lift = 1 - energy
+			entry.arms.Levee.Transform = CFrame.Angles(-(0.56 + 0.36 * left) * lift, 0, 0)
+			entry.arms.Chant.Transform = CFrame.Angles(-(0.86 + 0.48 * right) * lift, 0, 0)
+		end
+		self:queue(entry.part, pose * entry.offset)
 	end
 end
 
@@ -252,18 +256,12 @@ function CrowdMotion:update(state, dt)
 	self.carry %= SAMPLE_INTERVAL
 
 	local arena = workspace:FindFirstChild("PleinAxeArena")
-	local section = arena and arena:FindFirstChild("Spectators")
+	local ground = arena and arena:FindFirstChild("Enceinte")
+	local section = ground and ground:FindFirstChild("Spectators")
 	if self.dirty or section ~= self.section then
 		self:track(section)
 	end
 	local reducedQuality = self.settings.quality == 1
-	if reducedQuality ~= self.reducedQuality then
-		self.reducedQuality = reducedQuality
-		for _, part in self.details do
-			part.LocalTransparencyModifier = if reducedQuality then 1 else 0
-		end
-	end
-
 	local camera = workspace.CurrentCamera
 	table.clear(self.candidates)
 	if camera and not reducedQuality and not GuiService.ReducedMotionEnabled and state.phase ~= "Menu" then
@@ -282,7 +280,8 @@ function CrowdMotion:update(state, dt)
 					and view.Y > -margin
 					and view.Y < size.Y + margin
 				then
-					group.distance = distance - (if group.family == "Drapeau" then 12 else 0)
+					group.distance = distance
+						- (if group.family == "Drapeau" then 190 elseif group.family == "Kop" then 72 else 0)
 					table.insert(self.candidates, group)
 				end
 			end
@@ -291,10 +290,10 @@ function CrowdMotion:update(state, dt)
 
 	table.sort(self.candidates, closer)
 	self.frame = (self.frame or 0) + 1
-	for index = 1, math.min(#self.candidates, MAX_MOVING_GROUPS) do
+	for index = 1, math.min(#self.candidates, if self.reaction then 245 else MAX_MOVING_GROUPS) do
 		local group = self.candidates[index]
 		group.visited, group.active = self.frame, true
-		local energy = if state.phase == "Paused" then 0 else self:energy(group)
+		local energy = if state.phase == "Paused" then 0 else self:energy(group) * (state.venueEnergy or 1)
 		if group.family == "Drapeau" then
 			self:animateFlag(group, energy)
 		else

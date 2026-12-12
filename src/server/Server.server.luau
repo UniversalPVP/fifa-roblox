@@ -22,6 +22,8 @@ local arena = Arena.build()
 local match = Match.new(arena, true)
 local host, budgets = nil, {}
 local pendingMove
+local Venues = require(Shared.Venues)
+local venueId, rotation = 2, 0
 local careerMatch
 local playerCareerMatch
 local accumulator, snapshotTime, renderTime = 0, 0, 0
@@ -135,6 +137,7 @@ end
 
 local function sendState(player)
 	local data = match:snapshot()
+	data.venue = venueId
 	data.sentAt = workspace:GetServerTimeNow()
 	local function to(user)
 		local current = table.clone(data)
@@ -247,6 +250,7 @@ local function careerCommand(player, verb, data)
 				if plan then plan.lineup else nil, if plan then plan.instructions else nil
 			team.home, team.away, team.overtime = career.club, fixture.opponent, false
 			careerMatch = { userId = player.UserId, fixture = fixture.id, career = career }
+			venueId = Venues.career(career.season, fixture.round, #Config.Clubs)
 			match:start(options(team, match), true)
 		end
 	end
@@ -317,6 +321,7 @@ local function playerCareerCommand(player, verb, data, budget)
 			local setup = options(team, match)
 			setup.playerCareer = PlayerCareer.startingPlayer(career, profile.playerCareerName)
 			playerCareerMatch = { userId = player.UserId, fixture = fixture.id, career = career }
+			venueId = Venues.career(career.schedule.season, fixture.round, #Config.Clubs)
 			match:start(setup, true)
 		end
 	end
@@ -421,7 +426,9 @@ Command.OnServerEvent:Connect(function(player, verb, payload)
 	if verb == "Start" and (match.phase == "Menu" or match.phase == "Fulltime") then
 		careerMatch = nil
 		playerCareerMatch = nil
-		match:start(options(data, match), true)
+		local setup = options(data, match)
+		venueId, rotation = Venues.quick(setup.mode, setup.overtime, data.venue, rotation)
+		match:start(setup, true)
 	elseif verb == "CareerNew" or verb == "CareerPlay" or verb == "CareerSim" or verb == "CareerSeason" then
 		careerCommand(player, verb, data)
 	elseif

@@ -11,7 +11,6 @@ local FootballModel = require(Shared.FootballModel)
 local FootballGesture = require(script.Parent.FootballGesture)
 local RefereeReactions = require(script.Parent.RefereeReactions)
 local Locomotion = require(script.Parent.FootballerLocomotion)
-local StadiumCrowd = require(script.Parent.StadiumCrowd)
 local StadiumLighting = require(script.Parent.StadiumLighting)
 local StadiumPitch = require(script.Parent.StadiumPitch)
 local Arena = {}
@@ -27,11 +26,6 @@ local POST_WIDTH = Constants.Ball.PostRadius * 2
 local PENALTY_DEPTH = Constants.Field.PenaltyDepth
 local PENALTY_HALF_WIDTH = Constants.Field.PenaltyHalfWidth
 
-local INK = Color3.fromRGB(20, 34, 41)
-local CONCRETE = Color3.fromRGB(48, 69, 76)
-local CANOPY = Color3.fromRGB(51, 79, 91)
-local METAL = Color3.fromRGB(91, 123, 123)
-local MINT = Color3.fromRGB(94, 247, 200)
 local AMBER = Color3.fromRGB(252, 183, 99)
 local ICE = Color3.fromRGB(225, 238, 222)
 local WHITE = Color3.fromRGB(242, 245, 234)
@@ -67,25 +61,6 @@ local function beam(parent, name, a, b, width, color, material, thickness)
 	local up = math.abs(delta.Unit:Dot(UP)) > 0.99 and Vector3.xAxis or UP
 	local size = Vector3.new(width, thickness or width, delta.Magnitude)
 	return block(parent, name, size, CFrame.lookAt((a + b) / 2, b, up), color, material)
-end
-
-local function panelText(parent, face, value, color, font)
-	local surface = Instance.new("SurfaceGui")
-	surface.Face = face
-	surface.LightInfluence = 0
-	surface.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	surface.PixelsPerStud = 24
-	surface.Parent = parent
-	local text = Instance.new("TextLabel")
-	text.BackgroundTransparency = 1
-	text.Size = UDim2.fromScale(0.94, 0.72)
-	text.Position = UDim2.fromScale(0.03, 0.14)
-	text.Text = value
-	text.TextColor3 = color
-	text.TextScaled = true
-	text.Font = font or Enum.Font.GothamBold
-	text.Parent = surface
-	return text
 end
 
 local function mark(parent, a, b, width)
@@ -175,388 +150,75 @@ local function field(model)
 end
 
 local function goals(model)
-	local goalFolder = makeFolder(model, "Cages")
-	local netColor = Color3.fromRGB(174, 202, 189)
-
+	local root = makeFolder(model, "Cages")
 	for _, side in { -1, 1 } do
-		local goal = makeFolder(goalFolder, side == -1 and "Ouest" or "Est")
+		local goal = makeFolder(root, if side == -1 then "Ouest" else "Est")
+		local function round(name, a, b, width, color)
+			local delta = b - a
+			local axis = delta.Unit
+			local perp = if math.abs(axis.Y) > 0.95 then Vector3.zAxis else UP
+			local p = block(
+				goal,
+				name,
+				Vector3.new(delta.Magnitude, width, width),
+				CFrame.fromMatrix((a + b) * 0.5, axis, perp),
+				color
+			)
+			p.Shape = Enum.PartType.Cylinder
+			p.CastShadow = width >= 0.1
+		end
 		local front = side * HALF_LENGTH
-		local back = front + side * GOAL_DEPTH
-		local netHeight = GOAL_HEIGHT - 1.3
-		beam(
-			goal,
-			"Transversale",
-			Vector3.new(front, GOAL_HEIGHT, -GOAL_HALF_WIDTH),
-			Vector3.new(front, GOAL_HEIGHT, GOAL_HALF_WIDTH),
-			POST_WIDTH,
-			WHITE
-		).CastShadow =
-			true
-		for _, endSide in { -1, 1 } do
-			local z = endSide * GOAL_HALF_WIDTH
-			beam(goal, "Montant", Vector3.new(front, 0, z), Vector3.new(front, GOAL_HEIGHT, z), POST_WIDTH, WHITE).CastShadow =
-				true
-			beam(goal, "Hauban", Vector3.new(front, GOAL_HEIGHT, z), Vector3.new(back, netHeight, z), 0.16, ICE)
-			beam(goal, "Ancrage", Vector3.new(front, 0.12, z), Vector3.new(back, 0.12, z), 0.16, WHITE)
-			for index = 1, 6 do
-				local ratio = index / 6
-				local x = front + side * GOAL_DEPTH * ratio
+		local function at(u, y, z)
+			return Vector3.new(front + side * u, y, z)
+		end
+		local w, h, d = GOAL_HALF_WIDTH, GOAL_HEIGHT, GOAL_DEPTH
+		local net = Color3.fromRGB(211, 216, 205)
+		round("Transversale", at(0, h, -w - POST_WIDTH * 0.5), at(0, h, w + POST_WIDTH * 0.5), POST_WIDTH, WHITE)
+		round("Ancrage", at(d, 0.08, -w), at(d, 0.08, w), 0.14, WHITE)
+		for _, i in { -1, 1 } do
+			local z = w * i
+			round("Montant", at(0, 0, z), at(0, h, z), POST_WIDTH, WHITE)
+			round("Ancrage", at(0, 0.08, z), at(d, 0.08, z), 0.14, WHITE)
+			round("Piquet tendeur", at(d + 0.9, 0, z + 0.41 * i), at(d + 0.9, h + 0.32, z + 0.41 * i), 0.087, net)
+			round("Câble", at(d - 0.85, h - 0.65, z), at(d + 0.9, h + 0.32, z + 0.41 * i), 0.049, net)
+			round("Ralingue", at(0, h, z), at(d - 0.85, h - 0.65, z), 0.075, WHITE)
+		end
+		-- Lightweight backup until the tensioned mesh has been baked locally.
+		for j = 0, 26 do
+			local z = w * (j / 13 - 1)
+			beam(goal, "Filet de secours", at(d, 0, z), at(d - 0.85, h - 0.65, z), 0.043, net)
+			beam(goal, "Filet de secours", at(0, h, z), at(d - 0.85, h - 0.65, z), 0.043, net)
+		end
+		for k = 1, 8 do
+			local f = k / 9
+			beam(
+				goal,
+				"Filet de secours",
+				at(d - 0.85 * f, (h - 0.65) * f, -w),
+				at(d - 0.85 * f, (h - 0.65) * f, w),
+				0.043,
+				net
+			)
+			for _, i in { -1, 1 } do
 				beam(
 					goal,
-					"Filet latéral",
-					Vector3.new(x, 0.1, z),
-					Vector3.new(x, GOAL_HEIGHT - 1.3 * ratio, z),
-					0.052,
-					netColor
+					"Filet de secours",
+					at(0, h * f, w * i),
+					at(d - 0.85 * f, (h - 0.65) * f, w * i),
+					0.043,
+					net
 				)
-			end
-			for index = 1, 7 do
-				local ratio = index / 8
 				beam(
 					goal,
-					"Filet latéral",
-					Vector3.new(front, GOAL_HEIGHT * ratio, z),
-					Vector3.new(back, netHeight * ratio, z),
-					0.057,
-					netColor
+					"Filet de secours",
+					at(d * f, 0, w * i),
+					at((d - 0.85) * f, h - 0.65 * f, w * i),
+					0.043,
+					net
 				)
 			end
 		end
-
-		for index = 0, 23 do
-			local z = -GOAL_HALF_WIDTH + 2 * GOAL_HALF_WIDTH * index / 23
-			beam(
-				goal,
-				"Filet arrière",
-				Vector3.new(back, 0.05, z),
-				Vector3.new(back, netHeight, z),
-				0.055,
-				netColor
-			)
-			beam(
-				goal,
-				"Filet supérieur",
-				Vector3.new(front, GOAL_HEIGHT, z),
-				Vector3.new(back, netHeight, z),
-				0.054,
-				netColor
-			)
-		end
-		for index = 0, 8 do
-			local y = netHeight * index / 8
-			beam(
-				goal,
-				"Filet arrière",
-				Vector3.new(back, y, -GOAL_HALF_WIDTH),
-				Vector3.new(back, y, GOAL_HALF_WIDTH),
-				0.055,
-				netColor
-			)
-		end
-		for index = 1, 6 do
-			local ratio = index / 6
-			local x = front + side * GOAL_DEPTH * ratio
-			local y = GOAL_HEIGHT - 1.3 * ratio
-			beam(
-				goal,
-				"Filet supérieur",
-				Vector3.new(x, y, -GOAL_HALF_WIDTH),
-				Vector3.new(x, y, GOAL_HALF_WIDTH),
-				0.052,
-				netColor
-			)
-		end
 	end
-end
-
-local function stand(parent, crowd, name, transform, length, rows, seed, roof, side, banner)
-	local section = makeFolder(parent, name)
-	local spectators = makeFolder(crowd, name)
-	local rowDepth = 3.3
-	local rise = 1.73
-	local colorFrom = Color3.fromRGB(58, 84, 82)
-	local colorTo = Color3.fromRGB(30, 49, 61)
-
-	local function piece(label, size, cf, color, material)
-		local localCf = typeof(cf) == "CFrame" and cf or CFrame.new(cf)
-		return block(section, label, size, transform * localCf, color, material)
-	end
-
-	piece("Mur du parvis", Vector3.new(length, 2.45, 0.7), Vector3.new(0, 0.8, -0.35), INK, Enum.Material.Concrete)
-	piece("Main courante", Vector3.new(length, 0.14, 0.17), Vector3.new(0, 2.35, -0.45), METAL)
-
-	for row = 1, rows do
-		local top = row * rise
-		local z = (row - 0.5) * rowDepth
-		local rowColor = colorFrom:Lerp(colorTo, (row - 1) / math.max(1, rows - 1))
-		piece(
-			"Gradin",
-			Vector3.new(length, top, rowDepth),
-			Vector3.new(0, top * 0.5, z),
-			rowColor,
-			Enum.Material.Concrete
-		)
-		piece(
-			"Nez de marche",
-			Vector3.new(length, 0.095, 0.17),
-			Vector3.new(0, top - 0.05, z - rowDepth / 2),
-			METAL
-		)
-	end
-	StadiumCrowd.build(section, spectators, {
-		transform = transform,
-		length = length,
-		rows = rows,
-		rise = rise,
-		rowDepth = rowDepth,
-		seed = seed,
-		roof = roof,
-		side = side,
-		banner = banner,
-	}, block, panelText)
-
-	local topY = rows * rise
-	local backZ = rows * rowDepth
-	piece(
-		"Coursive",
-		Vector3.new(length, 0.8, 3),
-		Vector3.new(0, topY - 0.4, backZ + 1.5),
-		CONCRETE,
-		Enum.Material.Concrete
-	)
-	piece("Garde-corps arrière", Vector3.new(length, 1.15, 0.32), Vector3.new(0, topY + 0.58, backZ + 3), INK)
-	piece(
-		"Liseré",
-		Vector3.new(length, 0.12, 0.18),
-		Vector3.new(0, topY + 1.15, backZ + 2.82),
-		MINT,
-		Enum.Material.Neon
-	)
-
-	if roof then
-		local roofDepth = backZ - 1
-		local roofY = topY + 12.5
-		local roofZ = backZ * 0.55
-		local tilt = math.rad(10)
-		local roofCF = CFrame.new(0, roofY, roofZ) * CFrame.Angles(-tilt, 0, 0)
-		piece("Toit", Vector3.new(length + 4, 0.84, roofDepth), roofCF, CANOPY, Enum.Material.Metal)
-		piece(
-			"Bandeau du toit",
-			Vector3.new(length + 4, 1.2, 0.68),
-			roofCF * CFrame.new(0, -0.28, -roofDepth * 0.5),
-			CONCRETE,
-			Enum.Material.Metal
-		)
-		piece(
-			"Lumière du toit",
-			Vector3.new(length + 4, 0.13, 0.29),
-			roofCF * CFrame.new(0, -0.88, -roofDepth * 0.5 - 0.19),
-			MINT,
-			Enum.Material.Neon
-		)
-		for x = -length * 0.5 + 2, length * 0.5 - 2, 13 do
-			local outer = transform * Vector3.new(x, topY + 0.3, backZ + 2.4)
-			local upper = transform * roofCF:PointToWorldSpace(Vector3.new(x, -0.45, roofDepth * 0.43))
-			local inner = transform * roofCF:PointToWorldSpace(Vector3.new(x, -0.45, -roofDepth * 0.36))
-			beam(section, "Mât d’acier", outer, upper, 0.69, METAL, Enum.Material.Metal)
-			beam(section, "Contrefiche", outer, inner, 0.29, METAL, Enum.Material.Metal)
-			piece(
-				"Traverse",
-				Vector3.new(0.43, 0.79, roofDepth + 0.2),
-				roofCF * CFrame.new(x, -0.49, 0),
-				METAL,
-				Enum.Material.Metal
-			)
-		end
-	end
-end
-
-local sponsors = {
-	{ "MÉRIDIEN", MINT },
-	{ "COBALT ATELIER", ICE },
-	{ "CHAMP LIBRE", AMBER },
-	{ "VECTEUR", ICE },
-}
-
-local function advert(parent, position, yaw, width, index)
-	local cf = CFrame.new(position) * CFrame.Angles(0, yaw, 0)
-	local sponsor = sponsors[(index - 1) % #sponsors + 1]
-	local board = block(parent, "Panneau", Vector3.new(width - 0.22, 2.46, 0.44), cf, INK)
-	panelText(board, Enum.NormalId.Front, sponsor[1], sponsor[2])
-	block(
-		parent,
-		"Bande LED",
-		Vector3.new(width - 0.64, 0.12, 0.10),
-		cf * CFrame.new(0, -1.02, -0.25),
-		sponsor[2],
-		Enum.Material.Neon
-	)
-end
-
-local function stands(model)
-	local venue = makeFolder(model, "Stade du Méridien")
-	StadiumLighting.install(venue, Constants.Field, block, beam)
-	local crowd = makeFolder(model, "Spectators")
-	block(
-		venue,
-		"Esplanade",
-		Vector3.new(302, 2, 235),
-		Vector3.new(0, -1.54, 0),
-		Color3.fromRGB(46, 65, 65),
-		Enum.Material.Concrete
-	)
-	block(
-		venue,
-		"Anneau intérieur",
-		Vector3.new(249, 0.36, 166),
-		Vector3.new(0, -0.40, 0),
-		Color3.fromRGB(48, 72, 76),
-		Enum.Material.Concrete
-	)
-
-	stand(
-		venue,
-		crowd,
-		"Tribune Nord Ouest",
-		CFrame.new(-60.5, -0.2, -86) * CFrame.Angles(0, math.pi, 0),
-		99,
-		7,
-		24,
-		true,
-		"H",
-		"KOP DU MÉRIDIEN"
-	)
-	stand(
-		venue,
-		crowd,
-		"Tribune Nord Est",
-		CFrame.new(60.5, -0.2, -86) * CFrame.Angles(0, math.pi, 0),
-		99,
-		7,
-		33,
-		true,
-		"H",
-		"TRIBUNE NORD"
-	)
-	stand(
-		venue,
-		crowd,
-		"Virage Ouest",
-		CFrame.new(-125, -0.2, 0) * CFrame.Angles(0, -math.pi / 2, 0),
-		136,
-		5,
-		84,
-		false,
-		"H",
-		"VIRAGE OUEST"
-	)
-	stand(
-		venue,
-		crowd,
-		"Virage Est",
-		CFrame.new(125, -0.2, 0) * CFrame.Angles(0, math.pi / 2, 0),
-		136,
-		5,
-		54,
-		false,
-		"A",
-		"VIRAGE EST"
-	)
-	stand(venue, crowd, "Tribune Sud", CFrame.new(0, -0.2, 90), 202, 3, 76, false, "A", "TRIBUNE VISITEURS")
-
-	local northBoards = makeFolder(venue, "Panneaux piste")
-	for index = 1, 11 do
-		local x = -100 + 20 * (index - 1)
-		if index ~= 6 then
-			advert(northBoards, Vector3.new(x, 1.06, -74), math.pi, 20, index)
-		end
-		advert(northBoards, Vector3.new(x, 1.06, 74), 0, 20, index + 2)
-	end
-	for index = 1, 7 do
-		local z = -60 + 20 * (index - 1)
-		advert(northBoards, Vector3.new(115, 1.06, z), math.pi / 2, 20, index + 4)
-		advert(northBoards, Vector3.new(-115, 1.06, z), -math.pi / 2, 20, index + 1)
-	end
-
-	local dugouts = makeFolder(venue, "Bancs")
-	for _, side in { -1, 1 } do
-		local x = 25 * side
-		local shell = block(
-			dugouts,
-			"Toit de l’abri",
-			Vector3.new(13.5, 0.3, 3.7),
-			CFrame.new(x, 4.1, -80.3) * CFrame.Angles(0.1, 0, 0),
-			CONCRETE,
-			Enum.Material.Metal
-		)
-		shell.CastShadow = true
-		block(dugouts, "Dossier de l’abri", Vector3.new(13.5, 4.0, 0.3), Vector3.new(x, 2.05, -82), INK)
-		block(
-			dugouts,
-			"Traverse",
-			Vector3.new(13.9, 0.18, 0.3),
-			Vector3.new(x, 3.97, -78.3),
-			MINT,
-			Enum.Material.Neon
-		)
-		for seat = -3, 3 do
-			local seatX = x + seat * 1.72
-			block(dugouts, "Assise", Vector3.new(1.3, 0.28, 0.95), Vector3.new(seatX, 1.01, -79.9), METAL)
-			block(dugouts, "Dossier", Vector3.new(1.3, 0.89, 0.28), Vector3.new(seatX, 1.58, -80.34), METAL)
-		end
-	end
-
-	local entrance = makeFolder(venue, "Tunnel central")
-	block(entrance, "Fond du tunnel", Vector3.new(16, 8, 0.6), Vector3.new(0, 4, -112), INK)
-	block(entrance, "Plafond du tunnel", Vector3.new(16, 0.5, 25), Vector3.new(0, 8, -99.5), INK)
-	for _, side in { -1, 1 } do
-		block(entrance, "Paroi du tunnel", Vector3.new(0.65, 8, 25), Vector3.new(side * 7.7, 4, -99.5), INK)
-		block(
-			entrance,
-			"Balisage du tunnel",
-			Vector3.new(0.12, 0.13, 24),
-			Vector3.new(side * 7.29, 1.95, -99.5),
-			MINT,
-			Enum.Material.Neon
-		)
-	end
-	block(
-		entrance,
-		"Cadre du tunnel",
-		Vector3.new(21, 0.85, 1.2),
-		Vector3.new(0, 7.7, -87),
-		METAL,
-		Enum.Material.Metal
-	)
-	for _, side in { -1, 1 } do
-		block(
-			entrance,
-			"Jambe de cadre",
-			Vector3.new(0.7, 8.5, 1.2),
-			Vector3.new(side * 9.75, 4.1, -87),
-			METAL,
-			Enum.Material.Metal
-		)
-		block(
-			entrance,
-			"Lumière du tunnel",
-			Vector3.new(0.15, 7, 0.13),
-			Vector3.new(side * 9.35, 3.6, -86.3),
-			MINT,
-			Enum.Material.Neon
-		)
-	end
-
-	local press = block(entrance, "Écran du stade", Vector3.new(33, 7.2, 1.3), Vector3.new(0, 16.3, -95), INK)
-	panelText(press, Enum.NormalId.Back, "PLEIN  AXE", MINT, Enum.Font.GothamBlack)
-	block(
-		entrance,
-		"Liseré de l’écran",
-		Vector3.new(32.4, 0.17, 0.16),
-		Vector3.new(0, 12.98, -94.26),
-		MINT,
-		Enum.Material.Neon
-	)
 end
 
 local function makeBall(model)
@@ -593,7 +255,17 @@ function Arena.build()
 	model.Name = "PleinAxeArena"
 	field(model)
 	goals(model)
-	stands(model)
+	local venue = makeFolder(model, "Stade")
+	local V, R = Vector3.new, Color3.fromRGB
+	local outside = makeFolder(venue, "Parvis")
+	-- A continuous footprint behind the pitch, even before any decorative meshes stream in.
+	local h = Constants.Stadium.Horizon
+	block(outside, "Plaine", V(2 * h, 1, 2 * h), V(0, -2.1, 0), R(84, 106, 65), Enum.Material.Grass)
+	block(outside, "Quartier", V(756, 1.3, 708), V(0, -1.7, 0), R(99, 115, 75), Enum.Material.Grass)
+	block(outside, "Parvis", V(365, 1.06, 284), V(0, -0.96, 0), R(145, 139, 125), Enum.Material.Concrete)
+	block(outside, "Piste", V(252, 0.32, 175), V(0, -0.32, 0), R(97, 108, 102), Enum.Material.Asphalt)
+
+	StadiumLighting.install(venue, Constants.Field, block, beam)
 	local footballers = makeFolder(model, "Footballers")
 	local ball = makeBall(model)
 	model.Parent = Workspace

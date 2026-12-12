@@ -883,7 +883,14 @@ function Interface:buildMenu()
 	self.format.TextSize = 16
 	frame(options, "Pied", 31, 441, 1054, 1, ice, 0.78)
 	MenuIcons.mount(options, "Pitch", 31, 480, 26, menuSignal)
-	label(options, "Stade", "Stade du Méridien", 68, 468, 489, 51, 19, gray, true)
+	self.venues = require(Shared.Venues).list
+	self.venueChoice = 0
+	self.venueButton = button(options, "Stade", "", 68, 468, 280, 51, false, function()
+		self.venueChoice = (self.venueChoice + 1) % 5
+		self:refreshConfig()
+	end)
+	menuAction(self.venueButton, false)
+	self.venueButton.TextSize = 16
 	self.setupPlay = button(options, "Jouer", "Lancer le match", 751, 461, 334, 57, true, function()
 		self:start()
 	end)
@@ -1612,6 +1619,8 @@ function Interface:refreshConfig()
 	self.matchFacts[1].Text = difficultyNames[self.config.difficulty]
 	self.matchFacts[2].Text = string.format("%d min", self.config.duration)
 	self.matchFacts[3].Text = if self.config.overtime then "Coupe" else "Match simple"
+	local selected = self.venues[self.venueChoice]
+	self.venueButton.Text = (if selected then selected.name else "Stade automatique") .. "   ›"
 	self.teamManagement:refresh()
 	self:refreshSettings()
 end
@@ -1805,6 +1814,7 @@ function Interface:start(mode, drill)
 		else "Préparation du match…"
 	self.startPending = self.menu.Visible
 	local config = table.clone(self.config)
+	config.venue = self.venueChoice
 	config.mode = mode or "Match"
 	config.drill = drill
 	self.send("Start", config)
@@ -2521,8 +2531,16 @@ function Interface:updateState(state)
 			self.curtainFade:Cancel()
 		end
 		self.curtain.Visible = false
+		self.pendingGround = nil
 		if not GuiService.ReducedMotionEnabled then
-			self.curtainFade = fade(self.curtain, 0, 0.34, state.scene and state.scene.kind == "Intro")
+			if not self.menu.Visible and state.venue then
+				self.pendingGround = state.venue
+				self.revealDeadline = os.clock() + 0.9
+				self.curtain.BackgroundTransparency = 0
+				self.curtain.Visible = true
+			else
+				self.curtainFade = fade(self.curtain, 0, 0.34, false)
+			end
 		end
 		local selection = GuiService.SelectedObject
 		if not self.menu.Visible and selection and selection:IsDescendantOf(self.menu) then
@@ -2852,7 +2870,13 @@ function Interface:layoutMatchSetup(compact)
 	local footerY = if compact then 528 else 328
 	place(box.Pied, inset, footerY, inner, 1)
 	place(box.IconePitch, inset, footerY + 32, 24, 24)
-	place(box.Stade, inset + 36, footerY + 16, if compact then 200 else 488, 56)
+	place(
+		box.Stade,
+		inset + 36,
+		footerY + 16,
+		math.min(if compact then 200 else 292, inner - (if compact then 318 else 390)),
+		56
+	)
 	local actionWidth = if compact then 264 else 336
 	place(self.setupPlay, right - actionWidth, footerY + 16, actionWidth, 56)
 end
@@ -3002,6 +3026,14 @@ function Interface:layoutMenu(viewport)
 end
 
 function Interface:updateFrame(power, dt)
+	if self.pendingGround then
+		local arena = workspace:FindFirstChild("PleinAxeArena")
+		local ground = arena and arena:FindFirstChild("Enceinte")
+		if (ground and ground:GetAttribute("Id") == self.pendingGround) or os.clock() > self.revealDeadline then
+			self.pendingGround = nil
+			self.curtainFade = fade(self.curtain, 0, 0.26, true)
+		end
+	end
 	self.decisions:updateFrame(dt)
 	local camera = workspace.CurrentCamera
 	if not camera then

@@ -8,7 +8,7 @@ local FRAME = Color3.fromRGB(57, 78, 93)
 local HOUSING = Color3.fromRGB(33, 50, 64)
 local COOL_WHITE = Color3.fromRGB(221, 240, 255)
 local WARM_WHITE = Color3.fromRGB(255, 246, 221)
-local MAST_HEIGHT = 38
+local MAST_HEIGHT = 49
 
 local function spot(part, name, color, range, angle, brightness)
 	local light = Instance.new("SpotLight")
@@ -45,10 +45,10 @@ local function tower(parent, field, x, z, block, beam)
 		local head = cf:PointToWorldSpace(Vector3.new(side * 1.35, MAST_HEIGHT, 0))
 		beam(fixture, "Montant porteur", base, head, 0.68, FRAME, METAL, 0.96).CastShadow = true
 	end
-	for index = 0, 4 do
+	for index = 0, 5 do
 		local direction = if index % 2 == 0 then -1 else 1
-		local low = index * 6.7 + 1.8
-		local high = low + 6.7
+		local low = index * 7.6 + 1.8
+		local high = low + 7.6
 		local a = cf:PointToWorldSpace(Vector3.new(direction * math.lerp(2.45, 1.35, low / MAST_HEIGHT), low, 0))
 		local b =
 			cf:PointToWorldSpace(Vector3.new(-direction * math.lerp(2.45, 1.35, high / MAST_HEIGHT), high, 0))
@@ -90,8 +90,8 @@ function StadiumLighting.install(venue, field, block, beam)
 	illuminators.Name = "Projecteurs"
 	illuminators.Parent = venue
 	for _, side in { -1, 1 } do
-		tower(illuminators, field, side * (field.HalfLength + 6), -field.HalfWidth - 28, block, beam)
-		tower(illuminators, field, side * (field.HalfLength + 9), field.HalfWidth + 23, block, beam)
+		tower(illuminators, field, side * (field.HalfLength + 22), -field.HalfWidth - 28, block, beam)
+		tower(illuminators, field, side * (field.HalfLength + 22), field.HalfWidth + 28, block, beam)
 	end
 
 	-- Broad pools overlap toward the centre because the corner fixtures only reach the ends.
@@ -107,11 +107,11 @@ function StadiumLighting.install(venue, field, block, beam)
 end
 
 function StadiumLighting.apply()
-	Lighting.ClockTime = 17.0
+	Lighting.ClockTime = 15.95
 	Lighting.Brightness = 2.3
-	Lighting.ExposureCompensation = 0.36
-	Lighting.Ambient = Color3.fromRGB(165, 174, 183)
-	Lighting.OutdoorAmbient = Color3.fromRGB(171, 183, 196)
+	Lighting.ExposureCompensation = 0.13
+	Lighting.Ambient = Color3.fromRGB(133, 139, 151)
+	Lighting.OutdoorAmbient = Color3.fromRGB(164, 170, 179)
 	Lighting.EnvironmentDiffuseScale = 0.27
 	Lighting.EnvironmentSpecularScale = 0.31
 	Lighting.GlobalShadows = true
@@ -121,7 +121,7 @@ function StadiumLighting.apply()
 	atmosphere.Name = "PleinAxeStadiumAtmosphere"
 	atmosphere.Color = Color3.fromRGB(180, 203, 233)
 	atmosphere.Decay = Color3.fromRGB(181, 154, 174)
-	atmosphere.Density, atmosphere.Offset, atmosphere.Haze, atmosphere.Glare = 0.23, 0.12, 1.16, 0.10
+	atmosphere.Density, atmosphere.Offset, atmosphere.Haze, atmosphere.Glare = 0.285, 0.09, 1.62, 0.16
 	atmosphere:SetAttribute("StadiumEffect", true)
 	atmosphere.Parent = Lighting
 
@@ -134,7 +134,7 @@ function StadiumLighting.apply()
 
 	local bloom = Lighting:FindFirstChild("PleinAxeStadiumBloom") or Instance.new("BloomEffect")
 	bloom.Name = "PleinAxeStadiumBloom"
-	bloom.Intensity, bloom.Threshold, bloom.Size = 0.22, 1.48, 22
+	bloom.Intensity, bloom.Threshold, bloom.Size = 0.085, 1.62, 14
 	bloom:SetAttribute("StadiumEffect", true)
 	bloom.Parent = Lighting
 end

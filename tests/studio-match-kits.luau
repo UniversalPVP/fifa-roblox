@@ -13,12 +13,8 @@ local result = { actors = 0, meshes = 0, woven = 0, links = 0 }
 for _, group in { arena.Footballers, arena.Officiels } do
 	for _, actor in group:GetChildren() do
 		assert(actor:GetAttribute("KitReady") and actor["Tête"]:GetAttribute("FaceSeed"), actor.Name)
-		local render = assert(actor:FindFirstChild("Rendu"), actor.Name)
-		assert(render:IsA("Humanoid") and not render.EvaluateStateMachine and not render.RequiresNeck, actor.Name)
-		assert(
-			not render.BreakJointsOnDeath and render.DisplayDistanceType == Enum.HumanoidDisplayDistanceType.None,
-			actor.Name
-		)
+		assert(not actor:FindFirstChildWhichIsA("Humanoid"), "Interpolation parasite sur " .. actor.Name)
+		assert(actor.PrimaryPart and actor.PrimaryPart.Anchored, "Racine invalide sur " .. actor.Name)
 		local shirt, motors = 0, 0
 		for _, item in actor:GetDescendants() do
 			if item:IsA("BasePart") then

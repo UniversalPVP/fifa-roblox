@@ -1,5 +1,48 @@
 # Rapport de tests
 
+## Version 2.20.0 · Quatre stades et le centre des Rives · 12 décembre 2026
+
+**Place local** `build/PleinAxe-v2.20.0.rbxl` produit avec Rojo. SHA-256 `565e7992b11c69acf39c4b0371858765422682b4c7eafcda4cde705346139e9d`. Les scripts de test restent hors du place livré. Aucun import, téléversement ou changement de profil en production.
+
+### Parcours réellement ouverts dans Studio
+
+Essais Play Solo sur ce PC avec le simulateur HD 1080. Les clics passent par les boutons de l'interface via les entrées virtuelles. Les nombres viennent des attributs de l'enceinte montée et du nombre de sièges et de silhouettes produits par les maillages de rangée.
+
+| Lieu | Accès vérifié | Horaire local du décor | Places | Spectateurs représentés |
+|---|---|---|---:|---:|
+| Parc des Saules | Configurer, première journée manager et joueur | Matin | 468 | 117 |
+| Stade du Méridien | Premier match rapide automatique, manager J3 | Après-midi | 5 028 | 4 460 |
+| Aréna des Docks | Configurer, manager J5 | Fin de journée | 5 676 | 5 216 |
+| La Couronne | Configurer, manager J6 | Nuit | 7 476 | 7 165 |
+| Centre des Rives | Arène libre, Les premiers appuis et tutoriel guidé | Soirée | 0 | 0 |
+
+- J'ai lancé les rencontres manager aux journées indiquées, avec retour par Pause et simulation des résultats intermédiaires via le menu. J'ai créé un joueur local, lancé sa première rencontre et vérifié le retour au menu. Les cinq lieux sont apparus avec l'heure attendue. Aucune erreur affichée dans les consoles des deux dernières sessions.
+- `tests/studio-venues.luau` a exercé deux saisons avec les vrais modules de carrière et des résultats injectés. Après chaque journée, sérialisation puis rechargement en mémoire des deux carrières. Séries obtenues 1, 1, 2, 2, 3, 4 puis 2, 2, 3, 3, 3, 4. Rotation automatique 2, 3, 1, 4, 2. Coupe automatique au stade 4. Les quatre choix explicites, les modes d'entraînement et huit entrées invalides ont également été contrôlés. L'identité de test initiale n'avait pas de nom et a été refusée à la relecture. Le scénario final utilise une identité valide.
+- `tests/studio-smoke.luau` a renvoyé 319 contrôles côté serveur. `studio-characters` a trouvé les 22 joueurs, 286 moteurs et 378 maillages de joueur. `studio-match-kits` a contrôlé les 25 acteurs avec les officiels, 429 maillages et 982 liaisons, aussi après le ralenti.
+- Les plans d'inspection utilisent une caméra de contrôle temporaire. J'ai examiné les buts, le banc, les coins, les tribunes, le tunnel, l'extérieur et les annexes. Pas de vide sous l'horizon sur ces plans, les cadrages de jeu et les ralentis vus. Les reliefs, façades et silhouettes restent simplifiés au loin. Les petites cages et le matériel hors terrain sont décoratifs.
+- Au premier passage, les toits masquaient le bas de la vue TV, les éclairages laissaient des bandes noires et l'ancien lieu persistait brièvement. Nouvelle vérification après masquage par côté, ajout de lumière diffuse et attente bornée sous le fondu. Un débordement de l'anneau devant le but a été identifié sur un poteau, puis rejoué après correction. Les 64 sections de rive étaient masquées dans le plan haut et l'anneau était visible dans la vue intérieure.
+- L'inspection agrandie des entrées a révélé un décalage entre maillages souples et accessoires rigides malgré des moteurs corrects. Deux essais sans Humanoid local sur le terrain ont isolé le problème. Après correction, nouvelles captures aux Saules et aux Docks et contrôle en vidéo. Le composant reste réservé aux copies locales plein écran.
+- Dans une copie de contrôle du place, `studio-replay-shot` a préparé un poteau et des buts à La Couronne. Le petit ralenti du poteau contenait le fond du stade 4 dans son WorldModel. Sur le but, `studio-replay-joints` a suivi 153 images du ralenti plein écran, 811 liaisons, 121 articulations animées et 49 panneaux de ballon. Dérive maximale 0,000069 stud. Ballon dans le cadre sur les 153 images puis reprise avec les tenues présentes. Le public a réagi devant la caméra fixe du virage. Sur deux fenêtres de 0,38 s, 36 puis 64 rangées en mouvement, 18 puis 26 os de bras et 8 segments de drapeau. Variation verticale maximale observée de 0,032 puis 0,427 stud après le but.
+- Les cinq enregistrements Studio ont une piste audio mesurable. Niveau moyen du clip de l'arène libre −63,1 dB contre −27,1 dB pour le virage après un but. Ces niveaux décrivent des scènes différentes. Aucun nouveau chant importé.
+
+### Mesures et contrôles hors Studio
+
+En vue large fixe du terrain, sans enregistrement vidéo, 210 images par lieu et 22 joueurs. Temps entre images en ms.
+
+| Lieu | Médiane | 95e centile | Maximum |
+|---|---:|---:|---:|
+| Méridien, témoin 2.19.0 | 16,62 | 19,07 | 20,43 |
+| Méridien, 2.20.0 | 16,60 | 19,59 | 20,76 |
+| La Couronne, 2.20.0 | 16,79 | 21,25 | 31,73 |
+
+Le dernier lancement automatique du Méridien a donné 394 images dont 95 % à 21,18 ms ou moins, avec un pic à **91,75 ms**. Le témoin avait culminé à 68,26 ms. Le premier chargement reste à optimiser. Le groupe de 22 était équipé après 532 ms. Ces mesures en Studio dépendent du poste et de la charge.
+
+StyLua, Selene et luau-compile sur les modules et tests Luau modifiés. Zéro erreur ou avertissement Selene. `pwsh -NoProfile -File tests/match-smoke.ps1` est passé avec trois matchs simulés complets, 319 scénarios ciblés, 14 contrôles de tampon de replay et 6 de présentation des tirs au but. Les trois matchs complets ont tourné hors Studio.
+
+### Limites et reprise
+
+Aucun match complet chronométré dans Studio pour cette passe. Pas de test mobile physique, de validation manette physique, de reconnexion au DataStore publié, de mesure GPU bas de gamme ni de balayage exhaustif de toutes les trajectoires possibles de caméra. Le rendu détaillé dépend du budget et de l'accès Mesh / Image. La galerie contient 26 vues de cette version, deux témoins 2.19 repris pour comparaison et cinq vidéos 1080p. Les visites du quartier et du centre ainsi que le gros plan du virage utilisent la caméra de contrôle. Les boutons, l'entrée et le ralenti utilisent le cadrage du jeu.
+
 ## Version 2.19.0 · Personnages et tenues articulées · 12 décembre 2026
 
 **Construction locale** — `build/PleinAxe-v2.19.0.rbxl` par Rojo, empreinte SHA-256 `deb4072802b304fe44931f9d3d2bd521dffa05bfb5fb902c7acd1da6bd1ca684`. Aucun import tiers. Le dossier de livraison contient la galerie, le place, ce rapport et quatre clips Studio.

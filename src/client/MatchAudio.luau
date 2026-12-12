@@ -303,12 +303,13 @@ function MatchAudio:react(kind: string, side: string?, hold: number?)
 	end
 	local track = self.sounds[spec.sound]
 	track.PlaybackSpeed = if awayGoal then 0.91 else self.random:NextNumber(0.97, 1.06)
-	track.Volume = spec.volume * (if awayGoal then 0.64 else 1)
+	track.Volume = spec.volume * (self.venueVolume or 1) * (if awayGoal then 0.64 else 1)
 	self.reaction = track
 	play(track)
 end
 
 function MatchAudio:observe(state)
+	self.venueVolume = state.venueVolume or 1
 	local previous = self.phase
 	self.phase = state.phase
 	if state.mode ~= "Match" or state.phase == "Menu" then
@@ -452,7 +453,12 @@ function MatchAudio:update(state, camera, dt: number)
 			target *= 0.36
 		end
 		local now = os.clock()
-		if phase == "Playing" and self.chant.IsLoaded and self.chant.TimeLength > 8 then
+		if
+			phase == "Playing"
+			and (state.venueVolume or 1) > 0.45
+			and self.chant.IsLoaded
+			and self.chant.TimeLength > 8
+		then
 			if now >= self.nextChant and now >= self.priorityUntil then
 				local duration = self.random:NextNumber(4.5, 6.3)
 				self.chant:Play()
@@ -465,9 +471,14 @@ function MatchAudio:update(state, camera, dt: number)
 			end
 		end
 	end
-	mix(self.crowd, target, dt, 3.2)
-	mix(self.chant, chantTarget, dt, if chantTarget == 0 then 4.5 else 2.8)
-	mix(self.trainingBed, if menu and ambience then 0.065 else 0, dt, if menu then 3.2 else 4.8)
+	mix(self.crowd, target * (state.venueVolume or 1), dt, 3.2)
+	mix(self.chant, chantTarget * (state.venueVolume or 1), dt, if chantTarget == 0 then 4.5 else 2.8)
+	mix(
+		self.trainingBed,
+		if menu and ambience then 0.065 elseif ambience and not matchMode then 0.036 else 0,
+		dt,
+		if menu then 3.2 else 4.8
+	)
 	mix(self.music, if menu and self.musicGroup.Volume > 0 then 0.15 else 0, dt, if menu then 2.6 else 5.2)
 end
 

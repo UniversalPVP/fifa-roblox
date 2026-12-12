@@ -29,6 +29,9 @@ local playerGui = player:WaitForChild("PlayerGui")
 playerGui.ScreenOrientation = Enum.ScreenOrientation.LandscapeSensor
 
 MatchKits.bind()
+local StadiumScenery = require(script.Parent.StadiumScenery)
+local Venues = require(resources.Venues)
+StadiumScenery.start()
 local defaults = Preferences.defaults()
 local settings = defaults.settings
 local audio = MatchAudio.new(settings, Constants)
@@ -108,6 +111,8 @@ incoming.OnClientEvent:Connect(function(update)
 		audio:prepareReferee()
 	end
 	state = update
+	local venue = Venues.list[state.venue or 2]
+	state.venueVolume, state.venueEnergy, state.venueName = venue.volume, venue.energy, venue.title
 	audio:observe(state)
 	cinematics:present(state)
 	setPiece:onState(update)
@@ -121,6 +126,7 @@ incoming.OnClientEvent:Connect(function(update)
 		lastEvent = update.event
 	end
 	interface:updateState(state)
+	StadiumScenery.select(if state.phase == "Menu" then nil else state.venue)
 end)
 
 task.spawn(function()
@@ -146,6 +152,10 @@ RunService.Heartbeat:Connect(function()
 	end
 end)
 
+-- Evaluate occlusion after broadcast, replay, and any cinematic corrections.
+RunService:BindToRenderStep("PleinAxeToitures", Enum.RenderPriority.Last.Value + 60, function()
+	StadiumScenery.update(workspace.CurrentCamera)
+end)
 RunService:BindToRenderStep("PleinAxe", Enum.RenderPriority.Camera.Value + 2, function(dt)
 	camera:update(
 		dt,

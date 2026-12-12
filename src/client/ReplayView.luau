@@ -130,6 +130,7 @@ function ReplayView:setField(arena, point: Vector3)
 	if not arena then
 		return
 	end
+	require(script.Parent.StadiumInset).attach(self.field, arena)
 	local pitch = arena:FindFirstChild("Pelouse")
 	local goals = arena:FindFirstChild("Cages")
 	local nearGoal = goals and goals:FindFirstChild(if point.X < 0 then "Ouest" else "Est")
