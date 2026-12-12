@@ -21,9 +21,9 @@ local cueSpecs = {
 	whistle = { "rbxassetid://9117260246", 1.08, 0.37 },
 	goal = { "rbxassetid://242796405", 1, 0.48 },
 	bounce = { "rbxassetid://9119319842", 1.08, 0.18 },
-	post = { "rbxassetid://9116763770", 1.10, 0.33 },
+	post = { "rbxassetid://9116763770", 1.16, 0.47 },
 	deflection = { "rbxassetid://9119322076", 0.93, 0.13 },
-	net = { "rbxassetid://9119352030", 1.08, 0.15 },
+	net = { "rbxassetid://9119352030", 1.14, 0.46 },
 	dribble = { "rbxassetid://9119322076", 1.41, 0.075 },
 	receive = { "rbxassetid://9119322076", 1.07, 0.13 },
 	tackle = { "rbxassetid://9119331890", 1, 0.24 },
@@ -136,7 +136,7 @@ function MatchAudio.new(settings, constants)
 	equalize(trainingBed, -4, -7, -21)
 	equalize(crowd, 0, -2, -8)
 	equalize(chant, -4, 0, -10)
-	equalize(sounds.net, 3, 0, -6)
+	equalize(sounds.net, 2, 1, -2)
 	local steps = {}
 	for index = 1, 2 do
 		local step = sound(folder, soundGroup, "Pas" .. index, footstepIds[index], 1.08, 0)
@@ -399,7 +399,17 @@ function MatchAudio:contact(kind: string, weight: number, speed: number)
 	end
 	local cue = self.sounds[kind]
 	local spec = cueSpecs[kind]
-	local force = math.clamp(speed / (if kind == "bounce" then 30 elseif kind == "shoot" then 85 else 44), 0, 1)
+	local force = math.clamp(
+		speed
+			/ (
+				if kind == "bounce"
+					then 30
+					elseif kind == "shoot" or kind == "net" or kind == "post" then 85
+					else 44
+			),
+		0,
+		1
+	)
 	cue.Volume = spec[3] * math.clamp(weight, 0, 1) * (0.50 + 0.50 * force)
 	cue.PlaybackSpeed = spec[2] * (0.87 + force * 0.13 + self.random:NextNumber(0, 0.12))
 	play(cue)

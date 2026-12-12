@@ -424,6 +424,7 @@ function Academy:prepareTutorial(match)
 end
 
 function Academy:prepare(match)
+	self.goalRoll = nil
 	self.setupAt, self.flight, self.nextAt, self.releaseAt = match.time, nil, nil, nil
 	self.lastObstacle, self.expectedReceiver, self.held = nil, nil, 0
 	self.lostAt = nil
@@ -459,7 +460,9 @@ function Academy:finish(match, completed)
 	self.phase = if completed then "Completed" else "Failed"
 	self.finishedAt = match.time
 	match:clearInput()
-	match.ball.vel = Vector3.zero
+	if not self.goalRoll then
+		match.ball.vel = Vector3.zero
+	end
 	for _, actor in match.actors do
 		actor.vel, actor.intent = Vector3.zero, Vector3.zero
 	end
@@ -507,13 +510,22 @@ function Academy:outcome(match, success, feedback)
 	self.nextAt = match.time + (if self.tutorial then Tune.TutorialCueTime else 0.8)
 	self.flight = nil
 	match:clearInput()
-	match.ball.vel = Vector3.zero
+	if not self.goalRoll then
+		match.ball.vel = Vector3.zero
+	end
 	for _, actor in match.actors do
 		actor.vel, actor.intent = Vector3.zero, Vector3.zero
 	end
 end
 
-function Academy:checkTime(match)
+function Academy:checkTime(match, dt)
+	if self.goalRoll and dt then
+		if self.goalRoll.reset == match.ball.resetCount and match.time < self.goalRoll.untilTime then
+			match.ball:stepGoal(self.goalRoll.side, match.time, dt)
+		else
+			self.goalRoll = nil
+		end
+	end
 	if self.phase == "Active" and self.definition.limit and match.time - self.beganAt >= self.definition.limit then
 		self:finish(match, false)
 	end
@@ -891,6 +903,11 @@ function Academy:step(match, dt)
 	self:moveOpponent(match, dt)
 	local previous, collected, boundary, side, edge =
 		match.ball:step(match.actors, match.time, dt, Rules.boundary, "H")
+	if boundary == "Goal" then
+		match.ball.owner = nil
+		self.goalRoll =
+			{ side = math.sign(match.ball.pos.X), reset = match.ball.resetCount, untilTime = match.time + 1.24 }
+	end
 	if self.tutorial then
 		self:checkTutorial(match, dt, previous, boundary, side, edge, collected)
 	elseif self.id == "intercept" then

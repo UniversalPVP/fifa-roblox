@@ -192,7 +192,11 @@ function Shootout:result(match, scored: boolean, label: string, cue: string)
 			Goalkeeper.begin(self.keeper, plan, match.time - 0.076, 0.076, match.ball)
 		end
 	end
-	match.ball.owner, match.ball.vel = nil, Vector3.zero
+	match.ball.owner = nil
+	self.inNet = scored
+	if not scored then
+		match.ball.vel = Vector3.zero
+	end
 	self.keeper.vel = Vector3.zero
 	self.stage = "Result"
 	self.stageUntil = match.time + resultTime
@@ -257,6 +261,9 @@ end
 
 function Shootout:step(match, dt: number)
 	if self.stage == "Result" then
+		if self.inNet then
+			match.ball:stepGoal(1, match.time, dt)
+		end
 		if match.time >= self.stageUntil then
 			if self.winner then
 				return self.winner

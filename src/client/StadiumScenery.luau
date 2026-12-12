@@ -7,60 +7,8 @@ local Grandstand = require(script.Parent.Grandstand)
 local District = require(script.Parent.StadiumDistrict)
 local V, C, R = Vector3.new, CFrame.new, Color3.fromRGB
 local StadiumScenery = {}
-local function net(g)
-	local w, h, d = f.GoalHalfWidth, f.GoalHeight, f.GoalDepth
-	local cord = R(224, 226, 217)
-	-- The mouth is at local z=0. Tension at the top corners, slack at mid-span.
-	local function at(u, v, k)
-		local sag = (1 - u * u)
-		return V(u * w, v * (h - k * (0.65 + 0.39 * sag)), k * (d - 0.85 * v + 0.34 * math.sin(math.pi * v) * sag))
-	end
-	local function strand(a, b)
-		local axis = (b - a).Unit
-		local dir = if math.abs(axis.Y) < 0.8 then Vector3.yAxis else Vector3.xAxis
-		local dx = axis:Cross(dir).Unit * 0.017
-		local dy = axis:Cross(dx).Unit * 0.017
-		g:face(a - dx, b - dx, b + dx, a + dx, cord)
-		g:face(a - dy, b - dy, b + dy, a + dy, cord)
-	end
-	local function weave(rows, steps, point)
-		for row = 0, rows do
-			local u = row / rows
-			local a = point(u, 0)
-			for k = 1, steps do
-				local b = point(u, k / steps)
-				strand(a, b)
-				a = b
-			end
-		end
-	end
-	weave(52, 4, function(u, v)
-		return at(u * 2 - 1, v, 1)
-	end)
-	weave(17, 8, function(v, u)
-		return at(u * 2 - 1, v, 1)
-	end)
-	weave(52, 1, function(u, k)
-		return at(u * 2 - 1, 1, k)
-	end)
-	weave(14, 8, function(k, u)
-		return at(u * 2 - 1, 1, k)
-	end)
-	for _, side in { -1, 1 } do
-		g:bar(at(side, 0, 1), at(side, 1, 1), 0.068, cord)
-		g:bar(at(side, 1, 0), at(side, 1, 1), 0.065, cord)
-		g:bar(at(side, 0, 0), at(side, 0, 1), 0.091, cord)
-		local stake = V(side * (w + 0.76), h + 0.42, d + 1.12)
-		g:bar(stake, stake * V(1, 0, 1), 0.113, R(108, 118, 123))
-		g:bar(stake, at(side, 1, 1), 0.048, cord)
-		weave(14, 1, function(k, v)
-			return at(side, v, k)
-		end)
-		weave(17, 1, function(v, k)
-			return at(side, v, k)
-		end)
-	end
-end
+local Weave = require(script.Parent.GoalWeave)
+local Fabric = require(script.Parent.PitchFabric)
 local function kit(g)
 	for j = -4, 4 do
 		local seat = C(j * 1.78, 0, 0)
@@ -86,18 +34,16 @@ local function kit(g)
 	end
 end
 local function fixtures(arena, scenery)
-	local template = Mesh:bake("Résille tendue", net)
 	for _, goal in arena:WaitForChild("Cages"):GetChildren() do
 		local side = if goal.Name == "Ouest" then -1 else 1
-		local top =
-			Mesh.put(template, goal, C(side * f.HalfLength, 0, 0) * CFrame.Angles(0, side * math.pi / 2, 0))
-		top.DoubleSided = true
+		Weave.mount(goal, side)
 		for _, p in goal:GetChildren() do
 			if p.Name == "Filet de secours" then
 				p:Destroy()
 			end
 		end
 	end
+	Fabric.install(arena)
 	local seats = Mesh:bake("Fauteuils du banc", kit)
 	for _, side in { -1, 1 } do
 		Mesh.put(seats, scenery, C(side * 20.85, 0, -80.2) * CFrame.Angles(0, math.pi, 0))

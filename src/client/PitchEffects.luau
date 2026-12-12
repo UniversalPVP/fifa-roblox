@@ -1,3 +1,5 @@
+local Weave = require(script.Parent.GoalWeave)
+local Fabric = require(script.Parent.PitchFabric)
 local GuiService = game:GetService("GuiService")
 
 local PitchEffects = {}
@@ -19,13 +21,14 @@ local function grassEmitter(folder, index)
 	emitter.Texture = "rbxasset://textures/particles/SquareParticle.png"
 	emitter.EmissionDirection = Enum.NormalId.Front
 	emitter.SpreadAngle = Vector2.new(29, 22)
-	emitter.Speed = NumberRange.new(2.1, 4.0)
-	emitter.Acceleration = Vector3.new(0, -11, 0)
+	emitter.Speed = NumberRange.new(2.8, 4.9)
+	emitter.Acceleration = Vector3.new(0, -17, 0)
 	emitter.Lifetime = NumberRange.new(0.18, 0.30)
 	emitter.Rotation = NumberRange.new(-85, 85)
 	emitter.RotSpeed = NumberRange.new(-110, 110)
+	emitter.Squash = NumberSequence.new(-0.36)
 	emitter.Size =
-		NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.095), NumberSequenceKeypoint.new(1, 0.025) })
+		NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.078), NumberSequenceKeypoint.new(1, 0.025) })
 	emitter.Transparency =
 		NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.28), NumberSequenceKeypoint.new(1, 1) })
 	emitter.Color = ColorSequence.new(Color3.fromRGB(110, 146, 81), Color3.fromRGB(63, 107, 62))
@@ -44,6 +47,8 @@ function PitchEffects.new(audio, settings, constants)
 	end
 	return setmetatable({
 		audio = audio,
+		fabric = Fabric.new(),
+		slides = {},
 		settings = settings,
 		field = constants.Field,
 		grass = grass,
@@ -100,6 +105,8 @@ function PitchEffects:watchFootballers(footballers)
 		if connection then
 			connection:Disconnect()
 			self.steps[model], self.pendingSteps[model] = nil, nil
+			self.fabric.shirts[model] = nil
+			self.slides[model] = nil
 		end
 	end)
 	for _, model in footballers:GetChildren() do
@@ -107,7 +114,72 @@ function PitchEffects:watchFootballers(footballers)
 	end
 end
 
-function PitchEffects:update(state, camera)
+function PitchEffects:impacts(ball, phase, playing, playback, dt)
+	local same = ball ~= nil and self.ball == ball
+	local net = ball and ball:GetAttribute("NetSequence")
+	local frame = ball and ball:GetAttribute("FrameSequence")
+	local reset = ball and ball:GetAttribute("BallReset")
+	if not same or phase == "Menu" or reset ~= self.reset then
+		self.impact = nil
+	end
+	if same and playing and frame and frame ~= self.frameSequence then
+		self.audio:contact("post", 1, ball:GetAttribute("FrameSpeed") or 0)
+	end
+	local hit = self.impact
+	if same and playing and net and net ~= self.netSequence then
+		local at = ball:GetAttribute("NetHit")
+		local velocity = ball:GetAttribute("NetIncoming")
+		local normal = ball:GetAttribute("NetNormal")
+		if at and velocity and normal then
+			local age = math.clamp(ball:GetAttribute("NetAge") or 0, 0, 0.08)
+			hit = {
+				at = at,
+				velocity = velocity,
+				normal = normal,
+				stamp = workspace:GetServerTimeNow() - age,
+				age = age,
+			}
+			self.impact = hit
+			self.audio:contact("net", 1, math.abs(velocity:Dot(normal)))
+		end
+	elseif hit and phase ~= "Paused" then
+		hit.age += dt
+	end
+	self.netSequence, self.frameSequence, self.reset = net, frame, reset
+	local age = hit and hit.age or 0
+	if playback and playback.fullScreen and hit and playback.sampleTime then
+		age = playback.sampleTime - hit.stamp
+	end
+	Weave.update(hit, age)
+end
+function PitchEffects:slideGrass()
+	for model in self.steps do
+		local n = model:GetAttribute("SlideSequence")
+		if n and self.slides[model] ~= n then
+			self.slides[model] = n
+			local p = model:GetAttribute("SlideOrigin")
+			local dir = model:GetAttribute("SlideDirection")
+			if
+				not p
+				or not dir
+				or math.abs(p.X) > self.field.HalfLength
+				or math.abs(p.Z) > self.field.HalfWidth
+			then
+				continue
+			end
+			if self.settings.quality == 1 or GuiService.ReducedMotionEnabled then
+				continue
+			end
+			self.grassSlot = self.grassSlot % #self.grass + 1
+			local item = self.grass[self.grassSlot]
+			local origin = Vector3.new(p.X, 0.07, p.Z)
+			item.part.CFrame = CFrame.lookAt(origin, origin + Vector3.new(-dir.X, 0.83, -dir.Z))
+			item.emitter:Emit(11)
+			self.nextBurst = os.clock() + minimumBetweenBursts
+		end
+	end
+end
+function PitchEffects:update(state, camera, dt)
 	self:watchFootballers(camera:getFootballers())
 	local ball = camera:getBall()
 	local sequence = if ball then ball:GetAttribute("ContactSequence") else nil
@@ -115,6 +187,16 @@ function PitchEffects:update(state, camera)
 		and type(sequence) == "number"
 		and type(self.ballContact) == "number"
 		and sequence > self.ballContact
+	local live = not quiet[state.phase] and not camera.replaying
+	self:impacts(ball, state.phase, live, camera.playback, dt)
+	if live and self.settings.quality ~= 1 and not GuiService.ReducedMotionEnabled then
+		self.fabric:step(dt, self.steps, ball)
+	elseif state.phase ~= "Paused" then
+		self.fabric:reset()
+	end
+	if live and state.phase == "Playing" then
+		self:slideGrass()
+	end
 	self.ball, self.ballContact = ball, sequence
 	local audible = not quiet[state.phase]
 		and not camera.replaying
@@ -130,7 +212,7 @@ function PitchEffects:update(state, camera)
 	local selectedRoot = selected and selected.PrimaryPart
 	if contact then
 		local kind = ball:GetAttribute("ContactKind")
-		if type(kind) == "string" then
+		if type(kind) == "string" and kind ~= "post" and kind ~= "net" then
 			local at = ball:GetAttribute("ContactPosition")
 			local position = if typeof(at) == "Vector3" then at else ball.Position
 			local distance = if selectedRoot then (position - selectedRoot.Position).Magnitude else 0

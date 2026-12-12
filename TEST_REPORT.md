@@ -1,5 +1,53 @@
 # Rapport de tests
 
+## Version 2.24.0 · Filets, ballon et appuis · 13 décembre 2026
+
+**Version contrôlée.** Place local `build/PleinAxe-v2.24.0.rbxl` construit depuis `default.project.json`. SHA-256 `935FF5127A6F3C7C7E8ADB1B79B29AF80BAA8DDF6285C3171B951CCD4665C350`. Copies de travail distinctes pour le réglage et les tests. Studio en simulation HD 1080, vue mesurée à 1919 × 1079. Le fichier livré a été conservé avant l’ajout du banc de tir dans la copie de travail.
+
+### Match rapide et arène libre dans Studio
+
+- Deux passes de correction ont suivi l’inspection des premiers clips. L’ourlet, initialement hors distance de la caméra TV, reste actif jusqu’à 155 studs. Le tacle libère le pied d’appui pendant la glissade, étend la jambe après le contact et soulève des particules plus fines. Le fanion n’a plus la texture grossie de la matière Fabric. Le ballon reste plus près du creux du filet à la première ondulation.
+- Après retrait du banc de tir et redémarrage de Play, ouverture depuis le menu, Match rapide, Configurer, Méridien et Jouer. Commandes clavier virtuelles, dont D et E. En jeu ordinaire, observation de réceptions, dribbles, passes, tacle, tir sur montant, déviation, but et rebonds. Le clip 05 montre l’action collective avec la caméra et l’interface du jeu. Pause puis retour au menu effectués. Pas de rencontre entière chronométrée dans Studio.
+- Entraînement, arène libre, D et Espace. Deux buts avec réinitialisation de la balle et alternance du côté de départ. Pics de déformation de 0,81 et 0,91 stud. Un troisième tir avec une vue de contrôle orientée vers le terrain est sorti sans actionner le filet. Le clip 06 conserve la vue latérale de contrôle. Retour à l’arène depuis la pause, puis nouveau lancement en match rapide. Aucun message d’erreur dans les relevés de console.
+- Séance de tirs au but testée séparément côté serveur de Studio avec un match isolé. Après l’élan et le départ du tir, entrée imposée dans la cage en X = 104, Z = −7. Impact à X = 111,25, score 1 puis prochain tireur adverse prêt, sans seconde attribution du point. Présentation de la séance entière à vérifier avec un joueur.
+
+### Impacts reproductibles dans Studio
+
+Dans une copie réservée aux tests, `tests/studio-pitch-sample.luau` place les acteurs et impose les conditions initiales des tirs après l’élan. Les décisions de but, collisions, sons et déformations proviennent des modules du jeu. Le maximum mesuré est le déplacement d’un point de contrôle mobile du maillage sur 2,27 s, en studs. Les vitesses sont les composantes longitudinales de départ. Les deux premiers essais ont des hauteurs d’impact voisines de 3,12 et 3,71 studs.
+
+| Situation | Vitesse en studs/s | Déplacement maximal | Son déclenché |
+|---|---:|---:|---|
+| Fond, frappe dosée | 47 | 0,715 | Filet |
+| Fond, frappe appuyée | 99 | 1,505 | Filet |
+| Cage opposée, frappe oblique | 88 | 1,358 | Filet |
+| Filet latéral | 77 | 0,491 | Filet |
+| Tir rasant | 83 | 0,590 | Filet |
+| Toit | 85 | 0,467 | Filet |
+| Poteau | 93 | 0 | Métal |
+| Barre | 92 | 0 | Métal |
+
+Les huit mesures se terminent avec les contrôles au repos. Vérification du déclenchement audio par `Playing` et `PlaybackLoudness` non nul sur les canaux attendus. Les MP4 contiennent une piste audio mesurée. Le mixage au casque et sur console reste à apprécier. Une autre frappe depuis une position préparée, sans substitution de trajectoire, a rejoué l’impact en plein écran sur la chronologie enregistrée. Déformation détectée en direct et en replay, puis retour au repos. Les plans rapprochés des clips 01 à 03 utilisent des caméras d’inspection et des remises en place entre essais. Le clip 01 est ralenti de moitié au montage. Le clip 04 utilise les caméras du jeu.
+
+### Appuis, vêtement et ballon
+
+- 22 joueurs et 22 ourlets articulés, 282 flexions et 286 moteurs détectés. Dans une course de 2,6 s avec D et Maj depuis une situation préparée, parcours de 51,99 studs, 10 notifications de dribble, 77 changements d’orientation du ballon, écart horizontal maximal de 1,92 stud au joueur. Les centres des chaussures les plus proches sont à 0,43–0,55 stud du point de touche, mesure distincte de l’espace entre les surfaces. Déplacement maximal observé de l’ourlet du porteur de 0,038 stud. Extrémités des quatre fanions mobiles, de 0,38 à 0,40 stud sur 115 images. Images du tacle et de la passe revues au ralenti.
+- `tests/studio-net-physics.luau` et `tests/ball-trajectories.luau` réussis dans Studio côté serveur. Les contrôles portent notamment sur les deux cages, le fond incliné, les deux côtés, le toit, l’amortissement, le rebond, le sens de l’effet et la perte d’une balle hors de portée. Les 319 contrôles de `studio-smoke` passent.
+- Hors Studio, `tests/match-smoke.ps1` a été adapté pour charger le nouveau module et calculer le produit vectoriel. Trois simulations complètes Luau, 319 contrôles ciblés, 14 contrôles de mémoire tampon, 6 de présentation des tirs au but, 17 situations de gardien, 23 exercices sur 23 avec le pilote clavier et 8 étapes de tutoriel sur 8. Ces simulations emploient des substituts pour le rendu.
+
+### Temps d’image et limites
+
+Échantillons locaux de `RenderStepped` en ms, avec quatre places de travail ouvertes, une seule en Play. Mesures du rendu complet. Elles n’isolent pas le coût de chaque module.
+
+| Série | Images | Médiane | 95e centile | Pic |
+|---|---:|---:|---:|---:|
+| Match sans banc de tir, première série | 240 | 16,70 | 17,94 | 21,39 |
+| Match pendant l’enregistrement du clip 05 | 240 | 20,43 | 48,48 | 103,16 |
+| Dernière série, hors filet et replay | 901 | 16,95 | 23,74 | 42,13 |
+| Dernière série, première seconde après le contact filet | 64 | 16,63 | 21,05 | 29,51 |
+| Dernière série, replay plein écran | 135 | 21,89 | 35,40 | 61,73 |
+
+Deux autres séries sans enregistrement, de 1 060 et 1 120 images, ont présenté des pics ponctuels à 60,70 et 87,31 ms hors replay plein écran. Une autre lecture de replay a atteint 64,02 ms. La fluidité constante à 60 images/s reste à vérifier et les pointes doivent être profilées. Les mesures ne démontrent pas un lien causal avec le filet. Aucun test matériel sur téléphone ou console, ni sous latence réseau réelle ou sur un serveur publié. Les effets de tissu sont procéduraux. Le contrôle visuel des exercices, de toutes les tenues et de chaque stade n’a pas été répété. Aucun changement de sauvegarde ou de contenu publié.
+
 ## Version 2.23.0 · Quatre stades et le centre des Rives · 12 décembre 2026
 
 ### Ce qui change

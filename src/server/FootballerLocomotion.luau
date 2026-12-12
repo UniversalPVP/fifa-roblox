@@ -196,7 +196,10 @@ local function placeShoe(visual, state, index: number, brace: number, tap: numbe
 				local adjustment = target - previous
 				if landing and not foot.releasePhase then
 					local distance = adjustment.Magnitude
-					foot.anchor = previous + adjustment * math.min(1, scale * 0.18 / math.max(distance, 0.0001))
+					-- Land on the last swing arc. Short lateral corrections used to
+					-- move the boot sideways on the very frame it touched the pitch.
+					local settling = math.min(scale * 0.095, distance)
+					foot.anchor = previous + travel * math.clamp(adjustment:Dot(travel), -settling, settling)
 				else
 					foot.anchor = previous
 				end
@@ -228,6 +231,13 @@ local function placeShoe(visual, state, index: number, brace: number, tap: numbe
 			tilt = -math.sin(progress * TAU) * swing * (0.20 + state.run * 0.18)
 		end
 		foot.planted = planted
+	end
+	if landing and not forced and strides then
+		foot.heelAt = state.time
+	end
+	if foot.planted and not pivot and not forced and foot.heelAt and state.time then
+		local fraction = math.clamp((state.time - foot.heelAt) / 0.064, 0, 1)
+		tilt = 0.052 * (1 - smooth(fraction)) * (1 - state.sprint)
 	end
 	if foot.planted then
 		foot.facing = foot.facing or basis.Rotation
@@ -275,7 +285,7 @@ local function updatePivot(visual, state, brace, touch)
 	end
 end
 
-function Locomotion.planFeet(visual, state, brace, touchSide, touch, support, supportSide)
+function Locomotion.planFeet(visual, state, brace, touchSide, touch, support, supportSide, slide)
 	updatePivot(visual, state, brace, touch)
 	local first = 1
 	if not state.advancing and support < 0.22 then
@@ -292,6 +302,17 @@ function Locomotion.planFeet(visual, state, brace, touchSide, touch, support, su
 		local side = if index == 1 then -1 else 1
 		local supportHold = if side == supportSide and (touchSide ~= side or touch < 0.23) then support else 0
 		placeShoe(visual, state, index, brace, if touchSide == side then touch else 0, supportHold)
+		-- During a slide the boot travels with the hips. Do not retain the last
+		-- standing anchor while the gesture extends the leading leg.
+		if slide and slide > 0 then
+			local foot = visual.feet[index]
+			foot.target = foot.target:Lerp(state.position + state.basis.RightVector * (side * 0.33), slide)
+			foot.shoe = state.position + (foot.target - state.position) * state.scale
+			foot.anchor = if foot.planted then foot.shoe else nil
+			foot.facing = state.basis.Rotation
+			foot.lift *= 1 - slide
+			foot.landing = false
+		end
 	end
 	local left, right = visual.feet[1], visual.feet[2]
 	local load = if left.planted == right.planted then 0 elseif left.planted then -1 else 1

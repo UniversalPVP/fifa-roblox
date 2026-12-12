@@ -171,7 +171,7 @@ RunService:BindToRenderStep("PleinAxe", Enum.RenderPriority.Camera.Value + 2, fu
 	audio:decision(interface.decisions.current, Constants.Match.DecisionWarningTime)
 	audio:update(state, camera, dt)
 	crowd:update(state, dt)
-	effects:update(state, camera)
+	effects:update(state, camera, dt)
 	if not camera.replaying then
 		faces:update(state, camera, dt)
 	end

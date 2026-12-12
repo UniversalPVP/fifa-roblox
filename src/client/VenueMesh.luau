@@ -147,8 +147,18 @@ function G:bake(key, author)
 		end
 		for i, id in mesh:GetVertices() do
 			if fixed then
-				mesh:SetVertexBones(id, { bones[g.joint[id]] or fixed })
-				mesh:SetVertexBoneWeights(id, { 1 })
+				local bind = g.joint[id]
+				if type(bind) == "table" then
+					local indices = {}
+					for j, name in bind.keys do
+						indices[j] = bones[name] or fixed
+					end
+					mesh:SetVertexBones(id, indices)
+					mesh:SetVertexBoneWeights(id, bind.weights)
+				else
+					mesh:SetVertexBones(id, { bones[bind] or fixed })
+					mesh:SetVertexBoneWeights(id, { 1 })
+				end
 			end
 			mesh:SetPosition(id, mesh:GetPosition(id) - center)
 			if i % 256 == 0 and os.clock() - g.started > 0.0025 then

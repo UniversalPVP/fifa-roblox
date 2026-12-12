@@ -93,6 +93,9 @@ end
 function Vector:Dot(b)
 	return self.X * b.X + self.Y * b.Y + self.Z * b.Z
 end
+function Vector:Cross(b)
+	return vec(self.Y * b.Z - self.Z * b.Y, self.Z * b.X - self.X * b.Z, self.X * b.Y - self.Y * b.X)
+end
 function Vector:Lerp(b, alpha)
 	return self + (b - self) * alpha
 end
@@ -260,6 +263,7 @@ print("Three complete matches verified, with halftime, saves, goals, restarts, p
 
 $modules = [ordered]@{
     Constants = 'src/shared/Constants.luau'
+    Net = 'src/shared/GoalNet.luau'
     Math = 'src/shared/FieldMath.luau'
     RefereeReactions = 'src/server/RefereeReactions.luau'
     Config = 'src/shared/Config.luau'
@@ -283,6 +287,10 @@ $program = [System.Text.StringBuilder]::new()
 [void] $program.AppendLine($standIns)
 foreach ($module in $modules.GetEnumerator()) {
     if ($Reference) {
+        if ($module.Key -eq 'Net' -and !(git -C $repoRoot ls-tree --name-only $Reference -- $module.Value)) {
+            # Old versions of Ball had no shared net surface.
+            continue
+        }
         if ($module.Key -eq 'RefereeReactions') {
             # Older comparison trees may predate match presentation entirely.
             git -C $repoRoot cat-file -e "${Reference}:$($module.Value)" 2>$null
@@ -302,6 +310,9 @@ foreach ($module in $modules.GetEnumerator()) {
     # Bind the same modules above as locals in CLI Luau, where Studio's game and script objects are absent.
     $source = $source -replace '(?m)^local (Shared.*game:GetService|\w+ = require\().*\r?\n', ''
     [void] $program.AppendLine("local " + $module.Key + " = (function()")
+    if ($module.Key -eq 'Net') {
+        [void] $program.AppendLine('local constants = Constants')
+    }
     [void] $program.AppendLine($source)
     [void] $program.AppendLine("end)()")
 }
@@ -355,6 +366,12 @@ print(string.format("%d goalkeeper scenarios passed.", #results))
     [void] $program.AppendLine($scenarios)
     [void] $program.AppendLine('end)()')
     [void] $program.AppendLine('print(string.format("%d targeted gameplay scenarios passed.", #checks))')
+    $contacts = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $PSScriptRoot 'studio-net-physics.luau')
+    $contacts = $contacts -replace '(?m)^local (shared = game:GetService|\w+ = require\().*\r?\n', ''
+    [void] $program.AppendLine('local contacts = (function(constants, net)')
+    [void] $program.AppendLine($contacts)
+    [void] $program.AppendLine('end)(Constants, Net)')
+    [void] $program.AppendLine('assert(contacts, "Net contact tests failed")')
     $bufferSource = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $repoRoot 'src/client/ReplayBuffer.luau')
     [void] $program.AppendLine('local ReplayBuffer = (function()')
     [void] $program.AppendLine($bufferSource)

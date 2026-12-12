@@ -66,6 +66,7 @@ local function opening(j)
 end
 
 local function jersey(g)
+	g:axis("Ourlet", v(0, -0.23, 0))
 	g.project = Print.uv
 	local rings = {}
 	for i, r in body do
@@ -77,6 +78,9 @@ local function jersey(g)
 			local shade = 1
 				- (if i == 2 or i == 6 then 0.07 else 0)
 				- math.max(0, math.abs(math.sin(a)) - 0.76) * 0.44
+			if i <= 7 then
+				return p, shade, "Ourlet", ((8 - i) / 7) ^ 1.55
+			end
 			return p, shade, arm, w
 		end)
 		rings[i] = ring
@@ -245,7 +249,7 @@ function Kit.torso(model, driver, actor, shortColor, width, arms, legs, head)
 		Enum.Material.Fabric,
 		width,
 		"shirt",
-		{ Gauche = arms[1], Droite = arms[2] }
+		{ Gauche = arms[1], Droite = arms[2], Ourlet = driver }
 	)
 	top:SetAttribute("PrintDesign", if actor.official then 0 elseif actor.keeper then 5 else actor.clubIndex or 1)
 	top:SetAttribute("PrintNumber", actor.number or 0)

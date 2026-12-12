@@ -13,7 +13,7 @@ function Skeleton.update(model, poses)
 			local parent = model:FindFirstChild(socket)
 			for _, bone in part.Base:GetChildren() do
 				local child = model:FindFirstChild(bone:GetAttribute("RelativeLimb"))
-				if parent and child then
+				if parent and child and child ~= parent then
 					table.insert(
 						links,
 						{ parent, child, bone, parent:GetAttribute("PoseIndex"), child:GetAttribute("PoseIndex") }

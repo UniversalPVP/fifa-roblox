@@ -46,6 +46,9 @@ for _, actor in players do
 			assert(part.Parent.Name == "Base", "Raccord sans os parent")
 			if part.Parent.Parent.Name == "Sourcil" then
 				report.faceBones += 1
+			elseif part.Name == "Ourlet" then
+				assert(part.Parent.Parent.Name == "Maillot sculpté", "Ourlet absent du maillot")
+				report.hems = (report.hems or 0) + 1
 			else
 				joints += 1
 				assert(actor:FindFirstChild(part:GetAttribute("RelativeLimb")), "Segment manquant")
@@ -61,7 +64,7 @@ for _, actor in players do
 	report.motors += motors
 	report.flexions += joints
 end
-assert(report.faceBones == 88 and report.fabric == 22, "Visages ou maillots incomplets")
+assert(report.hems == 22 and report.faceBones == 88 and report.fabric == 22, "Visages ou maillots incomplets")
 assert(report.handwear == 4, "Deux gants par gardien")
 local function count(keys)
 	local result = 0

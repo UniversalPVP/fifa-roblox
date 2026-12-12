@@ -514,7 +514,7 @@ function Replay:play(clock: number, dt: number)
 		local transform = index and render.transforms[index]
 		return if transform and transform.Y > -100 then transform.Position else nil
 	end
-	view.progress, view.ball = progress, ball.Position
+	view.progress, view.ball, view.sampleTime = progress, ball.Position, time
 	view.actor, view.target = position(view.actorId), position(view.otherId)
 	view.focus = view.actor or view.action
 

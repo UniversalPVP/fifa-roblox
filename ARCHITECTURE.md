@@ -1,5 +1,12 @@
 # Architecture
 
+## Contacts et habillage du terrain · 2.24.0
+
+- `GoalNet` décrit la surface au repos en coordonnées de la cage, sa pente, l’impulsion et le retour amorti. `Ball` teste le fond, les côtés et le toit après le franchissement réglementaire. Le filet ne décide jamais du score. Les modes qui marquent un but prolongent le trajet avec `stepGoal`. Au rendu, seule la position présentée au spectateur suit brièvement la poche.
+- `FrameSequence` et `NetSequence` identifient les impacts indépendamment du contact courant. Un rebond dans le même envoi ne les écrase pas. Le client lit la position, la vitesse incidente, la normale et l’âge du choc. `BallReset` invalide l’animation. En replay plein écran, la date interpolée du ballon pilote la même enveloppe, sans rejouer le son ou agir sur la simulation.
+- `GoalWeave` lie les fils à un réseau commun par cage. Seuls les contrôles proches du choc sont animés. `PitchFabric` pilote les quatre fanions et les ourlets visibles à moins de 155 studs, avec une fréquence plafonnée. Le squelette conserve les poids du maillot et laisse l’ourlet au client. `SlideSequence` lance un bref jet depuis la chaussure sans générer de pièces physiques.
+- Les deux scripts de test supplémentaires restent sous `tests/`. Pour reproduire les tirs, dans une copie locale de test uniquement, ajouter à la fin de `Server` le contenu de `studio-pitch-sample.luau` en remplaçant son dernier `return installDetails` par `installDetails(match, Constants)`. Lancer le match rapide, attendre la fin de l’entrée et exécuter côté serveur `game.ServerStorage.PitchSample:Fire("Goal",1,99,3.8,0,0,0.6)`. La variante `"Shot"` laisse le moteur produire la frappe complète. Le projet Rojo livré n’inclut aucun de ces points de commande.
+
 ## Sources et instances
 
 | Emplacement | Rôle |

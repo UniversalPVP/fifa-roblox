@@ -1045,6 +1045,9 @@ function Match:authorizeKick(actor, kind: string): (string?, boolean?)
 		return nil
 	end
 	local offset = ball.pos - actor.pos
+	if ball.owner == actor and not actor.keeper and Math.planar(offset).Magnitude > Constants.Ball.TouchReach then
+		return nil
+	end
 	local heading = not actor.keeper
 		and not ball.owner
 		and (kind == "shoot" or kind == "pass")
@@ -1196,7 +1199,12 @@ function Match:performKick(
 		windup,
 		actor.face
 	)
-	if action == "keeperThrow" then
+	if not self.restart and not held and not heading and authorized ~= "throw" then
+		local lateral = (self.ball.pos - actor.pos):Dot(Vector3.new(-direction.Z, 0, direction.X))
+		if math.abs(lateral) > 0.20 then
+			actor.actionFoot = math.sign(lateral)
+		end
+	elseif action == "keeperThrow" then
 		actor.actionFoot = if actor.foot == "G" or actor.foot == "Left" then -1 else 1
 	end
 	return true
@@ -2388,6 +2396,7 @@ function Match:render()
 				touchBall = dribbled and dribbled.position,
 				touchFoot = dribbled and dribbled.foot,
 				nextTouchTime = if ball.owner == actor then ball.touchAt else nil,
+				ballVelocity = if ball.owner == actor then ball.vel else nil,
 				receiveTime = received and received.time,
 				receiveBall = received and received.position,
 				receiveFoot = received and received.foot,
@@ -2446,7 +2455,7 @@ function Match:step(dt: number)
 			self:advanceClock(dt, true)
 		end
 	end
-	if self.academy and self.academy:checkTime(self) then
+	if self.academy and self.academy:checkTime(self, dt) then
 		self:cancelKick()
 		return
 	end

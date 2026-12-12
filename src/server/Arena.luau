@@ -180,22 +180,48 @@ local function goals(model)
 			round("Montant", at(0, 0, z), at(0, h, z), POST_WIDTH, WHITE)
 			round("Ancrage", at(0, 0.08, z), at(d, 0.08, z), 0.14, WHITE)
 			round("Piquet tendeur", at(d + 0.9, 0, z + 0.41 * i), at(d + 0.9, h + 0.32, z + 0.41 * i), 0.087, net)
-			round("Câble", at(d - 0.85, h - 0.65, z), at(d + 0.9, h + 0.32, z + 0.41 * i), 0.049, net)
-			round("Ralingue", at(0, h, z), at(d - 0.85, h - 0.65, z), 0.075, WHITE)
+			round(
+				"Câble",
+				at(d - Constants.Ball.NetInset, h - Constants.Ball.NetDrop, z),
+				at(d + 0.9, h + 0.32, z + 0.41 * i),
+				0.049,
+				net
+			)
+			round(
+				"Ralingue",
+				at(0, h, z),
+				at(d - Constants.Ball.NetInset, h - Constants.Ball.NetDrop, z),
+				0.075,
+				WHITE
+			)
 		end
 		-- Lightweight backup until the tensioned mesh has been baked locally.
 		for j = 0, 26 do
 			local z = w * (j / 13 - 1)
-			beam(goal, "Filet de secours", at(d, 0, z), at(d - 0.85, h - 0.65, z), 0.043, net)
-			beam(goal, "Filet de secours", at(0, h, z), at(d - 0.85, h - 0.65, z), 0.043, net)
+			beam(
+				goal,
+				"Filet de secours",
+				at(d, 0, z),
+				at(d - Constants.Ball.NetInset, h - Constants.Ball.NetDrop, z),
+				0.043,
+				net
+			)
+			beam(
+				goal,
+				"Filet de secours",
+				at(0, h, z),
+				at(d - Constants.Ball.NetInset, h - Constants.Ball.NetDrop, z),
+				0.043,
+				net
+			)
 		end
 		for k = 1, 8 do
 			local f = k / 9
 			beam(
 				goal,
 				"Filet de secours",
-				at(d - 0.85 * f, (h - 0.65) * f, -w),
-				at(d - 0.85 * f, (h - 0.65) * f, w),
+				at(d - Constants.Ball.NetInset * f, (h - Constants.Ball.NetDrop) * f, -w),
+				at(d - Constants.Ball.NetInset * f, (h - Constants.Ball.NetDrop) * f, w),
 				0.043,
 				net
 			)
@@ -204,7 +230,7 @@ local function goals(model)
 					goal,
 					"Filet de secours",
 					at(0, h * f, w * i),
-					at(d - 0.85 * f, (h - 0.65) * f, w * i),
+					at(d - Constants.Ball.NetInset * f, (h - Constants.Ball.NetDrop) * f, w * i),
 					0.043,
 					net
 				)
@@ -212,7 +238,7 @@ local function goals(model)
 					goal,
 					"Filet de secours",
 					at(d * f, 0, w * i),
-					at((d - 0.85) * f, h - 0.65 * f, w * i),
+					at((d - Constants.Ball.NetInset) * f, h - Constants.Ball.NetDrop * f, w * i),
 					0.043,
 					net
 				)
@@ -292,21 +318,24 @@ local function ballTouchPose(motion, time, position, basis, preferredSide)
 	if not motion then
 		return 0, nil, nil, false
 	end
-	local receiving = motion.receiveTime and time - motion.receiveTime <= 0.145
+	local receiving = motion.receiveTime
+		and time - motion.receiveTime <= 0.145
+		and (not motion.touchTime or motion.receiveTime > motion.touchTime)
 	local contactAt = if receiving then motion.receiveTime else motion.touchTime
 	if contactAt and time - contactAt <= 0.145 then
 		local age = time - contactAt
 		local atBall = if receiving then motion.receiveBall else motion.touchBall
 		local side = (if receiving then motion.receiveFoot else motion.touchFoot) or preferredSide
-		return 1 - smoothStep((age - 0.032) / 0.113), side, atBall, receiving == true
+		return 1 - smoothStep((age - 0.022) / 0.107), side, atBall, receiving == true
 	end
 	if motion.carrying and motion.nextTouchTime and motion.ballPosition then
 		local wait = motion.nextTouchTime - time
 		local offset = motion.ballPosition - position
-		if wait > 0 and wait < 0.062 and offset.Magnitude < 2.1 then
+		if wait > 0 and wait < 0.086 and offset.Magnitude < 2.36 then
 			local lateral = basis.RightVector:Dot(offset)
 			local side = if math.abs(lateral) < 0.2 then preferredSide else math.sign(lateral)
-			return 0.24 * smoothStep(1 - wait / 0.062), side, nil, false
+			local target = motion.ballPosition + (motion.ballVelocity or Vector3.zero) * wait
+			return 0.81 * smoothStep(1 - wait / 0.086), side, target, false
 		end
 	end
 	return 0, nil, nil, false
@@ -382,7 +411,16 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 	local sideOfBall = touchSide or visual.preferredLeg
 	local support = math.max(gesture.support, touchWeight * 0.72)
 	local supportSide = if gesture.support > 0.22 then -gestureFoot else -sideOfBall
-	Locomotion.planFeet(visual, locomotion, brace, touchSide, touchWeight, support, supportSide)
+	Locomotion.planFeet(
+		visual,
+		locomotion,
+		brace,
+		touchSide,
+		touchWeight,
+		support,
+		supportSide,
+		if action == "slide" then smoothStep((actionTime or 0) / 0.095) else 0
+	)
 	local torso, run, stride, breath = Locomotion.torso(
 		visual,
 		locomotion,
@@ -553,6 +591,9 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 				visual.frames[index + 12]
 			)
 		end
+		if foot.landing and not foot.planted then
+			foot.landing = false
+		end
 		if foot.landing and speed > 1.8 and brace < 0.36 and tap < 0.21 and motion and motion.footfalls then
 			footfall = side
 		end
@@ -591,6 +632,18 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 	if visual.expression ~= mood then
 		visual.expression = mood
 		FootballerFace.expression(visual.head, mood)
+	end
+	if action == "slide" and motion and motion.footfalls and actionTime >= 0.105 and actionTime <= 0.46 then
+		if not visual.inSlide then
+			visual.inSlide = true
+			local shoe = visual.frames[if gestureFoot == -1 then 9 else 10]
+			visual.model:SetAttribute("SlideOrigin", shoe.Position)
+			visual.model:SetAttribute("SlideDirection", travel)
+			visual.slideId = (visual.slideId or 0) + 1
+			visual.model:SetAttribute("SlideSequence", visual.slideId)
+		end
+	else
+		visual.inSlide = nil
 	end
 	if footfall then
 		visual.footfall += 1

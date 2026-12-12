@@ -2,6 +2,7 @@
 
 | Ressource | Provenance | Conditions et suivi |
 |---|---|---|
+| Filets souples, fanions et ourlets 2.24.0 | Créations originales PLEIN AXE générées par Luau. Brins de pelouse à partir de la particule intégrée SquareParticle de Roblox. | Captures du place local. Les sons du filet et du cadre réutilisent les ressources Pro Sound Effects référencées plus bas, lues dans Roblox. Aucun nouvel enregistrement ni modèle tiers importé. |
 | Finitions des enceintes et centre des Rives 2.23.0 | Création originale PLEIN AXE dans les modules Luau, matières et lumières Roblox. Captures et visites réalisées dans le place local. | Aucun modèle, calicot, logo ou fichier de texture tiers ajouté. Les couleurs, devises et abréviations proviennent des clubs fictifs du projet. |
 | Nom PLEIN AXE, clubs, joueurs, sponsors, tenues et signes graphiques | Création originale du projet, déclarée dans Luau | Conserver les sources avec le projet |
 | Virages, baies et quartier, v2.22.0 | Maillages et profils conçus pour le projet dans ArchitecturalBay, StadiumBlocks, CornerAccess et les modules de stade. | Matériaux Roblox et couleurs de sommet. Captures originales en Play Solo. Aucune nouvelle ressource externe. |

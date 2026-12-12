@@ -2,6 +2,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("PleinAxe")
 local Constants = require(Shared.Constants)
 local Math = require(Shared.FieldMath)
 
+local Net = require(Shared.GoalNet)
 local Field, Tune = Constants.Field, Constants.Ball
 local FreeKick = Constants.SetPiece.FreeKick
 local Radius = Tune.Radius
@@ -114,6 +115,8 @@ end
 
 function Ball:reset(point: Vector3)
 	self.resetCount += 1
+	self.pocket = nil
+	self.touchLeg = nil
 	self.pos = Vector3.new(point.X, Radius, point.Z)
 	self.vel = Vector3.zero
 	self.spin = 0
@@ -127,6 +130,7 @@ end
 
 function Ball:take(actor, time: number, caught: boolean?)
 	self.owner = actor
+	self.touchLeg = nil
 	self.lastTouch = actor
 	self.catchUntil = if caught then time + Constants.Keeper.ControlTime else 0
 	self.touchAt = time
@@ -185,7 +189,38 @@ function Ball:groundPassCharge(actor, kind: string, target: Vector3, arrivalSpee
 end
 
 function Ball:render(part: BasePart, displayPosition: Vector3?)
-	part.CFrame = CFrame.new(displayPosition or self.pos) * self.rotation
+	-- The centre of the ball follows the flexing pocket briefly after the law
+	-- of the game has already registered the goal. The scoring plane never moves.
+	local point = displayPosition or self.pos
+	local pocket = self.pocket
+	if pocket and not displayPosition and pocket.age < 0.24 then
+		-- While the first wave is taut, keep the normal component near the strings.
+		-- Tangential motion is free, even on a grazing shot.
+		local stretch = math.max(0, Net.pulse(pocket.age - 0.012))
+		local clearance = math.max(0, (point - pocket.at):Dot(pocket.normal) - Radius)
+		local hold = math.min(clearance, 0.82) * stretch * stretch
+		point += pocket.delta * (stretch * pocket.weight) - pocket.normal * hold
+		point = Vector3.new(point.X, math.max(Radius, point.Y), point.Z)
+	end
+	part.CFrame = CFrame.new(point) * self.rotation
+	if self.wood and self.lastWood ~= self.wood then
+		self.lastWood = self.wood
+		part:SetAttribute("FrameHit", self.wood.point)
+		part:SetAttribute("FrameSpeed", self.wood.speed)
+		part:SetAttribute("FrameSequence", self.wood.id)
+	end
+	if pocket and self.lastPocket ~= pocket then
+		self.lastPocket = pocket
+		part:SetAttribute("NetAge", pocket.age)
+		part:SetAttribute("NetHit", pocket.at)
+		part:SetAttribute("NetIncoming", pocket.velocity)
+		part:SetAttribute("NetNormal", pocket.normal)
+		part:SetAttribute("NetSequence", pocket.id)
+	end
+	if self.renderedReset ~= self.resetCount then
+		self.renderedReset = self.resetCount
+		part:SetAttribute("BallReset", self.resetCount)
+	end
 	if self.renderedContact ~= self.contactSequence then
 		part:SetAttribute("ContactKind", self.contactKind)
 		part:SetAttribute("ContactPosition", self.contactPosition)
@@ -241,10 +276,14 @@ function Ball:moveOwned(time: number, dt: number)
 		return
 	end
 	local speed = owner.vel.Magnitude
+	local rolling = Math.planar(self.vel)
+	if gap > Tune.CarryReach + 0.4 and time >= self.touchAt and offset:Dot(rolling - owner.vel) >= 0 then
+		self.owner = nil
+		return
+	end
 	if gap > Tune.TouchReach + speed * 0.040 or self.pos.Y > Tune.ControlHeight then
 		return
 	end
-	local rolling = Math.planar(self.vel)
 	local direction = if speed >= 2.0 then Math.unit(owner.vel, owner.face) else owner.face
 	local rollingSpeed = rolling.Magnitude
 	local correcting = rollingSpeed > 4
@@ -256,13 +295,27 @@ function Ball:moveOwned(time: number, dt: number)
 		return
 	end
 	local stride = math.clamp(speed / 25, 0, 1)
-	local cadence = 0.24 + stride * 0.092 - owner.stats.dribble * 0.052
+	-- Do not apply a fresh impulse to a ball already beyond boot range.
+	if gap > Tune.CarryReach + 0.20 * stride then
+		if rollingSpeed > speed and offset:Dot(rolling - owner.vel) > 0 then
+			self.owner = nil
+		end
+		return
+	end
+	local cadence = 0.239 + stride * 0.087 - owner.stats.dribble * 0.049
 	local reach = if owner.protect then 0.64 + stride * 0.34 else Tune.CarryLead + stride * Tune.SprintLead
 	if correcting then
 		cadence *= 0.80
 		reach *= 0.85
 	end
-	local target = owner.pos + owner.vel * (cadence * 0.96) + direction * reach
+	local right = Vector3.new(-direction.Z, 0, direction.X)
+	local offsetSide = offset:Dot(right)
+	local preferred = if owner.foot == "G" or owner.foot == "Left" then -1 else 1
+	local foot = if math.abs(offsetSide) > 0.18 then math.sign(offsetSide) else self.touchLeg or preferred
+	local side = if owner.protect then foot else -foot
+	local cross = if correcting then 0 else side * Tune.TouchOffset * math.min(speed / 7, 1)
+	local lead = math.min(reach, 1.52)
+	local target = owner.pos + owner.vel * (cadence * 0.98) + direction * lead + right * cross
 	local delta = Math.planar(target - self.pos)
 	local travel = (1 - math.exp(-Tune.Friction * cadence)) / Tune.Friction
 	local targetVelocity = delta / travel
@@ -276,7 +329,8 @@ function Ball:moveOwned(time: number, dt: number)
 			limit *= 0.85
 		end
 		self.vel += Math.limit(change, limit * (if correcting then 1.18 else 1))
-		self:footContact(owner, "dribble", time, self.pos)
+		self.touchLeg = side
+		self:footContact(owner, "dribble", time, self.pos, foot)
 	end
 end
 
@@ -329,13 +383,15 @@ function Ball:advance(position: Vector3, velocity: Vector3, dt: number, grounded
 	local angular
 	if grounded then
 		local distance = Math.planar(position - previous)
-		angular = Vector3.new(distance.Z, 0, -distance.X) / Radius
+		-- Avoid backwards aliasing of fast rolling panels between network samples.
+		local rotation = Vector3.new(distance.Z, 0, -distance.X) / Radius
+		angular = Math.limit(rotation, 44 * dt) + Vector3.yAxis * (spin * dt)
 		self.aerialRoll = Vector3.new(velocity.Z, 0, -velocity.X) * (Tune.AirRollScale / Radius)
 	elseif held then
 		self.aerialRoll = Vector3.zero
 		return
 	else
-		angular = (self.aerialRoll + Vector3.yAxis * (spin * 2.8)) * dt
+		angular = (Math.limit(self.aerialRoll, 49) - Vector3.yAxis * (spin * 1.6)) * dt
 		self.aerialRoll *= math.exp(-Tune.AirSpinDamping * 0.55 * dt)
 	end
 	local angle = angular.Magnitude
@@ -354,7 +410,17 @@ function Ball:land()
 	if speed > Tune.AudibleBounceSpeed then
 		self:recordContact("bounce", nil)
 	end
-	self.vel = Math.planar(self.vel) * Tune.PitchImpactGrip + Vector3.yAxis * (speed * Tune.Bounce)
+	local horizontal = Math.planar(self.vel)
+	local grip = math.clamp(speed / 19, 0, 1)
+	local roll = self.aerialRoll:Cross(Vector3.yAxis) * Radius
+	local slip = Math.limit(roll - horizontal, horizontal.Magnitude * 0.52)
+	local skid = horizontal:Cross(Vector3.yAxis) * math.clamp(self.spin * 0.0024, -0.047, 0.047)
+	local retained = horizontal * (Tune.PitchImpactGrip + 0.049 * (1 - grip))
+		+ slip * (Tune.SpinGrip * grip)
+		+ skid * grip
+	local bounce = Tune.Bounce * (1.08 - 0.18 * grip)
+	self.vel = retained + Vector3.yAxis * (speed * bounce)
+	self.aerialRoll = self.aerialRoll:Lerp(Vector3.new(retained.Z, 0, -retained.X) / Radius, 0.32 * grip + 0.18)
 	self.spin *= 0.55
 end
 
@@ -477,11 +543,11 @@ end
 local function netHit(from: Vector3, to: Vector3, side: number)
 	local depth = Field.GoalDepth
 	local back, width = Field.HalfLength + depth - Radius, Field.GoalHalfWidth - Radius
-	local slope = 1.3 / depth
+	local slope = Net.roof
 	local beforeDepth, afterDepth = from.X * side - Field.HalfLength, to.X * side - Field.HalfLength
 	local fromRoof = from.Y + beforeDepth * slope
 	local toRoof = to.Y + afterDepth * slope
-	local roof = Field.GoalHeight - Radius
+	local roof = Field.GoalHeight - Radius * math.sqrt(1 + slope * slope)
 	local nearest, normal = math.huge, nil
 	local function test(before, after, surface, axis)
 		if after > surface and after > before then
@@ -492,7 +558,13 @@ local function netHit(from: Vector3, to: Vector3, side: number)
 			end
 		end
 	end
-	test(from.X * side, to.X * side, back, -Vector3.xAxis * side)
+	local lean = Net.slope
+	test(
+		from.X * side + from.Y * lean,
+		to.X * side + to.Y * lean,
+		back - Radius * (math.sqrt(1 + lean * lean) - 1),
+		Vector3.new(-side, -lean, 0).Unit
+	)
 	test(from.Z, to.Z, width, -Vector3.zAxis)
 	test(-from.Z, -to.Z, width, Vector3.zAxis)
 	test(fromRoof, toRoof, roof, Math.unit(Vector3.new(-side * slope, -1, 0)))
@@ -503,6 +575,18 @@ function Ball:resolveNet(normal: Vector3)
 	if self.netContact ~= self.resetCount then
 		self.netContact = self.resetCount
 		self:recordContact("net", nil)
+		local at = self.pos - normal * Radius
+		local incidence = Net.impulse(self.vel, normal)
+		self.pocket = {
+			at = at,
+			velocity = self.vel,
+			normal = normal,
+			delta = incidence,
+			age = 0,
+			id = self.contactSequence,
+			weight = math.clamp(at.Y / 1.82, 0.10, 0.83)
+				* math.clamp((math.abs(at.X) - Field.HalfLength) / 2, 0, 1),
+		}
 	end
 	local toward = self.vel:Dot(normal)
 	local tangent = self.vel - normal * toward
@@ -578,12 +662,17 @@ function Ball:advanceFlight(actors, time: number, dt: number, boundary, rightAtt
 		if receiver then
 			collected = self:resolvePlayer(receiver, normal, trap, actorMotion, time - remaining) or collected
 		elseif frame then
+			local incidence = self.vel
+			local strength = math.max(0, -incidence:Dot(normal))
+			local slip = self.aerialRoll:Cross(normal) * Radius
 			self.vel -= normal * self.vel:Dot(normal) * (1 + Tune.PostRestitution)
+			self.vel += Math.limit(slip * Tune.SpinTransfer, strength * 0.044)
 			self.vel *= 0.91
 			self.spin *= 0.53
-			self.aerialRoll *= 0.65
+			self.aerialRoll = self.aerialRoll * 0.49 + normal:Cross(incidence) * 0.12 / Radius
 			self.pos = frame + normal * (Radius + Tune.PostRadius + Tune.ImpactSkin)
 			self:recordContact("post", nil)
+			self.wood = { point = frame, speed = strength, id = self.contactSequence }
 		elseif normal and netSide then
 			self:resolveNet(normal)
 		elseif grounds then
@@ -606,6 +695,9 @@ function Ball:step(actors, time: number, dt: number, boundary, rightAttack: stri
 end
 
 function Ball:stepGoal(side: number, time: number, dt: number)
+	if self.pocket then
+		self.pocket.age += dt
+	end
 	self:advanceFlight(nil, time, dt, nil, nil, side)
 end
 
