@@ -1,5 +1,39 @@
 # Rapport de tests
 
+## Version 2.22.0 · Bâtiments et jonctions des tribunes · 12 décembre 2026
+
+**Fichier de jeu** `build/PleinAxe-v2.22.0.rbxl`, produit avec Rojo. Empreinte SHA-256 `0ed832ae34dff9fb6567daba5843882d0071ee83deee7dd2f774d8531105d437`. Les contrôles et les prises de vue utilisent la copie de cette construction nommée `Final222.rbxl`.
+
+### Diagnostic et travail de modélisation
+
+Dans la version 2.21.0, les angles couverts enchaînaient des sièges sans accès à la piste. Les gradins des Saules empiétaient sur leurs marches extérieures. Les ailes du centre des Rives se terminaient par des faces pleines portant des rectangles bleus. Le quartier comptait 76 immeubles, dont certains étirés verticalement. Le relevé des emprises englobantes arrondies au stud a signalé 52 paires susceptibles de se chevaucher.
+
+Les nouvelles baies possèdent des tableaux, des appuis et des feuillures en profondeur. Les maillages de façade s’arrêtent aux ouvertures. Les quatre ateliers, quatre immeubles de bureaux et douze immeubles de logements occupent maintenant vingt parcelles disjointes. La galerie montre séparément chaque façade principale dans l’ordre des rues sud, est, nord puis ouest. Six logements en terre cuite ont des balcons latéraux. Les six résidences plus hautes ont un dernier étage en retrait.
+
+En tribune, les réservations des circulations se répercutent dans le nombre de sièges. Le premier essai révélait des marches arrivant contre des spectateurs. Les escaliers montent maintenant jusqu’au palier. Le premier porche des Rives était masqué par les mannequins et une menuiserie traversait un vitrage en bout de courbe. Raccord repris par un trumeau plein et porte décalée vers l’extérieur de chaque aile.
+
+### Inspection visuelle de la construction livrée
+
+Chaque cellule correspond à une capture depuis la pelouse. Les douze virages des sites fermés ont aussi leur propre vue depuis la rue. Les portes extérieures sont repérées 2 au nord-est, 3 au nord-ouest, 4 au sud-ouest et 1 au sud-est.
+
+| Site | Nord-est | Nord-ouest | Sud-ouest | Sud-est |
+|---|---|---|---|---|
+| Parc des Saules | Escalier latéral à l’extérieur des sièges | Volée opposée et rail bleu continu | Portail et raccord oblique de main courante | Retour de barrière avant le mât |
+| Méridien | Portique sous les rangées | Escalier jusqu’aux portes du palier | Passage au pied de la verrière en pente | Palier du côté bas |
+| Docks | Dégagement du couloir | Marches et garde-corps | Portique et tablier | Escalier sous la coursive |
+| La Couronne | Passage sous les trois niveaux | Arrivée au palier | Couloir et rambardes | Volée sous les balcons |
+| Les Rives | Trumeau et accès à droite des mannequins | Raccord arrondi et accès à gauche | Liaison entre allée et portail | Portail à côté du mât |
+
+Les 20 captures des bâtiments du quartier montrent les quatre types de façade. Elles ont été examinées séparément, ainsi que les 32 vues des coins et des parvis. Les deux clips présentent le quartier et les virages des Docks. Les caméras de visite et le masquage de l’interface sont temporaires et réservés aux contrôles.
+
+### Tests réels et limites
+
+- Dans Studio Play Solo, quatre lancements depuis Match rapide et un passage par Entraînement → Arène libre, avec retour au menu entre les sites. Console finale sans erreur.
+- `tests/studio-envelope.luau` sur les cinq sites. Les vingt adresses sont uniques, les 190 paires d’emprises projetées sont disjointes avec les dimensions des maillages sans arrondi. Chaque enceinte fermée conserve ses quatre raccords, ses accès attendus et ses 68 pièces de couverture. Les deux sites ouverts ont chacun quatre portails de service. Les maillages de décor contrôlés sous Enceinte sont exclus des collisions, contacts et requêtes.
+- Capacité visuelle résultante, de 708 places aux Saules à 6 364 au Méridien, 7 588 aux Docks et 10 588 à la Couronne. Le nombre de places diminue dans les trois enceintes pour réserver les circulations.
+- Échantillon de 210 images à la Couronne, vue fixe de contrôle en 1919 × 1079 hors vidéo. Médiane 16,81 ms, 95e percentile 19,37 ms, maximum 22,11 ms. Cet échantillon court ne permet pas de conclure sur un match entier.
+- Construction Rojo, compilation Luau et analyse Selene réussies. Les ouvertures et les circulations sont des décors. Les portes ne sont pas interactives et les immeubles ne possèdent pas d’intérieurs visitables. Les quatre types de bâtiments sont réutilisés. Aucun test de match complet, de console ou de mobile pour cette passe architecturale. Aucune publication.
+
 ## Version 2.21.0 · Architecture des stades · 12 décembre 2026
 
 **Fichier livré** `build/PleinAxe-v2.21.0.rbxl` construit depuis `default.project.json`. SHA-256 `d755c228d68657a78fdf9f4bf31c8b8ec8e2bf19e14010505c6552ffcc8a36b1`. Les contrôles ont été menés dans la copie locale identique `Final221.rbxl` avant tout enregistrement de Studio. Les sondes restent hors du jeu.

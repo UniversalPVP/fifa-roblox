@@ -7,6 +7,23 @@ assert(
 	arena.Architecture:GetAttribute("Ready") and not arena.Architecture:GetAttribute("Erreur"),
 	"Construction incomplète"
 )
+local houses, addresses = {}, {}
+for _, v in arena.Architecture["Quartier du stade"]:GetChildren() do
+	local plot = v:GetAttribute("Parcel")
+	if plot then
+		assert(not addresses[plot] and v:GetAttribute("Usage"), "Parcelle sans usage ou en double")
+		addresses[plot] = true
+		local cf = v.CFrame
+		local extent = cf.RightVector:Abs() * v.Size.X + cf.ZVector:Abs() * v.Size.Z
+		for _, other in houses do
+			local delta = (v.Position - other.p):Abs()
+			local limit = (other.extent + extent) * 0.5
+			assert(delta.X > limit.X or delta.Z > limit.Z, "Bâtiments superposés")
+		end
+		table.insert(houses, { extent = extent, p = v.Position })
+	end
+end
+assert(#houses == 20, "Quartier incomplet")
 local visible = 0
 for _, v in arena.Stade.Projecteurs:GetDescendants() do
 	if
@@ -20,6 +37,8 @@ for _, v in arena.Stade.Projecteurs:GetDescendants() do
 end
 local open = id == 1 or id == 5
 assert((visible > 0) == open, "Pylônes dans les places assises ou manquants")
+local access = {}
+local gates = 0
 local count, turns, roof = 0, 0, 0
 for _, v in root:GetDescendants() do
 	if v:IsA("MeshPart") then
@@ -28,12 +47,19 @@ for _, v in root:GetDescendants() do
 			roof += 1
 		end
 		if string.find(v.Name, "Gradins en éventail", 1, true) then
+			local j = v:GetAttribute("Corner")
+			assert(j and not access[j] and v:GetAttribute("Access") == plan.access(j), "Mauvais accès de virage")
+			access[j] = true
 			turns += 1
+		end
+		if v.Name == "Portail de service" then
+			gates += 1
 		end
 		count += 1
 	end
 end
 if open then
+	assert(gates == 4, "Portail manquant")
 	assert(root:FindFirstChild(if id == 1 then "Galerie de presse" else "Galerie des Rives"))
 	assert(roof == (if id == 1 then 5 else 0), "Couverture du site ouvert")
 else
@@ -50,4 +76,12 @@ else
 		end
 	end
 end
-return { site = id, meshes = count, turns = turns, roof = roof, towerParts = visible }
+return {
+	houses = #houses,
+	gates = gates,
+	site = id,
+	meshes = count,
+	turns = turns,
+	roof = roof,
+	towerParts = visible,
+}

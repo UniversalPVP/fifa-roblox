@@ -93,36 +93,7 @@ local function car(g)
 	end
 end
 
-local function building(g, index)
-	local stucco = ({ R(193, 170, 141), R(172, 110, 79), R(185, 184, 171), R(218, 203, 177) })[index]
-	local roof = R(103, 98, 87)
-	local floors = ({ 4, 6, 9, 5 })[index]
-	local h = 6.4 * floors + 1.6
-	g:box(V(0, h / 2, 0), 40, h, 28, stucco)
-	g:box(V(0, h + 0.25, 0), 40.87, 0.74, 28.8, concrete)
-	g:box(V(0, h + 0.68, 0), 39, 0.23, 27, roof)
-	g:box(V(-7, h + 2.35, 1), 12, 3.7, 9, concrete)
-	g:box(V(7, h + 1.53, 4), 5, 1.68, 5, glass2)
-	for j = 1, floors do
-		local y = (j - 0.5) * 6.4
-		for _, i in { -1, 1 } do
-			local sign = i
-			for k = -2, 2 do
-				local tint = if r:NextNumber() < 0.27 then glass2 else glass
-				g:box(V(k * 7.5, y, sign * 14), 4.4, 3.48, 0.29, tint)
-				if j > 1 and i == -1 and (k == 1 or k == -2) then
-					g:box(V(k * 7.5, y - 2.16, -15.27), 6.5, 0.4, 3, concrete)
-					g:box(V(k * 7.5, y - 1.11, -16.72), 6.5, 1.86, 0.19, iron)
-				end
-			end
-			if j % 2 == 1 or index == 3 then
-				g:box(V(i * 20, y, 0), 0.24, 2.7, 23, glass)
-			end
-		end
-	end
-	g:box(V(0, 2.77, -14.26), 4.88, 5.64, 0.55, iron)
-	g:box(V(0, 5.78, -15.28), 7, 0.31, 3, concrete)
-end
+local Blocks = require(script.Parent.StadiumBlocks)
 local function road(g)
 	g:box(V(0, 0.15, 0), 48, 0.35, 18, ash)
 	for i = -2, 2 do
@@ -165,13 +136,9 @@ function District.build(_arena, scenery)
 		end
 	end
 	local auto = Mesh:bake("Voiture", car)
-	local buildings = {}
+
 	local paint = { R(172, 77, 59), R(70, 102, 133), R(189, 188, 183), R(91, 97, 96), white, R(64, 68, 82) }
-	for i = 1, 4 do
-		buildings[i] = Mesh:bake("Résidence " .. i, function(g)
-			building(g, i)
-		end)
-	end
+
 	Mesh.put(hills, root, C(0, 0, 0)).DoubleSided = true
 	for n = 1, 4 do
 		local ns = n % 2 == 1
@@ -197,20 +164,15 @@ function District.build(_arena, scenery)
 						end
 					end
 				end
-			else
+			elseif j ~= 1 then
 				Mesh.put(woods, root, align)
 			end
-			Mesh.put(woods, root, p * C(0, 0.35, -14)).CastShadow = true
-			Mesh.put(woods, root, p * C(0, 0.04, 52))
-			if j % 4 ~= 1 then
-				local pos = p * C(0, 0, 75 + r:NextNumber(-2, 6))
-				Mesh.put(buildings[r:NextInteger(1, 4)], root, pos).CastShadow = true
-			end
-			for k = 1, 2 do
-				local far = p * C(k * 23 - 35, -1, 125 + r:NextNumber(-5, 12))
-				Mesh.put(buildings[r:NextInteger(1, 4)], root, far, V(0.68, r:NextNumber(0.74, 1.51), 0.83))
+			-- Keep the arcades and the forecourts clear at each street corner.
+			if j > 1 and j < length then
+				Mesh.put(woods, root, p * C(0, 0.35, -14)).CastShadow = true
 			end
 		end
+		Blocks.build(root, frame, n, length)
 		for j = -6, 6 do
 			local cf = frame * C(j * 63, -1, 169)
 			Mesh.put(woods, root, cf, V(1.7, 1.6, 1.6))

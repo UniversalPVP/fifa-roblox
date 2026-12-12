@@ -21,9 +21,10 @@ local skin =
 	{ R(165, 99, 67), R(233, 175, 134), R(107, 67, 48), R(216, 153, 106), R(191, 127, 81), R(237, 193, 158) }
 local hair = { R(57, 36, 25), R(39, 33, 26), R(57, 51, 54), R(113, 81, 48), R(175, 133, 91) }
 local Grandstand = {}
-local function seats(g)
-	for j = 1, S.Seats do
-		local p = C((j - 6.5) * 1.68, 0, 0.2)
+local function seats(g, places)
+	places = places or S.Seats
+	for j = 1, places do
+		local p = C((j - (places + 1) * 0.5) * 1.68, 0, 0.2)
 		local tone = if j % 3 == 0 then R(250, 248, 245) else seat
 		g:box(p * C(0, 0.39, 0.2), 0.59, 0.78, 0.41, steel)
 		g:box(p * C(0, 0.84, -0.09), 1.37, 0.17, 1.04, tone)
@@ -204,14 +205,15 @@ local function rowTemplate(side, index)
 	return Mesh:bake(key, function(g)
 		local rng = Random.new(index * 1753 + (if side == "H" then 9 else 62))
 		local count = 0
-		for j = 1, S.Seats do
+		local size = if index == 17 then 6 elseif index == 18 then 8 else S.Seats
+		for j = 1, size do
 			if rng:NextNumber() < (if index > 10 then 0 elseif index > 8 then 0.61 else 0.11) then
 				continue
 			end
-			(if index >= 14 then seated else fan)(
+			(if index >= 14 and index <= 16 then seated else fan)(
 				g,
 				rng,
-				C((j - 6.5) * 1.68, 0, rng:NextNumber(-0.07, 0.08)),
+				C((j - (size + 1) * 0.5) * 1.68, 0, rng:NextNumber(-0.07, 0.08)),
 				palette,
 				if index == 1 or index == 7 then 1 elseif index == 2 or index == 8 then 2 else 3
 			)
@@ -316,24 +318,41 @@ function Grandstand.build(arena, scenery, id)
 			end
 		end
 	elseif id >= 2 then
+		local compact = Mesh:bake("Bloc de six places", function(g)
+			seats(g, 6)
+		end)
+		local medium = Mesh:bake("Bloc de huit places", function(g)
+			seats(g, 8)
+		end)
 		for i, origin in Plan.corners do
 			local detail = folders(folders(crowd, "Quart de virage " .. i), "Detail")
 			local team = if i < 3 then "A" else "H"
 			for row = 1, Plan.cornerRows(id, i) do
 				local y, z = Plan.row(row)
 				local radius = Plan.radius + z
-				local n = math.max(2, math.ceil(radius * math.pi / (2 * S.Bay)))
+				local n = Plan.turnBays(row)
 				local da = math.pi / (2 * n)
 				-- Bring the centre of each chord inwards by half of the sagitta.
 				local off = radius * (1 + math.cos(da / 2)) * 0.5
-				local scale = V(2 * radius * math.sin(da / 2) / S.Bay, 1, 1)
+				local size = if row <= 3 then 6 elseif row <= S.AccessRows then 8 else S.Seats
+				local span = 1.68 * size + 2.6
+				local scale = V((2 * radius * math.sin(da / 2)) / span, 1, 1)
+				local shell = if size == 6
+					then compact
+					elseif size == 8 then medium
+					elseif row > S.Rows then high
+					else chair
 				for k = 1, n do
+					if row <= Plan.cutRows(Plan.access(i)) and k == 2 then
+						continue
+					end
 					local step = origin * CFrame.Angles(0, (k - 0.5) * da, 0) * C(0, y, off)
-					Mesh.put(if row > S.Rows then high else chair, scenery, step, scale).Color =
-						seatTone(id, row, k)
-					places += S.Seats
-					local index = if row % 4 == 0 and k == 1
-						then 1
+					Mesh.put(shell, scenery, step, scale).Color = seatTone(id, row, k)
+					places += size
+					local index = if size == 6
+						then 17
+						elseif size == 8 then 18
+						elseif row % 4 == 0 and k == 1 then 1
 						elseif row > 3 then rng:NextInteger(14, 16)
 						else rng:NextInteger(3, 6)
 					table.insert(grids, { detail, step, team, index, scale, rng:NextNumber(0, math.pi * 2) })

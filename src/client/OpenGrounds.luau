@@ -20,6 +20,29 @@ local function fence(g)
 		g:box(V(0.6 * j, 3.9, 0), 0.031, 7.8, 0.038, wire)
 	end
 end
+-- The perimeter closes on the two corner posts. A braced pair of gates
+-- connects each end of the service road to the maintenance apron.
+local function gates(g)
+	for _, x in { -12, -5.7, 5.7, 12 } do
+		g:bar(V(x, 0, 0), V(x, 8.35, 0), 0.21, wire)
+	end
+	for _, s in { -1, 1 } do
+		for _, y in { 0.38, 3.8, 7.77 } do
+			g:bar(V(s * 0.13, y, 0), V(s * 5.64, y, 0), 0.145, wire)
+			g:bar(V(s * 5.71, y, 0), V(s * 12, y, 0), 0.1, wire)
+		end
+		g:bar(V(0.16 * s, 0.38, 0), V(0.16 * s, 7.77, 0), 0.14, wire)
+		g:bar(V(s * 5.58, 0.42, 0), V(s * 0.16, 7.76, 0), 0.113, wire)
+		for j = 1, 20 do
+			local x = j * 0.57 * s
+			g:bar(V(x, 0.38, 0), V(x, 7.77, 0), 0.065, wire)
+		end
+		for _, y in { 1.38, 6.53 } do
+			g:box(V(s * 5.66, y, 0), 0.73, 0.27, 0.25, white)
+		end
+	end
+	g:box(V(0, 3.54, 0), 1.08, 0.41, 0.32, wire)
+end
 local function equipment(g)
 	for j = -3, 3 do
 		local p = C(j * 2.7, 0, 0)
@@ -120,6 +143,7 @@ local function build(root, id, builder, block, text)
 	local training = id == 5
 	local mesh = Mesh:bake("Grillage", fence)
 	local tree = District.grove()
+	local gate = Mesh:bake("Portail de service", gates)
 	for i, st in Plan.stands do
 		local n = if st.count == 9 then 11 else 9
 		local d = if n == 11 then 20 else 7
@@ -138,7 +162,25 @@ local function build(root, id, builder, block, text)
 		for j = 1, n do
 			local x = (j - (n + 1) * 0.5) * 24
 			if i ~= 1 or math.abs(x) > (if training then 108 else 60) then
-				Mesh.put(mesh, root, st.frame * C(x, -0.29, d))
+				local edge = j == 1 or j == n
+				if edge and n == 11 then
+					Mesh.put(gate, root, st.frame * C(x, -0.29, d))
+					line(
+						"Accès entretien",
+						x,
+						-0.21,
+						d - 2.85,
+						11.24,
+						0.13,
+						12.85,
+						concrete,
+						Enum.Material.Concrete
+					)
+				elseif edge then
+					Mesh.put(mesh, root, st.frame * C(math.sign(x) * 95, -0.29, d), V(22 / 24, 1, 1))
+				else
+					Mesh.put(mesh, root, st.frame * C(x, -0.29, d))
+				end
 			end
 			if
 				j % 2 == 0
@@ -148,15 +190,48 @@ local function build(root, id, builder, block, text)
 				Mesh.put(tree, root, st.frame * C(x, -0.44, d + 15), V(1.05, if training then 1.2 else 1.58, 1.1)).CastShadow =
 					true
 			end
-			if not training and (i ~= 1 or math.abs(x) > 24) then
-				line("Main courante", x, 1.92, -3, 24, 0.13, 0.14, white, metal)
+			if not training and (i ~= 1 or math.abs(x) > 24) and j > 1 and j < n then
+				local trim = n == 9 and math.abs(x) == 72
+				line(
+					"Main courante",
+					if trim then math.sign(x) * 66 else x,
+					1.92,
+					-3,
+					if trim then 12 else 24,
+					0.13,
+					0.14,
+					white,
+					metal
+				)
 				for k = -1, 1 do
+					if trim and math.abs(x + k * 8) > 72 then
+						continue
+					end
 					line("Potelet", x + k * 8, 0.86, -3, 0.12, 2.24, 0.12, white, metal)
 				end
-				if j % 2 == 0 then
+				if not trim and j % 2 == 0 then
 					local board = line("Partenaire", x, 0.89, -3.18, 19, 1.87, 0.18, wire)
 					text(board, Enum.NormalId.Front, if i % 2 == 0 then "LES SAULES" else "FOOTBALL  LOCAL", white)
 				end
+			end
+		end
+		if not training and n == 11 then
+			for _, s in { -1, 1 } do
+				for _, y in { 1.92, 0.56 } do
+					local a = st.frame * V(108 * s, y, -3)
+					local b = st.frame * V(122 * s, y, -14)
+					block(
+						root,
+						"Retour de main courante",
+						V(0.14, 0.14, (b - a).Magnitude),
+						CFrame.lookAt((a + b) * 0.5, b),
+						white,
+						metal
+					)
+				end
+				line("Potelet de jonction", 115 * s, 0.88, -8.5, 0.14, 2.14, 0.14, white, metal)
+				line("Potelet terminal", 108 * s, 0.88, -3, 0.14, 2.14, 0.14, white, metal)
+				line("Potelet terminal", 122 * s, 0.88, -14, 0.14, 2.14, 0.14, white, metal)
 			end
 		end
 		for j = 1, st.count do

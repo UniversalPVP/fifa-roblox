@@ -5,13 +5,16 @@ local V, C, R = Vector3.new, CFrame.new, Color3.fromRGB
 local pearl, zinc, steel, ink = R(240, 239, 229), R(179, 185, 188), R(89, 99, 111), R(31, 42, 55)
 local concrete, cobalt, glass = R(158, 157, 150), R(29, 91, 177), R(53, 83, 104)
 
+local Bay = require(script.Parent.ArchitecturalBay)
 local function stand(g)
 	-- Two viewing levels with the press boxes recessed under the balcony.
-	g:box(V(0, 10.83, 18.86), 24, 4.8, 12.92, steel)
+	g:box(V(0, 10.83, 19.36), 24, 4.8, 11.92, steel)
 	g:box(V(0, 4.14, 24.21), 24, 8.7, 2.1, steel)
-	g:box(V(0, 10.25, 12.34), 24, 4.46, 0.24, glass)
-	for i = -4, 4 do
-		g:box(V(i * 2.99, 10.25, 12.11), 0.116, 4.46, 0.24, ink)
+	for i = 0, 3 do
+		local function at(u, y, d)
+			return V(-12 + 6 * i + u, 7.92 + y, 12.39 + d)
+		end
+		Bay.opening(g, at, 6, 4.46, "Bureau", steel, 0.79, i)
 	end
 	g:box(V(0, 12.67, 11.06), 24, 0.68, 3.8, zinc)
 	g:box(V(0, 12.29, 9.23), 24, 0.37, 0.45, ink)
@@ -28,10 +31,12 @@ local function stand(g)
 	for j = 1, 3 do
 		g:box(V(0, 13.68 + j * 0.66, 9.44), 24, 0.089, 0.092, cobalt)
 	end
-	g:box(V(0, 18.54, 23.01), 24, 10.83, 4.76, ink)
-	g:box(V(0, 19.7, 20.56), 24, 3.97, 0.28, glass)
-	for j = -3, 3 do
-		g:box(V(j * 4, 19.76, 20.37), 0.19, 4.29, 0.19, zinc)
+	g:box(V(0, 18.54, 23.51), 24, 10.83, 3.76, ink)
+	for i = 0, 3 do
+		local function at(u, y, d)
+			return V(-12 + 6 * i + u, 16.56 + y, 20.56 + d)
+		end
+		Bay.opening(g, at, 6, 5.25, "Bureau", ink, 0.88, i)
 	end
 	for j = -7, 7 do
 		g:box(V(j * 1.6, 11.72, 25.39), 1.56, 24.38, 0.26, zinc)
@@ -96,6 +101,22 @@ local function folded(g)
 	g:box(V(0, 24.71, -4.55), 8, 0.29, 0.88, ink)
 	g:box(V(0, 24.51, -4.55), 7.83, 0.15, 0.65, pearl)
 end
+local function bleacherStairs(g)
+	for j = 1, 11 do
+		local y = 0.634 * j
+		local x = 11.35 - j * 0.98
+		g:box(V(x, y / 2 - 0.23, 0), 0.99, y + 0.44, 4.63, concrete)
+		g:box(V(x + 0.41, y, 0), 0.16, 0.06, 4.58, pearl)
+		if j % 2 == 1 then
+			for _, k in { -1, 1 } do
+				g:bar(V(x, y - 0.05, k * 2.2), V(x, y + 2.35, k * 2.2), 0.118, cobalt)
+			end
+		end
+	end
+	for _, k in { -1, 1 } do
+		g:bar(V(0.42, 9.43, 2.2 * k), V(10.7, 2.8, 2.2 * k), 0.135, cobalt)
+	end
+end
 local function saules(root, make, text)
 	local module = Mesh:bake("Galerie de presse", stand)
 	local edge = Mesh:bake("Joue pliée", wing)
@@ -122,25 +143,8 @@ local function saules(root, make, text)
 		for j = 0, 2 do
 			make("Lisse", s * 72, 7.59 + j * 0.81, -98.66, 24, 0.083, 0.086, cobalt)
 		end
-		for j = 1, 11 do
-			local y = 0.634 * j
-			make(
-				"Emmarchement",
-				s * (89.7 - j * 0.98),
-				y * 0.5 - 0.17,
-				-92,
-				1.01,
-				y + 0.31,
-				4.64,
-				concrete,
-				Enum.Material.Concrete
-			)
-			if j % 2 == 1 then
-				for _, k in { -1, 1 } do
-					make("Balustre", s * (89.7 - j * 0.98), y + 1, -92 + k * 2.28, 0.092, 2.12, 0.09, cobalt)
-				end
-			end
-		end
+		local stair = Mesh:bake("Accès aile", bleacherStairs)
+		Mesh.put(stair, root, C(s * 84, 0, -95.48) * CFrame.Angles(0, if s == 1 then 0 else math.pi, 0))
 	end
 end
 
@@ -164,19 +168,23 @@ local function wingBand(g)
 		end
 		-- Travel over each continuous change of section until the rear coping.
 		line(-0.5, 0, 1.33, 0, steel)
-		line(1.33, 0, 8.85, 0, if i % 3 == 0 then R(61, 89, 108) else glass)
+		local width = (path(i, 0, 0) - path(i + 1, 0, 0)).Magnitude
+		local function lower(x, y, d)
+			return path(i + 1 - x / width, y + 1.33, d)
+		end
+		Bay.opening(g, lower, width, 7.52, "Bureau", ink, 0.65, i)
 		line(8.85, 0, 8.85, -3, ink)
 		line(8.85, -3, 11.38, -3, pearl)
 		line(11.38, -3, 11.38, 0, zinc)
-		line(11.38, 0, 17.26, 0, if i % 4 == 0 then R(57, 85, 107) else R(40, 61, 83))
+		local function upper(x, y, d)
+			return path(i + 1 - x / width, y + 11.38, d)
+		end
+		Bay.opening(g, upper, width, 5.88, "Bureau", zinc, 0.55, i + 1)
 		line(17.26, 0, 17.26, -2.36, steel)
 		line(17.26, -2.36, 20.44, -2.36, pearl)
 		line(20.44, -2.36, 20.44, 21, zinc)
 		line(20.44, 21, 0, 21, pearl)
-		for _, y in { 4.81, 14.23 } do
-			g:bar(path(i, y - 3.13, -0.25), path(i, y + 3.13, -0.25), 0.15, ink)
-			g:bar(path(i, y + 2.01, -0.14), path(i + 1, y + 2.01, -0.14), 0.115, zinc)
-		end
+
 		g:bar(path(i, 17.26, -2.4), path(i, 20.43, -2.4), 0.065, zinc)
 		g:bar(path(i, 8.85, -3.04), path(i, 11.39, -3.04), 0.064, zinc)
 		g:bar(path(i, 20.57, -2.37), path(i + 1, 20.57, -2.37), 0.31, pearl)
@@ -187,10 +195,38 @@ local function wingBand(g)
 		end
 	end
 	for _, s in { -24, 24 } do
-		local a, b = if s > 0 then -2.35 else 21, if s > 0 then 21 else -2.35
-		g:face(edge(s, -0.5, a), edge(s, -0.5, b), edge(s, 20.44, b), edge(s, 20.44, a), pearl)
-		for _, y in { 5.4, 14.27 } do
-			g:bar(edge(s, y, 0.42) + V(0, 0, 0.06), edge(s, y, 18.75) + V(0, 0, 0.06), 0.2, glass, 5.75)
+		-- Each wing ends in a sheltered entrance and high windows.
+		local width = 21 / 3
+		-- Finish the end of the spandrel before cutting the windows. The last
+		-- mullion of the curved facade terminates inside this solid pier.
+		g:box(edge(s, 9.98, -1.47), 3.12, 20.91, 1.29, pearl)
+
+		for k = 1, 3 do
+			local function endPoint(x, y, d)
+				local u = (k - 1) * width + x
+				return edge(s, y, if s > 0 then 21 - u else u) - V(0, 0, d)
+			end
+			local function lower(x, y, d)
+				return endPoint(x, y - 0.45, d)
+			end
+			local function upper(x, y, d)
+				return endPoint(x, y + 10.24, d)
+			end
+			Bay.opening(
+				g,
+				lower,
+				width,
+				9.31,
+				if k == (if s > 0 then 1 else 3) then "Porte" else "Bureau",
+				pearl,
+				if k == (if s > 0 then 1 else 3) then 1.94 else 0.92,
+				k
+			)
+			Bay.plane(g, endPoint, 0, width, 8.86, 10.24, 0, zinc)
+			Bay.opening(g, upper, width, 8.66, "Bureau", pearl, 0.98, k + 1)
+			Bay.plane(g, endPoint, 0, width, 18.9, 20.44, 0, pearl)
+			g:bar(endPoint(0, 8.87, -1.47), endPoint(width, 8.87, -1.47), 3.12, steel, 0.31)
+			g:bar(endPoint(0, 8.99, -3), endPoint(width, 8.99, -3), 0.19, pearl, 0.52)
 		end
 	end
 end
@@ -208,11 +244,19 @@ local function academy(root, make, text)
 				make("Parclose", x + 1.6 * k, 21.29, -126, 0.1, 0.13, 7.9, zinc)
 			end
 		end
-		make("Accès terrain", s * 93, 0.01, -85, 14, 0.11, 10, concrete, Enum.Material.Concrete)
-		for j = 1, 3 do
-			local x = (89 + 2.8 * j) * s
-			make("Porte", x, 3.54, -89.82, 2.7, 7, 0.32, glass, Enum.Material.Metal)
-			make("Poignée", x - 1, 3.55, -89.62, 0.1, 2.18, 0.13, zinc)
+		make("Accès terrain", s * 99.87, 0.01, -85, 12.35, 0.11, 10, concrete, Enum.Material.Concrete)
+		for _, k in { -1, 1 } do
+			make(
+				"Montant du porche",
+				s * 100.97 + k * 3.64,
+				4.35,
+				-87.56,
+				0.23,
+				8.95,
+				0.28,
+				steel,
+				Enum.Material.Metal
+			)
 		end
 	end
 end

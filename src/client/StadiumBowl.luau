@@ -67,6 +67,15 @@ local function builder(parent, frame)
 end
 
 local Envelope = require(script.Parent.StadiumEnvelope)
+local Bay = require(script.Parent.ArchitecturalBay)
+local function gallery(g)
+	for j = 0, 2 do
+		local function at(u, y, d)
+			return V(-9.45 + 6.3 * j + u, 13.32 + y, 26.24 + d)
+		end
+		Bay.opening(g, at, 6.3, 4.24, "Bureau", stone, 0.64, j)
+	end
+end
 local function terrace(parent, st, text, id)
 	local bandColor = Envelope.fascia[id]
 	local root = group(parent, st.name)
@@ -95,7 +104,7 @@ local function terrace(parent, st, text, id)
 	end
 	across("Mur de piste", 0.86, -0.29, 2.38, 0.58, limestone, concrete, st.tunnel)
 	across("Garde-corps", 2.22, -0.27, 0.13, 0.2, steel, metal, st.tunnel)
-	local back = if st.covered then S.Back else S.Back
+	local back = S.Back
 	local y = if st.covered then S.UpperDeck + (S.Upper - 1) * S.Rise else S.First + (S.Rows - 1) * S.Rise
 	local z = if st.covered then S.UpperStart + S.Tread * S.Upper else S.Rows * S.Tread
 	make("Façade", 0, y * 0.5 - 0.3, (z + back) / 2, width, y + 0.6, back - z, steel, concrete)
@@ -121,8 +130,12 @@ local function terrace(parent, st, text, id)
 	for bay = 1, st.count do
 		local x = (bay - (st.count + 1) * 0.5) * st.width
 		if st.covered then
-			make("Dalle d’accès", x, 15.21, 26.99, st.width - 5, 3.22, 0.19, stone, concrete)
-			make("Vitrage fumé", x, 15.86, 26.87, st.width - 5.3, 1.77, 0.16, R(73, 98, 105), metal)
+			Mesh.put(
+				Mesh:bake("Baies de la coursive", gallery),
+				root,
+				Plan.place(st, bay),
+				V(st.width / S.Bay, 1, 1)
+			)
 			local mark = make("Accès", x + st.width * 0.5 - 1.6, 17.18, 26.83, 3.82, 1.18, 0.19, trim)
 			text(mark, front, string.format("%02d", bay), paper, Enum.Font.GothamBold)
 			if bay % 2 == 0 then
@@ -293,6 +306,26 @@ function Bowl.build(venue, id)
 			end
 		end
 		Envelope.build(venue, id)
+		for i, origin in Plan.corners do
+			local r = Plan.radius + (if id == 4 then 59 else 45.1)
+			local frame = origin * CFrame.Angles(0, math.pi / 4, 0)
+			local hood = frame * C(0, 8.35, r + 4.18) * CFrame.Angles(0, math.pi, 0)
+			local name = ({ "SUD-EST", "NORD-EST", "NORD-OUEST", "SUD-OUEST" })[i]
+			local plate = block(venue, "Marquise " .. name, V(20, 1.96, 0.29), hood, Envelope.fascia[id], metal)
+			panelText(plate, front, "PORTE   " .. i .. "    /    " .. name, paper)
+			block(venue, "Seuil " .. name, V(26, 0.14, 9), frame * C(0, -0.34, r + 5.1), stone, concrete)
+			for _, s in { -1, 1 } do
+				block(
+					venue,
+					"Chant de marquise",
+					V(0.22, 1.95, 3.8),
+					frame * C(s * 9.91, 8.35, r + 2.2),
+					steel,
+					metal
+				)
+			end
+			block(venue, "Couvert de porte", V(20, 0.24, 3.8), frame * C(0, 9.21, r + 2.22), steel, metal)
+		end
 		if id == 3 then
 			local cranes = Mesh:bake("Grues des quais", quayside)
 			for n = 1, 3 do

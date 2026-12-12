@@ -22,7 +22,10 @@ local function section(g, p, a, b, path)
 	end
 end
 
-local function turn(g, id, rows)
+local access = require(script.Parent.CornerAccess)
+local Bay = require(script.Parent.ArchitecturalBay)
+local function turn(g, id, rows, mode)
+	access(g, mode, fascia[id])
 	local p = Plan.arc
 	local step = S.Tread
 	local top = select(1, Plan.row(rows))
@@ -33,13 +36,27 @@ local function turn(g, id, rows)
 		local function line(y, z, h, d, color)
 			strip(g, p, a, b, y, z, h, d, color)
 		end
+		local cut = i >= 5 and i <= 8
 		local y0, z0 = -0.5, 0
 		for r = 1, rows do
 			local y, z = Plan.row(r)
 			local front = z - step / 2
+			if cut and r <= Plan.cutRows(mode) then
+				y0, z0 = y, z + step / 2
+				continue
+			end
 			if r == S.Rows + 1 then
 				line(y0, z0, y0, front, stone)
-				line(y0, front, 17.92, front, glass)
+				local function concourse(x, yOffset, d)
+					return p(a + (b - a) * x / 5.8, yOffset + y0, front - 0.73 + d)
+				end
+				if cut and mode == "Escalier" and (i == 6 or i == 7) then
+					-- Access to the balcony lobby below the first row of the next tier.
+					Bay.opening(g, concourse, 5.8, 17.92 - y0, "Porte", stone, 1.82, i)
+					g:bar(p(a, 17.62, front - 0.84), p(b, 17.62, front - 0.84), 0.32, white, 0.16)
+				else
+					Bay.opening(g, concourse, 5.8, 17.92 - y0, "Bureau", seatwall, 0.53, i)
+				end
 				section(g, p, a, b, {
 					{ 17.92, front },
 					{ 17.92, 24.7, steel },
@@ -58,7 +75,7 @@ local function turn(g, id, rows)
 				line(y0, front, y, front, if r == 1 then zinc else seatwall)
 			end
 			line(y, front, y, z + step / 2, stone)
-			local count = math.max(2, math.ceil((Plan.radius + z) * math.pi / (2 * S.Bay)))
+			local count = Plan.turnBays(r)
 			if i == 1 then
 				for aisle = 1, count - 1 do
 					local t = aisle / count
@@ -75,9 +92,18 @@ local function turn(g, id, rows)
 		end
 		line(top, z0, top, wall, steel)
 		line(top, wall, -0.5, wall, steel)
-		line(0.35, -0.2, 2.1, -0.2, fascia[id])
-		g:bar(p(a, 2.23, -0.27), p(b, 2.23, -0.27), 0.13, zinc)
-		g:bar(p(a, 0, -0.27), p(a, 2.23, -0.27), 0.12, zinc)
+		if not cut then
+			line(0.35, -0.2, 2.1, -0.2, fascia[id])
+			g:bar(p(a, 2.23, -0.27), p(b, 2.23, -0.27), 0.13, zinc)
+			g:bar(p(a, 0, -0.27), p(a, 2.23, -0.27), 0.12, zinc)
+		end
+		if short and cut then
+			-- Separate the landing from the service walkway behind the south bank.
+			for j = 0, 2 do
+				g:bar(p(a, top + 0.51 + j * 0.8, 29), p(b, top + 0.51 + j * 0.8, 29), 0.105, zinc)
+			end
+			g:bar(p(a, top, 29), p(a, top + 2.18, 29), 0.116, steel)
+		end
 		if short then
 			-- The upper end stands terminate against a solid stepped cheek.
 			for r = S.Rows + 1, S.Rows + S.Upper do
@@ -239,24 +265,35 @@ local function facade(g, id, kind, curved)
 		local function beam(off, depth, w, col, h)
 			g:bar(at(a, off, depth), at(b, off, depth), w, col, h)
 		end
-		-- Glazed lantern open to the pitch above the top concourse.
-		local function pane(t)
-			return p(t, low, z - 0.1)
+		-- At the low end, tall glazing is divided by a structural transom at storey height.
+		local width = (p(a, 0, z) - p(b, 0, z)).Magnitude
+		local function upper(x, y, d)
+			local t = a + x / width * (b - a)
+			return p(t, low + y * (elevation(id, kind, t) - low - 6.52), z - 1.42 + d)
 		end
-		g:face(pane(a), at(a, 7, -0.1), at(b, 7, -0.1), pane(b), if i % 3 == 0 then R(67, 94, 105) else glass)
-		g:bar(pane(a), at(a, 5.4, -0.1), 0.23, white)
-		beam(7, -0.1, 0.37, zinc, 0.5)
-		beam(8.15, -0.3, 0.14, white)
-		-- Outside: recessed doors and shopfronts under a continuous floating rainscreen.
-		section(
-			g,
-			p,
-			a,
-			b,
-			{ { 8, z + 0.32 }, { -0.6, z + 0.32, if i % 4 == 2 or i % 4 == 3 then glass else seatwall } }
-		)
-		g:bar(p(a, -0.42, z + 0.56), p(a, 8.5, z + 0.56), 0.22, zinc)
-		g:bar(p(a, 7.88, z + 0.7), p(b, 7.88, z + 0.7), 1.85, zinc, 0.48)
+		-- Use the actual height of each end of the bay rather than stretching one blue strip.
+		local height = elevation(id, kind, a) - low - 6.52
+		local courses = if height > 10 then 2 else 1
+		for storey = 1, courses do
+			local function inner(x, y, d)
+				return upper(x, (storey - 1 + y / (height / courses)) / courses, d)
+			end
+			Bay.opening(g, inner, width, height / courses, "Bureau", steel, 0.46, i + storey)
+		end
+		beam(6.52, -1.23, 0.6, zinc, 0.49)
+		-- Outside the stand, the wall is cut through to the recessed doors.
+		local function front(x, y, d)
+			local t = b - x / width * (b - a)
+			return p(t, y - 0.46, z + 1.23 - d)
+		end
+		local gate = if curved then i >= 5 and i <= 8 else i == 2 or i == 3
+		if gate then
+			Bay.opening(g, front, width, 8.48, "Porte", zinc, 1.04, i)
+			g:bar(p(a, 7.63, z + 2.2), p(b, 7.63, z + 2.2), 3.7, steel, 0.31)
+			g:bar(p(a, 7.56, z + 4.02), p(b, 7.56, z + 4.02), 0.17, white, 0.43)
+		else
+			Bay.opening(g, front, width, 8.48, "Bureau", seatwall, 0.63, i)
+		end
 		local base = if crown then 12 elseif id == 3 then 8 else 8.1
 		if id == 3 then
 			for k = 1, 5 do
@@ -271,11 +308,7 @@ local function facade(g, id, kind, curved)
 		elseif id == 2 then
 			g:bar(p(a, 8.44, z + 1), at(a, 3, 2.66), 0.26, zinc)
 		end
-		if i % 4 == 2 or i % 4 == 3 then
-			local m = (a + b) * 0.5
-			g:bar(p(m, 0, z + 0.49), p(m, 7.99, z + 0.49), 0.138, zinc)
-			g:bar(p(a, 3.8, z + 0.59), p(b, 3.8, z + 0.59), 0.097, zinc)
-		end
+
 		local function plinth(t)
 			return p(t, base, z + 0.76)
 		end
@@ -343,10 +376,13 @@ local function build(root, id)
 	end
 	for j, cf in Plan.corners do
 		local rows = Plan.cornerRows(id, j)
-		local t = Mesh:bake("Gradins en éventail " .. id .. " " .. rows, function(g)
-			turn(g, id, rows)
+		local mode = Plan.access(j)
+		local t = Mesh:bake("Gradins en éventail " .. id .. " " .. rows .. " " .. mode, function(g)
+			turn(g, id, rows, mode)
 		end)
-		Mesh.put(t, root, cf)
+		local arc = Mesh.put(t, root, cf)
+		arc:SetAttribute("Access", mode)
+		arc:SetAttribute("Corner", j)
 		local kind = if id == 2 and j == 1 then "Est" elseif id == 2 and j == 4 then "Ouest" else "Nord"
 		install(cf, kind, true)
 	end

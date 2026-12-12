@@ -2,7 +2,7 @@
 
 Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en passant d’un footballeur à l’autre depuis une caméra télévisée. L’ordinateur anime les autres joueurs. Quatre clubs fictifs, chacun avec deux tenues, jouent dans quatre stades. Le centre des Rives accueille les entraînements.
 
-## Choisir un stade · 2.21.0
+## Choisir un stade · 2.22.0
 
 Dans **Match rapide → Configurer**, utiliser la commande à côté du pictogramme de terrain. Le réglage automatique alterne le Méridien, les Docks, les Saules et La Couronne pendant la session. En coupe automatique, La Couronne accueille le match. Un choix manuel reste actif pour les matchs rapides de la session jusqu'au prochain changement.
 
@@ -10,7 +10,9 @@ Les carrières suivent le calendrier sauvegardé. En première saison, les journ
 
 Le parc des Saules dispose d’une tribune à deux niveaux sous une couverture pliée. Le Méridien descend vers sa tribune sud. Les Docks ont une façade rouge à contreventements blancs. La Couronne réunit trois balcons sous un anneau vitré. Le bâtiment des Rives se prolonge par deux ailes courbes.
 
-Dans Studio, une fois le stade chargé, exécuter `tests/studio-envelope.luau` sur le client pour contrôler les raccords du plan, le nombre de couvertures et la visibilité des mâts. Répéter pour chaque site. Les visites filmées et les captures de cette version se trouvent dans `build/PLEIN-AXE-Captures/A-LIRE.html`.
+Les virages nord-est et sud-ouest des trois enceintes fermées abritent des passages techniques. Ceux du nord-ouest et du sud-est rejoignent les paliers par un escalier. Les portes numérotées regardent le parvis extérieur. Aux Saules et aux Rives, les portails de maintenance terminent les clôtures. Ces aménagements font partie du décor.
+
+Dans Studio, une fois le stade chargé, exécuter `tests/studio-envelope.luau` sur le client pour contrôler les raccords du plan, les accès, les couvertures, les 20 parcelles du quartier et la visibilité des mâts. Répéter pour chaque site. Les visites filmées et les captures de cette version se trouvent dans `build/PLEIN-AXE-Captures/A-LIRE.html`.
 
 ## Personnages de la version 2.19.0
 
@@ -20,7 +22,7 @@ Pour vérifier les joueurs au repos et en mouvement, exécuter `tests/studio-cha
 
 ## Jouer dans Studio
 
-Ouvrir `build/PleinAxe-v2.21.0.rbxl` dans Roblox Studio et appuyer sur **F5**. Le match rapide affiche les deux clubs, la difficulté, la durée et le format directement sur le terrain. Choisir **Configurer** pour changer les équipes et les règles, ou **Lancer le match** pour jouer. Le terrain, le tunnel, la coursive, le vestiaire, la salle tactique et la galerie partagent le même décor 3D. Valider une rubrique déplace la caméra dans le centre. Dans **Mon équipe**, un plan de groupe précède le portrait du joueur de la fiche. Dans **Carrière joueur**, le vestiaire présente le personnage en cours de personnalisation. Dans **Carrière manager**, les commandes apparaissent à l’arrivée en salle tactique. Une validation anticipée à la manette y transfère le focus à l’arrivée. On peut toujours rejoindre une autre rubrique en cours de trajet. Le réglage Roblox de réduction des animations affiche directement le cadrage d’arrivée.
+Ouvrir `build/PleinAxe-v2.22.0.rbxl` dans Roblox Studio et appuyer sur **F5**. Le match rapide affiche les deux clubs, la difficulté, la durée et le format directement sur le terrain. Choisir **Configurer** pour changer les équipes et les règles, ou **Lancer le match** pour jouer. Le terrain, le tunnel, la coursive, le vestiaire, la salle tactique et la galerie partagent le même décor 3D. Valider une rubrique déplace la caméra dans le centre. Dans **Mon équipe**, un plan de groupe précède le portrait du joueur de la fiche. Dans **Carrière joueur**, le vestiaire présente le personnage en cours de personnalisation. Dans **Carrière manager**, les commandes apparaissent à l’arrivée en salle tactique. Une validation anticipée à la manette y transfère le focus à l’arrivée. On peut toujours rejoindre une autre rubrique en cours de trajet. Le réglage Roblox de réduction des animations affiche directement le cadrage d’arrivée.
 
 En portrait, la composition et le banc précèdent la fiche du joueur et les réglages tactiques. Pour contrôler le cadrage après une modification, lancer `tests/studio-menu-layout.luau` côté client en paysage et en portrait. Vérifier aussi les deux actions de l’accueil et le visage dans chaque aperçu. Le test `tests/studio-menu-frame-times.luau` mesure les durées des images au repos puis pendant six changements de rubrique. Le lancer à l’accueil, sans enregistrement vidéo.
 
@@ -92,7 +94,7 @@ Le réglage **Replays de match** active le ralenti automatique, en plein écran 
 ## Développer
 
 ```powershell
-rojo build -o build/PleinAxe-v2.21.0.rbxl
+rojo build -o build/PleinAxe-v2.22.0.rbxl
 rojo serve default.project.json --port 34873
 pwsh -NoProfile -File tests/match-smoke.ps1
 pwsh -NoProfile -File tests/match-smoke.ps1 -AISituations

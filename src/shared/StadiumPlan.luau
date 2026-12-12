@@ -32,6 +32,15 @@ end
 function Plan.cornerRows(id, j)
 	return if id == 2 and (j == 1 or j == 4) then s.Rows else Plan.rows(id, 1, 1)
 end
+function Plan.turnBays(row)
+	return if row <= s.Rows then 3 elseif row <= s.Rows + s.Upper then 4 else 5
+end
+function Plan.access(j)
+	return if j == 2 or j == 4 then "Passage" else "Escalier"
+end
+function Plan.cutRows(mode)
+	return if mode == "Escalier" then s.Rows else s.AccessRows
+end
 function Plan.arc(t, y, depth)
 	local a = t * math.pi / 2
 	return Vector3.new(math.sin(a) * (Plan.radius + depth), y, math.cos(a) * (Plan.radius + depth))

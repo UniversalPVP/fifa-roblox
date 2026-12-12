@@ -22,6 +22,7 @@ local Constants = {
 		UpperStart = 27.5,
 		Back = 45,
 		CrownRows = 5,
+		AccessRows = 7,
 		CrownDeck = 29,
 		CrownLift = 11,
 		Horizon = 840,
