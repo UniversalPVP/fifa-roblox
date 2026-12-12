@@ -157,14 +157,26 @@ function ReplayRig.clone(source, scene, limit: number)
 		drivers[part], indices[pose] = index, index
 	end
 	bindDetails(model, scene, drivers)
-	model:PivotTo(CFrame.new(0, -510, 0))
+	-- Do not put twenty skinned assemblies into the same renderer cluster.
+	-- Returning a single actor there would invalidate all the neighbours.
+	local slot = #scene.rigs
+	local parking = if scene.doubles
+		then CFrame.new((slot % 5 - 2) * 192, -320, (math.floor(slot / 5) - 2) * 192)
+		else CFrame.new(0, -510, 0)
+	model:PivotTo(parking)
+	if scene.doubles then
+		for i = start, #scene.parts do
+			scene.parked[i] = scene.parts[i].CFrame
+		end
+	end
 	Skeleton.update(model)
-	model.Parent = scene.folder
+	model.Parent = scene.doubles or scene.folder
 	return {
 		model = model,
 		slot = source.slot,
 		name = source.name,
 		indices = indices,
+		parking = parking,
 		onScreen = false,
 		first = start,
 		last = #scene.parts,

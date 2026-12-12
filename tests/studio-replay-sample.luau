@@ -13,9 +13,10 @@ local t = os.clock()
 local folder = if ui.PleinEcran.Visible
 	then workspace.PleinAxeReplay
 	else ui.Fenetre.Ralenti["Terrain du ralenti"].PleinAxeReplay
+local doubles = if ui.PleinEcran.Visible then workspace:FindFirstChild("Doublures du ralenti") else nil
 local result = {
 	kind = folder:GetAttribute("Kind"),
-	models = #folder:GetChildren(),
+	models = #folder:GetChildren() + (if doubles then #doubles:GetChildren() else 0),
 	samples = folder:GetAttribute("SampleCount"),
 	entry = 0,
 	peak = 0,
@@ -37,9 +38,30 @@ repeat
 	table.insert(frames, dt)
 until not active() or os.clock() > limit
 result.seconds = os.clock() - t
-for _ = 1, 10 do
-	result.exit = math.max(result.exit, run.RenderStepped:Wait() * 1000)
+if doubles then
+	for _, model in doubles:GetChildren() do
+		assert(model.PrimaryPart and model.PrimaryPart.Position.Y < -200, "Copie restée sur le terrain")
+	end
 end
+-- Keep the historical ten-frame window. Also watch the next second
+-- so a change cannot simply push disposal past the measured interval.
+local post, elapsed = {}, 0
+result.exitTrace, result.tail = {}, 0
+repeat
+	local dt = run.RenderStepped:Wait() * 1000
+	elapsed += dt
+	table.insert(post, dt)
+	if #post <= 10 then
+		result.exit = math.max(result.exit, dt)
+		table.insert(result.exitTrace, math.round(dt * 10) / 10)
+	else
+		result.tail = math.max(result.tail, dt)
+	end
+until elapsed >= 1000 and #post >= 11
+assert(not doubles or not doubles.Parent, "Doublures encore présentes après une seconde")
+table.sort(post)
+result.post95 = post[math.ceil(#post * 0.95)]
+result.postFrames = #post
 assert(not active() and not folder.Parent, "Replay encore actif")
 table.sort(frames)
 result.p95 = frames[math.ceil(#frames * 0.95)]

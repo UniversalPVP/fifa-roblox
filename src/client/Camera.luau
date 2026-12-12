@@ -522,12 +522,26 @@ function Camera:update(dt, phase, selected, mode, state, decision, preparation, 
 		eye, target, fov = sceneEye, sceneTarget, sceneFov
 	end
 	self.sceneKey = sceneKey
+	-- Ease out of the replay close-up using elapsed time. The old one-frame
+	-- speed override produced a larger first step on an already busy frame.
+	if sceneKey or replaying or menuHandoff or dedicated or not active then
+		self.returnAt = nil
+	elseif leaveReplay and not GuiService.ReducedMotionEnabled then
+		self.returnAt = self.elapsed
+	end
 	local speed = if replaying or sceneKey
 		then 12
-		elseif leaveReplay then 8.5
 		elseif dedicated then 8.8
 		elseif active then (if wide then 5.2 else 6.3)
 		else 3.5
+	if self.returnAt then
+		local t = (self.elapsed - self.returnAt) / 0.18
+		if t < 1 then
+			speed *= 0.28 + 0.72 * t + 0.95 * math.sin(t * math.pi)
+		else
+			self.returnAt = nil
+		end
+	end
 	local rate = blendRate(speed, dt)
 	if
 		not self.target

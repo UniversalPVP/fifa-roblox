@@ -20,17 +20,70 @@ function Replay.new()
 	}, Replay)
 end
 
-local function collectMask(model: Instance, render)
-	local function conceal(item)
+-- Only cover live actors which could appear in the final replay camera.
+-- Keep the ball and screen-space annotations masked for the whole clip.
+local function collectMask(model, render, root)
+	local mask = { root = root, parts = {}, prior = {} }
+	if root then
+		table.insert(render.actors, mask)
+	else
+		render.ballMask = mask
+	end
+	local function collect(item)
 		if item:IsA("BasePart") and item.Transparency < 1 then
-			table.insert(render.maskParts, item)
+			table.insert(mask.parts, item)
 		elseif item:IsA("BillboardGui") or item:IsA("SurfaceGui") then
 			table.insert(render.maskGui, item)
 		end
 	end
-	conceal(model)
+	collect(model)
 	for _, item in model:GetDescendants() do
-		conceal(item)
+		collect(item)
+	end
+end
+
+local function setMask(mask, hidden)
+	if hidden then
+		for i, part in mask.parts do
+			if part.Parent then
+				mask.prior[i] = part.LocalTransparencyModifier
+				part.LocalTransparencyModifier = 1
+			end
+		end
+	elseif mask.hidden then
+		for i, value in mask.prior do
+			local part = mask.parts[i]
+			if part.Parent then
+				part.LocalTransparencyModifier = value
+			end
+		end
+		table.clear(mask.prior)
+	end
+	mask.hidden = hidden
+end
+
+local function inFrame(frame, slope, aspect, point, margin)
+	local center = frame:PointToObjectSpace(point)
+	local height = math.max(0, -center.Z) * slope
+	return center.Z < margin
+		and math.abs(center.Y) < height + margin
+		and math.abs(center.X) < height * aspect + margin
+end
+
+local function maskActors(render, frame, slope, aspect)
+	local restored = 0
+	for _, mask in render.actors do
+		local root = mask.root
+		-- Include shadows, outstretched limbs and a safety margin for the
+		-- edge of the shot. Restore out-of-view groups over successive frames.
+		local hidden = root.Parent ~= nil
+			and inFrame(frame, slope, aspect, root.Position, if mask.hidden then 9 else 7)
+		if hidden and not mask.hidden then
+			setMask(mask, true)
+		elseif not hidden and mask.hidden and restored < 2 then
+			setMask(mask, false)
+			restored += 1
+		end
 	end
 end
 
@@ -40,10 +93,12 @@ function Replay:release()
 	if not render then
 		return
 	end
-	if render.hiddenParts then
-		for part, modifier in render.hiddenParts do
-			if part.Parent then
-				part.LocalTransparencyModifier = modifier
+	debug.profilebegin("PleinAxe Replay Restore")
+	if render.hiddenGui then
+		setMask(render.ballMask, false)
+		for _, mask in render.actors do
+			if mask.hidden then
+				setMask(mask, false)
 			end
 		end
 		for gui, prior in render.hiddenGui do
@@ -52,14 +107,30 @@ function Replay:release()
 			end
 		end
 	end
-	-- Detach once, including the ball. No last pose or off-field jump
-	-- can leak into the live camera. Dispose of the copies off-world.
+	debug.profileend()
+	debug.profilebegin("PleinAxe Replay Withdraw")
+	-- The ball and GUI anchor disappear immediately. Full-screen doubles
+	-- outside the frame already sit below the pitch. Only move those still
+	-- on camera, then free the whole set incrementally on Heartbeat.
 	render.folder.Parent = nil
 	local models = {}
+	local parts, targets = render.drawParts, render.drawFrames
+	table.clear(parts)
+	table.clear(targets)
 	for _, rig in render.rigs do
+		if render.doubles and rig.onScreen then
+			local first = #parts + 1
+			table.move(render.parts, rig.first, rig.last, first, parts)
+			table.move(render.parked, rig.first, rig.last, first, targets)
+		end
 		table.insert(models, rig.model)
 	end
-	table.insert(self.retired, { folder = render.folder, models = models, defer = true })
+	if #parts > 0 then
+		render.world:BulkMoveTo(parts, targets, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+	self.disposeReady = false
+	table.insert(self.retired, { folder = render.folder, doubles = render.doubles, models = models })
+	debug.profileend()
 	self.scene, self.render, self.presentation = nil, nil, nil
 end
 
@@ -246,11 +317,12 @@ function Replay:plan(event, ball, players, officials, replayWorld)
 		event = event,
 		candidates = shortlist(history, self.tracks, event, first, action, last),
 		nextRig = 1,
-		maskParts = {},
+		actors = {},
 		maskGui = {},
 		left = {},
 		right = {},
 		transforms = {},
+		parked = {},
 		drawParts = {},
 		drawFrames = {},
 	}
@@ -259,6 +331,12 @@ function Replay:plan(event, ball, players, officials, replayWorld)
 	render.folder:SetAttribute("Kind", event.kind)
 	render.folder:SetAttribute("FullScreen", event.fullScreen)
 	render.folder.Parent = render.world
+	if event.fullScreen then
+		render.doubles = Instance.new("Folder")
+		render.doubles.Name = "Doublures du ralenti"
+		render.doubles:SetAttribute("EventId", event.id)
+		render.doubles.Parent = render.world
+	end
 	self.pending = render
 end
 
@@ -267,17 +345,20 @@ end
 -- below the pitch. No live object changes until all the copies are posed.
 function Replay:prepareNext()
 	local old = self.retired[1]
-	if old and old.defer then
-		-- The renderer is already removing the detached scene this frame.
-		old.defer = false
-	elseif old then
-		for _ = 1, math.min(2, #old.models) do
+	if old and self.disposeReady then
+		self.disposeReady = false
+		debug.profilebegin("PleinAxe Replay Dispose")
+		for _ = 1, math.min(if old.doubles then 1 else 2, #old.models) do
 			table.remove(old.models):Destroy()
 		end
 		if #old.models == 0 then
+			if old.doubles then
+				old.doubles:Destroy()
+			end
 			old.folder:Destroy()
 			table.remove(self.retired, 1)
 		end
+		debug.profileend()
 	end
 	local render = self.pending
 	if not render or render.prepared then
@@ -292,9 +373,12 @@ function Replay:prepareNext()
 		end
 		if event.fullScreen then
 			collectMask(render.ball, render)
-			collectMask(render.players, render)
-			if render.officials then
-				collectMask(render.officials, render)
+			for _, group in { render.players, render.officials } do
+				for _, actor in group:GetChildren() do
+					if actor:IsA("Model") and actor.PrimaryPart then
+						collectMask(actor, render, actor.PrimaryPart)
+					end
+				end
 			end
 		end
 		return
@@ -330,13 +414,8 @@ function Replay:begin(event, duration, clock)
 		anchor.Anchored, anchor.CanCollide, anchor.CanTouch, anchor.CanQuery = true, false, false, false
 		anchor.Transparency, anchor.CFrame = 1, nowhere
 		anchor.Parent = render.folder
-		render.anchor, render.hiddenParts, render.hiddenGui = anchor, {}, {}
-		for _, part in render.maskParts do
-			if part.Parent then
-				render.hiddenParts[part] = part.LocalTransparencyModifier
-				part.LocalTransparencyModifier = 1
-			end
-		end
+		render.anchor, render.hiddenGui = anchor, {}
+		setMask(render.ballMask, true)
 		for _, gui in render.maskGui do
 			if gui.Parent then
 				render.hiddenGui[gui] = { adornee = gui.Adornee }
@@ -452,6 +531,9 @@ function Replay:draw(camera, aspect)
 	debug.profilebegin("PleinAxe Replay Visible")
 	local frame = camera.CFrame
 	local slope = math.tan(math.rad(camera.FieldOfView * 0.5))
+	if view.fullScreen then
+		maskActors(render, frame, slope, aspect)
+	end
 	local parts, targets = render.drawParts, render.drawFrames
 	table.clear(parts)
 	table.clear(targets)
@@ -463,14 +545,15 @@ function Replay:draw(camera, aspect)
 	ReplayRig.applyDetails(render, 1, render.ballDetails)
 	append(1, render.ballEnd)
 	for _, rig in render.rigs do
-		local center = frame:PointToObjectSpace(render.transforms[rig.indices[1]].Position)
-		local h = math.max(0, -center.Z) * slope
 		-- Include a diving player's full reach, with hysteresis at the edge.
-		local margin = if rig.onScreen then 5.5 else 4
 		local visible = rig.state > 0
-			and center.Z < margin
-			and math.abs(center.Y) < h + margin
-			and math.abs(center.X) < h * aspect + margin
+			and inFrame(
+				frame,
+				slope,
+				aspect,
+				render.transforms[rig.indices[1]].Position,
+				if rig.onScreen then 5.5 else 4
+			)
 		-- WorldModel still prepares geometry behind its camera. Hide only
 		-- on crossings, and let the next visible draw place the whole rig.
 		if not view.fullScreen and visible ~= rig.onScreen then
@@ -482,7 +565,7 @@ function Replay:draw(camera, aspect)
 			ReplayRig.applyDetails(render, rig.firstLink, rig.lastLink)
 			append(rig.first, rig.last)
 		elseif view.fullScreen and rig.onScreen then
-			rig.model:PivotTo(nowhere)
+			rig.model:PivotTo(rig.parking)
 		end
 		rig.onScreen = visible
 	end
@@ -517,6 +600,9 @@ function Replay:update(
 	officials: Instance?,
 	replayWorld: WorldModel?
 )
+	-- Multiple heartbeats can precede one render. Allow only one batch
+	-- per drawn frame, including after a skip or a return to the menu.
+	self.disposeReady = true
 	if not enabled or not ball or not players or phase == "Menu" then
 		if self.buffer or self.eventId then
 			self:reset()

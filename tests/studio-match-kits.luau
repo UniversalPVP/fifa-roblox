@@ -3,7 +3,9 @@
 local arena = workspace.PleinAxeArena
 local inset = game.Players.LocalPlayer.PlayerGui.PleinAxeReplayUI.Fenetre.Ralenti["Terrain du ralenti"]
 assert(
-	not workspace:FindFirstChild("PleinAxeReplay") and not workspace:FindFirstChild("Préparation du ralenti"),
+	not workspace:FindFirstChild("Doublures du ralenti")
+		and not workspace:FindFirstChild("PleinAxeReplay")
+		and not workspace:FindFirstChild("Préparation du ralenti"),
 	"Replay toujours présent"
 )
 assert(#inset:GetChildren() == 0, "Incrustation non libérée")
