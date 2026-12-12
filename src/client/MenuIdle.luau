@@ -121,7 +121,9 @@ function Idle:pose(rig, facing, dt, still, ball, partner, attention, speaking, n
 		end
 	end
 	local toward = if partner then facing:PointToObjectSpace(partner) else Vector3.zero
-	local turn = -math.clamp(math.atan2(toward.X, -toward.Z), -1.32, 1.32) * social
+	-- Maintain a readable three-quarter view on the small squad portrait.
+	local limit = if self.role == "Gallery" then 1.03 else 1.32
+	local turn = -math.clamp(math.atan2(toward.X, -toward.Z), -limit, limit) * social
 	local torso = CFrame.new(
 		0.12 * shift + side * stretch * 0.025,
 		Pose.Height + breath * 0.026 - shirt * 0.047 - tracking * 0.10,

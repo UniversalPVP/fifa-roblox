@@ -20,7 +20,7 @@ local playerOrientation = CFrame.lookAt(ground, ground + Vector3.new(0.45, 0, -1
 local dusk = {
 	ClockTime = 17.85,
 	Brightness = 2.35,
-	ExposureCompensation = 0.17,
+	ExposureCompensation = 0.08,
 	Ambient = Color3.fromRGB(114, 125, 133),
 	OutdoorAmbient = Color3.fromRGB(129, 154, 165),
 	EnvironmentDiffuseScale = 0.46,
@@ -58,11 +58,11 @@ function MenuScene.new(parent)
 	local surround = layer(canvas, "OmbreNavigation", 0)
 	shade(surround, 0, {
 		NumberSequenceKeypoint.new(0, 0.12),
-		NumberSequenceKeypoint.new(0.31, 0.18),
-		NumberSequenceKeypoint.new(0.52, 0.89),
-		NumberSequenceKeypoint.new(0.69, 1),
-		NumberSequenceKeypoint.new(0.73, 0.74),
-		NumberSequenceKeypoint.new(0.785, 0.11),
+		NumberSequenceKeypoint.new(0.32, 0.13),
+		NumberSequenceKeypoint.new(0.51, 0.84),
+		NumberSequenceKeypoint.new(0.67, 1),
+		NumberSequenceKeypoint.new(0.72, 0.71),
+		NumberSequenceKeypoint.new(0.77, 0.065),
 		NumberSequenceKeypoint.new(1, 0.06),
 	})
 	-- Keep the grass and the kit neutral in the open centre of the composition.
@@ -77,7 +77,7 @@ function MenuScene.new(parent)
 	shade(edges, 90, {
 		NumberSequenceKeypoint.new(0, 0.54),
 		NumberSequenceKeypoint.new(0.18, 0.98),
-		NumberSequenceKeypoint.new(0.69, 1),
+		NumberSequenceKeypoint.new(0.67, 1),
 		NumberSequenceKeypoint.new(0.87, 0.62),
 		NumberSequenceKeypoint.new(1, 0.23),
 	})
@@ -104,7 +104,7 @@ function MenuScene.new(parent)
 	atmosphere.Name = "AtmosphereAccueil"
 	atmosphere.Color = Color3.fromRGB(175, 198, 208)
 	atmosphere.Decay = Color3.fromRGB(175, 146, 122)
-	atmosphere.Density, atmosphere.Offset, atmosphere.Haze, atmosphere.Glare = 0.28, 0.10, 1.22, 0.09
+	atmosphere.Density, atmosphere.Offset, atmosphere.Haze, atmosphere.Glare = 0.26, 0.10, 1.06, 0.065
 	local grade = Instance.new("ColorCorrectionEffect")
 	grade.Name = "ÉtalonnageAccueil"
 	grade.Saturation, grade.Contrast = -0.05, 0.07
@@ -114,12 +114,12 @@ function MenuScene.new(parent)
 	bloom.Intensity, bloom.Threshold, bloom.Size = 0.14, 1.75, 20
 	local focus = Instance.new("DepthOfFieldEffect")
 	focus.Name = "ProfondeurAccueil"
-	focus.FocusDistance, focus.InFocusRadius, focus.FarIntensity = 9.0, 24, 0.10
+	focus.FocusDistance, focus.InFocusRadius, focus.FarIntensity = 9.0, 9.5, 0.19
 	local lower = layer(canvas, "ContrasteAffiche", 1)
 	shade(lower, 90, {
 		NumberSequenceKeypoint.new(0, 1),
-		NumberSequenceKeypoint.new(0.32, 1),
-		NumberSequenceKeypoint.new(0.48, 0.12),
+		NumberSequenceKeypoint.new(0.405, 1),
+		NumberSequenceKeypoint.new(0.51, 0.07),
 		NumberSequenceKeypoint.new(1, 0.06),
 	})
 	local interiorShade = layer(canvas, "ContrasteDesRubriques", 1)
@@ -129,6 +129,13 @@ function MenuScene.new(parent)
 		NumberSequenceKeypoint.new(0.74, 0.92),
 		NumberSequenceKeypoint.new(1, 0.46),
 	})
+	-- Shade the overscan of the live squad and compact locker portraits. The world camera
+	-- still renders beyond the page, including in the space under the bench.
+	local matte = {}
+	for i, edge in { "Haut", "Bas", "Gauche", "Droite" } do
+		matte[i] = layer(canvas, "MargePortrait" .. edge, 1)
+		matte[i].Visible = false
+	end
 	local blur = Instance.new("BlurEffect")
 	blur.Name, blur.Size = "CalmeCoursive", 0
 	local self = setmetatable({
@@ -155,6 +162,8 @@ function MenuScene.new(parent)
 		}),
 		lower = lower,
 		interiorShade = interiorShade,
+		matte = matte,
+		matteWeight = 0,
 		canvas = canvas,
 		blur = blur,
 		travel = Travel.new(Venue.origin),
@@ -212,6 +221,7 @@ end
 
 -- Keep the dark end of the gradient behind the rail, clear of the 3D preview.
 function MenuScene:layout(portrait, home, compactCareer, contentTop)
+	self.compactCareer = compactCareer
 	self.lower.BackgroundTransparency = if home and portrait then 0 else 1
 	local gradient = self.surround
 	gradient.Rotation = 0
@@ -220,7 +230,7 @@ function MenuScene:layout(portrait, home, compactCareer, contentTop)
 		gradient.Rotation = 90
 		gradient.Transparency = NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 0.16),
-			NumberSequenceKeypoint.new(edge, 0.09),
+			NumberSequenceKeypoint.new(edge, 0.035),
 			NumberSequenceKeypoint.new(edge + 0.08, 1),
 			NumberSequenceKeypoint.new(0.90, 1),
 			NumberSequenceKeypoint.new(1, 0.17),
@@ -233,7 +243,7 @@ function MenuScene:layout(portrait, home, compactCareer, contentTop)
 			NumberSequenceKeypoint.new(0.09, 1),
 			NumberSequenceKeypoint.new(0.26, 1),
 			NumberSequenceKeypoint.new(0.58, 0.64),
-			NumberSequenceKeypoint.new(0.785, 0.11),
+			NumberSequenceKeypoint.new(0.77, 0.065),
 			NumberSequenceKeypoint.new(1, 0.06),
 		})
 	else
@@ -283,7 +293,8 @@ function MenuScene:frame(viewport, drift, breath)
 			viewport,
 			team,
 			drift,
-			self.canvas.AbsolutePosition
+			self.canvas.AbsolutePosition,
+			if team then (2 - (table.find(self.cast.group, marking) or 2)) * 2.08 else 0
 		)
 	end
 	return Cameras.frame(self.shot, Venue.origin, ground, aspect, drift, breath, self.pointer)
@@ -385,6 +396,49 @@ function MenuScene:prepare(dt)
 	self:buildNextRoom()
 end
 
+-- Use screen pixels to follow the aperture even during page easing.
+-- Avoid writing to four GUI elements on every frame at rest.
+function MenuScene:shadePortrait(alpha)
+	local strength = math.round(alpha * 100) / 100
+	local window = self.matteWindow
+	if not window or strength == 0 then
+		if self.matteStrength then
+			for _, edge in self.matte do
+				edge.Visible = false
+			end
+			self.matteStrength = nil
+		end
+		return
+	end
+	local corner = window.AbsolutePosition - self.canvas.AbsolutePosition
+	local size = window.AbsoluteSize
+	local extent = self.canvas.AbsoluteSize
+	if corner ~= self.matteCorner or size ~= self.matteSize or extent ~= self.matteExtent then
+		self.matteCorner, self.matteSize, self.matteExtent = corner, size, extent
+		local x, y = math.round(corner.X), math.round(corner.Y)
+		local right, bottom = math.round(corner.X + size.X), math.round(corner.Y + size.Y)
+		local top, base, left, side = table.unpack(self.matte)
+		top.Size = UDim2.new(1, 0, 0, y)
+		base.Position = UDim2.fromOffset(0, bottom)
+		base.Size = UDim2.new(1, 0, 1, -bottom)
+		left.Position = UDim2.fromOffset(0, y)
+		left.Size = UDim2.fromOffset(x, bottom - y)
+		side.Position = UDim2.fromOffset(right, y)
+		side.Size = UDim2.new(1, -right, 0, bottom - y)
+	end
+	if strength ~= self.matteStrength then
+		self.matteStrength = strength
+		for i, edge in self.matte do
+			-- The locker sign crosses the logo on shallow screens.
+			local cover = if i == 1 and self.matteWindow == self.careerAperture
+				then math.min(1, strength / 0.90)
+				else strength
+			edge.BackgroundTransparency = 1 - cover
+			edge.Visible = true
+		end
+	end
+end
+
 function MenuScene:update(dt: number)
 	local camera = workspace.CurrentCamera
 	if not self.visible or not camera then
@@ -436,6 +490,32 @@ function MenuScene:update(dt: number)
 			self.showcase = false
 		end
 	end
+	-- Keyboard and controller users can already edit the page while the
+	-- camera is travelling. Keep the 3D cutout covered until its subject
+	-- is framed. The camera sample owns the fade, including reversals.
+	local target = 0
+	if portrait then
+		local window = if self.shot == "Gallery" then self.teamAperture else self.careerAperture
+		if window then
+			local progress = if not self.showcase
+				then 1
+				elseif not self.detail or self.pendingMove then 0
+				elseif self.travel.tween then math.clamp((self.travel.fraction - 0.88) / 0.12, 0, 1)
+				else 1
+			local alpha = progress * progress * (3 - 2 * progress)
+			if self.shot == "Gallery" or self.compactCareer then
+				self.matteWindow = window
+				local opacity = if self.shot == "Locker" then 0.9 elseif viewport.X < viewport.Y then 0.95 else 0.84
+				target = alpha * opacity
+			end
+			if window.BackgroundTransparency ~= alpha then
+				window.BackgroundTransparency = alpha
+			end
+		end
+	end
+	local matteRate = if self.reducedMotion then 1 else 1 - math.exp(-frameTime * 28)
+	self.matteWeight += (target - self.matteWeight) * matteRate
+	self:shadePortrait(self.matteWeight)
 	local position = frame.Position - Venue.origin
 	local outdoors = position.Z < 49
 	self.player:setVisible(outdoors, self.reducedMotion == true)
@@ -451,7 +531,10 @@ function MenuScene:update(dt: number)
 		end
 	end
 	self.cast:update(dt, position, self.reducedMotion, self.shot)
-	local shadeTarget = if self.shot == "Pitch" or self.showcase then 1 else 0.68
+	local shadeTarget = if self.shot == "Pitch" or self.showcase
+		then 1
+		elseif self.shot == "Tactics" then 0.37
+		else 0.68
 	local rate = if self.reducedMotion then 1 else 1 - math.exp(-dt * 9)
 	self.interiorShade.BackgroundTransparency += (shadeTarget - self.interiorShade.BackgroundTransparency) * rate
 	self.focus.Enabled = outdoors

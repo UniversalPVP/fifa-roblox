@@ -1,5 +1,6 @@
 return table.freeze({
 	pine = Color3.fromRGB(4, 20, 15),
+	slate = Color3.fromRGB(13, 43, 34),
 	paper = Color3.fromRGB(244, 251, 246),
 	muted = Color3.fromRGB(186, 206, 194),
 	signal = Color3.fromRGB(66, 255, 115),

@@ -6,7 +6,7 @@ local Palette = require(script.Parent.MenuPalette)
 
 local ManagerCareerUI = {}
 ManagerCareerUI.__index = ManagerCareerUI
-local marginInk = Palette.pine:Lerp(Palette.rule, 0.32)
+local marginInk = Palette.muted
 local inset, gap = Grid.inset, Grid.gap
 local leagueWidth, leagueHeight, rosterHeight = 636, 416, 304
 local compactSideY = 432
@@ -65,15 +65,25 @@ function ManagerCareerUI.new(parent, config, send, getHomeClub)
 	)
 	local root = Instance.new("ScrollingFrame")
 	root.Name = "CarriereManager"
-	root.BorderSizePixel, root.BackgroundColor3, root.BackgroundTransparency = 0, Palette.pine, 0.19
+	root.BorderSizePixel, root.BackgroundColor3, root.BackgroundTransparency = 0, Palette.pine, 0.08
 	root.ScrollBarImageColor3, root.ScrollBarThickness = Palette.signal, 4
 	root.ScrollingDirection, root.Selectable = Enum.ScrollingDirection.Y, false
 	self.root = place(root, parent, 0, 0, Grid.pageWidth, 560)
-	self.title =
-		label(root, "Titre", "Carrière manager", 0, 0, Grid.pageWidth, Grid.titleHeight, 46, Palette.paper, true)
+	self.title = label(
+		root,
+		"Titre",
+		"Carrière manager",
+		inset,
+		0,
+		Grid.pageWidth,
+		Grid.titleHeight,
+		Grid.titleSize,
+		Palette.paper,
+		true
+	)
 	self.title.FontFace = CareerStyle.headingFont
-	self.subtitle = label(root, "Saison", "", 0, 56, Grid.pageWidth, 24, 15, Palette.muted)
-	self.headingRule = surface(root, "Filet", 0, 88, Grid.pageWidth, 1, Palette.rule, 0.57)
+	self.subtitle = label(root, "Saison", "", inset, 56, Grid.pageWidth, 24, 15, Palette.muted)
+	self.headingRule = surface(root, "Filet", inset, 88, Grid.pageWidth, 1, Palette.rule, 0.57)
 
 	local control = surface(root, "Club", inset, 104, 400, leagueHeight, Palette.pine, 1)
 	self.control = control
@@ -103,12 +113,12 @@ function ManagerCareerUI.new(parent, config, send, getHomeClub)
 		end
 	end)
 
-	local league = surface(root, "Championnat", 456, 104, leagueWidth, leagueHeight, Palette.paper, 0.03)
+	local league = surface(root, "Championnat", 456, 104, leagueWidth, leagueHeight, Palette.slate, 0.06)
 	self.league = league
 	self.columnRule = surface(root, "ColonneClub", 440, 120, 1, 384, Palette.rule, 0.68)
-	local tableTitle = label(league, "TitreClassement", "Classement", inset, 8, 588, 40, 25, Palette.pine, true)
+	local tableTitle = label(league, "TitreClassement", "Classement", inset, 8, 588, 40, 25, Palette.paper, true)
 	tableTitle.FontFace = CareerStyle.headingFont
-	surface(league, "FiletClassement", inset, 48, 588, 1, Palette.pine, 0.57)
+	surface(league, "FiletClassement", inset, 48, 588, 1, Palette.rule, 0.42)
 	local columns = {
 		{ "#", 24, 32 },
 		{ "Club", 72, 244 },
@@ -127,7 +137,7 @@ function ManagerCareerUI.new(parent, config, send, getHomeClub)
 		local rowY = 80 + (index - 1) * 32
 		local bg = surface(league, "Club" .. index, inset, rowY, 588, 32, Palette.signal, 1)
 		local mark = surface(bg, "ClubActif", 0, 0, 2, 31, Palette.signal, 0)
-		surface(bg, "Filet", 0, 31, 588, 1, Palette.pine, 0.8)
+		surface(bg, "Filet", 0, 31, 588, 1, Palette.rule, 0.7)
 		local values = { bg = bg, mark = mark }
 		for i, column in columns do
 			values[i] = label(
@@ -139,7 +149,7 @@ function ManagerCareerUI.new(parent, config, send, getHomeClub)
 				column[3],
 				32,
 				15,
-				Palette.pine,
+				Palette.paper,
 				i == 2 or i == #columns,
 				i ~= 2
 			)
@@ -150,7 +160,7 @@ function ManagerCareerUI.new(parent, config, send, getHomeClub)
 		self.rankRows[index] = values
 	end
 	local calendarTitle =
-		label(league, "TitreCalendrier", "Calendrier du club", inset, 216, 588, 32, 24, Palette.pine, true)
+		label(league, "TitreCalendrier", "Calendrier du club", inset, 216, 588, 32, 24, Palette.paper, true)
 	calendarTitle.FontFace = CareerStyle.headingFont
 	self.calendarRows = {}
 	for index = 1, (#self.clubs - 1) * 2 do
@@ -158,19 +168,19 @@ function ManagerCareerUI.new(parent, config, send, getHomeClub)
 			label(league, "Journee" .. index, "", inset, 248 + (index - 1) * 24, 588, 24, 15, marginInk)
 		self.calendarRows[index].FontFace = Palette.readout
 	end
-	self.clubList = surface(root, "ClubsDuChampionnat", 456, 104, leagueWidth, rosterHeight, Palette.paper, 0.03)
+	self.clubList = surface(root, "ClubsDuChampionnat", 456, 104, leagueWidth, rosterHeight, Palette.slate, 0.06)
 	local clubsTitle =
-		label(self.clubList, "Titre", "Clubs du championnat", inset, 8, 588, 40, 25, Palette.pine, true)
+		label(self.clubList, "Titre", "Clubs du championnat", inset, 8, 588, 40, 25, Palette.paper, true)
 	clubsTitle.FontFace = CareerStyle.headingFont
-	surface(self.clubList, "Filet", inset, 48, 588, 1, Palette.pine, 0.57)
+	surface(self.clubList, "Filet", inset, 48, 588, 1, Palette.rule, 0.42)
 	self.clubListRows = {}
 	for index, club in self.clubs do
 		local y = 56 + (index - 1) * 56
 		local row = surface(self.clubList, club.code, inset, y, 588, 56, Palette.signal, 1)
 		surface(row, "Couleur", 0, 12, 4, 32, club.color, 0)
-		surface(row, "Filet", 0, 55, 588, 1, Palette.pine, 0.8)
+		surface(row, "Filet", 0, 55, 588, 1, Palette.rule, 0.7)
 		label(row, "Code", club.code, gap, 0, 48, 56, 14, marginInk, true)
-		local name = label(row, "Nom", club.name, 72, 0, 492, 56, 24, Palette.pine, true)
+		local name = label(row, "Nom", club.name, 72, 0, 492, 56, 24, Palette.paper, true)
 		name.FontFace = CareerStyle.headingFont
 		self.clubListRows[index] = row
 	end
@@ -207,9 +217,9 @@ function ManagerCareerUI:layout(compact: boolean, height: number?)
 		self.root.CanvasPosition = Vector2.zero
 	end
 
-	self.title.Size = UDim2.fromOffset(width - gap, Grid.titleHeight)
-	self.subtitle.Size = UDim2.fromOffset(width - gap, 24)
-	self.headingRule.Size = UDim2.fromOffset(width - (if compact then 8 else 0), 1)
+	self.title.Size = UDim2.fromOffset(width - inset * 2, Grid.titleHeight)
+	self.subtitle.Size = UDim2.fromOffset(width - inset * 2, 24)
+	self.headingRule.Size = UDim2.fromOffset(width - inset * 2, 1)
 	self.columnRule.Visible = not compact
 	self.control.Size =
 		UDim2.fromOffset(if compact then width - 2 * inset else 400, if compact then 312 else leagueHeight)
@@ -271,7 +281,9 @@ function ManagerCareerUI:render()
 	allow(self.simulate, career ~= nil and career.next ~= nil, canAct and career ~= nil and career.next ~= nil)
 	if not career then
 		for index, row in self.clubListRows do
-			row.BackgroundTransparency = if self.clubs[index] == club then 0.83 else 1
+			local chosen = self.clubs[index] == club
+			row.BackgroundTransparency = if chosen then 0.86 else 1
+			row.Nom.TextColor3 = if chosen then Palette.signal else Palette.paper
 		end
 		self.subtitle.Text = "Championnat du Méridien   ·   Matchs aller et retour"
 		self.actionTitle.Text, self.fixture.Text = "PRENDRE UN CLUB", "Choisir l’équipe"
@@ -331,7 +343,7 @@ function ManagerCareerUI:render()
 		row.mark.Visible = ownClub
 		for i, value in values do
 			row[i].Text = tostring(value)
-			row[i].TextColor3 = if ownClub then Palette.pine else marginInk
+			row[i].TextColor3 = if ownClub then Palette.paper else marginInk
 		end
 	end
 	for _, fixture in career.fixtures do
@@ -344,7 +356,7 @@ function ManagerCareerUI:render()
 				scoreLine(fixture),
 				self.clubs[fixture.away].code
 			)
-			row.TextColor3 = if career.next and career.next.id == fixture.id then Palette.pine else marginInk
+			row.TextColor3 = if career.next and career.next.id == fixture.id then Palette.signal else marginInk
 		end
 	end
 end

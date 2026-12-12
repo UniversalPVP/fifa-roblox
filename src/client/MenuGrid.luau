@@ -5,6 +5,7 @@ return table.freeze({
 	inset = 24,
 	gap = 16,
 	titleHeight = 56,
+	titleSize = 42,
 	headerRule = 64,
 	pageWidth = 1116,
 	compactWidth = 580,

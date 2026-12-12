@@ -706,18 +706,18 @@ function Venue.new()
 		scene,
 		"Lumière du joueur",
 		Vector3.new(1.2, 4.45, -8.7),
-		Color3.fromRGB(255, 240, 223),
+		Color3.fromRGB(255, 236, 218),
 		18,
-		0.96,
+		0.81,
 		true
 	)
 	lightPlayer(
 		scene,
 		"Liseré du joueur",
 		Vector3.new(-7.3, 4.85, 1.9),
-		Color3.fromRGB(248, 201, 145),
+		Color3.fromRGB(246, 213, 171),
 		14,
-		0.54,
+		0.62,
 		false
 	)
 	local animated = flags(scene)

@@ -75,10 +75,10 @@ local function box(parent, name, x, y, w, h, color, radius)
 	return item
 end
 
-local function menuSheet(parent, name, x, y, width, height, transparency, paper)
-	local sheet = box(parent, name, x, y, width, height, if paper then Palette.paper else Palette.pine, 0)
+local function menuSheet(parent, name, x, y, width, height, transparency, highlighted)
+	local sheet = box(parent, name, x, y, width, height, if highlighted then Palette.slate else Palette.pine, 0)
 	sheet.BackgroundTransparency = transparency
-	CareerStyle.surface(sheet, if paper then Palette.signal else Palette.rule)
+	CareerStyle.surface(sheet, if highlighted then Palette.signal else Palette.rule)
 	return sheet
 end
 
@@ -141,7 +141,7 @@ function AcademyUI.new(parent, freePage, statsPage, catalog, launch, settings, o
 		launch("Tutorial", catalog.TutorialId)
 	end, "secondary")
 	MenuIcons.edge(self.guideEntry, "ChevronRight", 16, Palette.paper)
-	local overview = menuSheet(parent, "Disciplines", 0, 80, 216, panelHeight, 0.39, false)
+	local overview = menuSheet(parent, "Disciplines", 0, 80, 216, panelHeight, 0.16, false)
 	self.overview = overview
 	self.progress = write(overview, "Progression", "", 16, 8, 184, 40, 15, Palette.signal, true)
 	for i, category in categoryOrder do
@@ -157,7 +157,7 @@ function AcademyUI.new(parent, freePage, statsPage, catalog, launch, settings, o
 		rule.BackgroundTransparency, rule.Interactable = 0.52, false
 		self.categories[i] = entry
 	end
-	local list = menuSheet(parent, "Exercices", 232, 80, 408, panelHeight, 0.31, false)
+	local list = menuSheet(parent, "Exercices", 232, 80, 408, panelHeight, 0.13, false)
 	self.list = list
 	self.listTitle = menuTitle(list, "Discipline", "", 16, 8, 376, 40, 26)
 	for i = 1, 6 do
@@ -175,10 +175,10 @@ function AcademyUI.new(parent, freePage, statsPage, catalog, launch, settings, o
 	end
 	local details = menuSheet(parent, "Fiche", 656, 80, 460, panelHeight, 0.03, true)
 	self.details = details
-	self.drillTitle = menuTitle(details, "Titre", "", 24, 24, 412, 64, 30, Palette.pine)
-	self.drillGoal = write(details, "Objectif", "", 24, 96, 412, 48, 17, Palette.pine, true)
-	self.drillInstructions = write(details, "Consigne", "", 24, 152, 412, 96, 16, Palette.pine, false)
-	self.drillRecord = write(details, "Record", "", 24, 256, 412, 40, 17, Palette.pine, true)
+	self.drillTitle = menuTitle(details, "Titre", "", 24, 24, 412, 64, 30, Palette.paper)
+	self.drillGoal = write(details, "Objectif", "", 24, 96, 412, 48, 18, Palette.paper, true)
+	self.drillInstructions = write(details, "Consigne", "", 24, 152, 412, 96, 17, Palette.muted, false)
+	self.drillRecord = write(details, "Record", "", 24, 256, 412, 40, 16, Palette.signal, true)
 	for _, text in { self.drillTitle, self.drillGoal, self.drillInstructions, self.drillRecord } do
 		text.TextYAlignment = Enum.TextYAlignment.Top
 	end
@@ -189,11 +189,12 @@ function AcademyUI.new(parent, freePage, statsPage, catalog, launch, settings, o
 	end, "primary")
 	MenuIcons.edge(self.drillEntry, "ChevronRight", 18, Palette.pine)
 
-	local free = menuSheet(freePage, "Espace", 0, 80, compactWidth, 352, 0.03, true)
-	menuTitle(free, "Titre", "Arène libre", 24, 24, 528, 64, 42, Palette.pine)
-	write(free, "Consigne", catalog.Free.instructions, 24, 104, 528, 88, 20, Palette.pine, false)
-	write(free, "Mode", "AVEC GARDIEN   ·   TEMPS ILLIMITÉ", 24, 200, 528, 32, 15, Palette.pine, true)
-	local enter = action(free, "Entrer", "Entrer sur le terrain", 24, 272, 528, 56, function()
+	local free = menuSheet(freePage, "Espace", 0, 80, compactWidth, 264, 0.06, true)
+	self.freeHeading =
+		menuTitle(freePage, "Titre", "Arène libre", Grid.inset, 0, 360, Grid.titleHeight, Grid.titleSize)
+	write(free, "Consigne", catalog.Free.instructions, 24, 24, 528, 80, 20, Palette.paper, false)
+	write(free, "Mode", "AVEC GARDIEN   ·   TEMPS ILLIMITÉ", 24, 112, 528, 32, 15, Palette.signal, true)
+	local enter = action(free, "Entrer", "Entrer sur le terrain", 24, 184, 528, 56, function()
 		launch("FreeArena", catalog.FreeId)
 	end, "primary")
 	MenuIcons.edge(enter, "ChevronRight", 18, Palette.pine)
@@ -217,8 +218,8 @@ function AcademyUI.new(parent, freePage, statsPage, catalog, launch, settings, o
 			column = box(tally, "Colonne", x, 16, 1, 80, Palette.rule, 0)
 			column.BackgroundTransparency = 0.64
 		end
-		local name = write(tally, "Nom", description[2], x + 8, 16, step - 16, 24, 13, Palette.pine, true)
-		local value = menuTitle(tally, description[1], "0", x + 8, 40, step - 16, 56, 44, Palette.pine)
+		local name = write(tally, "Nom", description[2], x + 8, 16, step - 16, 24, 14, Palette.muted, true)
+		local value = menuTitle(tally, description[1], "0", x + 8, 40, step - 16, 56, 42, Palette.paper)
 		name.TextXAlignment, value.TextXAlignment = Enum.TextXAlignment.Center, Enum.TextXAlignment.Center
 		self.stats[description[1]] = value
 		self.tallyColumns[index] = { column = column, name = name, value = value }
@@ -259,8 +260,14 @@ function AcademyUI:layout(compact: boolean, height: number?)
 		scroller.CanvasPosition = Vector2.zero
 	end
 
-	place(self.menuHeading, 0, 0, if compact then compactWidth else 508, Grid.titleHeight)
-	self.menuHeading.TextSize = if compact then 38 else 42
+	place(
+		self.menuHeading,
+		Grid.inset,
+		0,
+		if compact then compactWidth - 2 * Grid.inset else 508,
+		Grid.titleHeight
+	)
+	self.menuHeading.TextSize = if compact then 38 else Grid.titleSize
 	place(self.guideEntry, if compact then 0 else 548, if compact then 64 else 8, if compact then 184 else 208, 40)
 	local arena = self.menuPage:FindFirstChild("FreeArena")
 	local stats = self.menuPage:FindFirstChild("Stats")
@@ -325,8 +332,9 @@ function AcademyUI:layout(compact: boolean, height: number?)
 			place(back, if compact then 384 else 924, 8, 192, 40)
 		end
 	end
-	place(self.statsHeading, 0, 0, if compact then 360 else 784, Grid.titleHeight)
-	self.statsHeading.TextSize = if compact then 38 else 42
+	place(self.statsHeading, Grid.inset, 0, if compact then 336 else 760, Grid.titleHeight)
+	self.statsHeading.TextSize = if compact then 38 else Grid.titleSize
+	self.freeHeading.TextSize = self.statsHeading.TextSize
 	local statsWidth = if compact then compactWidth else menuWidth
 	place(self.statsTally, 0, 80, statsWidth, 112)
 	local step = statsWidth / 5

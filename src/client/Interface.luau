@@ -41,7 +41,7 @@ local menuSignal = MenuPalette.signal
 local menuHeadline, menuLabel, menuReadout = MenuPalette.headline, MenuPalette.label, MenuPalette.readout
 local fixtureSize = Vector2.new(416, 364)
 local setupSize = Vector2.new(976, 424)
-local railWidth, railIconInset, railCaptionInset = 256, 8, 40
+local railWidth, railIconInset, railCaptionInset = 256, 8, 42
 local railItems = {
 	{ "Match rapide", "Match", "Pitch" },
 	{ "Carrière manager", "Career", "Briefcase" },
@@ -641,7 +641,7 @@ end
 local function readingSurface(parent, name, width, height)
 	local box = frame(parent, name, 0, 0, width, height, menuInk)
 	local veil = Instance.new("UIGradient")
-	veil.Transparency = NumberSequence.new(0.06, 0.09)
+	veil.Transparency = NumberSequence.new(0.035, 0.075)
 	veil.Parent = box
 	return box
 end
@@ -795,7 +795,7 @@ function Interface:buildMenu()
 		"FormatEquipe",
 		"11 CONTRE 11",
 		296,
-		4,
+		2,
 		120,
 		44,
 		14,
@@ -839,7 +839,7 @@ function Interface:buildMenu()
 	sweep.Color = ColorSequence.new(Color3.fromRGB(217, 255, 234), Color3.fromRGB(255, 240, 150))
 	sweep.Rotation, sweep.Parent = 15, self.play
 	menuActionIcon(self.play, "Play", 16, 19, menuInk)
-	self.configure = button(feature, "Configurer", "Configurer", 230, 300, 186, 52, false, function()
+	self.configure = button(feature, "Configurer", "Configurer", 232, 300, 184, 52, false, function()
 		self:selectPage("MatchSetup", "content")
 	end)
 	menuAction(self.configure, false)
@@ -1254,7 +1254,7 @@ function Interface:layoutSettingsPages(compact, compactHeight)
 	local settings = self.settingsPanel
 	settings.Size = UDim2.fromOffset(width, height)
 	place(settings.T, inset, 0, if compact then innerWidth else 552, MenuGrid.titleHeight)
-	settings.T.TextSize = if compact then 40 else 44
+	settings.T.TextSize = if compact then 38 else MenuGrid.titleSize
 	place(
 		self.settingsButton,
 		if compact then inset else right - 288,
@@ -1285,8 +1285,8 @@ function Interface:layoutSettingsPages(compact, compactHeight)
 	scroll.CanvasSize = UDim2.fromOffset(0, if compact then y - gap else height - settingsY - gap)
 	scroll.CanvasPosition = Vector2.zero
 	for _, descriptor in self.settingValues do
-		descriptor[1].TextSize = if compact then 21 else 15
-		descriptor[5].TextSize = if compact then 18 else 14
+		descriptor[1].TextSize = if compact then 21 else 16
+		descriptor[5].TextSize = if compact then 18 else 15
 	end
 
 	local controls = self.controlsPanel
@@ -1443,7 +1443,7 @@ function Interface:buildControlRows(token)
 				y + math.floor(index / columns) * cellHeight,
 				cellWidth,
 				cellHeight - 8,
-				panel,
+				MenuPalette.slate,
 				0.14
 			)
 			round(cell, 5)
@@ -1468,7 +1468,7 @@ function Interface:buildControlRows(token)
 				40,
 				cellWidth - 32,
 				cellHeight - 48,
-				if compact then 16 else 14,
+				if compact then 16 else 15,
 				MenuPalette.muted
 			)
 			description.TextWrapped = true
@@ -2824,7 +2824,7 @@ function Interface:layoutMatchSetup(compact)
 	local ruleY = MenuGrid.headerRule
 	box.Size = UDim2.fromOffset(width, if compact then 656 else setupSize.Y)
 	place(box.Intitule, inset, 0, inner - (if compact then 136 else 184), MenuGrid.titleHeight)
-	box.Intitule.TextSize = if compact then 29 else 42
+	box.Intitule.TextSize = if compact then 29 else MenuGrid.titleSize
 	place(box.Retour, right - (if compact then 120 else 168), 8, if compact then 120 else 168, 40)
 	place(box.Accent, inset, ruleY, 24, 2)
 	place(box.Filet, inset, ruleY, inner, 1)
@@ -2952,14 +2952,15 @@ function Interface:layoutMenu(viewport)
 		self.menuFeature.Position = UDim2.fromOffset(6, 6)
 	end
 	self.play.Size = UDim2.fromOffset(218, if shallow then 64 else 52)
-	self.configure.Size = UDim2.fromOffset(186, if shallow then 64 else 52)
+	self.configure.Size = UDim2.fromOffset(184, if shallow then 64 else 52)
 	self.menuFooter.Position = UDim2.fromOffset(left, height - 64)
 	self.menuFooter.Size = UDim2.fromOffset(usableWidth, 40)
 	self.menuFooterRule.Size = UDim2.fromOffset(usableWidth, 1)
 	self.menuHint.Size = UDim2.fromOffset(usableWidth * (if portrait then 1 else 0.58), 36)
+	self.profileStatus.TextSize = if portrait then 16 else 14
 	self.menuHint.TextSize = math.clamp(math.ceil(12 / scale), 15, 24)
 	for _, status in { self.startStatus, self.profileStatus } do
-		local statusWidth = usableWidth * (if portrait then 0.96 else 0.39)
+		local statusWidth = usableWidth * (if portrait then 1 else 0.39)
 		status.Position = UDim2.fromOffset(
 			usableWidth - statusWidth,
 			if status == self.startStatus and not portrait

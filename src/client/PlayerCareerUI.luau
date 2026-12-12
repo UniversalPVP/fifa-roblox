@@ -233,16 +233,16 @@ end
 local function buildMatchTab(self, hub)
 	local dashboard = frame(hub, "TableauDeBord", Palette.pine, 1)
 	self.dashboard = dashboard
-	local matchup = frame(dashboard, "Affiche", Palette.paper, 0.03)
+	local matchup = frame(dashboard, "Affiche", Palette.slate, 0.03)
 	CareerStyle.surface(matchup, Palette.signal)
 	self.matchup = matchup
-	self.season = label(matchup, "Saison", "", 13, Palette.pine, true)
-	self.homeTeam = display(matchup, "Domicile", "", 27, Palette.pine)
-	self.awayTeam = display(matchup, "Exterieur", "", 27, Palette.pine)
+	self.season = label(matchup, "Saison", "", 14, Palette.muted, true)
+	self.homeTeam = display(matchup, "Domicile", "", 27, Palette.paper)
+	self.awayTeam = display(matchup, "Exterieur", "", 27, Palette.paper)
 	fitTitle(self.homeTeam)
 	fitTitle(self.awayTeam)
 	self.awayTeam.TextXAlignment = Enum.TextXAlignment.Right
-	self.fixtureMarker = display(matchup, "Rencontre", "VS", 19, Palette.pine)
+	self.fixtureMarker = display(matchup, "Rencontre", "VS", 19, Palette.signal)
 	self.fixtureMarker.TextXAlignment = Enum.TextXAlignment.Center
 	self.homeStripe = frame(matchup, "CouleurDomicile", Palette.signal)
 	self.awayStripe = frame(matchup, "CouleurExterieur", Palette.rule)
@@ -360,7 +360,7 @@ function PlayerCareerUI.new(parent, config, send, getHomeClub, onNavigate, prese
 		tab = "match",
 		choices = {},
 	}, PlayerCareerUI)
-	self.heading = display(parent, "Titre", "Carrière joueur", 46, Palette.paper)
+	self.heading = display(parent, "Titre", "Carrière joueur", Grid.titleSize, Palette.paper)
 	self.headingLine = line(parent, "Soulignement", 0, 61, 1116)
 	buildPreview(self, parent)
 	buildEditor(self, parent)
@@ -473,8 +473,8 @@ function PlayerCareerUI:layout(compact: boolean, height: number?)
 	local column = if compact then width else 704
 	local y = if compact then 248 else 72
 	local available = if compact then viewportHeight - y else panelHeight
-	place(self.heading, 0, 0, width, Grid.titleHeight)
-	place(self.headingLine, 0, Grid.headerRule, width, 1)
+	place(self.heading, inset, 0, width - 2 * inset, Grid.titleHeight)
+	place(self.headingLine, inset, Grid.headerRule, width - 2 * inset, 1)
 	layoutPreview(self, compact, width)
 	for _, scroller in { self.editor, self.hub } do
 		place(scroller, 0, y, column, available)

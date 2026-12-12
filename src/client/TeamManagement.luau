@@ -10,7 +10,7 @@ TeamManagement.__index = TeamManagement
 
 local ink, raised = Palette.pine, Palette.pine:Lerp(Palette.rule, 0.22)
 local turf = Color3.fromRGB(25, 56, 41)
-local stripe = Color3.fromRGB(45, 80, 52)
+local stripe = Color3.fromRGB(34, 73, 52)
 local paint = Color3.fromRGB(222, 229, 198)
 local ice, gray, signal, line = Palette.paper, Palette.muted, Palette.signal, Palette.rule
 local selection = Palette.pine:Lerp(Palette.signal, 0.26)
@@ -119,7 +119,7 @@ end
 
 local function surface(parent, name, x, y, w, h, accent)
 	local result = box(parent, name, x, y, w, h, ink)
-	result.BackgroundTransparency = 0.12
+	result.BackgroundTransparency = 0.045
 	CareerStyle.surface(result, if accent then signal else line)
 	return result
 end
@@ -195,6 +195,13 @@ function TeamManagement.new(parent, sharedConfig, matchOptions, changedCallback,
 		stats = {},
 		roster = {},
 	}, TeamManagement)
+	-- Cover the gutters around the real 3D portrait. These masks share
+	-- the page scale, fade and exit animation and never own input.
+	self.gutter = box(parent, "EntreColonnes", BOARD_WIDTH, 0, Grid.gap, 432, ink)
+	self.gutter.Interactable = false
+	box(parent, "SousTerrain", 0, 336, BOARD_WIDTH, Grid.gap, ink).Interactable = false
+	self.ribbon = box(parent, "SousBanc", 0, 432, Grid.pageWidth, Grid.gap, ink)
+	self.ribbon.Interactable = false
 	self:buildPitch()
 	self:buildProfile()
 	self:buildTactics()
@@ -273,17 +280,17 @@ function TeamManagement:buildProfile()
 	box(profile, "BordDroit", PROFILE_WIDTH - profileInset, 0, profileInset, 160, ink)
 	box(profile, "BordHaut", profileInset, 0, profileContent, 16, ink)
 	box(profile, "FondAttributs", 0, 160, PROFILE_WIDTH, 272, ink)
-	box(hero, "Identité", 0, 0, 188, 144, ice)
+	box(hero, "Identité", 0, 0, 188, 144, Palette.slate)
 	self.portrait = box(hero, "Portrait", 188, 0, profileContent - 188, 144, ink)
 	self.portrait.BackgroundTransparency = 1
-	self.profileRole = label(hero, "Poste", "", 16, 8, 168, 24, ink, 13, true)
-	self.profileName = label(hero, "Nom", "", 16, 32, 168, 48, ink, 24, true)
+	self.profileRole = label(hero, "Poste", "", 16, 8, 168, 24, gray, 13, true)
+	self.profileName = label(hero, "Nom", "", 16, 32, 168, 48, ice, 24, true)
 	self.profileName.FontFace = CareerStyle.headingFont
 	self.profileName.TextWrapped = true
 	self.profileName.TextTruncate = Enum.TextTruncate.None
-	self.profileRating = label(hero, "Note", "", 16, 80, 68, 56, ink, 48, true)
+	self.profileRating = label(hero, "Note", "", 16, 80, 68, 56, signal, 46, true)
 	self.profileRating.FontFace = Palette.readout
-	self.profileFoot = label(hero, "Pied", "", 92, 80, 92, 56, ink, 12, true)
+	self.profileFoot = label(hero, "Pied", "", 88, 80, 96, 56, ice, 13, true)
 	label(profile, "Attributs", "Attributs", profileInset, 176, profileContent, 24, ice, 21, true).FontFace =
 		CareerStyle.headingFont
 	for index = 1, 6 do
@@ -361,6 +368,8 @@ function TeamManagement:layout(stacked)
 	local width = if stacked then BOARD_WIDTH - PROFILE_WIDTH - Grid.gap else Grid.pageWidth
 	local size = if stacked then TeamManagement.stackedSize else Vector2.new(Grid.pageWidth, 504)
 	self.parent.Size = UDim2.fromOffset(size.X, size.Y)
+	place(self.gutter, if stacked then PROFILE_WIDTH else BOARD_WIDTH, if stacked then 448 else 0, Grid.gap, 432)
+	place(self.ribbon, 0, 432, size.X, Grid.gap)
 	self.parent.Profil.Position = if stacked
 		then UDim2.fromOffset(0, 448)
 		else UDim2.fromOffset(BOARD_WIDTH + Grid.gap, 0)

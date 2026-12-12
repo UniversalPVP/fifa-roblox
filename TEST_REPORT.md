@@ -1,5 +1,69 @@
 # Rapport de tests
 
+## Version 2.17.0 · Finitions des menus · 12 décembre 2026
+
+Construction locale Rojo `build/PleinAxe-v2.17.0.rbxl` · SHA-256 `51EDA168E1729C2C0306C129B7152521F77B2D0AE967602A178211D088977881`. Les changements portent sur l’affichage du menu. Les modes, la simulation, les sauvegardes, les commandes et les ressources externes restent inchangés. Aucune publication Roblox.
+
+### Revue visuelle
+
+- **Accueil et réglages.** Le texte est un peu plus éloigné des pictogrammes. Les titres partagent une hauteur et une marge de référence. Les légendes de commandes et le statut du profil ont été revus sur petits écrans. Les dessins des icônes sont conservés.
+- **Carrières et entraînement.** Les listes de clubs, les fiches de saison et d’exercice utilisent un fond vert sombre avec un texte clair. Le club choisi, l’adversaire et les actions principales se distinguent davantage. Les titres de l’arène et des statistiques suivent la même grille.
+- **Scènes 3D.** L’exposition, les projecteurs, la profondeur de champ et le contraste de la salle tactique ont été ajustés. Dans la galerie, le joueur reste plus de trois quarts quand il échange avec ses coéquipiers. Le tissu, les coiffures et les emblèmes ont été contrôlés dans la scène. Les maillages et les textures n’ont pas été remplacés.
+- **Portraits.** En 414 × 896, le point de contrôle au sommet du crâne dépassait de 4,4 px dans un cas de référence. Après recadrage des deux aperçus, une deuxième inspection a révélé que le joueur pouvait encore apparaître de profil et ses jambes dépasser sous la fiche. La passe suivante adapte l’axe à sa place dans le groupe et atténue le décor autour du portrait. Le fondu suit la caméra sans retarder la prise de focus.
+
+- **Petits écrans.** Sur la capture en 896 × 414, l’inscription du vestiaire se superposait au logo. Le haut du décor est maintenant masqué à l’arrivée sur la fiche compacte. Dans l’accueil vertical, le joueur a été reculé et le dégradé déplacé pour dégager le ballon et le titre du match.
+
+### Contrôles dans Studio
+
+- **Méthode.** Mode Play Solo dans une copie Rojo instrumentée pour la première image, puis dans le fichier de livraison ouvert séparément. Le client de test utilise les interactions de l’interface et la caméra réelle. Les scripts temporaires restent hors de la construction de livraison.
+- **Personnages et fiches.** `studio-menu-details` a parcouru les 16 cartes de Vesper Rive et 23 fiches dans cinq catégories, en 1920 × 1080 puis en 414 × 896. Pour chaque joueur, il a comparé le nom, le numéro, la présence du maillot texturé et le point projeté au sommet du crâne. Chaque carte a été désélectionnée avant d’en ouvrir une autre. 570 contrôles par format, aucune anomalie détectée. Les exercices eux-mêmes n’ont pas été joués.
+- **Caméra et animation.** 16 contrôles de caméra, dont le passage par le tunnel, le changement de joueur et l’interruption d’un trajet. Les 16 contrôles de fondu et de mouvement et les 26 états de navigation ont réussi. En entrée manette injectée, 82 contrôles réussis sur la première passe et 81 sur la dernière, le nombre dépendant des images du trajet. La salle tactique apparaît après 1,08 à 1,10 s de trajet, la validation reçue pendant le trajet est conservée. Le contenu Carrière joueur est lisible de 132 à 133 ms après la prise de focus. Aucun flou résiduel au retour.
+- **Mouvements.** Lors du premier enchaînement de tests, la galerie était déjà animée au démarrage du test de dialogue et l’essai caméra suivant a commencé dans la mauvaise rubrique. Reprise dans une nouvelle session depuis Match rapide selon les prérequis. Les jongles gauche, droite, gauche, l’appui, la réponse d’un coéquipier, les regards, le geste au maillot et le retour du tissu ont été mesurés. Dérive du pied d’appui de 0,0074 stud, réponse en 3,39 s et extension du maillot de 0,042 stud. La caméra a ensuite validé son parcours complet.
+
+- **Boutons, icônes et sons.** 150 contrôles de souris, de focus, de pression, de retour et de déclenchement audio ont réussi. L’essai des sons surveille leur chargement et leur lecture, sans validation auditive sur chaque périphérique. Les 29 symboles ont été contrôlés à 16, 21, 31 et 42 pixels, soit 116 rendus chargés. La planche d’inspection et les captures de commandes clavier, souris, Xbox et PlayStation ont été relues.
+- **Manette émulée.** Navigation avec les boutons LB et RB, validation et retour dans l’émulateur de commandes de Studio. Pendant une autre séquence de 14 changements rapides, le test relève le focus, le survol et l’échelle des boutons quittés. Aucune anomalie de focus, de survol ou d’échelle détectée. Après stabilisation, une seule page visible (`Match`), transparence du contenu à 0, flou à 0,00. La rubrique multijoueur reste désactivée.
+- **Parcours.** Les captures couvrent les deux carrières sur profil local, la création du joueur, la progression, le classement, la configuration, les commandes, l’affectation puis son annulation, l’équipe, l’académie, l’arène et les statistiques. Lancement de Match rapide, pause, ouverture des remplacements, reprise et retour au menu.
+
+### Résolutions du fichier livré
+
+`studio-menu-layout` vérifie les limites, les alignements, les espacements et les zones d’action. `studio-menu-finish` vérifie les libellés, les fondus, le cadre des portraits en mouvement et la disparition des masques. Les totaux incluent des assertions répétées à des tailles et sur des images différentes. 6 548 contrôles cumulés.
+
+| Surface de jeu | Mise en page | Finitions | Échecs |
+|---|---:|---:|---:|
+| 1920 × 1080 | 459 | 634 | 0 |
+| 2560 × 1440 | 459 | 634 | 0 |
+| 1366 × 768 | 461 | 634 | 0 |
+| 896 × 414 | 432 | 639 | 0 |
+| 414 × 896 | 442 | 656 | 0 |
+| 390 × 844 | 442 | 656 | 0 |
+
+### Fluidité du menu
+
+Mesures `RenderStepped` en 1920 × 1080 sans enregistrement. Chaque passage comporte cinq secondes au repos puis six changements de rubrique avec 0,65 s d’intervalle et un retour à l’accueil. Les valeurs sont des millisecondes par image. Le P95 correspond au temps sous lequel sont rendues 95 % des images.
+
+| Passage | Accueil, P95 | Accueil, maximum | En mouvement, P95 | En mouvement, maximum | Images > 33,33 ms en mouvement |
+|---|---:|---:|---:|---:|---:|
+| A | 17,76 | 18,19 | 17,90 | 24,89 | 0 / 386 |
+| B | 17,64 | 19,13 | 18,04 | 77,97 | 3 / 378 |
+| C | 17,66 | 18,53 | 17,91 | 25,85 | 0 / 386 |
+| D | 17,37 | 17,89 | 17,71 | 24,82 | 0 / 388 |
+| E | 17,71 | 18,18 | 17,76 | 25,76 | 0 / 387 |
+| F | 17,53 | 18,20 | 17,96 | 34,12 | 1 / 383 |
+
+La série A et les séries B à E proviennent de deux sessions de la copie instrumentée. La série F provient du fichier local sans sonde. Ces six passages ont précédé le dernier ajustement des formats compacts. Sur les 2 308 images de transition, quatre ont dépassé 33,33 ms. Le pic de 77,97 ms du passage B n’a pas pu être attribué à une rubrique. Les trois parcours suivants ont été instrumentés avec le nom de la page et l’instant du dépassement. Aucun n’a reproduit ce pic. **Un ralentissement ponctuel reste possible.** Le témoin 2.16 affichait un P95 de 18,02 ms et un maximum de 34,15 ms sur un seul passage. Ces résultats ne prouvent pas de gain de performances durable.
+
+Premier tour de `studio-menu-cold` dans la copie instrumentée, avec des maxima arrondis de 33 ms pour Mon équipe, 25 ms pour la Carrière joueur, 30 ms pour les Paramètres, 22 ms pour la Carrière manager, 20 ms pour l’Entraînement et 24 ms pour Match rapide. Sur le deuxième tour, le maximum toutes rubriques confondues est de 25 ms.
+
+Le chargement d’un match a été mesuré séparément pendant cette même passe. Maximum de 68,6 ms dans la copie locale de test, puis de 57,1 ms dans le fichier local avec enregistrement en cours. Ces valeurs ne sont pas directement comparables. L’initialisation des joueurs et le moteur de match ne font pas partie de cette retouche du menu.
+
+**Après le dernier ajustement mobile.** Deux parcours supplémentaires de six transitions ont été réalisés hors enregistrement. Dans la copie instrumentée, P95 de 17,87 ms, maximum de 32,94 ms en mouvement et un pic de 48,20 ms au repos. Dans le fichier livré, médiane de 16,65 ms, P95 de 18,02 ms et maximum de 32,66 ms en mouvement, maximum de 31,41 ms au repos. Aucune des 768 images en mouvement de ces deux parcours n’a dépassé 33,33 ms. Lors du lancement d’une rencontre sur le fichier livré, le maximum atteint 57,60 ms avec la vidéo active.
+
+### Preuves et limites
+
+- **Compilation et analyse.** Sources Luau modifiées et deux tests compilés avec `luau-compile`. Selene, StyLua et contrôle des différences Git. La version Rojo livrée a été ouverte séparément dans Studio, avec vérification de l’absence de la sonde de démarrage et du dispositif de tir de test.
+- **Dossier d’envoi.** `build/PLEIN-AXE-Captures/A-LIRE.html` réunit 34 captures et cinq vidéos du mode Play. Les deux vidéos de navigation et les prises de lancement proviennent du fichier livré. Les tirs de but et de poteau sont préparés côté serveur dans une copie locale de même source. L’affichage, la lecture et l’interruption proviennent du jeu. La planche des pictogrammes est un écran temporaire de contrôle.
+- **Limites.** La manette a été émulée dans Studio. Le téléphone et la console physiques, le tactile au doigt, le rendu sur GPU mobile et les autres niveaux de qualité restent à vérifier. Les préréglages verticaux utilisent le focus et la validation clavier. Les vidéos sont limitées à environ 30 images/s. La capture du format 2560 × 1440 est ramenée à 1920 × 1080 par Studio. Aucun essai exhaustif des combinaisons de tenues, des sauvegardes, des matchs entiers, des saisons ou du multijoueur pendant cette revue du menu.
+
 ## Version 2.16.0 · Lecture des replays et interruption en plan large · 12 décembre 2026
 
 Construction locale Rojo `build/PleinAxe-v2.16.0.rbxl` · SHA-256 `B18CBC43E308CBAB830375C49F054DA5784A9891D16A1D87DB15B3E2CE624CEE`. La simulation, les décisions de match, les données sauvegardées, le cadrage et la durée du ralenti restent inchangés. Aucune publication Roblox.
