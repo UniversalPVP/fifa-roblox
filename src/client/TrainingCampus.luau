@@ -167,12 +167,23 @@ local function wingBand(g)
 			g:face(path(i, y, d), path(i + 1, y, d), path(i + 1, h, k), path(i, h, k), color)
 		end
 		-- Travel over each continuous change of section until the rear coping.
-		line(-0.5, 0, 1.33, 0, steel)
+		local entrance = i == -1 or i == 0
+		local sill = if entrance then 0 else 1.33
+		line(-0.5, 0, sill, 0, steel)
 		local width = (path(i, 0, 0) - path(i + 1, 0, 0)).Magnitude
 		local function lower(x, y, d)
-			return path(i + 1 - x / width, y + 1.33, d)
+			return path(i + 1 - x / width, y + sill, d)
 		end
-		Bay.opening(g, lower, width, 7.52, "Bureau", ink, 0.65, i)
+		Bay.opening(
+			g,
+			lower,
+			width,
+			8.85 - sill,
+			if entrance then "Porte" else "Bureau",
+			ink,
+			if entrance then 1.61 else 0.65,
+			i
+		)
 		line(8.85, 0, 8.85, -3, ink)
 		line(8.85, -3, 11.38, -3, pearl)
 		line(11.38, -3, 11.38, 0, zinc)
@@ -190,7 +201,9 @@ local function wingBand(g)
 		g:bar(path(i, 20.57, -2.37), path(i + 1, 20.57, -2.37), 0.31, pearl)
 		g:bar(path(i, 20.57, 21), path(i + 1, 20.57, 21), 0.34, pearl)
 		if i % 2 == 0 then
-			g:bar(path(i, -0.5, -2.01), path(i, 9, -2.01), 0.31, zinc)
+			if i ~= 0 then
+				g:bar(path(i, -0.5, -2.01), path(i, 9, -2.01), 0.31, zinc)
+			end
 			g:bar(path(i, 11.36, -1), path(i, 17.39, -1), 0.29, pearl, 0.66)
 		end
 	end
@@ -230,7 +243,68 @@ local function wingBand(g)
 		end
 	end
 end
+local function courtyard(root, make)
+	-- Follow the curve of the cantilever. The warm wash sits below the drip edge.
+	for j = -22, 22, 4 do
+		local a, b = path(j - 2, 8.74, -2.62), path(j + 2, 8.74, -2.62)
+		local center = (a + b) / 2
+		local line = make(
+			"Sous-face éclairée",
+			0,
+			0,
+			0,
+			0.27,
+			0.17,
+			(a - b).Magnitude - 0.65,
+			R(255, 215, 156),
+			Enum.Material.Neon
+		)
+		line.CFrame = CFrame.lookAt(center, b)
+		if (j + 22) % 8 == 0 or j == 22 then
+			local lamp = Instance.new("PointLight")
+			lamp.Color = R(255, 209, 147)
+			lamp.Brightness, lamp.Range = 1.65, 30
+			lamp.Parent = line
+		end
+	end
+	local tower = Mesh:bake("Mât des annexes", function(g)
+		g:loft(CFrame.identity, 8, {
+			{ 0, 0.61, 0.61, steel },
+			{ 1.4, 0.61, 0.61, zinc },
+			{ 1.6, 0.38, 0.38, steel },
+			{
+				27,
+				0.17,
+				0.17,
+				steel,
+			},
+		})
+		g:bar(V(-2.87, 26.5, 0), V(2.87, 26.5, 0), 0.23, zinc)
+		for _, s in { -1, 1 } do
+			g:bar(V(0, 24, 0), V(s * 2.35, 26.48, 0), 0.15, steel)
+			g:box(C(s * 1.52, 27.15, 0) * CFrame.Angles(-0.74, 0, 0), 2.73, 1.66, 0.52, ink)
+		end
+	end)
+	for _, s in { -1, 1 } do
+		for _, z in { -24, 24 } do
+			local cf = C(s * 174.6, -0.46, z) * CFrame.Angles(0, s * math.pi / 2, 0)
+			Mesh.put(tower, root, cf)
+			for _, k in { -1, 1 } do
+				local bulb =
+					make("Optique de l’annexe", 0, 0, 0, 2.52, 1.45, 0.11, R(213, 237, 255), Enum.Material.Neon)
+				bulb.CFrame = cf * C(k * 1.52, 27.15, 0) * CFrame.Angles(-0.74, 0, 0) * C(0, 0, -0.29)
+				if k == 1 then
+					local lamp = Instance.new("SpotLight")
+					lamp.Angle, lamp.Range, lamp.Brightness = 110, 60, 3.8
+					lamp.Color = R(222, 239, 255)
+					lamp.Parent = bulb
+				end
+			end
+		end
+	end
+end
 local function academy(root, make, text)
+	courtyard(root, make)
 	local shell = Mesh:bake("Galerie des Rives", wingBand)
 	Mesh.put(shell, root, CFrame.identity).CastShadow = true
 	local board = make("Enseigne", 0, 18.79, -111.5, 51, 2.95, 0.36, ink)

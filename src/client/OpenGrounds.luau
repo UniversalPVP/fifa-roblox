@@ -84,6 +84,48 @@ local function miniature(g)
 		g:bar(V(j * 0.394, 3, 0), V(j * 0.394, 0.03, 2.45), 0.024, white)
 	end
 end
+local function cart(g)
+	local r = Constants.Ball.Radius
+	for row = 1, 4 do
+		for i = -3, 3 do
+			for side = -1, 1 do
+				local center = C(i * 2 * r, 0.62 + (2 * row - 1) * r, side * 0.57)
+					* CFrame.Angles(i * 0.47, row * 0.74, 0.4 * side)
+				g:loft(center, 7, {
+					{ -r, r * 0.17, r * 0.17, teal },
+					{ -0.64 * r, r * 0.77, r * 0.77, white },
+					{ -0.18 * r, r, r, white },
+					{ 0.18 * r, r, r, teal },
+					{ 0.64 * r, r * 0.77, r * 0.77, white },
+					{ r, r * 0.17, r * 0.17, white },
+				})
+			end
+		end
+	end
+	g:box(V(0, 0.52, 0), 4.4, 0.19, 2.24, wire)
+	for _, s in { -1, 1 } do
+		for _, k in { -1, 1 } do
+			g:loft(
+				C(s * 1.87, 0.23, k * 0.92) * CFrame.Angles(0, 0, math.pi / 2),
+				10,
+				{ { -0.09, 0.23, 0.23, wire }, { 0.09, 0.23, 0.23, wire } }
+			)
+		end
+		for i = -5, 5 do
+			g:box(V(i * 0.43, 1.54, s * 1.08), 0.048, 1.97, 0.048, wire)
+		end
+		for i = -2, 2 do
+			g:box(V(s * 2.14, 1.54, i * 0.42), 0.048, 1.97, 0.048, wire)
+		end
+		g:bar(V(2.13, 2.49, s * 1.07), V(2.78, 2.94, s * 1.07), 0.095, wire)
+		for j = 1, 3 do
+			local y = 0.52 + j * 0.67
+			g:box(V(0, y, s * 1.07), 4.4, 0.1, 0.1, teal)
+			g:box(V(s * 2.14, y, 0), 0.1, 0.1, 2.16, teal)
+		end
+	end
+	g:box(V(2.78, 2.94, 0), 0.15, 0.15, 2.26, wire)
+end
 local function practice(root, make)
 	local mini = Mesh:bake("Mini-but", miniature)
 	local drill = Mesh:bake("Plots et échelle", equipment)
@@ -94,7 +136,7 @@ local function practice(root, make)
 			Mesh.put(drill, root, p * C(side * 46, 0, 0))
 			Mesh.put(mini, root, p * C(side * 76, 0, 2.3))
 			for j = 1, 4 do
-				local x = side * (61 + j * 0.68)
+				local x = side * (59.5 + j * (2 * r + 0.12))
 				local ball = make(
 					"Ballon de réserve",
 					x,
@@ -110,6 +152,7 @@ local function practice(root, make)
 					Enum.PartType.Cylinder
 			end
 		end
+		Mesh.put(Mesh:bake("Chariot à ballons", cart), root, C(sign * 31, -0.04, 73))
 		for j = 1, 4 do
 			local x = sign * (81 + j * 2)
 			make("Socle lesté", x, 0.015, -79, 1.4, 0.34, 0.85, wire)

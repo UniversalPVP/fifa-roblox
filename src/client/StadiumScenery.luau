@@ -1,3 +1,5 @@
+local Identity = require(script.Parent.VenueIdentity)
+local snapshot
 local Shared = game:GetService("ReplicatedStorage").PleinAxe
 local f = require(Shared.Constants).Field
 local Mesh = require(script.Parent.VenueMesh)
@@ -11,7 +13,7 @@ local function net(g)
 	-- The mouth is at local z=0. Tension at the top corners, slack at mid-span.
 	local function at(u, v, k)
 		local sag = (1 - u * u)
-		return V(u * w, v * (h - k * (0.65 + 0.25 * sag)), k * (d - 0.85 * v + 0.21 * math.sin(math.pi * v) * sag))
+		return V(u * w, v * (h - k * (0.65 + 0.39 * sag)), k * (d - 0.85 * v + 0.34 * math.sin(math.pi * v) * sag))
 	end
 	local function strand(a, b)
 		local axis = (b - a).Unit
@@ -45,6 +47,12 @@ local function net(g)
 		return at(u * 2 - 1, 1, k)
 	end)
 	for _, side in { -1, 1 } do
+		g:bar(at(side, 0, 1), at(side, 1, 1), 0.068, cord)
+		g:bar(at(side, 1, 0), at(side, 1, 1), 0.065, cord)
+		g:bar(at(side, 0, 0), at(side, 0, 1), 0.091, cord)
+		local stake = V(side * (w + 0.76), h + 0.42, d + 1.12)
+		g:bar(stake, stake * V(1, 0, 1), 0.113, R(108, 118, 123))
+		g:bar(stake, at(side, 1, 1), 0.048, cord)
 		weave(14, 1, function(k, v)
 			return at(side, v, k)
 		end)
@@ -107,12 +115,29 @@ local function report(message)
 end
 -- Only the canopy on the camera side can cut into the high broadcast shot.
 -- Build this list once per venue, never traverse the crowd on a render step.
+-- The menu campus is staged in the same world, beyond the stadium.
+-- Keep the distant scenery out of that set even when a build finishes in the menu.
+local horizon = {}
+local function showDistance(visible)
+	for _, item in horizon do
+		item.LocalTransparencyModifier = if visible then 0 else 1
+	end
+end
 local roofs = {}
-local roofNames = { Toiture = true }
+local roofNames = { Toiture = true, Suspension = true }
 local function indexRoof(root)
 	roofs = {}
+	table.clear(horizon)
+	local district = architecture:FindFirstChild("Quartier du stade")
+	for _, v in (if district then district:GetChildren() else {}) do
+		if v.Name == "Collines" or v.Name == "Lisière" then
+			table.insert(horizon, v)
+		end
+	end
 	for _, v in root:GetDescendants() do
-		if v:IsA("BasePart") and roofNames[v.Name] then
+		if v.Name == "Horizon urbain" or v.Name == "Baies lointaines" then
+			table.insert(horizon, v)
+		elseif v:IsA("BasePart") and roofNames[v.Name] then
 			local p = v.Position
 			local side = if math.abs(p.X) / 125 > math.abs(p.Z) / 86
 				then (if p.X > 0 then 1 else 2)
@@ -138,6 +163,10 @@ function StadiumScenery.update(cam)
 			list.hidden = hidden
 			for _, part in list.parts do
 				part.LocalTransparencyModifier = if hidden then 1 else 0
+				local label = part:FindFirstChildOfClass("SurfaceGui")
+				if label then
+					label.Enabled = not hidden
+				end
 			end
 		end
 	end
@@ -175,6 +204,14 @@ local function setTowers(arena, id)
 		end
 	end
 end
+local function applyCut(arena, id)
+	local replaced = id == 3 or id == 4 or id == 5
+	for _, part in arena.Pelouse:GetChildren() do
+		if part.Name == "Bande de tonte" or part.Name == "Raccord de tonte" then
+			part.LocalTransparencyModifier = if replaced then 1 else 0
+		end
+	end
+end
 local function assemble()
 	if building or not architecture or active and active:GetAttribute("Id") == wanted then
 		return
@@ -206,6 +243,9 @@ local function assemble()
 				end
 				active = root
 				indexRoof(root)
+				showDistance(playing ~= nil)
+				applyCut(architecture.Parent, if ok then id else 2)
+				Identity.refresh(root, snapshot)
 				setTowers(architecture.Parent, id)
 				root.Parent = architecture.Parent
 				architecture:SetAttribute("Ready", ok)
@@ -230,11 +270,16 @@ local function assemble()
 		building = false
 	end)
 end
-function StadiumScenery.select(id)
+function StadiumScenery.select(id, state)
+	snapshot = state
+	if id and active then
+		Identity.refresh(active, state)
+	end
 	if playing == id then
 		return
 	end
 	playing = id
+	showDistance(id ~= nil)
 	if not id then
 		return
 	end

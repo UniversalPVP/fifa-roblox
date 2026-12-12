@@ -126,7 +126,7 @@ incoming.OnClientEvent:Connect(function(update)
 		lastEvent = update.event
 	end
 	interface:updateState(state)
-	StadiumScenery.select(if state.phase == "Menu" then nil else state.venue)
+	StadiumScenery.select(if state.phase == "Menu" then nil else state.venue, state)
 end)
 
 task.spawn(function()

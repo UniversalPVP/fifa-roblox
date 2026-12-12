@@ -1,5 +1,50 @@
 # Rapport de tests
 
+## Version 2.23.0 · Quatre stades et le centre des Rives · 12 décembre 2026
+
+### Ce qui change
+
+- Les Saules conservent leur tribune bleue. Une buvette en bois avec comptoirs et mange-debout donne sur la promenade sud, à proximité du tableau municipal.
+- Au Méridien, cinq cabines de presse à baies en retrait occupent la tribune basse. Aux Docks, les poutres ajourées, le bassin des grues et une tonte en damier signalent le port. La Couronne reçoit un bandeau de toit bleu et or et deux grands tifos plissés aux devises des clubs.
+- Les écrans reprennent le score de la partie. Les drapeaux et les tifos suivent les équipes. La réaction du public se propage avec un léger décalage entre les rangées. Le quartier existant se prolonge par des lisières et des immeubles lointains. Les variantes partagent les mêmes 20 parcelles de premier plan.
+- Les bancs ont des abris cintrés et des bidons. Les tunnels reprennent les couleurs du lieu. Les filets sont bordés et tendus vers des piquets arrière. La surface de jeu, les limites, la physique et les règles restent identiques.
+- Les Rives accueillent l’entraînement de nuit. Les bornes guident vers une double entrée, les sous-faces diffusent une lumière chaude et quatre mâts éclairent les terrains annexes. Les ateliers comprennent deux chariots à ballons. Les annexes restent des décors.
+- Les deux premières saisons sont conservées. En saison 3, La Couronne accueille les deux dernières journées. Dès la saison 4, elle accueille les trois dernières. La coupe automatique y reste programmée. Aucun champ de profil ajouté.
+
+### Parcours réellement effectués
+
+- Rojo, construction locale depuis `default.project.json`. Mise en forme StyLua, analyse Selene et compilation Luau des fichiers touchés. Pas d’erreur ni d’avertissement Selene.
+- Roblox Studio, Play Solo, simulateur HD 1080, vue mesurée à 1 919 × 1 079. Inspection de la base 2.22.0 et de deux constructions intermédiaires. Deux sessions sur la construction livrée, démarrées depuis le menu. Match rapide automatique au Méridien, choix explicites via Configurer, pause et retour, Entraînement puis Arène libre aux Rives.
+- Les captures ont conduit à élargir les marges du score, à relever et à retendre le tifo, à prolonger les bandeaux dans les virages, à rapprocher la lisière et à ajuster les quais, l’allée et les lumières des Rives. Le relief et les immeubles distants sont masqués au retour dans le décor du menu.
+- `studio-envelope` a contrôlé les 20 parcelles et les accès de chacun des cinq sites. Les trois stades fermés ont quatre raccords de gradins et 68 pièces de toit, sans mât dans les tribunes. Les deux sites ouverts gardent quatre portails de service chacun.
+- `studio-grounds` contrôle les structures distinctives, les abris, la visibilité du relief, les tableaux, la tonte et l’absence de collision des éléments décoratifs. La première assertion des Docks cherchait le nom du gabarit avant son renommage en « Suspension ». Test corrigé pour dénombrer les maillages effectivement suspendus, puis rejoué sur les cinq sites. L’aire de remplacement vaut 28 560 studs² aux Docks, à La Couronne et aux Rives. Les bandes d’origine sont rétablies au retour sur les autres terrains.
+- Sur un but de Forge d’Onyx, les deux tableaux de La Couronne ont affiché 0–1. Voir les images 18 et 28. En déplaçant la caméra au-dessus du but est puis au niveau de la pelouse, les suspensions et le texte du score se sont masqués puis rétablis.
+- Côté serveur, `studio-smoke` a renvoyé 319 contrôles réussis. `studio-venues` a simulé 24 journées par carrière, avec sérialisation puis rechargement en mémoire à chaque journée. Séquences communes aux deux carrières, 112234, 223334, 233344 puis 333444 (1 Saules, 2 Méridien, 3 Docks, 4 Couronne). Rotation, choix explicite, valeurs invalides, coupe et entraînement contrôlés.
+
+### Mesures de rendu
+
+Même plongée de contrôle dans Studio, sans enregistrement vidéo, sur 210 intervalles RenderStepped par site après l’entrée. Temps en millisecondes. Une image plus longue correspond à un ralentissement.
+
+| Site | Spectateurs | Médiane | 95e centile | Maximum |
+|---|---:|---:|---:|---:|
+| Saules | 177 | 16,79 | 20,17 | 28,96 |
+| Méridien | 5 917 | 17,14 | 22,43 | 28,63 |
+| Docks | 7 297 | 17,02 | 21,35 | 78,98 |
+| Couronne | 10 398 | 17,35 | 21,13 | 24,72 |
+| Rives | 0 | 16,70 | 18,25 | 85,64 |
+
+Sur 420 images supplémentaires, le maximum est revenu à 34,09 ms aux Docks et 18,92 ms aux Rives. La même plongée à La Couronne sur la base 2.22.0 donnait 16,81 ms de médiane et 19,37 ms au 95e centile. La nouvelle version est légèrement plus coûteuse sur cet échantillon.
+
+La seconde session propre a confirmé les cinq sites, le masquage de 7, 8 et 31 éléments suspendus côté est respectivement au Méridien, aux Docks et à La Couronne et le retour au menu sans erreur console. Sur 360 images par site, maxima de 36,52 ms aux Docks, 74,22 ms à La Couronne et 20,91 ms aux Rives.
+
+Au premier changement vers La Couronne, le rideau pouvait se lever après 0,9 s alors que la construction prenait encore du temps. Le fondu se déclenche dès le remplacement de l’enceinte, avec un garde-fou de 2,4 s. Au chronométrage depuis le clic Jouer, le nouveau stade est apparu dans l’arborescence à 1,40 puis 1,35 s et le fondu a commencé à 1,49 puis 1,42 s. Aux Docks, mêmes contrôles à 1,09 / 1,19 puis 1,23 / 1,30 s. Aux Saules, 0,79 / 0,84 puis 0,82 / 0,86 s.
+
+### Limites et médias
+
+- `studio-match-launch`, deux départs automatiques de sept secondes au Méridien. Les 22 joueurs sont équipés en 673 et 679 ms. Les maxima de 105,82 et 91,38 ms se situent dans les 650 premières millisecondes. Les pics de lancement et quelques pointes isolées en jeu subsistent. Ces observations ne suffisent pas à les attribuer à un élément précis.
+- Essais locaux sur un PC. Aucun bord du monde visible sur les vues inspectées. Les caméras de visite ont été pilotées pour ces vérifications. Tous les angles de replay, appareils mobiles et niveaux de qualité ne sont pas couverts. Pas de match complet sur chaque site ni de reconnexion aux sauvegardes en ligne pendant cette passe.
+- `build/PLEIN-AXE-Captures/A-LIRE.html` rassemble 28 images de la construction livrée, cinq visites MP4 avec son du jeu (environ 11 s par site), le place local et ce rapport. L’image 06 utilise l’interface de jeu. Les autres vues sont cadrées pour inspecter les décors. Les visites ne sont pas des animations ajoutées au jeu.
+
 ## Version 2.22.0 · Bâtiments et jonctions des tribunes · 12 décembre 2026
 
 **Fichier de jeu** `build/PleinAxe-v2.22.0.rbxl`, produit avec Rojo. Empreinte SHA-256 `0ed832ae34dff9fb6567daba5843882d0071ee83deee7dd2f774d8531105d437`. Les contrôles et les prises de vue utilisent la copie de cette construction nommée `Final222.rbxl`.

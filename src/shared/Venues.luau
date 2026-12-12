@@ -40,7 +40,7 @@ Venues.list = table.freeze({
 	{
 		name = "Les Rives",
 		title = "CENTRE DES RIVES",
-		time = 18.39,
+		time = 18.83,
 		volume = 0,
 		energy = 0,
 		brightness = 1.8,
@@ -66,6 +66,12 @@ function Venues.career(season, round, clubs)
 		return 4
 	end
 	local progress = (round - 1) / rounds
+	-- Later seasons bring the big nights forward, even in a longer league.
+	if season >= 4 then
+		return if progress < 0.5 then 3 else 4
+	elseif season == 3 then
+		return if progress < 1 / 6 then 2 elseif progress < 2 / 3 then 3 else 4
+	end
 	local tier = if progress < 1 / 3 then 1 elseif progress < 2 / 3 then 2 else 3
 	return math.min(3, tier + math.min(season - 1, 1))
 end

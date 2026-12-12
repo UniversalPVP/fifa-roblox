@@ -1,3 +1,4 @@
+local Identity = require(script.Parent.VenueIdentity)
 local Shared = game:GetService("ReplicatedStorage").PleinAxe
 local S = require(Shared.Constants).Stadium
 local Plan = require(Shared.StadiumPlan)
@@ -231,7 +232,7 @@ local function folders(parent, name)
 	f.Name, f.Parent = name, parent
 	return f
 end
-local function flag(parent, origin, side, index)
+local function flag(root, parent, origin, side, index)
 	local rig = folders(parent, "Étendard")
 	local phase = index * 2.7
 	rig:SetAttribute("Motion", "Drapeau")
@@ -252,6 +253,9 @@ local function flag(parent, origin, side, index)
 		local tone = if i == 2 then cream elseif side == "H" then home[2] else away[2]
 		local strip = part("Lé", V(0.915, 2.1, 0.063), origin * C((i - 0.5) * 0.88, 0, 0), tone)
 		strip:SetAttribute("Segment", i)
+		if i ~= 2 then
+			Identity.registerFlag(root, strip, side)
+		end
 	end
 end
 
@@ -298,7 +302,7 @@ function Grandstand.build(arena, scenery, id)
 			end
 			if (id == 1 and i == 1 and bay == 3) or (id ~= 1 and bay % 2 == 1 and not portal) then
 				local y, z = Plan.row(if i == 4 then 3 else 5)
-				flag(detail, tile * C(-5, y + 4.4, z - 0.96), st.side, bay + i)
+				flag(arena, detail, tile * C(-5, y + 4.4, z - 0.96), st.side, bay + i)
 			end
 		end
 		task.wait()

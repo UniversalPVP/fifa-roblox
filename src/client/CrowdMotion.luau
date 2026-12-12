@@ -198,7 +198,9 @@ function CrowdMotion:energy(group)
 		self.reactionKind = nil
 		return 0
 	end
-	local damping = math.min(elapsed * 5, 1) * (1 - (elapsed / reaction.duration) ^ 1.8)
+	-- Cheering reaches the back rows a fraction later.
+	local delay = math.min(0.32, group.origin.Position.Y * 0.006 + group.phase % 1 * 0.1)
+	local damping = math.clamp((elapsed - delay) * 6, 0, 1) * (1 - (elapsed / reaction.duration) ^ 1.8)
 	local supports = not self.reactSide or group.side == self.reactSide
 	local response = if supports
 		then self.reactPressure
@@ -210,7 +212,10 @@ end
 function CrowdMotion:animateFan(group, energy)
 	local phase = group.phase
 	local kop = group.family == "Kop"
-	local jump = math.max(0, math.sin(self.time * 8 + phase * 0.6))
+	local jump = math.max(
+		0,
+		math.sin(self.time * 8 + phase * (if kop then 0.29 else 0.75) - group.origin.Position.Y * 0.09)
+	)
 	local wave = math.sin(self.time * 2.05 + phase)
 	local intensity = if kop then 1 else 0.34
 	local pose = group.origin

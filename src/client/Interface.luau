@@ -2535,7 +2535,9 @@ function Interface:updateState(state)
 		if not GuiService.ReducedMotionEnabled then
 			if not self.menu.Visible and state.venue then
 				self.pendingGround = state.venue
-				self.revealDeadline = os.clock() + 0.9
+				-- Reveal on the actual venue swap. This is only a safety limit
+				-- for a stalled build on the first visit to a large stadium.
+				self.revealDeadline = os.clock() + 2.4
 				self.curtain.BackgroundTransparency = 0
 				self.curtain.Visible = true
 			else

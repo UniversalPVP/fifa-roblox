@@ -12,7 +12,8 @@ local identity = Identity.defaults(1)
 identity.name = "Alex Rives"
 local p = Player.new(identity)
 local report = {}
-for season = 1, 2 do
+local expected = { "1,1,2,2,3,4", "2,2,3,3,3,4", "2,3,3,3,4,4", "3,3,3,4,4,4" }
+for season = 1, 4 do
 	local sequence = {}
 	for day = 1, rounds do
 		local a, b = Manager.nextFixture(m), Player.nextFixture(p)
@@ -26,17 +27,23 @@ for season = 1, 2 do
 		m = assert(Manager.load(Manager.serialize(m)), "Sauvegarde manager")
 		p = assert(Player.load(Player.serialize(p)), "Sauvegarde joueur")
 	end
-	assert(sequence[1] == season and sequence[rounds] == 4 and table.find(sequence, 3), "Dernière journée")
+	assert(
+		sequence[1] == ({ 1, 2, 2, 3 })[season] and sequence[rounds] == 4 and table.find(sequence, 3),
+		"Dernière journée"
+	)
 	table.insert(report, table.concat(sequence, ","))
-	if season == 1 then
+	if rounds == 6 then
+		assert(report[season] == expected[season], "Progression des enceintes")
+	end
+	if season < 4 then
 		m = assert(Manager.newSeason(m), "Saison manager")
 		p = assert(Player.newSeason(p), "Saison joueur")
 	end
 end
 local index = 0
-for _, expected in { 2, 3, 1, 4, 2 } do
+for _, target in { 2, 3, 1, 4, 2 } do
 	local id, nextIndex = V.quick("Match", false, 0, index)
-	assert(id == expected, "Rotation")
+	assert(id == target, "Rotation")
 	index = nextIndex
 end
 for _, bad in { -1, 1.5, 5, math.huge, "3", false, {}, 0 / 0 } do

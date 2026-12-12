@@ -1,3 +1,4 @@
+local Identity = require(script.Parent.VenueIdentity)
 local Shared = game:GetService("ReplicatedStorage").PleinAxe
 local Plan = require(Shared.StadiumPlan)
 local Constants = require(Shared.Constants)
@@ -175,7 +176,22 @@ local sponsors = {
 	{ "VECTEUR", R(159, 46, 48), paper },
 	{ "PLEIN  AXE", R(231, 227, 211), ink },
 }
-local function boards(venue, text)
+local partners = {
+	[3] = {
+		{ "LES DOCKS", trim, paper },
+		{ "TRANSIT   /   03", dark, paper },
+		{ "QUAI NORD", paper, ink },
+		{ "PLEIN AXE", R(41, 63, 132), paper },
+	},
+	[4] = {
+		{ "LA COURONNE", R(21, 35, 63), paper },
+		{ "ÉDITION   /   OR", R(214, 179, 114), dark },
+		{ "PLEIN  AXE", dark, paper },
+		{ "ATELIER  XI", R(23, 50, 82), paper },
+	},
+}
+local function boards(venue, text, id)
+	local circuit = partners[id] or sponsors
 	local parent = group(venue, "Panneaux piste")
 	for n, st in Plan.stands do
 		local make = builder(parent, st.frame)
@@ -187,7 +203,7 @@ local function boards(venue, text)
 			end
 			local x = (i - (count + 1) * 0.5) * w
 			local z = if st.width == S.Bay then -10 else -9
-			local sponsor = sponsors[(i + n * 2 - 1) % #sponsors + 1]
+			local sponsor = circuit[(i + n * 2 - 1) % #circuit + 1]
 			local panel = make(
 				"Annonceur",
 				x,
@@ -206,13 +222,133 @@ local function boards(venue, text)
 	end
 end
 
+local function shell(g, ribs)
+	local edge = {
+		V(0, 0.22, -3.94),
+		V(0, 2.52, -3.99),
+		V(0, 3.54, -4.18),
+		V(0, 4.27, -4.65),
+		V(0, 4.8, -5.43),
+		V(0, 5.08, -6.29),
+		V(0, 5.19, -7.42),
+		V(0, 5.16, -9),
+	}
+	local endPost = V(0, 0.23, -8.99)
+	local span = V(8.42, 0, 0)
+	for i = 2, #edge do
+		local a, b = edge[i - 1], edge[i]
+		if ribs then
+			for j = -2, 2 do
+				g:bar(a + span * j / 2, b + span * j / 2, 0.139, steel)
+			end
+			if i == 2 or i == 6 then
+				g:bar(b - span, b + span, 0.103, steel)
+			end
+		else
+			g:face(a - span, b - span, b + span, a + span, R(180, 204, 205))
+			for _, s in { -1, 1 } do
+				g:tri(
+					g:vertex(endPost + span * s),
+					g:vertex(a + span * s),
+					g:vertex(b + span * s),
+					R(173, 200, 206)
+				)
+			end
+		end
+	end
+	if not ribs then
+		return
+	end
+	for _, s in { -1, 1 } do
+		g:bar(endPost + span * s, edge[#edge] + span * s, 0.164, steel)
+		g:box(V(s * 8.46, 0.55, -6.48), 0.18, 0.71, 5.08, steel)
+	end
+	-- Insulated crate and a removable rack of six bottles.
+	g:box(V(6.76, 0.64, -8.39), 2.72, 1.08, 1.31, R(194, 74, 43))
+	g:box(V(6.76, 1.19, -8.39), 2.83, 0.19, 1.41, paper)
+	for k = 1, 6 do
+		local x = 5.28 + k * 0.42
+		g:loft(C(x, 1.28, -8.4), 7, {
+			{ 0, 0.16, 0.16, ink },
+			{ 0.62, 0.16, 0.16, ink },
+			{ 0.69, 0.11, 0.11, paper },
+			{
+				0.81,
+				0.07,
+				0.07,
+				trim,
+			},
+		})
+	end
+end
+local function dugouts(root, make, text, id, tone)
+	local glass = Mesh:bake("Polycarbonate cintré", function(g)
+		shell(g, false)
+	end)
+	local frame = Mesh:bake("Arceaux et bidons", function(g)
+		shell(g, true)
+	end)
+	for _, s in { -1, 1 } do
+		local x = s * 20.85
+		local seat = Plan.stands[1].frame * C(x, 0, 0)
+		local pane = Mesh.put(glass, root, seat)
+		pane.Transparency, pane.DoubleSided = 0.46, true
+		Mesh.put(frame, root, seat)
+		make("Estrade", x, 0.056, -6.5, 17, 0.24, 5.44, steel, metal)
+		local label = make("Abri", x, 4.89, -9, 17.05, 0.73, 0.27, tone)
+		text(label, front, if id == 5 then "LES RIVES" elseif s == 1 then "DOMICILE" else "VISITEURS", paper)
+		for _, sign in { -1, 1 } do
+			make("Zone technique", x + 9.1 * sign, 0.023, -9.6, 0.12, 0.028, 5.6, paper)
+		end
+		make("Zone technique", x, 0.023, -12.4, 18.3, 0.028, 0.12, paper)
+	end
+end
+local function cut(parent, id)
+	if id < 3 then
+		return
+	end
+	local f = Constants.Field
+	local nx, nz =
+		if id == 3 then 12 elseif id == 4 then 14 else 1, if id == 3 then 8 elseif id == 4 then 8 else 10
+	local w, l = 2 * f.HalfLength / nx, 2 * f.HalfWidth / nz
+	local light = if id == 5 then R(61, 131, 84) else R(74, 137, 77)
+	local deep = if id == 5 then R(56, 122, 78) else R(55, 116, 68)
+	local turf = group(parent, "Tonte")
+	for i = 1, nx do
+		for j = 1, nz do
+			local t = if id == 4 then (i % 2 * 0.7 + j % 2 * 0.3) else (i + j) % 2
+			block(
+				turf,
+				"Coupe",
+				V(w, 0.12, l),
+				V((i - 0.5) * w - f.HalfLength, -0.06, (j - 0.5) * l - f.HalfWidth),
+				deep:Lerp(light, t),
+				Enum.Material.Grass
+			)
+		end
+	end
+end
 local function touchline(parent, text, id)
 	local root = group(parent, "Tunnel et bancs")
 	local make = builder(root, Plan.stands[1].frame)
-	make("Moquette", 0, 0.01, 8, 15.2, 0.09, 39, ink, Enum.Material.Fabric)
+	local tone = Envelope.fascia[id] or ink
+	dugouts(root, make, text, id, tone)
+	if id == 5 then
+		make("Allée du centre", 0, 0.01, 13.25, 13, 0.11, 33.5, tone, Enum.Material.Concrete)
+		for _, s in { -1, 1 } do
+			make("Liseré", s * 6.28, 0.08, 13.25, 0.16, 0.025, 33.5, paper)
+			for j = 0, 3 do
+				local z = j * 6 + 2
+				make("Borne", s * 6.69, 0.97, z, 0.43, 2.1, 0.43, dark, metal)
+				make("Balise", s * 6.69, 1.82, z, 0.45, 0.33, 0.45, paper, Enum.Material.Neon)
+			end
+		end
+		return
+	end
+	make("Moquette", 0, 0.01, 8, 15.2, 0.09, 39, tone, Enum.Material.Fabric)
 	make("Plafond", 0, 8.22, 10.36, 24, 0.84, 26, dark, metal)
 	make("Vestiaire", 0, 4.35, 23, 24, 9, 0.5, dark)
-	local tone = Envelope.fascia[id] or ink
+
 	local lintel = make("Fronton", 0, 9.21, 6.45, 24, 2.4, 18, tone, metal)
 	text(lintel, front, Venues.list[id].title, paper, Enum.Font.GothamBlack)
 	make("Encadrement", 0, 7.94, -2.62, 24, 0.31, 0.3, limestone)
@@ -248,23 +384,11 @@ local function touchline(parent, text, id)
 		end
 		make("Pilier de l’entrée", side * 7.8, 3.8, -2.67, 1, 8.3, 0.8, limestone, concrete)
 		make("Bande de rive", side * 6.8, 0.081, 8, 0.21, 0.03, 39, paper)
-		make("Parement", side * 7.6, 2.13, 10, 0.34, 4.3, 24, ink)
+		make("Parement", side * 7.6, 2.13, 10, 0.34, 4.3, 24, tone)
 		make("Rampe d’accès", side * 7.16, 2.42, 10, 0.14, 0.14, 24, limestone, metal)
 		make("Encadrement intérieur", side * 5, 3.5, 22.64, 6, 7, 0.25, steel, metal)
-		local x = side * 20.85
-		local shell = make("Coque de l’abri", x, 4.86, -6.45, 17.1, 0.24, 5.1, tone, metal, -0.065)
-		shell.CastShadow = true
-		make("Dossier de l’abri", x, 2.04, -3.93, 17, 4.64, 0.27, dark)
-		make("Estrade", x, 0.056, -6.5, 17, 0.24, 5.44, steel, metal)
-		local label = make("Abri", x, 4.61, -9, 17.05, 0.86, 0.27, tone)
-		text(label, front, if side == 1 then "DOMICILE" else "VISITEURS", paper)
-		for _, sign in { -1, 1 } do
-			make("Vitrage", x + 8.29 * sign, 2.51, -6.54, 0.18, 4.66, 4.8, R(139, 168, 173), Enum.Material.Glass).Transparency =
-				0.54
-			make("Montant", x + 8.29 * sign, 2.43, -8.84, 0.17, 4.77, 0.18, steel, metal)
-			make("Zone technique", x + 9.1 * sign, 0.023, -9.6, 0.12, 0.028, 5.6, paper)
-		end
-		make("Zone technique", x, 0.023, -12.4, 18.3, 0.028, 0.12, paper)
+		make("Vantail", side * 0.94, 3.35, 22.58, 1.82, 6.6, 0.22, ink, metal)
+		make("Poignée de sortie", side * 0.33, 3.25, 22.39, 0.12, 1.21, 0.13, paper, metal)
 	end
 end
 
@@ -337,8 +461,10 @@ function Bowl.build(venue, id)
 				)
 			end
 		end
-		boards(venue, panelText)
+		boards(venue, panelText, id)
 	end
 	touchline(venue, panelText, id)
+	cut(venue, id)
+	Identity.build(venue, id, builder, panelText)
 end
 return Bowl

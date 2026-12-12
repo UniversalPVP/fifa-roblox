@@ -9,9 +9,9 @@ local glass, glass2 = R(66, 83, 91), R(108, 126, 133)
 local bark = R(88, 69, 55)
 local function ridge(g)
 	local rings = {}
-	for i, dist in { 600, 668, 749, S.Horizon - 18 } do
+	for i, dist in { 378, 524, 668, S.Horizon - 18 } do
 		local row = {}
-		local height = ({ -8, 24, 58, 97 })[i]
+		local height = ({ -3, 21, 54, 95 })[i]
 		for j = 1, 104 do
 			local a = j * 2 * math.pi / 104
 			local y = height
@@ -117,6 +117,23 @@ local function parking(g)
 	end
 end
 
+-- Low-poly wooded slopes cover the seam between the built district and the skyline.
+-- Author a single 18-degree section, without thousands of individual tree parts.
+local function thicket(g)
+	local rng = Random.new(118)
+	for k = 1, 38 do
+		local x = (k - 19.5) * 3.9
+		local height = rng:NextNumber(13, 29)
+		local spread = rng:NextNumber(6, 12)
+		local tone = R(42, 72, 61):Lerp(R(85, 106, 65), rng:NextNumber())
+		local cf = C(x, 0, rng:NextNumber(-20, 17) - x * x / 900)
+		g:loft(cf, 6, {
+			{ 0, spread, spread, tone },
+			{ height * 0.68, spread, spread, tone },
+			{ height, spread * 0.36, spread * 0.41, tone:Lerp(white, 0.12) },
+		})
+	end
+end
 function District.build(_arena, scenery)
 	local root = Instance.new("Folder")
 	root.Name, root.Parent = "Quartier du stade", scenery
@@ -139,7 +156,9 @@ function District.build(_arena, scenery)
 
 	local paint = { R(172, 77, 59), R(70, 102, 133), R(189, 188, 183), R(91, 97, 96), white, R(64, 68, 82) }
 
-	Mesh.put(hills, root, C(0, 0, 0)).DoubleSided = true
+	local landscape = Mesh.put(hills, root, C(0, 0, 0))
+	landscape.DoubleSided = true
+	landscape.LocalTransparencyModifier = 1
 	for n = 1, 4 do
 		local ns = n % 2 == 1
 		local frame = CFrame.Angles(0, (n - 1) * math.pi * 0.5, 0) * C(0, -1.02, if ns then 154 else 192)
@@ -174,7 +193,7 @@ function District.build(_arena, scenery)
 		end
 		Blocks.build(root, frame, n, length)
 		for j = -6, 6 do
-			local cf = frame * C(j * 63, -1, 169)
+			local cf = frame * C(j * 63, -1, if n == 3 then 206 else 169)
 			Mesh.put(woods, root, cf, V(1.7, 1.6, 1.6))
 		end
 		task.wait()
@@ -182,6 +201,11 @@ function District.build(_arena, scenery)
 	for j = 0, 39 do
 		local side = CFrame.Angles(0, j * math.pi / 20, 0) * C(0, -1.7, 407)
 		Mesh.put(woods, root, side, V(1.71, 1.3 + math.sin(j) * 0.45, 1.6))
+	end
+	local line = Mesh:bake("Lisière", thicket)
+	for j = 0, 19 do
+		local frame = CFrame.Angles(0, math.pi * j / 10, 0) * C(0, -2.1, 459)
+		Mesh.put(line, root, frame, V(1, 1 + 0.32 * math.sin(j * 3.7), 1)).LocalTransparencyModifier = 1
 	end
 	root:SetAttribute("Horizon", S.Horizon)
 end
