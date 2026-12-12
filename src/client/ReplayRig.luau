@@ -46,14 +46,15 @@ function ReplayRig.state(track): number
 	return state
 end
 
-local function isolate(clone: Instance, hidden: boolean?)
+local function isolate(clone: Instance, hidden: boolean?, keepWelds: boolean?)
 	if clone:IsA("BasePart") then
 		clone.Anchored, clone.CanCollide, clone.CanTouch, clone.CanQuery = true, false, false, false
 		clone.LocalTransparencyModifier = 0
 	end
 	for _, item in clone:GetDescendants() do
 		if item:IsA("BasePart") then
-			item.Anchored, item.CanCollide, item.CanTouch, item.CanQuery = true, false, false, false
+			item.Anchored = not keepWelds or item:GetAttribute("PoseIndex") ~= nil
+			item.CanCollide, item.CanTouch, item.CanQuery = false, false, false
 			item.LocalTransparencyModifier = if hidden then 1 else 0
 		elseif
 			item:IsA("BillboardGui")
@@ -98,14 +99,25 @@ function ReplayRig.cloneBall(source: BasePart, scene)
 	if not ball then
 		return nil
 	end
-	isolate(ball)
+	isolate(ball, false, scene.event.fullScreen)
 	scene.parts[1] = ball
-	bindDetails(ball, scene, { [ball] = 1 })
-	scene.ballEnd, scene.ballDetails = #scene.parts, #scene.details
-	-- A BasePart pivot does not carry its now-unwelded panels.
-	for _, part in scene.parts do
-		part.CFrame = CFrame.new(0, -510, 0)
+	if scene.event.fullScreen then
+		-- Before entering Workspace the welds are inactive. Move the entire
+		-- shell by the same offset to preserve its rest shape.
+		local delta = CFrame.new(0, -320, 0) * ball.CFrame:Inverse()
+		for _, panel in ball:GetDescendants() do
+			if panel:IsA("BasePart") then
+				panel.CFrame = delta * panel.CFrame
+			end
+		end
+		ball.CFrame = delta * ball.CFrame
+	else
+		bindDetails(ball, scene, { [ball] = 1 })
+		for _, part in scene.parts do
+			part.CFrame = CFrame.new(0, -510, 0)
+		end
 	end
+	scene.ballEnd, scene.ballDetails = #scene.parts, #scene.details
 	ball.Parent = scene.folder
 	return ball
 end
@@ -147,7 +159,7 @@ function ReplayRig.clone(source, scene, limit: number)
 			end
 		end
 	end
-	isolate(model, not scene.event.fullScreen)
+	isolate(model, not scene.event.fullScreen, scene.event.fullScreen)
 	local driverParts = ReplayRig.poses(model, limit)
 	local drivers, indices = {}, table.create(limit)
 	local start, firstLink = #scene.parts + 1, #scene.details + 1
@@ -156,7 +168,11 @@ function ReplayRig.clone(source, scene, limit: number)
 		scene.parts[index] = part
 		drivers[part], indices[pose] = index, index
 	end
-	bindDetails(model, scene, drivers)
+	-- Full-screen rigs live in Workspace. Keep their authored welds so that
+	-- moving the fifteen recorded bones carries the whole kit with them.
+	if not scene.event.fullScreen then
+		bindDetails(model, scene, drivers)
+	end
 	-- Do not put twenty skinned assemblies into the same renderer cluster.
 	-- Returning a single actor there would invalidate all the neighbours.
 	local slot = #scene.rigs
@@ -176,7 +192,6 @@ function ReplayRig.clone(source, scene, limit: number)
 		slot = source.slot,
 		name = source.name,
 		indices = indices,
-		parking = parking,
 		onScreen = false,
 		first = start,
 		last = #scene.parts,

@@ -1,5 +1,67 @@
 # Rapport de tests
 
+## Version 2.16.0 · Lecture des replays et interruption en plan large · 12 décembre 2026
+
+Construction locale Rojo `build/PleinAxe-v2.16.0.rbxl` · SHA-256 `B18CBC43E308CBAB830375C49F054DA5784A9891D16A1D87DB15B3E2CE624CEE`. La simulation, les décisions de match, les données sauvegardées, le cadrage et la durée du ralenti restent inchangés. Aucune publication Roblox.
+
+### Résultats
+
+- **Interruption pendant le plan large**. Le maximum des dix premières images de retour passe de 38,8–47,5 ms sur trois prises témoins à **22,3–24,8 ms** sur six essais après correction. La médiane passe de 41,5 à 24,7 ms, soit 40,5 % de moins. Après les dix premières images, aucun intervalle supérieur à 22,8 ms pendant le reste de la première seconde sur ces six essais.
+- **Lecture intégrale d’un but**. La médiane des P95 par prise passe de **28,8 à 22,5 ms**. Sur les 1,5 premières secondes elle descend de 28,9 à 23,0 ms. Le pic le plus élevé des quatre lectures finales complètes est de 25,9 ms. À la fin automatique, le pic médian sur dix images descend de 33,5 à 21,0 ms.
+- **Les 60 images/s constantes ne sont pas garanties.** Les 14 prises finales sans vidéo ne dépassent pas 33,33 ms pendant le ralenti ou la première seconde du retour, mais plusieurs intervalles dépassent 16,67 ms. Le pire intervalle de lecture des 14 prises est de 31,6 ms pendant le test du passage tardif. Hors replay, le lancement du premier match reste plus lourd, avec des pointes de 56,4 et 54,7 ms sur les deux sessions.
+- Les deux versions ont été rejouées sur ce PC en Play Solo à 1920 × 1080 simulé, avec une seule fenêtre Studio et une cadence du direct voisine de 60 images/s. La charge varie. Dans une série antérieure à fréquence plus élevée sur la même machine, la 2.15 atteignait 32,5 à 34,9 ms en sortie anticipée. Les prises de cadences différentes et les prototypes sont traités séparément. Ces essais ne mesurent pas les performances sur un téléphone, une console ou un serveur public.
+
+### Corrections retenues
+
+- `MatchKits` isole le rendu des personnages au moyen d’un `Humanoid` local sans machine à états, sans pilotage des articulations ni affichage du nom ou de la vie. Dans une expérience sur la version témoin déjà chargée, l’ajout de ce composant seul a donné 25,2 et 24,9 ms en sortie anticipée. Les modèles du match et leurs copies gardent les mêmes vêtements.
+- `ReplayRig` conserve les soudures des détails sur les quinze pièces de pose de chaque joueur en plein écran. Le ballon garde sa coque soudée et son décalage d’origine. La lecture n’interpole pas séparément chaque panneau, lacet ou flocage. Le rendu de l’incrustation conserve ses décalages explicites et sa cadence de 24 Hz.
+- `Replay:draw` range les personnages sortant du champ dans le même `BulkMoveTo` que la balle et les poses visibles. La fermeture restaure immédiatement les joueurs réels. Les copies n’interagissent pas avec le terrain et leur destruction reste échelonnée. Dans une prise MicroProfiler, le retrait groupé a pris jusqu’à 1,82 ms et la restauration des masques jusqu’à 2,57 ms. Le pic de `updateInvalidatedFastClusters` était de 7,77 ms. Les maxima des tâches CPU ne s’additionnent pas.
+- Les essais avec moteurs sur les copies, changement de hauteur de caméra et retour progressif des joueurs hors champ ont été écartés. Le dernier atteignait encore 42,0 ms. Les séries ci-dessous utilisent les angles d’origine et la même touche de passage.
+
+### Protocole et relevés Studio
+
+Ouverture de **Match rapide** et clic sur **Lancer le match** via les entrées virtuelles. Une construction locale de diagnostic emploie `studio-replay-shot.luau` pour préparer les placements et la trajectoire initiale du tir. Le jeu traite la frappe, le but ou la collision sur le poteau et déclenche lui-même le replay. Le client presse **Entrée** environ 0,64 s après l’apparition pour une interruption précoce ou 2,55 s pour le gros plan. Deux sessions F5 indépendantes A et B pour la version 2.16. Les tests de visibilité, les contrôles d’attaches, le profilage et les vidéos ont leurs propres prises.
+
+`studio-replay-sample.luau` mesure les intervalles réels entre images (`RenderStepped`). Durées en ms, sauf la durée de lecture en secondes. « Début » désigne le P95 sur les premières 1,5 s ou jusqu’à l’interruption. « Lecture » couvre tout le ralenti visible, « >33 » compte ses intervalles au-delà de 33,33 ms. « 1re » désigne le premier intervalle après la fermeture, « Sortie » le plus long des dix premiers et « Suite » le plus long après ces dix jusqu’à une seconde. « P95 1 s » inclut la seconde entière. Calculs sur les valeurs non arrondies.
+
+| Version | Situation | Durée (s) | Début P95 | Lecture P95 | Pic lecture | >33 | 1re | Sortie | Suite | P95 1 s |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 2.15 | But passé en plan large | 0,7 | 27,8 | 27,8 | 35,4 | 1 | 47,5 | 47,5 | 19,0 | 21,8 |
+| 2.15 | But complet | 3,2 | 29,3 | 28,6 | 33,9 | 1 | 28,4 | 28,4 | 21,8 | 21,9 |
+| 2.15 | But passé en plan large | 0,7 | 28,7 | 28,7 | 35,5 | 1 | 38,8 | 38,8 | 20,8 | 22,9 |
+| 2.15 | But complet | 3,2 | 28,4 | 28,9 | 83,2 | 2 | 38,7 | 38,7 | 23,8 | 23,8 |
+| 2.15 | But passé en plan large | 0,7 | 32,2 | 32,2 | 36,4 | 1 | 41,5 | 41,5 | 22,8 | 22,8 |
+| 2.15 | Poteau | 2,3 | 33,2 | 33,0 | 33,6 | 2 | 21,6 | 21,6 | 21,7 | 21,3 |
+| 2.16 A | But passé en plan large | 0,7 | 25,4 | 25,4 | 25,5 | 0 | 24,4 | 24,4 | 22,8 | 20,1 |
+| 2.16 A | But complet | 3,2 | 23,3 | 22,6 | 24,0 | 0 | 17,2 | 22,5 | 19,3 | 20,9 |
+| 2.16 A | But passé en plan large | 0,7 | 23,6 | 23,6 | 23,9 | 0 | 24,6 | 24,6 | 19,6 | 21,9 |
+| 2.16 A | But complet | 3,2 | 23,3 | 23,0 | 25,1 | 0 | 19,4 | 21,2 | 18,5 | 19,4 |
+| 2.16 A | But passé en plan large | 0,7 | 22,8 | 22,8 | 24,0 | 0 | 24,8 | 24,8 | 20,9 | 20,9 |
+| 2.16 A | Poteau | 2,3 | 21,5 | 21,4 | 22,8 | 0 | 20,2 | 20,2 | 19,4 | 19,1 |
+| 2.16 B | But complet | 3,2 | 22,8 | 22,2 | 25,9 | 0 | 19,3 | 20,5 | 18,6 | 20,2 |
+| 2.16 B | But passé en plan large | 0,7 | 23,8 | 23,8 | 24,4 | 0 | 24,7 | 24,7 | 20,5 | 21,4 |
+| 2.16 B | But complet | 3,2 | 22,6 | 22,5 | 24,0 | 0 | 20,2 | 20,9 | 18,6 | 19,0 |
+| 2.16 B | But passé en plan large | 0,7 | 23,4 | 23,4 | 24,5 | 0 | 22,6 | 24,8 | 21,1 | 22,4 |
+| 2.16 B | But passé en plan large | 0,7 | 23,2 | 23,2 | 23,4 | 0 | 22,3 | 22,3 | 20,6 | 21,3 |
+| 2.16 B | Poteau | 2,3 | 22,1 | 22,0 | 28,1 | 0 | 17,8 | 17,8 | 18,5 | 18,0 |
+| 2.16 B | Poteau passé | 0,7 | 22,3 | 22,3 | 22,4 | 0 | 19,1 | 21,0 | 21,1 | 19,7 |
+| 2.16 B | But passé en gros plan | 2,6 | 26,3 | 25,3 | 31,6 | 0 | 19,8 | 25,4 | 18,8 | 23,3 |
+
+### Contrôles distincts
+
+- `studio-replay-visibility.luau` a contrôlé 1 211 présences dans le champ sur 166 images d’un but complet et 372 sur 31 images avant interruption. Aucun maillot réel visible en double, aucun masque résiduel au retour. Copie par copie, les dossiers ont disparu après 377 et 374 ms respectivement. Le direct avait déjà repris.
+- `studio-replay-joints.luau` a mesuré 302 pièces ancrées et 2 048 soudures actives dont 49 panneaux de ballon. Sur 150 images de lecture complète et 29 images avant interruption, la balle était dans le cadre à chaque mesure. Dérive maximale de position des attaches inférieure à 0,00008 stud, rayon des panneaux de 0,2525 stud. Aucun élément libre, détectable ou en collision, ni équipement de copie sur la pelouse au retour.
+- `studio-match-kits.luau` a retrouvé les 22 joueurs et trois officiels, 923 maillages, 331 éléments tissés, 2 485 soudures et treize moteurs par personnage. Les sondes de visibilité et de raccords sont absentes du place livré.
+- Les six fichiers Luau modifiés ou ajoutés compilent. StyLua et Selene ne signalent aucune anomalie. La suite locale `tests/match-smoke.ps1` réussit trois matchs complets, 319 scénarios de jeu, 14 contrôles de l’historique des replays (194 images, 1 909 736 octets) et six contrôles de la présentation des tirs au but. Ces trois matchs sont des simulations hors Studio.
+
+### Vérification du fichier de livraison et médias
+
+Le place de livraison a été rouvert en mode Play, sans préparation de tir dans `Server` ni script dans `ReplicatedFirst`. Lancement depuis le menu, entrée sur le terrain et contrôle des tenues dans le match. Les tests de menu ont validé 150 contrôles de boutons et 29 icônes. Les 2 695 vérifications de disposition se répartissent sur six résolutions simulées (1920 × 1080, 2560 × 1440, 1366 × 768, 896 × 414, 414 × 896 et 390 × 844). Ces contrôles de disposition concernent les interfaces, pas les performances des replays sur chaque appareil.
+
+Les commandes virtuelles à la souris et l’émulateur de manette ont permis de parcourir les menus sur un profil Studio local. Les pages de carrière, la pause, les remplacements, la reprise et le retour au menu ont été ouverts. En match, les 292 textures tissées des 22 joueurs étaient appliquées, sans maillage vide ni masqué. Aucune erreur relevée dans les sorties de console consultées. La commande de passage des replays a été testée au clavier. Le passage sur manette physique et par écran tactile, les ralentis de faute et d’arrêt et un match humain complet en Studio restent à vérifier.
+
+La galerie de cette version contient 34 captures et cinq vidéos. Les deux clips de replay et les captures 32 à 34 viennent de la copie de test des mêmes sources. Les autres prises viennent du fichier de livraison. Les clips montrent le déroulement à environ 30 images/s avec son. Les temps d’image du tableau proviennent des mesures en jeu hors enregistrement.
+
 ## Version 2.15.0 · Retour au match après ralenti · 12 décembre 2026
 
 Construction locale Rojo `build/PleinAxe-v2.15.0.rbxl` · SHA-256 `0E6305E50B8FFCD08D86F007FFC1E6B7C545B629597982183D81072E15B2EBA3`. Les changements concernent la présentation locale des replays et la caméra. Aucune modification du serveur, de la physique, des commandes ou des sauvegardes. Aucune publication Roblox.

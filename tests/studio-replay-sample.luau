@@ -22,7 +22,8 @@ local result = {
 	peak = 0,
 	exit = 0,
 }
-local frames = {}
+local frames, wide = {}, {}
+result.over33 = 0
 local ball = assert(folder:FindFirstChildWhichIsA("BasePart"), "Balle absente")
 local start = ball.Position
 result.distance = 0
@@ -36,6 +37,12 @@ repeat
 		result.distance = math.max(result.distance, (ball.Position - start).Magnitude)
 	end
 	table.insert(frames, dt)
+	if os.clock() - t < 1.5 then
+		table.insert(wide, dt)
+	end
+	if dt > 1000 / 30 then
+		result.over33 += 1
+	end
 until not active() or os.clock() > limit
 result.seconds = os.clock() - t
 if doubles then
@@ -63,6 +70,9 @@ table.sort(post)
 result.post95 = post[math.ceil(#post * 0.95)]
 result.postFrames = #post
 assert(not active() and not folder.Parent, "Replay encore actif")
+table.sort(wide)
+result.wide95 = wide[math.ceil(#wide * 0.95)]
+result.wideFrames = #wide
 table.sort(frames)
 result.p95 = frames[math.ceil(#frames * 0.95)]
 result.frames = #frames

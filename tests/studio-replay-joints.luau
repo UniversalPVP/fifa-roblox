@@ -1,0 +1,60 @@
+-- Studio Play Solo client. Run separately from the frame timing probe.
+-- Test immediately after RenderStep, including the first frame back in play.
+local run = game:GetService("RunService")
+local ui = game.Players.LocalPlayer.PlayerGui.PleinAxeReplayUI.PleinEcran
+local limit = os.clock() + 16
+repeat
+	run.RenderStepped:Wait()
+until ui.Visible or os.clock() > limit
+assert(ui.Visible, "Pas de replay plein écran")
+local clips, copies = workspace.PleinAxeReplay, workspace["Doublures du ralenti"]
+local ball = assert(clips:FindFirstChildWhichIsA("BasePart"))
+local result = { frames = 0, anchored = 0, joints = 0, panels = 0, radius = 0, drift = 0, ballVisible = 0 }
+for _, copy in copies:GetChildren() do
+	local render = assert(copy:FindFirstChild("Rendu"), copy.Name)
+	assert(render:IsA("Humanoid") and not render.EvaluateStateMachine, "État actif sur une copie")
+end
+local links, parts = {}, {}
+for _, group in { copies, clips } do
+	for _, item in group:GetDescendants() do
+		if item:IsA("WeldConstraint") then
+			local a, b = item.Part0, item.Part1
+			assert(a and b and item.Active, "Liaison inactive")
+			result.joints += 1
+			table.insert(links, { a, b, a.CFrame:ToObjectSpace(b.CFrame) })
+			if a == ball then
+				result.panels += 1
+				result.radius = math.max(result.radius, (a.Position - b.Position).Magnitude)
+			end
+		elseif item:IsA("BasePart") then
+			assert(not item.CanCollide and not item.CanTouch and not item.CanQuery, "Copie physique")
+			assert(item.AssemblyRootPart and item.AssemblyRootPart.Anchored, "Pièce libre " .. item.Name)
+			if group == copies then
+				table.insert(parts, item)
+			end
+			if item.Anchored then
+				result.anchored += 1
+			end
+		end
+	end
+end
+assert(result.panels > 0 and result.radius > 0.2 and result.radius < 0.3, "Ballon incomplet ou déformé")
+assert(result.joints > result.panels, "Équipements non liés")
+repeat
+	local _, visible = workspace.CurrentCamera:WorldToViewportPoint(ball.Position)
+	if visible then
+		result.ballVisible += 1
+	end
+	for _, item in links do
+		local expected = item[1].CFrame * item[3]
+		result.drift = math.max(result.drift, (expected.Position - item[2].Position).Magnitude)
+	end
+	result.frames += 1
+	run.RenderStepped:Wait()
+until not ui.Visible or os.clock() > limit
+assert(result.drift < 0.005, "Dérive des raccords " .. result.drift)
+assert(result.ballVisible > 0 and not ui.Visible and not clips.Parent, "Sortie ou cadrage invalide")
+for _, item in parts do
+	assert(not item.Parent or item.Position.Y < -200, "Équipement encore sur le terrain " .. item.Name)
+end
+return result

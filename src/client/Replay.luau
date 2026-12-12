@@ -537,10 +537,10 @@ function Replay:draw(camera, aspect)
 	local parts, targets = render.drawParts, render.drawFrames
 	table.clear(parts)
 	table.clear(targets)
-	local function append(first, last)
+	local function append(first, last, source)
 		local dest = #parts + 1
 		table.move(render.parts, first, last, dest, parts)
-		table.move(render.transforms, first, last, dest, targets)
+		table.move(source or render.transforms, first, last, dest, targets)
 	end
 	ReplayRig.applyDetails(render, 1, render.ballDetails)
 	append(1, render.ballEnd)
@@ -565,7 +565,7 @@ function Replay:draw(camera, aspect)
 			ReplayRig.applyDetails(render, rig.firstLink, rig.lastLink)
 			append(rig.first, rig.last)
 		elseif view.fullScreen and rig.onScreen then
-			rig.model:PivotTo(rig.parking)
+			append(rig.first, rig.last, render.parked)
 		end
 		rig.onScreen = visible
 	end
