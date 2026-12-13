@@ -188,7 +188,7 @@ function Ball:groundPassCharge(actor, kind: string, target: Vector3, arrivalSpee
 	return math.clamp((impulse - profile.forward) / (profile.charged - profile.forward), 0.06, 1)
 end
 
-function Ball:render(part: BasePart, displayPosition: Vector3?)
+function Ball:render(part: BasePart, displayPosition: Vector3?, stream: boolean?)
 	-- The centre of the ball follows the flexing pocket briefly after the law
 	-- of the game has already registered the goal. The scoring plane never moves.
 	local point = displayPosition or self.pos
@@ -202,7 +202,10 @@ function Ball:render(part: BasePart, displayPosition: Vector3?)
 		point += pocket.delta * (stretch * pocket.weight) - pocket.normal * hold
 		point = Vector3.new(point.X, math.max(Radius, point.Y), point.Z)
 	end
-	part.CFrame = CFrame.new(point) * self.rotation
+	local displayFrame = CFrame.new(point) * self.rotation
+	if not stream then
+		part.CFrame = displayFrame
+	end
 	if self.wood and self.lastWood ~= self.wood then
 		self.lastWood = self.wood
 		part:SetAttribute("FrameHit", self.wood.point)
@@ -229,6 +232,7 @@ function Ball:render(part: BasePart, displayPosition: Vector3?)
 		part:SetAttribute("ContactSequence", self.contactSequence)
 		self.renderedContact = self.contactSequence
 	end
+	return displayFrame
 end
 
 function Ball:recordContact(kind: string, actor, position: Vector3?)

@@ -2,6 +2,12 @@
 
 Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en passant d’un footballeur à l’autre depuis une caméra télévisée. L’ordinateur anime les autres joueurs. Quatre clubs fictifs, chacun avec deux tenues, jouent dans quatre stades. Le centre des Rives accueille les entraînements.
 
+## Réseau et fluidité du match · 2.30.0
+
+Construire le place complet via default.project.json pour inclure le nouvel événement Motion. Pendant le jeu actif, le serveur envoie les poses du onze, de son adversaire et du ballon à 30 Hz. Le client lisse les trajectoires et anticipe légèrement les changements de course sans ballon. La simulation, les contacts, les décisions et le score restent sur le serveur. Aucune migration des profils.
+
+Pour reproduire les essais, ouvrir le [rapport Studio](TEST_REPORT.md) et les [relevés avant et après](tests/results/studio-2.30.0.json). Les séquences filmées sont dans build/PLEIN-AXE-Captures/A-LIRE.html. La baisse de trafic est mesurée sur des séquences courtes. Le temps par image reste irrégulier selon la connexion et la charge du client.
+
 ## Finitions et contrôles · 2.29.0
 
 Les portraits du vestiaire et de Mon équipe tiennent compte de la surface physique de l’écran. Le score, le radar et la fiche individuelle s’effacent pendant la pause et les remplacements. Pour reproduire les contrôles, consulter [le bilan Studio](TEST_REPORT.md) et [les mesures de cette livraison](tests/results/studio-2.29.0.json). Les captures et les clips de jeu locaux sont accessibles dans `build/PLEIN-AXE-Captures/A-LIRE.html`.
@@ -65,7 +71,7 @@ Pour vérifier les joueurs au repos et en mouvement, exécuter `tests/studio-cha
 
 ## Jouer dans Studio
 
-Ouvrir `build/PleinAxe-v2.29.0.rbxl` dans Roblox Studio et appuyer sur **F5**. Le match rapide affiche les deux clubs, la difficulté, la durée et le format directement sur le terrain. Choisir **Configurer** pour changer les équipes et les règles, ou **Lancer le match** pour jouer. Le terrain, le tunnel, la coursive, le vestiaire, la salle tactique et la galerie partagent le même décor 3D. Valider une rubrique déplace la caméra dans le centre. Dans **Mon équipe**, un plan de groupe précède le portrait du joueur de la fiche. Dans **Carrière joueur**, le vestiaire présente le personnage en cours de personnalisation. Dans **Carrière manager**, les commandes apparaissent à l’arrivée en salle tactique. Une validation anticipée à la manette y transfère le focus à l’arrivée. On peut toujours rejoindre une autre rubrique en cours de trajet. Le réglage Roblox de réduction des animations affiche directement le cadrage d’arrivée.
+Ouvrir `build/PleinAxe-v2.30.0.rbxl` dans Roblox Studio et appuyer sur **F5**. Le match rapide affiche les deux clubs, la difficulté, la durée et le format directement sur le terrain. Choisir **Configurer** pour changer les équipes et les règles, ou **Lancer le match** pour jouer. Le terrain, le tunnel, la coursive, le vestiaire, la salle tactique et la galerie partagent le même décor 3D. Valider une rubrique déplace la caméra dans le centre. Dans **Mon équipe**, un plan de groupe précède le portrait du joueur de la fiche. Dans **Carrière joueur**, le vestiaire présente le personnage en cours de personnalisation. Dans **Carrière manager**, les commandes apparaissent à l’arrivée en salle tactique. Une validation anticipée à la manette y transfère le focus à l’arrivée. On peut toujours rejoindre une autre rubrique en cours de trajet. Le réglage Roblox de réduction des animations affiche directement le cadrage d’arrivée.
 
 En portrait, la composition et le banc précèdent la fiche du joueur et les réglages tactiques. Pour contrôler le cadrage après une modification, lancer `tests/studio-menu-layout.luau` côté client en paysage et en portrait. Vérifier aussi les deux actions de l’accueil et le visage dans chaque aperçu. Le test `tests/studio-menu-frame-times.luau` mesure les durées des images au repos puis pendant six changements de rubrique. Le lancer à l’accueil, sans enregistrement vidéo.
 
@@ -137,7 +143,7 @@ Le réglage **Replays de match** active le ralenti automatique, en plein écran 
 ## Développer
 
 ```powershell
-rojo build -o build/PleinAxe-v2.29.0.rbxl
+rojo build -o build/PleinAxe-v2.30.0.rbxl
 rojo serve default.project.json --port 34873
 pwsh -NoProfile -File tests/match-smoke.ps1
 pwsh -NoProfile -File tests/match-smoke.ps1 -AISituations

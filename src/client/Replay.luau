@@ -208,8 +208,9 @@ function Replay:record(clock: number, ball: BasePart, players: Instance, officia
 		if parent == players or (officials and parent == officials) then
 			track.lastSeen = clock
 			history:setRigState(sample, slot, ReplayRig.state(track))
+			local live = self.liveFrames and self.liveFrames[track.model]
 			for pose, instance in track.poses do
-				history:writeTransform(sample, slot, pose, instance.CFrame)
+				history:writeTransform(sample, slot, pose, if live then live[pose] else instance.CFrame)
 			end
 		end
 	end

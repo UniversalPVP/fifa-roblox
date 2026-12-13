@@ -2287,7 +2287,7 @@ local function celebrationPose(celebration, actor, time: number)
 		elapsed - 0.81
 end
 
-function Match:render(cohort: number?)
+function Match:render(cohort: number?, stream: boolean?)
 	local ball = self.ball
 	local restart = self.restart
 	local displayBall, holder, holdWeight
@@ -2296,7 +2296,7 @@ function Match:render(cohort: number?)
 	elseif ball.owner and ball.owner.keeper and ball.catchUntil > self.time then
 		displayBall, holder, holdWeight = ball.pos, ball.owner, 1
 	end
-	ball:render(self.arena.ball, displayBall)
+	self.displayBall = ball:render(self.arena.ball, displayBall, stream)
 	if self.officials and (not cohort or cohort % 2 == 0) then
 		self.officials:render(self)
 	end
@@ -2451,6 +2451,7 @@ function Match:render(cohort: number?)
 				visualActionAge, stagedAction, mood = self.time - missedShot.start, true, "disappointed"
 			end
 			Arena.pose(actor.visual, origin, face, speed, self.time, visualAction, visualActionAge, {
+				stream = stream,
 				velocity = velocity,
 				mood = mood,
 				reaction = reaction,
@@ -2847,7 +2848,7 @@ function Match:action(
 	end
 end
 
-function Match:snapshot()
+function Match:snapshot(compact: boolean?)
 	local selected = self.selected
 	local owner = self.ball.owner
 	local total = math.max(0.001, self.stats.possession[1] + self.stats.possession[2])
@@ -3010,14 +3011,16 @@ function Match:snapshot()
 		playerCareerMatch = careerStats and table.clone(careerStats),
 		playerCareerRequest = careerRequestSnapshot(self),
 		playerCareerRequestCanAsk = if self.playerCareerActor then self:careerRequestCarrier() ~= nil else nil,
-		stats = {
-			shots = self.stats.shots,
-			passes = self.stats.passes,
-			fouls = self.stats.fouls,
-			saves = self.stats.saves,
-			interceptions = self.stats.interceptions,
-			possession = { percentage, 100 - percentage },
-		},
+		stats = if compact and self.phase == "Playing"
+			then nil
+			else {
+				shots = self.stats.shots,
+				passes = self.stats.passes,
+				fouls = self.stats.fouls,
+				saves = self.stats.saves,
+				interceptions = self.stats.interceptions,
+				possession = { percentage, 100 - percentage },
+			},
 	}
 end
 

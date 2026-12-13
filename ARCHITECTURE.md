@@ -1,5 +1,17 @@
 # Architecture
 
+## Transport des poses de match · 2.30.0
+
+**Chemin de jeu.** La boucle serveur conserve son pas de simulation fixe. Elle calcule le mouvement réel des joueurs et du ballon, y compris les contacts. Le client ne propose aucune position. Command transporte les intentions sur le canal fiable. Pendant une période de diffusion, le serveur n’applique que des vecteurs finis, bornés et récents du joueur autorisé, avec un numéro de séquence entier croissant et une période valide. Une intention en attente est recontrôlée à son application. Une action d’une ancienne période est écartée. State reste fiable, annonce la période et omet pendant Playing les tableaux de chiffres réservés aux interruptions. Les commandes de reprise et les autres modes gardent leur fonctionnement habituel.
+
+**Affichage.** MotionStream active le flux Motion de type UnreliableRemoteEvent seulement en Match / Playing hors changement visuel en attente. Chaque période recommence avec une trame de référence. Au plus un envoi groupé par pas de rendu serveur, plafonné à 30 Hz. Une image lente ne provoque aucun rattrapage en rafale. Les officiels utilisent la réplication Roblox. Une référence native est rafraîchie toutes les 0,8 s pour les joueurs et le ballon. Les interruptions et les exercices utilisent le chemin natif.
+
+**Format.** MotionCodec regroupe jusqu’à cinq footballeurs par paquet avec un en-tête de 37 octets, puis 182 octets par joueur. Le maximum est de 947 octets. Chaque groupe contient sa période, son rang, le numéro de trame, l’heure serveur, le ballon, sa génération de placement, le mouvement confirmé et le joueur suivi. Le ballon est redondant pour tolérer la perte d’un groupe. Chaque pose encode deux repères monde au 1/128 de stud, treize repères articulaires au 1/4096 et les angles sur 16 bits. Une extension au-delà de ±255 studs par axe nécessiterait de revoir la plage monde. Aucun décodage différentiel entre paquets.
+
+**Client.** MotionPlayback ignore les doublons, les groupes anciens et les trames arrivées après un changement de période. Cinq échantillons par piste, lecture commune ajustée selon la gigue entre 22 et 72 ms, extrapolation bornée à 24 ms et arrêt du pilotage local après 220 ms sans échantillon. La remise en place du ballon vide son historique. Hors champ, les poses restent disponibles pour le radar et le ralenti, mais les déplacements physiques groupés sont espacés. Quand une période se ferme, le client libère les ancrages temporaires et réactive les moteurs.
+
+**Réactivité.** Une nouvelle direction peut déplacer visuellement le joueur local sans ballon de 0,35 stud au maximum, le temps de recevoir la confirmation. Le décalage se résorbe progressivement. L’effet est désactivé à proximité du ballon, en possession, pour les gardiens, pendant les décisions, scènes, replays et sur changement de joueur. La caméra et l’enregistreur lisent les poses avant cette anticipation. Cette compensation ne supprime pas le temps de trajet réseau d’un tir ou d’un tacle.
+
 ## Présentation et contrôles · 2.29.0
 
 - MenuScene conserve les bornes physiques retournées par GuiService pour une origine et une étendue données. La projection des portraits et le masque utilisent le même rectangle. Les boutons conservent les marges sûres. Les marges du décor couvrent aussi les encoches. Le plan de groupe conserve son arrêt avant le raccord court vers le visage.

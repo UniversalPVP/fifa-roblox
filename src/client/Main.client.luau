@@ -25,6 +25,7 @@ local Constants = require(resources:WaitForChild("Constants"))
 local Preferences = require(resources:WaitForChild("Preferences"))
 local net = resources:WaitForChild("Net")
 local command = net:WaitForChild("Command")
+local motion = require(script.Parent.MotionPlayback).new(net:WaitForChild("Motion"))
 local incoming = net:WaitForChild("State")
 local profile = net:WaitForChild("Profile")
 local player = Players.LocalPlayer
@@ -53,6 +54,8 @@ settings.uiCue = function(kind, source)
 	audio:ui(kind, source)
 end
 local camera = Camera.new()
+camera.liveFrames = motion.worlds
+camera.replay.liveFrames = motion.worlds
 MatchKits.bind(settings, function()
 	return state, camera.replaying
 end)
@@ -64,6 +67,7 @@ local function send(name, data)
 	if launch and not launch:request(name, data, state) then
 		return
 	end
+	motion:command(name, data, state)
 	-- Run the training title before the server starts timing the exercise.
 	if name == "Start" and data.mode ~= "Match" and not game:GetService("GuiService").ReducedMotionEnabled then
 		task.delay(0.38, function()
@@ -154,6 +158,7 @@ incoming.OnClientEvent:Connect(function(update)
 		audio:prepareReferee()
 	end
 	state = update
+	motion:state(update)
 	if state.phase ~= "Goal" then
 		skippedGoal = nil
 	end
@@ -224,6 +229,9 @@ RunService:BindToRenderStep("PleinAxeToitures", Enum.RenderPriority.Last.Value +
 	debug.profileend()
 end)
 RunService:BindToRenderStep("PleinAxe", Enum.RenderPriority.Camera.Value + 2, function(dt)
+	debug.profilebegin("PleinAxe Motion")
+	motion:draw(dt)
+	debug.profileend()
 	camera:update(
 		dt,
 		state.phase,
@@ -234,6 +242,7 @@ RunService:BindToRenderStep("PleinAxe", Enum.RenderPriority.Camera.Value + 2, fu
 		interface.decisions.currentPreparation,
 		replayView.world
 	)
+	motion:preview(state, dt, camera.replaying)
 	debug.profilebegin("PleinAxe Selection")
 	indicators:update(state, camera)
 	debug.profileend()

@@ -436,7 +436,8 @@ function MatchHud:updateRadar(camera, selected)
 		local root = model and model.PrimaryPart
 		dot.Visible = root ~= nil
 		if root then
-			dot.Position = radarPosition(root.Position)
+			local poses = camera.liveFrames and camera.liveFrames[model]
+			dot.Position = radarPosition(if poses then poses[1].Position else root.Position)
 			local focused = selected == id
 			dot.Size = UDim2.fromOffset(if focused then 8 else 5, if focused then 8 else 5)
 			dot.ZIndex = if focused then 4 else 1

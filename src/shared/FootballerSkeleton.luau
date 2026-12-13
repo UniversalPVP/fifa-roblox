@@ -42,7 +42,7 @@ function Skeleton.update(model, poses)
 		local parent, child, bone = info[1], info[2], info[3]
 		local delta
 		local joint = info[6]
-		if joint and not poses and joint.Parent then
+		if joint and not poses and joint.Parent and joint.Enabled then
 			delta = joint.C0.Rotation
 			if info[7] then
 				delta = delta:Inverse()
@@ -75,6 +75,7 @@ local joints = {
 	{ 8, 10, "Cheville droite", Vector3.new(0, 0.13, 0.14) },
 }
 
+Skeleton.joints = table.freeze(joints)
 function Skeleton.rig(visual)
 	for index, part in visual.parts do
 		part:SetAttribute("PoseIndex", index)

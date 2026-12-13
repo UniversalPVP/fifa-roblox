@@ -68,6 +68,15 @@ local Constants = {
 		SprintLead = 1.03,
 		AudibleBounceSpeed = 7,
 	}),
+	Network = table.freeze({
+		PoseHz = 30,
+		Refresh = 0.8,
+		PlayoutMin = 0.022,
+		PlayoutMax = 0.072,
+		Extrapolate = 0.024,
+		Stale = 0.22,
+		LeadLimit = 0.35,
+	}),
 	Player = table.freeze({
 		MatchPace = 0.86,
 		MatchAcceleration = 0.97,

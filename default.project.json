@@ -24,6 +24,7 @@
         "Net": {
           "$className": "Folder",
           "Command": { "$className": "RemoteEvent" },
+          "Motion": { "$className": "UnreliableRemoteEvent" },
           "State": { "$className": "RemoteEvent" },
           "Profile": { "$className": "RemoteEvent" }
         }

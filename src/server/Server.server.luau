@@ -18,6 +18,7 @@ local Command, State, Profile = Net.Command, Net.State, Net.Profile
 
 Players.CharacterAutoLoads = false
 
+local motion = require(script.Parent.MotionStream).new(Net.Motion)
 local arena = Arena.build()
 local match = Match.new(arena, true)
 local host, budgets = nil, {}
@@ -77,7 +78,7 @@ local function applyPendingMove(now: number)
 		return
 	end
 	local budget = budgets[host]
-	if not budget or not canMove() then
+	if not budget or not canMove() or pendingMove.epoch ~= motion.epoch then
 		pendingMove = nil
 		return
 	end
@@ -87,6 +88,9 @@ local function applyPendingMove(now: number)
 	local data = pendingMove
 	pendingMove = nil
 	budget.move = now
+	if motion.epoch then
+		motion.ack = data.seq
+	end
 	match.input = Math.limit(Math.point(number(data.x, 0, -1, 1), number(data.z, 0, -1, 1)), 1)
 	match.inputAt, match.sprint, match.protect = match.time, data.sprint == true, data.protect == true
 end
@@ -137,7 +141,8 @@ end
 
 local function sendState(player)
 	debug.profilebegin("PleinAxe Snapshot")
-	local data = match:snapshot()
+	local data = match:snapshot(true)
+	data.motionEpoch = motion:sync(match)
 	debug.profileend()
 	data.venue = venueId
 	data.sentAt = workspace:GetServerTimeNow()
@@ -377,15 +382,36 @@ Command.OnServerEvent:Connect(function(player, verb, payload)
 	end
 	local data = if type(payload) == "table" then payload else {}
 	if verb == "Move" then
-		if canMove() then
+		if data.epoch ~= motion.epoch or not canMove() then
+			return
+		end
+		if
+			motion.epoch
+			and (
+				not sceneId(data.seq)
+				or data.seq > 4294967295
+				or data.seq <= motion.ack
+				or (pendingMove and pendingMove.epoch == motion.epoch and data.seq <= pendingMove.seq)
+			)
+		then
+			return
+		end
+		if Math.finite(data.x) and Math.finite(data.z) then
 			-- A release can arrive in the same frame as the preceding movement packet.
-			pendingMove = data
+			pendingMove = {
+				epoch = data.epoch,
+				seq = data.seq,
+				x = data.x,
+				z = data.z,
+				sprint = data.sprint == true,
+				protect = data.protect == true,
+			}
 			applyPendingMove(now)
 		end
 		return
 	end
 	if verb == "Action" then
-		if type(data.name) ~= "string" or not actionNames[data.name] then
+		if data.epoch ~= motion.epoch or type(data.name) ~= "string" or not actionNames[data.name] then
 			return
 		end
 		-- A change of player must not consume the next tackle or pass.
@@ -465,6 +491,9 @@ Command.OnServerEvent:Connect(function(player, verb, payload)
 	elseif verb == "SkipPrep" then
 		match:skipPreparation(data.id)
 	elseif verb == "Pause" then
+		if motion.epoch then
+			match:render()
+		end
 		match:pause()
 	elseif verb == "Resume" then
 		match:resume()
@@ -480,6 +509,8 @@ Command.OnServerEvent:Connect(function(player, verb, payload)
 		careerMatch = nil
 		playerCareerMatch = nil
 		match:menu()
+	else
+		return
 	end
 	if match.phase ~= previousPhase or verb == "RetryDrill" then
 		pendingMove = nil
@@ -559,13 +590,24 @@ RunService.Heartbeat:Connect(function(frameTime)
 	end
 	renderTime += frameTime
 	local live = match.phase == "Playing" or match.phase == "Shootout" or match.phase == "Goal"
-	if live and ticks > 0 then
+	local wasStreaming = motion.epoch ~= nil
+	if motion:sync(match) then
+		debug.profilebegin("PleinAxe Motion")
+		motion:update(match, frameTime)
+		debug.profileend()
+		renderTime = 0
+	elseif live and ticks > 0 then
 		debug.profilebegin("PleinAxe Active poses")
 		cohort = (cohort + 1) % 6
 		match:render(if ticks == 1 and lastPhase == match.phase then cohort else nil)
 		debug.profileend()
 		renderTime = 0
-	elseif not live and renderTime >= 1 / 30 and match.phase ~= "Menu" and match.phase ~= "Paused" then
+	elseif
+		not live
+		and (wasStreaming or renderTime >= 1 / 30)
+		and match.phase ~= "Menu"
+		and match.phase ~= "Paused"
+	then
 		renderTime %= 1 / 30
 		match:render()
 	end

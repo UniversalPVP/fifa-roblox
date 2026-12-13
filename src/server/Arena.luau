@@ -303,8 +303,12 @@ end
 local RIG_HEIGHT = AthletePose.Height
 local SHOE_HEIGHT = AthletePose.BootHeight
 
+local nextMotionId = 0
 function Arena.spawnFootballer(arena, actor)
 	local visual = FootballerModel.new(actor, true)
+	nextMotionId = nextMotionId % 65535 + 1
+	visual.motionId = nextMotionId
+	visual.model:SetAttribute("MotionId", nextMotionId)
 	visual.model.Parent = arena.footballers
 	return visual
 end
@@ -661,7 +665,9 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 			end
 		end
 	end
-	FootballerSkeleton.move(visual)
+	if not (motion and motion.stream) then
+		FootballerSkeleton.move(visual)
+	end
 	local preparingStrike = action ~= nil
 		and motion
 		and motion.contactTime
