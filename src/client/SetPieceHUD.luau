@@ -5,6 +5,7 @@ local Constants = require(Shared.Constants)
 local Math = require(Shared.FieldMath)
 local ControlGlyphs = require(script.Parent.ControlGlyphs)
 local Theme = require(script.Parent.Theme)
+local Air = require(script.Parent.OnAir)
 local UIIcons = require(script.Parent.UIIcons)
 
 local SetPieceHUD = {}
@@ -110,11 +111,12 @@ function SetPieceHUD.new(parent, settings)
 	corner(marker, 3)
 	outline(marker, Theme.ink, 1, 0.35)
 
-	local panel = frame(gui, "Aide", UDim2.fromOffset(468, 109), Theme.panel, 0.08)
+	local panel = frame(gui, "Aide", UDim2.fromOffset(468, 109), Air.base, 0.08)
 	panel.Interactable = true
 	panel.AnchorPoint = Vector2.new(0.5, 1)
-	corner(panel, 8)
-	outline(panel, Theme.line, 1, 0.28)
+	corner(panel, 4)
+	local scale = Instance.new("UIScale")
+	scale.Parent = panel
 	local badge = frame(panel, "Signal", UDim2.fromOffset(31, 31), Theme.mint)
 	badge.Position = UDim2.fromOffset(10, 9)
 	corner(badge, 5)
@@ -148,6 +150,9 @@ function SetPieceHUD.new(parent, settings)
 	local self = setmetatable({
 		gui = gui,
 		panel = panel,
+		panelScale = scale,
+		badge = badge,
+		rule = rule,
 		title = title,
 		status = status,
 		caption = caption,
@@ -271,30 +276,53 @@ local function viewLabel(settings, device, defending)
 		.. " →"
 end
 
-function SetPieceHUD:layout(viewport, touch, hasTouchControls)
-	local desktopWidth = math.clamp(viewport.X * 0.72, 254, 470)
-	local touchRoom = viewport.X - 414
-	local compactTouch = touch and touchRoom < 230
-	local width = if compactTouch
-		then math.clamp(viewport.X * 0.58, 192, 315)
-		elseif touch then math.clamp(touchRoom, 232, 420)
-		else desktopWidth
-	local height = if hasTouchControls then 153 else 109
+function SetPieceHUD:layout(viewport, touch, hasTouchControls, penalty)
+	local compact = touch and viewport.Y < 525
+	local width = if touch
+		then math.min(if compact then 294 else 345, viewport.X - 32)
+		else math.clamp(viewport.X * 0.72, 254, 470)
+	local height = if compact then (if hasTouchControls then 83 else 66) elseif hasTouchControls then 153 else 109
 	self.panel.Size = UDim2.fromOffset(width, height)
-	if compactTouch then
-		self.panel.AnchorPoint, self.panel.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 8)
-	elseif touch then
-		self.panel.AnchorPoint = Vector2.new(0, 1)
-		self.panel.Position = UDim2.fromOffset(145 + (touchRoom - width) / 2, viewport.Y - 12)
+	self.panel.AnchorPoint = Vector2.new(0.5, 1)
+	if compact then
+		local hudScale, margin, top = Air.metrics(viewport)
+		local clear = viewport.X - margin * 2 - 54 - 405 * hudScale
+		local above = clear >= width * 0.8
+		self.panelScale.Scale = if above
+			then math.min(1, clear / width)
+			else math.min(0.86, (viewport.X * 0.5 - margin) / width)
+		self.panel.AnchorPoint = if above then Vector2.new(1, 0) else Vector2.zero
+		self.panel.Position = if above
+			then UDim2.fromOffset(viewport.X - margin - 54, top)
+			else UDim2.fromOffset(margin, top + math.ceil((if penalty then 78 else 45) * hudScale))
+	elseif touch and viewport.X < 605 then
+		self.panelScale.Scale = math.min(1, viewport.Y / 680)
+		self.panel.Position = UDim2.fromOffset(math.round(viewport.X * 0.5), math.round(viewport.Y * 0.54))
 	else
-		self.panel.AnchorPoint, self.panel.Position = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -15)
+		self.panelScale.Scale = 1
+		self.panel.Position = UDim2.new(0.5, 0, 1, -15)
+		if touch then
+			local hudScale, margin, top = Air.metrics(viewport)
+			self.panel.AnchorPoint = Vector2.zero
+			self.panel.Position = UDim2.fromOffset(margin, top + math.ceil(78 * hudScale))
+		end
 	end
 	local half = math.floor(width / 2)
-	self.powerCard.Position, self.powerCard.Size = UDim2.fromOffset(11, 49), UDim2.fromOffset(half - 19, 26)
-	self.spinCard.Position, self.spinCard.Size = UDim2.fromOffset(half + 6, 49), UDim2.fromOffset(half - 17, 26)
-	self.title.TextSize = if width < 285 then 17 else 19
-	self.status.TextSize = if width < 285 then 11 else 13
-	self.caption.TextSize = if width < 306 then 11 else 12
+	self.badge.Visible, self.rule.Visible = not compact, not compact
+	self.title.Visible = not hasTouchControls or not compact
+	self.status.Visible = self.title.Visible
+	self.title.Position = if compact then UDim2.fromOffset(10, 2) else UDim2.fromOffset(51, 10)
+	self.title.Size = UDim2.fromOffset(115, 26)
+	self.status.Position = if compact then UDim2.new(0.5, 0, 0, 2) else UDim2.new(0.5, 0, 0, 11)
+	self.touchControls.Position = UDim2.fromOffset(11, if compact then 34 else 101)
+	local rail = if compact then (if penalty then 24 else 4) else 49
+	self.powerCard.Position, self.powerCard.Size =
+		UDim2.fromOffset(11, rail), UDim2.fromOffset(if compact and penalty then width - 22 else half - 19, 26)
+	self.spinCard.Position, self.spinCard.Size = UDim2.fromOffset(half + 6, rail), UDim2.fromOffset(half - 17, 26)
+	self.title.TextSize = if compact then 16 else 19
+	self.status.TextSize = if compact then 12 else 13
+	self.caption.TextSize = if compact then 11 else 12
+	return compact
 end
 
 local function project(view, widget, at)
@@ -404,13 +432,13 @@ function SetPieceHUD:update(ball, input, hidden)
 	local shoot = ControlGlyphs.label(self.settings, device, "shoot")
 	local hasTouchControls = touch and not piece.penalty and not runup
 
-	self:layout(camera.ViewportSize, touch, hasTouchControls)
+	local compact = self:layout(camera.ViewportSize, touch, hasTouchControls, piece.penalty)
 	self.touchControls.Visible = hasTouchControls
 	self.guides.Visible = not piece.defending and not runup and not piece.flying
 	self.timing.Visible = piece.penalty and not piece.defending and not piece.flying
 	self.powerCard.Visible = not piece.defending
 	self.spinCard.Visible = not piece.penalty and not piece.defending
-	self.caption.Visible = true
+	self.caption.Visible = not compact or not hasTouchControls
 	self.title.Text = if piece.penalty then "PENALTY" else "COUP FRANC"
 	self.status.TextColor3 = Theme.mint
 	self.power.Size = UDim2.fromScale(power, 1)
@@ -423,11 +451,11 @@ function SetPieceHUD:update(ball, input, hidden)
 				then "Appuie sur Plonger"
 				else dive .. "   Plonge")
 			else aimLabel .. "   Place-toi sur la ligne"
-		self.caption.Position = UDim2.fromOffset(11, 55)
+		self.caption.Position = UDim2.fromOffset(11, if compact then 28 else 55)
 		return
 	end
 
-	self.caption.Position = UDim2.fromOffset(11, 75)
+	self.caption.Position = UDim2.fromOffset(11, if compact then 40 else 75)
 	local aim = if preview and preview.direction then preview.direction else input:rawAim()
 	local facing = detail.facing or Vector3.xAxis
 	if piece.penalty then
@@ -448,6 +476,7 @@ function SetPieceHUD:update(ball, input, hidden)
 				then "Précision maximale"
 				elseif grade == "Good" then "Légère dispersion"
 				else "Dispersion plus forte")
+			elseif touch then "Vise et relâche dans le vert"
 			else aimLabel .. "   Vise   ·   Relâche " .. shoot .. " dans le vert"
 		self:showTiming(camera, ball.Position, grade, pulse, math.clamp(camera.ViewportSize.Y / 650, 0.71, 1.23))
 	elseif runup then

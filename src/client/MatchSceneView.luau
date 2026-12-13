@@ -1,11 +1,11 @@
+local Celebration = require(game:GetService("ReplicatedStorage").PleinAxe.Constants).Celebration
 local GuiService = game:GetService("GuiService")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local ControlGlyphs = require(script.Parent.ControlGlyphs)
 local Interaction = require(script.Parent.MenuInteraction)
 local Theme = require(script.Parent.Theme)
-local Celebration = require(ReplicatedStorage.PleinAxe.Constants).Celebration
+local Air = require(script.Parent.OnAir)
 
 local MatchSceneView = {}
 MatchSceneView.__index = MatchSceneView
@@ -39,11 +39,11 @@ end
 local function button(parent, name, pressed)
 	local gui = Instance.new("TextButton")
 	gui.Name, gui.Text = name, ""
-	gui.BackgroundColor3, gui.BackgroundTransparency = Theme.raised, 0.13
+	gui.BackgroundColor3, gui.BackgroundTransparency = Air.raised, 0.09
 	gui.AutoButtonColor, gui.Selectable, gui.BorderSizePixel = false, false, 0
 	gui.Parent = parent
-	round(gui, 5)
-	Interaction.tint(gui, "BackgroundColor3", Theme.raised, Theme.raised:Lerp(Theme.ice, 0.1))
+	round(gui, 3)
+	Interaction.tint(gui, "BackgroundColor3", Air.raised, Air.raised:Lerp(Theme.ice, 0.1))
 	gui.Activated:Connect(pressed)
 	return gui
 end
@@ -64,28 +64,36 @@ function MatchSceneView.new(parent, config, send)
 
 	local panel = Instance.new("CanvasGroup")
 	panel.Name = "Présentation"
-	panel.AnchorPoint, panel.Position = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -24)
-	panel.BackgroundColor3, panel.BackgroundTransparency = Theme.ink, 0.10
+	panel.AnchorPoint, panel.Position = Vector2.new(0, 1), UDim2.new(0, 24, 1, -24)
+	panel.BackgroundColor3, panel.BackgroundTransparency = Air.base, 0.04
 	panel.BorderSizePixel, panel.Parent = 0, gui
-	round(panel, 8)
+	round(panel, 4)
 	local scale = Instance.new("UIScale")
 	scale.Parent = panel
-	local accent = strip(panel, "Accent", Theme.mint)
-	place(accent, 0, 0, 640, 2)
-	local kicker = text(panel, "Contexte", 13, Theme.mint)
-	place(kicker, 18, 12, 405, 20)
-	local title = text(panel, "Titre", 32, Theme.ice, true)
-	place(title, 18, 36, 603, 42)
-	local detail = text(panel, "Equipes", 17, Theme.gray)
-	place(detail, 18, 84, 603, 30)
-	local secondary = text(panel, "Entrants", 15, Theme.ice)
-	place(secondary, 18, 115, 603, 25)
-	local leftColor = strip(panel, "Domicile", Theme.mint)
-	local rightColor = strip(panel, "Extérieur", Theme.ice)
-	place(leftColor, 18, 126, 35, 3)
-	place(rightColor, 57, 126, 35, 3)
+	local badge = strip(panel, "Signature", Air.key)
+	place(badge, 0, 0, 78, 100)
+	local sig = Air.block(badge, "Axes", 20, 30, 38, 38, Air.key, 1)
+	Air.sign(sig, 12, 10, Air.base)
+	local stamp = text(badge, "Minute", 28, Air.base, true)
+	stamp.TextXAlignment = Enum.TextXAlignment.Center
+	place(stamp, 0, 4, 78, 90)
+	local kicker = text(panel, "Contexte", 13, Air.key)
+	kicker.FontFace = Air.bold
+	place(kicker, 95, 6, 412, 21)
+	local title = text(panel, "Titre", 29, Air.paper, true)
+	place(title, 94, 25, 413, 40)
+	local detail = text(panel, "Equipes", 16, Air.paper)
+	place(detail, 95, 66, 413, 26)
+	local secondary = text(panel, "Entrants", 16, Air.paper)
+	place(secondary, 95, 92, 413, 26)
+	local leftColor = strip(panel, "Domicile", Air.key)
+	local rightColor = strip(panel, "Extérieur", Air.paper)
+	place(leftColor, 72, 0, 6, 50)
+	place(rightColor, 72, 50, 6, 50)
 	local self = setmetatable({
 		gui = gui,
+		stamp = stamp,
+		sig = sig,
 		panel = panel,
 		scale = scale,
 		config = config,
@@ -97,24 +105,24 @@ function MatchSceneView.new(parent, config, send)
 		colors = { leftColor, rightColor },
 		choices = {},
 	}, MatchSceneView)
-	local pass = button(panel, "Passer", function()
+	local pass = button(gui, "Passer", function()
 		self:skip()
 	end)
-	place(pass, 462, 13, 160, 30)
+	pass.AnchorPoint = Vector2.new(1, 0)
 	self.pass = pass
 	self.passLabel = text(pass, "Commande", 13, Theme.ice)
-	place(self.passLabel, 10, 0, 142, 30)
+	self.passLabel.Size = UDim2.fromScale(1, 1)
 	self.passLabel.TextXAlignment = Enum.TextXAlignment.Center
 	for index, emote in emotes do
 		local entry = button(panel, emote.id, function()
 			self:choose(emote.id)
 		end)
-		place(entry, 18 + (index - 1) * 153, 120, 144, 44)
+		place(entry, 0, 0, 124, 48)
 		local glyph = text(entry, "Touche", 15, Theme.mint)
-		place(glyph, 9, 0, 23, 44)
-		local label = text(entry, "Emote", 14, Theme.ice)
+		place(glyph, 9, 0, 19, 48)
+		local label = text(entry, "Emote", 13, Theme.ice)
 		label.Text = emote.title
-		place(label, 33, 0, 110, 44)
+		place(label, 26, 0, 97, 48)
 		self.choices[index] = { card = entry, glyph = glyph }
 	end
 	return self
@@ -161,12 +169,15 @@ end
 function MatchSceneView:present(state)
 	local scene = state.scene
 	if not scene or state.phase == "Menu" or state.phase == "Paused" or state.academy then
-		self.scene, self.choice = nil, nil
+		self.scene, self.choice, self.sceneId = nil, nil, nil
+		Air.reveal(self.panel, nil)
 		self.gui.Enabled = false
 		return
 	end
 	if self.sceneId ~= scene.id then
 		self.sceneId = scene.id
+		self.stamp.Text = Air.minute(state.clock, state.half)
+		Air.reveal(self.panel, scene.id)
 		self.requestedEmote, self.requestedSkip = nil, false
 		if self.fade then
 			self.fade:Cancel()
@@ -192,7 +203,9 @@ function MatchSceneView:present(state)
 	local home, away = clubs[state.home or 1], clubs[state.away or 2]
 	local score = state.score or { 0, 0 }
 	local fixture = string.format("%s    %d – %d    %s", home.name, score[1], score[2], away.name)
-	self.kicker.Text = "PLEIN AXE   /   " .. (state.venueName or "STADE DU MÉRIDIEN")
+	self.stamp.Visible = scene.kind == "Goal" or scene.kind == "Substitution" or scene.kind == "Miss"
+	self.sig.Visible = not self.stamp.Visible
+	self.kicker.Text = state.venueName or "PLEIN AXE"
 	self.detail.Text, self.secondary.Text = fixture, ""
 	for _, band in self.colors do
 		band.Visible = scene.kind == "Intro"
@@ -206,13 +219,16 @@ function MatchSceneView:present(state)
 			else "Coup d’envoi"
 		self.detail.Text = home.name .. "   /   " .. away.name
 	elseif scene.kind == "Halftime" then
+		self.kicker.Text = "FIN DE PÉRIODE"
 		self.title.Text = state.message or "Mi-temps"
 	elseif scene.kind == "Fulltime" then
+		self.kicker.Text = "FIN DU MATCH"
 		self.title.Text = if scene.side == "H"
 			then "Victoire de " .. home.name
 			elseif scene.side == "A" then "Victoire de " .. away.name
 			else "Match nul"
 	elseif scene.kind == "Substitution" then
+		self.kicker.Text = if scene.side == "A" then away.name else home.name
 		local changes = scene.changes or {}
 		local first = changes[1]
 		self.title.Text = if #changes > 1 then "Remplacements" else "Remplacement"
@@ -223,28 +239,20 @@ function MatchSceneView:present(state)
 			end
 		end
 	elseif scene.kind == "Goal" then
-		self.kicker.Text = fixture
-		self.title.Text = state.message or "But"
-		self.detail.Text = if self.choice and self.choice.canChoose
-			then string.format(
-				"Choisis ta célébration   ·   %d s",
+		self.kicker.Text = if scene.side == "H" then "BUT    /    " .. home.name else "BUT    /    " .. away.name
+		self.title.Text = scene.displayName or state.message or "But"
+		if self.choice and self.choice.canChoose and not self.requestedEmote then
+			local seconds =
 				math.max(1, math.ceil(self.choice.duration - self.choice.age - Celebration.MinimumRemaining))
-			)
-			else ""
-		if self.choice and self.requestedEmote and self.requestedEmote == self.choice.emote then
-			for _, emote in emotes do
-				if emote.id == self.choice.emote then
-					self.detail.Text = emote.title
-					break
-				end
-			end
+			self.kicker.Text ..= "     ·     Célébration   " .. seconds .. " s"
 		end
 	elseif scene.kind == "Miss" then
+		self.kicker.Text = scene.displayName or "PLEIN AXE"
 		self.title.Text = if scene.variant == "Post"
 			then "Sur le montant"
 			elseif scene.variant == "Saved" then "Arrêt du gardien"
 			else "Occasion manquée"
-		self.detail.Text = ""
+		self.detail.Text = fixture
 	else
 		self.gui.Enabled = false
 	end
@@ -255,25 +263,44 @@ function MatchSceneView:update(viewport: Vector2, settings)
 		return
 	end
 	local device = ControlGlyphs.activeDevice()
-	local small = viewport.Y < 525
 	local selection = self.choice
 	local showChoices = selection and (selection.canChoose or self.requestedEmote ~= nil)
 	local held = self.scene.kind
+	local narrow = viewport.X < 520
+	local amount, margin, top, bottom = Air.metrics(viewport)
 	local height = if showChoices
-		then 179
-		elseif self.secondary.Text ~= "" or held == "Intro" then 143
-		elseif self.detail.Text == "" then 84
-		else 120
-	self.panel.Size = UDim2.fromOffset(640, height)
-	self.panel.Position = UDim2.new(0.5, 0, 1, if small then -11 else -24)
-	self.scale.Scale = math.clamp(
-		math.min((viewport.X - 28) / 640, viewport.Y / 510),
-		0.38,
-		if held == "Miss" then 0.77 else 1.12
+		then (if narrow then 213 else 161)
+		elseif self.secondary.Text ~= "" then 126
+		else 100
+	local w = if narrow then 410 else 520
+	local factor = math.min(
+		(viewport.X - 2 * margin) / w,
+		math.max(0.68, viewport.Y / 505),
+		if held == "Miss" then 0.84 else 1.18
 	)
-	self.pass.Visible = self.canSkip and not (self.live and device == "gamepad")
+	if self.live then
+		-- An inset miss can play over ongoing play. Leave the input zones free.
+		self.panel.AnchorPoint = Vector2.zero
+		self.panel.Position = UDim2.fromOffset(margin, top + math.ceil(82 * amount))
+		factor = math.min(factor, 0.79)
+	else
+		self.panel.AnchorPoint = Vector2.new(0, 1)
+		self.panel.Position = UDim2.new(0, margin, 1, -bottom)
+	end
+	self.panel.Size = UDim2.fromOffset(w, height)
+	for _, label in { self.kicker, self.title, self.detail, self.secondary } do
+		label.Size = UDim2.new(1, -105, 0, label.Size.Y.Offset)
+	end
+	self.detail.TextSize = if narrow then 13 else 16
+	self.scale.Scale = factor
+	local touch = device == "touch"
+	place(self.pass, viewport.X - margin, top, if touch then 94 else 150, if touch then 44 else 37)
+	self.pass.Visible = self.canSkip and (not self.live or device ~= "gamepad")
+	if self.live then
+		self.pass.Position = UDim2.fromOffset(viewport.X - margin, top + 54)
+	end
 	self.passLabel.Text = if self.requestedSkip
-		then "Passage en cours…"
+		then "…"
 		elseif device == "gamepad" then (if ControlGlyphs.family(settings) == "PlayStation"
 			then "Rond"
 			else "B") .. "   Passer"
@@ -282,13 +309,20 @@ function MatchSceneView:update(viewport: Vector2, settings)
 	for index, entry in self.choices do
 		local emote = emotes[index]
 		entry.card.Visible = showChoices == true
+		if showChoices then
+			if narrow then
+				place(entry.card, 7 + (index - 1) % 2 * 201, 106 + math.floor((index - 1) / 2) * 52, 195, 48)
+			else
+				place(entry.card, 6 + (index - 1) * 128, 106, 124, 48)
+			end
+		end
 		entry.glyph.Text = if device == "gamepad"
 			then emote.arrow
-			elseif device == "touch" then "·"
+			elseif device == "touch" then "›"
 			else tostring(index)
 		entry.card.BackgroundColor3 = if self.requestedEmote == emote.id
 			then Theme.mint:Lerp(Theme.raised, 0.74)
-			else Theme.raised
+			else Air.raised
 	end
 end
 

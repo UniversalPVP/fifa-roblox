@@ -2,6 +2,7 @@
 
 | Ressource | Provenance | Conditions et suivi |
 |---|---|---|
+| Habillage 2.38.0 | Composition originale, palette et pictogrammes du projet, polices Roblox. Douze images et trois extraits de PLEIN AXE dans Studio. | Références de présentation [SRF](https://www.srf.ch/play/tv/uefa-euro-2024-clips/video/die-live-highlights-bei-schweiz--deutschland?id=447e8056-6d88-4d67-97ee-3ac560f47b34) et [Liverpool – Real Madrid](https://tribuna.com/en/news/realmadrid-2022-05-28-real-madrid-v-liverpool-all-the-buildup-to-champions-league-final/). Aucun logo, média ou habillage tiers importé. |
 | Reprises 2.37.0 | Douze images et trois montages vidéo de PLEIN AXE enregistrés dans Roblox Studio, avec scènes préparées identifiées dans la galerie. | Modèles, sons, stades, poses et caméras du projet. Aucune ressource externe ajoutée. |
 | Temps forts 2.36.0 | Douze captures et trois montages vidéo de PLEIN AXE enregistrés dans Roblox Studio. Les situations préparées sont signalées dans la galerie. | Modèles, sons, stade, caméras et animations procédurales du projet. Aucune ressource externe ajoutée. |
 | Animations 2.35.0 | Dix images et trois vidéos de PLEIN AXE enregistrées dans Roblox Studio. Deux matchs rapides et une copie de prise de vue pour les gros plans. | Modèles, sons et poses procédurales du projet. Aucune nouvelle ressource externe. |

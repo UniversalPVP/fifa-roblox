@@ -1,5 +1,12 @@
 # Architecture
 
+## Réalisation des matchs · 2.38.0
+
+- Côté client, OnAir centralise les couleurs, la signature à deux traits, le cadrage dans la zone sûre et le balayage court des bandeaux. L’événement déclenche le balayage une fois, même si le chrono ou la préparation évolue à chaque paquet. Le réglage Roblox de réduction des mouvements court-circuite les fondus animés.
+- MatchHud conserve les informations de jeu et le radar. Interface, CareerMatchHUD, ReplayView, SetPieceHUD et DecisionPresentation partagent les mêmes repères. MatchSceneView prend le relais pour les scènes et lit l’identité du buteur depuis la scène du serveur. Le message serveur reste la référence pour les buts contre son camp.
+- La famille de périphérique suit PreferredInput. Le dernier événement sert à différencier le clavier de la souris. Les commandes tactiles sont créées au montage et affichées à la demande. Les boutons de penalty transmettent les actions existantes de tir ou de gardien. Aucune modification du protocole, du score, des règles de validation ou des sauvegardes.
+- Lancer tests/studio-habillage.luau dans le client d’une session Studio pour relever les rectangles des blocs actifs, les débordements de texte et les collisions entre blocs. Contrôler aussi les images car un relevé de rectangles ne détecte pas un bandeau devant une action.
+
 ## Placement des reprises · 2.37.0
 
 Match attribue le point et l’équipe selon la décision existante. Restarts choisit le tireur et les soutiens à partir des postes et des origines, puis RestartLayout réserve le couloir du tireur, le mur, les gardiens, les soutiens et les autres joueurs. Les contraintes se cumulent. Une recherche locale déterministe résout les conflits et une grille centrale sert de repli. La préparation conserve les origines par camp et indice de poste. La destination est indexée par joueur actif et recalculée après changement tactique ou remplacement. Les exercices gardent leurs propres cibles.

@@ -26,6 +26,7 @@ local MenuScene = require(script.Parent.MenuScene)
 local MenuTextOption = require(script.Parent.MenuTextOption)
 local TeamManagement = require(script.Parent.TeamManagement)
 local Theme = require(script.Parent.Theme)
+local Air = require(script.Parent.OnAir)
 local UIFeedback = require(script.Parent.UIFeedback)
 local UIIcons = require(script.Parent.UIIcons)
 
@@ -1838,27 +1839,28 @@ function Interface:buildOverlay()
 	wash.Transparency = NumberSequence.new(0, 0.62)
 	wash.Rotation = 18
 	wash.Parent = overlay
-	local box = frame(overlay, "Carte", 0, 0, overlayWidth, overlayHeight, ink, 0.11)
+	local box = frame(overlay, "Carte", 0, 0, overlayWidth, overlayHeight, Air.base, 0.07)
 	self.overlaySummary = box
 	box.AnchorPoint = Vector2.new(0.5, 0.5)
 	box.Position = UDim2.fromScale(0.5, 0.5)
-	round(box, 10)
-	border(box, line, 0.66)
+	round(box, 5)
+	Air.sign(box, 35, 26, Air.key)
 	self.overlayScale = Instance.new("UIScale")
 	self.overlayScale.Parent = box
 	local commands = frame(box, "Actions", 30, 24, 326, 489, ink, 1)
 	self.overlayActions = commands
-	self.overlayMode = label(commands, "Mode", "", 1, 0, 324, 21, 12, mint, true)
+	self.overlayMode = label(commands, "Mode", "", 32, 0, 290, 21, 13, mint, true)
 	self.overlayTitle = label(commands, "Intitule", "", 0, 21, 326, 62, 47, ice, true)
 	self.overlayTitle.FontFace = sportsFont
 	self.overlayTitle.TextTruncate = Enum.TextTruncate.AtEnd
-	local report = frame(box, "Rapport", 393, 24, 507, 489, panel, 0.08)
+	local report = frame(box, "Rapport", 393, 24, 507, 489, Air.time, 0.08)
 	self.overlayReport = report
 	round(report, 8)
 	MenuIcons.mount(report, "Stats", 22, 18, 19, mint)
 	label(report, "Feuille", "Feuille de match", 50, 10, 371, 35, 18, ice, true)
-	local result = frame(report, "FeuilleDeMatch", 22, 58, 463, 100, raised, 0.19)
-	round(result, 6)
+	local result = frame(report, "FeuilleDeMatch", 22, 58, 463, 100, Air.base, 0.1)
+	round(result, 3)
+	Air.block(result, "Score", 163, 9, 137, 64, Air.key)
 	self.overlayColorHome = frame(result, "CouleurLocale", 25, 16, 44, 3, mint)
 	self.overlayColorAway = frame(result, "CouleurVisiteur", 394, 16, 44, 3, gold)
 	self.overlayHome = label(result, "ClubDomicile", "", 25, 25, 123, 47, 14, ice, true)
@@ -1866,7 +1868,7 @@ function Interface:buildOverlay()
 		label(result, "ClubExterieur", "", 312, 25, 126, 47, 14, ice, true, Enum.TextXAlignment.Right)
 	self.overlayHome.TextWrapped, self.overlayAway.TextWrapped = true, true
 	self.overlayHome.TextTruncate, self.overlayAway.TextTruncate = Enum.TextTruncate.AtEnd, Enum.TextTruncate.AtEnd
-	self.overlayScore = centered(result, "Resultat", "", 139, 9, 185, 65, 50, ice, true)
+	self.overlayScore = centered(result, "Resultat", "", 163, 9, 137, 64, 40, Air.base, true)
 	self.overlayScore.FontFace = sportsFont
 	self.overlayShootout = centered(result, "TirsAuBut", "", 10, 74, 443, 17, 12, mint, true)
 	label(report, "Statistiques", "STATISTIQUES", 22, 172, 463, 24, 11, gray, true)
@@ -2349,11 +2351,9 @@ end
 
 function Interface:bindTouch(input)
 	self.input = input
-	if not UIS.TouchEnabled then
-		return
-	end
+	-- Build the pad once so hot switching between touch and desktop also works.
 	local touch = fullFrame(self.hud, "Tactile", ink, 1)
-	touch.ZIndex = 6
+	touch.ZIndex, touch.Visible = 6, false
 	self.touch = touch
 	local pad = frame(touch, "Actions", 0, 0, 249, 156, ink, 1)
 	pad.Position = UDim2.new(1, -14, 1, -18)
@@ -2362,27 +2362,42 @@ function Interface:bindTouch(input)
 	actionScale.Parent = pad
 	local entries = Inputs.TouchPages
 	local buttons = {}
-	local switchPage
+	local switchPage, sprint
+	-- Keep the timing ring clear, including touch devices in portrait.
+	local shots = { { "Tir", "shoot" }, { "Placé", "finesse" }, { "Piqué", "lob" } }
+	local saves = { { "Plonger", "keeper" } }
+	local function binding(index)
+		if self.touchPenalty then
+			return (if self.touchKeeper then saves else shots)[index]
+		end
+		return entries[self.touchPage][index]
+	end
 	local touches = {}
 	local function styleTouch(control)
-		control.BackgroundTransparency = 0.13
+		control.BackgroundTransparency = 0.21
 		control.Selectable = false
-		control.TextSize = 12
-		control:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0, 9)
+		control.TextSize = 13
+		control:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0, 5)
 	end
 	local function update()
 		for index, obj in ipairs(buttons) do
-			local spec = entries[self.touchPage][index]
+			local spec = binding(index)
 			obj.Visible = spec ~= nil
-			local request = spec and self.touchCareer and CareerControls.byBinding[spec[2]]
+			obj.Position = if self.touchPenalty
+				then UDim2.fromOffset(164, (index - 1) * 51)
+				else UDim2.fromOffset((index - 1) % 3 * 82, math.floor((index - 1) / 3) * 51)
+			local request = spec
+				and not self.touchPenalty
+				and self.touchCareer
+				and CareerControls.byBinding[spec[2]]
 			obj.Text = if request
 				then request.touch
-				elseif spec and self.touchKeeper and spec[2] == "shoot" then "Plonger"
 				elseif spec then (self.touchDefence and touchDefence[spec[2]]) or spec[1]
 				else ""
-			local primary = spec and spec[2] == "shoot"
-			obj.BackgroundColor3, obj.TextColor3 = if primary then mint else panel, if primary then ink else ice
+			local primary = spec and (spec[2] == "shoot" or spec[2] == "keeper" and self.touchKeeper)
+			obj.BackgroundColor3, obj.TextColor3 = if primary then mint else Air.base, if primary then ink else ice
 		end
+		switchPage.Visible, sprint.Visible = not self.touchPenalty, not self.touchPenalty
 		switchPage.Text = string.format("Actions   %d/%d", self.touchPage, #entries)
 	end
 	for index = 1, 6 do
@@ -2402,7 +2417,7 @@ function Interface:bindTouch(input)
 			if gesture.UserInputType ~= Enum.UserInputType.Touch then
 				return
 			end
-			local spec = entries[self.touchPage][index]
+			local spec = binding(index)
 			if not spec then
 				return
 			end
@@ -2425,7 +2440,7 @@ function Interface:bindTouch(input)
 	end)
 	styleTouch(switchPage)
 	UIIcons.mount(switchPage, "Swap", 10, 10, 15, mint)
-	local sprint = button(pad, "Sprint", "Sprint", 164, 106, 76, 35, false, function() end)
+	sprint = button(pad, "Sprint", "Sprint", 164, 106, 76, 35, false, function() end)
 	styleTouch(sprint)
 	sprint.InputBegan:Connect(function(gesture)
 		if gesture.UserInputType == Enum.UserInputType.Touch then
@@ -2451,8 +2466,13 @@ function Interface:bindTouch(input)
 	local joystickScale = Instance.new("UIScale")
 	joystickScale.Parent = thumb
 	self.resizeTouch = function(viewport)
-		local factor = math.clamp(viewport.X / 540, 0.77, 1)
+		local factor = Air.touchScale(viewport)
 		actionScale.Scale, joystickScale.Scale = factor, factor
+		local hudScale, margin = Air.metrics(viewport)
+		local clear = viewport.X - 14 - 249 * factor > margin + 217 * hudScale + 4
+		local bottom = if clear then 18 else math.ceil(40 * hudScale) + 14
+		pad.Position = UDim2.new(1, -14, 1, -bottom)
+		thumb.Position = UDim2.new(0, 24, 1, -math.max(60, math.ceil(40 * hudScale) + 14))
 	end
 	local thumbInput = nil
 	input.resetTouch = function()
@@ -2701,7 +2721,7 @@ function Interface:updateState(state)
 		elseif restart.canTake then
 			banner = caption .. "  ·  Préparation"
 		elseif restart.ready then
-			banner = caption .. "  ·  Remise en jeu disponible"
+			banner = if state.decision then caption else caption .. "  ·  " .. awarded.code
 		else
 			banner = caption .. "  ·  Ballon hors jeu"
 		end
@@ -2716,7 +2736,7 @@ function Interface:updateState(state)
 		and not sceneOwnsScreen
 	self.matchHud:showBanner(if showBanner then banner else nil, phase)
 	if self.overlay.Visible then
-		self.overlayMode.Text = if state.mode == "Training" then "ENTRAÎNEMENT" else self.matchHud.tickerKind.Text
+		self.overlayMode.Text = if state.mode == "Training" then "ENTRAÎNEMENT" else self.matchHud.mode
 		self.overlayTitle.Text = if halftime
 			then state.message or "Mi-temps"
 			elseif fulltime then "Fin du match"
@@ -2729,7 +2749,8 @@ function Interface:updateState(state)
 		self.overlayColorHome.BackgroundColor3 = homeColor
 		self.overlayColorAway.BackgroundColor3 = awayColor
 		self.overlayHome.Text, self.overlayAway.Text = home.name, away.name
-		self.overlayScore.Text = string.format("%d — %d", score[1], score[2])
+		self.overlayScore.Text = string.format("%d – %d", score[1], score[2])
+		self.overlayScore.TextSize = if math.max(score[1], score[2]) >= 10 then 32 else 40
 		local shootoutCaption = "TIRS AU BUT"
 		if fulltime and shootout and shootout.winner then
 			local winner = if shootout.winner == "H" then home else away
@@ -2802,7 +2823,11 @@ function Interface:updateCoach(camera)
 		self.careerMatchHUD:update(state, self.settings, device, replaying or state.penaltyFlight ~= nil)
 	matchHud:showLive(replaying, state.academy)
 	local scene = state.scene
-	if setPieceViewActive(state) or (scene and scene.kind ~= "Miss") then
+	if
+		setPieceViewActive(state)
+		or (scene and scene.kind ~= "Miss")
+		or (self.decisions.panel.Visible and state.phase ~= "Playing")
+	then
 		matchHud.radar.Visible = false
 		matchHud.selectedCard.Visible = false
 	end
@@ -3107,7 +3132,7 @@ function Interface:updateFrame(power, dt)
 		and not self.academyView.result.Visible
 		and not (state.scene and state.scene.kind ~= "Miss")
 	if self.touch then
-		self.touch.Visible = touch
+		self.touch.Visible = touch and (state.phase == "Playing" or not self.decisions.panel.Visible)
 	end
 	local restart, shootout = state.restart, state.shootout
 	local setPieceAiming = (restart and restart.ready and restart.canTake and restart.aim ~= nil)

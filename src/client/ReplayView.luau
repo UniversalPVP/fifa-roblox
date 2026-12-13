@@ -6,6 +6,7 @@ local ControlGlyphs = require(script.Parent.ControlGlyphs)
 local Interaction = require(script.Parent.MenuInteraction)
 local ReplayCamera = require(script.Parent.ReplayCamera)
 local Theme = require(script.Parent.Theme)
+local Air = require(script.Parent.OnAir)
 
 local ReplayView = {}
 ReplayView.__index = ReplayView
@@ -42,18 +43,19 @@ local function label(parent, name, size, color, display)
 end
 
 local function decorate(parent, onSkip)
-	local header = frame("Frame", parent, "Informations", Theme.ink, 0.06)
+	local header = frame("Frame", parent, "Informations", Air.base, 0.06)
 	header.Size = UDim2.new(1, 0, 0, 40)
+	Air.sign(header, 12, 11, Air.key)
 	local title = label(header, "Action", 17, Theme.ice, true)
-	title.Position, title.Size = UDim2.fromOffset(10, 0), UDim2.new(1, -22, 1, 0)
+	title.Position, title.Size = UDim2.fromOffset(35, 0), UDim2.new(1, -40, 1, 0)
 
-	local footer = frame("Frame", parent, "Commandes", Theme.ink, 0.06)
+	local footer = frame("Frame", parent, "Commandes", Air.base, 0.06)
 	footer.Position, footer.Size = UDim2.new(0, 0, 1, -31), UDim2.new(1, 0, 0, 31)
-	local angle = label(footer, "Angle", 11, Theme.gray)
+	local angle = label(footer, "Angle", 12, Air.soft)
 	angle.Position, angle.Size = UDim2.fromOffset(10, 0), UDim2.new(0.57, -10, 1, 0)
-	local skip = frame("TextButton", footer, "Passer", Theme.raised, 0.12)
+	local skip = frame("TextButton", footer, "Passer", Air.raised, 0.12)
 	skip.AnchorPoint, skip.Position = Vector2.new(1, 0.5), UDim2.new(1, -6, 0.5, 0)
-	skip.Size = UDim2.new(0.44, -2, 0, 23)
+	skip.Size = UDim2.new(0.44, -2, 0, 28)
 	skip.Font, skip.TextColor3, skip.TextSize = Enum.Font.GothamMedium, Theme.ice, 10
 	skip.AutoButtonColor, skip.Selectable = false, false
 	corner(skip, 4)
@@ -199,10 +201,10 @@ function ReplayView:update(viewport: Vector2, arena, playback, fullAngle: string
 	self.id = playback.id
 	local full = playback.fullScreen
 	local compact = viewport.Y < 525
-	local margin = if compact then 13 else 25
+	local _, margin, safeTop = Air.metrics(viewport)
 	local angle = fullAngle or "Vue latérale"
 	if full then
-		self.full.Position = UDim2.fromOffset(margin, if compact then 40 else 54)
+		self.full.Position = UDim2.fromOffset(margin, safeTop)
 		self.full.Size = UDim2.fromOffset(math.clamp(viewport.X * 0.32, 215, 287), 70)
 		if new or self.angle ~= angle then
 			self:fade(if new then 0.97 else 0.46)
@@ -210,7 +212,20 @@ function ReplayView:update(viewport: Vector2, arena, playback, fullAngle: string
 	else
 		local width = math.clamp(viewport.X * 0.33, if compact then 198 else 224, 375)
 		local height = math.clamp(width * 0.56, 111, if compact then 169 else 209)
-		local top = if compact then 82 else 111
+		local top = if viewport.X < 550
+			then safeTop + math.ceil(80 * math.clamp((viewport.X - 82) / 400, 0.6, 1)) + 92
+			else safeTop + 52
+		-- Small touch screens have live controls on the right, even during an inset replay.
+		if compact and viewport.X >= 550 then
+			margin += 54
+			top = safeTop
+			width = math.clamp(viewport.X * 0.27, 176, 223)
+			height = math.clamp(
+				viewport.Y - top - 69 - 27 - 156 * Air.touchScale(viewport),
+				66,
+				math.floor(width * 0.56)
+			)
+		end
 		self.inset.Size = UDim2.fromOffset(width, height + 69)
 		local destination = UDim2.new(1, -margin, 0, top)
 		if new then

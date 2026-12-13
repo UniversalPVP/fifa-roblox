@@ -1,0 +1,1275 @@
+{
+  "version": "2.38.0",
+  "date": "2026-12-13",
+  "place": "PleinAxe-v2.38.0.rbxl",
+  "sha256": "217E3ED9D2E2C48E9FBFE7AF922B1E5803047B1A37D2089EF5E4E68507026EC9",
+  "studio": "Play Solo, simulation d’appareil Studio. Aucune mesure sur téléphone physique.",
+  "sourceComparison": {
+    "sameClient": true,
+    "method": "Source Luau sans CR ni espaces aux extrémités, h = (131*h+octet) modulo 2147483647",
+    "release": {
+      "SetPieceHUD": 54709695,
+      "OnAir": 1413018629,
+      "testHook": false,
+      "MatchHud": 1809431061,
+      "CareerMatchHUD": 86325910,
+      "ReplayView": 1119077075,
+      "MatchSceneView": 304154266,
+      "ControlGlyphs": 1190604195,
+      "DecisionPresentation": 1025710621,
+      "PlayerIndicators": 2120884046,
+      "Interface": 785894150
+    },
+    "staged": {
+      "SetPieceHUD": 54709695,
+      "OnAir": 1413018629,
+      "testHook": true,
+      "MatchHud": 1809431061,
+      "CareerMatchHUD": 86325910,
+      "ReplayView": 1119077075,
+      "MatchSceneView": 304154266,
+      "ControlGlyphs": 1190604195,
+      "DecisionPresentation": 1025710621,
+      "PlayerIndicators": 2120884046,
+      "Interface": 785894150
+    }
+  },
+  "fullMatch": {
+    "clock": 5400,
+    "phase": "Fulltime",
+    "seq": [
+      [
+        "1-Menu",
+        0
+      ],
+      [
+        "1-Kickoff/Intro/Walkout",
+        0
+      ],
+      [
+        "1-Kickoff/Intro/Lineup",
+        0
+      ],
+      [
+        "1-Kickoff/Intro/Kickoff",
+        0
+      ],
+      [
+        "1-Kickoff",
+        0
+      ],
+      [
+        "1-Playing",
+        0
+      ],
+      [
+        "1-Goal/Goal/nil",
+        796
+      ],
+      [
+        "1-Goal",
+        799
+      ],
+      [
+        "1-Kickoff",
+        799
+      ],
+      [
+        "1-Playing",
+        800
+      ],
+      [
+        "1-Goal/Goal/nil",
+        2173
+      ],
+      [
+        "1-Goal",
+        2175
+      ],
+      [
+        "1-Kickoff",
+        2176
+      ],
+      [
+        "1-Playing",
+        2177
+      ],
+      [
+        "1-Halftime/Halftime/nil",
+        2700
+      ],
+      [
+        "2-Kickoff",
+        2700
+      ],
+      [
+        "2-Playing",
+        2700
+      ],
+      [
+        "2-Fulltime/Fulltime/nil",
+        5400
+      ]
+    ],
+    "score": [
+      0,
+      2
+    ],
+    "durationSetting": "1 min",
+    "initialDurationRestored": "4 min",
+    "inputCycles": 69,
+    "menuReturn": true
+  },
+  "motion": {
+    "bytes": 947,
+    "pausePackets": 0,
+    "live": 286,
+    "resumed": 286,
+    "ackMs": 101,
+    "paused": 286,
+    "packets": 452,
+    "offBall": false,
+    "firstDisplacementMs": 145
+  },
+  "serverSmokeCount": 319,
+  "layout": {
+    "legend": "x1,y1,x2,y2 en pixels dans la zone sûre. Relevés ponctuels. Les premiers contrôles 24 à 32 précèdent l’ajustement de la fenêtre de ralenti et ne comptent que les textes enfants. regie et les noms numérotés concernent des scénarios de la copie de test. Les autres sont issus du fichier livré.",
+    "textFitsSamples": 341,
+    "measurements": {
+      "regie": {
+        "blocks": [
+          [
+            "Scoreboard",
+            49,
+            70,
+            512,
+            125
+          ],
+          [
+            "Pause",
+            1819,
+            70,
+            1870,
+            121
+          ],
+          [
+            "Annonce",
+            49,
+            129,
+            512,
+            172
+          ],
+          [
+            "Radar",
+            861,
+            923,
+            1059,
+            1037
+          ],
+          [
+            "Selection",
+            49,
+            985,
+            331,
+            1037
+          ]
+        ],
+        "checks": 8,
+        "device": "KeyboardAndMouse",
+        "issues": [],
+        "viewport": "1919, 1079"
+      },
+      "07-mobile": {
+        "blocks": [
+          [
+            "Scoreboard",
+            10,
+            59,
+            281,
+            91
+          ],
+          [
+            "Pause",
+            695,
+            59,
+            739,
+            103
+          ],
+          [
+            "Radar",
+            317,
+            310,
+            433,
+            377
+          ],
+          [
+            "Selection",
+            10,
+            349,
+            175,
+            379
+          ],
+          [
+            "Joystick",
+            24,
+            219,
+            133,
+            328
+          ],
+          [
+            "Action1",
+            492,
+            218,
+            566,
+            262
+          ],
+          [
+            "Action2",
+            572,
+            218,
+            646,
+            262
+          ],
+          [
+            "Action3",
+            652,
+            218,
+            726,
+            262
+          ],
+          [
+            "Action4",
+            492,
+            267,
+            566,
+            312
+          ],
+          [
+            "Action5",
+            572,
+            267,
+            646,
+            312
+          ],
+          [
+            "Action6",
+            652,
+            267,
+            726,
+            312
+          ],
+          [
+            "Page",
+            492,
+            321,
+            646,
+            355
+          ],
+          [
+            "Sprint",
+            652,
+            321,
+            726,
+            355
+          ]
+        ],
+        "checks": 15,
+        "device": "Touch",
+        "issues": [],
+        "viewport": "749, 388"
+      },
+      "08-penalty": {
+        "blocks": [
+          [
+            "Scoreboard",
+            10,
+            59,
+            281,
+            91
+          ],
+          [
+            "Pause",
+            695,
+            59,
+            739,
+            103
+          ],
+          [
+            "Joystick",
+            24,
+            219,
+            133,
+            328
+          ],
+          [
+            "Aide",
+            391,
+            59,
+            685,
+            125
+          ],
+          [
+            "Action1",
+            652,
+            218,
+            726,
+            262
+          ],
+          [
+            "Action2",
+            652,
+            267,
+            726,
+            312
+          ],
+          [
+            "Action3",
+            652,
+            317,
+            726,
+            362
+          ]
+        ],
+        "checks": 12,
+        "device": "Touch",
+        "issues": [],
+        "viewport": "749, 388"
+      },
+      "09-portrait": {
+        "blocks": [
+          [
+            "Présentation",
+            10,
+            560,
+            378,
+            751
+          ],
+          [
+            "Passer",
+            284,
+            59,
+            378,
+            103
+          ]
+        ],
+        "checks": 13,
+        "device": "Touch",
+        "issues": [],
+        "viewport": "388, 762"
+      },
+      "24-portrait": {
+        "blocks": [
+          [
+            "Scoreboard",
+            10,
+            59,
+            282,
+            91
+          ],
+          [
+            "Pause",
+            334,
+            59,
+            378,
+            103
+          ],
+          [
+            "Joystick",
+            24,
+            596,
+            130,
+            702
+          ],
+          [
+            "Aide",
+            22,
+            302,
+            367,
+            411
+          ],
+          [
+            "Action1",
+            293,
+            569,
+            365,
+            613
+          ],
+          [
+            "Action2",
+            293,
+            618,
+            365,
+            661
+          ],
+          [
+            "Action3",
+            293,
+            666,
+            365,
+            709
+          ]
+        ],
+        "checks": 9,
+        "device": "Touch",
+        "issues": [],
+        "viewport": "388, 762"
+      },
+      "25-portrait": {
+        "blocks": [
+          [
+            "Scoreboard",
+            10,
+            59,
+            282,
+            91
+          ],
+          [
+            "Pause",
+            334,
+            59,
+            378,
+            103
+          ],
+          [
+            "Selection",
+            10,
+            722,
+            176,
+            753
+          ],
+          [
+            "Joystick",
+            24,
+            596,
+            130,
+            702
+          ],
+          [
+            "Action1",
+            138,
+            569,
+            210,
+            613
+          ],
+          [
+            "Action2",
+            216,
+            569,
+            288,
+            613
+          ],
+          [
+            "Action3",
+            293,
+            569,
+            365,
+            613
+          ],
+          [
+            "Action4",
+            138,
+            618,
+            210,
+            661
+          ],
+          [
+            "Action5",
+            216,
+            618,
+            288,
+            661
+          ],
+          [
+            "Action6",
+            293,
+            618,
+            365,
+            661
+          ],
+          [
+            "Page",
+            138,
+            670,
+            288,
+            703
+          ],
+          [
+            "Sprint",
+            293,
+            670,
+            365,
+            703
+          ]
+        ],
+        "checks": 7,
+        "device": "Touch",
+        "issues": [],
+        "viewport": "388, 762"
+      },
+      "26-small": {
+        "blocks": [
+          [
+            "Scoreboard",
+            10,
+            59,
+            271,
+            90
+          ],
+          [
+            "Pause",
+            612,
+            59,
+            656,
+            103
+          ],
+          [
+            "Joystick",
+            24,
+            208,
+            130,
+            314
+          ],
+          [
+            "Aide",
+            308,
+            59,
+            602,
+            142
+          ],
+          [
+            "Action1",
+            417,
+            209,
+            489,
+            252
+          ],
+          [
+            "Action2",
+            495,
+            209,
+            566,
+            252
+          ],
+          [
+            "Action3",
+            572,
+            209,
+            644,
+            252
+          ],
+          [
+            "Action4",
+            417,
+            257,
+            489,
+            300
+          ],
+          [
+            "Action5",
+            495,
+            257,
+            566,
+            300
+          ],
+          [
+            "Action6",
+            572,
+            257,
+            644,
+            300
+          ],
+          [
+            "Page",
+            417,
+            309,
+            566,
+            342
+          ],
+          [
+            "Sprint",
+            572,
+            309,
+            644,
+            342
+          ]
+        ],
+        "checks": 10,
+        "device": "Touch",
+        "issues": [],
+        "viewport": "666, 374"
+      },
+      "28-tablet": {
+        "blocks": [
+          [
+            "Scoreboard",
+            30,
+            65,
+            377,
+            106
+          ],
+          [
+            "Pause",
+            1105,
+            65,
+            1149,
+            109
+          ],
+          [
+            "Radar",
+            515,
+            703,
+            665,
+            788
+          ],
+          [
+            "Selection",
+            30,
+            771,
+            241,
+            810
+          ],
+          [
+            "Joystick",
+            24,
+            647,
+            136,
+            759
+          ],
+          [
+            "Action1",
+            916,
+            645,
+            992,
+            691
+          ],
+          [
+            "Action2",
+            998,
+            645,
+            1074,
+            691
+          ],
+          [
+            "Action3",
+            1080,
+            645,
+            1156,
+            691
+          ],
+          [
+            "Action4",
+            916,
+            696,
+            992,
+            742
+          ],
+          [
+            "Action5",
+            998,
+            696,
+            1074,
+            742
+          ],
+          [
+            "Action6",
+            1080,
+            696,
+            1156,
+            742
+          ],
+          [
+            "Page",
+            916,
+            751,
+            1074,
+            786
+          ],
+          [
+            "Sprint",
+            1080,
+            751,
+            1156,
+            786
+          ]
+        ],
+        "checks": 7,
+        "device": "Touch",
+        "issues": [],
+        "viewport": "1179, 819"
+      },
+      "29-galaxy": {
+        "blocks": [
+          [
+            "Scoreboard",
+            10,
+            59,
+            246,
+            87
+          ],
+          [
+            "Pause",
+            651,
+            59,
+            695,
+            103
+          ],
+          [
+            "Radar",
+            302,
+            269,
+            404,
+            327
+          ],
+          [
+            "Selection",
+            10,
+            302,
+            154,
+            329
+          ],
+          [
+            "Joystick",
+            24,
+            183,
+            119,
+            278
+          ],
+          [
+            "Action1",
+            479,
+            187,
+            544,
+            226
+          ],
+          [
+            "Action2",
+            549,
+            187,
+            614,
+            226
+          ],
+          [
+            "Action3",
+            619,
+            187,
+            683,
+            226
+          ],
+          [
+            "Action4",
+            479,
+            231,
+            544,
+            270
+          ],
+          [
+            "Action5",
+            549,
+            231,
+            614,
+            270
+          ],
+          [
+            "Action6",
+            619,
+            231,
+            683,
+            270
+          ],
+          [
+            "Page",
+            479,
+            277,
+            614,
+            307
+          ],
+          [
+            "Sprint",
+            619,
+            277,
+            683,
+            307
+          ]
+        ],
+        "checks": 7,
+        "device": "Touch",
+        "issues": [],
+        "viewport": "705, 338"
+      },
+      "30-added": {
+        "blocks": [
+          [
+            "Scoreboard",
+            33,
+            65,
+            382,
+            106
+          ],
+          [
+            "Pause",
+            1202,
+            65,
+            1246,
+            109
+          ],
+          [
+            "Radar",
+            565,
+            606,
+            715,
+            692
+          ],
+          [
+            "Selection",
+            33,
+            653,
+            246,
+            692
+          ],
+          [
+            "Coach",
+            1015,
+            602,
+            1246,
+            692
+          ]
+        ],
+        "checks": 12,
+        "device": "KeyboardAndMouse",
+        "issues": [],
+        "viewport": "1279, 720"
+      },
+      "31-csc": {
+        "blocks": [
+          [
+            "Présentation",
+            33,
+            574,
+            647,
+            692
+          ],
+          [
+            "Passer",
+            1096,
+            65,
+            1246,
+            102
+          ]
+        ],
+        "checks": 5,
+        "device": "KeyboardAndMouse",
+        "issues": [],
+        "viewport": "1279, 720"
+      },
+      "32-goal": {
+        "blocks": [
+          [
+            "Présentation",
+            49,
+            847,
+            663,
+            1037
+          ],
+          [
+            "Passer",
+            1720,
+            70,
+            1870,
+            107
+          ]
+        ],
+        "checks": 13,
+        "device": "KeyboardAndMouse",
+        "issues": [],
+        "viewport": "1919, 1079"
+      },
+      "34-red": {
+        "blocks": [
+          [
+            "Scoreboard",
+            49,
+            70,
+            512,
+            125
+          ],
+          [
+            "Pause",
+            1819,
+            70,
+            1870,
+            121
+          ],
+          [
+            "DecisionArbitrale",
+            49,
+            129,
+            575,
+            230
+          ]
+        ],
+        "checks": 10,
+        "device": "KeyboardAndMouse",
+        "issues": [],
+        "viewport": "1919, 1079"
+      },
+      "35-card": {
+        "blocks": [
+          [
+            "Scoreboard",
+            10,
+            59,
+            271,
+            90
+          ],
+          [
+            "Pause",
+            612,
+            59,
+            656,
+            103
+          ],
+          [
+            "DecisionArbitrale",
+            10,
+            92,
+            352,
+            158
+          ]
+        ],
+        "checks": 10,
+        "device": "Touch",
+        "issues": [],
+        "viewport": "666, 374"
+      },
+      "36-galaxy": {
+        "blocks": [
+          [
+            "Scoreboard",
+            10,
+            59,
+            246,
+            87
+          ],
+          [
+            "Pause",
+            651,
+            59,
+            695,
+            103
+          ],
+          [
+            "Joystick",
+            24,
+            183,
+            119,
+            278
+          ],
+          [
+            "Aide",
+            347,
+            59,
+            641,
+            125
+          ],
+          [
+            "Action1",
+            619,
+            187,
+            683,
+            226
+          ],
+          [
+            "Action2",
+            619,
+            231,
+            683,
+            270
+          ],
+          [
+            "Action3",
+            619,
+            274,
+            683,
+            313
+          ]
+        ],
+        "checks": 12,
+        "device": "Touch",
+        "issues": [],
+        "viewport": "705, 338"
+      },
+      "38-inset": {
+        "blocks": [
+          [
+            "Scoreboard",
+            10,
+            59,
+            281,
+            91
+          ],
+          [
+            "Pause",
+            695,
+            59,
+            739,
+            103
+          ],
+          [
+            "DecisionArbitrale",
+            10,
+            94,
+            352,
+            160
+          ],
+          [
+            "Fenetre",
+            483,
+            59,
+            685,
+            208
+          ]
+        ],
+        "checks": 13,
+        "device": "Touch",
+        "issues": [],
+        "viewport": "749, 388"
+      },
+      "live238": {
+        "blocks": [
+          [
+            "Scoreboard",
+            49,
+            70,
+            512,
+            125
+          ],
+          [
+            "Pause",
+            1819,
+            70,
+            1870,
+            121
+          ],
+          [
+            "Radar",
+            861,
+            923,
+            1059,
+            1037
+          ],
+          [
+            "Selection",
+            49,
+            985,
+            331,
+            1037
+          ],
+          [
+            "Coach",
+            1565,
+            917,
+            1870,
+            1037
+          ]
+        ],
+        "checks": 11,
+        "device": "KeyboardAndMouse",
+        "issues": [],
+        "viewport": "1919, 1079"
+      },
+      "terrain": {
+        "blocks": [
+          [
+            "Scoreboard",
+            49,
+            70,
+            512,
+            125
+          ],
+          [
+            "Pause",
+            1819,
+            70,
+            1870,
+            121
+          ],
+          [
+            "Radar",
+            861,
+            923,
+            1059,
+            1037
+          ],
+          [
+            "Selection",
+            49,
+            985,
+            331,
+            1037
+          ],
+          [
+            "Coach",
+            1565,
+            917,
+            1870,
+            1037
+          ]
+        ],
+        "checks": 11,
+        "device": "KeyboardAndMouse",
+        "issues": [],
+        "viewport": "1919, 1079"
+      },
+      "end": {
+        "blocks": [
+          [
+            "Scoreboard",
+            49,
+            70,
+            512,
+            125
+          ],
+          [
+            "Pause",
+            1819,
+            70,
+            1870,
+            121
+          ],
+          [
+            "Radar",
+            861,
+            923,
+            1059,
+            1037
+          ],
+          [
+            "Selection",
+            49,
+            985,
+            331,
+            1037
+          ],
+          [
+            "Coach",
+            1565,
+            917,
+            1870,
+            1037
+          ],
+          [
+            "Puissance",
+            859,
+            892,
+            1061,
+            924
+          ]
+        ],
+        "checks": 11,
+        "device": "KeyboardAndMouse",
+        "issues": [],
+        "viewport": "1919, 1079"
+      },
+      "pause": {
+        "blocks": [
+          [
+            "Carte",
+            431,
+            233,
+            1488,
+            846
+          ]
+        ],
+        "checks": 39,
+        "device": "KeyboardAndMouse",
+        "issues": [],
+        "viewport": "1919, 1079"
+      },
+      "pausePhone": {
+        "blocks": [
+          [
+            "Carte",
+            72,
+            19,
+            677,
+            369
+          ]
+        ],
+        "checks": 38,
+        "device": "Touch",
+        "issues": [],
+        "viewport": "749, 388"
+      },
+      "pausePortrait": {
+        "blocks": [
+          [
+            "Carte",
+            12,
+            112,
+            376,
+            650
+          ]
+        ],
+        "checks": 38,
+        "device": "Touch",
+        "issues": [],
+        "viewport": "388, 762"
+      },
+      "endTable": {
+        "blocks": [
+          [
+            "Carte",
+            431,
+            233,
+            1488,
+            846
+          ]
+        ],
+        "checks": 30,
+        "device": "KeyboardAndMouse",
+        "issues": [],
+        "viewport": "1919, 1079"
+      }
+    }
+  },
+  "isolatedUI": [
+    {
+      "viewport": "1919, 1079",
+      "issues": [],
+      "checks": 32
+    },
+    {
+      "viewport": "749, 388",
+      "issues": [],
+      "checks": 32
+    },
+    {
+      "viewport": "388, 762",
+      "issues": [],
+      "checks": 32
+    }
+  ],
+  "media": {
+    "studio": true,
+    "clips": [
+      "01-match",
+      "02-evenements",
+      "03-tactile"
+    ],
+    "captures": [
+      "01-direct",
+      "02-score",
+      "03-joueur",
+      "04-but",
+      "05-ralenti",
+      "06-carton",
+      "07-mobile",
+      "08-penalty",
+      "09-portrait",
+      "10-pause",
+      "11-mi-temps",
+      "12-score"
+    ],
+    "notes": "Match sur le fichier livré, événements et tactile via scénarios préparés dans une copie locale."
+  }
+}

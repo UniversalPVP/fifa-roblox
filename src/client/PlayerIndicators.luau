@@ -12,16 +12,16 @@ local function marker(parent, name, size: Vector2)
 	return result
 end
 
-local function triangle(parent, color: Color3, width: number, top: number, rows: number)
-	for row = 0, rows - 1 do
-		local line = Instance.new("Frame")
-		line.Name = "Pointe"
-		line.AnchorPoint = Vector2.new(0.5, 0)
-		line.Position = UDim2.new(0.5, 0, 0, top + row)
-		line.Size = UDim2.fromOffset(width - row * 2, 1)
-		line.BackgroundColor3, line.BorderSizePixel = color, 0
-		line.Parent = parent
-	end
+local function triangle(parent)
+	local glyph = Instance.new("TextLabel")
+	glyph.Name, glyph.Text = "Pointe", "▼"
+	glyph.Size, glyph.BackgroundTransparency = UDim2.fromScale(1, 1), 1
+	glyph.Font, glyph.TextSize = Enum.Font.GothamBold, 19
+	glyph.TextColor3 = Theme.mint
+	glyph.Parent = parent
+	local outline = Instance.new("UIStroke")
+	outline.Color, outline.Thickness, outline.Parent = Theme.ink, 1.3, glyph
+	return glyph
 end
 
 local function diamond(parent, name: string, width: number, color: Color3, hollow: boolean)
@@ -42,16 +42,15 @@ end
 function PlayerIndicators.new(parent)
 	local gui = Instance.new("ScreenGui")
 	gui.Name, gui.DisplayOrder = "RepèresJoueurs", 16
-	gui.IgnoreGuiInset, gui.ScreenInsets = true, Enum.ScreenInsets.None
+	gui.IgnoreGuiInset, gui.ScreenInsets = true, Enum.ScreenInsets.DeviceSafeInsets
 	gui.ResetOnSpawn, gui.Parent = false, parent
 	local current = marker(gui, "JoueurContrôlé", Vector2.new(26, 20))
-	triangle(current, Theme.ink, 22, 4, 11)
-	triangle(current, Theme.mint, 17, 6, 8)
+	local glyph = triangle(current)
 
 	local upcoming = marker(gui, "ProchainJoueur", Vector2.new(18, 18))
-	diamond(upcoming, "Fond", 10, Theme.ink, false)
-	diamond(upcoming, "Repère", 7, Theme.ice, true)
-	return setmetatable({ current = current, upcoming = upcoming }, PlayerIndicators)
+	diamond(upcoming, "Fond", 7, Theme.ink, false)
+	diamond(upcoming, "Repère", 5, Theme.ice, true)
+	return setmetatable({ current = current, glyph = glyph, upcoming = upcoming }, PlayerIndicators)
 end
 
 local function mark(frame: Frame, model, view: Camera)
@@ -66,6 +65,7 @@ local function mark(frame: Frame, model, view: Camera)
 	frame.Visible = onScreen and point.Z > 0
 	if frame.Visible then
 		frame.Position = UDim2.fromOffset(math.round(point.X), math.round(point.Y))
+		return point
 	end
 end
 
@@ -89,8 +89,15 @@ function PlayerIndicators:update(state, camera)
 		then camera:getModel(state.nextSelected)
 		else nil
 	if view then
-		mark(self.current, current, view)
-		mark(self.upcoming, upcoming, view)
+		local first = mark(self.current, current, view)
+		local second = mark(self.upcoming, upcoming, view)
+		local size = math.clamp(math.round(view.ViewportSize.Y / 45), 18, 24)
+		if self.glyph.TextSize ~= size then
+			self.glyph.TextSize = size
+		end
+		if first and second and math.abs(first.X - second.X) < size and math.abs(first.Y - second.Y) < size then
+			self.upcoming.Visible = false
+		end
 	else
 		self.current.Visible, self.upcoming.Visible = false, false
 	end

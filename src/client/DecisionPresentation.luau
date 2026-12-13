@@ -4,6 +4,7 @@ local TweenService = game:GetService("TweenService")
 
 local Interaction = require(script.Parent.MenuInteraction)
 local Theme = require(script.Parent.Theme)
+local Air = require(script.Parent.OnAir)
 local UIIcons = require(script.Parent.UIIcons)
 local Prep = require(ReplicatedStorage:WaitForChild("PleinAxe"):WaitForChild("Constants")).RestartPreparation
 
@@ -56,48 +57,48 @@ end
 function DecisionPresentation.new(parent, send)
 	local panel = Instance.new("CanvasGroup")
 	panel.Name = "DecisionArbitrale"
-	panel.AnchorPoint = Vector2.new(0.5, 0)
+	panel.AnchorPoint = Vector2.new(0, 0)
 	panel.Position = UDim2.new(0.5, 0, 0, 76)
 	panel.Size = UDim2.fromOffset(width, 70)
-	panel.BackgroundColor3 = Theme.panel
+	panel.BackgroundColor3 = Air.base
 	panel.BackgroundTransparency = 0.1
 	panel.BorderSizePixel = 0
 	panel.Visible = false
 	panel.ZIndex = 8
 	panel.Parent = parent
-	corner(panel, 7)
+	corner(panel, 3)
 	local scale = Instance.new("UIScale")
 	scale.Parent = panel
 	local cut = Instance.new("Frame")
 	cut.Name = "Signal"
-	cut.Size, cut.Position = UDim2.fromOffset(35, 40), UDim2.fromOffset(9, 10)
+	cut.Size, cut.Position = UDim2.fromOffset(35, 44), UDim2.fromOffset(9, 10)
 	cut.BackgroundColor3 = Theme.gold
 	cut.BorderSizePixel, cut.Interactable = 0, false
 	cut.Parent = panel
-	corner(cut, 4)
+	corner(cut, 2)
 	local icons = {
-		restart = UIIcons.mount(cut, "Flag", 8, 10, 19, Theme.ink),
-		decision = UIIcons.mount(cut, "Whistle", 8, 10, 19, Theme.ink),
+		restart = UIIcons.mount(cut, "Flag", 8, 12, 19, Theme.ink),
+		decision = UIIcons.mount(cut, "Whistle", 8, 12, 19, Theme.ink),
 	}
 
 	local heading = text(panel, "Decision", 55, 7, 126, 26, 19, Theme.ice, true)
 	heading.FontFace = Theme.display
-	local result = text(panel, "Reprise", 55, 35, 372, 20, 14, Theme.ice, true)
-	local detail = text(panel, "Joueurs", 55, 57, 372, 20, 12, Theme.gray, false)
-	local sanction = text(panel, "Sanction", 185, 11, 112, 19, 11, Theme.gold, true)
+	local result = text(panel, "Reprise", 55, 34, 272, 21, 13, Theme.ice, true)
+	local detail = text(panel, "Joueurs", 55, 56, 371, 21, 14, Air.soft, false)
+	local sanction = text(panel, "Sanction", 180, 11, 136, 19, 13, Theme.gold, true)
 	local skip = Instance.new("TextButton")
 	skip.Name = "Passer"
-	skip.Size = UDim2.fromOffset(128, 27)
-	skip.Position = UDim2.fromOffset(301, 7)
-	skip.BackgroundColor3 = Theme.raised
+	skip.Size = UDim2.fromOffset(107, 44)
+	skip.Position = UDim2.fromOffset(322, 10)
+	skip.BackgroundColor3 = Air.raised
 	skip.BackgroundTransparency = 0.22
 	skip.BorderSizePixel = 0
 	skip.Font = Enum.Font.GothamBold
 	skip.TextColor3 = Theme.ice
-	skip.TextSize = 12
+	skip.TextSize = 11
 	skip.AutoButtonColor, skip.Selectable = false, false
 	skip.Parent = panel
-	Interaction.tint(skip, "BackgroundColor3", Theme.raised, Theme.raised:Lerp(Theme.ice, 0.1))
+	Interaction.tint(skip, "BackgroundColor3", Air.raised, Air.raised:Lerp(Theme.ice, 0.1))
 	corner(skip, 4)
 	local veil = Instance.new("Frame")
 	veil.Name = "TransitionReprise"
@@ -136,11 +137,9 @@ function DecisionPresentation:setDevice(device)
 end
 
 function DecisionPresentation:resize(viewport)
-	self.scale.Scale = math.clamp((viewport.X - 30) / width, 0.2, 1)
-	local scoreboardTop = if viewport.Y < 465 then 45 else 61
-	local hudScale = math.clamp(math.min(viewport.X / 1030, viewport.Y / 640), 0.56, 1.16)
-	self.panel.Position =
-		UDim2.new(0.5, 0, 0, if viewport.X < 1260 then scoreboardTop + math.ceil(71 * hudScale) else scoreboardTop)
+	local amount, margin, top = Air.metrics(viewport)
+	self.scale.Scale = math.min((viewport.X - margin * 2) / width, math.max(0.78, amount), 1.2)
+	self.panel.Position = UDim2.fromOffset(margin, top + math.ceil(45 * amount))
 end
 
 function DecisionPresentation:show(visible: boolean)
@@ -152,6 +151,9 @@ function DecisionPresentation:show(visible: boolean)
 		self.tween = nil
 	end
 	self.panel.Visible = visible
+	if not visible then
+		Air.reveal(self.panel, nil)
+	end
 	self.panel.GroupTransparency = 0
 	if visible and not GuiService.ReducedMotionEnabled then
 		self.panel.GroupTransparency = 0.44
@@ -218,9 +220,10 @@ function DecisionPresentation:showPreparation(restart, awarded, device)
 		return
 	end
 	self.currentPreparation = if self.skipRequested or prep.skipped then nil else prep
-	self.accent.BackgroundColor3 = Theme.gold
+	Air.reveal(self.panel, "prep" .. tostring(self.preparationId))
+	self.accent.BackgroundColor3 = Air.key
 	self.icons.restart.Visible, self.icons.decision.Visible = true, false
-	self.heading.Text, self.heading.TextColor3 = name, Theme.gold
+	self.heading.Text, self.heading.TextColor3 = name, Air.key
 	self.sanction.Text = awarded.code
 	self.sanction.TextColor3 = Theme.gray
 	self.result.Text = if self.skipRequested
@@ -301,6 +304,7 @@ function DecisionPresentation:update(state, home, away, device)
 		end
 		return
 	end
+	Air.reveal(self.panel, "decision" .. tostring(decision.id))
 	self.current = decision
 	self.currentPreparation = nil
 	local advantage = decision.kind == "Advantage"
@@ -309,7 +313,7 @@ function DecisionPresentation:update(state, home, away, device)
 	local card = decision.card
 	local accent = if card == "Red" then danger elseif advantage then Theme.mint else Theme.gold
 	self.accent.BackgroundColor3 = accent
-	self.icons.restart.Visible, self.icons.decision.Visible = false, true
+	self.icons.restart.Visible, self.icons.decision.Visible = false, not card
 	self.heading.Text = headings[decision.kind]
 	self.heading.TextColor3 = accent
 	self.sanction.TextColor3 = accent
@@ -330,8 +334,11 @@ function DecisionPresentation:update(state, home, away, device)
 	local victim = decision.victim
 	local namedOffender = type(offender) == "string" and offender ~= ""
 	local namedVictim = type(victim) == "string" and victim ~= ""
-	self.detail.Text = if decisionStages[decision.stage] and namedOffender
-		then decisionStages[decision.stage] .. " · " .. offender
+	self.detail.Text = if card and namedOffender
+		then offender
+		elseif decisionStages[decision.stage] and namedOffender then decisionStages[decision.stage]
+			.. " · "
+			.. offender
 		elseif namedOffender and namedVictim then offender .. " sur " .. victim
 		elseif namedOffender then offender
 		else ""

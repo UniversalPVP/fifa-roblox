@@ -7,6 +7,7 @@ local ControlGlyphs = require(script.Parent.ControlGlyphs)
 local Interaction = require(script.Parent.MenuInteraction)
 local MenuNavigation = require(script.Parent.MenuNavigation)
 local Theme = require(script.Parent.Theme)
+local Air = require(script.Parent.OnAir)
 local MenuIcons = require(script.Parent.MenuIcons)
 local UIIcons = require(script.Parent.UIIcons)
 
@@ -50,9 +51,8 @@ local function frame(parent, name, x, y, width, height, color, transparency)
 end
 
 local function panel(parent, name, width, height)
-	local obj = frame(parent, name, 0, 0, width, height, Theme.panel, 0.10)
-	corner(obj, 7)
-	stroke(obj, Theme.line, 0.58)
+	local obj = frame(parent, name, 0, 0, width, height, Air.base, 0.23)
+	corner(obj, 4)
 	local light = Instance.new("UIGradient")
 	light.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(178, 191, 186))
 	light.Rotation = 28
@@ -88,19 +88,17 @@ end
 local function fixedButton(parent, callback, cue)
 	local button = Instance.new("TextButton")
 	button.Name, button.Text = "Pause", ""
-	button.BackgroundColor3, button.BackgroundTransparency = Theme.panel, 0.1
+	button.BackgroundColor3, button.BackgroundTransparency = Air.base, 0.2
 	button.BorderSizePixel, button.AutoButtonColor, button.Selectable = 0, false, false
-	arrange(button, 0, 0, 87, 38)
+	arrange(button, 0, 0, 44, 44)
 	button.AnchorPoint = Vector2.new(1, 0)
 	button.ZIndex = 7
-	corner(button, 7)
-	local icon = MenuIcons.mount(button, "Pause", 10, 10, 18, Theme.mint)
+	corner(button, 5)
+	local icon = MenuIcons.mount(button, "Pause", 13, 13, 18, Air.paper)
 	icon.Interactable = false
-	text(button, "Libellé", "Pause", 35, 0, 45, 37, 13, Theme.ice)
-	stroke(button, Theme.line, 0.58)
 	MenuNavigation.bind(button, callback)
 	button.Selectable = false
-	Interaction.tint(button, "BackgroundColor3", Theme.panel, Theme.raised)
+	Interaction.tint(button, "BackgroundColor3", Air.base, Air.raised)
 	Interaction.observe(button, function(_, _, reason)
 		if cue and reason == "hover" then
 			cue("hover", button)
@@ -111,75 +109,70 @@ local function fixedButton(parent, callback, cue)
 end
 
 local function buildScore(self, hud)
-	local ticker = panel(hud, "Scoreboard", 316, 62)
-	ticker.ZIndex = 7
+	local ticker = frame(hud, "Scoreboard", 0, 0, 356, 42, Air.base, 0.015)
 	self.ticker = ticker
-	local badge = frame(ticker, "Écusson", 8, 8, 29, 46, Theme.mint)
-	corner(badge, 4)
-	UIIcons.mount(badge, "Pitch", 6, 14, 17, Theme.ink)
-	self.tickerKind = text(ticker, "Mode", "MATCH RAPIDE", 45, 6, 163, 13, 9, Theme.gray)
-	self.homeCode = text(ticker, "Local", "DOM", 45, 20, 45, 31, 16, Theme.ice, nil, true)
-	self.awayCode =
-		text(ticker, "Visiteur", "EXT", 167, 20, 39, 31, 16, Theme.ice, Enum.TextXAlignment.Right, true)
-	self.homeBand = frame(ticker, "CouleurLocale", 45, 52, 33, 2, Theme.gray)
-	self.awayBand = frame(ticker, "CouleurVisiteur", 173, 52, 33, 2, Theme.gray)
-	self.homePossession = frame(ticker, "PossessionLocale", 46, 22, 4, 4, Theme.mint)
-	self.awayPossession = frame(ticker, "PossessionVisiteur", 201, 22, 4, 4, Theme.mint)
-	corner(self.homePossession, 2)
-	corner(self.awayPossession, 2)
-	local scoreBox = frame(ticker, "Score", 89, 19, 73, 35, Theme.raised, 0.10)
-	corner(scoreBox, 5)
-	self.score = text(scoreBox, "Chiffres", "0–0", 0, 0, 73, 34, 24, Theme.ice, center, true)
+	ticker.ZIndex = 7
+	corner(ticker, 3)
+	local brand = frame(ticker, "Signature", 0, 0, 37, 42, Air.time)
+	Air.sign(brand, 12, 12, Air.key)
+	-- The mode is also read by the pause sheet. Keep the live score on one line.
+	self.mode = "MATCH RAPIDE"
+	self.clock = text(ticker, "Chrono", "00:00", 37, 0, 78, 41, 20, Air.paper, center)
+	self.clock.FontFace = Air.bold
+	frame(ticker, "Séparation", 115, 10, 1, 22, Theme.line, 0.34)
+	self.homeCode = text(ticker, "Local", "DOM", 113, 0, 63, 41, 18, Air.paper, center)
+	self.awayCode = text(ticker, "Visiteur", "EXT", 266, 0, 63, 41, 18, Air.paper, center)
+	self.homeCode.FontFace, self.awayCode.FontFace = Air.bold, Air.bold
+	self.homeBand = frame(ticker, "CouleurLocale", 172, 0, 7, 42, Theme.gray)
+	self.awayBand = frame(ticker, "CouleurVisiteur", 263, 0, 7, 42, Theme.gray)
+	self.homePossession = frame(ticker, "PossessionLocale", 132, 37, 24, 2, Air.key)
+	self.awayPossession = frame(ticker, "PossessionVisiteur", 286, 37, 24, 2, Air.key)
+	local scoreBox = frame(ticker, "Score", 179, 0, 84, 42, Air.key)
+	self.score = text(scoreBox, "Chiffres", "0 – 0", 0, 0, 84, 42, 23, Air.base, center)
+	self.score.FontFace = Air.bold
+	self.score.AnchorPoint = Vector2.new(0.5, 0.5)
+	self.score.Position = UDim2.fromScale(0.5, 0.5)
 	self.scoreScale = scale(self.score)
-	frame(ticker, "Séparation", 217, 8, 1, 46, Theme.line, 0.50)
-	self.period = text(ticker, "Période", "1RE MI-TEMPS", 223, 6, 87, 15, 9, Theme.gray, center)
-	self.period.RichText = true
-	self.clock = text(ticker, "Chrono", "00:00", 221, 20, 91, 34, 22, Theme.ice, center, true)
-	self.shootoutStrip = panel(ticker, "TirsAuBut", 316, 29)
-	self.shootoutStrip.Position = UDim2.fromOffset(0, 67)
+	local cap = frame(ticker, "Temps", 326, 0, 30, 42, Air.raised)
+	self.period = text(cap, "Période", "1", 0, 0, 30, 41, 16, Air.soft, center, true)
+	self.added = frame(ticker, "TempsAdditionnel", 356, 0, 44, 42, Air.key)
+	self.addedText = text(self.added, "Minutes", "", 0, 0, 44, 42, 16, Air.base, center)
+	self.addedText.FontFace = Air.bold
+	self.added.Visible = false
+	self.shootoutStrip = frame(ticker, "TirsAuBut", 0, 45, 356, 29, Air.base, 0.04)
 	self.shootoutStrip.Visible = false
-	self.shootoutMarks = text(self.shootoutStrip, "Tentatives", "", 6, 0, 304, 29, 12, Theme.ice, center)
+	self.shootoutMarks = text(self.shootoutStrip, "Tentatives", "", 6, 0, 344, 29, 13, Air.paper, center)
 end
 
 local function buildMessages(self, hud)
 	local toast = Instance.new("CanvasGroup")
-	toast.Name, toast.BackgroundColor3, toast.BackgroundTransparency = "Annonce", Theme.panel, 0.1
-	toast.AnchorPoint, toast.Size = Vector2.new(0.5, 0), UDim2.fromOffset(402, 44)
+	toast.Name, toast.BackgroundColor3, toast.BackgroundTransparency = "Annonce", Air.base, 0.08
+	toast.Size = UDim2.fromOffset(356, 33)
 	toast.BorderSizePixel, toast.Interactable, toast.Visible = 0, false, false
-	corner(toast, 7)
-	stroke(toast, Theme.line, 0.57)
+	toast.ZIndex = 6
 	toast.Parent = hud
 	self.toast = toast
-	local badge = frame(toast, "Signal", 8, 7, 30, 30, Theme.mint)
-	corner(badge, 4)
-	self.toastIcons = {}
-	for phase, name in { Goal = "Target", Kickoff = "Play", Restart = "Flag", Shootout = "Target" } do
-		local icon = UIIcons.mount(badge, name, 7, 7, 16, Theme.ink)
-		self.toastIcons[phase] = icon
-	end
-	self.toastText = text(toast, "Message", "", 49, 0, 341, 44, 14, Theme.ice)
+	frame(toast, "Signal", 0, 0, 4, 33, Air.key)
+	self.toastText = text(toast, "Message", "", 14, 0, 332, 33, 14, Air.paper)
 	self.toastText.TextTruncate = Enum.TextTruncate.AtEnd
 end
 
 local function buildPlayer(self, hud)
-	local card = panel(hud, "Selection", 221, 68)
+	local card = frame(hud, "Selection", 0, 0, 217, 40, Air.base, 0.04)
 	card.AnchorPoint = Vector2.new(0, 1)
 	self.selectedCard = card
-	local numberChip = frame(card, "Dossard", 8, 8, 41, 52, Theme.raised, 0.16)
-	corner(numberChip, 4)
-	frame(numberChip, "Repère", 10, 43, 21, 2, Theme.mint)
-	self.number = text(numberChip, "Numero", "—", 0, 0, 41, 46, 23, Theme.ice, center, true)
-	text(card, "Statut", "JOUEUR CONTRÔLÉ", 60, 6, 150, 15, 9, Theme.gray)
-	self.name = text(card, "Nom", "", 60, 21, 149, 24, 17, Theme.ice, nil, true)
+	local chip = frame(card, "Dossard", 0, 0, 42, 40, Air.key)
+	self.number = text(chip, "Numero", "—", 0, 0, 42, 40, 20, Air.base, center)
+	self.number.FontFace = Air.bold
+	self.name = text(card, "Nom", "", 54, 0, 153, 36, 16, Air.paper)
+	self.name.FontFace = Air.bold
 	self.name.TextTruncate = Enum.TextTruncate.AtEnd
-	UIIcons.mount(card, "Bolt", 61, 48, 12, Theme.mint)
-	local _, energy = meter(card, "Endurance", 79, 53, 130, Theme.mint)
+	local _, energy = meter(card, "Endurance", 42, 37, 175, Air.key)
 	self.energy = energy
-	local power = panel(hud, "Puissance", 172, 31)
+	local power = frame(hud, "Puissance", 0, 0, 155, 25, Air.base, 0.12)
 	power.AnchorPoint = Vector2.new(0.5, 1)
-	UIIcons.mount(power, "Bolt", 9, 8, 15, Theme.mint)
-	text(power, "Titre", "FRAPPE", 32, 0, 60, 31, 10, Theme.ice)
-	local _, fill = meter(power, "Barre", 87, 14, 74, Theme.mint)
+	UIIcons.mount(power, "Bolt", 9, 5, 15, Air.key)
+	local _, fill = meter(power, "Barre", 31, 11, 113, Air.key)
 	self.powerBox, self.power = power, fill
 end
 
@@ -207,9 +200,9 @@ local function buildCoach(self, hud)
 end
 
 local function buildRadar(self, hud, squadSize)
-	local radar = panel(hud, "Radar", 180, 103)
+	local radar = frame(hud, "Radar", 0, 0, 180, 103, Air.base, 1)
 	radar.AnchorPoint = Vector2.new(0.5, 1)
-	local surface = frame(radar, "Terrain", 8, 8, 164, 87, Theme.raised, 0.20)
+	local surface = frame(radar, "Terrain", 8, 8, 164, 87, Air.base, 0.54)
 	corner(surface, 3)
 	stroke(surface, Theme.gray, 0.58)
 	frame(surface, "Moitie", 82, 0, 1, 87, Theme.gray, 0.57)
@@ -272,13 +265,14 @@ function MatchHud:updateScore(state, score, home, away, homeColor, awayColor)
 	self.homePossession.Visible, self.awayPossession.Visible = state.possession == "H", state.possession == "A"
 	self.radarHome = homeColor:Lerp(Theme.ice, 0.18)
 	self.radarAway = awayColor:Lerp(Theme.ice, 0.28)
-	self.tickerKind.Text = if state.isPlayerCareer
+	self.mode = if state.isPlayerCareer
 		then "CARRIÈRE JOUEUR"
 		elseif state.careerMatch then "CARRIÈRE MANAGER"
 		else "MATCH RAPIDE"
-	local result = string.format("%d–%d", score[1], score[2])
+	local result = string.format("%d – %d", score[1], score[2])
 	if self.score.Text ~= result then
 		self.score.Text = result
+		self.score.TextSize = if math.max(score[1], score[2]) >= 10 then 18 else 23
 		if self.scoreTween then
 			self.scoreTween:Cancel()
 		end
@@ -292,10 +286,12 @@ function MatchHud:updateScore(state, score, home, away, homeColor, awayColor)
 	local shootout = state.shootout
 	local shootoutScore = shootout and shootout.score
 	self.shootoutStrip.Visible = shootoutScore ~= nil
+	self.added.Visible = false
+	self.clock.TextSize = 20
 	if state.mode == "Training" then
-		self.period.Text, self.clock.Text = "ENTRAÎNEMENT", "LIBRE"
+		self.period.Text, self.clock.Text = "E", "LIBRE"
 	elseif shootoutScore then
-		self.period.Text = "TIRS AU BUT"
+		self.period.Text = "TÀB"
 		self.clock.Text = string.format("%d — %d", shootoutScore[1], shootoutScore[2])
 		local attempts = shootout.attempts or { {}, {} }
 		local seconds = if state.phase == "Shootout"
@@ -308,13 +304,13 @@ function MatchHud:updateScore(state, score, home, away, homeColor, awayColor)
 	else
 		local clock = math.max(0, math.floor(state.clock or 0))
 		local half = state.half or 1
-		local period = if half > 2
-			then "PROL. " .. tostring(half - 2)
-			elseif half == 2 then "2E MI-TEMPS"
-			else "1RE MI-TEMPS"
+		self.period.Text = if half > 2 then "P" .. tostring(half - 2) else tostring(half)
 		local added = math.ceil((state.addedTime or 0) / 60)
-		local suffix = if added > 0 then string.format(' <font color="#C9F574">+%d</font>', added) else ""
-		self.period.Text = period .. suffix
+		self.added.Visible = added > 0
+		if added > 0 then
+			self.addedText.Text = "+" .. tostring(added)
+		end
+		self.clock.TextSize = if clock >= 6000 then 17 else 20
 		self.clock.Text = string.format("%02d:%02d", clock // 60, clock % 60)
 	end
 	self.number.Text = if state.selectedNumber then tostring(state.selectedNumber) else "—"
@@ -323,28 +319,11 @@ function MatchHud:updateScore(state, score, home, away, homeColor, awayColor)
 end
 
 function MatchHud:showBanner(caption, phase)
-	local wasVisible = self.toast.Visible
 	self.toast.Visible = caption ~= nil
-	if not caption then
-		return
+	Air.reveal(self.toast, if caption then phase else nil)
+	if caption then
+		self.toastText.Text = caption
 	end
-	self.toastText.Text = caption
-	local iconPhase = if self.toastIcons[phase] then phase else "Restart"
-	for name, icon in self.toastIcons do
-		icon.Visible = name == iconPhase
-	end
-	if not wasVisible or self.bannerPhase ~= phase then
-		if self.toastTween then
-			self.toastTween:Cancel()
-		end
-		self.toast.GroupTransparency = 0
-		if not GuiService.ReducedMotionEnabled then
-			self.toast.GroupTransparency = 0.5
-			self.toastTween = TweenService:Create(self.toast, announcement, { GroupTransparency = 0 })
-			self.toastTween:Play()
-		end
-	end
-	self.bannerPhase = phase
 end
 
 function MatchHud:showCoach(mode, device, settings)
@@ -372,44 +351,51 @@ function MatchHud:showLive(replaying, academy)
 	if replaying then
 		self.toast.Visible = false
 	end
-	local extra = if self.shootoutStrip.Visible then 36 else 0
-	local flank = self.bannerPhase == "Corner" or self.bannerPhase == "ThrowIn" or self.bannerPhase == "GoalKick"
-	local y = self.top + math.ceil((71 + extra) * self.hudScale)
-	-- Clear the far corner arc and the taker marker, including compact viewports.
-	if flank and self.root.AbsoluteSize.X < 990 * self.hudScale then
-		self.toast.Position =
-			UDim2.new(0.5, 0, 1, -self.bottom - self.radarClearance - math.ceil(145 * self.hudScale))
-	elseif flank then
-		self.toast.Position = UDim2.fromOffset(self.margin + math.ceil(201 * self.hudScale), y)
-	else
-		self.toast.Position = UDim2.new(0.5, 0, 0, y)
+	local extra = if self.shootoutStrip.Visible then 32 else 0
+	self.toast.Position = UDim2.fromOffset(self.margin, self.top + math.ceil((45 + extra) * self.hudScale))
+	if self.noRadar then
+		self.radar.Visible = false
 	end
 end
 
 function MatchHud:resize(viewport)
-	local amount = math.clamp(math.min(viewport.X / 1030, viewport.Y / 640), 0.56, 1.16)
-	self.hudScale = amount
-	self.margin = if viewport.X < 730 then 14 else 24
-	self.top = if viewport.Y < 465 then 45 else 61
-	self.bottom = if viewport.Y < 465 then 11 else 17
-	self.radarClearance = if viewport.X < 438 then math.ceil(76 * amount) else 0
-	self.ticker.Position = UDim2.fromOffset(self.margin, self.top)
-	self.pauseButton.Position = UDim2.new(1, -self.margin, 0, self.top)
-	self.coach.Position = UDim2.new(1, -self.margin, 1, -self.bottom)
-	self.radar.Position = UDim2.new(0.5, 0, 1, -self.bottom - self.radarClearance)
-	self.powerBox.Position = UDim2.new(0.5, 0, 1, -self.bottom - self.radarClearance - math.ceil(95 * amount))
+	local amount, margin, top, bottom = Air.metrics(viewport)
+	self.hudScale, self.margin, self.top, self.bottom = amount, margin, top, bottom
+	self.viewport = viewport
+	self.ticker.Position = UDim2.fromOffset(margin, top)
+	self.pauseButton.Position = UDim2.new(1, -margin, 0, top)
+	self.coach.Position = UDim2.new(1, -margin, 1, -bottom)
 	self.touch = nil
 	for _, control in self.scales do
-		control.Scale = amount
+		control.Scale = if control.Parent == self.pauseButton then math.clamp(amount, 1, 1.15) else amount
 	end
-	self.radarScale.Scale = 0.87 * amount
 end
 
 function MatchHud:showPower(power, hidden, touch)
-	if touch ~= self.touch then
+	if touch ~= self.touch and self.viewport then
 		self.touch = touch
-		self.radar.BackgroundTransparency = if touch then 0.34 else 0.1
-		self.selectedCard.Position = UDim2.new(0, self.margin, 1, if touch then -8 else -self.bottom)
+		local factor = Air.touchScale(self.viewport)
+		local width = self.viewport.X
+		local left = math.max(if touch then 24 + 112 * factor else 0, self.margin + 217 * self.hudScale)
+		local right = if touch then width - 14 - 249 * factor else width - self.margin - 235 * self.hudScale
+		local gap = right - left
+		self.noRadar = gap < 111
+		local x = math.round(
+			if self.noRadar then width * 0.5 else math.clamp(width * 0.5, left + gap * 0.36, right - gap * 0.36)
+		)
+		local radarScale = math.max(0.55, math.min(0.85 * self.hudScale, math.min(x - left, right - x) / 88))
+		if gap < 200 then
+			x = math.round((right + left) * 0.5)
+			radarScale = math.max(0.55, math.min(0.85 * self.hudScale, gap / 180))
+		end
+		if self.noRadar then
+			x = math.round(width / 2)
+		end
+		self.radarScale.Scale = radarScale
+		self.radar.Position = UDim2.new(0, x, 1, -self.bottom)
+		local clearance = if self.noRadar then (if touch then 200 * factor + 17 else 52) else 102 * radarScale
+		self.powerBox.Position = UDim2.new(0, x, 1, -self.bottom - math.ceil(clearance))
+		self.selectedCard.Position = UDim2.new(0, self.margin, 1, if touch then -9 else -self.bottom)
 	end
 	self.powerBox.Visible = not hidden and power > 0
 	self.power.Size = UDim2.fromScale(math.clamp(power, 0, 1), 1)

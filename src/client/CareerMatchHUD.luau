@@ -4,6 +4,7 @@ local GuiService = game:GetService("GuiService")
 local CareerControls = require(script.Parent.CareerControls)
 local ControlGlyphs = require(script.Parent.ControlGlyphs)
 local Theme = require(script.Parent.Theme)
+local Air = require(script.Parent.OnAir)
 
 local CareerMatchHUD = {}
 CareerMatchHUD.__index = CareerMatchHUD
@@ -57,10 +58,10 @@ local function text(parent, name, size, display)
 end
 
 function CareerMatchHUD.new(parent)
-	local panel = frame(parent, "AppelsCarriere", Theme.ink, 0.12)
+	local panel = frame(parent, "AppelsCarriere", Air.base, 0.17)
 	panel.AnchorPoint, panel.Visible = Vector2.new(1, 1), false
 	panel.ZIndex = 5
-	round(panel, 6)
+	round(panel, 4)
 	local scale = Instance.new("UIScale")
 	scale.Parent = panel
 	local title = text(panel, "Titre", 19, true)
@@ -104,9 +105,11 @@ function CareerMatchHUD.new(parent)
 end
 
 function CareerMatchHUD:resize(viewport)
-	self.bottom = if viewport.Y < 465 then 11 else 17
-	self.margin = if viewport.X < 730 then 14 else 24
-	self.scale.Scale = math.clamp(math.min(viewport.X / 1030, viewport.Y / 640), 0.62, 1.10)
+	local amount, margin, _, bottom = Air.metrics(viewport)
+	self.margin, self.bottom = margin, bottom
+	self.scale.Scale = math.clamp(amount, 0.72, 1.10)
+	self.padHeight = math.ceil(156 * Air.touchScale(viewport)) + 25
+	self.state = nil
 end
 
 function CareerMatchHUD:refreshBindings(settings, device)
@@ -139,7 +142,7 @@ function CareerMatchHUD:update(state, settings, device, blocked: boolean)
 		return true
 	end
 	self.state, self.device, self.controls = state, device, controls
-	self.panel.Position = UDim2.new(1, -self.margin, 1, if touch then -174 else -self.bottom)
+	self.panel.Position = UDim2.new(1, -self.margin, 1, if touch then -self.padHeight else -self.bottom)
 	self.panel.Size = UDim2.fromOffset(314, if controls then (if request then 175 else 116) else 65)
 	self.title.Visible, self.rule.Visible = controls, controls
 	self.feedback.Visible = request ~= nil

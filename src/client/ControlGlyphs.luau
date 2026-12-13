@@ -96,7 +96,9 @@ end
 function ControlGlyphs.activeDevice(): string
 	local preferred = UserInputService.PreferredInput
 	local recent = UserInputService:GetLastInputType().Name
-	if preferred.Name:find("Gamepad") or recent:find("^Gamepad") then
+	-- A connected but idle pad can be the last event after changing devices.
+	-- Use the same input family as the on-screen joystick and set-piece controls.
+	if preferred == Enum.PreferredInput.Gamepad then
 		return "gamepad"
 	elseif preferred == Enum.PreferredInput.Touch then
 		return "touch"

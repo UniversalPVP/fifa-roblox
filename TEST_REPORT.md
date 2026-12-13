@@ -1,5 +1,19 @@
 # Rapport de tests
 
+## Version 2.38.0 · Habillage de match · 13 décembre 2026
+
+**Fichier livré.** `build/PleinAxe-v2.38.0.rbxl` construit par Rojo avec `default.project.json`. SHA-256 `217E3ED9D2E2C48E9FBFE7AF922B1E5803047B1A37D2089EF5E4E68507026EC9`. [Relevés Studio et déroulé du match](tests/results/studio-2.38.0.json).
+
+**Comparaison et corrections.** Le témoin 2.37.0 dans Studio séparait le score et le temps en deux étages, avec une annonce centrale et une grande fiche de sélection. Le passage du profil PC au simulateur iPhone ne créait pas le pavé tactile. La première passe 2.38 a révélé une indication de manette persistante, un panneau de penalty devant les actions et une collision en portrait entre les actions et le nom. Le deuxième contrôle a montré que l’aide masquait encore la trajectoire sur le petit écran. D’où la réduction de l’aide, le regroupement des frappes à droite, l’écartement vertical des contrôles et la réservation d’un emplacement pour le ralenti. Sur iPhone 13 simulé en paysage, le score occupe x 10–281 et y 59–91, la décision x 10–352 et y 94–160, le ralenti x 483–685 et y 59–208. Le bouton de pause commence à x 695.
+
+**Parcours sur la construction livrée.** Match rapide depuis le menu par entrées virtuelles, 22 joueurs, pause par clic et reprise, retour au menu. Autre match en réglage 1 minute, présentation, engagements, buts de Forge d’Onyx à 796 et 2 173 secondes de jeu, mi-temps à 2 700, seconde période, résultat 0–2 à 5 400, feuille de match puis retour au menu. Durée remise à 4 minutes et stade automatique conservé. Le script de parcours a effectué 69 cycles de commandes en jeu. Console Studio sans erreur relevée. Le contrôle `studio-motion-live` relève 286 articulations avant et après pause. Les 319 contrôles de `studio-smoke` côté serveur sont passés. Aucun changement de simulation.
+
+**Scénarios préparés.** Copie locale distincte, déclencheur de test dans le serveur de la copie uniquement. Empreintes du code des dix modules clients identiques à celles du fichier livré. Contrôle du bandeau de but après une frappe, de la minute, du but contre son camp, des cartons jaune et rouge, du coup franc, du penalty, du temps additionnel et des deux formes de ralenti. Le déclencheur prépare la situation, il ne valide pas les décisions de l’arbitre. La vidéo 01 et les captures 01–03 et 10–12 proviennent de la construction livrée. Les vidéos 02–03 et les captures 04–09 montrent des scènes préparées. La vidéo mobile est mise au format 16:9 avec conservation des proportions.
+
+**Lisibilité.** 23 relevés ponctuels, 341 vérifications de texte, aucune sortie de zone, collision entre blocs mesurés ou valeur TextFits négative relevée. Profils PC HD 720 et 1080, iPhone 7, iPhone 13 paysage et portrait, Galaxy A06 et iPad 10e génération simulés. Le relevé inclut les boutons directs et la fenêtre de ralenti dans la dernière passe. Les écrans de pause ont aussi été ouverts sur la construction livrée en paysage et portrait. En complément, test de rendu isolé `studio-habillage-events` sur PC et iPhone 13 dans les deux orientations, avec score à deux chiffres, 120:01, +4, tirs au but, deux changements, but, occasion et résultat. 32 vérifications de texte par profil, sans dépassement détecté. Compilation Luau, formatage et Selene sur les modules et tests modifiés.
+
+**Limites.** Les mesures portent sur les instants et rectangles décrits dans le JSON. Les cas synthétiques de prolongations, de séance et de remplacement ne constituent pas des parcours complets de coupe. Les deux carrières, toutes les aides d’entraînement, les textes de personnalisation extrêmes, la manette physique, les gestes multitactiles et les performances sur un téléphone réel restent à contrôler. Aucune publication Roblox.
+
 ## Version 2.37.0 · Placement et reprises · 13 décembre 2026
 
 ### Match rapide dans Roblox Studio
