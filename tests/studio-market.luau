@@ -3,7 +3,7 @@ local c = require(game.ReplicatedStorage.PleinAxe.Config)
 local m = require(game.ServerScriptService.PleinAxeServer.ManagerCareer)
 local career = m.new(8, 203)
 local bad, good = 0, 0
-for id = 1, c.ClubCount do
+for _, id in c.ClubIds do
 	if id ~= 8 then
 		for n = 1, 26 do
 			local price = c.fee(c.player(8, n), c.player(id, n))
@@ -28,8 +28,8 @@ local ballot = require(game.ReplicatedStorage.PleinAxe.Cups)
 local rng = Random.new(94)
 local champions = 0
 for id = 1, #c.Clubs do
-	local draw = ballot.new(id, if id > 40 then 3 else 2)
-	for _ = 1, 3 do
+	local draw = ballot.new(id, if c.Clubs[id].national then 3 else 2)
+	for _ = 1, 4 do
 		ballot.advance(draw, true, rng)
 	end
 	local before = draw.round

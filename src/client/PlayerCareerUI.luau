@@ -141,6 +141,7 @@ local function buildPreview(self, parent)
 	self.previewInfo = info
 	self.previewBadge = label(info, "Club", "", 14, Palette.muted, true)
 	self.previewBadge.TextXAlignment = Enum.TextXAlignment.Center
+	self.crest = MenuIcons.center(self.previewBadge, "ClubVES", 33, Palette.paper)
 	self.previewStripe = frame(info, "CouleurClub", Palette.signal)
 	self.previewNumber = display(info, "Dossard", "", 39, Palette.signal)
 	self.previewNumber.TextXAlignment = Enum.TextXAlignment.Center
@@ -157,7 +158,7 @@ function PlayerCareerUI:changeChoice(field, options, delta)
 	if field == "number" then
 		self.draft.number = (self.draft.number - 1 + delta) % 99 + 1
 	elseif field == "club" then
-		self.draft.club = (self.draft.club - 1 + delta) % self.clubCount + 1
+		self.draft.club = self.cycleClub(self.draft.club, delta, true)
 	elseif field == "position" or field == "foot" then
 		for index, entry in options do
 			if entry[1] == self.draft[field] then
@@ -193,6 +194,13 @@ local function buildEditor(self, parent)
 		self.name:CaptureFocus()
 	end)
 	self.editorRule = line(editor, "Separateur", 14, 108, 660)
+	self.country = button(editor, "Pays", "Pays suivant  ›", function()
+		if self:canAct() and not self.career then
+			self.draft.club = self.browseLeague(self.draft.club, 1, false)
+			self:render()
+		end
+	end)
+	self.country.TextSize = 13
 	self.profileTitle = label(editor, "ProfilTitre", "Poste et apparence", 14, Palette.signal, true)
 	for _, field in editorFields do
 		local key, title, options = field[1], field[2], field[3]
@@ -354,7 +362,8 @@ end
 function PlayerCareerUI.new(parent, config, send, getHomeClub, onNavigate, present)
 	local self = setmetatable({
 		clubs = config.Clubs,
-		clubCount = config.ClubCount,
+		cycleClub = config.cycleTeam,
+		browseLeague = config.browseLeague,
 		send = send,
 		getHomeClub = getHomeClub,
 		onNavigate = onNavigate,
@@ -391,7 +400,7 @@ local function layoutPreview(self, compact, width)
 	local infoHeight = self.previewInfo.Size.Y.Offset
 	place(self.previewStripe, 0, 0, infoWidth, 2)
 	place(self.previewNumber, gap, (infoHeight - 64) / 2, 56, 44)
-	place(self.previewBadge, gap, (infoHeight - 64) / 2 + 44, 56, 20)
+	place(self.previewBadge, gap, (infoHeight - 64) / 2 + 50, 56, 20)
 	place(self.previewName, 88, (infoHeight - 56) / 2, infoWidth - 104, 32)
 	place(self.previewRole, 88, (infoHeight - 56) / 2 + 32, infoWidth - 104, 24)
 end
@@ -411,6 +420,9 @@ local function layoutEditor(self, width)
 		local x = inset + (index - 1) % 2 * (column + gap)
 		local y = 152 + ((index - 1) // 2) * 60
 		place(entry.title, x, y, column, 24)
+		if index == 1 then
+			place(self.country, x + column - 108, y - 3, 108, 25)
+		end
 		place(entry.back, x, y + 24, 40, 32)
 		place(entry.value, x + 48, y + 24, column - 96, 32)
 		place(entry.next, x + column - 40, y + 24, 40, 32)
@@ -528,7 +540,9 @@ function PlayerCareerUI:renderPreview()
 	local number = string.format("%02d", data.number)
 	self.previewName.Text = name
 	self.previewNumber.Text = number
-	self.previewBadge.Text, self.previewStripe.BackgroundColor3 = club.code, club.color
+	MenuIcons.club(self.crest, club)
+	self.previewBadge.Text, self.previewStripe.BackgroundColor3 =
+		if self.crest.Visible then "" else club.code, club.color
 	self.previewRole.Text = (Identity.roleLabel(data.position) or "") .. "  ·  " .. club.name
 	local key = string.format(
 		"%d/%d/%d/%d/%d/%d/%s/%s/%s",
@@ -571,6 +585,9 @@ function PlayerCareerUI:renderEditor(active)
 		hairStyle = Identity.Hairstyles[data.hairStyle],
 		bodyBuild = Identity.Builds[data.bodyBuild],
 	}
+	self.choices.club.title.Text = "Club  ·  " .. self.clubs[data.club].country
+	self.country.Visible = not self.career
+	enabled(self.country, active and not self.career)
 	for field, row in self.choices do
 		local allow = active and (field ~= "club" or not self.career)
 		enabled(row.back, allow)

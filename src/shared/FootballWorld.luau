@@ -176,6 +176,11 @@ end
 function World.populate(config, bench, profiles, base, keys, skins, hairs)
 	local clubs = config.Clubs
 	config.Leagues, config.Players, config.LeagueSize, config.ClubCount = {}, {}, 4, #data.clubs
+	-- 41–48 are the original international sides. These ids also key saved lineups.
+	config.ClubIds, config.NationalIds, config.TeamIds, config.Countries = {}, {}, {}, {}
+	for _, row in data.countries do
+		table.insert(config.Countries, row[1])
+	end
 	local pools, words, used = {}, {}, {}
 	for i, set in data.names do
 		words[i] = { string.split(set[1], " "), string.split(set[2], " ") }
@@ -210,10 +215,13 @@ function World.populate(config, bench, profiles, base, keys, skins, hairs)
 		}
 		config.Leagues[l] = league
 		for i = start, start + config.LeagueSize - 1 do
-			local c = data.clubs[i]
+			local c = data.clubs[if i > 48 then i - 8 else i]
+			table.insert(config.ClubIds, i)
+			table.insert(config.TeamIds, i)
 			local club = clubs[i] or kit(table.unpack(c, 1, 7))
 			identity(club, i, c[9], c[10], c[8], c[11])
-			club.league, club.country, club.groupName = l, league.country, league.country .. " · " .. title
+			club.league, club.country, club.groupName = l, league.country, league.country .. "  ·  D" .. division
+			club.nation = country
 			clubs[i] = club
 			table.insert(league.members, i)
 			for slot = 1, config.SquadSize do
@@ -225,7 +233,8 @@ function World.populate(config, bench, profiles, base, keys, skins, hairs)
 					(i - start) ~= slot % config.LeagueSize
 					and (slot * 7 + i * 11) % 10 < (if club.reputation > 81 then 5 else 3)
 				then
-					nation = (country - 1 + 1 + (slot * 11 + i * 3) % 7) % 8 + 1
+					local size = if i <= 40 then 8 else #data.countries
+					nation = (country + (slot * 11 + i * 3) % (size - 1)) % size + 1
 				end
 				local name = club.roster[slot] or unique(nation, i * 100 + slot)
 				local p = player(config, club, slot, role, nation, name, profiles, base, keys, skins, hairs)
@@ -238,9 +247,12 @@ function World.populate(config, bench, profiles, base, keys, skins, hairs)
 	end
 	-- Same player record and squad number in both squads. Slots are never copied.
 	for n, row in data.countries do
-		local i = config.ClubCount + n
+		local i = if n <= 8 then 40 + n else config.ClubCount + n
+		table.insert(config.NationalIds, i)
+		table.insert(config.TeamIds, i)
 		local c = kit(row[1], row[2], row[1], row[3], row[4], row[5], "20212F")
 		identity(c, i, row[8], 4, 90, row[7])
+		c.nation = n
 		c.national, c.country, c.groupName, c.budget = true, row[1], "Sélections nationales", 0
 		local total = 0
 		for slot, pool in ipairs(pools[n]) do

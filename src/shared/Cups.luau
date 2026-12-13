@@ -10,7 +10,7 @@ function Cups.new(home, kind)
 	local name
 	if kind == 1 then
 		name = Config.Leagues[club.league].cup
-		for i = 1, Config.ClubCount do
+		for _, i in Config.ClubIds do
 			if i ~= home and Config.Clubs[i].country == club.country then
 				table.insert(entrants, i)
 			end
@@ -30,7 +30,7 @@ function Cups.new(home, kind)
 		end
 	else
 		name = "Coupe des nations"
-		for i = Config.ClubCount + 1, #Config.Clubs do
+		for _, i in Config.NationalIds do
 			if i ~= home then
 				table.insert(entrants, i)
 			end
@@ -51,6 +51,7 @@ function Cups.view(cup)
 		round = cup.round,
 		stage = if cup.result
 			then cup.result
+			elseif #cup.entrants == 16 then "Huitième de finale"
 			elseif #cup.entrants == 8 then "Quart de finale"
 			elseif #cup.entrants == 4 then "Demi-finale"
 			else "Finale",

@@ -621,11 +621,19 @@ function Interface:cupPreview()
 	end
 	return nil
 end
-function Interface:changeClub(field, other, step)
+function Interface:changeClub(field, other, step, destination)
 	local config = self.config
-	local index = cycle(config[field], step, #self.clubs)
+	local function neighbour(id)
+		local team = self.clubs[id]
+		if team.national then
+			local nations = self.sharedConfig.NationalIds
+			return nations[(team.nation - 1 + step) % #nations + 1]
+		end
+		return self.sharedConfig.cycleTeam(id, step, true)
+	end
+	local index = destination or neighbour(config[field])
 	if index == config[other] and not self.cupKind then
-		index = cycle(index, step, #self.clubs)
+		index = neighbour(index)
 	end
 	config[field] = index
 	if field == "home" and self.cupKind then
@@ -640,11 +648,11 @@ function Interface:makeClubCard(parent, side, caption, x, y)
 	local slot = frame(parent, side .. "Club", x, y, 480, 112, menuInk, 1)
 	local rule = frame(slot, "Repere", 64, 0, 344, 1, menuRule, 0.58)
 	rule.Size = UDim2.new(1, -128, 0, 1)
-	local swatch = frame(slot, "Maillot", 64, 32, 56, 56, gold)
-	round(swatch, 9)
-	local mark = MenuIcons.mount(swatch, "ClubVES", 0, -8, 56, gold)
+	local swatch = frame(slot, "Maillot", 66, 94, 52, 5, gold)
+	round(swatch, 2)
+	local mark = MenuIcons.mount(slot, "ClubVES", 56, 16, 72, gold)
 	mark.Name = "Blason"
-	local code = centered(swatch, "Code", "", 0, 36, 56, 16, 11, ice, true)
+	local code = centered(slot, "Code", "", 55, 32, 74, 40, 18, ice, true)
 	local detail = label(slot, "Role", caption, 136, 16, 256, 24, 12, gray, true)
 	local name = label(slot, "Nom", "", 136, 40, 256, 32, 23, ice, true)
 	name.Size = UDim2.new(1, -200, 0, 32)
@@ -653,7 +661,7 @@ function Interface:makeClubCard(parent, side, caption, x, y)
 	local otherField = side == "Home" and "away" or "home"
 	local kitField = indexField .. "Kit"
 	local kitButton
-	kitButton = button(slot, "Tenue", "Tenue 01", 136, 76, 104, 32, false, function()
+	kitButton = button(slot, "Tenue", "Tenue 01", 136, 76, 86, 32, false, function()
 		self.config[kitField] = cycle(self.config[kitField], 1, 3)
 		if indexField == "away" and self.cupKind then
 			local preview = self:cupPreview()
@@ -683,26 +691,39 @@ function Interface:makeClubCard(parent, side, caption, x, y)
 		self:saveTeam()
 	end)
 	kitButton.TextSize = 13
-	local group = button(slot, "Ligue", "", 248, 76, 124, 32, false, function()
+	local group = button(slot, "Ligue", "", 228, 76, 57, 32, false, function()
 		local src = self.config[indexField]
-		local league = self.clubs[src].league
-		local nextGroup = if not league
-			then 1
-			elseif self.sharedConfig.Leagues[league + 1] then self.sharedConfig.Leagues[league + 1].members[1]
-			else self.sharedConfig.ClubCount + 1
-		if nextGroup == self.config[otherField] and not self.cupKind then
-			nextGroup += 1
-		end
-		self:changeClub(indexField, otherField, nextGroup - src)
+		local nextGroup = if self.clubs[src].national
+			then self.sharedConfig.NationalIds[self.clubs[src].nation % #self.sharedConfig.NationalIds + 1]
+			else self.sharedConfig.browseLeague(src, 1, false)
+		self:changeClub(indexField, otherField, 1, nextGroup)
 	end)
 	group.TextSize = 13
-	local previous = button(slot, "Precedent", "‹", 0, 36, 40, 48, false, function()
+	local division = button(slot, "Division", "D1", 291, 76, 44, 32, false, function()
+		self:changeClub(
+			indexField,
+			otherField,
+			1,
+			self.sharedConfig.browseLeague(self.config[indexField], 0, true)
+		)
+	end)
+	division.TextSize = 13
+	local nations = button(slot, "Nations", "Nations", 341, 76, 68, 32, false, function()
+		local club = self.clubs[self.config[indexField]]
+		local destination = self.sharedConfig.NationalIds[club.nation]
+		if club.national then
+			destination = self.sharedConfig.browseLeague(club.id, 0, false)
+		end
+		self:changeClub(indexField, otherField, 1, destination)
+	end)
+	nations.TextSize = 13
+	local previous = button(slot, "Precedent", "‹", 0, 26, 40, 48, false, function()
 		self:changeClub(indexField, otherField, -1)
 	end)
-	local following = button(slot, "Suivant", "›", 0, 36, 40, 48, false, function()
+	local following = button(slot, "Suivant", "›", 0, 26, 40, 48, false, function()
 		self:changeClub(indexField, otherField, 1)
 	end)
-	following.AnchorPoint, following.Position = Vector2.new(1, 0), UDim2.new(1, 0, 0, 36)
+	following.AnchorPoint, following.Position = Vector2.new(1, 0), UDim2.new(1, 0, 0, 26)
 	MenuIcons.center(previous, "ChevronLeft", 18, menuPaper)
 	MenuIcons.center(following, "ChevronRight", 18, menuPaper)
 	return {
@@ -713,6 +734,8 @@ function Interface:makeClubCard(parent, side, caption, x, y)
 		name = name,
 		kitButton = kitButton,
 		group = group,
+		nations = nations,
+		division = division,
 		arrows = { previous, following },
 		caption = caption,
 	}
@@ -905,9 +928,8 @@ function Interface:buildMenu()
 	self.fixtureBadges = {}
 	for index, spec in { { "ClubDomicile", "DOMICILE", 104 }, { "ClubVisiteur", "ADVERSAIRE", 180 } } do
 		local y = spec[3]
-		local badge = frame(feature, "Blason" .. index, 0, y - 25, 50, 50, menuInk)
-		round(badge, 4)
-		local mark = MenuIcons.center(badge, "ClubVES", 44, menuPaper)
+		local badge = frame(feature, "Blason" .. index, 0, y - 25, 50, 50, menuInk, 1)
+		local mark = MenuIcons.center(badge, "ClubVES", 60, menuPaper)
 		mark.Name = "Signe"
 		local caption =
 			label(feature, spec[1] .. "Role", spec[2], 66, y - 26, 350, 16, 13, MenuPalette.muted, true)
@@ -973,7 +995,7 @@ function Interface:buildMenu()
 		if self.cupKind then
 			self.cupKind = if self.cupKind == 1 then 2 else nil
 			if not self.cupKind and self.config.home == self.config.away then
-				self.config.away = cycle(self.config.home, 1, #self.clubs)
+				self.config.away = self.sharedConfig.cycleTeam(self.config.home, 1)
 				self.config.awayKit = self.sharedConfig.awayKit(
 					self.config.home,
 					self.config.homeKit,
@@ -1024,6 +1046,10 @@ function Interface:buildMenu()
 		self.teamManagement.rosterHome = nil
 		self.teamManagement:refresh()
 		self:selectPage("Tactics", "content")
+	end, function(focus)
+		if self.menuPage == "Career" then
+			self:queueMenuNavigation(if usesMenuFocus() then focus else nil)
+		end
 	end)
 	local playerCareer = frame(content, "PlayerCareer", 0, 0, 1116, 580, ink, 1)
 	self.playerCareer = PlayerCareerUI.new(playerCareer, self.sharedConfig, self.send, function()
@@ -1563,8 +1589,15 @@ function Interface:refreshConfig()
 		local club = self.clubs[spec[2]]
 		card.name.Text = club.name
 		local fixed = index == 2 and draw ~= nil
-		card.detail.Text = club.groupName .. "   ·   " .. club.reputation
-		card.group.Text = if fixed then "Tirage" elseif club.national then "Nations   ›" else "Championnat   ›"
+		card.detail.Text = club.groupName .. "   ·   Niveau " .. club.reputation
+		card.group.Text = "Pays  ›"
+		card.division.Visible = not fixed and not club.national
+		card.division.Text = if club.national
+			then ""
+			else "D" .. self.sharedConfig.Leagues[club.league].division .. " ›"
+		card.nations.Position = UDim2.fromOffset(if club.national then 291 else 341, 76)
+		card.nations.Text = if club.national then "Clubs" else "Nations"
+		card.nations.Visible = not fixed
 		card.group.Visible = not fixed
 		for _, arrow in card.arrows do
 			arrow.Visible = not fixed
@@ -1576,7 +1609,7 @@ function Interface:refreshConfig()
 		if card.signature ~= signature then
 			card.signature = signature
 			MenuIcons.club(card.mark, club)
-			card.code.TextColor3 = primary.R + primary.G + primary.B > 1.65 and ink or ice
+			card.code.Visible = not card.mark.Visible
 		end
 		local fixture = self.fixtureBadges[index]
 		if fixture.signature ~= signature then
@@ -1763,6 +1796,10 @@ function Interface:selectPage(page, focus, cue)
 	if changed then
 		self.deferredMenuFocus = nil
 		self.lab.diagram:release()
+	end
+	if page ~= "Career" and self.manager and self.manager.confirm then
+		self.manager.confirm = nil
+		self.manager:render()
 	end
 	if page ~= "Tactics" and self.teamManagement.managerRoster then
 		self.teamManagement.managerRoster = nil

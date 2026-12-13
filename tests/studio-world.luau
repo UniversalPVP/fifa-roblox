@@ -18,7 +18,7 @@ end
 local count, selected, draws, rounds, academy, foreign = 0, 0, 0, 0, 0, 0
 local names, codes, grounds = {}, {}, {}
 local slow, fast, soft, hard
-check(C.ClubCount == 40 and #C.Clubs == 48 and #C.Leagues == 10)
+check(C.ClubCount == 128 and #C.Clubs == 144 and #C.Leagues == 32 and #C.ClubIds == 128 and #C.NationalIds == 16)
 local skills = {
 	"speed",
 	"acceleration",
@@ -176,8 +176,8 @@ return {
 	under21 = academy,
 	draws = draws,
 	rounds = rounds,
-	managerSeasons = 40,
-	playerSeasons = 40,
+	managerSeasons = C.ClubCount,
+	playerSeasons = C.ClubCount,
 	run = { lo, hi },
 	shot = { lowPower, highPower },
 	trades = 2,

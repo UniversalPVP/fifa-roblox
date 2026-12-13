@@ -1,0 +1,221 @@
+{
+  "version": "2.48.0",
+  "date": "2026-12-13",
+  "placeSHA256": "EE75745603A6E2BAD817DAC41C30C4ECE5AF20F1F0AC31AC15B0B88037A070FB",
+  "environment": "Roblox Studio, Rojo local, Play Solo. Entrées virtuelles. Téléphone simulé, activation à la souris. Profils de test en mémoire.",
+  "console": "",
+  "simulations": "Difficulty 1 | 0-0 | 1-1 shots | 1-45 completed passes | 0-0 saves | 1 restarts\nDifficulty 2 | 0-0 | 5-0 shots | 1-25 completed passes | 0-4 saves | 0 restarts\nDifficulty 3 | 0-2 | 8-2 shots | 3-39 completed passes | 0-7 saves | 0 restarts\nThree complete matches verified, with halftime, saves, goals, restarts, pause and replay.\n319 targeted gameplay scenarios passed.\n16 replay buffer checks passed (194 frames, 1949312 bytes).\n6 shootout presentation checks passed.\n",
+  "firstXI": {
+    "H06": {
+      "club": 115,
+      "name": "Cheikh Gassama",
+      "num": 6
+    },
+    "A08": {
+      "club": 116,
+      "name": "Owen Bennett",
+      "num": 8
+    },
+    "A05": {
+      "club": 116,
+      "name": "Orhan Sarı",
+      "num": 5
+    },
+    "A01": {
+      "club": 116,
+      "name": "Amadou Diedhiou",
+      "num": 1
+    },
+    "A11": {
+      "club": 116,
+      "name": "Pape Seck",
+      "num": 11
+    },
+    "H09": {
+      "club": 115,
+      "name": "Samba Gassama",
+      "num": 9
+    },
+    "A09": {
+      "club": 116,
+      "name": "Mamour Sow",
+      "num": 9
+    },
+    "A04": {
+      "club": 116,
+      "name": "Abdou Diedhiou",
+      "num": 4
+    },
+    "A10": {
+      "club": 116,
+      "name": "Amadou Sy",
+      "num": 10
+    },
+    "H11": {
+      "club": 115,
+      "name": "Andre Jensen",
+      "num": 11
+    },
+    "H01": {
+      "club": 115,
+      "name": "Mats Nieuwland",
+      "num": 1
+    },
+    "A07": {
+      "club": 116,
+      "name": "Moussa Ndiaye",
+      "num": 7
+    },
+    "H04": {
+      "club": 115,
+      "name": "Ibrahima Thioune",
+      "num": 4
+    },
+    "A03": {
+      "club": 116,
+      "name": "Aliou Sène",
+      "num": 3
+    },
+    "H10": {
+      "club": 115,
+      "name": "Felix Freimann",
+      "num": 10
+    },
+    "A06": {
+      "club": 116,
+      "name": "Lamine Sow",
+      "num": 6
+    },
+    "H05": {
+      "club": 115,
+      "name": "Manuel Guimarães",
+      "num": 5
+    },
+    "H02": {
+      "club": 115,
+      "name": "Mamadou Ndao",
+      "num": 2
+    },
+    "H07": {
+      "club": 115,
+      "name": "Aliou Thioune",
+      "num": 7
+    },
+    "H03": {
+      "club": 115,
+      "name": "Bamba Bâ",
+      "num": 3
+    },
+    "H08": {
+      "club": 115,
+      "name": "Mert Altın",
+      "num": 8
+    },
+    "A02": {
+      "club": 116,
+      "name": "Paulo Penedo",
+      "num": 2
+    }
+  },
+  "world249d": {
+    "players": 3328,
+    "draws": 272,
+    "playerSeasons": 128,
+    "run": {
+      "1": 11.579081535339355,
+      "2": 14.368273735046387
+    },
+    "managerSeasons": 128,
+    "foreign": 961,
+    "rounds": 960,
+    "shot": {
+      "1": 96.27294921875,
+      "2": 108.36349487304688
+    },
+    "under21": 640,
+    "trades": 2,
+    "nationalSlots": 416
+  },
+  "market249d": {
+    "season": 2,
+    "approved": 1382,
+    "champions": 144,
+    "rejected": 1920
+  },
+  "profiles249d": {
+    "conflictProtected": true,
+    "touchRestored": true,
+    "equipmentRestored": true,
+    "controlsRestored": true,
+    "designRestored": true,
+    "bindingsRestored": true,
+    "transferRestored": true,
+    "xp": 154,
+    "playerRound": 2,
+    "youthXI": true,
+    "managerRound": 2
+  },
+  "clubs249d": {
+    "reports": 128,
+    "checks": 9984,
+    "striker": "Accélération  58 → 83    ·    Frappe  83 → 79",
+    "crests": 144,
+    "offers": 9981
+  },
+  "phase249d": {
+    "ok": true,
+    "output": "Menu"
+  },
+  "mini249d": {
+    "ok": true,
+    "output": {
+      "side": "H",
+      "user": "80.04759216308594, 0, -8.998964309692383",
+      "retries": 0,
+      "at": 9,
+      "ball": "79.89311218261719, 0.25999999046325684, -9.453262329101562",
+      "zone": "nil",
+      "feedback": "",
+      "mandatory": true,
+      "owner": "H08",
+      "stage": "freedom",
+      "ready": false
+    }
+  },
+  "fit249": {
+    "viewport": "749, 388",
+    "labels": 20,
+    "cutoff": "",
+    "market": true
+  },
+  "transfer249": {
+    "hero": "Felix Freimann",
+    "club": "Saint-Louis Pont",
+    "description": "Accélération  58 → 83    ·    Frappe  83 → 79",
+    "opp": "Thiès Rails",
+    "budget": "Budget disponible   5,7 M€",
+    "deal": "Coût total  23,3 M€      ·      Budget après échange  5,7 M€",
+    "signing": "Felix Freimann rejoint votre effectif."
+  },
+  "perf249": {
+    "p50": 16.82390086352825,
+    "peak": 38.21500018239021,
+    "p95": 28.054699301719666,
+    "fps": 55.24065435518053
+  },
+  "kits249": {
+    "actors": 25,
+    "woven": 25,
+    "meshes": 500,
+    "links": 528
+  },
+  "action249": {
+    "ok": true,
+    "output": "Playing"
+  },
+  "retour249": {
+    "ok": true,
+    "output": "Menu"
+  },
+  "regressions": 319
+}

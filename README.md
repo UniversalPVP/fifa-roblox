@@ -1,14 +1,16 @@
 # PLEIN AXE
 
-Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en passant d’un footballeur à l’autre depuis une caméra télévisée. L’ordinateur anime les autres joueurs. Quarante clubs fictifs et huit sélections partagent quatre architectures de stade et un effectif de 1 040 joueurs. Le centre des Rives accueille les entraînements.
+Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en passant d’un footballeur à l’autre depuis une caméra télévisée. L’ordinateur anime les autres joueurs. Les 128 clubs fictifs et 16 sélections partagent quatre architectures de stade et 3 328 joueurs. Le centre des Rives accueille les entraînements.
 
-## Clubs, sélections et compétitions · 2.47.0
+## Clubs, sélections et compétitions · 2.48.0
 
-- **Match rapide → Configurer**. Les flèches changent d’équipe. Le bouton Championnat passe au groupe suivant. Après le Japon, choisissez une des huit sélections. Format alterne match simple, élimination directe, coupe nationale puis Trophée interclubs. Avec une sélection, la Coupe des nations remplace les deux compétitions de clubs.
-- **Coupe**. Jouez le tour affiché. La prolongation puis les tirs au but départagent les équipes à égalité. Les autres rencontres sont simulées. Le tableau reste en mémoire pour l’hôte pendant la session. En lançant une autre coupe, vous remplacez le tableau actif.
-- **Mon équipe**. Basculez entre remplaçants, réserve et jeunes. Sélectionnez deux cartes pour intégrer un joueur au onze, y compris un gardien pour un autre gardien. Le titre au-dessus des jauges donne accès aux quatre pages de caractéristiques. Les cinq premiers joueurs hors du onze composent le banc de match.
-- **Carrière manager**. Choisissez un championnat puis un club. Transferts permet un échange à numéro et poste identiques contre la différence de valeur positive et une indemnité. Le budget est celui de la carrière entière. Composition permet de voir les recrues et d’ajuster le onze. Le plan de numéros est partagé par club, les mouvements de joueurs restent propres à la carrière manager.
-- **Carrière joueur**. Les 40 clubs sont disponibles pour une nouvelle identité. Chaque division se joue en six journées aller-retour. Les coupes se jouent depuis Match rapide. Il n’y a pas de promotion automatique entre les divisions.
+- Dans **Match rapide → Configurer**, utilisez **Pays** pour parcourir les 16 pays. **D1 / D2** change de division. Les flèches changent d’équipe. **Nations** ouvre la sélection du pays et **Clubs** ramène à sa première division. La barre sous le blason montre la couleur de la tenue.
+- **Format** propose le match simple, l’élimination directe et les coupes. La coupe nationale réunit huit clubs. Le Trophée interclubs et la Coupe des nations réunissent chacun seize équipes. Les autres rencontres sont simulées. L’hôte garde un tableau pendant la session. Une autre coupe remplace ce tableau.
+- Dans **Carrière manager**, choisissez le pays, la division puis le club dans la liste. Comparez les styles, les niveaux et les budgets avant de créer votre carrière. Les deux divisions de chaque pays comptent chacune quatre clubs. Une saison se joue en six journées aller-retour, sans promotion automatique.
+- Dans le **Bureau du manager**, le calendrier présente vos scores en premier, y compris à l’extérieur. **Préparer le match** met en avant un joueur de champ adverse et une consigne adaptée au style collectif. Vous pouvez ajuster votre onze, jouer ou simuler la rencontre.
+- Dans **Transferts**, changez de poste avec les flèches de gauche et de club avec celles de droite. Le recrutement propose le meilleur niveau accessible, le plus gros potentiel jusqu’à 23 ans ou le meilleur niveau pour au plus 15 % du budget restant. L’échange concerne deux joueurs au même numéro d’effectif et au même poste. Vérifiez qui part, qui arrive et la somme restante avant de confirmer. Le coût inclut les frais et la différence positive de valeur. Une recrue moins chère ne crée aucune rentrée d’argent. Le budget couvre toute la carrière.
+- **Composition** permet de vérifier les recrues, de modifier le onze et de consulter les caractéristiques. Les plans de numéros restent associés aux clubs. Seule la carrière manager utilise les transferts de sa sauvegarde. Sélectionnez deux cartes pour permuter deux joueurs de champ ou deux gardiens. Les cinq premiers remplaçants sont sur le banc de match.
+- Dans **Carrière joueur**, **Pays suivant** accélère la recherche du club de départ. Le vestiaire présente son maillot et son blason. Les 128 clubs sont disponibles. Les coupes se jouent dans Match rapide.
 
 ## Équipement des joueurs · 2.46.0
 
@@ -201,7 +203,7 @@ Pour vérifier les joueurs au repos et en mouvement, exécuter `tests/studio-cha
 
 ## Jouer dans Studio
 
-Ouvrir `build/PleinAxe-v2.47.0.rbxl` dans Roblox Studio et appuyer sur **F5**. Le match rapide affiche les deux clubs, la difficulté, la durée et le format directement sur le terrain. Choisir **Configurer** pour changer les équipes et les règles, ou **Lancer le match** pour jouer. Le terrain, le tunnel, la coursive, le vestiaire, la salle tactique et la galerie partagent le même décor 3D. Valider une rubrique déplace la caméra dans le centre. Dans **Mon équipe**, un plan de groupe précède le portrait du joueur de la fiche. Dans **Carrière joueur**, le vestiaire présente le personnage en cours de personnalisation. Dans **Carrière manager**, les commandes apparaissent à l’arrivée en salle tactique. Une validation anticipée à la manette y transfère le focus à l’arrivée. On peut toujours rejoindre une autre rubrique en cours de trajet. Le réglage Roblox de réduction des animations affiche directement le cadrage d’arrivée.
+Ouvrir `build/PleinAxe-v2.48.0.rbxl` dans Roblox Studio et appuyer sur **F5**. Le match rapide affiche les deux clubs, la difficulté, la durée et le format directement sur le terrain. Choisir **Configurer** pour changer les équipes et les règles, ou **Lancer le match** pour jouer. Le terrain, le tunnel, la coursive, le vestiaire, la salle tactique et la galerie partagent le même décor 3D. Valider une rubrique déplace la caméra dans le centre. Dans **Mon équipe**, un plan de groupe précède le portrait du joueur de la fiche. Dans **Carrière joueur**, le vestiaire présente le personnage en cours de personnalisation. Dans **Carrière manager**, les commandes apparaissent à l’arrivée en salle tactique. Une validation anticipée à la manette y transfère le focus à l’arrivée. On peut toujours rejoindre une autre rubrique en cours de trajet. Le réglage Roblox de réduction des animations affiche directement le cadrage d’arrivée.
 
 En portrait, la composition et le banc précèdent la fiche du joueur et les réglages tactiques. Pour contrôler le cadrage après une modification, lancer `tests/studio-menu-layout.luau` côté client en paysage et en portrait. Vérifier aussi les deux actions de l’accueil et le visage dans chaque aperçu. Le test `tests/studio-menu-frame-times.luau` mesure les durées des images au repos puis pendant six changements de rubrique. Le lancer à l’accueil, sans enregistrement vidéo.
 
@@ -274,7 +276,7 @@ Le réglage **Replays de match** active le ralenti automatique, en plein écran 
 ## Développer
 
 ```powershell
-rojo build -o build/PleinAxe-v2.47.0.rbxl
+rojo build -o build/PleinAxe-v2.48.0.rbxl
 rojo serve default.project.json --port 34873
 pwsh -NoProfile -File tests/match-smoke.ps1
 pwsh -NoProfile -File tests/match-smoke.ps1 -AISituations

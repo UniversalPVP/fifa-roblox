@@ -94,6 +94,48 @@ local function label(parent, name, text, x, y, w, h, color, size, bold)
 	return gui
 end
 
+local function fit(labelGui)
+	local c = Instance.new("UITextSizeConstraint")
+	c.MinTextSize, c.MaxTextSize, c.Parent = 1, labelGui.TextSize, labelGui
+	labelGui.TextScaled = true
+	labelGui.TextWrapped = false
+end
+-- Expand repeated surnames only, preserving accents and compound family names.
+local function squadNames(roster)
+	local names, groups = {}, {}
+	for number, p in roster do
+		local family = p.name:match("^%S+%s+(.+)$") or p.name
+		names[number] = family
+		groups[family] = groups[family] or {}
+		table.insert(groups[family], number)
+	end
+	for family, list in groups do
+		if #list < 2 then
+			continue
+		end
+		for _, n in list do
+			local first = roster[n].name:match("^%S+")
+			local length = 1
+			for _, other in list do
+				if n == other then
+					continue
+				end
+				local alt = roster[other].name:match("^%S+")
+				while
+					length < utf8.len(first)
+					and string.sub(first, 1, utf8.offset(first, length + 1) - 1)
+						== string.sub(alt, 1, (utf8.offset(alt, length + 1) or #alt + 1) - 1)
+				do
+					length += 1
+				end
+			end
+			local prefix = string.sub(first, 1, utf8.offset(first, length + 1) - 1)
+			names[n] = prefix .. (if prefix == first then " " else ". ") .. family
+		end
+	end
+	return names
+end
+
 local function action(parent, name, text, x, y, w, h, callback, role)
 	local gui = Instance.new("TextButton")
 	gui.Name, gui.Text, gui.TextColor3 = name, text, ice
@@ -268,6 +310,7 @@ function TeamManagement:buildPitch()
 	end
 	self.extra = label(bench, "Profil", "", 445, 0, 274, 28, signal, 14, true)
 	self.extra.TextXAlignment = Enum.TextXAlignment.Right
+	fit(self.extra)
 	local count = self.config.SquadSize - STARTERS
 	local gap = Grid.unit
 	local step = (FIELD_WIDTH + gap) / 5
@@ -291,6 +334,7 @@ function TeamManagement:makeCard(parent, slot, width, height)
 	number.TextXAlignment = Enum.TextXAlignment.Center
 	local textX = if bench then 38 else 32
 	local name = label(gui, "Nom", "", textX, if bench then 3 else 1, width - textX - 3, 16, ice, 14, true)
+	fit(name)
 	local meta = label(gui, "Poste", "", textX, if bench then 21 else 17, width - textX - 3, 14, gray, 12, true)
 	if not bench then
 		gui.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -323,10 +367,14 @@ function TeamManagement:buildProfile()
 	box(hero, "Identité", 0, 0, 188, 144, Palette.slate)
 	self.portrait = box(hero, "Portrait", 188, 0, profileContent - 188, 144, ink)
 	self.portrait.BackgroundTransparency = 1
-	self.profileRole = label(hero, "Poste", "", 16, 8, 168, 24, gray, 13, true)
+	self.profileRole = label(hero, "Poste", "", 16, 8, 168, 24, gray, 12, true)
+	fit(self.profileRole)
 	self.profileName = label(hero, "Nom", "", 16, 32, 168, 48, ice, 24, true)
 	self.profileName.FontFace = CareerStyle.headingFont
 	self.profileName.TextWrapped = true
+	self.profileName.TextScaled = true
+	local size = Instance.new("UITextSizeConstraint")
+	size.MinTextSize, size.MaxTextSize, size.Parent = 1, 23, self.profileName
 	self.profileName.TextTruncate = Enum.TextTruncate.None
 	self.profileRating = label(hero, "Note", "", 16, 80, 68, 56, signal, 46, true)
 	self.profileRating.FontFace = Palette.readout
@@ -582,6 +630,7 @@ function TeamManagement:refresh()
 		for _, actor in bench do
 			self.roster[actor.number] = actor
 		end
+		self.names = squadNames(self.roster)
 		self.kit, self.rosterHome = options.homeKit, home
 	end
 	self.clubHeading.Text = self.config.Clubs[home].name .. (if moves then "   /   Carrière" else "")
@@ -606,7 +655,7 @@ function TeamManagement:refresh()
 			local point = pitchPoint(depth, position.z)
 			card.gui.Position = UDim2.fromOffset(point.X, point.Y)
 		end
-		card.name.Text = string.match(actor.name, "(%S+)$") or actor.name
+		card.name.Text = self.names[actor.number]
 		card.meta.Text =
 			string.format("%s  ·  %d", if position then position.role else actor.preferredRole, rating(actor))
 		card.number.Text = tostring(actor.number)
@@ -625,12 +674,13 @@ function TeamManagement:refresh()
 	local activeSlot = table.find(options.lineup, actor.number)
 	local role = if activeSlot then lineup[activeSlot].role else actor.preferredRole
 	self.profileName.Text = actor.name
-	self.profileRole.Text = string.format("%s  ·  %s  ·  %d ans", actor.nationality, role, actor.age)
+	self.profileRole.Text =
+		string.format("%s  ·  %d ans  ·  %s", self.config.RoleNames[role] or role, actor.age, actor.nationality)
 	self.extra.Text =
-		string.format("%s   ·   Pot. %d   ·   %.1f M€", actor.archetype, actor.potential, actor.value / 10)
+		string.format("%s  ·  Potentiel %d  ·  %.1f M€", actor.archetype, actor.potential, actor.value / 10)
 	self.profileRating.Text = tostring(rating(actor))
 	self.profileFoot.Text = string.format(
-		"%s\nForme %d\nRép. %d",
+		"%s\nForme %d\nRéputation %d",
 		if actor.foot == "G" then "Pied gauche" else "Pied droit",
 		actor.form,
 		actor.reputation

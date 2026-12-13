@@ -1,5 +1,24 @@
 # Rapport de tests
 
+## Version 2.48.0 · Clubs et bureau du manager · 13 décembre 2026
+
+**Version locale**. Place Rojo construite depuis default.project.json. Empreinte SHA-256 EE75745603A6E2BAD817DAC41C30C4ECE5AF20F1F0AC31AC15B0B88037A070FB. Relevés dans tests/results/studio-2.48.0.json. Galerie, images et clips dans build/PLEIN-AXE-Captures.
+
+**Parcours en mode Play de Studio**
+
+- Après l’introduction obligatoire, ouverture de Match rapide et de la Coupe des nations. Le passage de France vers les États-Unis par la flèche précédente reste dans les sélections. Trois pas vers la gauche donnent Sénégal – Japon en huitième de finale. La carrière joueur montre le club, la tenue et le blason après changement de pays. Aucune carrière joueur réelle n’a été écrasée.
+- Sélection d’un autre pays, passage entre les deux divisions puis choix de Saint-Louis Pont au Sénégal. Ouverture des filtres de recrutement, annulation d’une première offre, comparaison et validation du jeune Felix Freimann contre Lamine Diop. Le budget passe de 29,0 M€ à 5,7 M€ après un coût total de 23,3 M€. L’écran montre le gain d’accélération de 58 à 83 et la perte en puissance de frappe de 83 à 79. Le titulaire n° 10 est présent en composition. Les deux Gassama et les deux Thioune se distinguent par leurs initiales.
+- Simulation iPhone 13 en paysage, zone de jeu de 749 × 388. Ouverture avec clic virtuel, contrôle de 20 textes visibles dans le marché. Quatre étaient tronqués avant correction, aucun dans le cas revérifié. La taille physique et la prise en main au doigt restent à confirmer.
+- Deux journées simulées dans le bureau, consultation du calendrier, du classement et du conseil contre Ziguinchor Forêt. Lancement de la troisième journée en Play. Le serveur relève 22 joueurs et identifie Felix Freimann, n° 10, club 115. La capture montre sa sélection pendant le jeu. Contrôle du kit de 25 acteurs avec les arbitres, 500 maillages et 25 éléments texturés. Retour au bureau via la pause, journée 3 toujours disponible. Pas de match complet manuel. Aucune erreur affichée dans la console MCP. Sur 240 images en match hors enregistrement, 55,2 images/s en moyenne, médiane 16,82 ms, 95e centile 28,05 ms et pointe à 38,22 ms avec plusieurs fenêtres de Studio. Cette mesure ponctuelle ne démontre aucun gain de performance.
+
+**Vérifications automatisées**
+
+- Studio, côté serveur. Les 128 clubs ont parcouru six journées manager simulées et six résultats de carrière joueur injectés. 272 tirages de coupe, 960 passages de tours avec victoire imposée, défaites et doubles résultats vérifiés. Les 3 328 joueurs de club alimentent 416 places en sélection. Le contrôle du marché à budget fixe accepte 1 382 échanges et refuse 1 920 demandes trop coûteuses. Relecture du profil de test, des échanges, du onze avec un jeune et du changement de saison. 319 contrôles de régression du moteur.
+- Studio, côté client. Les 144 blasons sont distincts et décodés pour les menus et le marquage textile. Les 128 rapports et 9 984 combinaisons de club, numéro et filtre sont exercés. 9 981 ont une offre admissible, trois n’en ont pas. Comparaison au poste de buteur vérifiée sur l’échange réel et sur un cas construit pour écarter un gain de tacle hors sujet.
+- Hors Studio. Compilation Luau, analyse Selene et vérification des différences Git. Trois simulations de match à trois difficultés, 319 situations ciblées, 16 contrôles de replay et six de présentation des tirs au but. Les simulations n’équivalent pas à des matchs joués à la main.
+
+**Limites**. Test solo dans Studio avec périphériques simulés. Pas de test sur téléphone ou manette physiques, de reconnexion aux services publiés ni de test multijoueur. La relecture des sauvegardes est locale. Pas de promotion automatique entre divisions. Les échanges restent limités au même numéro et au même poste. Les profils et clubs sont originaux, sans données officielles. La planche des blasons est issue du générateur du jeu, les autres images et les vidéos viennent de Studio.
+
 ## Version 2.47.0 · Clubs et sélections · 13 décembre 2026
 
 ### Parcours observés dans Roblox Studio

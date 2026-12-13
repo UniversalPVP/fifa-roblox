@@ -6,10 +6,7 @@ local Palette = require(script.Parent.MenuPalette)
 
 local ManagerCareerUI = {}
 ManagerCareerUI.__index = ManagerCareerUI
-local marginInk = Palette.muted
 local inset, gap = Grid.inset, Grid.gap
-local leagueWidth, leagueHeight, rosterHeight = 636, 416, 304
-local compactSideY = 432
 
 local function place(gui, parent, x, y, width, height)
 	gui.Position, gui.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(width, height)
@@ -52,439 +49,655 @@ local function allow(gui, visible: boolean, enabled: boolean)
 	end
 end
 
-local function scoreLine(fixture): string
-	return if fixture.homeGoals ~= nil
-		then string.format("%d  –  %d", fixture.homeGoals, fixture.awayGoals)
-		else "–"
+local Desk = require(script.Parent.ManagerDesk)
+local paper, muted, signal = Palette.paper, Palette.muted, Palette.signal
+local function badge(parent, x, y, size)
+	local image = Instance.new("ImageLabel")
+	image.BackgroundTransparency, image.Name, image.Interactable = 1, "Blason", false
+	image.ScaleType = Enum.ScaleType.Fit
+	return place(image, parent, x, y, size, size)
 end
 
-function ManagerCareerUI.new(parent, config, send, getHomeClub, openSquad)
-	local self = setmetatable(
-		{ config = config, clubs = config.Clubs, send = send, getHomeClub = getHomeClub, waiting = true },
-		ManagerCareerUI
-	)
-	local root = Instance.new("ScrollingFrame")
-	root.Name = "CarriereManager"
-	root.BorderSizePixel, root.BackgroundColor3, root.BackgroundTransparency = 0, Palette.pine, 0.08
-	root.ScrollBarImageColor3, root.ScrollBarThickness = Palette.signal, 4
-	root.ScrollingDirection, root.Selectable = Enum.ScrollingDirection.Y, false
-	self.root = place(root, parent, 0, 0, Grid.pageWidth, 560)
-	self.title = label(
-		root,
-		"Titre",
-		"Carrière manager",
-		inset,
-		0,
-		Grid.pageWidth,
-		Grid.titleHeight,
-		Grid.titleSize,
-		Palette.paper,
-		true
-	)
-	self.title.FontFace = CareerStyle.headingFont
-	self.subtitle = label(root, "Saison", "", inset, 56, Grid.pageWidth, 24, 15, Palette.muted)
-	self.headingRule = surface(root, "Filet", inset, 88, Grid.pageWidth, 1, Palette.rule, 0.57)
+-- The minimum is in physical pixels, after both compact panel and page scales.
+local function fit(text)
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MinTextSize, limit.MaxTextSize, limit.Parent = 1, text.TextSize, text
+	text.TextScaled = true
+	text.TextWrapped = false
+end
+local function heading(parent, name, x, y, width, height, size)
+	local text = label(parent, name, "", x, y, width, height, size, paper, true)
+	text.FontFace = CareerStyle.headingFont
+	return text
+end
 
-	local control = surface(root, "Club", inset, 104, 400, leagueHeight, Palette.pine, 1)
-	self.control = control
-	self.clubColor = surface(control, "CouleurClub", 0, 8, 4, 80, Palette.signal, 0)
-	self.clubCode = label(control, "CodeClub", "", gap, 8, 368, 24, 15, Palette.muted, true)
-	self.clubName = label(control, "NomClub", "", gap, 32, 368, 56, 37, Palette.paper, true)
-	self.clubName.FontFace = CareerStyle.headingFont
-	self.actionTitle = label(control, "Action", "", gap, 112, 368, 24, 15, Palette.signal, true)
-	self.fixture = label(control, "Rencontre", "", gap, 136, 368, 48, 28, Palette.paper, true)
-	self.fixture.FontFace = CareerStyle.headingFont
-	self.info = label(control, "Information", "", gap, 192, 368, 32, 16, Palette.muted)
-	self.lastResult = label(control, "DernierResultat", "", gap, 240, 368, 32, 15, Palette.muted)
-	self.previous = button(control, "ClubPrecedent", "", gap, 288, 48, 40, false, function()
-		self:choose(-1)
-	end)
-	MenuIcons.center(self.previous, "ChevronLeft", 18, Palette.paper)
-	self.following = button(control, "ClubSuivant", "", gap + 56, 288, 48, 40, false, function()
-		self:choose(1)
-	end)
-	MenuIcons.center(self.following, "ChevronRight", 18, Palette.paper)
-	self.entry = button(control, "CarriereAction", "Créer la carrière", gap, 344, 216, 40, true, function()
-		self:advance()
-	end)
-	self.simulate = button(control, "Simuler", "Simuler", gap + 216 + gap, 344, 136, 40, false, function()
-		if self:canAct() and self.career and self.career.next then
-			self.send("CareerSim")
-		end
-	end)
+local function line(parent, y)
+	surface(parent, "Filet", 24, y, 588, 1, Palette.rule, 0.6)
+end
 
-	local league = surface(root, "Championnat", 456, 104, leagueWidth, leagueHeight, Palette.slate, 0.06)
-	self.league = league
-	self.columnRule = surface(root, "ColonneClub", 440, 120, 1, 384, Palette.rule, 0.68)
-	local tableTitle = label(league, "TitreClassement", "Classement", inset, 8, 588, 40, 25, Palette.paper, true)
-	tableTitle.FontFace = CareerStyle.headingFont
-	surface(league, "FiletClassement", inset, 48, 588, 1, Palette.rule, 0.42)
+local function arrow(parent, name, x, y, step, callback)
+	local b = button(parent, name, "", x, y, 44, 40, false, function()
+		callback(step)
+	end)
+	MenuIcons.center(b, if step < 0 then "ChevronLeft" else "ChevronRight", 17, paper)
+	return b
+end
+
+local function panel(self, name)
+	local p = surface(self.root, name, 456, 104, 636, 416, Palette.slate, 0.05)
+	local scale = Instance.new("UIScale")
+	scale.Parent = p
+	self.panels[p] = scale
+	return p
+end
+local function makeChoice(self)
+	local pick = panel(self, "Selection")
+	self.pick = pick
+	self.groupName = heading(pick, "Ligue", 24, 9, 588, 38, 23)
+	label(pick, "Legende", "Choisissez un club", 24, 50, 365, 22, 15, muted, true)
+	label(pick, "Niveau", "Niveau", 384, 50, 100, 22, 14, muted, true, true)
+	label(pick, "Budget", "Budget initial", 486, 50, 126, 22, 14, muted, true, true)
+	self.rows = {}
+	for i = 1, self.config.LeagueSize do
+		local y = 84 + (i - 1) * 76
+		local row = button(pick, "Choix" .. i, "", 24, y, 588, 68, false, function()
+			if self:canAct() and not self.career then
+				self.selectedClub = self.config.Leagues[self.clubs[self.selectedClub].league].members[i]
+				self:render()
+			end
+		end)
+		row:SetAttribute("MenuButtonRole", "row")
+		self.rows[i] = {
+			button = row,
+			crest = badge(row, 12, 8, 52),
+			name = label(row, "Nom", "", 78, 5, 270, 32, 20, paper, true),
+			style = label(row, "Style", "", 78, 35, 270, 24, 15, muted),
+			level = label(row, "Niveau", "", 360, 0, 100, 68, 19, paper, true, true),
+			funds = label(row, "Budget", "", 462, 0, 126, 68, 18, paper, true, true),
+		}
+	end
+end
+
+local function makeStandings(self)
+	local board = panel(self, "Championnat")
+	self.board = board
+	self.tabs = {}
+	for i, title in { "Classement", "Calendrier", "Préparer le match" } do
+		self.tabs[i] = button(board, "Onglet" .. i, title, 24 + (i - 1) * 199, 18, 190, 42, false, function()
+			self.tab = i
+			self:render()
+			if self.navigate then
+				self.navigate(self.tabs[i])
+			end
+		end)
+	end
+	self.ranks = surface(board, "Classement", 0, 72, 636, 338, Palette.pine, 1)
 	local columns = {
-		{ "#", 24, 32 },
-		{ "Club", 72, 244 },
-		{ "J", 324, 48 },
-		{ "G", 372, 48 },
-		{ "N", 420, 48 },
-		{ "P", 468, 48 },
-		{ "Diff.", 516, 48 },
-		{ "Pts", 564, 48 },
+		{ "Place", 24, 48 },
+		{ "Club", 126, 192 },
+		{ "Gagnés", 318, 72 },
+		{ "Nuls", 390, 60 },
+		{ "Perdus", 450, 73 },
+		{ "Points", 523, 89 },
 	}
-	for index, column in columns do
-		label(league, "Colonne" .. index, column[1], column[2], 52, column[3], 24, 13, marginInk, true, index ~= 2)
+	for i, col in columns do
+		label(self.ranks, "Titre" .. i, col[1], col[2], 4, col[3], 28, 14, muted, true, i ~= 2)
 	end
 	self.rankRows = {}
-	for index = 1, config.LeagueSize do
-		local rowY = 80 + (index - 1) * 32
-		local bg = surface(league, "Club" .. index, inset, rowY, 588, 32, Palette.signal, 1)
-		local mark = surface(bg, "ClubActif", 0, 0, 2, 31, Palette.signal, 0)
-		surface(bg, "Filet", 0, 31, 588, 1, Palette.rule, 0.7)
-		local values = { bg = bg, mark = mark }
-		for i, column in columns do
-			values[i] = label(
-				league,
-				"Valeur" .. index .. "_" .. i,
-				"–",
-				column[2],
-				rowY,
-				column[3],
-				32,
-				15,
-				Palette.paper,
-				i == 2 or i == #columns,
-				i ~= 2
-			)
-			if i ~= 2 then
-				values[i].FontFace = Palette.readout
-			end
-		end
-		self.rankRows[index] = values
-	end
-	local calendarTitle =
-		label(league, "TitreCalendrier", "Calendrier du club", inset, 216, 588, 32, 24, Palette.paper, true)
-	calendarTitle.FontFace = CareerStyle.headingFont
-	self.calendarRows = {}
-	for index = 1, (config.LeagueSize - 1) * 2 do
-		self.calendarRows[index] =
-			label(league, "Journee" .. index, "", inset, 248 + (index - 1) * 24, 588, 24, 15, marginInk)
-		self.calendarRows[index].FontFace = Palette.readout
-	end
-	self.clubList = surface(root, "ClubsDuChampionnat", 456, 104, leagueWidth, rosterHeight, Palette.slate, 0.06)
-	local clubsTitle =
-		label(self.clubList, "Titre", "Clubs du championnat", inset, 8, 588, 40, 25, Palette.paper, true)
-	clubsTitle.FontFace = CareerStyle.headingFont
-	surface(self.clubList, "Filet", inset, 48, 588, 1, Palette.rule, 0.42)
-	self.clubListRows = {}
-	for index = 1, config.LeagueSize do
-		local club = self.clubs[index]
-		local y = 56 + (index - 1) * 56
-		local row = surface(self.clubList, club.code, inset, y, 588, 56, Palette.signal, 1)
-		surface(row, "Couleur", 0, 12, 4, 32, club.color, 0)
-		surface(row, "Filet", 0, 55, 588, 1, Palette.rule, 0.7)
-		label(row, "Code", club.code, gap, 0, 48, 56, 14, marginInk, true)
-		label(row, "Niveau", "", 366, 0, 214, 56, 15, marginInk, true).TextXAlignment = Enum.TextXAlignment.Right
-		local name = label(row, "Nom", club.name, 72, 0, 292, 56, 23, Palette.paper, true)
-		name.FontFace = CareerStyle.headingFont
-		self.clubListRows[index] = row
-	end
-	self.group = button(control, "Division", "Championnat suivant  ›", gap + 112, 288, 256, 40, false, function()
-		local index = self.selectedClub or self.getHomeClub() or 1
-		local current = self.clubs[index].league or 1
-		self.selectedClub = config.Leagues[current % #config.Leagues + 1].members[1]
-		self:render()
-	end)
-	self.mercato = button(control, "Transferts", "Transferts", gap, 288, 176, 40, false, function()
-		self.trading = not self.trading
-		self:render()
-		if self.compact then
-			self.root.CanvasPosition = Vector2.new(0, if self.trading then compactSideY - 8 else 0)
-		end
-	end)
-	self.lineup = button(control, "Onze", "Composition", gap + 192, 288, 176, 40, false, function()
-		if self.career and self:canAct() then
-			openSquad(self.career)
-		end
-	end)
-	local market = surface(root, "Marche", 456, 104, leagueWidth, leagueHeight, Palette.slate, 0.04)
-	self.market = market
-	self.marketScale = Instance.new("UIScale")
-	self.marketScale.Parent = market
-	label(market, "Titre", "Échange de joueurs", inset, 6, 340, 46, 26, Palette.paper, true).FontFace =
-		CareerStyle.headingFont
-	self.funds = label(market, "Budget", "", 348, 6, 262, 46, 16, Palette.signal, true)
-	self.funds.TextXAlignment = Enum.TextXAlignment.Right
-	surface(market, "Filet", inset, 54, 588, 1, Palette.rule, 0.5)
-	self.tradeClub, self.slot = 1, 10
-	local function selector(key, y, limit)
-		for _, step in { -1, 1 } do
-			local side = button(
-				market,
-				key .. step,
+	for i = 1, self.config.LeagueSize do
+		local row = surface(self.ranks, "Rang" .. i, 0, 38 + (i - 1) * 54, 636, 54, Palette.signal, 1)
+		line(row, 0)
+		local values = { bg = row, crest = badge(row, 78, 8, 38) }
+		for j, col in columns do
+			values[j] = label(
+				row,
+				"Donnee" .. j,
 				"",
-				if step < 0 then inset else 564,
-				y,
-				48,
-				44,
-				false,
-				function()
+				col[2],
+				0,
+				col[3],
+				54,
+				if j == 2 then 17 else 18,
+				paper,
+				true,
+				j ~= 2
+			)
+		end
+		self.rankRows[i] = values
+	end
+	self.progress = label(self.ranks, "Progression", "", 24, 262, 588, 28, 17, signal, true)
+	label(
+		self.ranks,
+		"Points",
+		"Une victoire rapporte 3 points, un nul 1 point et une défaite 0.",
+		24,
+		291,
+		588,
+		24,
+		15,
+		muted
+	)
+	self.calendar = surface(board, "Calendrier", 0, 76, 636, 332, Palette.pine, 1)
+	self.fixtures = {}
+	for i = 1, (self.config.LeagueSize - 1) * 2 do
+		local row = surface(self.calendar, "Journee" .. i, 0, (i - 1) * 54, 636, 54, Palette.signal, 1)
+		line(row, 0)
+		self.fixtures[i] = {
+			bg = row,
+			where = label(row, "Lieu", "", 24, 0, 152, 54, 15, muted, true),
+			crest = badge(row, 181, 9, 36),
+			team = label(row, "Adversaire", "", 230, 0, 222, 54, 17, paper, true),
+			status = label(row, "Resultat", "", 454, 0, 156, 54, 16, signal, true, true),
+		}
+	end
+	self.report = surface(board, "Rapport", 0, 76, 636, 332, Palette.pine, 1)
+	local report = self.report
+	self.opponent = badge(report, 24, 12, 72)
+	self.enemy = heading(report, "Adversaire", 112, 14, 492, 36, 23)
+	self.strategy = label(report, "Style", "", 112, 50, 490, 28, 16, muted)
+	line(report, 99)
+	label(report, "Joueur", "JOUEUR À SURVEILLER", 24, 117, 588, 24, 14, signal, true)
+	self.star = label(report, "Menace", "", 24, 142, 588, 34, 19, paper, true)
+	label(report, "Consigne", "CONSEIL DU STAFF", 24, 195, 588, 24, 14, signal, true)
+	self.tip = label(report, "Conseil", "", 24, 220, 588, 34, 18, paper, true)
+	button(report, "Preparer", "Adapter la composition", 24, 274, 268, 42, false, function()
+		self:editSquad()
+	end)
+end
+
+local function makeMarket(self)
+	local market = panel(self, "Marche")
+	self.market = market
+	local function selector(field, x, y, w)
+		for _, step in { -1, 1 } do
+			arrow(market, field .. step, if step < 0 then x else x + w - 44, y, step, function(delta)
+				if not self:canAct() then
+					return
+				end
+				if field == "slot" then
+					self.slot = (self.slot - 1 + delta) % self.config.SquadSize + 1
+					self:scout(self.mode or 1)
+				else
 					repeat
-						self[key] = (self[key] - 1 + step) % limit + 1
-					until key ~= "tradeClub" or self[key] ~= self.career.club
+						self.tradeClub = self.config.cycleTeam(self.tradeClub, delta, true)
+					until self.tradeClub ~= self.career.club
+					self.mode, self.notice, self.confirm = nil, nil, nil
 					self:render()
 				end
-			)
-			MenuIcons.center(side, if step < 0 then "ChevronLeft" else "ChevronRight", 18, Palette.paper)
+			end)
 		end
-		return label(market, key, "", 84, y, 468, 44, 18, Palette.paper, true, true)
+		return label(market, field, "", x + 46, y, w - 92, 40, 16, paper, true, true)
 	end
-	self.source = selector("tradeClub", 72, config.ClubCount)
-	self.candidate = selector("slot", 128, config.SquadSize)
-	self.acquisition = label(market, "Arrivee", "", inset, 190, 590, 32, 17, Palette.signal, true)
-	self.departure = label(market, "Depart", "", inset, 230, 590, 32, 17, Palette.paper, true)
-	self.quote = label(market, "Cout", "", inset, 274, 588, 40, 15, Palette.muted)
-	self.buy = button(market, "Signer", "", inset, 336, 588, 52, true, function()
-		if self.trading and self:canAct() and self.career and os.clock() > (self.lockTradeUntil or 0) then
-			self.lockTradeUntil = os.clock() + 0.85
+	self.candidate = selector("slot", 24, 15, 286)
+	self.source = selector("tradeClub", 326, 15, 286)
+	fit(self.source)
+	fit(self.candidate)
+	self.filters = {}
+	for i, title in { "Meilleur niveau", "Jeune espoir", "Petit budget" } do
+		self.filters[i] = button(
+			market,
+			"Recherche" .. i,
+			title,
+			24 + (i - 1) * 199,
+			67,
+			190,
+			36,
+			false,
+			function()
+				self:scout(i)
+			end
+		)
+	end
+	self.players = {}
+	for i, title in { "QUITTE LE CLUB", "REJOINT LE CLUB" } do
+		local x = if i == 1 then 24 else 326
+		local color = if i == 1 then muted else signal
+		self.players[i] = {
+			crest = badge(market, x, 119, 38),
+			club = label(market, "Club" .. i, title, x + 48, 115, 234, 22, 13, color, true),
+			name = label(market, "Nom" .. i, "", x + 48, 134, 242, 30, 19, paper, true),
+			bio = label(market, "Identite" .. i, "", x, 165, 286, 26, 15, muted),
+			skills = label(market, "Profil" .. i, "", x, 192, 286, 26, 16, paper, true),
+			value = label(market, "Valeur" .. i, "", x, 218, 286, 24, 15, muted),
+		}
+	end
+	for _, box in self.players do
+		fit(box.name)
+		fit(box.bio)
+	end
+	line(market, 252)
+	self.compare = label(market, "Bilan", "", 24, 258, 588, 30, 17, signal, true)
+	self.quote = label(market, "Cout", "", 24, 290, 588, 26, 16, paper, true)
+	self.note = label(market, "Precision", "", 24, 317, 588, 24, 15, muted)
+	fit(self.compare)
+	fit(self.note)
+	self.buy = button(market, "Signer", "Examiner l’échange", 24, 354, 380, 46, true, function()
+		if not self:canAct() or self.notice or not self.trading or os.clock() < (self.lock or 0) then
+			return
+		end
+		if self.confirm then
+			self.lock = os.clock() + 1
+			self.confirm = nil
 			self.send(
 				"CareerTrade",
 				{ target = self.tradeClub, slot = self.slot, revision = self.career.revision }
 			)
+		else
+			self.confirm = true
+		end
+		self:render()
+	end)
+	self.cancel = button(market, "Annuler", "Retour", 414, 354, 198, 46, false, function()
+		if self.confirm then
+			self.confirm = false
+			self:render()
+		else
+			self:marketView(false)
 		end
 	end)
-	self.leagueScale = Instance.new("UIScale")
-	self.leagueScale.Parent = self.league
-	self.clubListScale = Instance.new("UIScale")
-	self.clubListScale.Parent = self.clubList
+end
+function ManagerCareerUI.new(parent, config, send, getHomeClub, openSquad, navigate)
+	local self = setmetatable({
+		config = config,
+		clubs = config.Clubs,
+		send = send,
+		getHomeClub = getHomeClub,
+		openSquad = openSquad,
+		navigate = navigate,
+		waiting = true,
+		panels = {},
+		tab = 1,
+		slot = 10,
+		tradeClub = 1,
+	}, ManagerCareerUI)
+	local root = Instance.new("ScrollingFrame")
+	root.Name = "CarriereManager"
+	root.BackgroundColor3, root.BorderSizePixel, root.BackgroundTransparency = Palette.pine, 0, 0.05
+	root.ScrollBarImageColor3, root.ScrollBarThickness = signal, 4
+	root.ScrollingDirection, root.Selectable = Enum.ScrollingDirection.Y, false
+	self.root = place(root, parent, 0, 0, Grid.pageWidth, 560)
+	self.title = heading(root, "Titre", inset, 0, Grid.pageWidth, Grid.titleHeight, Grid.titleSize)
+	self.subtitle = label(root, "Saison", "", inset, 56, Grid.pageWidth, 24, 16, muted)
+	self.rule = surface(root, "Filet", inset, 88, Grid.pageWidth, 1, Palette.rule, 0.57)
+
+	local control = surface(root, "Club", inset, 104, 400, 416, Palette.pine, 1)
+	self.control = control
+	self.crest = badge(control, 8, 4, 82)
+	self.clubName = heading(control, "NomClub", 104, 8, 296, 42, 24)
+	fit(self.clubName)
+	self.clubInfo = label(control, "Championnat", "", 104, 48, 296, 26, 16, muted)
+	surface(control, "Filet", gap, 98, 368, 1, Palette.rule, 0.62)
+	self.actionTitle = label(control, "Action", "", gap, 113, 368, 24, 15, signal, true)
+	self.fixture = heading(control, "Rencontre", gap, 139, 368, 44, 25)
+	fit(self.fixture)
+	self.info = label(control, "Information", "", gap, 186, 368, 28, 17, paper)
+	self.lastResult = label(control, "DernierResultat", "", gap, 216, 368, 26, 15, muted)
+	self.hint = label(control, "Precision", "", gap, 244, 368, 26, 15, muted)
+	fit(self.hint)
+	self.previous = arrow(control, "PaysPrecedent", 16, 286, -1, function(d)
+		self:browse(d)
+	end)
+	self.country = label(control, "Pays", "", 64, 286, 136, 40, 17, paper, true, true)
+	self.following = arrow(control, "PaysSuivant", 204, 286, 1, function(d)
+		self:browse(d)
+	end)
+	self.group = button(control, "Division", "Division 1  ›", 256, 286, 128, 40, false, function()
+		self:browse(0)
+	end)
+	self.entry = button(control, "CarriereAction", "Créer ma carrière", gap, 340, 216, 50, true, function()
+		self:advance()
+	end)
+	self.simulate = button(control, "Simuler", "Simuler", 248, 340, 136, 50, false, function()
+		if self:canAct() and self.career and self.career.next then
+			self.send("CareerSim")
+		end
+	end)
+	self.mercato = button(control, "Transferts", "Transferts", 16, 286, 176, 40, false, function()
+		self:marketView(not self.trading)
+	end)
+	self.lineup = button(control, "Onze", "Composition", 208, 286, 176, 40, false, function()
+		self:editSquad()
+	end)
+	makeChoice(self)
+	makeStandings(self)
+	makeMarket(self)
 	self:layout(false)
 	self:render()
 	return self
 end
 
-function ManagerCareerUI:resizeCanvas()
-	local compact = self.compact
-	local width = if compact then Grid.compactWidth else Grid.pageWidth
-	local sideHeight = if self.career then leagueHeight else rosterHeight
-	local canvasHeight = if compact
-		then compactSideY + math.ceil(sideHeight * self.leagueScale.Scale) + inset
-		else self.layoutHeight
-	self.root.CanvasSize = UDim2.fromOffset(width, math.max(self.layoutHeight, canvasHeight))
-end
-
-function ManagerCareerUI:layout(compact: boolean, height: number?)
-	local viewportHeight = if compact then math.max(432, height or 520) else 560
-	if self.compact == compact and self.layoutHeight == viewportHeight then
+function ManagerCareerUI:layout(compact, height)
+	local viewport = if compact then math.max(432, height or 520) else 560
+	if self.compact == compact and self.viewport == viewport then
 		return
 	end
-	self.compact, self.layoutHeight = compact, viewportHeight
-	local width = if compact then Grid.compactWidth else Grid.pageWidth
-	self.root.Size = UDim2.fromOffset(width, viewportHeight)
+	self.compact, self.viewport = compact, viewport
+	local w = if compact then Grid.compactWidth else Grid.pageWidth
+	local scale = if compact then (w - 2 * inset) / 636 else 1
+	self.root.Size = UDim2.fromOffset(w, viewport)
+	self.root.CanvasSize =
+		UDim2.fromOffset(w, if compact then math.max(viewport, 464 + math.ceil(scale * 416) + inset) else viewport)
 	self.root.ScrollingEnabled = compact
 	self.root.ScrollBarThickness = if compact then 4 else 0
-	if not compact then
-		self.root.CanvasPosition = Vector2.zero
+	self.root.CanvasPosition = Vector2.zero
+	for _, h in { self.title, self.subtitle, self.rule } do
+		h.Size = UDim2.fromOffset(w - inset * 2, h.Size.Y.Offset)
 	end
-
-	self.title.Size = UDim2.fromOffset(width - inset * 2, Grid.titleHeight)
-	self.subtitle.Size = UDim2.fromOffset(width - inset * 2, 24)
-	self.headingRule.Size = UDim2.fromOffset(width - inset * 2, 1)
-	self.columnRule.Visible = not compact
-	self.control.Size =
-		UDim2.fromOffset(if compact then width - 2 * inset else 400, if compact then 312 else leagueHeight)
-	self.actionTitle.Position = UDim2.fromOffset(gap, if compact then 96 else 112)
-	self.fixture.Position = UDim2.fromOffset(gap, if compact then 120 else 136)
-	self.fixture.Size = UDim2.fromOffset(368, if compact then 40 else 48)
-	self.info.Position = UDim2.fromOffset(gap, if compact then 160 else 192)
-	self.lastResult.Position = UDim2.fromOffset(gap, if compact then 192 else 240)
-	self.previous.Position = UDim2.fromOffset(gap, if compact then 224 else 288)
-	self.following.Position = UDim2.fromOffset(gap + 56, if compact then 224 else 288)
-	self.group.Position = UDim2.fromOffset(gap + 112, if compact then 224 else 288)
-	self.mercato.Position = self.previous.Position
-	self.lineup.Position = UDim2.fromOffset(gap + 192, if compact then 224 else 288)
-	self.entry.Position = UDim2.fromOffset(gap, if compact then 272 else 344)
-	self.simulate.Position = UDim2.fromOffset(gap + 216 + gap, if compact then 272 else 344)
-	local sidePosition = if compact then UDim2.fromOffset(inset, compactSideY) else UDim2.fromOffset(456, 104)
-	local scale = if compact then (width - 2 * inset) / leagueWidth else 1
-	self.market.Position, self.marketScale.Scale = sidePosition, scale
-	self.league.Position, self.clubList.Position = sidePosition, sidePosition
-	self.leagueScale.Scale, self.clubListScale.Scale = scale, scale
-	self:resizeCanvas()
+	self.subtitle.Visible = not compact
+	self.title.TextSize = if compact then 31 else Grid.titleSize
+	self.rule.Position = UDim2.fromOffset(inset, if compact then 52 else 88)
+	self.control.Position =
+		UDim2.fromOffset(if compact then (w - 400) * 0.5 else inset, if compact then 56 else 104)
+	for p, s in self.panels do
+		p.Position = if compact then UDim2.fromOffset(inset, 464) else UDim2.fromOffset(456, 104)
+		s.Scale = scale
+	end
 end
 
-function ManagerCareerUI:choose(direction: number)
+function ManagerCareerUI:canAct()
+	return self.isHost == true and not self.waiting and not self.unavailable
+end
+function ManagerCareerUI:editSquad()
+	if self.career and self:canAct() then
+		self.confirm = nil
+		self.openSquad(self.career)
+	end
+end
+function ManagerCareerUI:browse(direction)
 	if self.career or not self:canAct() then
 		return
 	end
-	local index = self.selectedClub or self.getHomeClub() or 1
-	self.selectedClub = (index - 1 + direction) % self.config.ClubCount + 1
+	self.selectedClub = self.config.browseLeague(self.selectedClub, direction, direction == 0)
 	self:render()
 end
-
 function ManagerCareerUI:advance()
 	if not self:canAct() then
 		return
 	end
-	local career = self.career
-	if not career then
+	if not self.career then
 		self.send("CareerNew", { club = self.selectedClub })
-	elseif career.complete then
+	elseif self.career.complete then
 		self.send("CareerSeason")
-	elseif career.next then
+	elseif self.career.next then
 		self.send("CareerPlay")
 	end
 end
-
-function ManagerCareerUI:canAct(): boolean
-	return self.isHost == true and not self.waiting and not self.unavailable
-end
-
-function ManagerCareerUI:render()
-	local career = self.career
-	local canAct = self:canAct()
-	local club = self.clubs[if career then career.club else self.selectedClub or self.getHomeClub() or 1]
-	if not club or club.national then
-		club = self.clubs[1]
-	end
-	if not career then
-		self.selectedClub = club.id
-	end
-	local league = self.config.Leagues[club.league]
-	allow(self.group, not career, canAct and not career)
-	allow(self.mercato, career ~= nil, canAct and career ~= nil)
-	allow(self.lineup, career ~= nil, career ~= nil and canAct)
-	self.market.Visible = career ~= nil and self.trading == true
-	self.mercato.Text = if self.market.Visible then "Classement" else "Transferts"
-	if self.market.Visible then
-		if self.tradeClub == career.club then
-			self.tradeClub = career.club % self.config.ClubCount + 1
-		end
-		local other = self.clubs[self.tradeClub]
-		local a = self.config.player(career.club, self.slot, career.moves)
-		local b = self.config.player(self.tradeClub, self.slot, career.moves)
-		local fee = self.config.fee(a, b)
-		self.funds.Text = string.format("Budget    %.1f M€", career.budget / 10)
-		self.source.Text = other.country .. "   ·   " .. other.name
-		self.candidate.Text = string.format("N° %d    ·    %s    ·    %s", self.slot, b.role, b.archetype)
-		local function description(player)
-			return string.format(
-				"%s   ·   %s   ·   %d ans   ·   %d → %d   ·   %.1f M€",
-				player.name,
-				player.nationality,
-				player.age,
-				player.rating,
-				player.potential,
-				player.value / 10
-			)
-		end
-		self.acquisition.Text = "Arrivée     " .. description(b)
-		self.departure.Text = "Départ     " .. description(a)
-		self.quote.Text = string.format(
-			"Différence de valeur et indemnité   ·   %.1f M€    /    Note → potentiel",
-			fee / 10
-		)
-		local affordable = fee <= career.budget and career.revision < 128
-		self.buy.Text = if affordable
-			then string.format("Confirmer l’échange   ·   %.1f M€", fee / 10)
-			elseif career.revision >= 128 then "Limite des échanges atteinte"
-			else "Budget insuffisant"
-		allow(self.buy, true, canAct and affordable)
-	end
-	self.clubColor.BackgroundColor3 = club.color
-	self.clubCode.Text, self.clubName.Text = club.city, club.name
-	self.league.Visible, self.clubList.Visible = career ~= nil and not self.trading, career == nil
-	self:resizeCanvas()
-	allow(self.previous, not career, canAct and not career)
-	allow(self.following, not career, canAct and not career)
-	allow(self.entry, true, canAct)
-	allow(self.simulate, career ~= nil and career.next ~= nil, canAct and career ~= nil and career.next ~= nil)
-	if not career then
-		for index, row in self.clubListRows do
-			local entry = self.clubs[league.members[index]]
-			row.Couleur.BackgroundColor3 = entry.color
-			row.Code.Text, row.Nom.Text = entry.code, entry.name
-			row.Niveau.Text = entry.style .. "   ·   " .. entry.reputation
-			local chosen = entry == club
-			row.BackgroundTransparency = if chosen then 0.86 else 1
-			row.Nom.TextColor3 = if chosen then Palette.signal else Palette.paper
-		end
-		self.subtitle.Text = club.groupName .. "   ·   Matchs aller et retour"
-		self.actionTitle.Text, self.fixture.Text = "PRENDRE UN CLUB", "Choisir l’équipe"
-		self.info.Text = if self.waiting
-			then "Chargement de la sauvegarde…"
-			elseif self.unavailable then "Sauvegarde temporairement indisponible"
-			elseif canAct then "Objectif   ·   Terminer dans les deux premiers"
-			else "Gestion réservée à l’hôte"
-		self.lastResult.Text = string.format("%s   ·   Budget %d M€", club.stadium, club.budget)
-		self.entry.Text = "Créer la carrière"
+function ManagerCareerUI:marketView(visible)
+	if not self.career or not self:canAct() then
 		return
 	end
-	self.subtitle.Text = string.format("%s   ·   Saison %d", club.groupName, career.season)
-	local goal = string.format("Objectif   ·   Top %d", career.objectiveRank)
-	if career.complete then
-		self.entry.Text = "Saison suivante"
-		self.actionTitle.Text = "SAISON TERMINÉE"
-		self.fixture.Text = if career.position == 1
-			then "Champion"
-			else string.format("%dᵉ place", career.position)
-		self.info.Text = goal .. (if career.position <= career.objectiveRank then " atteint" else " manqué")
+	self.trading, self.confirm = visible, nil
+	if visible then
+		self.tradeClub = self.config.cycleTeam(self.career.club, 1, true)
+		self:scout(1)
 	else
-		local nextFixture = career.next
-		self.entry.Text = "Jouer le match"
-		self.actionTitle.Text = string.format("JOURNÉE %d / %d", career.round, career.totalRounds)
-		self.fixture.Text = self.clubs[nextFixture.opponent].name
-		self.info.Text = (if nextFixture.clubAtHome then "Domicile" else "Extérieur") .. "   ·   " .. goal
+		self:render()
 	end
-	local latest, previousSeason = career.lastResult, career.history[#career.history]
-	self.lastResult.Text = if latest
-		then string.format(
-			"Dernier match   ·   %s %s %s",
-			self.clubs[latest.home].code,
-			scoreLine(latest),
-			self.clubs[latest.away].code
-		)
-		elseif previousSeason then string.format(
-			"Saison %d   ·   Champion : %s",
-			previousSeason.season,
-			self.clubs[previousSeason.champion].code
-		)
-		else ""
-	for index, row in self.rankRows do
-		local rank = career.standings[index]
-		local ownClub = rank.club == career.club
-		local values = {
-			rank.position,
-			self.clubs[rank.club].name,
-			rank.played,
-			rank.wins,
-			rank.draws,
-			rank.losses,
-			string.format("%+d", rank.difference),
-			rank.points,
-		}
-		row.bg.BackgroundTransparency = if ownClub then 0.82 else 1
-		row.mark.Visible = ownClub
-		for i, value in values do
-			row[i].Text = tostring(value)
-			row[i].TextColor3 = if ownClub then Palette.paper else marginInk
-		end
+	if self.compact then
+		self.root.CanvasPosition =
+			Vector2.new(0, if visible then self.root.AbsoluteCanvasSize.Y - self.root.AbsoluteWindowSize.Y else 0)
 	end
-	for _, fixture in career.fixtures do
-		if fixture.opponent then
-			local row = self.calendarRows[fixture.round]
-			row.Text = string.format(
-				"J%d     %s     %s     %s",
-				fixture.round,
-				self.clubs[fixture.home].code,
-				scoreLine(fixture),
-				self.clubs[fixture.away].code
-			)
-			row.TextColor3 = if career.next and career.next.id == fixture.id then Palette.signal else marginInk
-		end
+	if self.navigate then
+		self.navigate(if visible then self.filters[1] else self.mercato)
 	end
 end
-
-function ManagerCareerUI:update(careerSnapshot, isHost: boolean, status: string?)
-	self.career, self.isHost = careerSnapshot, isHost
-	self.waiting, self.unavailable = status == "loading", status == "unavailable"
+function ManagerCareerUI:scout(mode)
+	if not self.trading or not self:canAct() then
+		return
+	end
+	local id = Desk.recruit(self.config, self.career, self.slot, mode)
+	self.confirm, self.mode = nil, if id then mode else nil
+	self.notice = if not id then "Aucune offre pour ce filtre. La recherche manuelle reste ouverte." else nil
+	if id then
+		self.tradeClub = id
+	end
 	self:render()
 end
 
+function ManagerCareerUI:showMarket(c)
+	local own = self.config.player(c.club, self.slot, c.moves)
+	local other = self.config.player(self.tradeClub, self.slot, c.moves)
+	local fee = self.config.fee(own, other)
+	local cash = Desk.cash
+	self.source.Text = self.clubs[self.tradeClub].name
+	self.candidate.Text = self.config.RoleNames[own.role] .. "  ·  " .. self.slot .. "/" .. self.config.SquadSize
+	for i, b in self.filters do
+		b:SetAttribute("MenuButtonSelected", self.mode == i)
+		b.TextColor3 = if self.mode == i then signal else paper
+	end
+	for i, p in { own, other } do
+		local box = self.players[i]
+		MenuIcons.club(box.crest, self.clubs[if i == 1 then c.club else self.tradeClub])
+		box.name.Text = p.name
+		box.bio.Text =
+			string.format("%s   ·   %d ans   ·   %s", self.config.Countries[p.nation], p.age, p.archetype)
+		box.skills.Text = string.format("Niveau %d    ·    Potentiel %d", p.rating, p.potential)
+		box.value.Text = "Valeur "
+			.. cash(p.value)
+			.. "   ·   "
+			.. (if p.foot == "D" then "Pied droit" else "Pied gauche")
+	end
+	local allowed = fee <= c.budget and c.revision < 128
+	self.compare.Text = Desk.compare(own, other)
+	self.quote.Text = "Coût total  "
+		.. cash(fee)
+		.. "      ·      "
+		.. (
+			if fee <= c.budget
+				then "Budget après échange  " .. cash(c.budget - fee)
+				else "Il manque " .. cash(fee - c.budget)
+		)
+	self.note.Text = if self.confirm
+		then "Vous cédez " .. own.name .. " et recrutez " .. other.name .. "."
+		elseif self.notice then self.notice
+		elseif self.mode == 2 then "Meilleur potentiel parmi les joueurs de 23 ans ou moins."
+		elseif self.mode == 3 then "Meilleur niveau pour 15 % du budget au maximum."
+		elseif self.mode == 1 then "Meilleur niveau accessible pour cet échange, frais inclus."
+		else "Le coût inclut les frais du transfert et l’écart de valeur éventuel."
+	self.buy.Text = if c.revision >= 128
+		then "Limite d’échanges atteinte"
+		elseif fee > c.budget then "Budget insuffisant"
+		elseif self.confirm then "Confirmer pour " .. cash(fee)
+		else "Échanger les deux joueurs"
+	self.cancel.Text = if self.confirm then "Annuler" else "Retour au club"
+	if self.notice then
+		self.buy.Text = "Choisissez un autre filtre"
+	end
+	allow(self.buy, true, self:canAct() and allowed and not self.notice)
+end
+
+function ManagerCareerUI:showBoard(c)
+	if c.complete and self.tab == 3 then
+		self.tab = 1
+	end
+	for i, b in self.tabs do
+		allow(b, true, i ~= 3 or not c.complete)
+		b:SetAttribute("MenuButtonSelected", self.tab == i)
+		b.TextColor3 = if self.tab == i then signal else paper
+	end
+	self.ranks.Visible, self.calendar.Visible, self.report.Visible = self.tab == 1, self.tab == 2, self.tab == 3
+	if self.ranks.Visible then
+		for i, r in c.standings do
+			local row = self.rankRows[i]
+			local own = r.club == c.club
+			row.bg.BackgroundTransparency = if own then 0.87 else 1
+			MenuIcons.club(row.crest, self.clubs[r.club])
+			for j, v in { r.position, self.clubs[r.club].name, r.wins, r.draws, r.losses, r.points } do
+				row[j].Text = tostring(v)
+				row[j].TextColor3 = if own then signal else paper
+			end
+		end
+		local r = c.standings[c.position]
+		local diff = c.standings[1].points - r.points
+		self.progress.Text = if r.played == 0
+			then "La saison se joue en six matchs, aller et retour."
+			elseif c.complete then "Champion   ·   " .. self.clubs[c.standings[1].club].name
+			elseif diff == 0 then "Votre équipe est en tête ou à égalité de points."
+			else string.format(
+				"Il vous manque %d point%s pour égaler le leader.",
+				diff,
+				if diff == 1 then "" else "s"
+			)
+	elseif self.calendar.Visible then
+		for _, f in c.fixtures do
+			if not f.opponent then
+				continue
+			end
+			local row = self.fixtures[f.round]
+			local active = c.next and c.next.id == f.id
+			row.bg.BackgroundTransparency = if active then 0.87 else 1
+			row.where.Text =
+				string.format("Journée %d  ·  %s", f.round, if f.clubAtHome then "Domicile" else "Extérieur")
+			MenuIcons.club(row.crest, self.clubs[f.opponent])
+			row.team.Text = self.clubs[f.opponent].name
+			row.status.TextColor3 = if active then signal else muted
+			if f.homeGoals then
+				local a, b = f.homeGoals, f.awayGoals
+				if not f.clubAtHome then
+					a, b = b, a
+				end
+				row.status.Text = (if a > b then "Victoire" elseif a == b then "Nul" else "Défaite")
+					.. "   "
+					.. a
+					.. " – "
+					.. b
+			else
+				row.status.Text = if active then "Prochain match" else "À venir"
+			end
+		end
+	elseif c.next then
+		local team = self.clubs[c.next.opponent]
+		MenuIcons.club(self.opponent, team)
+		self.enemy.Text = team.name
+		self.strategy.Text = team.style .. "   ·   " .. team.motto
+		self.star.Text, self.tip.Text = Desk.report(self.config, team.id, c.moves)
+	end
+end
+function ManagerCareerUI:render()
+	local c = self.career
+	local can = self:canAct()
+	local club = self.clubs[if c then c.club else self.selectedClub or self.getHomeClub() or 1]
+	if not club or club.national then
+		club = self.clubs[1]
+	end
+	self.selectedClub = club.id
+	local league = self.config.Leagues[club.league]
+	self.pick.Visible = c == nil
+	self.board.Visible = c ~= nil and not self.trading
+	self.market.Visible = c ~= nil and self.trading == true
+	self.mercato.Text = if self.market.Visible then "Retour au club" else "Transferts"
+	self.title.Text = if self.market.Visible
+		then "Marché des transferts"
+		elseif c then "Bureau du manager"
+		else "Choisir mon club"
+	self.subtitle.Text = if self.market.Visible
+		then "Choisissez un poste, puis comparez les offres des autres clubs."
+		elseif c then club.groupName .. "   ·   " .. league.name .. "   ·   Saison " .. c.season
+		else string.format(
+			"%d clubs   ·   %d pays   ·   Sélectionnez une équipe pour découvrir son style et son budget.",
+			self.config.ClubCount,
+			#self.config.Countries
+		)
+	MenuIcons.club(self.crest, club)
+	self.clubName.Text = club.name
+	self.country.Visible = not c
+	self.country.Text = club.country
+	self.group.Text = "Division " .. league.division .. "  ›"
+	self.clubInfo.Text = if c
+		then "Budget disponible   " .. Desk.cash(c.budget)
+		else club.groupName .. "   ·   Niveau " .. club.reputation
+	for _, b in { self.previous, self.following, self.group } do
+		allow(b, not c, not c and can)
+	end
+	for _, b in { self.mercato, self.lineup } do
+		allow(b, c ~= nil, c ~= nil and can)
+	end
+	local play = c ~= nil and c.next ~= nil
+	allow(self.entry, true, can)
+	allow(self.simulate, play, play and can)
+	self.entry.Size = UDim2.fromOffset(if play then 216 else 368, 50)
+	if not c then
+		self.groupName.Text = league.name .. "   ·   " .. league.country .. "   ·   Division " .. league.division
+		for i, id in league.members do
+			local side, row = self.clubs[id], self.rows[i]
+			allow(row.button, true, can)
+			row.button:SetAttribute("MenuButtonSelected", id == club.id)
+			MenuIcons.club(row.crest, side)
+			row.name.Text, row.style.Text = side.name, side.motto
+			row.level.Text, row.funds.Text = tostring(side.reputation), side.budget .. " M€"
+			row.name.TextColor3 = if id == club.id then signal else paper
+		end
+		self.actionTitle.Text = "STYLE DE JEU   /   " .. club.style
+		self.fixture.Text = club.motto
+		self.info.Text = "Stade   ·   " .. club.stadium
+		self.lastResult.Text = "Budget de départ   ·   " .. club.budget .. " millions d’euros"
+		self.hint.Text = if self.waiting
+			then "Chargement de la sauvegarde…"
+			elseif self.unavailable then "Sauvegarde temporairement indisponible"
+			elseif not can then "Gestion réservée à l’hôte"
+			else "Objectif   ·   Terminer dans les deux premiers"
+		self.entry.Text = "Créer ma carrière"
+		return
+	end
+	self.entry.Text = if c.complete then "Saison suivante" else "Jouer le match"
+	self.actionTitle.Text = if c.complete
+		then "SAISON TERMINÉE"
+		else string.format(
+			"JOURNÉE %d SUR %d    /    %s",
+			c.round,
+			c.totalRounds,
+			if c.next.clubAtHome then "DOMICILE" else "EXTÉRIEUR"
+		)
+	self.fixture.Text = if c.complete
+		then (if c.position == 1 then "Champion" else c.position .. "e place")
+		else self.clubs[c.next.opponent].name
+	self.info.Text = if c.complete
+		then (if c.position <= c.objectiveRank then "Objectif atteint" else "Objectif manqué")
+		else "Objectif   ·   Terminer dans les deux premiers"
+	local f = c.lastResult
+	local prev = c.history[#c.history]
+	self.lastResult.Text = if f
+		then string.format(
+			"Dernier résultat   ·   %s   %d – %d   %s",
+			self.clubs[f.home].code,
+			f.homeGoals,
+			f.awayGoals,
+			self.clubs[f.away].code
+		)
+		elseif prev then "Tenant du titre   ·   " .. self.clubs[prev.champion].name
+		else "Premier match de la saison"
+	self.hint.Text = self.receipt
+		or (
+			if c.complete
+				then "Vous gardez l’effectif pour la saison suivante."
+				else "Simuler calcule le résultat sans jouer le match."
+		)
+	self.hint.TextColor3 = if self.receipt then signal else muted
+	if self.market.Visible then
+		self:showMarket(c)
+	else
+		self:showBoard(c)
+	end
+end
+
+function ManagerCareerUI:update(c, isHost, status)
+	local old = self.career
+	local signed = c and old and c.club == old.club and c.revision > old.revision
+	if signed then
+		local p = self.config.player(c.club, self.slot, c.moves)
+		self.receipt = p.name .. " rejoint votre effectif."
+		self.trading, self.confirm, self.tab = false, nil, 1
+		if self.compact then
+			self.root.CanvasPosition = Vector2.zero
+		end
+	elseif not c or not old or c.round ~= old.round or c.season ~= old.season or c.complete ~= old.complete then
+		self.receipt, self.confirm, self.trading = nil, nil, false
+	end
+	self.career, self.isHost = c, isHost
+	self.waiting, self.unavailable = status == "loading", status == "unavailable"
+	self:render()
+	if signed and self.navigate then
+		self.navigate(self.mercato)
+	end
+end
 return ManagerCareerUI

@@ -1,5 +1,13 @@
 # Architecture
 
+## Catalogue et bureau du manager · 2.48.0
+
+Config.ClubIds, NationalIds et TeamIds définissent les parcours. Les clubs occupent les identifiants 1 à 40 et 49 à 136. Les sélections occupent 41 à 48 et 137 à 144. Ne jamais utiliser ClubCount comme borne d’un identifiant. Pour toute extension, conserver ces deux plages réservées, le calcul du joueur d’origine et les graines des noms existants. Adapter ensemble WorldCatalog, FootballWorld et le générateur graphique. Les ligues sont recherchées par pays et division avec Config.browseLeague.
+
+Les dessins originaux sont dans scripts/bake-club-crests.mjs. Après modification, exécuter node scripts/bake-club-crests.mjs avec Node 24, Arial et la dépendance @resvg/resvg-js de .tools/menu-icons. Inspecter build/crest-proof/sheet.png et vérifier les douze pages sous CrestPages. ClubCrest décompresse seulement les écussons demandés en 96 × 96 pixels. Le tampon de douze rasters et les seize contenus graphiques des menus sont bornés. Les images encore affichées gardent leurs propres références. ShirtPrint imprime le même dessin à 25 pixels sur la tenue.
+
+ManagerDesk consulte les fiches après échanges. Le rapport identifie le joueur de champ le mieux noté parmi les numéros 2 à 11. Les comparaisons montrent les gains et pertes sur les qualités du poste. Les filtres comparent un même emplacement chez les 127 autres clubs selon le budget et le profil. Le client exploite la même formule de frais que ManagerCareer. L’interface ne déduit rien elle-même et attend une nouvelle révision du serveur pour annoncer une arrivée. Les coupes à seize équipes démarrent en huitièmes. Le format des sauvegardes reste inchangé.
+
 ## Monde footballistique · 2.47.0
 
 Config expose les clubs, divisions et joueurs. Les quatre clubs d’origine conservent leurs identifiants. WorldCatalog fixe les lignes de club, pays, noms, stades, couleurs et styles. FootballWorld construit le catalogue déterministe une fois par environnement Luau. Chaque profil est identifié par 100 × club d’origine + numéro. Les sélections choisissent les meilleurs profils éligibles numéro par numéro et réutilisent les fiches de club. Le numéro conserve la morphologie et la graine du visage. Ajouter un club exige de préserver les identifiants de sauvegarde et de compléter une division de quatre. Ne pas réordonner les pays et les clubs existants.

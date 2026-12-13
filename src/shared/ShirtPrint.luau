@@ -454,7 +454,7 @@ local function master(shirt, accent, design)
 	if design ~= 0 then
 		local club = Config.Clubs[design - 100]
 		if club then
-			Crest.draw(buf, W, 157, 65, 25, club.id, club.color, club.accent)
+			Crest.draw(buf, W, 157, 65, 25, club.id)
 		else
 			local shield = {
 				{ 0, 1, 11, 0, 22, 1, 21, 15, 17, 20, 11, 24, 5, 20, 1, 15 },

@@ -279,6 +279,44 @@ local hairTones = {
 local World = require(script.Parent.FootballWorld)
 World.populate(Config, benchRoles, profiles, defaultStats, statKeys, skinTones, hairTones)
 
+Config.RoleNames = table.freeze({
+	GB = "Gardien",
+	DC = "Défenseur central",
+	DG = "Latéral gauche",
+	DD = "Latéral droit",
+	MDC = "Milieu défensif",
+	MC = "Milieu axial",
+	MG = "Milieu gauche",
+	MD = "Milieu droit",
+	MOC = "Milieu offensif",
+	AG = "Ailier gauche",
+	AD = "Ailier droit",
+	BU = "Avant-centre",
+})
+
+function Config.isClub(id)
+	return type(id) == "number" and id % 1 == 0 and Config.Clubs[id] ~= nil and not Config.Clubs[id].national
+end
+function Config.cycleTeam(id, step, clubsOnly)
+	local ids = if clubsOnly then Config.ClubIds else Config.TeamIds
+	return ids[((table.find(ids, id) or 1) - 1 + step) % #ids + 1]
+end
+-- Country and division are independent of the order of the saved club ids.
+function Config.browseLeague(id, delta, switchDivision)
+	local club = Config.Clubs[id]
+	local current = Config.Leagues[club.league]
+	local nation = (club.nation - 1 + delta) % #Config.Countries + 1
+	local division = if switchDivision and current
+		then 3 - current.division
+		elseif current then current.division
+		else 1
+	for _, league in Config.Leagues do
+		if league.nation == nation and league.division == division then
+			return league.members[1]
+		end
+	end
+	return id
+end
 function Config.player(club, number, moves)
 	local source = if moves then moves[tostring(club * 100 + number)] else nil
 	return Config.Clubs[source or club].players[number]

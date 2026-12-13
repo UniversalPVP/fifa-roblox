@@ -2,6 +2,7 @@
 
 | Ressource | Provenance | Conditions et suivi |
 |---|---|---|
+| Clubs, sélections et blasons 2.48.0 | Création originale PLEIN AXE. Tracés vectoriels, combinaisons de motifs et de couleurs dans scripts/bake-club-crests.mjs. Rendu local avec Resvg et initiales en Arial du système. | Rasters intégrés au projet. Aucun fichier de police, logo officiel ou effectif sous licence redistribué. Les lieux sont géographiques et les profils de joueurs sont de fiction. Captures et clips de Studio, planche des blasons issue du générateur. |
 | Clubs et sélections 2.47.0 | Création originale PLEIN AXE. Noms et profils de fiction, motifs textiles et écussons paramétriques sur les modèles du projet. Les pays sont des repères géographiques. | Aucun effectif, logo de fédération, marque, photographie ou maillot officiel importé. Captures et clips de Studio. |
 | Équipement 2.46.0 | Création originale PLEIN AXE. Coupes et accessoires paramétriques, motifs, alphabet de flocage et mouvements du tissu produits localement dans Roblox. | Aucune ressource externe ajoutée. Captures et clips enregistrés dans Studio. Le but de contrôle est préparé dans une copie locale. |
 | Atelier du joueur 2.45.1 | Six SVG du paquet local lucide-static 0.468.0, rotate-cw, zoom-in, zoom-out, shirt, shuffle et check. Compilation dans l’atlas original avec scripts/bake-menu-icons.mjs. | Licences [ISC](assets/menu-icons/lucide/LICENSE) et [Feather MIT](assets/menu-icons/lucide/LICENSE-FEATHER) conservées. Captures et vidéo de la session locale dans Studio. |

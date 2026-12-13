@@ -32,7 +32,7 @@ local function quality(club, moves)
 end
 do
 	local clubs = {}
-	for club = 1, Config.ClubCount do
+	for _, club in Config.ClubIds do
 		if club <= clubCount then
 			clubs[club] = club
 		end
@@ -140,7 +140,7 @@ local function savedScores(raw, round: number, club: number)
 end
 
 function ManagerCareer.new(club: number, seed: number?)
-	if not integer(club, 1, Config.ClubCount) or (seed ~= nil and not integer(seed, 1, seedLimit)) then
+	if not Config.isClub(club) or (seed ~= nil and not integer(seed, 1, seedLimit)) then
 		return nil
 	end
 	return {
@@ -159,7 +159,7 @@ end
 -- Store only validated exchanges. No prices or stats accepted from the client.
 local function exchange(career, target, slot)
 	if
-		not integer(target, 1, Config.ClubCount)
+		not Config.isClub(target)
 		or target == career.club
 		or not integer(slot, 1, Config.SquadSize)
 		or #career.deals >= 128
@@ -198,7 +198,7 @@ function ManagerCareer.load(raw)
 	if
 		type(raw) ~= "table"
 		or raw.version ~= version
-		or not integer(raw.club, 1, Config.ClubCount)
+		or not Config.isClub(raw.club)
 		or not integer(raw.seed, 1, seedLimit)
 		or not integer(raw.season, 1, maxSeason)
 		or type(raw.results) ~= "table"
@@ -253,7 +253,7 @@ function ManagerCareer.load(raw)
 		if
 			type(row) ~= "table"
 			or row.season ~= raw.season - #raw.history + index - 1
-			or not integer(row.champion, 1, Config.ClubCount)
+			or not Config.isClub(row.champion)
 			or Config.Clubs[row.champion].league ~= Config.Clubs[raw.club].league
 			or not integer(row.position, 1, clubCount)
 			or (row.champion == raw.club) ~= (row.position == 1)

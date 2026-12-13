@@ -62,20 +62,26 @@ function MenuIcons.set(icon: ImageLabel, name: string, color: Color3)
 end
 
 local Crest = require(game:GetService("ReplicatedStorage").PleinAxe.ClubCrest)
-local emblems = {}
+local emblems, retained = {}, {}
 function MenuIcons.club(icon, club)
 	local content = emblems[club.id]
 	if content == nil then
 		local ok, value = pcall(function()
-			local size = Vector2.new(64, 64)
-			local image = game:GetService("AssetService"):CreateEditableImage({ Size = size })
-			local pixels = buffer.create(64 * 64 * 4)
-			Crest.draw(pixels, 64, 5, 5, 54, club.id, club.color, club.accent)
+			local size = Vector2.new(Crest.size, Crest.size)
+			local pixels = Crest.pixels(club.id)
+			local image = assert(AssetService:CreateEditableImage({ Size = size }))
 			image:WritePixelsBuffer(Vector2.zero, size, pixels)
 			return Content.fromObject(image)
 		end)
 		content = ok and value or false
-		emblems[club.id] = content
+		if ok then
+			-- Other live ImageLabels keep their own references to evicted content.
+			if #retained >= 16 then
+				emblems[table.remove(retained, 1)] = nil
+			end
+			table.insert(retained, club.id)
+			emblems[club.id] = content
+		end
 	end
 	icon:SetAttribute("PleinAxeIcon", nil)
 	icon.Visible = content ~= false
