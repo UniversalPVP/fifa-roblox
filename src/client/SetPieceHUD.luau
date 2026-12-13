@@ -277,17 +277,23 @@ local function viewLabel(settings, device, defending)
 end
 
 function SetPieceHUD:layout(viewport, touch, hasTouchControls, penalty)
-	local compact = touch and viewport.Y < 525
+	local upright = touch and viewport.X < viewport.Y and viewport.X < 605
+	local compact = touch and (viewport.Y < 525 or upright)
 	local width = if touch
 		then math.min(if compact then 294 else 345, viewport.X - 32)
 		else math.clamp(viewport.X * 0.72, 254, 470)
 	local height = if compact then (if hasTouchControls then 83 else 66) elseif hasTouchControls then 153 else 109
 	self.panel.Size = UDim2.fromOffset(width, height)
 	self.panel.AnchorPoint = Vector2.new(0.5, 1)
-	if compact then
+	if upright then
+		local hudScale, _, top = Air.metrics(viewport)
+		self.panelScale.Scale = 1
+		self.panel.AnchorPoint = Vector2.new(0.5, 0)
+		self.panel.Position = UDim2.fromOffset(math.round(viewport.X * 0.5), top + math.ceil(54 * hudScale) + 9)
+	elseif compact then
 		local hudScale, margin, top = Air.metrics(viewport)
 		local clear = viewport.X - margin * 2 - 54 - 405 * hudScale
-		local above = clear >= width * 0.8
+		local above = clear >= width * 0.72
 		self.panelScale.Scale = if above
 			then math.min(1, clear / width)
 			else math.min(0.86, (viewport.X * 0.5 - margin) / width)
@@ -295,9 +301,6 @@ function SetPieceHUD:layout(viewport, touch, hasTouchControls, penalty)
 		self.panel.Position = if above
 			then UDim2.fromOffset(viewport.X - margin - 54, top)
 			else UDim2.fromOffset(margin, top + math.ceil((if penalty then 78 else 45) * hudScale))
-	elseif touch and viewport.X < 605 then
-		self.panelScale.Scale = math.min(1, viewport.Y / 680)
-		self.panel.Position = UDim2.fromOffset(math.round(viewport.X * 0.5), math.round(viewport.Y * 0.54))
 	else
 		self.panelScale.Scale = 1
 		self.panel.Position = UDim2.new(0.5, 0, 1, -15)

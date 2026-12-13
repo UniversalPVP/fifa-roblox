@@ -1,5 +1,31 @@
 # Rapport de tests
 
+## Version 2.40.0 · Commandes tactiles · 13 décembre 2026
+
+**Parcours vérifié dans Studio.** Plusieurs sessions Play Solo locales. Accueil, modification des réglages tactiles, lancement direct et via Configurer, entrée des équipes, engagement manuel par Passe, jeu courant à 22, pause, reprise et retour au menu. Retour vérifié après une reprise suivant un but. Une tentative pendant le changement de phase ne s’est pas ouverte, le bouton a fonctionné une fois la reprise disponible. Console finale sans erreur. Pas de match complet sur appareil physique.
+
+**Interaction.** La copie de contrôle utilise les mêmes modules de jeu avec des positions préparées et une trace serveur temporaire. Les événements Touch simulés ont transmis passe, tir, centre, profondeur, changement de joueur, tacle debout, glissé, pressing, sortie du gardien, placé, dégagement, appel et feinte. Le piqué a aussi été vérifié séparément. Les sept types de frappe et passe observés dans la trace de sortie ont bien libéré le ballon. Les actions défensives ne garantissent pas la récupération. Le joystick a atteint sa course maximale puis retrouvé le neutre. Maintien et relâchement du sprint vérifiés.
+
+Trois identifiants simultanés ont été injectés dans les gestionnaires du client actif. Le serveur a reçu la course avec sprint, puis la passe. Les entrées sont revenues au repos. Deux charges concurrentes ne partent pas ensemble. Une perte de balle, une perte suivie d’une récupération immédiate, une annulation tactile et une rotation pendant la charge n’ont envoyé aucune action au relâchement. Le glissement vers le bas depuis Sprint a activé puis libéré la protection. Les essais physiques à plusieurs doigts restent à faire.
+
+**Défauts corrigés pendant les essais.** Le ballon écarté de l’exercice faussait les commandes et la caméra au début du tutoriel. La première cible était hors champ. Le cadrage suit maintenant la leçon, la cible et la place prise par le guide. Les commandes de la première étape et le bouton Pause ne se recouvrent plus en portrait. Huit étapes réussies dans la même session, en pilotant le joystick et les appuis simultanés côté client et les gestes simples via le simulateur. Plusieurs tacles mal alignés ont échoué avant la récupération valable. Le test du coup franc en position haute et grande taille a révélé un chevauchement avec Prof. de deux pixels. Nouvelle réserve et second passage réussis. L’aide en portrait laisse le but visible. Touche, corner, penalty et coup franc inspectés sur une copie préparée.
+
+**Mesures.** 360 combinaisons de format, taille, position et opacité contrôlées par calcul dans Studio. 8 308 assertions au total pour le test tactile. 28 relevés des blocs visibles du HUD sans dépassement, collision ni texte tronqué signalé dans les cas retenus. Les profils iPhone 7, iPhone 13, Galaxy A06, iPad 10 et PC ont servi aux essais. Les fenêtres utiles vont de 359 × 718 en portrait et 705 × 338 en paysage à 1919 × 1079 sur PC. Voir les dimensions exactes dans les relevés. Deux échantillons sans marqueur contrôlé visible lors de transitions ont été isolés puis rejoués. Sur 19 séries exploitables, 2 147 positions de repères visibles, écart horizontal maximal inférieur à 0,001 pixel logique avant rastérisation. Comparaison entre centre du cadre affiché et projection indépendante de la tête. Le grand décalage d’origine n’a pas été reproduit systématiquement. Aucune nouvelle capture mobile n’accompagnait la demande. La variante BillboardGui n’était pas visible en capture et a été écartée.
+
+| Jeu courant, 240 images par série | Images/s dans Studio | Temps médian | 95e centile |
+|---|---:|---:|---:|
+| iPhone 13 simulé | 57,2 | 16,8 ms | 28,5 ms |
+| Galaxy A06 simulé | 57,5 | 16,8 ms | 28,2 ms |
+| iPad 10 simulé | 55,7 | 16,7 ms | 29,3 ms |
+
+Les essais sont exécutés sur PC. Les pics jusqu’à 35 ms en jeu et 54 ms sur une séquence de reprise restent visibles dans les relevés. Les mesures d’un engagement au repos ne sont pas comparables à celles du jeu actif. Aucun gain de FPS sur téléphone n’est revendiqué. Le sous-arbre tactile est passé de 49 à 41 descendants.
+
+**Régressions.** Compilation Luau, Rojo, Selene et vérification Git. Le test général renvoie 319 contrôles. Tests des passes, commandes PC, 16 charges courtes et longues sur entrées clavier, souris et manette injectées, changement de joueur et profil réussi. Stockage simulé avec restitution des trois réglages et des anciennes affectations après reconnexion, progression des carrières et protection contre les conflits.
+
+**Limites.** Ni appareil mobile ni manette physiques, ni reconnexion à un DataStore publié. La carrière a été couverte par les règles de commandes et le profil, sans saison jouée. Les 23 exercices, toutes les fenêtres de gestion, chaque ralenti et toutes les variantes de caméra n’ont pas été reparcourus. Les médias proviennent des sessions Studio de cette mise à jour. Les clips 02 et 03 et les images 05 à 12 montrent des situations préparées. Les contrôles temporaires sont absents du fichier livré.
+
+[Données détaillées](tests/results/studio-2.40.0.json)
+
 ## Version 2.39.0 · Commandes PC · 13 décembre 2026
 
 [Relevés de Studio](tests/results/studio-2.39.0.json) · [Contrôles serveur](tests/studio-pc-controls.luau) · [Projection client](tests/studio-pc-projection.luau)

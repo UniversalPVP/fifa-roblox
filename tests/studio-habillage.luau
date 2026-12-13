@@ -53,6 +53,7 @@ for _, o in
 		hud.Radar,
 		hud.Selection,
 		hud.Coach,
+		hud.ConsignesAcademie,
 		hud.DecisionArbitrale,
 		hud.Puissance,
 		hud.AppelsCarriere,

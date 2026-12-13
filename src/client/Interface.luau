@@ -9,7 +9,7 @@ local BroadcastTune = require(Shared.Constants).Broadcast
 local Catalog = require(Shared.AcademyCatalog)
 local Inputs = require(Shared.Controls)
 local AcademyUI = require(script.Parent.AcademyUI)
-local CareerControls = require(script.Parent.CareerControls)
+local TouchPad = require(script.Parent.TouchPad)
 local CareerMatchHUD = require(script.Parent.CareerMatchHUD)
 local ControlGlyphs = require(script.Parent.ControlGlyphs)
 local DecisionPresentation = require(script.Parent.DecisionPresentation)
@@ -28,7 +28,6 @@ local TeamManagement = require(script.Parent.TeamManagement)
 local Theme = require(script.Parent.Theme)
 local Air = require(script.Parent.OnAir)
 local UIFeedback = require(script.Parent.UIFeedback)
-local UIIcons = require(script.Parent.UIIcons)
 
 local Interface = {}
 Interface.__index = Interface
@@ -300,7 +299,6 @@ local function usesMenuFocus()
 end
 
 local academyDevice = ControlGlyphs.activeDevice
-local touchDefence = { pass = "Pressing", shoot = "Tacle", through = "Gardien", cross = "Glissé" }
 
 local function setPieceViewActive(state): boolean
 	if state.isHost == false or state.phase == "Paused" then
@@ -322,6 +320,9 @@ function Interface.new(parent, config, send, camera, settings, matchOptions, sav
 	gui.Name = "PleinAxe"
 	gui.DisplayOrder = 20
 	gui.IgnoreGuiInset = true
+	gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
+	gui.SafeAreaCompatibility = Enum.SafeAreaCompatibility.None
+	-- Only the decorative backdrop extends under the cutout. Input stays within DeviceSafeInsets.
 	gui.ClipToDeviceSafeArea = false
 	gui.ResetOnSpawn = false
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
@@ -339,7 +340,6 @@ function Interface.new(parent, config, send, camera, settings, matchOptions, sav
 		savePreferences = savePreferences,
 		profileLoading = true,
 		menuPage = "Match",
-		touchPage = 1,
 		phase = "Menu",
 		statRows = {},
 		phaseSince = os.clock(),
@@ -373,6 +373,7 @@ function Interface.new(parent, config, send, camera, settings, matchOptions, sav
 	self:buildOverlay()
 	UIFeedback.watch(self.overlay, settings.uiCue)
 	self.academyView:buildMatch(self.hud, self.gui, send)
+	camera.academyGuide = self.academyView.guide
 	UIFeedback.watch(self.academyView.result, settings.uiCue)
 	for _, scope in { self.overlay, self.academyView.result } do
 		MenuNavigation.confine(scope)
@@ -1046,6 +1047,15 @@ function Interface:buildSettings(parent)
 	local levels = { "Muet", "Réduit", "Standard" }
 	local groups = {
 		{
+			"Commandes tactiles",
+			"Tactile",
+			{
+				{ "touchSize", "Taille", { "Petite", "Standard", "Grande" } },
+				{ "touchPosition", "Position", { "Basse", "Standard", "Haute", "Rapprochée", "Écartée" } },
+				{ "touchOpacity", "Opacité", { "Discrète", "Standard", "Renforcée" } },
+			},
+		},
+		{
 			"Audio",
 			"Sound",
 			{
@@ -1080,7 +1090,24 @@ function Interface:buildSettings(parent)
 	self.settingValues, self.settingColumns = {}, {}
 	for index, group in ipairs(groups) do
 		local column = frame(scroll, group[2], (index - 1) * 362, 0, 334, 396, menuInk, 1)
-		MenuIcons.mount(column, group[2], 16, 10, 20, menuSignal)
+		MenuIcons.mount(column, if group[2] == "Tactile" then "Target" else group[2], 16, 10, 20, menuSignal)
+		if group[2] == "Tactile" then
+			self.mobileColumn = column
+			local hint = label(
+				column,
+				"Gestes",
+				"Tir ↑  Piqué     ↓  Placé\nSprint ↓  Protéger     ↔  Feinte\nProf. ↑  Appel     Pressing ↑  Gardien\nCentre ↓  Dégagement",
+				16,
+				271,
+				304,
+				96,
+				14,
+				gray
+			)
+			hint.TextYAlignment = Enum.TextYAlignment.Top
+			hint.Size = UDim2.new(1, -32, 0, 96)
+			hint.LineHeight = 1.18
+		end
 		local category = label(column, "Categorie", group[1], 48, 0, 272, 40, 18, ice, true)
 		category.FontFace = menuLabel
 		local divider = frame(column, "Separateur", 16, 40, 304, 1, menuRule, 0.68)
@@ -1133,6 +1160,9 @@ function Interface:buildSettings(parent)
 							self.settings[field] = nextIndex
 						end
 						self.matchHud.coachMode = nil
+						if field:sub(1, 5) == "touch" and self.touch then
+							self.resolution = nil
+						end
 						self:refreshSettings()
 						self.savePreferences({ settings = self.settings })
 					end
@@ -1153,7 +1183,7 @@ function Interface:buildSettings(parent)
 				notch.Position = UDim2.new(0.5, (segment - (#values + 1) / 2) * 12, 0, 34)
 				segments[segment] = notch
 			end
-			table.insert(self.settingValues, { display, values, selectedIndex, segments, heading })
+			table.insert(self.settingValues, { display, values, selectedIndex, segments, heading, y })
 		end
 	end
 end
@@ -1268,10 +1298,17 @@ function Interface:buildControls(parent)
 end
 
 function Interface:layoutSettingsPages(compact, compactHeight)
-	if self.compactSettings == compact and self.compactSettingsHeight == compactHeight then
+	local mobile = UIS.TouchEnabled
+	if
+		self.compactSettings == compact
+		and self.compactSettingsHeight == compactHeight
+		and self.settingsMobile == mobile
+	then
 		return
 	end
 	self.compactSettings, self.compactSettingsHeight = compact, compactHeight
+	self.settingsMobile = mobile
+	self.mobileColumn.Visible = mobile
 	local width = if compact then MenuGrid.compactWidth else MenuGrid.pageWidth
 	local height = if compact then compactHeight else 536
 	local inset, gap = MenuGrid.inset, MenuGrid.gap
@@ -1281,7 +1318,8 @@ function Interface:layoutSettingsPages(compact, compactHeight)
 
 	local settings = self.settingsPanel
 	settings.Size = UDim2.fromOffset(width, height)
-	place(settings.T, inset, 0, if compact then innerWidth else 552, MenuGrid.titleHeight)
+	local phone = mobile and compact
+	place(settings.T, inset, 0, if phone then 246 elseif compact then innerWidth else 552, MenuGrid.titleHeight)
 	settings.T.TextSize = if compact then 38 else MenuGrid.titleSize
 	place(
 		self.settingsButton,
@@ -1291,34 +1329,68 @@ function Interface:layoutSettingsPages(compact, compactHeight)
 		40
 	)
 	self.settingsButtonCaption.TextSize = if compact then 19 else 16
-	place(self.settingsRule, inset, ruleY, innerWidth, 1)
+	if phone then
+		place(self.settingsButton, right - 280, 2, 280, 52)
+		self.settingsButtonCaption.TextSize = 17
+	end
+	local settingsRuleY = if phone then 60 else ruleY
+	place(self.settingsRule, inset, settingsRuleY, innerWidth, 1)
 	local scroll = self.settingsScroll
-	local settingsY = ruleY + gap
+	local settingsY = settingsRuleY + (if phone then 6 else gap)
 	place(scroll, inset, settingsY, innerWidth, height - settingsY - gap)
-	scroll.ScrollBarThickness = if compact then 5 else 0
-	local columnWidth = if compact then innerWidth - 8 else (innerWidth - 2 * gap) / 3
+	scroll.ScrollBarThickness = if compact or mobile then 5 else 0
+	local columnWidth = if compact then innerWidth - 8 else (innerWidth - 2 * gap - (if mobile then 8 else 0)) / 3
 	local y = 0
 	for index, descriptor in self.settingColumns do
+		if descriptor[1] == self.mobileColumn and not mobile then
+			continue
+		end
+		local col = if mobile then index - 1 else index - 2
 		local groupHeight = 48 + descriptor[3] * (if descriptor[3] > 5 then 65 else 72)
+		if descriptor[1] == self.mobileColumn then
+			groupHeight += 108
+			descriptor[1].Gestes.TextSize = if compact then 17 else 14
+		end
 		if descriptor[1] == self.desktopHelp.Parent then
 			self.desktopHelp.TextSize = if compact then 17 else 14
 			groupHeight += 64
 		end
 		place(
 			descriptor[1],
-			if compact then 0 else (index - 1) * (columnWidth + gap),
-			if compact then y else 0,
+			if compact then 0 else (col % 3) * (columnWidth + gap),
+			if compact then y else math.floor(col / 3) * (448 + gap),
 			columnWidth,
 			groupHeight
 		)
 		descriptor[2].TextSize = if compact then 22 else 18
 		y += groupHeight + gap
 	end
-	scroll.CanvasSize = UDim2.fromOffset(0, if compact then y - gap else height - settingsY - gap)
+	scroll.CanvasSize =
+		UDim2.fromOffset(0, if compact then y - gap elseif mobile then 848 + gap else height - settingsY - gap)
 	scroll.CanvasPosition = Vector2.zero
 	for _, descriptor in self.settingValues do
 		descriptor[1].TextSize = if compact then 21 else 16
 		descriptor[5].TextSize = if compact then 18 else 15
+		local value, heading, row = descriptor[1], descriptor[5], descriptor[6]
+		local choice = value.Parent
+		if phone then
+			place(heading, 12, row, 211, 60)
+			place(choice, 228, row, columnWidth - 236, 60)
+		else
+			place(heading, 16, row, columnWidth - 32, 24)
+			place(choice, 16, row + 24, columnWidth - 32, 40)
+		end
+		local hit = if phone then 60 else 40
+		value.Position = UDim2.fromOffset(hit + 5, if phone then 10 else 0)
+		value.Size = UDim2.new(1, -2 * (hit + 5), 0, 32)
+		for _, child in choice:GetChildren() do
+			if child:IsA("TextButton") then
+				child.Size = UDim2.fromOffset(hit, hit)
+			end
+		end
+		for _, segment in descriptor[4] do
+			segment.Position = UDim2.new(0.5, segment.Position.X.Offset, 0, if phone then 46 else 34)
+		end
 	end
 
 	local controls = self.controlsPanel
@@ -1873,6 +1945,8 @@ function Interface:buildOverlay()
 	self.overlayTitle.TextTruncate = Enum.TextTruncate.AtEnd
 	local report = frame(box, "Rapport", 393, 24, 507, 489, Air.time, 0.08)
 	self.overlayReport = report
+	self.reportScale = Instance.new("UIScale")
+	self.reportScale.Parent = report
 	round(report, 8)
 	MenuIcons.mount(report, "Stats", 22, 18, 19, mint)
 	label(report, "Feuille", "Feuille de match", 50, 10, 371, 35, 18, ice, true)
@@ -2293,10 +2367,17 @@ function Interface:refreshOverlayHints()
 end
 
 function Interface:layoutOverlay(viewport)
-	local compact = viewport.X < viewport.Y * 1.03
+	local portrait = viewport.X < viewport.Y * 1.03
+	local short = UIS.TouchEnabled and not portrait and viewport.Y < 525
+	local compact = portrait or short
+	self.reportScale.Scale = if short then 0.75 else 1
 	local actions, report = self.overlayActions, self.overlayReport
 	local width, height = overlayWidth, overlayHeight
-	if compact then
+	if short then
+		width, height = 944, 396
+		actions.Position = UDim2.fromOffset(23, 18)
+		report.Position = UDim2.fromOffset(547, 14)
+	elseif compact then
 		width, height = 539, 796
 		actions.Position = UDim2.fromOffset(23, 18)
 		report.Position = UDim2.fromOffset(16, 291)
@@ -2305,33 +2386,42 @@ function Interface:layoutOverlay(viewport)
 		report.Position = UDim2.fromOffset(393, 24)
 	end
 	self.overlaySummary.Size = UDim2.fromOffset(width, height)
-	self.overlayScale.Scale = math.max(0.23, math.min((viewport.X - 24) / width, (viewport.Y - 38) / height, 1.14))
-	self.subScale.Scale = math.max(
-		0.23,
-		math.min((viewport.X - 24) / substitutionWidth, (viewport.Y - 38) / substitutionHeight, 1.13)
-	)
+	local safe = if UIS.TouchEnabled then GuiService:GetGuiInset().Y else 0
+	if self.overlayMotion then
+		self.overlayMotion:Cancel()
+	end
+	self.overlayCenter = UDim2.new(0.5, 0, 0.5, safe * 0.5)
+	self.overlaySummary.Position = self.overlayCenter
+	self.subPanel.Position = self.overlayCenter
+	local available = viewport.Y - (if safe > 0 then safe + 12 else 38)
+	self.overlayScale.Scale = math.max(0.23, math.min((viewport.X - 24) / width, available / height, 1.14))
+	self.subScale.Scale =
+		math.max(0.23, math.min((viewport.X - 24) / substitutionWidth, available / substitutionHeight, 1.13))
 	local actionWidth = if compact then 239 else 326
-	local y = 157
+	local y = if short then 183 else 157
 	local column = 0
-	place(self.overlayPrimary, 0, 94, actionWidth, 49)
+	place(self.overlayPrimary, 0, 94, actionWidth, if short then 78 else 49)
+	self.playerCareerSummary.Position = UDim2.fromOffset(0, if short then 190 else 166)
 	for _, control in { self.overlayTactics, self.overlayCamera, self.overlayChanges } do
 		if control.Visible then
-			place(control, column * 253, y, actionWidth, 54)
+			place(control, column * 253, y, actionWidth, if short then 76 else 54)
+			control.Libelle.Position = UDim2.fromOffset(43, if short then 10 else 0)
+			control.Valeur.Position = UDim2.fromOffset(43, if short then 41 else 29)
 			if compact then
 				column = 1 - column
 			end
 			if column == 0 then
-				y += 61
+				y += if short then 87 else 61
 			end
 		end
 	end
 	if compact then
-		place(self.overlayBack, 253, 94, actionWidth, 49)
+		place(self.overlayBack, 253, 94, actionWidth, if short then 78 else 49)
 	else
 		local backY = if self.playerCareerSummary.Visible then 221 else y + 7
 		place(self.overlayBack, 0, backY, actionWidth, 49)
 	end
-	self.overlayHint.Position = UDim2.fromOffset(1, if compact then 252 else 449)
+	self.overlayHint.Position = UDim2.fromOffset(1, if short then 349 elseif compact then 252 else 449)
 	self.overlayHint.Size = UDim2.fromOffset(if compact then 492 else 326, 22)
 end
 
@@ -2339,13 +2429,14 @@ function Interface:animateInterruption(box)
 	if self.overlayMotion then
 		self.overlayMotion:Cancel()
 	end
-	self.overlaySummary.Position = UDim2.fromScale(0.5, 0.5)
-	self.subPanel.Position = UDim2.fromScale(0.5, 0.5)
+	local at = self.overlayCenter or UDim2.fromScale(0.5, 0.5)
+	self.overlaySummary.Position = at
+	self.subPanel.Position = at
 	if not GuiService.ReducedMotionEnabled then
-		box.Position = UDim2.new(0.5, 0, 0.5, 10)
+		box.Position = at + UDim2.fromOffset(0, 10)
 		self.overlayMotion =
 			TweenService:Create(box, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-				Position = UDim2.fromScale(0.5, 0.5),
+				Position = at,
 			})
 		self.overlayMotion:Play()
 	end
@@ -2369,181 +2460,14 @@ end
 
 function Interface:bindTouch(input)
 	self.input = input
-	-- Build the pad once so hot switching between touch and desktop also works.
-	local touch = fullFrame(self.hud, "Tactile", ink, 1)
-	touch.ZIndex, touch.Visible = 6, false
-	self.touch = touch
-	local pad = frame(touch, "Actions", 0, 0, 249, 156, ink, 1)
-	pad.Position = UDim2.new(1, -14, 1, -18)
-	pad.AnchorPoint = Vector2.new(1, 1)
-	local actionScale = Instance.new("UIScale")
-	actionScale.Parent = pad
-	local entries = Inputs.TouchPages
-	local buttons = {}
-	local switchPage, sprint
-	-- Keep the timing ring clear, including touch devices in portrait.
-	local shots = { { "Tir", "shoot" }, { "Placé", "finesse" }, { "Piqué", "lob" } }
-	local saves = { { "Plonger", "keeper" } }
-	local function binding(index)
-		if self.touchPenalty then
-			return (if self.touchKeeper then saves else shots)[index]
-		end
-		return entries[self.touchPage][index]
-	end
-	local touches = {}
-	local function styleTouch(control)
-		control.BackgroundTransparency = 0.21
-		control.Selectable = false
-		control.TextSize = 13
-		control:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0, 5)
-	end
-	local function update()
-		for index, obj in ipairs(buttons) do
-			local spec = binding(index)
-			obj.Visible = spec ~= nil
-			obj.Position = if self.touchPenalty
-				then UDim2.fromOffset(164, (index - 1) * 51)
-				else UDim2.fromOffset((index - 1) % 3 * 82, math.floor((index - 1) / 3) * 51)
-			local request = spec
-				and not self.touchPenalty
-				and self.touchCareer
-				and CareerControls.byBinding[spec[2]]
-			obj.Text = if request
-				then request.touch
-				elseif spec then (self.touchDefence and touchDefence[spec[2]]) or spec[1]
-				else ""
-			local primary = spec and (spec[2] == "shoot" or spec[2] == "keeper" and self.touchKeeper)
-			obj.BackgroundColor3, obj.TextColor3 = if primary then mint else Air.base, if primary then ink else ice
-		end
-		switchPage.Visible, sprint.Visible = not self.touchPenalty, not self.touchPenalty
-		switchPage.Text = string.format("Actions   %d/%d", self.touchPage, #entries)
-	end
-	for index = 1, 6 do
-		local obj = button(
-			pad,
-			"Action" .. index,
-			"",
-			(index - 1) % 3 * 82,
-			math.floor((index - 1) / 3) * 51,
-			76,
-			46,
-			false,
-			function() end
-		)
-		styleTouch(obj)
-		obj.InputBegan:Connect(function(gesture)
-			if gesture.UserInputType ~= Enum.UserInputType.Touch then
-				return
-			end
-			local spec = binding(index)
-			if not spec then
-				return
-			end
-			local name = spec[2]
-			touches[gesture] = name
-			if name == "sprint" then
-				input.touchSprint = true
-			elseif name == "protect" then
-				input.touchProtect = true
-			else
-				input:begin(name, gesture)
-			end
-		end)
-		buttons[index] = obj
-	end
-	switchPage = button(pad, "Page", "", 0, 106, 158, 35, false, function()
-		self.touchPage = cycle(self.touchPage, 1, #entries)
-		update()
-		self:refreshAcademyGuide()
-	end)
-	styleTouch(switchPage)
-	UIIcons.mount(switchPage, "Swap", 10, 10, 15, mint)
-	sprint = button(pad, "Sprint", "Sprint", 164, 106, 76, 35, false, function() end)
-	styleTouch(sprint)
-	sprint.InputBegan:Connect(function(gesture)
-		if gesture.UserInputType == Enum.UserInputType.Touch then
-			touches[gesture] = "sprint"
-			input.touchSprint = true
-		end
-	end)
-
-	local thumb = frame(touch, "Joystick", 0, 0, 112, 112, panel, 0.38)
-	thumb.Position = UDim2.new(0, 24, 1, -60)
-	thumb.AnchorPoint = Vector2.new(0, 1)
-	thumb.Active = true
-	round(thumb, 56)
-	border(thumb, gray, 0.57)
-	local target = UIIcons.mount(thumb, "Target", 35, 35, 42, gray)
-	target.Interactable = false
-	local knob = frame(thumb, "Poignee", 0, 0, 48, 48, mint, 0.57)
-	knob.Interactable = false
-	knob.Position = UDim2.fromScale(0.5, 0.5)
-	knob.AnchorPoint = Vector2.new(0.5, 0.5)
-	round(knob, 24)
-	border(knob, mint, 0.3)
-	local joystickScale = Instance.new("UIScale")
-	joystickScale.Parent = thumb
-	self.resizeTouch = function(viewport)
-		local factor = Air.touchScale(viewport)
-		actionScale.Scale, joystickScale.Scale = factor, factor
-		local hudScale, margin = Air.metrics(viewport)
-		local clear = viewport.X - 14 - 249 * factor > margin + 217 * hudScale + 4
-		local bottom = if clear then 18 else math.ceil(40 * hudScale) + 14
-		pad.Position = UDim2.new(1, -14, 1, -bottom)
-		thumb.Position = UDim2.new(0, 24, 1, -math.max(60, math.ceil(40 * hudScale) + 14))
-	end
-	local thumbInput = nil
-	input.resetTouch = function()
-		thumbInput = nil
-		table.clear(touches)
-		knob.Position = UDim2.fromScale(0.5, 0.5)
-	end
-	local function drag(gesture)
-		local center = thumb.AbsolutePosition + thumb.AbsoluteSize / 2
-		local delta = Vector2.new(gesture.Position.X, gesture.Position.Y) - center
-		local movement = delta / (thumb.AbsoluteSize.X * 0.39)
-		if movement.Magnitude > 1 then
-			movement = movement.Unit
-		end
-		input.touchStick = Vector2.new(movement.X, -movement.Y)
-		knob.Position = UDim2.new(0.5, movement.X * 39, 0.5, movement.Y * 39)
-	end
-	thumb.InputBegan:Connect(function(gesture)
-		if gesture.UserInputType == Enum.UserInputType.Touch and not thumbInput then
-			thumbInput = gesture
-			drag(gesture)
-		end
-	end)
-	UIS.TouchMoved:Connect(function(gesture)
-		if gesture == thumbInput then
-			drag(gesture)
-		end
-	end)
-	UIS.TouchEnded:Connect(function(gesture)
-		if gesture == thumbInput then
-			thumbInput = nil
-			input.touchStick = Vector2.zero
-			knob.Position = UDim2.fromScale(0.5, 0.5)
-		end
-		local name = touches[gesture]
-		touches[gesture] = nil
-		if name == "sprint" then
-			input.touchSprint = false
-		elseif name == "protect" then
-			input.touchProtect = false
-		elseif name then
-			input:finish(gesture)
-		end
-	end)
-	self.updateTouchActions = update
-	update()
+	self.touch = TouchPad:bind(self.hud, input, self.settings)
 end
 
 function Interface:refreshAcademyGuide()
 	local state = self.activeState
 	if state then
 		local showingResult = self.academyView.result.Visible
-		self.academyView:updateMatch(state.academy, state.phase, academyDevice(), self.touchPage, state.restart)
+		self.academyView:updateMatch(state.academy, state.phase, academyDevice(), state.restart)
 		if showingResult ~= self.academyView.result.Visible then
 			self:queueMatchNavigation()
 		end
@@ -2568,13 +2492,6 @@ function Interface:updateState(state)
 	end
 	self.phase = phase
 	self.activeState = state
-	local careerTouch = CareerControls.available(state)
-	if self.touchCareer ~= careerTouch then
-		self.touchCareer = careerTouch
-		if self.updateTouchActions then
-			self.updateTouchActions()
-		end
-	end
 	self.menu.Visible = phase == "Menu"
 	if menuHandoff then
 		self.menuScene:setVisible(self.menu.Visible)
@@ -2610,22 +2527,6 @@ function Interface:updateState(state)
 	local scene = state.scene
 	local sceneOwnsScreen = scene ~= nil and scene.kind ~= "Miss" and not paused
 	local overlayWasVisible = self.overlay.Visible
-	local previousDrill = prior and prior.academy
-	local drill = state.academy
-	if self.updateTouchActions and (previousDrill and previousDrill.id) ~= (drill and drill.id) then
-		local item = drill and (Catalog.ById[drill.id] or Catalog.Free)
-		self.touchPage = 1
-		if item then
-			for _, action in item.controls do
-				local page = Inputs.touchPage(action)
-				if page then
-					self.touchPage = page
-					break
-				end
-			end
-		end
-		self.updateTouchActions()
-	end
 	self:refreshAcademyGuide()
 	self.overlay.Visible = paused or ((fulltime or halftime) and not sceneOwnsScreen)
 	self.hud.Visible = showMatchHud(state, self.overlay.Visible, self.camera.replaying)
@@ -2690,25 +2591,6 @@ function Interface:updateState(state)
 	local restart = state.restart
 	local shootoutScore = shootout and shootout.score
 	self.matchHud:updateScore(state, score, home, away, homeColor, awayColor)
-	if self.updateTouchActions then
-		local penalty = if shootout
-			then "Shootout" .. shootout.side
-			elseif (restart and restart.kind == "Penalty") or state.penaltyFlight then "Penalty"
-			else nil
-		local keeper = (shootout and shootout.side == "A")
-			or (restart and restart.kind == "Penalty" and restart.aim and restart.aim.defending == true)
-			or (state.penaltyFlight and state.penaltyFlight.defending == true)
-			or false
-		local defending = phase == "Playing" and state.possession == "A" and not penalty
-		if penalty ~= self.touchPenalty or keeper ~= self.touchKeeper or defending ~= self.touchDefence then
-			if penalty and penalty ~= self.touchPenalty then
-				self.touchPage = Inputs.touchPage("shoot") or 1
-				self:refreshAcademyGuide()
-			end
-			self.touchPenalty, self.touchKeeper, self.touchDefence = penalty, keeper, defending
-			self.updateTouchActions()
-		end
-	end
 	local messages = {
 		Kickoff = "Coup d’envoi",
 		Goal = "But !",
@@ -2948,6 +2830,10 @@ function Interface:layoutMenu(viewport)
 	if viewport.X < 64 or viewport.Y < 64 then
 		return
 	end
+	local full = GuiService:GetInsetArea(Enum.ScreenInsets.None)
+	local bleed = full.Min - self.gui.AbsolutePosition
+	self.menuScene.canvas.Position = UDim2.fromOffset(bleed.X, bleed.Y)
+	self.menuScene.canvas.Size = UDim2.fromOffset(full.Width, full.Height)
 	local portrait = viewport.X < viewport.Y
 	local home = self.menuPage == "Match"
 	self.menuPortrait = portrait
@@ -2956,7 +2842,9 @@ function Interface:layoutMenu(viewport)
 	self.menuScale.Scale = scale
 	local width, height = viewport.X / scale, viewport.Y / scale
 	local left = MenuGrid.snap(math.max(20, 0.043 * viewport.X) / scale)
-	local top = MenuGrid.snap(math.max(54, 0.065 * viewport.Y) / scale)
+	local top = MenuGrid.snap(
+		math.max(if UIS.TouchEnabled then GuiService:GetGuiInset().Y + 3 else 54, 0.065 * viewport.Y) / scale
+	)
 	local usableWidth = width - 2 * left
 	self.menuBase.Size = UDim2.fromOffset(width, height)
 	self.menuMasthead.Position = UDim2.fromOffset(left, top)
@@ -3006,8 +2894,9 @@ function Interface:layoutMenu(viewport)
 		elseif setup then setupSize.X
 		else MenuGrid.pageWidth
 	local compactTarget = math.clamp(contentSpace / MenuGrid.compactWidth, 0.16, 1.27)
+	local phoneSettings = UIS.TouchEnabled and self.menuPage == "Settings" and compactSettings
 	local compactHeight = if compactSettings
-		then math.clamp(math.floor((height * 0.9 - y) / compactTarget), 459, 730)
+		then math.clamp(math.floor((height * 0.9 - y) / compactTarget), if phoneSettings then 339 else 459, 730)
 		else nil
 	local contentHeight = if stackedTeam
 		then TeamManagement.stackedSize.Y + 8
@@ -3018,7 +2907,7 @@ function Interface:layoutMenu(viewport)
 	local contentScale = math.clamp(
 		math.min(contentSpace / contentWidth, (height * 0.92 - y) / contentHeight),
 		0.16,
-		if compactPage then 1.27 elseif setup then 0.90 else 1.03
+		if phoneSettings then 1.68 elseif compactPage then 1.27 elseif setup then 0.90 else 1.03
 	)
 	local shift = if setup and not portrait
 		then math.max(0, MenuGrid.snap((height * 0.94 - y - contentHeight * contentScale) * 0.4))
@@ -3103,16 +2992,22 @@ function Interface:updateFrame(power, dt)
 	if not camera then
 		return
 	end
-	local resolution = camera.ViewportSize
-	if resolution ~= self.resolution then
+	local resolution = self.gui.AbsoluteSize
+	if resolution.X < 64 or resolution.Y < 64 then
+		return
+	end
+	local safeTop = GuiService:GetGuiInset().Y
+	if resolution ~= self.resolution or self.safeTop ~= safeTop or self.touchCapable ~= UIS.TouchEnabled then
+		self.safeTop, self.touchCapable = safeTop, UIS.TouchEnabled
 		self.resolution = resolution
 		self:layoutMenu(resolution)
 		self.decisions:resize(resolution)
 		self:layoutOverlay(resolution)
 		self.matchHud:resize(resolution)
 		self.careerMatchHUD:resize(resolution)
-		if self.resizeTouch then
-			self.resizeTouch(resolution)
+		if self.touch then
+			TouchPad:layout(resolution)
+			self.careerMatchHUD.padHeight = math.ceil(TouchPad.metrics.height + TouchPad.metrics.bottom + 9)
 		end
 		self.academyView:resize(resolution)
 	end
@@ -3141,6 +3036,7 @@ function Interface:updateFrame(power, dt)
 	end
 	self.hud.Visible = showMatchHud(state, self.overlay.Visible, self.camera.replaying)
 	if not self.hud.Visible then
+		TouchPad:update(state, false)
 		return
 	end
 	self:updateCoach(camera)
@@ -3150,13 +3046,21 @@ function Interface:updateFrame(power, dt)
 		and not self.academyView.result.Visible
 		and not (state.scene and state.scene.kind ~= "Miss")
 	if self.touch then
-		self.touch.Visible = touch and (state.phase == "Playing" or not self.decisions.panel.Visible)
+		TouchPad:update(
+			state,
+			touch and state.isHost ~= false and (state.phase == "Playing" or not self.decisions.panel.Visible)
+		)
 	end
 	local restart, shootout = state.restart, state.shootout
 	local setPieceAiming = (restart and restart.ready and restart.canTake and restart.aim ~= nil)
 		or (shootout and shootout.side == "H" and shootout.stage == "Aim" and shootout.age ~= nil)
 	self.matchHud:showAim(self.input, camera, power)
-	self.matchHud:showPower(power, self.overlay.Visible or setPieceAiming or self.matchHud.aimMark.Visible, touch)
+	self.matchHud:showPower(
+		power,
+		self.overlay.Visible or setPieceAiming or self.matchHud.aimMark.Visible,
+		touch,
+		TouchPad.metrics
+	)
 	self.matchHud:updateRadar(self.camera, state.selected)
 end
 

@@ -298,7 +298,7 @@ local lessons = table.freeze({
 		"Appuie sur Feinte en indiquant une direction. Essaie un côté pour rouler le ballon sous la semelle.",
 		{ "feint" },
 		"Donne une impulsion du stick de visée sur le côté, puis ramène-le au centre pour enchaîner un autre geste.",
-		"Appuie sur Feinte en inclinant le joystick sur le côté pour rouler le ballon sous la semelle."
+		"Glisse le doigt vers la gauche ou la droite depuis Sprint pour faire une feinte."
 	),
 	lesson(
 		"switch",

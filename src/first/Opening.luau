@@ -5,6 +5,7 @@ local First = game:GetService("ReplicatedFirst")
 local GuiService = game:GetService("GuiService")
 local TweenService = game:GetService("TweenService")
 
+local Input = game:GetService("UserInputService")
 local Opening = {}
 local paper = Color3.fromRGB(244, 251, 246)
 local leaf = Color3.fromRGB(77, 255, 124)
@@ -197,7 +198,8 @@ function Opening:setStage(stage)
 end
 
 function Opening:layout()
-	local size = self.back.AbsoluteSize
+	local area = if Input.TouchEnabled then GuiService:GetInsetArea(Enum.ScreenInsets.DeviceSafeInsets) else nil
+	local size = if area then area.Max - area.Min else self.back.AbsoluteSize
 	if size.X < 2 or size.Y < 2 then
 		return
 	end
@@ -211,7 +213,16 @@ function Opening:layout()
 	self.scale.Scale = scale
 	self.canvas.Size = UDim2.fromOffset(width, height)
 	local center = height * 0.47
-	self.brand.Position = UDim2.fromOffset(78, math.max(52, height * 0.079))
+	local top = if area then GuiService:GetGuiInset().Y / scale else 0
+	self.brand.Position = UDim2.fromOffset(78, math.max(top + 6, 52, height * 0.079))
+	self.brand.Visible = self.stage ~= "Load" and not (compact and area and self.stage == "Tip")
+	if self.tipText then
+		local touch = Input.PreferredInput == Enum.PreferredInput.Touch
+		self.tipPad.Visible, self.tipKeys.Visible, self.tipPitch.Visible = not touch, not touch, touch
+		self.tipText.Text = if touch
+			then "Pouce gauche sur le joystick. À droite, maintiens pour doser la puissance. En défense, Passe devient Changer et Tir devient Tacle."
+			else self.desktopTip
+	end
 	self.hints.Position = UDim2.fromOffset(78, height - 101)
 	self.hints.Size = UDim2.fromOffset(width - 156, 68)
 	self.tip.Size = UDim2.fromOffset(width - 186, 60)
@@ -406,12 +417,14 @@ function Opening:buildTip(icons, accept, play)
 	local function icon(parent, name, x, y, size, color, alt)
 		local item = icons.mount(parent, name, x, y, size, color)
 		if item.ImageContent == Content.none then
-			label(parent, name .. "Texte", alt, x, y, size, size, 20, heading, color)
+			return label(parent, name .. "Texte", alt, x, y, size, size, 20, heading, color)
 		end
+		return item
 	end
 	icon(self.brand, "Pitch", 0, 2, 36, leaf, "//")
-	icon(panel, "Gamepad", 0, 0, 66, leaf, "A")
-	icon(panel, "Keyboard", 91, 4, 58, paper, "K")
+	self.tipPitch = icon(panel, "Pitch", 0, 0, 64, leaf, "//")
+	self.tipPad = icon(panel, "Gamepad", 0, 0, 66, leaf, "A")
+	self.tipKeys = icon(panel, "Keyboard", 91, 4, 58, paper, "K")
 	label(panel, "Titre", "Avant le coup d’envoi", 0, 79, 655, 62, 43, heading, paper)
 	local quote = label(
 		panel,
@@ -425,6 +438,7 @@ function Opening:buildTip(icons, accept, play)
 		body,
 		dim
 	)
+	self.tipText, self.desktopTip = quote, quote.Text
 	quote.TextWrapped, quote.TextYAlignment = true, Enum.TextYAlignment.Top
 	local function button(name, x, w, color, opacity)
 		local b = make("TextButton", panel, name, {

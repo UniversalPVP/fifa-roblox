@@ -17,36 +17,25 @@ function Controls.layout(settings)
 	return if azerty then "AZERTY" else "QWERTY"
 end
 
-Controls.TouchPages = {
-	{
-		{ "Passe", "pass" },
-		{ "Tir", "shoot" },
-		{ "Changer", "switch" },
-		{ "Profond.", "through" },
-		{ "Centre", "cross" },
-		{ "Tacle", "tackle" },
-	},
-	{
-		{ "Placé", "finesse" },
-		{ "Piqué", "lob" },
-		{ "Glissé", "slide" },
-		{ "Pressing", "press" },
-		{ "Gardien", "keeper" },
-		{ "Feinte", "feint" },
-	},
-	{ { "Appel", "call" }, { "Protéger", "protect" } },
+local touchLabels = {
+	move = "Joystick",
+	sprint = "Sprint",
+	pass = "Passe",
+	shoot = "Tir",
+	through = "Prof.",
+	cross = "Centre",
+	switch = "Changer",
+	tackle = "Tacle",
+	slide = "Glissé",
+	press = "Pressing",
+	keeper = "Pressing ↑",
+	finesse = "Tir ↓",
+	lob = "Tir ↑",
+	call = "Prof. ↑",
+	protect = "Sprint ↓",
+	feint = "Sprint ↔",
+	clear = "Centre ↓",
 }
-local touchLabels = { move = "Joystick", sprint = "Sprint" }
-local touchPages = {}
-for page, buttons in Controls.TouchPages do
-	for _, spec in buttons do
-		touchLabels[spec[2]], touchPages[spec[2]] = spec[1], page
-	end
-end
-
-function Controls.touchPage(action: string): number?
-	return touchPages[action]
-end
 
 local rows = { keyboard = {}, gamepad = {}, mouse = {} }
 local byDevice = { keyboard = {}, gamepad = {}, mouse = {} }

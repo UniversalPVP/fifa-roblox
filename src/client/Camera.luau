@@ -282,13 +282,17 @@ function Camera:followPlayer(ball: Vector3, player: Vector3?, dt: number, academ
 	return self.focusOffset, self.focusSpread
 end
 
-local function fitAcademy(eye, target, fov, ball, zone, aspect, strength)
+local function fitAcademy(eye, target, fov, ball, zone, aspect, strength, player, guideBottom)
 	local view = CFrame.lookAt(eye, target)
 	local slope = math.tan(math.rad(fov * 0.5))
 	-- Keep the ball and exercise marker between the guide and the bottom controls.
 	local top, bottom = slope * 0.22, -slope * 0.62
+	if guideBottom then
+		-- Fit the controlled player and the target below the measured help panel.
+		top = math.min(top, slope * math.max(-0.30, 1 - 2 * guideBottom))
+	end
 	local lower, upper, backing = -math.huge, math.huge, 0
-	for _, point in { ball, zone } do
+	for _, point in { ball, zone, player } do
 		local p = view:PointToObjectSpace(point)
 		local depth = -p.Z
 		lower = math.max(lower, p.Y - top * depth)
@@ -484,7 +488,9 @@ function Camera:update(dt, phase, selected, mode, state, decision, preparation, 
 		local point = tracked
 		local focusPosition = focus and focus.Position
 		local drill = state and state.academy
-		if focus and drill and (drill.id == "movement" or drill.id == "sprint" or drill.id == "switch") then
+		-- The guided course reuses one id for every lesson. The ball can be parked out of play.
+		local exercise = drill and (drill.lesson or drill.id)
+		if focus and (exercise == "movement" or exercise == "sprint" or exercise == "switch") then
 			point = if drill.zone then focus.Position:Lerp(drill.zone, 0.49) else focus.Position
 		end
 		local offset, spread =
@@ -499,7 +505,25 @@ function Camera:update(dt, phase, selected, mode, state, decision, preparation, 
 		if drill and not drill.free and drill.zone and (drill.zone - point).Magnitude < 66 then
 			local compact = math.clamp((600 - camera.ViewportSize.Y) / 110, 0, 1)
 			if compact > 0 then
-				eye, target = fitAcademy(eye, target, fov, point, drill.zone, aspect, compact)
+				local guide = self.academyGuide
+				local limit = if not dedicated
+						and guide
+						and guide.Visible
+						and game:GetService("UserInputService").PreferredInput == Enum.PreferredInput.Touch
+					then (guide.AbsolutePosition.Y + GuiService:GetGuiInset().Y + guide.AbsoluteSize.Y + 42)
+						/ camera.ViewportSize.Y
+					else nil
+				eye, target = fitAcademy(
+					eye,
+					target,
+					fov,
+					point,
+					drill.zone,
+					aspect,
+					compact,
+					if limit then focusPosition else nil,
+					limit
+				)
 			end
 		end
 	else

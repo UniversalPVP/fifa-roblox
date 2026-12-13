@@ -415,13 +415,12 @@ function MatchHud:resize(viewport)
 	end
 end
 
-function MatchHud:showPower(power, hidden, touch)
+function MatchHud:showPower(power, hidden, touch, pad)
 	if touch ~= self.touch and self.viewport then
 		self.touch = touch
-		local factor = Air.touchScale(self.viewport)
 		local width = self.viewport.X
-		local left = math.max(if touch then 24 + 112 * factor else 0, self.margin + 217 * self.hudScale)
-		local right = if touch then width - 14 - 249 * factor else width - self.margin - 235 * self.hudScale
+		local left = math.max(if touch then pad.left + pad.stick else 0, self.margin + 217 * self.hudScale)
+		local right = if touch then width - pad.right - pad.width else width - self.margin - 235 * self.hudScale
 		local gap = right - left
 		self.noRadar = gap < 111
 		local x = math.round(
@@ -437,7 +436,9 @@ function MatchHud:showPower(power, hidden, touch)
 		end
 		self.radarScale.Scale = radarScale
 		self.radar.Position = UDim2.new(0, x, 1, -self.bottom)
-		local clearance = if self.noRadar then (if touch then 200 * factor + 17 else 52) else 102 * radarScale
+		local clearance = if self.noRadar
+			then (if touch then pad.height + pad.bottom + 4 else 52)
+			else 102 * radarScale
 		self.powerBox.Position = UDim2.new(0, x, 1, -self.bottom - math.ceil(clearance))
 		self.selectedCard.Position = UDim2.new(0, self.margin, 1, if touch then -9 else -self.bottom)
 	end

@@ -7,6 +7,7 @@ local Interaction = require(script.Parent.MenuInteraction)
 local ReplayCamera = require(script.Parent.ReplayCamera)
 local Theme = require(script.Parent.Theme)
 local Air = require(script.Parent.OnAir)
+local TouchPad = require(script.Parent.TouchPad)
 
 local ReplayView = {}
 ReplayView.__index = ReplayView
@@ -216,17 +217,26 @@ function ReplayView:update(viewport: Vector2, arena, playback, fullAngle: string
 			then safeTop + math.ceil(80 * math.clamp((viewport.X - 82) / 400, 0.6, 1)) + 92
 			else safeTop + 52
 		-- Small touch screens have live controls on the right, even during an inset replay.
+		local header = true
 		if compact and viewport.X >= 550 then
 			margin += 54
 			top = safeTop
 			width = math.clamp(viewport.X * 0.27, 176, 223)
-			height = math.clamp(
-				viewport.Y - top - 69 - 27 - 156 * Air.touchScale(viewport),
-				66,
-				math.floor(width * 0.56)
-			)
+			local pad = TouchPad.metrics
+			local reserved = if pad and UIS.PreferredInput == Enum.PreferredInput.Touch
+				then pad.height + pad.bottom + 5
+				else 27 + 156 * Air.touchScale(viewport)
+			local available = viewport.Y - top - reserved
+			header = available >= 125 or UIS.PreferredInput ~= Enum.PreferredInput.Touch
+			height = math.clamp(available - (if header then 69 else 31), 44, math.floor(width * 0.56))
 		end
-		self.inset.Size = UDim2.fromOffset(width, height + 69)
+		local chrome = if header then 69 else 31
+		if self.insetLabels.title.Parent.Visible ~= header then
+			self.insetLabels.title.Parent.Visible = header
+			self.viewport.Position = UDim2.fromOffset(0, if header then 39 else 0)
+			self.viewport.Size = UDim2.new(1, 0, 1, -chrome)
+		end
+		self.inset.Size = UDim2.fromOffset(width, height + chrome)
 		local destination = UDim2.new(1, -margin, 0, top)
 		if new then
 			self:prepareField(arena, { id = playback.id, point = playback.action or playback.ball })

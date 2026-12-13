@@ -222,6 +222,12 @@ RunService.Heartbeat:Connect(function()
 	end
 end)
 
+-- Read the final camera and displayed pose after prediction and animation.
+RunService:BindToRenderStep("PleinAxeSelection", Enum.RenderPriority.Last.Value + 80, function()
+	debug.profilebegin("PleinAxe Selection")
+	indicators:update(state, camera)
+	debug.profileend()
+end)
 -- Evaluate occlusion after broadcast, replay, and any cinematic corrections.
 RunService:BindToRenderStep("PleinAxeToitures", Enum.RenderPriority.Last.Value + 60, function()
 	debug.profilebegin("PleinAxe Roof")
@@ -243,9 +249,6 @@ RunService:BindToRenderStep("PleinAxe", Enum.RenderPriority.Camera.Value + 2, fu
 		replayView.world
 	)
 	motion:preview(state, dt, camera.replaying)
-	debug.profilebegin("PleinAxe Selection")
-	indicators:update(state, camera)
-	debug.profileend()
 	audio:decision(interface.decisions.current, Constants.Match.DecisionWarningTime)
 	debug.profilebegin("PleinAxe Audio")
 	audio:update(state, camera, dt)

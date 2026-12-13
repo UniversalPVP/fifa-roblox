@@ -64,6 +64,11 @@ assert(Controls.glyphs(settings, "keyboard", "moveUp") == "Up", "L’alias actif
 assert(settings.hideControllerTip == false, "Premier accueil sur un profil existant")
 local preferences = table.clone(settings)
 assert(settings.quality == 2, "Qualité équilibrée sur les profils historiques")
+assert(
+	settings.touchSize == 2 and settings.touchOpacity == 2 and settings.touchPosition == 2,
+	"Ancien profil tactile"
+)
+preferences.touchSize, preferences.touchOpacity, preferences.touchPosition = 3, 1, 4
 preferences.quality = 3
 preferences.hideControllerTip = true
 assert(firstServer.updatePreferences(playerId, { settings = preferences }))
@@ -75,6 +80,11 @@ assert(firstServer.updatePlayerCareer(playerId, progressed, identity.name))
 assert(firstServer.release(playerId), "La sauvegarde doit se terminer")
 
 local restored = join(Profiles.new(store))
+local mobile = restored.preferences.settings
+assert(
+	mobile.touchSize == 3 and mobile.touchOpacity == 1 and mobile.touchPosition == 4,
+	"Commandes tactiles après reconnexion"
+)
 assert(restored.preferences.settings.quality == 3, "Qualité élevée après reconnexion")
 assert(restored.preferences.settings.hideControllerTip == true, "Conseil masqué après reconnexion")
 assert(restored.preferences.settings.layout == "AZERTY", "Les réglages existants sont conservés")
@@ -91,4 +101,11 @@ assert(otherServer.release(playerId), "La résolution du conflit doit se termine
 local afterConflict = join(Profiles.new(store))
 assert(afterConflict.playerCareer.xp == progressed.xp, "Un serveur ancien ne doit pas écraser la progression")
 assert(afterConflict.playerCareer.schedule.results[1].goals == 2, "Le premier résultat doit survivre au conflit")
-return { managerRound = 2, playerRound = 2, xp = progressed.xp, conflictProtected = true, bindingsRestored = true }
+return {
+	managerRound = 2,
+	playerRound = 2,
+	xp = progressed.xp,
+	conflictProtected = true,
+	bindingsRestored = true,
+	touchRestored = true,
+}

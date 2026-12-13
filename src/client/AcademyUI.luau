@@ -1,4 +1,3 @@
-local Controls = require(game:GetService("ReplicatedStorage").PleinAxe.Controls)
 local CareerStyle = require(script.Parent.CareerStyle)
 local ControlGlyphs = require(script.Parent.ControlGlyphs)
 local Grid = require(script.Parent.MenuGrid)
@@ -33,7 +32,7 @@ local actionNames = {
 	feint = "Geste technique",
 }
 
-local function controlHint(settings, device, drill, action, touchPage)
+local function controlHint(settings, device, drill, action)
 	local name = if drill.id == "jockey" and action == "protect" then "Cadrage" else actionNames[action]
 	if action == "move" and (device == "keyboard" or device == "mouse") then
 		local dirs = {}
@@ -48,10 +47,7 @@ local function controlHint(settings, device, drill, action, touchPage)
 		if action == "move" and device == "gamepad" then "moveStick" else action
 	)
 	if device == "touch" then
-		local page = Controls.touchPage(action)
-		return if page and page ~= touchPage
-			then string.format("Actions %d/%d  →  %s", page, #Controls.TouchPages, label)
-			else label
+		return label
 	end
 	return if label == "—" then name .. "  ·  Non assigné" else label .. "  ·  " .. name
 end
@@ -473,7 +469,7 @@ function AcademyUI:buildMatch(hud, gui, send)
 	self.result.Visible, self.guide.Visible = false, false
 end
 
-function AcademyUI:updateMatch(drill, phase, device, touchPage, restart)
+function AcademyUI:updateMatch(drill, phase, device, restart)
 	local completed = drill and (drill.phase == "Completed" or drill.phase == "Failed")
 	self.guide.Visible = drill ~= nil and not completed and phase ~= "Paused"
 	self.result.Visible = completed == true and phase ~= "Paused"
@@ -499,6 +495,10 @@ function AcademyUI:updateMatch(drill, phase, device, touchPage, restart)
 			)
 		local directionalSwitch = drill.id == "switch" and device == "gamepad"
 		local setPieceGuide = drill.id == "penalty" or drill.id == "free_kick"
+		if device == "touch" and setPieceGuide and restart and restart.ready and restart.aim then
+			-- The live aiming panel has its own instructions and controls.
+			self.guide.Visible = false
+		end
 		local keyboardHelp = (device == "keyboard" or device == "mouse") and item.keyboardInstructions
 		local gamepadHelp = device == "gamepad" and item.gamepadInstructions
 		local touchHelp = device == "touch" and item.touchInstructions
@@ -518,7 +518,7 @@ function AcademyUI:updateMatch(drill, phase, device, touchPage, restart)
 				else item.controls[i]
 			chip.Parent.Visible = not setPieceGuide and command ~= nil
 			if command and not setPieceGuide then
-				chip.Text = controlHint(self.settings, device, drill, command, touchPage)
+				chip.Text = controlHint(self.settings, device, drill, command)
 			end
 		end
 		local feedback = if setPieceGuide
@@ -556,7 +556,12 @@ function AcademyUI:resize(viewport)
 	local maxHeight = math.max(0.54, math.min((viewport.Y - 16) / 299, 1))
 	self.resultScale.Scale = math.min(maxWidth, maxHeight)
 	self.guideScale.Scale = math.min(maxWidth, math.max(0.54, viewport.Y * 0.31 / 184))
-	self.guide.Position = UDim2.new(0.5, 0, 0, math.clamp(viewport.Y * 0.04, 8, 20))
+	local top = if game:GetService("UserInputService").TouchEnabled
+		then game:GetService("GuiService"):GetGuiInset().Y + 3
+		else 0
+	local belowPause = top > 0 and viewport.X < 516 * self.guideScale.Scale + 132
+	self.guide.Position =
+		UDim2.new(0.5, 0, 0, if belowPause then top + 50 else math.max(top, math.clamp(viewport.Y * 0.04, 8, 20)))
 end
 
 return AcademyUI

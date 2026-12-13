@@ -1,0 +1,3979 @@
+{
+  "version": "2.40.0",
+  "date": "2026-12-13",
+  "placeSHA256": "290C7A05FFAD0D3761625B89B7ED5AA99009EABF0A3AE20D3D0EA86A914E3CFB",
+  "environment": "Roblox Studio Play Solo, Device Simulator on PC. No hardware phone measurement. Participant inputs via simulated Touch, multiple simultaneous identifiers driven through the active client's handlers. Actions traced on a QA copy with prepared states.",
+  "regression": {
+    "mobile": {
+      "layouts": 360,
+      "checks": 8308
+    },
+    "smoke": {
+      "1": "22 joueurs au coup d’envoi",
+      "2": "le coup d’envoi est réservé au tireur domicile",
+      "3": "frappe avant autorisation refusée",
+      "4": "le premier véritable contact ouvre le jeu",
+      "5": "déplacement et endurance",
+      "6": "passe validée",
+      "7": "une seconde commande ne double pas la frappe",
+      "8": "la passe conserve le ballon et la sélection pendant l’armement",
+      "9": "passage du contrôle au destinataire",
+      "10": "le son et la pose suivent le contact",
+      "11": "changement manuel",
+      "12": "le marqueur vise l’intercepteur plus rapide que le joueur proche du ballon",
+      "13": "le changement neutre prend le joueur affiché",
+      "14": "la direction choisit un joueur dans son secteur",
+      "15": "une direction sans cible valide ne change pas de joueur",
+      "16": "l’équipier qui a le ballon est prioritaire",
+      "17": "la pause retire le repère et interdit le changement",
+      "18": "ligne du hors-jeu au départ de la passe",
+      "19": "limites latérales du penalty",
+      "20": "ballon capté par le gardien",
+      "21": "but et score",
+      "22": "coup d’envoi après but",
+      "23": "touche remise à l’adversaire du dernier contact",
+      "24": "corner et six mètres",
+      "25": "deux minutes additionnelles annoncées",
+      "26": "le pas réel d’une touche ne traverse pas prématurément la limite",
+      "27": "mi-temps pendant une touche à la fin du temps additionnel",
+      "28": "pause sans avance de simulation",
+      "29": "inversion des côtés en deuxième mi-temps",
+      "30": "fin du match",
+      "31": "relance sans redémarrage du serveur",
+      "32": "passe assistée jouée vers un receveur",
+      "33": "réception comptée après déplacement effectif du ballon",
+      "34": "la réception amortie conserve le pied et le point réellement touchés",
+      "35": "une glissade hors de portée laisse jouer sans faute",
+      "36": "le tacle amorce son geste avant tout contact",
+      "37": "tacle par derrière sanctionné d’un penalty et d’un jaune",
+      "38": "banc de cinq et incompatibilité gardien / joueur de champ",
+      "39": "demande de remplacement en pause",
+      "40": "annulation et nouvelle demande",
+      "41": "le remplaçant entre à la reprise et occupe le même poste",
+      "42": "un joueur sorti ne peut pas revenir",
+      "43": "égalité en coupe à 90 minutes",
+      "44": "première période de prolongation",
+      "45": "mi-temps des prolongations",
+      "46": "seconde période de prolongation",
+      "47": "égalité après prolongation déclenche les tirs au but",
+      "48": "le tireur humain ouvre la séance",
+      "49": "le ballon immobile attend le contact du tireur",
+      "50": "frappe physique lancée pendant la séance",
+      "51": "la tentative est comptabilisée séparément du score du match",
+      "52": "la mort subite attend la réponse adverse",
+      "53": "la mort subite livre un vainqueur et le résultat",
+      "54": "un match de coupe gagné à 90 minutes se termine",
+      "55": "Kickoff possède une phase et un tireur désigné",
+      "56": "Kickoff reste fermé après autorisation",
+      "57": "Kickoff interdit toute intervention adverse",
+      "58": "Kickoff préserve les positions et le ballon pendant l’attente",
+      "59": "Kickoff libère le ballon après la bonne action",
+      "60": "GoalKick possède une phase et un tireur désigné",
+      "61": "GoalKick reste fermé après autorisation",
+      "62": "GoalKick interdit toute intervention adverse",
+      "63": "GoalKick préserve les positions et le ballon pendant l’attente",
+      "64": "GoalKick libère le ballon après la bonne action",
+      "65": "Touch possède une phase et un tireur désigné",
+      "66": "Touch reste fermé après autorisation",
+      "67": "Touch interdit toute intervention adverse",
+      "68": "Touch préserve les positions et le ballon pendant l’attente",
+      "69": "Touch libère le ballon après la bonne action",
+      "70": "Corner possède une phase et un tireur désigné",
+      "71": "Corner reste fermé après autorisation",
+      "72": "Corner interdit toute intervention adverse",
+      "73": "Corner préserve les positions et le ballon pendant l’attente",
+      "74": "Corner libère le ballon après la bonne action",
+      "75": "FreeKick possède une phase et un tireur désigné",
+      "76": "FreeKick reste fermé après autorisation",
+      "77": "FreeKick interdit toute intervention adverse",
+      "78": "FreeKick préserve les positions et le ballon pendant l’attente",
+      "79": "FreeKick libère le ballon après la bonne action",
+      "80": "Offside possède une phase et un tireur désigné",
+      "81": "Offside reste fermé après autorisation",
+      "82": "Offside interdit toute intervention adverse",
+      "83": "Offside préserve les positions et le ballon pendant l’attente",
+      "84": "Offside libère le ballon après la bonne action",
+      "85": "Penalty possède une phase et un tireur désigné",
+      "86": "Penalty reste fermé après autorisation",
+      "87": "Penalty interdit toute intervention adverse",
+      "88": "Penalty préserve les positions et le ballon pendant l’attente",
+      "89": "Penalty libère le ballon après la bonne action",
+      "90": "une passe ne remplace pas un penalty",
+      "91": "la pause suspend le délai de reprise automatique",
+      "92": "le délai expire sur un tir autorisé sans laisser intervenir l’adversaire",
+      "93": "académie isolée du match et du chronomètre",
+      "94": "parcours physique terminé avec une médaille et un record",
+      "95": "relance d’exercice avec progression remise à zéro et record conservé",
+      "96": "arène libre avec un seul élève et un gardien",
+      "97": "arène libre sans limite de temps",
+      "98": "retour au menu avec effectif complet",
+      "99": "l’exercice de passe valide les réceptions réelles",
+      "100": "un tir trop chargé ne valide pas l’exercice de dosage",
+      "101": "jeu de tirs dosés et visés terminé",
+      "102": "le défenseur poursuit le ballon libre à l’opposé du joueur",
+      "103": "le défenseur reprend le ballon libre et la tentative se réinitialise",
+      "104": "la protection compte trois secondes et se termine sans quitter le rond",
+      "105": "deux tacles fautifs n’expulsent pas le seul joueur de l’exercice",
+      "106": "le tacle glissé correct valide la tentative après deux fautes",
+      "107": "une récupération avant la passe ne compte pas comme interception",
+      "108": "le placement sur la trajectoire intercepte la passe réellement jouée",
+      "109": "une passe en profondeur reçue avant le cercle est refusée",
+      "110": "une passe en profondeur reçue dans le cercle avance l’exercice",
+      "111": "un centre qui survole le cercle ne valide pas la cible",
+      "112": "un centre qui retombe dans le cercle valide la cible",
+      "113": "un plot du portique touché compte comme faute, sans progresser",
+      "114": "le joueur et le ballon dans le portique valident le passage",
+      "115": "un ballon détaché dans le slalom déclenche une consigne de récupération",
+      "116": "un ballon immobilisé loin du parcours relance au portique déjà franchi",
+      "117": "un changement sans direction ne valide pas l’exercice",
+      "118": "le temps limite termine aussi une leçon en attente d’une reprise",
+      "119": "composition appliquée avec gardien du banc et consignes individuelles",
+      "120": "composition incohérente refusée sans perdre de joueur",
+      "121": "la tête s’arme sur le ballon à bonne hauteur",
+      "122": "une frappe sur un ballon à hauteur de tête produit une tête",
+      "123": "une frappe peut être préparée balle au pied",
+      "124": "la perte du ballon annule la frappe préparée",
+      "125": "dosage de passe et ralentissement progressif",
+      "126": "rebond amorti sur la pelouse",
+      "127": "collision du poteau à grande vitesse",
+      "128": "le poteau expose un impact distinct",
+      "129": "réinitialiser le ballon ne déclenche aucun impact",
+      "130": "ballon amorti dans le filet sans remise en jeu",
+      "131": "conduite par touches espacées et ballon plus éloigné au sprint",
+      "132": "un virage respecte un intervalle entre les touches",
+      "133": "un virage serré déclenche une touche correctrice",
+      "134": "la carrière installe le profil au poste et au pied choisis",
+      "135": "les cinq améliorations de carrière s’appliquent aux caractéristiques",
+      "136": "le numéro de carrière reste unique dans l’effectif",
+      "137": "le joueur reste sélectionné hors du coup d’envoi",
+      "138": "une commande du joueur ne détourne pas la reprise d’un coéquipier",
+      "139": "l’IA donne le coup d’envoi à la place du joueur de carrière",
+      "140": "le joueur de carrière ne peut pas être remplacé",
+      "141": "le joueur conserve son déplacement tandis que ses coéquipiers jouent",
+      "142": "le tacle qui récupère le ballon compte pour son auteur",
+      "143": "la réception d’une passe ne déplace pas le contrôle et compte pour la carrière",
+      "144": "la passe vers le buteur compte comme passe décisive",
+      "145": "le tir d’un coéquipier reste exclu des tirs du joueur",
+      "146": "le joueur tire lui-même sa propre remise en jeu",
+      "147": "le tir et le but du joueur figurent dans son bilan",
+      "148": "la carrière garde le même joueur et enregistre son bilan à la fin des deux périodes",
+      "149": "le menu libère le contrôle fixe et efface le bilan courant",
+      "150": "un tacle régulier récupère le ballon sans séquence ni sifflet",
+      "151": "faute debout et coup franc capturent les joueurs concernés avant replacement",
+      "152": "la présentation s’amorce avant le sifflet",
+      "153": "un seul événement siffle à l’instant du geste",
+      "154": "le carton et le délai de reprise ne sont pas rejoués",
+      "155": "le coup franc reprend selon le délai serveur",
+      "156": "les contestations occasionnelles sont liées à la faute",
+      "157": "une décision ne peut pas être passée au début du signal",
+      "158": "les joueurs contestent, puis achèvent la prise de distance en laissant l’arbitre intervenir",
+      "159": "passer la scène raccourcit le placement sans avancer le chrono, la balle ou les sanctions",
+      "160": "le coup franc passé et saisi reprend avec la même équipe",
+      "161": "le joueur est exclu des règles immédiatement et son modèle réagit au carton",
+      "162": "le modèle expulsé quitte le terrain une seule fois après la scène",
+      "163": "l’avantage garde la possession et ne siffle pas",
+      "164": "l’avantage perdu revient à la faute initiale sans compter une seconde faute",
+      "165": "l’avantage obtenu se termine en laissant jouer",
+      "166": "la ligne de hors-jeu provient de la passe réellement jouée",
+      "167": "le hors-jeu indique l’équipe et le sens de la reprise",
+      "168": "le hors-jeu siffle une seule fois après la levée du drapeau",
+      "169": "la présentation d’ouverture ne consomme aucun temps de match",
+      "170": "le premier coup d’envoi démarre au contact sans saut d’horloge",
+      "171": "le premier pas actif cumule seulement le rythme habituel",
+      "172": "Touch arrête au franchissement de la ligne",
+      "173": "Touch conserve le chrono et le tireur pendant la pause",
+      "174": "Touch fait avancer le chronomètre de dix secondes réelles",
+      "175": "Touch garde un seul ballon et la même attribution",
+      "176": "Touch interdit la frappe d’un joueur adverse",
+      "177": "Touch refuse une commande en double pendant la préparation",
+      "178": "Touch accélère seulement après le contact sans rattrapage",
+      "179": "Touch reprend ensuite le rythme du jeu actif",
+      "180": "Corner arrête au franchissement de la ligne",
+      "181": "Corner conserve le chrono et le tireur pendant la pause",
+      "182": "Corner fait avancer le chronomètre de dix secondes réelles",
+      "183": "Corner garde un seul ballon et la même attribution",
+      "184": "Corner interdit la frappe d’un joueur adverse",
+      "185": "Corner refuse une commande en double pendant la préparation",
+      "186": "Corner accélère seulement après le contact sans rattrapage",
+      "187": "Corner reprend ensuite le rythme du jeu actif",
+      "188": "la célébration avance aussi à la seconde réelle",
+      "189": "la remise au centre après but conserve la seconde réelle",
+      "190": "le passage d’un corner exige l’identifiant courant et un début réel",
+      "191": "le passage refuse un identifiant périmé",
+      "192": "passer la préparation raccourcit le délai sans avancer le chronomètre",
+      "193": "le corner passé garde le ballon, le tireur et le placement de la reprise regardée",
+      "194": "un passage périmé ne peut pas rejouer le corner",
+      "195": "le gardien continue de regarder le terrain quand le ballon passe derrière lui",
+      "196": "le gardien ne prend pas à la main hors de sa surface",
+      "197": "le gardien observe un temps de réaction sur une frappe proche",
+      "198": "un tir au ras du sol déclenche un arrêt bas et une seule déviation",
+      "199": "le plongeon haut se fait à gauche",
+      "200": "le plongeon haut se fait à droite",
+      "201": "la demande de carrière est reçue avant le contact (pass)",
+      "202": "le coéquipier prépare la bonne action dans une situation jouable (pass)",
+      "203": "la demande est acceptée seulement quand le porteur frappe le ballon (pass)",
+      "204": "la demande de carrière est reçue avant le contact (through)",
+      "205": "le coéquipier prépare la bonne action dans une situation jouable (through)",
+      "206": "la demande est acceptée seulement quand le porteur frappe le ballon (through)",
+      "207": "la demande de carrière est reçue avant le contact (cross)",
+      "208": "le coéquipier prépare la bonne action dans une situation jouable (cross)",
+      "209": "la demande est acceptée seulement quand le porteur frappe le ballon (cross)",
+      "210": "la demande de carrière est reçue avant le contact (shoot)",
+      "211": "le coéquipier prépare la bonne action dans une situation jouable (shoot)",
+      "212": "la demande est acceptée seulement quand le porteur frappe le ballon (shoot)",
+      "213": "un appel mal placé est refusé avec un motif de jeu (pass)",
+      "214": "un appel mal placé est refusé avec un motif de jeu (through)",
+      "215": "un appel mal placé est refusé avec un motif de jeu (through)",
+      "216": "un appel mal placé est refusé avec un motif de jeu (cross)",
+      "217": "un appel mal placé est refusé avec un motif de jeu (shoot)",
+      "218": "le porteur choisit un partenaire libre après un appel couvert",
+      "219": "le serveur revoit le hors-jeu au moment du contact prévu",
+      "220": "l’adversaire en possession ne peut pas répondre à l’appel",
+      "221": "le gardien peut répondre à un appel court au pied",
+      "222": "la transmission du gardien confirme l’appel au contact",
+      "223": "aucun appel n’impose un geste au gardien qui tient le ballon",
+      "224": "un deuxième appel immédiat ne remplace pas le premier",
+      "225": "une perte de possession invalide la demande ouverte",
+      "226": "une demande non traitée expire",
+      "227": "le retour affiché expire après quelques secondes",
+      "228": "un ballon sorti pendant la préparation annule le geste annoncé",
+      "229": "le changement d’écran libère les demandes de carrière",
+      "230": "une demande de carrière ne crée pas de statut en match rapide",
+      "231": "le gardien de coin couvre son premier poteau et regarde le tireur",
+      "232": "à portée directe le mur se forme et le gardien couvre le côté opposé",
+      "233": "le mur axial aligne cinq joueurs à distance réglementaire",
+      "234": "les attaquants laissent un espace réglementaire devant le mur",
+      "235": "la visée du coup franc est réversible et bornée",
+      "236": "le tireur avance avant le contact en conservant la balle immobile",
+      "237": "la courbe du coup franc suit l’effet choisi indépendamment de la direction",
+      "238": "le mur décolle seulement après la frappe puis retombe",
+      "239": "le sens de rotation peut être inversé sans changer la visée",
+      "240": "la frappe rasante est plus rapide et la frappe levée gagne en hauteur",
+      "241": "le saut du mur laisse passer sous les pieds et peut intercepter plus haut",
+      "242": "un contact glissé frontal peu appuyé donne un coup franc sans carton",
+      "243": "le glissé rapide frontal qui heurte les jambes avant le ballon à portée est sanctionné",
+      "244": "la trajectoire d’un ballon traversant le couloir est distinguée de sa seule position finale",
+      "245": "le même geste n’est pas déclenché deux fois",
+      "246": "une glissade manquée garde une courte fenêtre de contact",
+      "247": "le glissé dévie une balle libre tardive une seule fois sans la coller au joueur",
+      "248": "le même contact ne se répète pas à l’image suivante",
+      "249": "un ballon que le gardien tient dans les mains est protégé",
+      "250": "le glissé dans l’espace à côté du porteur ne constitue pas une faute",
+      "251": "le glissé atteint d’abord le ballon malgré l’angle arrière",
+      "252": "soleStop donne une seule impulsion au contact",
+      "253": "dragBack donne une seule impulsion au contact",
+      "254": "rollOver donne une seule impulsion au contact",
+      "255": "stepOver donne une seule impulsion au contact",
+      "256": "feint donne une seule impulsion au contact",
+      "257": "perdre le ballon pendant la feinte annule le geste au contact",
+      "258": "le rebond restitue le reste du pas après le point d’impact",
+      "259": "le serveur évalue le tir dans la fenêtre verte d’après son heure de départ",
+      "260": "le timing vert et la direction restent verrouillés pendant la course",
+      "261": "un tir puissant mal synchronisé utilise la fenêtre de dispersion",
+      "262": "le gardien local est sélectionné pour le penalty adverse",
+      "263": "le gardien garde sa ligne pendant son déplacement latéral",
+      "264": "la défense du penalty reste active jusqu'au premier contact",
+      "265": "le premier rebond rend les commandes et la caméra au match",
+      "266": "une faible inclinaison avec le sprint tenu conserve la marche et récupère l’endurance",
+      "267": "le virage réduit l’élan latéral sans annuler le changement de direction",
+      "268": "un demi-tour freine dès le premier pas avant la reprise de vitesse",
+      "269": "une ancienne scène ne déclenche pas la célébration Arms",
+      "270": "la célébration Arms anime le buteur une seule fois",
+      "271": "une ancienne scène ne déclenche pas la célébration Fist",
+      "272": "la célébration Fist anime le buteur une seule fois",
+      "273": "une ancienne scène ne déclenche pas la célébration Jump",
+      "274": "la célébration Jump anime le buteur une seule fois",
+      "275": "une ancienne scène ne déclenche pas la célébration Salute",
+      "276": "la célébration Salute anime le buteur une seule fois",
+      "277": "le choix de l'emote est réservé à un buteur local",
+      "278": "le menu de célébration expire avant la fin de la scène",
+      "279": "le passage du but emprunte la même reprise",
+      "280": "passer la célébration conserve le score et le coup d’envoi adverse",
+      "281": "une frappe qui sort près du montant produit une réaction sans modifier la décision",
+      "282": "passer une réaction ne change ni la remise en jeu ni le ballon",
+      "283": "entrée des équipes en file depuis le tunnel avant la composition",
+      "284": "présentation de la composition face aux tribunes",
+      "285": "le dernier plan montre les joueurs à leur poste avant le coup d’envoi",
+      "286": "passer l’entrée garde un seul coup d’envoi et le même tireur",
+      "287": "le coup d’envoi après passage mène au jeu actif",
+      "288": "la mi-temps ouvre une scène",
+      "289": "le joueur se replie sans déplacer le placement du prochain engagement",
+      "290": "passer la mi-temps n’avance pas le chrono",
+      "291": "la seconde période garde le coup d’envoi adverse",
+      "292": "remplacement présenté depuis la ligne avec les deux joueurs visibles",
+      "293": "le remplacement ne libère ni la balle ni le sortant avant sa sortie",
+      "294": "le coup de sifflet final ouvre la scène du vainqueur",
+      "295": "vainqueur et perdant jouent deux poses distinctes",
+      "296": "passer la fin de match laisse le résultat accessible",
+      "297": "la fin ne rejoue ni le résultat ni le chrono",
+      "298": "revenir au menu efface la scène et la reprise",
+      "299": "le franchissement de ligne marque un replay de but avant la fin de la célébration",
+      "300": "le replay de but est disponible après la célébration avec un identifiant stable",
+      "301": "pendant le replay, l’horloge d’arrêt et la date du coup d’envoi ne changent pas de régime",
+      "302": "la lecture disparaît au coup d’envoi adverse avec le même score",
+      "303": "le retour au menu efface le replay et la reprise",
+      "304": "le montant est rejoué en incrustation pendant le rebond sans bloquer le jeu",
+      "305": "l’incrustation laisse le ballon poursuivre sa trajectoire et l’horloge avancer",
+      "306": "un but qui suit le montant supplante le replay de l’impact",
+      "307": "une frappe de peu à côté garde le six mètres adverse pendant le replay",
+      "308": "le replay ne décale pas la prise du six mètres",
+      "309": "le replay d’une occasion expire sans changer le score ni avancer la reprise",
+      "310": "un tir largement dévissé ne déclenche pas de replay",
+      "311": "le plongeon du gardien lance un replay du vrai contact et laisse le jeu actif",
+      "312": "un arrêt bas de routine ne déclenche pas de replay",
+      "313": "la faute avec carton montre l’auteur et la victime sans changer la décision",
+      "314": "la fin de l’incrustation conserve le coup franc et la faute n’est comptée qu’une fois",
+      "315": "un coup franc sans sanction importante ne lance pas de replay",
+      "316": "les fiches de l’accueil ne répliquent aucun modèle de terrain",
+      "317": "quitter pendant la préparation annule la file",
+      "318": "aucun temps débité au chargement",
+      "319": "la reprise attend les deux onze"
+    },
+    "profiles": {
+      "conflictProtected": true,
+      "bindingsRestored": true,
+      "touchRestored": true,
+      "playerRound": 2,
+      "managerRound": 2,
+      "xp": 154
+    },
+    "input-edges": "switch, tackle, lob, switch + 16 commandes de passe et annulation au changement de joueur",
+    "passing": {
+      "chip": {
+        "owner": "H10",
+        "defence": 53,
+        "t": 0.3,
+        "relative": 4.7,
+        "x": 8.15,
+        "height": 1.25,
+        "z": -0.02,
+        "target": "H10",
+        "angle": -0.19,
+        "held": true,
+        "speed": 25.73
+      },
+      "choice16": {
+        "owner": "H10",
+        "defence": 53,
+        "t": 0.33,
+        "relative": 4.46,
+        "x": 10.24,
+        "height": 0.26,
+        "z": 1.78,
+        "target": "H10",
+        "angle": 10.78,
+        "held": true,
+        "speed": 31.99
+      },
+      "interceptions": {
+        "intercepted": 41,
+        "targeted": 65,
+        "held": 24,
+        "attempts": 65
+      },
+      "chain": {
+        "completed": true,
+        "releasedAt": 14,
+        "queued": true
+      },
+      "space": {
+        "owner": "-",
+        "defence": 53,
+        "x": 30.75,
+        "t": 2.25,
+        "z": -0.1,
+        "height": 0.26,
+        "angle": -0.19,
+        "speed": 34.28,
+        "target": "-"
+      },
+      "onside": {
+        "owner": "H10",
+        "defence": 42,
+        "t": 0.48,
+        "relative": 5.86,
+        "x": 19.49,
+        "height": 0.26,
+        "z": 4.91,
+        "target": "H10",
+        "angle": 14.78,
+        "held": true,
+        "speed": 49.09
+      },
+      "feet49p16": {
+        "owner": "-",
+        "defence": 53,
+        "x": 24.91,
+        "t": 2.25,
+        "z": -0.08,
+        "height": 0.26,
+        "angle": -0.19,
+        "speed": 27.97,
+        "target": "-"
+      },
+      "assistance3": {
+        "owner": "H10",
+        "defence": 53,
+        "t": 0.6,
+        "relative": 5.14,
+        "x": 22.32,
+        "height": 0.26,
+        "z": 6.34,
+        "target": "H10",
+        "angle": 16.47,
+        "held": true,
+        "speed": 48.92
+      },
+      "choice84": {
+        "owner": "H09",
+        "defence": 53,
+        "t": 0.6,
+        "relative": 5.42,
+        "x": 30.2,
+        "height": 0.26,
+        "z": -2.22,
+        "target": "H09",
+        "angle": -4.33,
+        "held": true,
+        "speed": 63.78
+      },
+      "feet8p86": {
+        "owner": "H10",
+        "defence": 53,
+        "t": 0.13,
+        "relative": 6.48,
+        "x": 6.14,
+        "height": 0.26,
+        "z": -0.02,
+        "target": "H10",
+        "angle": -0.19,
+        "held": true,
+        "speed": 37.28
+      },
+      "moving-1": {
+        "owner": "H10",
+        "defence": 53,
+        "t": 0.65,
+        "relative": 5.11,
+        "x": 24.41,
+        "height": 0.26,
+        "z": -8.42,
+        "target": "H10",
+        "angle": -19.47,
+        "held": true,
+        "speed": 51.77
+      },
+      "feet21p86": {
+        "owner": "H10",
+        "defence": 53,
+        "t": 0.42,
+        "relative": 6.66,
+        "x": 19.17,
+        "height": 0.26,
+        "z": -0.06,
+        "target": "H10",
+        "angle": -0.19,
+        "held": true,
+        "speed": 51.81
+      },
+      "feet36p86": {
+        "owner": "H10",
+        "defence": 53,
+        "t": 0.65,
+        "relative": 6.86,
+        "x": 34.21,
+        "height": 0.27,
+        "z": -0.11,
+        "target": "H10",
+        "angle": -0.19,
+        "held": true,
+        "speed": 68.33
+      },
+      "feet49p86": {
+        "owner": "H10",
+        "defence": 53,
+        "t": 1.07,
+        "relative": 4.5,
+        "x": 47.21,
+        "height": 0.27,
+        "z": -0.15,
+        "target": "H10",
+        "angle": -0.19,
+        "held": true,
+        "speed": 70.56
+      },
+      "through-1": {
+        "owner": "H10",
+        "defence": 53,
+        "t": 0.7,
+        "relative": 6.17,
+        "x": 35.89,
+        "height": 0.27,
+        "z": -8.44,
+        "target": "H10",
+        "angle": -13.5,
+        "held": true,
+        "speed": 69.75
+      },
+      "screen": {
+        "owner": "H09",
+        "defence": 0,
+        "t": 0.55,
+        "relative": 4.04,
+        "x": 19.52,
+        "height": 0.26,
+        "z": -5.87,
+        "target": "H09",
+        "angle": -17.49,
+        "held": true,
+        "speed": 45.45
+      },
+      "feet8p16": {
+        "owner": "H10",
+        "defence": 53,
+        "t": 0.2,
+        "relative": 4.37,
+        "x": 6.15,
+        "height": 0.26,
+        "z": -0.02,
+        "target": "H10",
+        "angle": -0.19,
+        "held": true,
+        "speed": 27.17
+      },
+      "feet36p16": {
+        "owner": "H10",
+        "defence": 53,
+        "t": 0.97,
+        "relative": 3.79,
+        "x": 34.17,
+        "height": 0.26,
+        "z": -0.11,
+        "target": "H10",
+        "angle": -0.19,
+        "held": true,
+        "speed": 53.71
+      },
+      "aerial": {
+        "owner": "H10",
+        "defence": 53,
+        "t": 0.9,
+        "relative": 7.54,
+        "x": 47.86,
+        "height": 5.57,
+        "z": 12.08,
+        "target": "H10",
+        "angle": 11.16,
+        "held": true,
+        "speed": 62.16
+      },
+      "block3.8": {
+        "owner": "H10",
+        "defence": 0.14,
+        "t": 0.7,
+        "relative": 5.41,
+        "x": 30.16,
+        "height": 0.26,
+        "z": -0.1,
+        "target": "H10",
+        "angle": -0.19,
+        "held": true,
+        "speed": 57.21
+      },
+      "denied": {
+        "ordered": true,
+        "intercepted": true,
+        "cleared": true
+      },
+      "block0": {
+        "owner": "A04",
+        "defence": -0.03,
+        "t": 0.27,
+        "relative": 13.87,
+        "x": 14.94,
+        "height": 0.26,
+        "z": -0.06,
+        "target": "H10",
+        "angle": -0.19,
+        "held": true,
+        "speed": 57.21
+      },
+      "block3": {
+        "owner": "A04",
+        "defence": 1.46,
+        "t": 0.28,
+        "relative": 11.87,
+        "x": 15.65,
+        "height": 0.26,
+        "z": -0.13,
+        "target": "H10",
+        "angle": -0.19,
+        "held": true,
+        "speed": 57.21
+      },
+      "run": {
+        "owner": "H09",
+        "defence": 53,
+        "t": 0.72,
+        "relative": 6.1,
+        "x": 37.7,
+        "height": 0.27,
+        "z": 6.22,
+        "target": "H09",
+        "angle": 9.66,
+        "held": true,
+        "speed": 71.42
+      },
+      "assistance1": {
+        "owner": "H10",
+        "defence": 53,
+        "t": 0.6,
+        "relative": 5.14,
+        "x": 23.07,
+        "height": 0.26,
+        "z": 3.35,
+        "target": "H10",
+        "angle": 8.68,
+        "held": true,
+        "speed": 48.92
+      },
+      "moving1": {
+        "owner": "H10",
+        "defence": 53,
+        "t": 0.63,
+        "relative": 5.22,
+        "x": 24.38,
+        "height": 0.26,
+        "z": 8.15,
+        "target": "H10",
+        "angle": 19.09,
+        "held": true,
+        "speed": 51.77
+      },
+      "block11": {
+        "owner": "H10",
+        "defence": 4.36,
+        "t": 0.7,
+        "relative": 5.41,
+        "x": 30.16,
+        "height": 0.26,
+        "z": -0.1,
+        "target": "H10",
+        "angle": -0.19,
+        "held": true,
+        "speed": 57.21
+      },
+      "delivery": {
+        "intercepted": 0,
+        "targeted": 59,
+        "held": 59,
+        "attempts": 81
+      },
+      "assistance2": {
+        "owner": "H10",
+        "defence": 53,
+        "t": 0.6,
+        "relative": 5.14,
+        "x": 22.53,
+        "height": 0.26,
+        "z": 5.79,
+        "target": "H10",
+        "angle": 14.99,
+        "held": true,
+        "speed": 48.92
+      },
+      "feet21p16": {
+        "owner": "H10",
+        "defence": 53,
+        "t": 0.57,
+        "relative": 4.55,
+        "x": 19.19,
+        "height": 0.26,
+        "z": -0.06,
+        "target": "H10",
+        "angle": -0.19,
+        "held": true,
+        "speed": 41.84
+      },
+      "free": {
+        "loose": true,
+        "error": 0,
+        "moved": -9.33
+      },
+      "aligned": {
+        "owner": "H09",
+        "defence": 53,
+        "t": 0.65,
+        "relative": 5.48,
+        "x": 34.21,
+        "height": 0.27,
+        "z": 2.97,
+        "target": "H09",
+        "angle": 5.08,
+        "held": true,
+        "speed": 68.26
+      },
+      "through1": {
+        "owner": "H10",
+        "defence": 53,
+        "t": 0.72,
+        "relative": 6.01,
+        "x": 35.99,
+        "height": 0.27,
+        "z": 10.01,
+        "target": "H10",
+        "angle": 15.84,
+        "held": true,
+        "speed": 69.75
+      }
+    },
+    "pc-controls": {
+      "strong": "H09",
+      "goalPlanes": [
+        {
+          "y": 1.1,
+          "measuredY": 1.0992242097854614,
+          "side": -1,
+          "z": -6,
+          "speed": 89.22560119628906,
+          "measuredZ": -5.999999046325684
+        },
+        {
+          "y": 5.6,
+          "measuredY": 5.5982985496521,
+          "side": -1,
+          "z": -6,
+          "speed": 89.22559356689453,
+          "measuredZ": -6.000000476837158
+        },
+        {
+          "y": 1.1,
+          "measuredY": 1.099005937576294,
+          "side": -1,
+          "z": 6,
+          "speed": 89.2255859375,
+          "measuredZ": 6.000000476837158
+        },
+        {
+          "y": 5.6,
+          "measuredY": 5.598306655883789,
+          "side": -1,
+          "z": 6,
+          "speed": 89.2255859375,
+          "measuredZ": 6.000000476837158
+        },
+        {
+          "y": 1.1,
+          "measuredY": 1.0992242097854614,
+          "side": 1,
+          "z": -6,
+          "speed": 89.22560119628906,
+          "measuredZ": -5.999999046325684
+        },
+        {
+          "y": 5.6,
+          "measuredY": 5.5982985496521,
+          "side": 1,
+          "z": -6,
+          "speed": 89.22559356689453,
+          "measuredZ": -6.000000476837158
+        },
+        {
+          "y": 1.1,
+          "measuredY": 1.099005937576294,
+          "side": 1,
+          "z": 6,
+          "speed": 89.2255859375,
+          "measuredZ": 6.000000476837158
+        },
+        {
+          "y": 5.6,
+          "measuredY": 5.598306655883789,
+          "side": 1,
+          "z": 6,
+          "speed": 89.2255859375,
+          "measuredZ": 6.000000476837158
+        }
+      ],
+      "standard": "H09",
+      "intercept": {
+        "owner": "H11",
+        "frames": 20,
+        "moved": 1.93
+      },
+      "noInput": {
+        "owner": "-",
+        "frames": 44,
+        "moved": 0
+      },
+      "near": "H10",
+      "turns": 2,
+      "remap": true,
+      "limit": "1, 0, 0",
+      "far": "H09",
+      "space": "-0.8123520612716675, 0, 0.583167314529419",
+      "QWERTY": true,
+      "AZERTY": true,
+      "light": "0.994337260723114, 0, 0.10627046227455139"
+    }
+  },
+  "events": {
+    "pass": [
+      {
+        "dirX": 0,
+        "action": "pass",
+        "moveX": 0,
+        "velX": 0,
+        "dirZ": 0,
+        "sel": "H10",
+        "moveZ": 0,
+        "press": false,
+        "intercept": false,
+        "who": "H10",
+        "kind": "pass",
+        "power": 0.6869033928524003,
+        "keeper": false
+      },
+      {
+        "vel": [
+          35.34194564819336,
+          0.775991678237915,
+          -35.81562423706055
+        ],
+        "kind": "pass",
+        "point": [
+          9.701362609863281,
+          0.25999999046325684,
+          13
+        ],
+        "target": "H09"
+      },
+      {
+        "sprint": false,
+        "shield": false,
+        "v": 2.6643614768981934,
+        "x": 0,
+        "who": "H09",
+        "turn": 43,
+        "z": 0,
+        "contain": false
+      }
+    ],
+    "shoot": [
+      {
+        "dirX": 0,
+        "action": "shoot",
+        "moveX": 0,
+        "velX": 0,
+        "dirZ": 0,
+        "sel": "H10",
+        "moveZ": 0,
+        "press": false,
+        "intercept": false,
+        "who": "H10",
+        "kind": "shoot",
+        "power": 0.425771511626683,
+        "keeper": false
+      },
+      {
+        "vel": [
+          79.75528717041016,
+          8.218040466308594,
+          -0.7774657011032104
+        ],
+        "kind": "shoot",
+        "point": [
+          9.701362609863281,
+          0.25999999046325684,
+          13
+        ]
+      },
+      {
+        "sprint": false,
+        "shield": false,
+        "v": 0,
+        "x": 0,
+        "who": "H10",
+        "turn": 45,
+        "z": 0,
+        "contain": false
+      }
+    ],
+    "cross": [
+      {
+        "dirX": 0,
+        "action": "pass",
+        "moveX": 0,
+        "velX": 0,
+        "dirZ": 0,
+        "sel": "H10",
+        "moveZ": 0,
+        "press": false,
+        "intercept": false,
+        "who": "H10",
+        "kind": "cross",
+        "power": 0.4924443589726042,
+        "keeper": false
+      },
+      {
+        "vel": [
+          50.91181564331055,
+          20.366716384887695,
+          0.2442799061536789
+        ],
+        "kind": "cross",
+        "point": [
+          68.70136260986328,
+          0.25999999046325684,
+          35
+        ]
+      },
+      {
+        "sprint": false,
+        "shield": false,
+        "v": 0,
+        "x": 0,
+        "who": "H10",
+        "turn": 47,
+        "z": 0,
+        "contain": false
+      }
+    ],
+    "through": [
+      {
+        "dirX": 0,
+        "action": "pass",
+        "moveX": 0,
+        "velX": 0,
+        "dirZ": 0,
+        "sel": "H10",
+        "moveZ": 0,
+        "press": false,
+        "intercept": false,
+        "who": "H10",
+        "kind": "through",
+        "power": 0.5889193846143406,
+        "keeper": false
+      },
+      {
+        "vel": [
+          42.692710876464844,
+          0.8727967739105225,
+          -39.877471923828125
+        ],
+        "kind": "through",
+        "point": [
+          9.701362609863281,
+          0.25999999046325684,
+          13
+        ],
+        "target": "H09"
+      },
+      {
+        "sprint": true,
+        "shield": false,
+        "v": 14.819072723388672,
+        "x": 0,
+        "who": "H09",
+        "turn": 49,
+        "z": 0,
+        "contain": false
+      }
+    ],
+    "switch": [
+      {
+        "dirX": 0,
+        "action": "pass",
+        "moveX": 0,
+        "velX": 0,
+        "dirZ": 0,
+        "sel": "H09",
+        "moveZ": 0,
+        "press": false,
+        "intercept": false,
+        "who": "H10",
+        "kind": "switch",
+        "power": 0,
+        "keeper": false
+      },
+      "",
+      {
+        "sprint": false,
+        "side": "A",
+        "shield": false,
+        "v": 0,
+        "x": 0,
+        "who": "H09",
+        "turn": 53,
+        "z": 0,
+        "contain": false
+      }
+    ],
+    "tackle": [
+      {
+        "dirX": 0,
+        "action": "tackle",
+        "moveX": 0,
+        "velX": 0,
+        "dirZ": 0,
+        "sel": "H10",
+        "moveZ": 0,
+        "press": false,
+        "intercept": false,
+        "who": "H10",
+        "kind": "tackle",
+        "power": 0,
+        "keeper": false
+      },
+      "",
+      {
+        "sprint": false,
+        "side": "A",
+        "shield": false,
+        "v": 0,
+        "x": 0,
+        "who": "H10",
+        "turn": 57,
+        "z": 0,
+        "contain": false
+      }
+    ],
+    "slide": [
+      {
+        "dirX": 0,
+        "action": "slide",
+        "moveX": 0,
+        "velX": 0,
+        "dirZ": 0,
+        "sel": "H10",
+        "moveZ": 0,
+        "press": false,
+        "intercept": false,
+        "who": "H10",
+        "kind": "slide",
+        "power": 0,
+        "keeper": false
+      },
+      "",
+      {
+        "sprint": false,
+        "side": "A",
+        "shield": false,
+        "v": 0,
+        "x": 0,
+        "who": "H10",
+        "turn": 61,
+        "z": 0,
+        "contain": false
+      }
+    ],
+    "press": [
+      {
+        "dirX": 0,
+        "action": "slide",
+        "moveX": 0,
+        "velX": 0,
+        "dirZ": 0,
+        "sel": "H10",
+        "moveZ": 0,
+        "press": true,
+        "intercept": false,
+        "who": "H10",
+        "kind": "press",
+        "power": 0,
+        "keeper": false
+      },
+      "",
+      {
+        "sprint": false,
+        "side": "A",
+        "shield": false,
+        "v": 0,
+        "x": 0,
+        "who": "H10",
+        "turn": 65,
+        "z": 0,
+        "contain": false
+      }
+    ],
+    "keeper": [
+      {
+        "dirX": 0,
+        "action": "slide",
+        "moveX": 0,
+        "velX": 0,
+        "dirZ": 0,
+        "sel": "H10",
+        "moveZ": 0,
+        "press": true,
+        "intercept": false,
+        "who": "H10",
+        "kind": "keeper",
+        "power": 0,
+        "keeper": true
+      },
+      "",
+      {
+        "sprint": false,
+        "side": "A",
+        "shield": false,
+        "v": 0,
+        "x": 0,
+        "who": "H10",
+        "turn": 69,
+        "z": 0,
+        "contain": false
+      }
+    ],
+    "finesse": [
+      {
+        "dirX": 0,
+        "action": "shoot",
+        "moveX": 0,
+        "velX": 0,
+        "dirZ": 0,
+        "sel": "H10",
+        "moveZ": 0,
+        "press": false,
+        "intercept": false,
+        "who": "H10",
+        "kind": "finesse",
+        "power": 0.8917288372093788,
+        "keeper": true
+      },
+      {
+        "vel": [
+          86.25906372070312,
+          12.89001178741455,
+          0.7166789174079895
+        ],
+        "kind": "finesse",
+        "point": [
+          9.701362609863281,
+          0.25999999046325684,
+          13
+        ]
+      },
+      {
+        "sprint": false,
+        "shield": false,
+        "v": 0,
+        "x": 0,
+        "who": "H10",
+        "turn": 71,
+        "z": 0,
+        "contain": false
+      }
+    ],
+    "clear": [
+      {
+        "dirX": 0,
+        "action": "pass",
+        "moveX": 0,
+        "velX": 0,
+        "dirZ": 0,
+        "sel": "H10",
+        "moveZ": 0,
+        "press": false,
+        "intercept": false,
+        "who": "H10",
+        "kind": "clear",
+        "power": 1,
+        "keeper": false
+      },
+      {
+        "vel": [
+          105.27787017822266,
+          31.395349502563477,
+          0.920384407043457
+        ],
+        "kind": "clear",
+        "point": [
+          9.701362609863281,
+          0.25999999046325684,
+          13
+        ]
+      },
+      {
+        "sprint": false,
+        "shield": false,
+        "v": 0,
+        "x": 0,
+        "who": "H10",
+        "turn": 73,
+        "z": 0,
+        "contain": false
+      }
+    ],
+    "call": [
+      {
+        "dirX": 0,
+        "action": "pass",
+        "moveX": 0,
+        "velX": 0,
+        "dirZ": 0,
+        "sel": "H10",
+        "moveZ": 0,
+        "press": false,
+        "intercept": false,
+        "who": "H10",
+        "kind": "call",
+        "power": 0,
+        "keeper": false
+      },
+      "",
+      {
+        "sprint": false,
+        "side": "H",
+        "shield": false,
+        "v": 0,
+        "x": 0,
+        "who": "H10",
+        "turn": 75,
+        "z": 0,
+        "contain": false
+      }
+    ],
+    "feint": [
+      {
+        "dirX": -0.9999247193336487,
+        "action": "dragBack",
+        "moveX": 0,
+        "velX": 0,
+        "dirZ": -0.01227122638374567,
+        "sel": "H10",
+        "moveZ": 0,
+        "press": false,
+        "intercept": false,
+        "who": "H10",
+        "kind": "feint",
+        "power": 0,
+        "keeper": false
+      },
+      "",
+      {
+        "sprint": false,
+        "side": "H",
+        "shield": false,
+        "v": 0,
+        "x": 0,
+        "who": "H10",
+        "turn": 77,
+        "z": 0,
+        "contain": false
+      }
+    ],
+    "swipeShot": [
+      {
+        "dirX": 0,
+        "action": "shoot",
+        "moveX": 0,
+        "velX": 0,
+        "dirZ": 0,
+        "sel": "H10",
+        "moveZ": 0,
+        "press": false,
+        "intercept": false,
+        "who": "H10",
+        "kind": "lob",
+        "power": 0.9493508139543295,
+        "keeper": false
+      },
+      {
+        "vel": [
+          58.928314208984375,
+          29.561161041259766,
+          0.05326474457979202
+        ],
+        "kind": "lob",
+        "point": [
+          9.701362609863281,
+          0.25999999046325684,
+          13
+        ]
+      },
+      {
+        "sprint": false,
+        "shield": false,
+        "v": 0,
+        "x": 0,
+        "who": "H10",
+        "turn": 38,
+        "z": 0,
+        "contain": false
+      }
+    ],
+    "multi": [
+      "",
+      "",
+      {
+        "sprint": true,
+        "side": "H",
+        "shield": false,
+        "v": 15.752676963806152,
+        "x": 0.9874224066734314,
+        "who": "H10",
+        "turn": 6,
+        "z": 0.01491742953658104,
+        "contain": false
+      }
+    ],
+    "clean": [
+      {
+        "dirX": 0.9997803568840027,
+        "action": "pass",
+        "moveX": 0.9873180985450745,
+        "velX": 15.748510360717773,
+        "dirZ": 0.020958077162504196,
+        "sel": "H10",
+        "moveZ": 0.020696833729743958,
+        "press": false,
+        "intercept": false,
+        "who": "H10",
+        "kind": "pass",
+        "power": 1,
+        "keeper": false
+      },
+      {
+        "vel": [
+          52.9892463684082,
+          2,
+          0.25803059339523315
+        ],
+        "kind": "pass",
+        "point": [
+          19.61632537841797,
+          0.25999999046325684,
+          13.091045379638672
+        ]
+      },
+      {
+        "sprint": false,
+        "shield": false,
+        "v": 0,
+        "x": 0,
+        "who": "H10",
+        "turn": 6,
+        "z": 0,
+        "contain": false
+      }
+    ],
+    "lose": [
+      "",
+      "",
+      {
+        "sprint": false,
+        "side": "A",
+        "shield": false,
+        "v": 0,
+        "x": 0,
+        "who": "H10",
+        "turn": 80,
+        "z": 0,
+        "contain": false
+      }
+    ],
+    "flip": [
+      "",
+      "",
+      {
+        "sprint": false,
+        "side": "H",
+        "shield": false,
+        "v": 0,
+        "x": 0,
+        "who": "H10",
+        "turn": 84,
+        "z": 0,
+        "contain": false
+      }
+    ],
+    "cancel": [
+      "",
+      "",
+      {
+        "sprint": false,
+        "side": "H",
+        "shield": false,
+        "v": 0,
+        "x": 0,
+        "who": "H10",
+        "turn": 86,
+        "z": 0,
+        "contain": false
+      }
+    ],
+    "rotation": [
+      "",
+      "",
+      {
+        "sprint": false,
+        "side": "H",
+        "shield": false,
+        "v": 0,
+        "x": 0,
+        "who": "H10",
+        "turn": 88,
+        "z": 0,
+        "contain": false
+      }
+    ],
+    "holdShield": [
+      "",
+      "",
+      {
+        "sprint": false,
+        "side": "H",
+        "shield": true,
+        "v": 0,
+        "x": 0,
+        "who": "H10",
+        "turn": 90,
+        "z": 0,
+        "contain": false
+      }
+    ],
+    "shield": [
+      "",
+      "",
+      {
+        "sprint": false,
+        "side": "H",
+        "shield": false,
+        "v": 0,
+        "x": 0,
+        "who": "H10",
+        "turn": 90,
+        "z": 0,
+        "contain": false
+      }
+    ],
+    "vidrupt": [
+      "",
+      "",
+      {
+        "sprint": false,
+        "side": "A",
+        "shield": false,
+        "v": 0,
+        "x": 0,
+        "who": "H10",
+        "turn": 42,
+        "z": 0,
+        "contain": false
+      }
+    ],
+    "vidperte": [
+      {
+        "dirX": 0,
+        "action": "pass",
+        "moveX": 0,
+        "velX": 0,
+        "dirZ": 0,
+        "sel": "H07",
+        "moveZ": 0,
+        "press": false,
+        "intercept": false,
+        "who": "H10",
+        "kind": "switch",
+        "power": 0,
+        "keeper": false
+      },
+      "",
+      {
+        "sprint": false,
+        "side": "A",
+        "shield": false,
+        "v": 0,
+        "x": 0,
+        "who": "H07",
+        "turn": 42,
+        "z": 0,
+        "contain": false
+      }
+    ],
+    "viddefense": [
+      {
+        "dirX": 0.9811399579048157,
+        "action": "slide",
+        "moveX": 0.9811413288116455,
+        "velX": 8.167390823364258,
+        "dirZ": 0.19329872727394104,
+        "sel": "H10",
+        "moveZ": 0.19329211115837097,
+        "press": false,
+        "intercept": false,
+        "who": "H10",
+        "kind": "slide",
+        "power": 0,
+        "keeper": false
+      },
+      "",
+      {
+        "sprint": false,
+        "side": "A",
+        "shield": false,
+        "v": 0,
+        "x": 0,
+        "who": "H10",
+        "turn": 46,
+        "z": 0,
+        "contain": false
+      }
+    ],
+    "vidtir": [
+      {
+        "dirX": 0,
+        "action": "shoot",
+        "moveX": 0,
+        "velX": 0,
+        "dirZ": 0,
+        "sel": "H10",
+        "moveZ": 0,
+        "press": false,
+        "intercept": false,
+        "who": "H10",
+        "kind": "finesse",
+        "power": 1,
+        "keeper": false
+      },
+      {
+        "vel": [
+          87.8471450805664,
+          13.720930099487305,
+          -23.45809555053711
+        ],
+        "kind": "finesse",
+        "point": [
+          79.70136260986328,
+          0.25999999046325684,
+          12
+        ]
+      },
+      {
+        "sprint": false,
+        "shield": false,
+        "v": 0,
+        "x": 0,
+        "who": "H10",
+        "turn": 48,
+        "z": 0,
+        "contain": false
+      }
+    ]
+  },
+  "orders": {
+    "multi240": {
+      "ok": true,
+      "output": [
+        true,
+        0.9875349998474121,
+        0.38225285714231305,
+        "H10"
+      ]
+    },
+    "clean240": {
+      "ok": true,
+      "output": [
+        false,
+        0,
+        0
+      ]
+    },
+    "loseStart": {
+      "ok": true,
+      "output": [
+        "pass",
+        1,
+        false
+      ]
+    },
+    "loseEnd": {
+      "ok": true,
+      "output": [
+        true,
+        true,
+        false,
+        false,
+        true
+      ]
+    },
+    "flipStart": {
+      "ok": true,
+      "output": [
+        "pass",
+        1,
+        false
+      ]
+    },
+    "flipEnd": {
+      "ok": true,
+      "output": [
+        true,
+        true,
+        false,
+        false,
+        true
+      ]
+    },
+    "rotationStart": {
+      "ok": true,
+      "output": [
+        "pass",
+        1,
+        false
+      ]
+    },
+    "rotationEnd": {
+      "ok": true,
+      "output": [
+        true,
+        true,
+        false,
+        false,
+        true
+      ]
+    },
+    "cancelStart": {
+      "ok": true,
+      "output": [
+        "pass",
+        1,
+        false
+      ]
+    },
+    "cancelEnd": {
+      "ok": true,
+      "output": [
+        true,
+        true,
+        false,
+        false,
+        true
+      ]
+    },
+    "shieldStart": {
+      "ok": true,
+      "output": [
+        true,
+        false
+      ]
+    },
+    "shieldEnd": {
+      "ok": true,
+      "output": [
+        true,
+        true,
+        false,
+        false,
+        true
+      ]
+    },
+    "mcpStick240": [
+      1,
+      152,
+      0,
+      false
+    ]
+  },
+  "tutorial": {
+    "step1": {
+      "ok": true,
+      "output": [
+        "movement",
+        "sprint",
+        19.000009536743164,
+        "Active"
+      ]
+    },
+    "step2": {
+      "ok": true,
+      "output": [
+        "sprint",
+        "carry",
+        11.000054359436035,
+        "Active"
+      ]
+    },
+    "step3": {
+      "ok": true,
+      "output": [
+        "carry",
+        "short_pass",
+        13.00002670288086,
+        "Active"
+      ]
+    },
+    "step4": {
+      "ok": true,
+      "output": [
+        "Active",
+        4,
+        "power_shot",
+        ""
+      ]
+    },
+    "step5": {
+      "ok": true,
+      "output": [
+        "Active",
+        5,
+        "feint",
+        ""
+      ]
+    },
+    "step6": {
+      "ok": true,
+      "output": [
+        "Active",
+        6,
+        "switch",
+        ""
+      ]
+    },
+    "step7": {
+      "ok": true,
+      "output": [
+        "Active",
+        7,
+        "standing",
+        ""
+      ]
+    },
+    "step8": {
+      "ok": true,
+      "output": [
+        "Active",
+        7,
+        "standing",
+        ""
+      ]
+    },
+    "tackleAim": {
+      "ok": true,
+      "output": [
+        2.1379051208496094,
+        0.22837524116039276,
+        "Completed",
+        8,
+        "Parcours guidé terminé."
+      ]
+    },
+    "tutviewland": {
+      "view": "749, 388",
+      "zone": "442.27490234375, 240.35043334960938, 64.3520736694336",
+      "indicator": true,
+      "lesson": "movement",
+      "controlledVisible": true,
+      "zoneVisible": true,
+      "offset": "10.988639831542969, -2.444812774658203, 4.031238555908203",
+      "margin": 11.703811645507812,
+      "avatar": "346.8861389160156, 202.36074829101562, 66.26136779785156"
+    },
+    "tutviewgalaxy": {
+      "view": "705, 338",
+      "zone": "415.2983703613281, 236.41102600097656, 64.37793731689453",
+      "indicator": true,
+      "lesson": "movement",
+      "controlledVisible": true,
+      "zoneVisible": true,
+      "offset": "11.00973892211914, -2.4095540046691895, 3.973217248916626",
+      "margin": 24.247940063476562,
+      "avatar": "326.8945617675781, 201.36798095703125, 66.25979614257812"
+    },
+    "tutviewportrait": {
+      "view": "388, 762",
+      "zone": "287.7017517089844, 409.4873962402344, 101.31169891357422",
+      "indicator": true,
+      "lesson": "movement",
+      "controlledVisible": true,
+      "zoneVisible": true,
+      "offset": "11.009254455566406, -2.419635534286499, 3.9745423793792725",
+      "margin": 107.16168975830078,
+      "avatar": "155.39491271972656, 358.3422546386719, 103.18888092041016"
+    }
+  },
+  "render": {
+    "7": {
+      "view": "666, 374",
+      "minGap": 2.6293258666992188,
+      "next": 68,
+      "ok": true,
+      "maxX": 0.000030517578125,
+      "maxGap": 3.1129302978515625,
+      "controlled": 68
+    },
+    "13": {
+      "view": "749, 388",
+      "minGap": 2.7559051513671875,
+      "next": 66,
+      "ok": true,
+      "maxX": 0.000030517578125,
+      "maxGap": 3.2646331787109375,
+      "controlled": 66
+    },
+    "13p": {
+      "view": "388, 762",
+      "minGap": 3.981414794921875,
+      "next": 66,
+      "ok": true,
+      "maxX": 0,
+      "maxGap": 4.46002197265625,
+      "controlled": 66
+    },
+    "gal": {
+      "view": "705, 338",
+      "minGap": 2.5241775512695312,
+      "next": 69,
+      "ok": true,
+      "maxX": 0.000030517578125,
+      "maxGap": 2.98809814453125,
+      "controlled": 69
+    },
+    "pad": {
+      "view": "1179, 819",
+      "minGap": 5.758148193359375,
+      "next": 68,
+      "ok": true,
+      "maxX": 0.00006103515625,
+      "maxGap": 6.816802978515625,
+      "controlled": 68
+    },
+    "padp": {
+      "view": "819, 1179",
+      "minGap": 5.568023681640625,
+      "next": 66,
+      "ok": true,
+      "maxX": 0,
+      "maxGap": 6.23834228515625,
+      "controlled": 66
+    },
+    "max": {
+      "view": "705, 338",
+      "minGap": 10.629013061523438,
+      "next": 0,
+      "ok": true,
+      "maxX": 0.000030517578125,
+      "maxGap": 10.630538940429688,
+      "controlled": 69
+    },
+    "maxp": {
+      "view": "359, 718",
+      "minGap": 14.49560546875,
+      "next": 0,
+      "ok": true,
+      "maxX": 0,
+      "maxGap": 14.4996337890625,
+      "controlled": 69
+    },
+    "iphone": {
+      "view": "749, 388",
+      "minGap": 2.4627838134765625,
+      "next": 69,
+      "ok": true,
+      "maxX": 0.000030517578125,
+      "maxGap": 4.263641357421875,
+      "controlled": 69
+    },
+    "android": {
+      "view": "705, 338",
+      "minGap": 2.9678497314453125,
+      "next": 0,
+      "ok": true,
+      "maxX": 0,
+      "maxGap": 2.9685211181640625,
+      "controlled": 68
+    },
+    "iphone2": {
+      "view": "749, 388",
+      "minGap": 2.761138916015625,
+      "next": 68,
+      "ok": true,
+      "maxX": 0.000030517578125,
+      "maxGap": 2.9708251953125,
+      "controlled": 68
+    },
+    "android2": {
+      "view": "705, 338",
+      "minGap": 2.2042694091796875,
+      "next": 69,
+      "ok": true,
+      "maxX": 0.000030517578125,
+      "maxGap": 3.56549072265625,
+      "controlled": 69
+    },
+    "ipad2": {
+      "view": "1179, 819",
+      "minGap": 4.261566162109375,
+      "next": 67,
+      "ok": true,
+      "maxX": 0.00006103515625,
+      "maxGap": 8.9176025390625,
+      "controlled": 67
+    },
+    "tutor": {
+      "view": "388, 762",
+      "minGap": 5.1510009765625,
+      "next": 0,
+      "ok": true,
+      "maxX": 0,
+      "maxGap": 5.15155029296875,
+      "controlled": 70
+    },
+    "final": {
+      "view": "749, 388",
+      "minGap": 2.3281402587890625,
+      "next": 70,
+      "ok": true,
+      "maxX": 0,
+      "maxGap": 3.70513916015625,
+      "controlled": 70
+    },
+    "ip7end": {
+      "view": "666, 374",
+      "minGap": 1.9733428955078125,
+      "next": 60,
+      "ok": true,
+      "maxX": 0.000030517578125,
+      "maxGap": 4.339599609375,
+      "controlled": 22
+    },
+    "padend": {
+      "view": "819, 1179",
+      "minGap": 5.816009521484375,
+      "next": 25,
+      "ok": true,
+      "maxX": 0.000030517578125,
+      "maxGap": 6.418212890625,
+      "controlled": 66
+    },
+    "pcend": {
+      "view": "1919, 1079",
+      "minGap": 8.918701171875,
+      "next": 0,
+      "ok": true,
+      "maxX": 0,
+      "maxGap": 8.919647216796875,
+      "controlled": 66
+    },
+    "galfinal": {
+      "view": "705, 338",
+      "minGap": 2.1526031494140625,
+      "next": 70,
+      "ok": true,
+      "maxX": 0,
+      "maxGap": 3.4279937744140625,
+      "controlled": 70
+    }
+  },
+  "inactive": {
+    "ipad": {
+      "view": "1179, 819",
+      "next": 0,
+      "ok": false,
+      "maxX": 0,
+      "maxGap": 0,
+      "controlled": 0
+    },
+    "galend": {
+      "view": "705, 338",
+      "next": 0,
+      "ok": false,
+      "maxX": 0,
+      "maxGap": 0,
+      "controlled": 0
+    }
+  },
+  "hud": {
+    "7": {
+      "blocks": [
+        [
+          "Scoreboard",
+          10,
+          59,
+          271,
+          90
+        ],
+        [
+          "Pause",
+          612,
+          59,
+          656,
+          103
+        ],
+        [
+          "Radar",
+          277,
+          299,
+          389,
+          363
+        ],
+        [
+          "Selection",
+          10,
+          336,
+          169,
+          365
+        ],
+        [
+          "Joystick",
+          31,
+          204,
+          143,
+          316
+        ],
+        [
+          "Action1",
+          491,
+          278,
+          557,
+          344
+        ],
+        [
+          "Action2",
+          564,
+          201,
+          628,
+          265
+        ],
+        [
+          "Action3",
+          426,
+          241,
+          484,
+          299
+        ],
+        [
+          "Action4",
+          486,
+          194,
+          544,
+          252
+        ],
+        [
+          "Action5",
+          573,
+          275,
+          643,
+          345
+        ]
+      ],
+      "checks": 14,
+      "device": "Touch",
+      "issues": [],
+      "viewport": "666, 374"
+    },
+    "13": {
+      "blocks": [
+        [
+          "Scoreboard",
+          10,
+          59,
+          281,
+          91
+        ],
+        [
+          "Pause",
+          695,
+          59,
+          739,
+          103
+        ],
+        [
+          "Radar",
+          317,
+          310,
+          433,
+          377
+        ],
+        [
+          "Selection",
+          10,
+          349,
+          175,
+          379
+        ],
+        [
+          "Joystick",
+          33,
+          213,
+          149,
+          329
+        ],
+        [
+          "Action1",
+          566,
+          290,
+          635,
+          358
+        ],
+        [
+          "Action2",
+          642,
+          209,
+          708,
+          276
+        ],
+        [
+          "Action3",
+          499,
+          250,
+          559,
+          311
+        ],
+        [
+          "Action4",
+          561,
+          202,
+          621,
+          262
+        ],
+        [
+          "Action5",
+          652,
+          287,
+          724,
+          359
+        ]
+      ],
+      "checks": 16,
+      "device": "Touch",
+      "issues": [],
+      "viewport": "749, 388"
+    },
+    "13p": {
+      "blocks": [
+        [
+          "Scoreboard",
+          10,
+          59,
+          282,
+          91
+        ],
+        [
+          "Pause",
+          334,
+          59,
+          378,
+          103
+        ],
+        [
+          "Selection",
+          10,
+          722,
+          176,
+          753
+        ],
+        [
+          "Joystick",
+          17,
+          594,
+          121,
+          698
+        ],
+        [
+          "Action1",
+          230,
+          631,
+          291,
+          693
+        ],
+        [
+          "Action2",
+          297,
+          559,
+          357,
+          619
+        ],
+        [
+          "Action3",
+          170,
+          596,
+          224,
+          650
+        ],
+        [
+          "Action4",
+          225,
+          553,
+          279,
+          607
+        ],
+        [
+          "Action5",
+          306,
+          629,
+          371,
+          694
+        ]
+      ],
+      "checks": 14,
+      "device": "Touch",
+      "issues": [],
+      "viewport": "388, 762"
+    },
+    "gal": {
+      "blocks": [
+        [
+          "Scoreboard",
+          10,
+          59,
+          246,
+          87
+        ],
+        [
+          "Pause",
+          651,
+          59,
+          695,
+          103
+        ],
+        [
+          "Radar",
+          302,
+          269,
+          404,
+          327
+        ],
+        [
+          "Selection",
+          10,
+          302,
+          154,
+          329
+        ],
+        [
+          "Joystick",
+          32,
+          184,
+          133,
+          285
+        ],
+        [
+          "Action1",
+          544,
+          251,
+          603,
+          311
+        ],
+        [
+          "Action2",
+          609,
+          181,
+          667,
+          239
+        ],
+        [
+          "Action3",
+          485,
+          217,
+          538,
+          270
+        ],
+        [
+          "Action4",
+          539,
+          175,
+          592,
+          228
+        ],
+        [
+          "Action5",
+          618,
+          249,
+          681,
+          312
+        ]
+      ],
+      "checks": 14,
+      "device": "Touch",
+      "issues": [],
+      "viewport": "705, 338"
+    },
+    "pad": {
+      "blocks": [
+        [
+          "Scoreboard",
+          30,
+          65,
+          377,
+          106
+        ],
+        [
+          "Pause",
+          1105,
+          65,
+          1149,
+          109
+        ],
+        [
+          "Radar",
+          515,
+          703,
+          665,
+          788
+        ],
+        [
+          "Selection",
+          30,
+          771,
+          241,
+          810
+        ],
+        [
+          "Joystick",
+          41,
+          606,
+          180,
+          745
+        ],
+        [
+          "Action1",
+          957,
+          701,
+          1039,
+          783
+        ],
+        [
+          "Action2",
+          1047,
+          605,
+          1126,
+          684
+        ],
+        [
+          "Action3",
+          877,
+          654,
+          949,
+          726
+        ],
+        [
+          "Action4",
+          951,
+          597,
+          1023,
+          669
+        ],
+        [
+          "Action5",
+          1059,
+          698,
+          1146,
+          784
+        ]
+      ],
+      "checks": 14,
+      "device": "Touch",
+      "issues": [],
+      "viewport": "1179, 819"
+    },
+    "padp": {
+      "blocks": [
+        [
+          "Scoreboard",
+          21,
+          76,
+          262,
+          104
+        ],
+        [
+          "Pause",
+          754,
+          76,
+          798,
+          120
+        ],
+        [
+          "Radar",
+          346,
+          1075,
+          450,
+          1134
+        ],
+        [
+          "Selection",
+          21,
+          1143,
+          168,
+          1170
+        ],
+        [
+          "Joystick",
+          34,
+          966,
+          173,
+          1105
+        ],
+        [
+          "Action1",
+          604,
+          1061,
+          686,
+          1143
+        ],
+        [
+          "Action2",
+          694,
+          965,
+          773,
+          1044
+        ],
+        [
+          "Action3",
+          524,
+          1014,
+          596,
+          1086
+        ],
+        [
+          "Action4",
+          598,
+          957,
+          670,
+          1029
+        ],
+        [
+          "Action5",
+          706,
+          1058,
+          793,
+          1144
+        ]
+      ],
+      "checks": 14,
+      "device": "Touch",
+      "issues": [],
+      "viewport": "819, 1179"
+    },
+    "max": {
+      "blocks": [
+        [
+          "Scoreboard",
+          10,
+          59,
+          246,
+          87
+        ],
+        [
+          "Pause",
+          651,
+          59,
+          695,
+          103
+        ],
+        [
+          "Joystick",
+          35,
+          164,
+          150,
+          279
+        ],
+        [
+          "Aide",
+          347,
+          59,
+          641,
+          142
+        ],
+        [
+          "Action1",
+          521,
+          240,
+          589,
+          308
+        ],
+        [
+          "Action2",
+          596,
+          160,
+          662,
+          226
+        ],
+        [
+          "Action3",
+          454,
+          201,
+          514,
+          261
+        ],
+        [
+          "Action4",
+          516,
+          153,
+          576,
+          213
+        ]
+      ],
+      "checks": 14,
+      "device": "Touch",
+      "issues": [],
+      "viewport": "705, 338"
+    },
+    "maxp": {
+      "blocks": [
+        [
+          "Scoreboard",
+          10,
+          59,
+          257,
+          88
+        ],
+        [
+          "Pause",
+          305,
+          59,
+          349,
+          103
+        ],
+        [
+          "Joystick",
+          9,
+          495,
+          119,
+          605
+        ],
+        [
+          "Aide",
+          33,
+          106,
+          327,
+          189
+        ],
+        [
+          "Action1",
+          198,
+          535,
+          263,
+          600
+        ],
+        [
+          "Action2",
+          270,
+          459,
+          333,
+          522
+        ],
+        [
+          "Action3",
+          134,
+          498,
+          191,
+          555
+        ],
+        [
+          "Action4",
+          193,
+          452,
+          251,
+          509
+        ]
+      ],
+      "checks": 14,
+      "device": "Touch",
+      "issues": [],
+      "viewport": "359, 718"
+    },
+    "free": {
+      "blocks": [
+        [
+          "Scoreboard",
+          10,
+          59,
+          246,
+          87
+        ],
+        [
+          "Pause",
+          651,
+          59,
+          695,
+          103
+        ],
+        [
+          "Joystick",
+          32,
+          184,
+          133,
+          285
+        ],
+        [
+          "Aide",
+          347,
+          59,
+          641,
+          142
+        ],
+        [
+          "Action1",
+          544,
+          251,
+          603,
+          311
+        ],
+        [
+          "Action2",
+          609,
+          181,
+          667,
+          239
+        ],
+        [
+          "Action3",
+          485,
+          217,
+          538,
+          270
+        ],
+        [
+          "Action4",
+          539,
+          175,
+          592,
+          228
+        ]
+      ],
+      "checks": 14,
+      "device": "Touch",
+      "issues": [],
+      "viewport": "705, 338"
+    },
+    "cfg": {
+      "blocks": [
+        [
+          "Scoreboard",
+          10,
+          59,
+          246,
+          87
+        ],
+        [
+          "Pause",
+          651,
+          59,
+          695,
+          103
+        ],
+        [
+          "Radar",
+          284,
+          269,
+          386,
+          327
+        ],
+        [
+          "Selection",
+          10,
+          302,
+          154,
+          329
+        ],
+        [
+          "Joystick",
+          71,
+          166,
+          186,
+          281
+        ],
+        [
+          "Action1",
+          485,
+          242,
+          553,
+          310
+        ],
+        [
+          "Action2",
+          560,
+          162,
+          626,
+          228
+        ],
+        [
+          "Action3",
+          418,
+          203,
+          478,
+          263
+        ],
+        [
+          "Action4",
+          480,
+          155,
+          540,
+          215
+        ],
+        [
+          "Action5",
+          570,
+          239,
+          642,
+          311
+        ]
+      ],
+      "checks": 16,
+      "device": "Touch",
+      "issues": [],
+      "viewport": "705, 338"
+    },
+    "pen": {
+      "blocks": [
+        [
+          "Scoreboard",
+          10,
+          59,
+          281,
+          91
+        ],
+        [
+          "Pause",
+          695,
+          59,
+          739,
+          103
+        ],
+        [
+          "Joystick",
+          33,
+          213,
+          149,
+          329
+        ],
+        [
+          "Aide",
+          391,
+          59,
+          685,
+          125
+        ],
+        [
+          "Action1",
+          566,
+          290,
+          635,
+          358
+        ],
+        [
+          "Action2",
+          642,
+          209,
+          708,
+          276
+        ],
+        [
+          "Action3",
+          499,
+          250,
+          559,
+          311
+        ]
+      ],
+      "checks": 12,
+      "device": "Touch",
+      "issues": [],
+      "viewport": "749, 388"
+    },
+    "corner": {
+      "blocks": [
+        [
+          "Scoreboard",
+          10,
+          59,
+          281,
+          91
+        ],
+        [
+          "Pause",
+          695,
+          59,
+          739,
+          103
+        ],
+        [
+          "Annonce",
+          10,
+          94,
+          281,
+          119
+        ],
+        [
+          "Radar",
+          317,
+          310,
+          433,
+          377
+        ],
+        [
+          "Selection",
+          10,
+          349,
+          175,
+          379
+        ],
+        [
+          "Joystick",
+          33,
+          213,
+          149,
+          329
+        ],
+        [
+          "Action1",
+          566,
+          290,
+          635,
+          358
+        ],
+        [
+          "Action2",
+          642,
+          209,
+          708,
+          276
+        ],
+        [
+          "Action3",
+          499,
+          250,
+          559,
+          311
+        ],
+        [
+          "Action4",
+          561,
+          202,
+          621,
+          262
+        ]
+      ],
+      "checks": 12,
+      "device": "Touch",
+      "issues": [],
+      "viewport": "749, 388"
+    },
+    "throw": {
+      "blocks": [
+        [
+          "Scoreboard",
+          10,
+          59,
+          281,
+          91
+        ],
+        [
+          "Pause",
+          695,
+          59,
+          739,
+          103
+        ],
+        [
+          "Annonce",
+          10,
+          94,
+          281,
+          119
+        ],
+        [
+          "Radar",
+          317,
+          310,
+          433,
+          377
+        ],
+        [
+          "Selection",
+          10,
+          349,
+          175,
+          379
+        ],
+        [
+          "Joystick",
+          33,
+          213,
+          149,
+          329
+        ],
+        [
+          "Action1",
+          566,
+          290,
+          635,
+          358
+        ],
+        [
+          "Action3",
+          499,
+          250,
+          559,
+          311
+        ],
+        [
+          "Action4",
+          561,
+          202,
+          621,
+          262
+        ]
+      ],
+      "checks": 11,
+      "device": "Touch",
+      "issues": [],
+      "viewport": "749, 388"
+    },
+    "triple": {
+      "blocks": [
+        [
+          "Scoreboard",
+          30,
+          65,
+          377,
+          106
+        ],
+        [
+          "Pause",
+          1105,
+          65,
+          1149,
+          109
+        ],
+        [
+          "Radar",
+          515,
+          703,
+          665,
+          788
+        ],
+        [
+          "Selection",
+          30,
+          771,
+          241,
+          810
+        ],
+        [
+          "Puissance",
+          514,
+          679,
+          666,
+          703
+        ],
+        [
+          "Joystick",
+          41,
+          606,
+          180,
+          745
+        ],
+        [
+          "Action1",
+          960,
+          704,
+          1036,
+          780
+        ],
+        [
+          "Action2",
+          1047,
+          605,
+          1126,
+          684
+        ],
+        [
+          "Action3",
+          877,
+          654,
+          949,
+          726
+        ],
+        [
+          "Action4",
+          951,
+          597,
+          1023,
+          669
+        ],
+        [
+          "Action5",
+          1063,
+          701,
+          1142,
+          781
+        ]
+      ],
+      "checks": 15,
+      "device": "Touch",
+      "issues": [],
+      "viewport": "1179, 819"
+    },
+    "pause": {
+      "blocks": [
+        [
+          "Carte",
+          33,
+          64,
+          672,
+          332
+        ]
+      ],
+      "checks": 38,
+      "device": "Touch",
+      "issues": [],
+      "viewport": "705, 338"
+    },
+    "guideL": {
+      "blocks": [
+        [
+          "Pause",
+          695,
+          59,
+          739,
+          103
+        ],
+        [
+          "Radar",
+          317,
+          310,
+          433,
+          377
+        ],
+        [
+          "Selection",
+          10,
+          349,
+          175,
+          379
+        ],
+        [
+          "ConsignesAcademie",
+          206,
+          61,
+          543,
+          160
+        ],
+        [
+          "Joystick",
+          33,
+          213,
+          149,
+          329
+        ]
+      ],
+      "checks": 6,
+      "device": "Touch",
+      "issues": [],
+      "viewport": "749, 388"
+    },
+    "guideP": {
+      "blocks": [
+        [
+          "Pause",
+          334,
+          59,
+          378,
+          103
+        ],
+        [
+          "Selection",
+          10,
+          722,
+          176,
+          753
+        ],
+        [
+          "ConsignesAcademie",
+          15,
+          111,
+          373,
+          216
+        ],
+        [
+          "Joystick",
+          17,
+          594,
+          121,
+          698
+        ]
+      ],
+      "checks": 6,
+      "device": "Touch",
+      "issues": [],
+      "viewport": "388, 762"
+    },
+    "iphone": {
+      "blocks": [
+        [
+          "Scoreboard",
+          10,
+          59,
+          281,
+          91
+        ],
+        [
+          "Pause",
+          695,
+          59,
+          739,
+          103
+        ],
+        [
+          "Radar",
+          317,
+          310,
+          433,
+          377
+        ],
+        [
+          "Selection",
+          10,
+          349,
+          175,
+          379
+        ],
+        [
+          "Joystick",
+          33,
+          213,
+          149,
+          329
+        ],
+        [
+          "Action1",
+          566,
+          290,
+          635,
+          358
+        ],
+        [
+          "Action2",
+          642,
+          209,
+          708,
+          276
+        ],
+        [
+          "Action3",
+          499,
+          250,
+          559,
+          311
+        ],
+        [
+          "Action4",
+          561,
+          202,
+          621,
+          262
+        ],
+        [
+          "Action5",
+          652,
+          287,
+          724,
+          359
+        ]
+      ],
+      "checks": 14,
+      "device": "Touch",
+      "issues": [],
+      "viewport": "749, 388"
+    },
+    "ipad": {
+      "blocks": [
+        [
+          "PleinEcran",
+          30,
+          65,
+          317,
+          135
+        ]
+      ],
+      "checks": 3,
+      "device": "Touch",
+      "issues": [],
+      "viewport": "1179, 819"
+    },
+    "android": {
+      "blocks": [
+        [
+          "Scoreboard",
+          10,
+          59,
+          246,
+          87
+        ],
+        [
+          "Pause",
+          651,
+          59,
+          695,
+          103
+        ],
+        [
+          "Annonce",
+          10,
+          89,
+          246,
+          111
+        ],
+        [
+          "Radar",
+          302,
+          269,
+          404,
+          327
+        ],
+        [
+          "Selection",
+          10,
+          302,
+          154,
+          329
+        ],
+        [
+          "Joystick",
+          32,
+          186,
+          133,
+          287
+        ],
+        [
+          "Action1",
+          544,
+          253,
+          603,
+          313
+        ],
+        [
+          "Action2",
+          609,
+          183,
+          667,
+          241
+        ],
+        [
+          "Action4",
+          539,
+          177,
+          592,
+          230
+        ]
+      ],
+      "checks": 11,
+      "device": "Touch",
+      "issues": [],
+      "viewport": "705, 338"
+    },
+    "iphone2": {
+      "blocks": [
+        [
+          "Scoreboard",
+          10,
+          59,
+          281,
+          91
+        ],
+        [
+          "Pause",
+          695,
+          59,
+          739,
+          103
+        ],
+        [
+          "Radar",
+          317,
+          310,
+          433,
+          377
+        ],
+        [
+          "Selection",
+          10,
+          349,
+          175,
+          379
+        ],
+        [
+          "Joystick",
+          33,
+          213,
+          149,
+          329
+        ],
+        [
+          "Action1",
+          566,
+          290,
+          635,
+          358
+        ],
+        [
+          "Action2",
+          642,
+          209,
+          708,
+          276
+        ],
+        [
+          "Action3",
+          499,
+          250,
+          559,
+          311
+        ],
+        [
+          "Action4",
+          561,
+          202,
+          621,
+          262
+        ],
+        [
+          "Action5",
+          652,
+          287,
+          724,
+          359
+        ]
+      ],
+      "checks": 14,
+      "device": "Touch",
+      "issues": [],
+      "viewport": "749, 388"
+    },
+    "android2": {
+      "blocks": [
+        [
+          "Scoreboard",
+          10,
+          59,
+          246,
+          87
+        ],
+        [
+          "Pause",
+          651,
+          59,
+          695,
+          103
+        ],
+        [
+          "Radar",
+          302,
+          269,
+          404,
+          327
+        ],
+        [
+          "Selection",
+          10,
+          302,
+          154,
+          329
+        ],
+        [
+          "Joystick",
+          32,
+          186,
+          133,
+          287
+        ],
+        [
+          "Action1",
+          544,
+          253,
+          603,
+          313
+        ],
+        [
+          "Action2",
+          609,
+          183,
+          667,
+          241
+        ],
+        [
+          "Action3",
+          485,
+          219,
+          538,
+          272
+        ],
+        [
+          "Action4",
+          539,
+          177,
+          592,
+          230
+        ],
+        [
+          "Action5",
+          618,
+          251,
+          681,
+          314
+        ]
+      ],
+      "checks": 14,
+      "device": "Touch",
+      "issues": [],
+      "viewport": "705, 338"
+    },
+    "ipad2": {
+      "blocks": [
+        [
+          "Scoreboard",
+          30,
+          65,
+          377,
+          106
+        ],
+        [
+          "Pause",
+          1105,
+          65,
+          1149,
+          109
+        ],
+        [
+          "Radar",
+          515,
+          703,
+          665,
+          788
+        ],
+        [
+          "Selection",
+          30,
+          771,
+          241,
+          810
+        ],
+        [
+          "Joystick",
+          41,
+          606,
+          180,
+          745
+        ],
+        [
+          "Action1",
+          957,
+          701,
+          1039,
+          783
+        ],
+        [
+          "Action2",
+          1047,
+          605,
+          1126,
+          684
+        ],
+        [
+          "Action3",
+          877,
+          654,
+          949,
+          726
+        ],
+        [
+          "Action4",
+          951,
+          597,
+          1023,
+          669
+        ],
+        [
+          "Action5",
+          1059,
+          698,
+          1146,
+          784
+        ]
+      ],
+      "checks": 14,
+      "device": "Touch",
+      "issues": [],
+      "viewport": "1179, 819"
+    },
+    "kick": {
+      "blocks": [
+        [
+          "Scoreboard",
+          10,
+          59,
+          281,
+          91
+        ],
+        [
+          "Pause",
+          695,
+          59,
+          739,
+          103
+        ],
+        [
+          "Annonce",
+          10,
+          94,
+          281,
+          119
+        ],
+        [
+          "Radar",
+          317,
+          310,
+          433,
+          377
+        ],
+        [
+          "Selection",
+          10,
+          349,
+          175,
+          379
+        ],
+        [
+          "Joystick",
+          33,
+          213,
+          149,
+          329
+        ],
+        [
+          "Action1",
+          566,
+          290,
+          635,
+          358
+        ],
+        [
+          "Action2",
+          642,
+          209,
+          708,
+          276
+        ],
+        [
+          "Action4",
+          561,
+          202,
+          621,
+          262
+        ]
+      ],
+      "checks": 11,
+      "device": "Touch",
+      "issues": [],
+      "viewport": "749, 388"
+    },
+    "ip7end": {
+      "blocks": [
+        [
+          "Scoreboard",
+          10,
+          59,
+          271,
+          90
+        ],
+        [
+          "Pause",
+          612,
+          59,
+          656,
+          103
+        ],
+        [
+          "Radar",
+          277,
+          299,
+          389,
+          363
+        ],
+        [
+          "Selection",
+          10,
+          336,
+          169,
+          365
+        ],
+        [
+          "Joystick",
+          31,
+          204,
+          143,
+          316
+        ],
+        [
+          "Action1",
+          491,
+          278,
+          557,
+          344
+        ],
+        [
+          "Action2",
+          564,
+          201,
+          628,
+          265
+        ],
+        [
+          "Action3",
+          426,
+          241,
+          484,
+          299
+        ],
+        [
+          "Action4",
+          486,
+          194,
+          544,
+          252
+        ],
+        [
+          "Action5",
+          573,
+          275,
+          643,
+          345
+        ]
+      ],
+      "checks": 14,
+      "device": "Touch",
+      "issues": [],
+      "viewport": "666, 374"
+    },
+    "padend": {
+      "blocks": [
+        [
+          "Scoreboard",
+          21,
+          76,
+          262,
+          104
+        ],
+        [
+          "Pause",
+          754,
+          76,
+          798,
+          120
+        ],
+        [
+          "Radar",
+          346,
+          1075,
+          450,
+          1134
+        ],
+        [
+          "Selection",
+          21,
+          1143,
+          168,
+          1170
+        ],
+        [
+          "Joystick",
+          34,
+          966,
+          173,
+          1105
+        ],
+        [
+          "Action1",
+          604,
+          1061,
+          686,
+          1143
+        ],
+        [
+          "Action2",
+          694,
+          965,
+          773,
+          1044
+        ],
+        [
+          "Action3",
+          524,
+          1014,
+          596,
+          1086
+        ],
+        [
+          "Action4",
+          598,
+          957,
+          670,
+          1029
+        ],
+        [
+          "Action5",
+          706,
+          1058,
+          793,
+          1144
+        ]
+      ],
+      "checks": 14,
+      "device": "Touch",
+      "issues": [],
+      "viewport": "819, 1179"
+    },
+    "pcend": {
+      "blocks": [
+        [
+          "Scoreboard",
+          49,
+          70,
+          512,
+          125
+        ],
+        [
+          "Pause",
+          1819,
+          70,
+          1870,
+          121
+        ],
+        [
+          "Annonce",
+          49,
+          129,
+          512,
+          172
+        ],
+        [
+          "Radar",
+          861,
+          923,
+          1059,
+          1037
+        ],
+        [
+          "Selection",
+          49,
+          985,
+          331,
+          1037
+        ]
+      ],
+      "checks": 8,
+      "device": "KeyboardAndMouse",
+      "issues": [],
+      "viewport": "1919, 1079"
+    },
+    "galfinal": {
+      "blocks": [
+        [
+          "Scoreboard",
+          10,
+          59,
+          246,
+          87
+        ],
+        [
+          "Pause",
+          651,
+          59,
+          695,
+          103
+        ],
+        [
+          "Radar",
+          302,
+          269,
+          404,
+          327
+        ],
+        [
+          "Selection",
+          10,
+          302,
+          154,
+          329
+        ],
+        [
+          "Joystick",
+          32,
+          186,
+          133,
+          287
+        ],
+        [
+          "Action1",
+          544,
+          253,
+          603,
+          313
+        ],
+        [
+          "Action2",
+          609,
+          183,
+          667,
+          241
+        ],
+        [
+          "Action3",
+          485,
+          219,
+          538,
+          272
+        ],
+        [
+          "Action4",
+          539,
+          177,
+          592,
+          230
+        ],
+        [
+          "Action5",
+          618,
+          251,
+          681,
+          314
+        ]
+      ],
+      "checks": 16,
+      "device": "Touch",
+      "issues": [],
+      "viewport": "705, 338"
+    }
+  },
+  "studioPerformance": {
+    "live_gal": {
+      "view": "705, 338",
+      "active": 237,
+      "phase": "Playing",
+      "peak": 19.17080022394657,
+      "fps": 60.238951354327995,
+      "pad": 41,
+      "p95": 18.377799540758133,
+      "p99": 18.88510026037693,
+      "p50": 16.547299921512604,
+      "n": 240
+    },
+    "live_7": {
+      "view": "666, 374",
+      "active": 238,
+      "phase": "Playing",
+      "peak": 24.43699911236763,
+      "fps": 59.70459509694639,
+      "pad": 41,
+      "p95": 18.368199467658997,
+      "p99": 22.004999220371246,
+      "p50": 16.672799363732338,
+      "n": 240
+    },
+    "live_pad": {
+      "view": "1179, 819",
+      "active": 236,
+      "phase": "Playing",
+      "peak": 22.434400394558907,
+      "fps": 59.482083550330195,
+      "pad": 41,
+      "p95": 18.47830042243004,
+      "p99": 21.124400198459625,
+      "p50": 16.66570082306862,
+      "n": 240
+    },
+    "retail_iphone": {
+      "view": "749, 388",
+      "active": 237,
+      "phase": "Playing",
+      "peak": 32.57820010185242,
+      "fps": 57.063206417196525,
+      "pad": 41,
+      "p95": 28.818299993872643,
+      "p99": 29.81019951403141,
+      "p50": 16.782600432634354,
+      "n": 240
+    },
+    "retail_ipad": {
+      "view": "1179, 819",
+      "active": 0,
+      "phase": "Kickoff",
+      "peak": 54.343901574611664,
+      "fps": 51.88613898120194,
+      "pad": 41,
+      "p95": 30.136900022625923,
+      "p99": 50.847798585891724,
+      "p50": 17.292499542236328,
+      "n": 240
+    },
+    "retail_android": {
+      "view": "705, 338",
+      "active": 0,
+      "phase": "Kickoff",
+      "peak": 20.031800493597984,
+      "fps": 60.15301724522811,
+      "pad": 41,
+      "p95": 19.17159929871559,
+      "p99": 19.58939991891384,
+      "p50": 16.8015006929636,
+      "n": 240
+    },
+    "retail_android2": {
+      "view": "705, 338",
+      "active": 239,
+      "phase": "Playing",
+      "peak": 29.947800561785698,
+      "fps": 57.74117393676223,
+      "pad": 41,
+      "p95": 21.138599142432213,
+      "p99": 29.493799433112144,
+      "p50": 16.8456993997097,
+      "n": 240
+    },
+    "retail_iphone2": {
+      "view": "749, 388",
+      "active": 239,
+      "phase": "Playing",
+      "peak": 34.76729989051819,
+      "fps": 57.18760780756824,
+      "pad": 41,
+      "p95": 28.52509915828705,
+      "p99": 29.810799285769463,
+      "p50": 16.755400225520134,
+      "n": 240
+    },
+    "retail_ipad2": {
+      "view": "1179, 819",
+      "active": 238,
+      "phase": "Playing",
+      "peak": 33.74139964580536,
+      "fps": 55.74652871014254,
+      "pad": 41,
+      "p95": 29.25660088658333,
+      "p99": 31.69349953532219,
+      "p50": 16.694899648427963,
+      "n": 240
+    },
+    "retail_galfinal": {
+      "view": "705, 338",
+      "active": 237,
+      "phase": "Playing",
+      "peak": 35.01800075173378,
+      "fps": 57.462067134664174,
+      "pad": 41,
+      "p95": 28.199899941682816,
+      "p99": 33.0813005566597,
+      "p50": 16.751399263739586,
+      "n": 240
+    }
+  },
+  "notes": [
+    "inactive: no controlled marker sampled when changing phase / full replay. Repeated in live play.",
+    "step8: initial tackle did not recover the ball. tackleAim completed the guided course.",
+    "QA free kick, transition and turnover cases use a prepared server. No test hooks in the exported place.",
+    "FPS measured in Studio for 240 frames per run. Do not compare an idle kickoff with an active match."
+  ]
+}

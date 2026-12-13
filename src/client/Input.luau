@@ -489,6 +489,10 @@ function Input:context(name: string, device: string?, source): string
 	then
 		return if name == "shoot" or name == "pass" or name == "through" or name == "cross" then "keeper" else name
 	end
+	-- TouchPad has already resolved the slot using the snapshot at finger down.
+	if device == "touch" then
+		return name
+	end
 	if state.phase == "Playing" and desktop(device) and against(state) then
 		return pcDefence[name] or name
 	elseif state.phase == "Playing" and state.possession == "A" then

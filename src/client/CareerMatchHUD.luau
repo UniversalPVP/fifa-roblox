@@ -108,7 +108,7 @@ function CareerMatchHUD:resize(viewport)
 	local amount, margin, _, bottom = Air.metrics(viewport)
 	self.margin, self.bottom = margin, bottom
 	self.scale.Scale = math.clamp(amount, 0.72, 1.10)
-	self.padHeight = math.ceil(156 * Air.touchScale(viewport)) + 25
+	self.padHeight = 0
 	self.state = nil
 end
 

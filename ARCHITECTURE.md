@@ -1,5 +1,12 @@
 # Architecture
 
+## Tactile et repères · 2.40.0
+
+- TouchActions associe chaque emplacement à une intention en lisant l’état reçu, les droits de reprise, la proximité du ballon et la leçon. TouchPad suit séparément chaque contact. Un seul geste principal peut être en cours en plus du joystick et du sprint. L’action résolue à la pression passe dans Input sans seconde conversion offensive ou défensive. Une nouvelle génération de possession, un changement de joueur, de reprise ou de leçon invalident la charge précédente. Aucune modification du protocole ni des droits du serveur.
+- TouchLayout garde les surfaces des commandes dans la zone sûre du ScreenGui et laisse une réserve pour les coups francs. Le panneau de pause, les consignes, le radar et les aides de jeu utilisent la surface disponible. Preferences borne les trois indices tactiles et complète les profils existants. Seul l’habillage de fond du menu s’étend sous les découpes.
+- PlayerIndicators lit les poses affichées en fin de rendu. WorldToScreenPoint et les limites du calque indépendant partagent le même repère. La coordonnée horizontale vient de la tête, la hauteur du sommet projeté selon la verticale de la caméra. Le pied du marqueur est ancré au centre. Les deux marqueurs restent indépendants des échelles du HUD. Le losange s’efface si les deux repères se confondent.
+- Pour rejouer les contrôles, lancer le match rapide dans le simulateur de Studio. Exécuter studio-mobile, studio-mobile-markers et studio-habillage côté client en jeu ouvert. Répéter en portrait, en paysage, pendant une charge et sur reprise. Un échantillon de projection sans joueur visible doit être repris en jeu ouvert. Les tests de profil s’exécutent côté serveur avec un stockage de test.
+
 ## Commandes PC · 2.39.0
 
 - Controls traduit les KeyCodes physiques en lettres imprimées avant résolution et réaffectation. Le client détecte la disposition locale. Les profils enregistrent les touches personnalisées et le mode PC (1 hybride, 2 souris, 3 clavier). Les profils sans mode explicite démarrent en hybride. Les gestes de manette et tactiles gardent leur contexte.
