@@ -1,4 +1,15 @@
 local Constants = {
+	Animation = table.freeze({
+		WalkEnd = 4.6,
+		RunEnd = 13.9,
+		SprintEnd = 20.3,
+		MaxCadence = 3.8,
+		ShuffleCadence = 4.05,
+		ReleaseBlend = 0.125,
+		TrapLead = 0.148,
+		CarryLead = 0.119,
+		SlideRise = 0.36,
+	}),
 	Field = table.freeze({
 		HalfLength = 105,
 		HalfWidth = 68,

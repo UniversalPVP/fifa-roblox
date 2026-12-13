@@ -6,6 +6,10 @@ local Tune = Constants.Match
 local RefereeReactions = {}
 
 local neutral = table.freeze({
+	extension = 0,
+	tuck = 0,
+	ground = 0,
+	braceHand = 0,
 	pitch = 0,
 	roll = 0,
 	rise = 0,
@@ -26,8 +30,10 @@ local stumble = {
 	{
 		0.21,
 		{
-			pitch = -0.29,
-			roll = -0.39,
+			pitch = -0.255,
+			extension = 0.31,
+			tuck = 0.14,
+			roll = -0.33,
 			rise = -0.29,
 			advance = 0.17,
 			brace = 0.62,
@@ -39,7 +45,17 @@ local stumble = {
 	},
 	{
 		0.46,
-		{ pitch = 0.11, roll = 0.19, rise = -0.18, brace = 0.39, arm = -0.18, counterArm = 0.38, spread = 0.24 },
+		{
+			pitch = 0.08,
+			roll = 0.15,
+			extension = -0.08,
+			tuck = -0.08,
+			rise = -0.16,
+			brace = 0.39,
+			arm = -0.18,
+			counterArm = 0.38,
+			spread = 0.24,
+		},
 	},
 	{ 1, neutral },
 }
@@ -47,8 +63,11 @@ local fall = {
 	{
 		0.16,
 		{
-			pitch = 0.19,
-			roll = 0.53,
+			pitch = 0.11,
+			extension = 0.50,
+			tuck = 0.19,
+			ground = 0.31,
+			roll = 0.46,
 			rise = -0.54,
 			advance = 0.21,
 			brace = 0.79,
@@ -61,9 +80,13 @@ local fall = {
 	{
 		0.40,
 		{
-			pitch = 0.37,
-			roll = 1.17,
-			rise = -1.32,
+			pitch = 0.29,
+			extension = 1.27,
+			tuck = 0.37,
+			ground = 1,
+			braceHand = 1,
+			roll = 1.29,
+			rise = -1.61,
 			advance = 0.18,
 			brace = 0.96,
 			arm = 0.44,
@@ -76,9 +99,13 @@ local fall = {
 	{
 		0.54,
 		{
-			pitch = 0.25,
-			roll = 0.97,
-			rise = -1.18,
+			pitch = 0.20,
+			extension = 1.01,
+			tuck = 0.25,
+			ground = 0.96,
+			braceHand = 0.98,
+			roll = 1.09,
+			rise = -1.44,
 			brace = 0.89,
 			arm = 0.64,
 			counterArm = 0.39,
@@ -90,9 +117,13 @@ local fall = {
 	{
 		0.76,
 		{
-			pitch = -0.31,
-			roll = 0.37,
-			rise = -0.53,
+			pitch = -0.39,
+			extension = 0.47,
+			tuck = 0.29,
+			ground = 0.40,
+			braceHand = 0.22,
+			roll = 0.33,
+			rise = -0.77,
 			advance = 0.12,
 			brace = 0.74,
 			arm = 0.34,

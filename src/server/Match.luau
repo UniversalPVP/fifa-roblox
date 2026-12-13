@@ -1244,6 +1244,12 @@ function Match:performKick(
 		windup,
 		actor.face
 	)
+	-- Preserve the rules' action category and wind-up. The pose can still
+	-- distinguish a chip, driven pass or curling strike.
+	if (action == "pass" or action == "shoot") and not penalty then
+		actor.kickStyle = if authorized == "lob" and target then "cross" else authorized
+		actor.kickPower = math.clamp(power, 0, 1)
+	end
 	if not self.restart and not held and not heading and authorized ~= "throw" then
 		local lateral = (self.ball.pos - actor.pos):Dot(Vector3.new(-direction.Z, 0, direction.X))
 		if math.abs(lateral) > 0.20 then
@@ -2523,6 +2529,8 @@ function Match:render(cohort: number?, stream: boolean?)
 					else nil,
 				actionDirection = if performing and not stagedAction then actor.actionDirection else nil,
 				actionFoot = if performing and not stagedAction then actor.actionFoot else nil,
+				kickStyle = if performing and not stagedAction then actor.kickStyle else nil,
+				kickPower = if performing and not stagedAction then actor.kickPower else nil,
 				ballPosition = if performing and not stagedAction
 					then target
 					elseif ball.owner == actor then ball.pos

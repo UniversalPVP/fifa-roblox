@@ -14,6 +14,7 @@ function Footballers.action(
 	direction: Vector3?
 )
 	actor.action = name
+	actor.kickStyle, actor.kickPower = nil, nil
 	actor.actionStart = time
 	actor.actionEnd = time + duration
 	actor.actionDirection = direction or actor.face

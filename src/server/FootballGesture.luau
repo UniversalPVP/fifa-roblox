@@ -1,3 +1,5 @@
+local Shared = game:GetService("ReplicatedStorage").PleinAxe
+local Tune = require(Shared.Constants).Animation
 local FootballGesture = {}
 
 local neutral = table.freeze({
@@ -30,11 +32,25 @@ local pass = {
 	recovery = 0.32,
 	peak = 0.05,
 	footContact = true,
-	prepare = { leg = -0.17, lift = 0.10, yaw = -0.10, brace = 0.52, support = 0.72, ankle = 0.17 },
+	prepare = {
+		leg = -0.12,
+		lift = 0.11,
+		yaw = -0.06,
+		pitch = -0.045,
+		roll = -0.072,
+		brace = 0.48,
+		support = 0.64,
+		ankle = 0.12,
+		arm = -0.08,
+		spread = 0.07,
+	},
 	impact = {
 		pitch = -0.10,
-		rise = -0.17,
-		yaw = 0.12,
+		rise = -0.105,
+		roll = -0.056,
+		spread = 0.16,
+		headYaw = -0.07,
+		yaw = 0.10,
 		advance = 0.14,
 		leg = 0.69,
 		arm = 0.21,
@@ -44,8 +60,11 @@ local pass = {
 	follow = {
 		pitch = -0.07,
 		yaw = 0.18,
-		leg = 0.86,
-		lift = 0.19,
+		leg = 0.78,
+		spread = 0.13,
+		roll = 0.045,
+		headYaw = -0.106,
+		lift = 0.21,
 		across = -0.10,
 		ankle = 0.22,
 		arm = 0.18,
@@ -62,11 +81,12 @@ local shoot = {
 	prepare = {
 		pitch = 0.12,
 		rise = -0.13,
-		yaw = -0.27,
-		headYaw = 0.17,
+		yaw = -0.18,
+		spread = 0.15,
+		headYaw = 0.12,
 		roll = -0.11,
-		leg = -0.51,
-		lift = 0.30,
+		leg = -0.39,
+		lift = 0.26,
 		ankle = -0.26,
 		arm = -0.38,
 		raise = 0.19,
@@ -74,10 +94,12 @@ local shoot = {
 		support = 0.92,
 	},
 	impact = {
-		pitch = -0.27,
-		rise = -0.21,
-		yaw = 0.20,
-		roll = 0.12,
+		pitch = -0.205,
+		rise = -0.15,
+		yaw = 0.135,
+		headYaw = -0.095,
+		spread = 0.25,
+		roll = 0.055,
 		advance = 0.28,
 		leg = 0.95,
 		lift = 0.06,
@@ -90,8 +112,10 @@ local shoot = {
 	follow = {
 		pitch = -0.26,
 		rise = -0.14,
-		yaw = 0.34,
-		headYaw = -0.15,
+		yaw = 0.41,
+		spread = 0.145,
+		flex = 0.24,
+		headYaw = -0.19,
 		roll = 0.15,
 		advance = 0.23,
 		leg = 1.03,
@@ -104,6 +128,18 @@ local shoot = {
 		support = 0.48,
 	},
 }
+
+-- Independent curves, keeping the real command's contact time.
+local function technique(base, prep, impact, follow)
+	local result = table.clone(base)
+	for k, overrides in { prepare = prep, impact = impact, follow = follow } do
+		result[k] = table.clone(base[k])
+		for channel, value in overrides do
+			result[k][channel] = value
+		end
+	end
+	return result
+end
 
 local function freeKickGesture(preparation: number, prepare, impact, follow)
 	local result = { length = 0.88, peak = 0.58, footContact = true, preparation = preparation }
@@ -119,12 +155,27 @@ end
 
 local gestures = {
 	pass = pass,
-	through = pass,
+	through = technique(
+		pass,
+		{ leg = -0.21, lift = 0.15 },
+		{ advance = 0.18, yaw = 0.14, leg = 0.86 },
+		{ leg = 0.98, lift = 0.29, yaw = 0.26, ankle = -0.07 }
+	),
 	shoot = shoot,
 	shot = shoot,
 	clear = shoot,
-	cross = shoot,
-	finesse = shoot,
+	cross = technique(
+		shoot,
+		{ pitch = 0.09, roll = -0.16, yaw = -0.19 },
+		{ pitch = 0.055, roll = -0.14, ankle = 0.19, spread = 0.25 },
+		{ yaw = 0.48, leg = 0.83, across = -0.36, pitch = -0.094, lift = 0.54 }
+	),
+	finesse = technique(
+		shoot,
+		{ leg = -0.29, across = 0.14, yaw = -0.26 },
+		{ roll = -0.062, ankle = 0.08, leg = 0.82 },
+		{ leg = 0.78, across = -0.45, yaw = 0.51, roll = 0.12, headYaw = -0.26 }
+	),
 	freeKickStraight = freeKickGesture(0.61, {}, {}, {}),
 	freeKickCurl = freeKickGesture(
 		0.54,
@@ -166,11 +217,13 @@ local gestures = {
 			support = 0.72,
 		},
 		impact = {
-			pitch = -0.29,
-			rise = -0.32,
+			pitch = -0.245,
+			rise = -0.275,
+			spread = 0.21,
+			headPitch = 0.12,
 			roll = 0.10,
-			advance = 0.40,
-			leg = 1.14,
+			advance = 0.285,
+			leg = 1.03,
 			lift = 0.05,
 			arm = 0.27,
 			brace = 0.92,
@@ -193,8 +246,8 @@ local gestures = {
 		peak = 0.12,
 		footContact = true,
 		prepare = {
-			pitch = -0.31,
-			rise = -0.38,
+			pitch = -0.16,
+			rise = -0.44,
 			yaw = -0.17,
 			roll = 0.25,
 			leg = 0.30,
@@ -204,8 +257,10 @@ local gestures = {
 			support = 0.4,
 		},
 		impact = {
-			pitch = 0.37,
-			rise = -1.11,
+			pitch = 0.24,
+			spread = 0.26,
+			headPitch = -0.18,
+			rise = -1.05,
 			yaw = -0.27,
 			roll = 0.52,
 			leg = 1.52,
@@ -217,8 +272,11 @@ local gestures = {
 			brace = 1,
 		},
 		follow = {
-			pitch = 0.49,
-			rise = -1.32,
+			pitch = 0.41,
+			headPitch = -0.18,
+			flex = 0.16,
+			spread = 0.29,
+			rise = -1.48,
 			yaw = -0.18,
 			roll = 0.48,
 			leg = 1.94,
@@ -227,6 +285,21 @@ local gestures = {
 			arm = -0.29,
 			raise = 0.21,
 			brace = 0.99,
+		},
+		recovery = 0.32,
+		plant = {
+			pitch = -0.40,
+			rise = -0.85,
+			roll = 0.24,
+			yaw = 0.21,
+			leg = 0.61,
+			lift = 0.09,
+			trailing = -0.38,
+			headPitch = 0.11,
+			arm = 0.18,
+			brace = 0.86,
+			spread = 0.25,
+			flex = 0.18,
 		},
 	},
 	throw = {
@@ -239,9 +312,10 @@ local gestures = {
 	header = {
 		length = 0.39,
 		peak = 0.067,
-		prepare = { pitch = 0.17, rise = -0.20, raise = 0.21, brace = 0.67 },
+		prepare = { pitch = 0.15, rise = -0.24, raise = 0.21, spread = 0.18, brace = 0.67 },
 		impact = { pitch = -0.34, rise = 0.47, leg = 0.12, raise = 0.37, brace = 0.79 },
-		follow = { pitch = -0.21, rise = 0.31, raise = 0.28, brace = 0.64 },
+		follow = { pitch = -0.21, rise = 0.18, raise = 0.28, brace = 0.76 },
+		plant = { pitch = -0.17, rise = -0.19, leg = 0.13, spread = 0.21, brace = 0.58 },
 	},
 	save = {
 		length = 0.47,
@@ -253,35 +327,64 @@ local gestures = {
 	saveLow = {
 		length = 0.50,
 		peak = 0.08,
-		prepare = { pitch = -0.31, rise = -0.46, raise = 0.14, brace = 0.77 },
+		prepare = { pitch = -0.31, rise = -0.48, raise = 0.14, spread = 0.085, brace = 0.77 },
 		impact = { pitch = -0.81, rise = -1.27, advance = 0.38, arm = 0.38, raise = 0.23, brace = 1 },
-		follow = { pitch = -0.68, rise = -1.19, advance = 0.33, brace = 1 },
+		follow = {
+			pitch = -0.72,
+			rise = -1.27,
+			advance = 0.31,
+			trailing = -0.39,
+			leg = 0.18,
+			headPitch = 0.18,
+			brace = 1,
+		},
+		plant = {
+			pitch = -0.36,
+			rise = -0.62,
+			advance = 0.15,
+			leg = 0.12,
+			trailing = -0.17,
+			flex = 0.26,
+			brace = 0.79,
+		},
 	},
 	saveHigh = {
 		length = 0.53,
 		peak = 0.09,
 		prepare = { rise = -0.22, raise = 0.53, brace = 0.74 },
-		impact = { pitch = -0.11, rise = 0.17, raise = 1.44, brace = 1 },
+		impact = { pitch = -0.08, rise = 0.08, headPitch = 0.13, raise = 1.18, brace = 1 },
 		follow = { pitch = -0.07, rise = -0.15, raise = 0.74, brace = 0.88 },
 	},
 	saveJump = {
 		length = 0.81,
 		peak = 0.16,
 		prepare = { pitch = -0.24, rise = -0.40, raise = 0.44, brace = 0.88 },
-		impact = { pitch = 0.08, rise = 0.78, lift = 0.42, leg = 0.39, trailing = -0.16, raise = 1.46, brace = 1 },
+		impact = {
+			pitch = 0.065,
+			rise = 0.72,
+			lift = 0.37,
+			leg = 0.42,
+			trailing = -0.22,
+			headPitch = 0.17,
+			trailingLift = 0.08,
+			raise = 1.37,
+			brace = 1,
+		},
 		recovery = 0.41,
-		follow = { pitch = -0.25, rise = -0.30, leg = 0.09, raise = 0.67, brace = 1 },
+		follow = { pitch = -0.24, rise = -0.31, leg = 0.12, trailing = -0.12, raise = 0.62, brace = 1 },
+		plant = { pitch = -0.17, rise = -0.18, leg = 0.06, raise = 0.33, flex = 0.23, brace = 0.77 },
 	},
 	dive = {
 		length = 0.61,
 		peak = 0.16,
-		prepare = { pitch = -0.18, rise = -0.35, roll = -0.09, yaw = -0.12, raise = 0.35, brace = 0.85 },
+		prepare = { pitch = -0.18, rise = -0.35, roll = 0.045, yaw = -0.08, raise = 0.38, brace = 0.85 },
 		impact = {
 			pitch = -0.21,
 			rise = -1.19,
 			leg = 0.20,
 			trailing = -0.31,
-			roll = 1.16,
+			roll = 1.09,
+			headPitch = 0.085,
 			yaw = 0.12,
 			raise = 1.04,
 			brace = 1,
@@ -310,13 +413,14 @@ local gestures = {
 	diveHigh = {
 		length = 0.63,
 		peak = 0.12,
-		prepare = { pitch = -0.14, rise = -0.35, roll = -0.10, yaw = -0.13, raise = 0.53, brace = 0.82 },
+		prepare = { pitch = -0.14, rise = -0.35, roll = 0.055, yaw = -0.09, raise = 0.56, brace = 0.82 },
 		impact = {
 			pitch = -0.09,
 			rise = 0.62,
 			roll = 1.03,
 			yaw = 0.13,
-			raise = 1.39,
+			raise = 1.22,
+			headPitch = 0.16,
 			lift = 0.34,
 			trailing = -0.32,
 			leg = 0.21,
@@ -382,8 +486,26 @@ local gestures = {
 			brace = 0.68,
 			support = 0.48,
 		},
-		impact = { pitch = -0.32, yaw = 0.19, advance = 0.20, arm = -0.61, raise = 1.39, brace = 0.83 },
-		follow = { pitch = -0.39, yaw = 0.41, roll = 0.09, leg = 0.22, arm = -0.65, raise = 0.77, brace = 0.58 },
+		impact = {
+			pitch = -0.32,
+			yaw = 0.19,
+			advance = 0.20,
+			arm = -0.55,
+			raise = 0.97,
+			spread = 0.17,
+			headYaw = -0.13,
+			brace = 0.83,
+		},
+		follow = {
+			pitch = -0.39,
+			yaw = 0.44,
+			roll = 0.11,
+			leg = 0.31,
+			arm = -0.49,
+			headYaw = -0.22,
+			raise = 0.55,
+			brace = 0.58,
+		},
 	},
 	keeperPunt = {
 		length = 0.74,
@@ -392,8 +514,10 @@ local gestures = {
 		prepare = {
 			pitch = 0.18,
 			yaw = -0.21,
-			leg = -0.53,
-			lift = 0.20,
+			leg = -0.63,
+			roll = -0.11,
+			spread = 0.19,
+			lift = 0.25,
 			raise = 0.38,
 			brace = 0.68,
 			support = 0.86,
@@ -407,7 +531,17 @@ local gestures = {
 			brace = 0.87,
 			support = 0.98,
 		},
-		follow = { pitch = 0.12, yaw = 0.32, leg = 0.70, lift = 0.53, arm = 0.57, brace = 0.64, support = 0.79 },
+		follow = {
+			pitch = -0.08,
+			yaw = 0.37,
+			roll = 0.12,
+			spread = 0.24,
+			leg = 0.94,
+			lift = 0.62,
+			arm = 0.57,
+			brace = 0.64,
+			support = 0.79,
+		},
 	},
 	keeperClear = {
 		length = 0.74,
@@ -432,7 +566,16 @@ local gestures = {
 			brace = 0.94,
 			support = 0.99,
 		},
-		follow = { pitch = 0.18, leg = 0.62, lift = 0.47, yaw = 0.40, brace = 0.73, support = 0.83 },
+		follow = {
+			pitch = -0.065,
+			leg = 0.82,
+			lift = 0.52,
+			spread = 0.17,
+			roll = 0.085,
+			yaw = 0.45,
+			brace = 0.73,
+			support = 0.83,
+		},
 	},
 	celebrate = {
 		length = 0.88,
@@ -740,7 +883,8 @@ function FootballGesture.sample(
 	elapsed: number,
 	duration: number?,
 	contactTime: number?,
-	side: number
+	side: number,
+	power: number?
 )
 	local dive = action and diveAliases[action]
 	local gesture = if dive then gestures[dive.name] elseif action then gestures[action] else nil
@@ -757,7 +901,13 @@ function FootballGesture.sample(
 	if elapsed <= preparation then
 		return neutral, 0
 	end
-	local preload = preparation + (impact - preparation) * 0.47
+	local prepRatio = if dive
+			or action == "saveJump"
+			or action == "smother"
+		then 0.27
+		elseif gesture.footContact then 0.32
+		else 0.42
+	local preload = preparation + (impact - preparation) * prepRatio
 	local recovery = impact
 		+ (length - impact)
 			* (gesture.recovery or (if dive or action == "smother"
@@ -781,21 +931,88 @@ function FootballGesture.sample(
 	else
 		from, to, start, finish = gesture.follow, neutral, recovery, length
 	end
-	local alpha = smooth((elapsed - start) / (finish - start))
+	local progress = (elapsed - start) / (finish - start)
+	local alpha = smooth(progress)
+	-- Avoid a full stop at the ball. Carry the velocity of monotonic
+	-- channels across impact without overshooting any key pose.
+	local entering = to == gesture.impact
+	local leaving = from == gesture.impact
 	local pose = {}
 	for channel in neutral do
 		local first = from[channel] or 0
-		pose[channel] = first + ((to[channel] or 0) - first) * alpha
+		local last = to[channel] or 0
+		local value = first + (last - first) * alpha
+		if entering or leaving then
+			local peak = gesture.impact[channel] or 0
+			local before = (peak - (gesture.prepare[channel] or 0)) / (impact - preload)
+			local after = ((gesture.follow[channel] or 0) - peak) / (recovery - impact)
+			if before * after > 0 then
+				local slope = 2 * before * after / (before + after)
+				local factor = if entering then progress ^ 2 * (progress - 1) else progress * (progress - 1) ^ 2
+				value += slope * factor * (finish - start)
+			end
+		end
+		pose[channel] = value
+	end
+	if power and gesture.footContact then
+		local effort = 0.80 + 0.29 * power
+		pose.arm *= effort
+		pose.leg *= effort
+		pose.lift *= effort
+		pose.yaw *= effort
+		pose.spread *= effort
 	end
 	pose.yaw *= side
 	pose.headYaw *= side
 	pose.roll *= side
 	-- Keep the contact readable if the fixed step falls between two render samples.
-	local reachTime = if gesture == pass or gesture == shoot then impact - preload else 0.021
+	local reachTime = math.clamp(impact - preload, 0.023, 0.094)
 	local contact = if gesture.footContact
 		then smooth((elapsed - impact + reachTime) / reachTime) * (1 - smooth((elapsed - impact - 0.018) / 0.060))
 		else 0
 	return pose, contact
+end
+
+-- Preserve the residual weight of a cancelled or chained action. Cache one
+-- pose per visual, never the pose of another actor. Do not shift the new
+-- contact in time, and do not mirror the previous leg onto an opposite kick.
+function FootballGesture.transition(state, action, age, foot, pose, contact, impact)
+	if state.gestureId and (state.gestureId ~= action or age + 0.001 < state.previousAge) then
+		local last = state.previousPose
+		if last and last.brace > 0.065 then
+			state.exitPose, state.exitFoot, state.exitAt = last, state.previousFoot, state.time - state.elapsed
+		end
+	end
+	state.gestureId, state.previousAge = action, age
+	local residual = state.exitPose
+	if residual then
+		local elapsed = state.time - state.exitAt
+		local blend = 1 - smooth(elapsed / Tune.ReleaseBlend)
+		if action and impact then
+			blend *= 1 - smooth(age / math.max(0.01, impact))
+		end
+		if blend <= 0.001 then
+			state.exitPose = nil
+		else
+			if pose == neutral then
+				pose = table.clone(neutral)
+			end
+			if not action then
+				foot = state.exitFoot
+			end
+			for channel in neutral do
+				local leg = channel == "leg"
+					or channel == "across"
+					or channel == "lift"
+					or channel == "ankle"
+					or channel == "support"
+				local original = if foot ~= state.exitFoot and leg then 0 else residual[channel]
+				pose[channel] += (original - pose[channel]) * blend * (1 - contact)
+			end
+		end
+	end
+	state.previousPose, state.previousFoot = if action then pose else nil, foot
+	return pose, foot
 end
 
 return table.freeze(FootballGesture)

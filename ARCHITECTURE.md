@@ -1,5 +1,15 @@
 # Architecture
 
+## Appuis et gestes · 2.35.0
+
+FootballerLocomotion échantillonne la vitesse, le déplacement et la direction du corps pour chaque modèle. La jambe d’appui garde une ancre au sol. La jambe libre repart de la chaussure précédente et vise sa prochaine pose selon la vitesse. La phase de pas est propre au modèle. Une touche légère ou le début d’une frappe libère le pivot du même pied avant de supprimer son ancre. Une glissade, un plongeon ou une chute relâchent les appuis debout.
+
+Match conserve le type et la puissance de frappe pour la pose, sans déplacer le contact serveur. Footballers.action réinitialise ces attributs à chaque nouveau geste. FootballGesture.sample interpole préparation, impact, accompagnement et reprise d’appui. Lorsque deux segments évoluent dans le même sens, ils partagent une tangente à l’impact. FootballGesture.transition conserve au plus une sortie de geste par modèle et en retire le poids en 125 ms au maximum, plus tôt si le prochain contact le demande.
+
+Arena.pose coordonne les pieds, le bassin, le regard et les mains. La réception laisse la place au dribble suivant. RefereeReactions fournit le déséquilibre et les appuis au sol sur une faute. Le gardien amortit les changements de posture selon le danger et vise le ballon avec les gants. Les constantes de pose sont dans Constants.Animation. Les règles, les temps de déclenchement et les paquets réseau restent inchangés.
+
+Pour reproduire les comparaisons, exécuter tests/studio-animation-flow.luau sur le serveur Studio. Le test construit deux modèles isolés et relève leurs poses avant encodage. Compléter par tests/pivot-studio.luau, tests/studio-turn-control.luau et une séquence filmée en match réel.
+
 ## Gardiens · 2.34.0
 
 Le serveur sépare le placement collectif, la décision de parade et le contact. KeeperReading.position suit la bissectrice entre les poteaux, pondérée par la couverture dans l’axe, le porteur, l’appel opposé et le temps de course. Les coordonnées sont relatives à la ligne défendue. La mémoire est propre au gardien. Le dernier placement est conservé pendant le délai de lecture des frappes rapides. Pour une balle libre proche, dix points au plus sont comparés aux temps d’accès des adversaires. La décision ignore la direction de tir en préparation. Le placement se calcule à la cadence de l’IA, indépendamment du rendu.

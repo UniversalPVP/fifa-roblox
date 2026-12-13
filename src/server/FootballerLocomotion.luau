@@ -1,3 +1,5 @@
+local Shared = game:GetService("ReplicatedStorage").PleinAxe
+local Tune = require(Shared.Constants).Animation
 local Locomotion = {}
 
 local TAU = 2 * math.pi
@@ -18,6 +20,7 @@ function Locomotion.sample(visual, position: Vector3, face: Vector3, speed: numb
 	local reset = not visual.lastPosition
 		or not visual.lastTime
 		or time < visual.lastTime
+		or time - visual.lastTime > 0.35
 		or (position - visual.lastPosition).Magnitude > 4 + speed * elapsed
 	local state = visual.locomotion or {}
 	visual.locomotion = state
@@ -38,13 +41,17 @@ function Locomotion.sample(visual, position: Vector3, face: Vector3, speed: numb
 	local lateral = travel:Dot(basis.RightVector)
 	local backward = smooth((-travel:Dot(basis.LookVector) - 0.1) / 0.75)
 	local targetMove = smooth((pace - 0.15) / 2.85)
-	local targetRun = smooth((pace - 4.5) / 9.7)
+	local targetRun = smooth((pace - Tune.WalkEnd) / (Tune.RunEnd - Tune.WalkEnd))
 	-- Animate the remaining momentum on release instead of toggling
 	-- the sprint pose off with the input. Shorten steps under control.
-	local targetSprint = smooth((pace - 12.9) / (if motion and motion.carrying then 5.9 else 7.4))
+	local targetSprint =
+		smooth((pace - 12.9) / (Tune.SprintEnd - 12.9 - (if motion and motion.carrying then 1.5 else 0)))
 	local targetJockey = if motion and motion.jockey then 1 else 0
 	local targetCarry = if motion and motion.carrying then 1 else 0
+	local keeper = if motion and motion.keeperReady then 1 else 0
+	local shuffle = smooth((math.abs(lateral) - 0.25) / 0.70) * targetMove
 	local targetDefense = math.max(
+		keeper * (0.32 + shuffle * 0.68),
 		targetJockey * (0.56 + 0.44 * targetMove),
 		backward * 0.80 * targetMove,
 		math.abs(lateral) * 0.62 * targetMove
@@ -56,6 +63,8 @@ function Locomotion.sample(visual, position: Vector3, face: Vector3, speed: numb
 		state.load, state.compression = 0, 0
 		state.brakeUntil, state.pivotFoot, state.pivotUntil = nil, nil, nil
 		state.supportShift = nil
+		state.shuffle, state.goalie, state.sideways = shuffle, keeper, lateral * shuffle
+		state.previousPose, state.exitPose, state.gestureId, state.blending = nil, nil, nil, nil
 		visual.feet = { {}, {} }
 	elseif elapsed > 0.001 then
 		local accel = (velocity - state.velocity) / elapsed
@@ -69,6 +78,9 @@ function Locomotion.sample(visual, position: Vector3, face: Vector3, speed: numb
 		state.run = damp(state.run, targetRun, 12, elapsed)
 		state.sprint = damp(state.sprint, targetSprint, 9, elapsed)
 		state.defense = damp(state.defense, targetDefense, 12, elapsed)
+		state.shuffle = damp(state.shuffle, shuffle, 17, elapsed)
+		state.goalie = damp(state.goalie, keeper, 13, elapsed)
+		state.sideways = damp(state.sideways, lateral * shuffle, 17, elapsed)
 		state.carrying = damp(state.carrying, targetCarry, 12, elapsed)
 		state.backward = damp(state.backward, backward, 11, elapsed)
 		state.accel = damp(state.accel, drive, 11, elapsed)
@@ -80,24 +92,31 @@ function Locomotion.sample(visual, position: Vector3, face: Vector3, speed: numb
 	local run, sprint, defense = state.run, state.sprint, state.defense
 	local planted = state.brake * run
 	local support = 0.59 - run * 0.22 - sprint * 0.095 + defense * 0.11 + planted * 0.036
+	local width = state.shuffle
+	support = math.clamp(support - width * 0.093 + state.backward * 0.018, 0.245, 0.66)
 	local cycleLength = 2.54
 		+ pace * 0.162
 		+ run * 0.69
 		+ sprint * 1.10
-		- defense * 0.76
+		- defense * 0.55
+		- width * 0.72
+		- state.backward * 0.18
 		- state.carrying * run * 0.29
 		- planted * 0.42
 	-- Count ground covered rather than integrating the last speed over a skipped sample.
 	local covered = if reset or elapsed < 0.001
 		then pace * elapsed
 		else math.min((position - visual.lastPosition).Magnitude / scale, (pace + 2.5) * elapsed)
-	local rate = math.min(pace / cycleLength, 3.8)
-	local step = math.min(covered / cycleLength, 3.8 * elapsed)
+	local cap = Tune.MaxCadence + (Tune.ShuffleCadence - Tune.MaxCadence) * width
+	local rate = math.min(pace / cycleLength, cap)
+	local step = math.min(covered / cycleLength, cap * elapsed)
 	visual.gait = ((visual.gait or 0) + step) % 1
 	local wave = visual.gait * TAU
+	state.step = step
 	state.wave = wave
 	state.support, state.rate = support, rate
 	state.reach = math.min(1.14, pace * support / math.max(rate, 0.1) * 0.47) * state.move
+	state.reach *= 1 - width * 0.245 - state.brake * 0.11 - 0.165 * state.backward
 	state.direction, state.velocity, state.pace, state.speed = direction, velocity, pace, speed
 	state.basis, state.position, state.travel, state.scale = basis, position, travel, scale
 	state.elapsed, state.reset, state.time = elapsed, reset, time
@@ -112,19 +131,35 @@ function Locomotion.torso(visual, state, height, pitch, rise, roll, yaw, advance
 	local move, run, sprint, defense = state.move, state.run, state.sprint, state.defense
 	local freedom = 1 - brace
 	local swing = move * freedom
-	local stride = (math.cos(state.wave - 0.15) - math.cos(3 * state.wave - 0.28) * 0.08) * swing
+	-- Left foot forward means right arm forward. Short shuffles keep both
+	-- hands available and backpedalling reverses the arm rhythm.
+	local armPhase = state.wave - 0.13 - 0.17 * sprint
+	local stride = (math.cos(armPhase) - math.cos(3 * armPhase) * 0.065)
+		* swing
+		* (1 - 0.60 * state.shuffle)
+		* (1 - 1.7 * state.backward)
 	local load = state.load * freedom
 	local cushion = state.compression * freedom
-	local bob = (0.5 - 0.5 * math.cos(2 * state.wave - 0.34)) * (0.028 + run * 0.043 + sprint * 0.032) * swing
+	local bob = (0.5 - 0.5 * math.cos(2 * state.wave - 0.58))
+		* (0.046 + run * 0.048 + sprint * 0.038)
+		* swing
+		* (1 - 0.46 * state.shuffle)
 	local idle = state.time + visual.idleOffset
 	local breath = math.sin(idle * 2.0) * (1 - move) * freedom
 	local idleShift = math.sin(idle * 0.92) * (1 - move) * freedom
 	local lean = state.lean * freedom
-	local lower = (move * 0.080 + run * 0.096 + sprint * 0.035 + defense * 0.10 + state.brake * 0.087) * freedom
+	local lower = (
+		move * 0.080
+		+ run * 0.096
+		+ sprint * 0.035
+		+ defense * 0.13
+		+ state.brake * 0.114
+		+ state.shuffle * 0.05
+	) * freedom
 	local forward = advance + (run * 0.038 + sprint * 0.079 + state.accel * 0.087 - state.brake * 0.068) * freedom
 	local torso = state.basis
 		* CFrame.new(
-			load * (0.12 + defense * 0.036) + idleShift * 0.034 + lean * 0.062,
+			load * (0.094 + defense * 0.047) + idleShift * 0.046 + lean * 0.085 + state.sideways * 0.065 * freedom,
 			height + rise + bob + breath * 0.019 - lower - cushion,
 			-forward
 		)
@@ -133,8 +168,8 @@ function Locomotion.torso(visual, state, height, pitch, rise, roll, yaw, advance
 				- swing * (0.038 + run * 0.081 + sprint * 0.15 + state.carrying * 0.04)
 				+ (state.brake * 0.12 - state.accel * 0.15) * freedom
 				+ (defense * 0.08 + state.backward * 0.10) * swing,
-			yaw + (0.13 + 0.11 * run - defense * 0.061) * stride - lean * 0.11,
-			roll - 0.19 * lean - load * 0.047 + idleShift * 0.026 - state.lateral * defense * 0.07 * swing
+			yaw + (0.105 + 0.084 * run - defense * 0.054) * stride - lean * 0.12 + state.sideways * 0.105 * freedom,
+			roll - 0.19 * lean - load * 0.047 + idleShift * 0.026 - state.sideways * 0.082 * swing
 		)
 	return torso, swing, stride, breath
 end
@@ -162,7 +197,10 @@ local function idleFoot(foot, state, neutral, phase, blocked)
 end
 
 local function neutralPoint(state, side)
-	return state.position + state.basis.RightVector * (0.33 + state.defense * 0.10) * side * state.scale
+	local width = 0.30 + state.defense * 0.125 + state.goalie * 0.105 + state.shuffle * 0.07
+	local stagger = state.goalie * 0.07 + state.backward * 0.07 + state.sideways * 0.085
+	return state.position
+		+ (state.basis.RightVector * width + state.basis.LookVector * stagger) * side * state.scale
 end
 
 local function placeShoe(visual, state, index: number, brace: number, tap: number, supportHold: number)
@@ -172,9 +210,20 @@ local function placeShoe(visual, state, index: number, brace: number, tap: numbe
 	local scale, support = state.scale, state.support
 	local phase = (visual.gait + (index - 1) * 0.5) % 1
 	local neutral = neutralPoint(state, side)
-	local forced = supportHold > 0.22
+	local forced = supportHold > 0.22 and (foot.lift or 0) < 0.135
+	-- A boot meeting the ball is no longer a retained support. Rejoin
+	-- the running cycle from the contact, never its pre-touch anchor.
+	if tap > 0.02 and not forced then
+		-- A light touch or the start of a strike can release this foot
+		-- before the stronger whole-body pivot cancellation threshold.
+		if state.pivotFoot == index then
+			state.pivotFoot = nil
+		end
+		foot.liftOff = nil
+		foot.anchor = nil
+	end
 	-- Do not keep a supporting boot pinned through the whole follow-through.
-	if forced and foot.anchor and (foot.anchor - position).Magnitude > 1.10 * scale then
+	if forced and ((foot.anchor or foot.shoe or neutral) - position).Magnitude > 1.04 * scale then
 		foot.liftOff = true
 	elseif not forced then
 		foot.liftOff = nil
@@ -185,6 +234,7 @@ local function placeShoe(visual, state, index: number, brace: number, tap: numbe
 	local shoe, lift, tilt, landing
 	if not foot.phase or phase < foot.phase then
 		foot.releasePhase = nil
+		foot.swingFrom, foot.swingGoal = nil, nil
 	end
 	if pivot then
 		shoe, lift, tilt, landing = foot.anchor, 0, 0, false
@@ -202,12 +252,29 @@ local function placeShoe(visual, state, index: number, brace: number, tap: numbe
 		foot.restFrom = nil
 		if not forced and strides and foot.anchor and phase < support then
 			local offset = foot.anchor - neutral
-			local crossed = basis.RightVector:Dot(foot.anchor - position) * side < -0.12 * scale
-			if offset.Magnitude > 1.08 * scale or (crossed and math.abs(state.lean) > 0.1) then
+			local gap = basis.RightVector:Dot(foot.anchor - position) * side / scale
+			local crossing = math.max(0, -state.lateral * side) * state.speed * state.elapsed / scale
+			local close = if state.brakeUntil and state.time < state.brakeUntil
+				then (gap < -0.12 and math.abs(state.lean) > 0.1)
+				else gap < 0.035 + math.min(0.33, crossing)
+			local maxReach = 1.08 - 0.18 * state.backward - 0.14 * state.shuffle
+			if offset.Magnitude > maxReach * scale or close then
 				foot.releasePhase = phase
 			end
 		end
-		local planted = forced or (phase < support and not foot.releasePhase and tap < 0.23)
+		if tap > 0.02 and phase < support then
+			foot.releasePhase = foot.releasePhase or phase
+		end
+		if
+			foot.planted == false
+			and foot.shoe
+			and (foot.shoe - neutral).Magnitude > 1.02 * scale
+			and phase < support
+			and not forced
+		then
+			foot.releasePhase = foot.releasePhase or phase
+		end
+		local planted = forced or (phase < support and not foot.releasePhase and tap <= 0.02)
 		if planted then
 			landing = foot.planted == false and strides and not state.reset and not forced
 			if not foot.anchor then
@@ -227,32 +294,69 @@ local function placeShoe(visual, state, index: number, brace: number, tap: numbe
 				end
 			end
 			shoe, lift, tilt = foot.anchor, 0, 0
+			foot.releasePhase, foot.freeAt = nil, nil
 		else
 			if foot.planted ~= false or not foot.swingFrom then
+				-- On release, start the swing where the sole actually was.
+				-- A forced plant may have outlasted the nominal stance phase.
+				if foot.planted and phase > support then
+					foot.releasePhase = phase
+					foot.freeAt = state.time
+				end
 				foot.swingFrom = foot.anchor or foot.shoe or neutral - travel * (state.reach * scale)
 				foot.swingGoal = nil
 			end
 			foot.anchor = nil
 			local from = foot.releasePhase or support
 			local progress = math.clamp((phase - from) / (1 - from), 0, 1)
+			if foot.freeAt then
+				progress = math.min(progress, (state.time - foot.freeAt) / 0.114)
+				if state.time - foot.freeAt >= 0.114 then
+					foot.freeAt = nil
+				end
+			end
 			local remaining = (1 - phase) / math.max(state.rate, 0.4)
 			local ahead = math.min(2.4, remaining * state.speed) + state.reach * scale
 			local target = neutral + travel * ahead
+			-- Plan the landing in the future body frame. For a side step the
+			-- trailing leg comes under the hip and the lead leg opens out.
+			if state.shuffle > 0.01 then
+				local s = side * state.lateral
+				local swingWidth = if s > 0 then 0.64 else 0.29
+				target -= basis.RightVector * state.lateral * state.reach * scale * (1 - swingWidth) * state.shuffle
+			end
 			foot.swingGoal = if foot.swingGoal
 				then foot.swingGoal:Lerp(target, 1 - math.exp(-(19 + 21 * progress) * state.elapsed))
 				else target
 			shoe = foot.swingFrom:Lerp(foot.swingGoal, smooth(progress))
 			local gap = basis.RightVector:Dot(shoe - position) * side
-			shoe += basis.RightVector * side * math.max(0, 0.15 * scale - gap) * smooth(progress * 3)
+			local open = smooth(progress * 3)
+			local minGap = (0.16 + state.shuffle * 0.095) * scale
+			shoe += basis.RightVector * side * math.max(0, minGap - gap) * math.max(open, state.shuffle * 0.96)
+			shoe += basis.RightVector * side * (0.058 + 0.072 * state.shuffle) * math.sin(progress * math.pi) * scale
 			local liftPhase = progress + 0.12 * math.sin(math.pi * progress) * state.run
 			local swing = math.sin(math.pi * liftPhase) ^ 1.45
 			lift = swing
-				* (0.16 + state.run * 0.21 + state.sprint * 0.13)
-				* (1 - state.defense * 0.22)
+				* (0.17 + state.run * 0.235 + state.sprint * 0.21)
+				* (1 - state.defense * 0.25 - state.shuffle * 0.24)
+				* (1 + 0.1 * side * state.sideways)
 				* (1 - brace)
-			tilt = -math.sin(progress * TAU) * swing * (0.20 + state.run * 0.18)
+			tilt = -math.sin(progress * TAU)
+				* swing
+				* (0.22 + state.run * 0.23 + state.sprint * 0.09)
+				* (1 - 0.58 * state.shuffle)
+				* (1 - 1.6 * state.backward)
 		end
 		foot.planted = planted
+	end
+	if tap > 0.02 and not pivot and not forced then
+		local carry = smooth(tap / 0.96)
+		shoe = shoe:Lerp(neutral + travel * (0.4 * scale), carry)
+		foot.planted, foot.anchor, landing = false, nil, false
+		foot.restFrom = nil
+		foot.swingFrom = shoe
+		foot.swingGoal = nil
+		foot.releasePhase = math.min(phase, 0.89)
 	end
 	if landing and not forced and strides then
 		foot.heelAt = state.time
@@ -307,7 +411,18 @@ local function updatePivot(visual, state, brace, touch)
 	end
 end
 
-function Locomotion.planFeet(visual, state, brace, touchSide, touch, support, supportSide, slide)
+function Locomotion.planFeet(
+	visual,
+	state,
+	brace,
+	touchSide,
+	touch,
+	support,
+	supportSide,
+	slide,
+	strikeSide,
+	strike
+)
 	updatePivot(visual, state, brace, touch)
 	local first = 1
 	if not state.advancing and support < 0.22 then
@@ -323,14 +438,19 @@ function Locomotion.planFeet(visual, state, brace, touchSide, touch, support, su
 		local index = if step == 1 then first else 3 - first
 		local side = if index == 1 then -1 else 1
 		local supportHold = if side == supportSide and (touchSide ~= side or touch < 0.23) then support else 0
-		placeShoe(visual, state, index, brace, if touchSide == side then touch else 0, supportHold)
+		local tap = if touchSide == side then touch else 0
+		if side == strikeSide then
+			tap = math.max(tap, strike or 0)
+		end
+		placeShoe(visual, state, index, brace, tap, supportHold)
 		-- During a slide the boot travels with the hips. Do not retain the last
 		-- standing anchor while the gesture extends the leading leg.
 		if slide and slide > 0 then
 			local foot = visual.feet[index]
 			foot.target = foot.target:Lerp(state.position + state.basis.RightVector * (side * 0.33), slide)
 			foot.shoe = state.position + (foot.target - state.position) * state.scale
-			foot.anchor = if foot.planted then foot.shoe else nil
+			foot.anchor, foot.restFrom, foot.planted = nil, nil, false
+			foot.swingFrom, foot.swingGoal = foot.shoe, nil
 			foot.facing = state.basis.Rotation
 			foot.lift *= 1 - slide
 			foot.landing = false
@@ -352,7 +472,7 @@ end
 
 function Locomotion.drop(state, needed: number): number
 	local target = math.min(needed, if state.pivotFoot then 0.43 else 0.39)
-	state.drop = math.max(target, damp(state.drop, target, 16, state.elapsed))
+	state.drop = math.max(target, damp(state.drop, target, 19, state.elapsed))
 	return state.drop
 end
 

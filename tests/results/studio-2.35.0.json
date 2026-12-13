@@ -1,0 +1,1541 @@
+{
+ "date": "2026-12-13",
+ "baseline": "c00f52de3ea4d038a21fc95578731cc37736daf4",
+ "version": "2.35.0",
+ "sha256": "7BE9084C97869BDBFA61A2DE63DF06CF435C21E9C5E0C95C2FC6C2D0BF459F7F",
+ "protocol": "Tests Studio. old235 = 2.34.0 en édition, flowFinal235 = 2.35.0 sur le serveur Play Solo. Simulation à 60 Hz. Poses échantillonnées à 60, 30 et 20 Hz. Les positions des ballons du test de poses sont prescrites. Les traces caméra rapprochée proviennent de situations préparées dans une copie. Le dernier type de contact peut précéder la séquence. Seules les variations de la trace marquent un changement.",
+ "units": "step, body, hand = déplacement maximal en studs entre poses, translation du joueur déduite. torsoTurn en degrés. cross mesure l’inversion latérale des chaussures, slip la dérive au sol sur une ancre stable, below la profondeur sous la pelouse, miss l’écart entre le repère du pied et la surface du ballon au contact prescrit.",
+ "old235": {
+  "20": {
+   "diveHighRight": {
+    "torsoTurn": 46.3347,
+    "samples": 38,
+    "step": 0.8198,
+    "body": 0.7322,
+    "below": 0,
+    "cross": 0,
+    "pins": 38,
+    "hand": 2.6022,
+    "slip": 0.0515
+   },
+   "keeperPunt": {
+    "torsoTurn": 17.7183,
+    "samples": 148,
+    "step": 0.5861,
+    "body": 0.0238,
+    "below": 0,
+    "cross": 0,
+    "pins": 168,
+    "hand": 0.6038,
+    "slip": 0.0455
+   },
+   "slide": {
+    "torsoTurn": 34.3124,
+    "samples": 148,
+    "step": 1.4601,
+    "body": 0.5556,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 99,
+    "hand": 1.0133,
+    "slip": 0.0767
+   },
+   "shoot": {
+    "torsoTurn": 33.0841,
+    "samples": 148,
+    "step": 1.5415,
+    "body": 0.3809,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 71,
+    "hand": 1.0079,
+    "slip": 0.0209
+   },
+   "keeperThrow": {
+    "torsoTurn": 19.1891,
+    "samples": 38,
+    "step": 0.177,
+    "body": 0.161,
+    "below": 0,
+    "cross": 0,
+    "pins": 44,
+    "hand": 1.0652,
+    "slip": 0.014
+   },
+   "tackle": {
+    "torsoTurn": 14.0614,
+    "samples": 148,
+    "step": 1.6656,
+    "body": 0.5206,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 73,
+    "hand": 0.83,
+    "slip": 0.0273
+   },
+   "fall": {
+    "torsoTurn": 12.5003,
+    "samples": 41,
+    "step": 0,
+    "body": 0.186,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 12,
+    "hand": 0.4047,
+    "slip": 0
+   },
+   "diveLeft": {
+    "torsoTurn": 50.5726,
+    "samples": 38,
+    "step": 0.7606,
+    "body": 0.6239,
+    "below": 0,
+    "cross": 0,
+    "pins": 38,
+    "hand": 1.2184,
+    "slip": 0.0329
+   },
+   "defense": {
+    "torsoTurn": 8.5746,
+    "samples": 340,
+    "step": 1.2846,
+    "body": 0.1962,
+    "below": 0.0028,
+    "cross": 0.3627,
+    "pins": 269,
+    "hand": 0.3327,
+    "slip": 0
+   },
+   "keeperClear": {
+    "torsoTurn": 20.2632,
+    "samples": 148,
+    "step": 0.8938,
+    "body": 0.0527,
+    "below": 0,
+    "cross": 0,
+    "pins": 168,
+    "hand": 0.4958,
+    "slip": 0.0206
+   },
+   "pass": {
+    "torsoTurn": 15.2211,
+    "miss": 0.0319,
+    "samples": 148,
+    "step": 1.6493,
+    "body": 0.4237,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 77,
+    "hand": 0.6793,
+    "slip": 0.0075
+   },
+   "stride": {
+    "torsoTurn": 36.2695,
+    "samples": 340,
+    "step": 1.3758,
+    "body": 0.2189,
+    "below": 0.0028,
+    "cross": 0.2,
+    "pins": 196,
+    "hand": 1.1036,
+    "slip": 0
+   },
+   "smother": {
+    "torsoTurn": 31.3054,
+    "samples": 38,
+    "step": 0.1654,
+    "body": 0.7949,
+    "below": 0,
+    "cross": 0,
+    "pins": 38,
+    "hand": 1.1383,
+    "slip": 0.0271
+   },
+   "control": {
+    "step": 2.2314,
+    "torsoTurn": 14.5221,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 0,
+    "samples": 164,
+    "hand": 0.7363,
+    "body": 0.3955
+   },
+   "saveLow": {
+    "torsoTurn": 19.7669,
+    "samples": 38,
+    "step": 0,
+    "body": 0.6629,
+    "below": 0,
+    "cross": 0,
+    "pins": 38,
+    "hand": 0.8301,
+    "slip": 0
+   },
+   "saveJump": {
+    "torsoTurn": 12.8441,
+    "samples": 38,
+    "step": 0.7775,
+    "body": 0.8874,
+    "below": 0,
+    "cross": 0,
+    "pins": 38,
+    "hand": 2.5046,
+    "slip": 0.0025
+   },
+   "interrupt": {
+    "torsoTurn": 31.7248,
+    "samples": 26,
+    "step": 1.1762,
+    "body": 0.2756,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 42,
+    "hand": 0.6058,
+    "slip": 0.9614
+   },
+   "keeper": {
+    "torsoTurn": 12.1297,
+    "samples": 340,
+    "step": 1.3142,
+    "body": 0.2054,
+    "below": 0,
+    "cross": 0.7044,
+    "pins": 187,
+    "hand": 0.6281,
+    "slip": 0
+   }
+  },
+  "30": {
+   "diveHighRight": {
+    "torsoTurn": 29.7105,
+    "samples": 57,
+    "step": 0.7807,
+    "body": 0.4711,
+    "below": 0,
+    "cross": 0,
+    "pins": 58,
+    "hand": 1.7194,
+    "slip": 0.0187
+   },
+   "keeperPunt": {
+    "torsoTurn": 11.7979,
+    "samples": 220,
+    "step": 0.4908,
+    "body": 0.0174,
+    "below": 0,
+    "cross": 0,
+    "pins": 248,
+    "hand": 0.4107,
+    "slip": 0.0014
+   },
+   "slide": {
+    "torsoTurn": 29.6039,
+    "samples": 220,
+    "step": 1.2698,
+    "body": 0.4735,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 156,
+    "hand": 0.8528,
+    "slip": 0.009
+   },
+   "shoot": {
+    "torsoTurn": 26.0878,
+    "samples": 220,
+    "step": 1.6123,
+    "body": 0.3968,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 140,
+    "hand": 0.9668,
+    "slip": 0.0209
+   },
+   "keeperThrow": {
+    "torsoTurn": 12.9305,
+    "samples": 57,
+    "step": 0.121,
+    "body": 0.1101,
+    "below": 0,
+    "cross": 0,
+    "pins": 66,
+    "hand": 0.7414,
+    "slip": 0.0004
+   },
+   "tackle": {
+    "torsoTurn": 15.2409,
+    "miss": 0.0275,
+    "samples": 220,
+    "step": 1.5033,
+    "body": 0.381,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 144,
+    "hand": 0.7621,
+    "slip": 0.0098
+   },
+   "fall": {
+    "torsoTurn": 8.5383,
+    "samples": 62,
+    "step": 0,
+    "body": 0.1339,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 18,
+    "hand": 0.2714,
+    "slip": 0
+   },
+   "diveLeft": {
+    "torsoTurn": 32.4966,
+    "samples": 57,
+    "step": 0.4865,
+    "body": 0.3993,
+    "below": 0,
+    "cross": 0,
+    "pins": 58,
+    "hand": 1.0313,
+    "slip": 0.0118
+   },
+   "defense": {
+    "torsoTurn": 5.7826,
+    "samples": 508,
+    "step": 0.895,
+    "body": 0.1754,
+    "below": 0.0028,
+    "cross": 0.3741,
+    "pins": 454,
+    "hand": 0.2289,
+    "slip": 0
+   },
+   "keeperClear": {
+    "torsoTurn": 13.4776,
+    "miss": 0.0408,
+    "samples": 220,
+    "step": 0.5938,
+    "body": 0.0388,
+    "below": 0,
+    "cross": 0,
+    "pins": 248,
+    "hand": 0.3317,
+    "slip": 0.0006
+   },
+   "pass": {
+    "torsoTurn": 11.7418,
+    "samples": 220,
+    "step": 1.1362,
+    "body": 0.2626,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 152,
+    "hand": 0.4938,
+    "slip": 0.0075
+   },
+   "stride": {
+    "torsoTurn": 27.2202,
+    "samples": 508,
+    "step": 0.9477,
+    "body": 0.2249,
+    "below": 0.0028,
+    "cross": 0.1691,
+    "pins": 340,
+    "hand": 0.826,
+    "slip": 0
+   },
+   "smother": {
+    "torsoTurn": 20.0555,
+    "samples": 57,
+    "step": 0.1126,
+    "body": 0.509,
+    "below": 0,
+    "cross": 0,
+    "pins": 58,
+    "hand": 0.7315,
+    "slip": 0.0097
+   },
+   "control": {
+    "step": 2.1168,
+    "torsoTurn": 10.1836,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 0,
+    "samples": 248,
+    "hand": 0.5539,
+    "body": 0.3586
+   },
+   "saveLow": {
+    "torsoTurn": 12.6336,
+    "samples": 57,
+    "step": 0,
+    "body": 0.424,
+    "below": 0,
+    "cross": 0,
+    "pins": 58,
+    "hand": 0.5267,
+    "slip": 0
+   },
+   "saveJump": {
+    "torsoTurn": 8.2689,
+    "samples": 57,
+    "step": 0.6311,
+    "body": 0.5703,
+    "below": 0,
+    "cross": 0,
+    "pins": 58,
+    "hand": 1.6336,
+    "slip": 0.0009
+   },
+   "interrupt": {
+    "torsoTurn": 25.1065,
+    "samples": 38,
+    "step": 1.057,
+    "body": 0.2611,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 62,
+    "hand": 0.6121,
+    "slip": 0.9841
+   },
+   "keeper": {
+    "torsoTurn": 7.8148,
+    "samples": 508,
+    "step": 0.853,
+    "body": 0.1592,
+    "below": 0,
+    "cross": 0.692,
+    "pins": 351,
+    "hand": 0.4214,
+    "slip": 0
+   }
+  },
+  "60": {
+   "diveHighRight": {
+    "torsoTurn": 16.8794,
+    "samples": 113,
+    "step": 0.4897,
+    "body": 0.2672,
+    "below": 0,
+    "cross": 0,
+    "pins": 116,
+    "hand": 1.0032,
+    "slip": 0.0016
+   },
+   "keeperPunt": {
+    "torsoTurn": 6.5288,
+    "miss": 0.0405,
+    "samples": 436,
+    "step": 0.4886,
+    "body": 0.0104,
+    "below": 0,
+    "cross": 0,
+    "pins": 504,
+    "hand": 0.2068,
+    "slip": 0.0014
+   },
+   "slide": {
+    "torsoTurn": 15.1846,
+    "miss": 0.0201,
+    "samples": 436,
+    "step": 0.5951,
+    "body": 0.2486,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 317,
+    "hand": 0.4799,
+    "slip": 0.009
+   },
+   "shoot": {
+    "torsoTurn": 20.6099,
+    "miss": 0.0369,
+    "samples": 436,
+    "step": 1.2175,
+    "body": 0.3142,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 283,
+    "hand": 0.6079,
+    "slip": 0.0006
+   },
+   "keeperThrow": {
+    "torsoTurn": 6.5208,
+    "samples": 113,
+    "step": 0.065,
+    "body": 0.0592,
+    "below": 0,
+    "cross": 0,
+    "pins": 134,
+    "hand": 0.4031,
+    "slip": 0.0004
+   },
+   "tackle": {
+    "torsoTurn": 8.4396,
+    "miss": 0.0275,
+    "samples": 436,
+    "step": 1.1915,
+    "body": 0.3566,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 289,
+    "hand": 0.453,
+    "slip": 0.0008
+   },
+   "fall": {
+    "torsoTurn": 4.2932,
+    "samples": 123,
+    "step": 0,
+    "body": 0.067,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 38,
+    "hand": 0.1399,
+    "slip": 0
+   },
+   "diveLeft": {
+    "torsoTurn": 18.4287,
+    "samples": 113,
+    "step": 0.2785,
+    "body": 0.2265,
+    "below": 0,
+    "cross": 0,
+    "pins": 116,
+    "hand": 0.5687,
+    "slip": 0.001
+   },
+   "defense": {
+    "torsoTurn": 3.78,
+    "samples": 1012,
+    "step": 0.4334,
+    "body": 0.2302,
+    "below": 0.0028,
+    "cross": 0.2708,
+    "pins": 1047,
+    "hand": 0.2377,
+    "slip": 0
+   },
+   "keeperClear": {
+    "torsoTurn": 7.108,
+    "miss": 0.0408,
+    "samples": 436,
+    "step": 0.3132,
+    "body": 0.0202,
+    "below": 0,
+    "cross": 0,
+    "pins": 504,
+    "hand": 0.1752,
+    "slip": 0.0006
+   },
+   "pass": {
+    "torsoTurn": 10.8395,
+    "miss": 0.0319,
+    "samples": 436,
+    "step": 0.9571,
+    "body": 0.25,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 309,
+    "hand": 0.4207,
+    "slip": 0.0075
+   },
+   "stride": {
+    "torsoTurn": 13.4856,
+    "samples": 1012,
+    "step": 0.6099,
+    "body": 0.2143,
+    "below": 0.0028,
+    "cross": 0.0933,
+    "pins": 750,
+    "hand": 0.4453,
+    "slip": 0
+   },
+   "smother": {
+    "torsoTurn": 11.3768,
+    "samples": 113,
+    "step": 0.0566,
+    "body": 0.2887,
+    "below": 0,
+    "cross": 0,
+    "pins": 116,
+    "hand": 0.4145,
+    "slip": 0.0008
+   },
+   "control": {
+    "step": 2.2129,
+    "torsoTurn": 6.0468,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 0,
+    "samples": 492,
+    "hand": 0.4435,
+    "body": 0.3512
+   },
+   "saveLow": {
+    "torsoTurn": 7.1665,
+    "samples": 113,
+    "step": 0,
+    "body": 0.2405,
+    "below": 0,
+    "cross": 0,
+    "pins": 116,
+    "hand": 0.3003,
+    "slip": 0
+   },
+   "saveJump": {
+    "torsoTurn": 4.6898,
+    "samples": 113,
+    "step": 0.391,
+    "body": 0.3235,
+    "below": 0,
+    "cross": 0,
+    "pins": 116,
+    "hand": 0.956,
+    "slip": 0.0001
+   },
+   "interrupt": {
+    "torsoTurn": 24.1679,
+    "samples": 76,
+    "step": 1.057,
+    "body": 0.2605,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 128,
+    "hand": 0.5468,
+    "slip": 0.9841
+   },
+   "keeper": {
+    "torsoTurn": 4.6636,
+    "samples": 1012,
+    "step": 0.4732,
+    "body": 0.1923,
+    "below": 0,
+    "cross": 0.6877,
+    "pins": 798,
+    "hand": 0.2661,
+    "slip": 0
+   }
+  }
+ },
+ "flowFinal235": {
+  "20": {
+   "diveHighRight": {
+    "torsoTurn": 29.9992,
+    "samples": 38,
+    "step": 0.9478,
+    "body": 0.5557,
+    "below": 0,
+    "cross": 0,
+    "pins": 36,
+    "hand": 1.7377,
+    "slip": 0.0244
+   },
+   "keeperPunt": {
+    "torsoTurn": 16.5702,
+    "samples": 148,
+    "step": 0.9632,
+    "body": 0.0259,
+    "below": 0,
+    "cross": 0,
+    "pins": 145,
+    "hand": 0.6634,
+    "slip": 0
+   },
+   "slide": {
+    "torsoTurn": 23.3067,
+    "samples": 148,
+    "step": 1.2947,
+    "body": 0.4212,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 91,
+    "hand": 0.8958,
+    "slip": 0.0276
+   },
+   "shoot": {
+    "torsoTurn": 22.3668,
+    "samples": 148,
+    "step": 0.9766,
+    "body": 0.2493,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 69,
+    "hand": 0.9034,
+    "slip": 0
+   },
+   "keeperThrow": {
+    "torsoTurn": 15.7614,
+    "samples": 38,
+    "step": 0.1333,
+    "body": 0.2012,
+    "below": 0,
+    "cross": 0,
+    "pins": 35,
+    "hand": 0.9186,
+    "slip": 0.0198
+   },
+   "tackle": {
+    "torsoTurn": 12.4887,
+    "samples": 148,
+    "step": 0.9766,
+    "body": 0.2522,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 70,
+    "hand": 0.8363,
+    "slip": 0
+   },
+   "fall": {
+    "torsoTurn": 14.6541,
+    "samples": 41,
+    "step": 0.1846,
+    "body": 0.2454,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 12,
+    "hand": 0.386,
+    "slip": 0
+   },
+   "diveLeft": {
+    "torsoTurn": 31.421,
+    "samples": 38,
+    "step": 0.4509,
+    "body": 0.4524,
+    "below": 0,
+    "cross": 0,
+    "pins": 36,
+    "hand": 1.0004,
+    "slip": 0.0156
+   },
+   "defense": {
+    "torsoTurn": 7.8263,
+    "samples": 340,
+    "step": 1.0233,
+    "body": 0.2367,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 199,
+    "hand": 0.2509,
+    "slip": 0
+   },
+   "keeperClear": {
+    "torsoTurn": 14.8632,
+    "samples": 148,
+    "step": 0.7567,
+    "body": 0.065,
+    "below": 0,
+    "cross": 0,
+    "pins": 145,
+    "hand": 0.4381,
+    "slip": 0
+   },
+   "pass": {
+    "torsoTurn": 12.7545,
+    "miss": 0.0374,
+    "samples": 148,
+    "step": 1.6244,
+    "body": 0.2493,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 74,
+    "hand": 0.6899,
+    "slip": 0.0068
+   },
+   "stride": {
+    "torsoTurn": 33.7784,
+    "samples": 340,
+    "step": 1.5418,
+    "body": 0.2537,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 178,
+    "hand": 1.01,
+    "slip": 0
+   },
+   "smother": {
+    "torsoTurn": 23.5698,
+    "samples": 38,
+    "step": 0.1654,
+    "body": 0.5918,
+    "below": 0,
+    "cross": 0,
+    "pins": 36,
+    "hand": 0.8628,
+    "slip": 0.0148
+   },
+   "control": {
+    "step": 1.0814,
+    "torsoTurn": 12.1313,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 0,
+    "samples": 164,
+    "hand": 0.6623,
+    "body": 0.1682
+   },
+   "saveLow": {
+    "torsoTurn": 18.8253,
+    "samples": 38,
+    "step": 0.1717,
+    "body": 0.6173,
+    "below": 0,
+    "cross": 0,
+    "pins": 33,
+    "hand": 0.796,
+    "slip": 0.0116
+   },
+   "saveJump": {
+    "torsoTurn": 11.3502,
+    "samples": 38,
+    "step": 0.7224,
+    "body": 0.6394,
+    "below": 0,
+    "cross": 0,
+    "pins": 33,
+    "hand": 1.8187,
+    "slip": 0
+   },
+   "interrupt": {
+    "torsoTurn": 21.5606,
+    "samples": 26,
+    "step": 0.7908,
+    "body": 0.1619,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 34,
+    "hand": 0.5334,
+    "slip": 0
+   },
+   "keeper": {
+    "torsoTurn": 7.8714,
+    "samples": 340,
+    "step": 1.1836,
+    "body": 0.3265,
+    "below": 0,
+    "cross": 0,
+    "pins": 149,
+    "hand": 0.346,
+    "slip": 0
+   }
+  },
+  "30": {
+   "diveHighRight": {
+    "torsoTurn": 20.8474,
+    "samples": 57,
+    "step": 0.6399,
+    "body": 0.3923,
+    "below": 0,
+    "cross": 0,
+    "pins": 56,
+    "hand": 1.244,
+    "slip": 0
+   },
+   "keeperPunt": {
+    "torsoTurn": 11.2766,
+    "samples": 220,
+    "step": 0.5587,
+    "body": 0.0184,
+    "below": 0,
+    "cross": 0,
+    "pins": 223,
+    "hand": 0.4633,
+    "slip": 0
+   },
+   "slide": {
+    "torsoTurn": 21.7735,
+    "samples": 220,
+    "step": 0.8111,
+    "body": 0.3353,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 156,
+    "hand": 0.9016,
+    "slip": 0.0102
+   },
+   "shoot": {
+    "torsoTurn": 20.0383,
+    "samples": 220,
+    "step": 0.7066,
+    "body": 0.3903,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 131,
+    "hand": 1.0305,
+    "slip": 0
+   },
+   "keeperThrow": {
+    "torsoTurn": 10.7772,
+    "samples": 57,
+    "step": 0.1177,
+    "body": 0.176,
+    "below": 0,
+    "cross": 0,
+    "pins": 55,
+    "hand": 0.6428,
+    "slip": 0.0006
+   },
+   "tackle": {
+    "torsoTurn": 12.1395,
+    "miss": 0.0275,
+    "samples": 220,
+    "step": 1.2685,
+    "body": 0.2416,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 133,
+    "hand": 0.7695,
+    "slip": 0
+   },
+   "fall": {
+    "torsoTurn": 10.0104,
+    "samples": 62,
+    "step": 0.1252,
+    "body": 0.1668,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 18,
+    "hand": 0.2591,
+    "slip": 0
+   },
+   "diveLeft": {
+    "torsoTurn": 21.7855,
+    "samples": 57,
+    "step": 0.3091,
+    "body": 0.3057,
+    "below": 0,
+    "cross": 0,
+    "pins": 56,
+    "hand": 0.6875,
+    "slip": 0
+   },
+   "defense": {
+    "torsoTurn": 5.5252,
+    "samples": 508,
+    "step": 0.6614,
+    "body": 0.1954,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 346,
+    "hand": 0.2053,
+    "slip": 0
+   },
+   "keeperClear": {
+    "torsoTurn": 10.2065,
+    "miss": 0.0408,
+    "samples": 220,
+    "step": 0.6422,
+    "body": 0.0437,
+    "below": 0,
+    "cross": 0,
+    "pins": 223,
+    "hand": 0.3207,
+    "slip": 0
+   },
+   "pass": {
+    "torsoTurn": 8.1144,
+    "samples": 220,
+    "step": 1.0494,
+    "body": 0.2852,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 142,
+    "hand": 0.4787,
+    "slip": 0.0068
+   },
+   "stride": {
+    "torsoTurn": 25.6372,
+    "samples": 508,
+    "step": 1.0018,
+    "body": 0.2451,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 322,
+    "hand": 0.7957,
+    "slip": 0
+   },
+   "smother": {
+    "torsoTurn": 16.4567,
+    "samples": 57,
+    "step": 0.1126,
+    "body": 0.4093,
+    "below": 0,
+    "cross": 0,
+    "pins": 56,
+    "hand": 0.5994,
+    "slip": 0
+   },
+   "control": {
+    "step": 0.6882,
+    "torsoTurn": 8.4758,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 0,
+    "samples": 248,
+    "hand": 0.4569,
+    "body": 0.2495
+   },
+   "saveLow": {
+    "torsoTurn": 12.5113,
+    "samples": 57,
+    "step": 0.1136,
+    "body": 0.4102,
+    "below": 0,
+    "cross": 0,
+    "pins": 53,
+    "hand": 0.5269,
+    "slip": 0.0041
+   },
+   "saveJump": {
+    "torsoTurn": 8.0133,
+    "samples": 57,
+    "step": 0.5383,
+    "body": 0.4509,
+    "below": 0,
+    "cross": 0,
+    "pins": 53,
+    "hand": 1.3007,
+    "slip": 0
+   },
+   "interrupt": {
+    "torsoTurn": 19.5888,
+    "samples": 38,
+    "step": 0.6272,
+    "body": 0.2,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 52,
+    "hand": 0.6586,
+    "slip": 0
+   },
+   "keeper": {
+    "torsoTurn": 5.1904,
+    "samples": 508,
+    "step": 0.7891,
+    "body": 0.2752,
+    "below": 0,
+    "cross": 0,
+    "pins": 301,
+    "hand": 0.2787,
+    "slip": 0
+   }
+  },
+  "60": {
+   "diveHighRight": {
+    "torsoTurn": 10.4307,
+    "samples": 113,
+    "step": 0.338,
+    "body": 0.1986,
+    "below": 0,
+    "cross": 0,
+    "pins": 114,
+    "hand": 0.6345,
+    "slip": 0
+   },
+   "keeperPunt": {
+    "torsoTurn": 6.0249,
+    "miss": 0.0405,
+    "samples": 436,
+    "step": 0.3587,
+    "body": 0.0095,
+    "below": 0,
+    "cross": 0,
+    "pins": 464,
+    "hand": 0.2459,
+    "slip": 0
+   },
+   "slide": {
+    "torsoTurn": 12.3218,
+    "miss": 0.0201,
+    "samples": 436,
+    "step": 0.6007,
+    "body": 0.198,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 317,
+    "hand": 0.5255,
+    "slip": 0.0102
+   },
+   "shoot": {
+    "torsoTurn": 13.7365,
+    "miss": 0.0371,
+    "samples": 436,
+    "step": 0.4136,
+    "body": 0.1794,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 276,
+    "hand": 0.7516,
+    "slip": 0
+   },
+   "keeperThrow": {
+    "torsoTurn": 5.4706,
+    "samples": 113,
+    "step": 0.0802,
+    "body": 0.1447,
+    "below": 0,
+    "cross": 0,
+    "pins": 117,
+    "hand": 0.3406,
+    "slip": 0.0006
+   },
+   "tackle": {
+    "torsoTurn": 10.6521,
+    "miss": 0.0275,
+    "samples": 436,
+    "step": 0.6983,
+    "body": 0.1393,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 280,
+    "hand": 0.642,
+    "slip": 0
+   },
+   "fall": {
+    "torsoTurn": 5.0336,
+    "samples": 123,
+    "step": 0.0632,
+    "body": 0.0843,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 38,
+    "hand": 0.1334,
+    "slip": 0
+   },
+   "diveLeft": {
+    "torsoTurn": 10.9163,
+    "samples": 113,
+    "step": 0.1632,
+    "body": 0.1556,
+    "below": 0,
+    "cross": 0,
+    "pins": 106,
+    "hand": 0.3665,
+    "slip": 0
+   },
+   "defense": {
+    "torsoTurn": 3.3927,
+    "samples": 1012,
+    "step": 0.304,
+    "body": 0.1193,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 829,
+    "hand": 0.1229,
+    "slip": 0
+   },
+   "keeperClear": {
+    "torsoTurn": 5.2306,
+    "miss": 0.0408,
+    "samples": 436,
+    "step": 0.3244,
+    "body": 0.0261,
+    "below": 0,
+    "cross": 0,
+    "pins": 464,
+    "hand": 0.1911,
+    "slip": 0
+   },
+   "pass": {
+    "torsoTurn": 8.6356,
+    "miss": 0.0313,
+    "samples": 436,
+    "step": 0.9506,
+    "body": 0.1549,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 302,
+    "hand": 0.3802,
+    "slip": 0.0068
+   },
+   "stride": {
+    "torsoTurn": 12.5467,
+    "samples": 1012,
+    "step": 0.6122,
+    "body": 0.1977,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 745,
+    "hand": 0.4127,
+    "slip": 0
+   },
+   "smother": {
+    "torsoTurn": 8.2468,
+    "samples": 113,
+    "step": 0.0566,
+    "body": 0.205,
+    "below": 0,
+    "cross": 0,
+    "pins": 114,
+    "hand": 0.2997,
+    "slip": 0
+   },
+   "control": {
+    "step": 0.4916,
+    "torsoTurn": 4.2703,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 0,
+    "samples": 492,
+    "hand": 0.2452,
+    "body": 0.1449
+   },
+   "saveLow": {
+    "torsoTurn": 6.7179,
+    "samples": 113,
+    "step": 0.0586,
+    "body": 0.2202,
+    "below": 0,
+    "cross": 0,
+    "pins": 109,
+    "hand": 0.2952,
+    "slip": 0.0004
+   },
+   "saveJump": {
+    "torsoTurn": 5.2001,
+    "samples": 113,
+    "step": 0.276,
+    "body": 0.228,
+    "below": 0,
+    "cross": 0,
+    "pins": 108,
+    "hand": 0.6603,
+    "slip": 0
+   },
+   "interrupt": {
+    "torsoTurn": 11.1647,
+    "samples": 76,
+    "step": 0.5045,
+    "body": 0.1117,
+    "below": 0.0028,
+    "cross": 0,
+    "pins": 110,
+    "hand": 0.4923,
+    "slip": 0
+   },
+   "keeper": {
+    "torsoTurn": 2.9134,
+    "samples": 1012,
+    "step": 0.374,
+    "body": 0.1527,
+    "below": 0,
+    "cross": 0,
+    "pins": 732,
+    "hand": 0.1694,
+    "slip": 0
+   }
+  }
+ },
+ "pivot234": "48 demi-tours. Dérive maximale 0.0032 stud, hauteur maximale 0.0125 stud, au moins 3 images d’appui par essai, réponse minimale 1.06 studs/s dès le premier pas serveur.",
+ "pivot235": "48 demi-tours. Dérive maximale 0.0032 stud, hauteur maximale 0.0125 stud, au moins 4 images d’appui par essai, réponse minimale 1.06 studs/s dès le premier pas serveur.",
+ "turn235": {
+  "0": {
+   "kept": 18,
+   "stop": 2.2152099609375,
+   "peak": 2.102349042892456,
+   "back": 0.3
+  },
+  "90": {
+   "kept": 18,
+   "stop": 3.030951499938965,
+   "peak": 2.033864974975586,
+   "back": 0.5666666666666667
+  },
+  "135": {
+   "kept": 18,
+   "stop": 2.4475698471069336,
+   "peak": 2.071934938430786,
+   "back": 0.31666666666666665
+  },
+  "180": {
+   "kept": 18,
+   "stop": 2.139531135559082,
+   "peak": 2.10870361328125,
+   "back": 0.2833333333333333
+  }
+ },
+ "motion235": {
+  "bytes": 947,
+  "pausePackets": 0,
+  "live": 286,
+  "resumed": 286,
+  "ackMs": 39,
+  "paused": 286,
+  "packets": 460,
+  "offBall": false,
+  "firstDisplacementMs": 90
+ },
+ "kits235": {
+  "actors": 25,
+  "woven": 25,
+  "meshes": 429,
+  "links": 982
+ },
+ "replay235": {
+  "maxPositionError": 0,
+  "distance": 16.736677169799805,
+  "compared": 2416,
+  "sampleCount": 52,
+  "maxAxisError": 0.00007721596921328455
+ },
+ "quick235": "Engagement court, deux frappes en première intention et quatre annulations vérifiés",
+ "match235seq": {
+  "1": "Kickoff/H10/nil",
+  "2": "Playing/H07/nil",
+  "3": "Playing/H07/H07",
+  "4": "Playing/H07/A10",
+  "5": "Playing/H07/nil",
+  "6": "Playing/H07/A11",
+  "7": "Playing/H07/nil",
+  "8": "Playing/H07/A09",
+  "9": "Playing/H07/nil",
+  "10": "Playing/H06/nil",
+  "11": "Playing/H08/nil",
+  "12": "Playing/H08/A10",
+  "13": "Playing/H08/nil"
+ },
+ "restart235seq": {
+  "1": "Kickoff/H10/nil",
+  "2": "Playing/H07/nil",
+  "3": "Playing/H07/H07",
+  "4": "Playing/H07/A10",
+  "5": "Playing/H07/nil",
+  "6": "Playing/H10/nil",
+  "7": "Playing/H10/A08",
+  "8": "Playing/H10/nil",
+  "9": "Playing/H09/A11"
+ },
+ "prepared": {
+  "trace-pace": " 0 Playing/-/dribble/-",
+  "trace-lateral": " 0 Playing/-/dribble/-",
+  "trace-duo": " 0 Playing/-/dribble/H11 24 Playing/pass/pass/- 40 Playing/-/pass/- 44 Playing/-/receive/H07 48 Playing/-/dribble/H07 72 Playing/-/pass/- 92 Playing/-/receive/H11 96 Playing/-/dribble/H11",
+  "trace-ball": " 0 Playing/-/dribble/H11 104 Playing/shoot/dribble/H11 112 Playing/shoot/shoot/- 132 Playing/-/shoot/- 136 Playing/-/bounce/-",
+  "trace-ground": " 0 Playing/-/dribble/- 20 Playing/tackle/dribble/- 44 Playing/-/dribble/- 64 Playing/slide/dribble/- 72 Playing/slide/tackle/- 88 Playing/slide/receive/H11 96 Playing/slide/dribble/H11 108 Playing/-/dribble/H11",
+  "trace-fall": " 0 Playing/-/bounce/H11 4 Playing/-/dribble/H11 36 FreeKick/-/dribble/-",
+  "trace-d1": " 0 Playing/-/shoot/- 8 Playing/diveRight/shoot/- 20 Playing/diveRight/save/- 60 Playing/-/save/-",
+  "trace-d6": " 0 Playing/-/pass/- 20 Playing/diveHighRight/pass/- 36 Playing/diveHighRight/save/- 76 Playing/diveHighRight/bounce/- 80 Playing/-/bounce/-",
+  "trace-d4": " 0 Playing/-/shoot/- 8 Playing/saveJump/shoot/- 16 Playing/saveJump/save/A01 56 Playing/-/save/A01 112 Playing/keeperThrow/save/A01 136 Playing/keeperThrow/pass/- 160 Playing/-/pass/- 164 Playing/-/bounce/- 168 Playing/-/receive/A02 176 Playing/-/dribble/A02",
+  "trace-d8": " 0 Playing/-/dribble/H11 20 Playing/smother/dribble/H11 24 Playing/smother/save/A01 72 Playing/-/save/A01 112 Playing/keeperPunt/save/A01 136 Playing/keeperPunt/pass/- 160 Playing/-/pass/-"
+ },
+ "shortMatch": {
+  "clock": 5400,
+  "phase": "Fulltime",
+  "seq": [
+   [
+    "1-Menu",
+    0
+   ],
+   [
+    "1-Kickoff",
+    0
+   ],
+   [
+    "1-Playing",
+    0
+   ],
+   [
+    "1-Goal",
+    1992
+   ],
+   [
+    "1-Kickoff",
+    1992
+   ],
+   [
+    "1-Playing",
+    1994
+   ],
+   [
+    "1-Halftime",
+    2700
+   ],
+   [
+    "2-Kickoff",
+    2700
+   ],
+   [
+    "2-Playing",
+    2700
+   ],
+   [
+    "2-Goal",
+    4182
+   ],
+   [
+    "2-Kickoff",
+    4182
+   ],
+   [
+    "2-Playing",
+    4183
+   ],
+   [
+    "2-Fulltime",
+    5400
+   ]
+  ],
+  "score": [
+   0,
+   2
+  ],
+  "inputCycles": 69
+ },
+ "smoke": 319,
+ "keeper": {
+  "1": {
+   "held": 2,
+   "goals": 14,
+   "attempted": 7,
+   "tries": 21,
+   "saved": 7
+  },
+  "2": {
+   "held": 1,
+   "goals": 10,
+   "attempted": 11,
+   "tries": 21,
+   "saved": 11
+  },
+  "3": {
+   "held": 1,
+   "goals": 10,
+   "attempted": 11,
+   "tries": 21,
+   "saved": 11
+  }
+ },
+ "passing": 33,
+ "commandLine": {
+  "base": [
+   "Difficulty 1 | 0-1 | 5-1 shots | 2-45 completed passes | 0-2 saves | 0 restarts",
+   "Difficulty 2 | 0-2 | 4-2 shots | 3-43 completed passes | 0-0 saves | 2 restarts",
+   "Difficulty 3 | 1-1 | 6-1 shots | 2-42 completed passes | 0-4 saves | 0 restarts",
+   "Three complete matches verified, with halftime, saves, goals, restarts, pause and replay.",
+   "319 targeted gameplay scenarios passed.",
+   "14 replay buffer checks passed (194 frames, 1909736 bytes).",
+   "6 shootout presentation checks passed."
+  ],
+  "-Academy": [
+   "movement | Completed 4/4 | gold | 4.43s | 0 fautes | 0 commandes",
+   "sprint | Completed 4/4 | gold | 4.90s | 0 fautes | 0 commandes",
+   "carry | Completed 4/4 | gold | 4.03s | 0 fautes | 0 commandes",
+   "slalom | Completed 5/5 | silver | 6.17s | 2 fautes | 0 commandes",
+   "shield | Completed 3/3 | gold | 3.97s | 0 fautes | 0 commandes",
+   "short_pass | Completed 3/3 | gold | 3.32s | 0 fautes | 3 commandes",
+   "through | Completed 2/2 | gold | 2.67s | 0 fautes | 2 commandes",
+   "long_pass | Completed 2/2 | gold | 2.55s | 0 fautes | 2 commandes",
+   "cross | Completed 2/2 | gold | 2.42s | 0 fautes | 2 commandes",
+   "power_shot | Completed 2/2 | gold | 1.50s | 0 fautes | 2 commandes",
+   "finesse | Completed 2/2 | gold | 1.78s | 0 fautes | 2 commandes",
+   "chip | Completed 1/1 | gold | 0.62s | 0 fautes | 1 commandes",
+   "one_on_one | Completed 2/2 | gold | 4.42s | 0 fautes | 2 commandes",
+   "standing | Completed 2/2 | gold | 1.60s | 0 fautes | 2 commandes",
+   "sliding | Completed 2/2 | gold | 2.02s | 0 fautes | 2 commandes",
+   "jockey | Completed 3/3 | gold | 3.00s | 0 fautes | 0 commandes",
+   "intercept | Completed 2/2 | gold | 5.62s | 0 fautes | 0 commandes",
+   "switch | Completed 3/3 | gold | 1.62s | 0 fautes | 3 commandes",
+   "free_kick | Completed 1/1 | gold | 1.48s | 0 fautes | 2 commandes",
+   "corner | Completed 1/1 | gold | 1.73s | 0 fautes | 1 commandes",
+   "penalty | Completed 2/2 | gold | 4.05s | 0 fautes | 10 commandes",
+   "throw_in | Completed 2/2 | gold | 3.83s | 0 fautes | 2 commandes",
+   "goal_kick | Completed 2/2 | gold | 6.47s | 0 fautes | 2 commandes",
+   "23/23 exercices terminés, avec médaille, relance et retour au centre.",
+   "Tutoriel | Completed 8/8 | 11.78s"
+  ],
+  "-Academy -Keyboard -AcademyClub 3": [
+   "movement | Completed 4/4 | gold | 4.58s | 0 fautes | 0 commandes",
+   "sprint | Completed 4/4 | gold | 5.00s | 0 fautes | 0 commandes",
+   "carry | Completed 4/4 | gold | 4.08s | 0 fautes | 0 commandes",
+   "slalom | Completed 5/5 | bronze | 6.37s | 4 fautes | 0 commandes",
+   "shield | Completed 3/3 | gold | 3.97s | 0 fautes | 0 commandes",
+   "short_pass | Completed 3/3 | gold | 3.32s | 0 fautes | 3 commandes",
+   "through | Completed 2/2 | gold | 2.68s | 0 fautes | 2 commandes",
+   "long_pass | Completed 2/2 | gold | 2.58s | 0 fautes | 2 commandes",
+   "cross | Completed 2/2 | gold | 2.42s | 0 fautes | 2 commandes",
+   "power_shot | Completed 2/2 | gold | 1.50s | 0 fautes | 2 commandes",
+   "finesse | Completed 2/2 | gold | 1.83s | 0 fautes | 2 commandes",
+   "chip | Completed 1/1 | gold | 0.60s | 0 fautes | 1 commandes",
+   "one_on_one | Completed 2/2 | gold | 4.35s | 0 fautes | 2 commandes",
+   "standing | Completed 2/2 | gold | 1.60s | 0 fautes | 2 commandes",
+   "sliding | Completed 2/2 | gold | 1.98s | 0 fautes | 2 commandes",
+   "jockey | Completed 3/3 | gold | 3.00s | 0 fautes | 0 commandes",
+   "intercept | Completed 2/2 | gold | 5.68s | 0 fautes | 0 commandes",
+   "switch | Completed 3/3 | gold | 1.62s | 0 fautes | 3 commandes",
+   "free_kick | Completed 1/1 | silver | 10.55s | 2 fautes | 6 commandes",
+   "corner | Completed 1/1 | gold | 1.73s | 0 fautes | 1 commandes",
+   "penalty | Completed 2/2 | silver | 13.43s | 2 fautes | 20 commandes",
+   "throw_in | Completed 2/2 | gold | 3.83s | 0 fautes | 2 commandes",
+   "goal_kick | Completed 2/2 | gold | 6.63s | 0 fautes | 2 commandes",
+   "23/23 exercices terminés, avec médaille, relance et retour au centre.",
+   "Tutoriel | Completed 8/8 | 11.77s"
+  ],
+  "-AISituations": [
+   "profondeur vers le BU lancé et en jeu, période 1 (through → A10)",
+   "passe en profondeur jouée devant le receveur",
+   "passe dans la course réceptionnée par le BU",
+   "profondeur vers le BU lancé et en jeu, période 2 (through → A10)",
+   "passe en profondeur jouée devant le receveur",
+   "le passeur écarte le BU tant qu'il est hors-jeu (pass → A10)",
+   "la fermeture du couloir empêche la profondeur forcée (pass → A08)",
+   "centre vers le BU dans la surface (cross → A10)",
+   "centre récupéré par le BU dans la surface",
+   "renversement vers l'ailier dégagé face à un bloc décalé (lob → A11)",
+   "renversement récupéré par l'ailier de l'autre côté du terrain",
+   "le renversement attend que le couloir de départ soit dégagé (lob → A11)",
+   "prise de tir sur une ouverture dans la surface (shoot → sans cible)",
+   "le BU attaque l'espace devant une défense haute (axe 1.00)",
+   "le DC conserve la couverture de la contre-attaque",
+   "transition offensive détectée à la récupération",
+   "appel vertical dès la récupération (axe 0.94)",
+   "la contre-attaque cherche rapidement le BU devant le ballon (through → A10)",
+   "équipe menée en fin de match plus haute",
+   "pas d'urgence tardive dès la première période",
+   "le joueur libre anticipe la trajectoire du ballon (axes 0.11, -0.38)",
+   "le joueur placé sur la trajectoire intercepte en jeu",
+   "premier défenseur au pressing sur le porteur",
+   "deuxième défenseur sur la ligne de passe",
+   "deux menaces couvertes par deux défenseurs",
+   "marquage attribué une seule fois à H10",
+   "marquage attribué une seule fois à H09",
+   "27 focused AI scenarios passed."
+  ],
+  "-KeeperSituations": [
+   "low\tsaveLow\tsaveLow\t1\tH01\tPlaying\t7",
+   "waist\tsave\tsave\t1\tH01\tPlaying\t7",
+   "high\tsaveHigh\tsaveHigh\t1\tH01\tPlaying\t7",
+   "jump\tsaveJump\tsaveJump\t1\tH01\tPlaying\t7",
+   "left\tdiveLeft\tdiveLeft\t1\tnil\tPlaying\t7",
+   "right\tdiveRight\tdiveRight\t1\tnil\tPlaying\t7",
+   "highLeft\tdiveHighLeft\tdiveHighLeft\t1\tnil\tPlaying\t7",
+   "highRight\tdiveHighRight\tdiveHighRight\t1\tnil\tPlaying\t7",
+   "wide\tnil\tnil\t0\tnil\tGoal\tnil",
+   "smother\tsmother\tsmother\t1\tH01\tPlaying\t1",
+   "pausedDive\tdiveHighRight\tdiveHighRight\t1\tnil\tPlaying\t7",
+   "keeperThrow\tnil\tkeeperThrow\tnil\tnil\tnil\tnil",
+   "keeperPunt\tnil\tkeeperPunt\tnil\tnil\tnil\tnil",
+   "keeperClear\tnil\tkeeperClear\tnil\tnil\tnil\tnil",
+   "shootout\tnil\tdiveRight\tnil\tnil\tnil\tnil",
+   "shootout\tnil\tdiveLeft\tnil\tnil\tnil\tnil",
+   "pausedShootout\tnil\tdiveLeft\tnil\tnil\tnil\tnil",
+   "17 goalkeeper scenarios passed."
+  ]
+ },
+ "normalizedSourceCheck": {
+  "algorithm": "Luau bytes, strip CR and surrounding whitespace, hash = (hash * 131 + byte) mod 2147483647, initial value zero",
+  "release": {
+   "Match": 353960785,
+   "Constants": 519053029,
+   "FootballerLocomotion": 703238709,
+   "FootballGesture": 91180327,
+   "RefereeReactions": 78870256,
+   "Arena": 1388070321,
+   "testHook": false,
+   "Footballers": 187528941
+  },
+  "camera": {
+   "Match": 353960785,
+   "Constants": 519053029,
+   "FootballerLocomotion": 703238709,
+   "FootballGesture": 91180327,
+   "RefereeReactions": 78870256,
+   "Arena": 1388070321,
+   "testHook": true,
+   "Footballers": 187528941
+  }
+ }
+}

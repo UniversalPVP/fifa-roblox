@@ -2,6 +2,7 @@
 
 | Ressource | Provenance | Conditions et suivi |
 |---|---|---|
+| Animations 2.35.0 | Dix images et trois vidéos de PLEIN AXE enregistrées dans Roblox Studio. Deux matchs rapides et une copie de prise de vue pour les gros plans. | Modèles, sons et poses procédurales du projet. Aucune nouvelle ressource externe. |
 | Gardiens 2.34.0 | Neuf images et trois vidéos de PLEIN AXE enregistrées dans Roblox Studio. Un match rapide et des situations préparées sur une copie locale du jeu. | Modèles, animations procédurales et sons du projet. Aucune nouvelle ressource externe. |
 | Passes 2.33.0 | Neuf images et trois extraits de match rapide enregistrés dans la place locale de PLEIN AXE sous Roblox Studio. | Images, modèles et son du jeu. Aucune nouvelle ressource externe. |
 | Déplacements 2.32.0 | Neuf images et trois vidéos issues de la place locale dans Roblox Studio, avec le son du jeu et un plan rapproché de contrôle. | Captures de PLEIN AXE. Aucune nouvelle ressource externe. |

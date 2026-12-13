@@ -21,6 +21,7 @@ local CIRCLE_RADIUS = Constants.Field.CenterCircleRadius
 local GOAL_HALF_WIDTH = Constants.Field.GoalHalfWidth
 local GOAL_HEIGHT = Constants.Field.GoalHeight
 local GOAL_DEPTH = Constants.Field.GoalDepth
+local MotionTune = Constants.Animation
 local BALL_RADIUS = Constants.Ball.Radius
 local POST_WIDTH = Constants.Ball.PostRadius * 2
 local PENALTY_DEPTH = Constants.Field.PenaltyDepth
@@ -330,11 +331,11 @@ local function ballTouchPose(motion, time, position, basis, preferredSide)
 		local speed = drift.Magnitude
 		if speed > 5 and delta.Magnitude < 8 and delta.Y < 1.4 and delta:Dot(drift) < 0 then
 			local wait = (delta.Magnitude - Constants.Ball.ControlRadius) / speed
-			if wait >= 0 and wait < 0.125 then
+			if wait >= 0 and wait < MotionTune.TrapLead then
 				local point = motion.approach + drift * wait
 				local lateral = basis.RightVector:Dot(point - position)
 				local side = if math.abs(lateral) < 0.23 then preferredSide else math.sign(lateral)
-				return 0.79 * smoothStep(1 - wait / 0.125), side, point, true
+				return 0.92 * smoothStep(1 - wait / MotionTune.TrapLead), side, point, true
 			end
 		end
 	end
@@ -342,33 +343,44 @@ local function ballTouchPose(motion, time, position, basis, preferredSide)
 		and time - motion.receiveTime <= 0.145
 		and (not motion.touchTime or motion.receiveTime > motion.touchTime)
 	local contactAt = if receiving then motion.receiveTime else motion.touchTime
-	if contactAt and time - contactAt <= 0.145 then
+	local best, foot, point, absorbing = 0, nil, nil, false
+	if contactAt and time >= contactAt and time - contactAt <= 0.145 then
 		local age = time - contactAt
 		local atBall = if receiving then motion.receiveBall else motion.touchBall
 		local side = (if receiving then motion.receiveFoot else motion.touchFoot) or preferredSide
-		if motion.ballVelocity and motion.carrying and atBall then
-			-- Follow the outside of the ball briefly before returning to the swing.
-			atBall += motion.ballVelocity * math.min(age, 0.065) * (if receiving then 0.42 else 0.72)
+		if atBall then
+			local advance = motion.ballVelocity or Vector3.zero
+			local relative = advance - (motion.velocity or Vector3.zero)
+			atBall += (advance - relative * math.clamp(age / 0.115, 0, 1) * 0.46) * math.min(age, 0.091)
+			if receiving then
+				atBall -= basis.LookVector * (smoothStep(age / 0.12) * 0.20)
+			end
+			best = 1 - smoothStep((age - 0.017) / (if receiving then 0.125 else 0.098))
+			foot, point, absorbing = side, atBall, receiving == true
 		end
-		return 1 - smoothStep((age - 0.014) / (if receiving then 0.124 else 0.094)),
-			side,
-			atBall,
-			receiving == true
 	end
+	-- The next stride may start before the previous touch has faded.
+	-- A zero-weight old touch must not silence its approach.
 	if motion.carrying and motion.nextTouchTime and motion.ballPosition then
 		local wait = motion.nextTouchTime - time
 		local offset = motion.ballPosition - position
-		if wait > 0 and wait < 0.108 and offset.Magnitude < 2.5 then
-			local lateral = basis.RightVector:Dot(offset)
+		if wait >= 0 and wait < MotionTune.CarryLead and offset.Magnitude < 2.7 then
+			local rolling = motion.ballVelocity or Vector3.zero
+			local drag = Constants.Ball.Friction
+			local target = motion.ballPosition
+				+ rolling * ((1 - math.exp(-drag * wait)) / drag)
+				- (motion.velocity or Vector3.zero) * wait
+			local lateral = basis.RightVector:Dot(target - position)
 			local side = if math.abs(lateral) < 0.18
 				then motion.predictedFoot or preferredSide
 				else math.sign(lateral)
-			local target = motion.ballPosition
-				+ ((motion.ballVelocity or Vector3.zero) - (motion.velocity or Vector3.zero)) * wait
-			return 0.91 * smoothStep(1 - wait / 0.108), side, target, false
+			local weight = 0.96 * smoothStep(1 - wait / MotionTune.CarryLead)
+			if weight > best then
+				return weight, side, target, false
+			end
 		end
 	end
-	return 0, nil, nil, false
+	return best, foot, point, absorbing
 end
 
 local function reachBall(shoe, ball, strikeDirection, position, basis, side, scale, weight, receiving)
@@ -401,12 +413,23 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 	local basis, travel = locomotion.basis, locomotion.travel
 	local sprint, jockey = locomotion.sprint, locomotion.defense
 	local gestureFoot = (motion and motion.actionFoot) or visual.preferredLeg
+	local style = (motion and motion.kickStyle) or action
 	local gesture, contact = FootballGesture.sample(
-		action,
+		style,
 		actionTime or 0,
 		motion and motion.actionDuration,
 		motion and motion.contactTime,
-		gestureFoot
+		gestureFoot,
+		motion and motion.kickPower
+	)
+	gesture, gestureFoot = FootballGesture.transition(
+		locomotion,
+		action,
+		actionTime or 0,
+		gestureFoot,
+		gesture,
+		contact,
+		motion and motion.contactTime
 	)
 	-- Do not pull back a foot already offered to an incoming pass. Meet it on
 	-- the instep and guide it through the strike as the ball slows in the trap.
@@ -434,8 +457,11 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 	locomotion.ready = ready
 	ready *= 1 - gesture.brace
 	local reaction = (motion and motion.reaction) or RefereeReactions.Neutral
+	local prep = ready * (0.6 + alert * 0.4)
 	local balance = if ready > 0.01
-		then math.sin((time + visual.idleOffset) * 3.1) * ready * (1 - smoothStep(speed / 4))
+		then (math.sin((time + visual.idleOffset) * 2.65) * 0.73 + math.sin(time * 1.17) * 0.27)
+			* prep
+			* (1 - smoothStep(speed / 4))
 		else 0
 	local lookYaw = if motion and motion.keeperReady then motion.keeperScan or 0 else 0
 	if reaction.lookAt then
@@ -462,6 +488,26 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 	local sideOfBall = touchSide or visual.preferredLeg
 	local support = math.max(gesture.support, touchWeight * 0.72)
 	local supportSide = if gesture.support > 0.22 then -gestureFoot else -sideOfBall
+	local strike = math.max(contact, gesture.support * 0.84, math.abs(gesture.leg) * 0.45)
+	local driving = motion
+		and motion.contactTime
+		and (action == "pass" or action == "shoot" or action == "tackle" or action == "slide")
+	if driving and actionTime and actionTime < motion.contactTime then
+		local remaining = motion.contactTime - actionTime
+		-- Short passes allow only three simulation steps. Start releasing the
+		-- swing foot on the first one, without bringing contact forward.
+		strike = math.max(strike, 0.26 * smoothStep(1 - remaining / 0.115))
+	end
+	local grounded = reaction.ground or 0
+	local glide = if action == "slide"
+		then smoothStep((actionTime or 0) / 0.105) * (1 - smoothStep(
+			((actionTime or 0) - MotionTune.SlideRise) / 0.34
+		))
+		else 0
+	local fall = math.max(grounded, glide)
+	local detached = if diving or action == "smother"
+		then smoothStep(gesture.brace) * smoothStep(math.abs(gesture.roll) + math.abs(gesture.pitch))
+		else 0
 	Locomotion.planFeet(
 		visual,
 		locomotion,
@@ -470,16 +516,27 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 		touchWeight,
 		support,
 		supportSide,
-		if action == "slide" then smoothStep((actionTime or 0) / 0.095) else 0
+		math.max(fall, detached),
+		gestureFoot,
+		strike
 	)
 	local torso, run, stride, breath = Locomotion.torso(
 		visual,
 		locomotion,
 		RIG_HEIGHT,
-		gesture.pitch + cushion * 0.09 + reaction.pitch - ready * 0.11,
-		gesture.rise + spring - touchWeight * 0.06 - cushion * 0.095 + reaction.rise - ready * 0.19,
+		gesture.pitch - cushion * 0.065 + reaction.pitch - prep * 0.145,
+		gesture.rise
+			+ spring
+			- touchWeight * 0.06
+			- cushion * 0.095
+			+ reaction.rise
+			- prep * 0.225
+			- math.abs(balance) * 0.037,
 		gesture.roll + balance * 0.031 - cushion * sideOfBall * 0.06 + reaction.roll * mirror,
-		gesture.yaw - cushion * sideOfBall * 0.16 + math.clamp(lookYaw * 0.55, -0.56, 0.56),
+		gesture.yaw
+			- cushion * sideOfBall * 0.215
+			+ touchWeight * sideOfBall * 0.064
+			+ math.clamp(lookYaw * 0.55, -0.56, 0.56),
 		gesture.advance + reaction.advance + punch * 0.14,
 		brace
 	)
@@ -499,6 +556,9 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 		if foot.planted ~= false and foot.lift < 0.015 and not kicking and brace < 0.91 then
 			local drop = AthletePose.supportDrop(torso, foot.facing, side, foot.target + UP * SHOE_HEIGHT)
 			neededDrop = math.max(neededDrop, drop)
+		elseif not kicking and brace < 0.85 and foot.lift < 0.14 and foot.phase and foot.phase > 0.83 then
+			local load = AthletePose.supportDrop(torso, foot.facing, side, foot.target + UP * SHOE_HEIGHT)
+			neededDrop = math.max(neededDrop, math.min(0.23, load) * smoothStep((foot.phase - 0.83) / 0.16))
 		end
 	end
 	torso -= UP * Locomotion.drop(locomotion, neededDrop)
@@ -522,7 +582,9 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 		+ jockey * 0.28
 		+ math.abs(locomotion.lean) * 0.13
 		+ reaction.spread
-		+ ready * 0.23
+		+ prep * 0.285
+		+ locomotion.shuffle * 0.075 * (1 - brace)
+		+ touchWeight * 0.085
 		+ balance * 0.024
 	visual.frames[1] = torso
 	visual.frames[6] = CFrame.new(position.X, 0.023, position.Z)
@@ -552,6 +614,8 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 		local preferred = side == gestureFoot
 		local tap = if touchSide == side then touchWeight else 0
 		local kick = if preferred then gesture.leg else gesture.trailing
+		local loading = side == mirror
+		kick += if loading then (reaction.extension or 0) else -(reaction.tuck or 0)
 		local foot = visual.feet[index]
 		local shoe = foot.target
 		local elevation = SHOE_HEIGHT + foot.lift + math.max(0, gesture.rise) * 0.75 + spring
@@ -559,10 +623,15 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 			then 0.11
 			else 0.075)
 		shoe += travel * (tap * (if receiving then 0.07 else 0.22)) + basis.LookVector * kick + UP * elevation
+		if grounded > 0 then
+			shoe += basis.RightVector * (mirror * grounded * (if loading then 0.30 else 0.07)) + UP * (grounded * (if loading
+				then 0.115
+				else 0.02))
+		end
 		if diving then
 			local extension = math.abs(gesture.roll)
 			shoe -= basis.RightVector * (gestureFoot * extension * (if preferred then 0.44 else 0.68))
-			shoe += UP * (extension * (if preferred then 0.19 else 0.38))
+			shoe += UP * (extension * (if preferred then 0.115 else 0.34))
 		end
 		if preferred then
 			shoe += basis.RightVector * (side * gesture.across)
@@ -582,8 +651,56 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 		elseif touchBall and tap > 0 then
 			shoe = reachBall(shoe, touchBall, nil, position, basis, side, scale, tap, receiving)
 		end
+		-- Keep the swing continuous when a running gait is interrupted mid-step.
+		-- Release the previous swing relative to the hips, never slow the root or
+		-- miss an actual impact. A load-bearing sole stays in world space.
+		local reaching = math.max(tap, if preferred then strike else 0)
+		local peakContact = math.max(if preferred then contact else 0, tap)
+		local localBoot = shoe - position
+		if
+			not foot.planted
+			and foot.lastOffset
+			and locomotion.elapsed > 0
+			and (reaching > 0 or foot.guided or touchWeight > 0.02 or strike > 0.02 or diving or locomotion.shuffle > 0.35 or locomotion.backward > 0.35)
+			and fall < 0.7
+		then
+			local delta = localBoot - foot.lastOffset
+			local distance = delta.Magnitude
+			local permitted = (
+				if reaching > 0
+					then 20
+					elseif diving then 24
+					elseif locomotion.shuffle > 0.35 or locomotion.backward > 0.35 then 22
+					else 17
+			) * locomotion.elapsed
+			if distance > permitted then
+				local alpha = math.max(permitted / distance, smoothStep((peakContact - 0.60) / 0.38))
+				localBoot = foot.lastOffset:Lerp(localBoot, alpha)
+				shoe = position + localBoot
+				reaching = math.max(reaching, 0.01)
+			end
+		end
+		foot.lastOffset, foot.guided = localBoot, reaching > 0
+		if diving and gesture.rise > -0.75 then
+			-- Let trailing boots follow the airborne pelvis. If the leg would
+			-- be fully extended, lift the ankle instead of snapping it under the hip.
+			local hip = torso * Vector3.new(side * AthletePose.HipX, AthletePose.HipY, 0)
+			local gap = shoe - hip
+			local span = AthletePose.UpperLeg + AthletePose.LowerLeg - 0.08
+			local drop = math.sqrt(math.max(0.20, span * span - gap.X * gap.X - gap.Z * gap.Z))
+			local raiseBoot = math.max(0, hip.Y - drop - 0.1 - shoe.Y)
+			shoe += UP * raiseBoot * smoothStep((gesture.rise + 0.75) / 0.69)
+		end
+		if not foot.planted and not diving and fall < 0.01 and strike < 0.01 and tap < 0.01 and brace < 0.35 then
+			local gap = basis.RightVector:Dot(shoe - position) * side
+			if gap < 0.105 then
+				shoe += basis.RightVector * side * (0.105 - gap)
+			end
+		end
 		local ankle = if preferred then gesture.ankle else 0
-		local instep = if action == "pass" and preferred then gesture.brace * 0.28 else 0
+		local instep = if action == "pass" and preferred
+			then gesture.brace * (if style == "through" then 0.13 else 0.31)
+			else 0
 		local toe = -0.09 + instep + tap * (if receiving then 0.22 else 0.055)
 		visual.frames[index + 3], visual.frames[index + 6], visual.frames[index + 8] = AthletePose.leg(
 			torso,
@@ -603,7 +720,7 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 				+ gesture.flex
 				+ (if side == 1 then gesture.rightFlex else 0)
 				- raise * 0.21
-				+ ready * 0.20
+				+ prep * 0.285
 				+ balance * side * 0.055
 				- punch * 0.11,
 			0.11,
@@ -612,12 +729,13 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 		visual.frames[index + 1], visual.frames[index + 10], visual.frames[index + 12] = AthletePose.arm(
 			torso,
 			side,
-			side * (armSwing - gesture.arm * visual.preferredLeg)
+			side * (armSwing - gesture.arm * gestureFoot)
 				- run * (0.08 + 0.16 * sprint) * (1 - brace)
 				+ raise * 1.65
 				+ (if side == 1 then gesture.rightArm else gesture.leftArm)
 				+ breath * 0.053
-				+ ready * 0.32
+				+ prep * 0.37
+				+ side * locomotion.sideways * 0.065 * ready
 				- side * balance * 0.056
 				- jockey * 0.14
 				+ (if side == mirror then reaction.arm else reaction.counterArm),
@@ -651,6 +769,28 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 				basis.RightVector,
 				BALL_RADIUS / scale,
 				reach,
+				visual.frames[index + 10],
+				visual.frames[index + 12]
+			)
+		end
+		-- Load the lower palm, then release it as the knees come under the hips.
+		local palm = if not loading then reaction.braceHand or 0 else 0
+		if action == "slide" and side == -gestureFoot then
+			palm = smoothStep((glide - 0.22) / 0.75)
+		end
+		if diving and preferred and not (motion and motion.heldBall) then
+			palm = smoothStep((math.abs(gesture.roll) - 0.55) / 0.65)
+				* (1 - reach)
+				* smoothStep((-gesture.rise - 0.45) / 0.98)
+		end
+		if palm > 0.01 then
+			local pt = torso.Position + basis.RightVector * (side * 0.78) + basis.LookVector * 0.41
+			visual.frames[index + 1], visual.frames[index + 10], visual.frames[index + 12] = AthletePose.reachHand(
+				torso,
+				side,
+				Vector3.new(pt.X, position.Y + 0.12, pt.Z),
+				palm,
+				visual.frames[index + 1],
 				visual.frames[index + 10],
 				visual.frames[index + 12]
 			)

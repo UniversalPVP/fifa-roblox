@@ -1,5 +1,31 @@
 # Rapport de tests
 
+## Version 2.35.0 · Appuis, contacts et transitions · 13 décembre 2026
+
+**Parties jouées dans Studio.** Sur la construction Rojo locale, menu, configuration, La Couronne, engagement, déplacement avec clavier virtuel, pause, reprise et retour au menu. Autre lancement en match simple, stade automatique, durée totale 1 min. Match joué jusqu’à 90:00 avec 69 cycles de commandes virtuelles en jeu, Vesper Rive 0–2 Forge d’Onyx. Deux buts suivis de deux réengagements, mi-temps à 45:00, deuxième période, feuille de match et retour au menu. Durée remise à 4 min et stade sur Automatique. Console sans erreur lors des parties sur la construction corrigée. Le journal des phases figure dans shortMatch du fichier [de mesures](tests/results/studio-2.35.0.json) ou Mesures.json dans la galerie.
+
+**Défaut rencontré et corrigé.** Lors d’un premier essai prolongé, un début de touche pouvait libérer l’ancre d’un pied encore choisi comme pivot. Le calcul du pied recevait alors une position absente et interrompait le rendu. Le conflit a été reproduit séparément dans Studio. La nouvelle construction libère le pivot correspondant avant de calculer la trajectoire de la chaussure. Le test couvre désormais les deux pieds avec une touche ou un début de frappe. Le premier essai du test de replay n’avait pas assez de déplacement du ballon. Il a été rejoué sur une action en mouvement.
+
+**Mesures de pose.** [Même parcours](tests/studio-animation-flow.luau) sur la 2.34.0 (c00f52d, édition) et la 2.35.0 (serveur Play Solo). Deux modèles réels isolés, 18 cas, plusieurs phases de foulée, simulation à 60 Hz. Les positions des ballons de ce parcours sont prescrites. Les 12 922 poses par version sont échantillonnées à 60, 30 et 20 Hz. Ces fréquences sont celles du banc de test. Elles ne mesurent pas les FPS du client.
+
+| Maximum observé entre deux poses à 60 Hz, sauf mention | 2.34.0 | 2.35.0 |
+|---|---:|---:|
+| Déplacement de chaussure en contrôle et dribble, translation déduite, studs | 2,2129 | 0,4916 |
+| Même séquence à 30 Hz, studs | 2,1168 | 0,6882 |
+| Déplacement de chaussure en frappe, translation déduite, studs | 1,2175 | 0,4136 |
+| Rotation du buste en interruption de tir | 24,17° | 11,16° |
+| Rotation du buste en plongeon haut à droite | 16,88° | 10,43° |
+| Croisement latéral des chaussures en défense, studs | 0,2708 | 0 |
+| Croisement latéral des chaussures du gardien, studs | 0,6877 | 0 |
+
+Les appuis ne se croisent plus dans les parcours latéraux testés aux trois cadences. À 60 Hz, l’écart maximal entre le repère du pied et la surface du ballon aux contacts prescrits est de 0,0408 stud. Certains maxima restent proches ou augmentent légèrement, par exemple la course (0,6099 à 0,6122 stud par pose) et la glissade (0,5951 à 0,6007). Une interruption de frappe à 20 Hz peut encore produire une rotation de 21,56° entre deux poses.
+
+**Contrôles supplémentaires dans Studio.** 48 demi-tours après sprint, dérive maximale de 0,0032 stud, au moins quatre images d’appui contre trois avant, réponse minimale de 1,06 stud/s au premier pas serveur dans les deux versions. Ballon conservé dans 72 essais de changement de direction en terrain libre. 319 contrôles de jeu, engagement court, deux frappes en première intention et quatre annulations. 33 situations de passe, 30 situations de gardien et 63 tirs au sol. Sur le client, 25 modèles habillés dont 22 joueurs, 286 articulations suivies avant et après pause et aucun paquet de mouvement pendant la fenêtre de pause. Une commande de déplacement a donné 39 ms jusqu’à l’accusé de réception et 90 ms jusqu’au seuil visible. Il s’agit d’un relevé ponctuel. Replay sur 52 échantillons et 16,74 studs de déplacement du ballon, 2 416 comparaisons, erreur de position maximale nulle et erreur d’axe maximale de 0,000078 au plus.
+
+**Vérification en mouvement.** Les deux premiers clips utilisent une copie avec une caméra rapprochée, des positions de départ, des commandes et des trajectoires initiales préparées. Les sept modules modifiés ont été comparés entre les deux constructions. La copie seule contient les commandes de mise en scène. Le premier échange provoquait un hors-jeu et le premier tacle glissé était empêché par une prise de balle anticipée. Les positions initiales ont été corrigées pour filmer la passe du 11 au 7, le retour au 11, le tacle debout tenté, la glissade avec récupération, puis une faute avec chute et relevé. Le second clip montre un plongeon bas, un centre disputé, une prise haute et relance à la main, puis une sortie au sol et un dégagement. La troisième vidéo réunit deux séquences en caméra de jeu de la version livrée. La capture 10 montre la fin du match court.
+
+**Hors Studio et limites.** Trois autres matchs complets simulés en Luau (0–1, 0–2, 1–1), 319 scénarios de jeu, 17 de gardiens, 27 d’IA, 14 de replay et six de séance de tirs au but. Les 23 exercices aboutissent dans les deux configurations simulées. Compilation Luau, StyLua et Selene sur les sources modifiées. Aucun test de cette version sur manette physique, en ligne, sur d’autres machines ou sous forte latence. Les mesures de pose ne garantissent pas l’absence de tout glissement en duel. Toutes les variantes de frappes et toutes les chutes n’ont pas été filmées individuellement.
+
 ## Version 2.34.0 · Gardiens · 13 décembre 2026
 
 **Comparaison dans Studio.** Le même protocole [studio-keeper-reading](tests/studio-keeper-reading.luau) tourne sur la 2.33.0 (c92310f, édition) et sur la 2.34.0 (serveur Play Solo). Il utilise un match indépendant, à 60 pas par seconde, avec les joueurs de champ maintenus en place entre les décisions de l’IA. Trente situations, puis trois séries de 21 tirs au sol, dans chaque version. Les distances sont en studs, les temps en secondes de simulation. Voir [les mesures](tests/results/studio-2.34.0.json) ou Mesures.json dans la galerie.
