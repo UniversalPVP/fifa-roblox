@@ -1,5 +1,34 @@
 # Rapport de tests
 
+## Version 2.31.0 · Appuis, élan et conduite · 13 décembre 2026
+
+**Parcours.** Comparaison avec e54e9b2 (2.30.0). Même attaquant H11 du premier club, 4-3-3, endurance au maximum au départ. Mesures de simulation à 60 pas par seconde avec les vrais modules dans Studio, sans opposition, puis vérification des commandes par Play Solo. [Résultats complets](tests/results/studio-2.31.0.json) et copie Mesures.json dans le ZIP.
+
+| Mesure sur la ligne droite | 2.30.0 | 2.31.0 |
+|---|---:|---:|
+| Course sans ballon, pic en studs/s | 17,23 | 15,03 |
+| Course avec ballon, pic en studs/s | 17,23 | 13,67 |
+| Sprint sans ballon, pic en studs/s | 22,20 | 20,50 |
+| Sprint avec ballon, pic en studs/s | 22,20 | 17,86 |
+| Temps pour atteindre 90 % du pic de sprint sans ballon | 383 ms | 467 ms |
+| Freinage sans ballon après 1,5 s de sprint | 233 ms | 333 ms |
+| Distance de freinage sans ballon | 2,19 studs | 2,93 studs |
+| Avance moyenne du ballon en course sur la dernière demi-seconde | 1,82 stud | 1,45 stud |
+
+**Démarrage et virages.** Le premier pas de simulation ajoute 0,86 stud/s sans ballon et 0,80 avec ballon en départ lancé au sprint depuis le repos. Après inversion, le premier pas enlève 1,12 stud/s dans l’ancien sens de course. L’inversion sans ballon demande environ 317 ms pour effacer la vitesse initiale et atteint 12,22 studs/s dans le nouveau sens au bout de 600 ms. Correction en seconde passe d’un très léger départ à contresens sur une coupe à 135 degrés. L’avance moyenne du ballon passe de 0,95 stud à la marche à 1,45 en course puis 1,86 en sprint. Ces valeurs sont des mesures sur ce joueur et ne remplacent pas une appréciation manette en main.
+
+**Conduite isolée dans Studio.** tests/studio-pace.luau fait varier le moment du changement de direction sur 18 pas, quatre profils par club et quatre clubs. Les deux séries ont été rejouées sur les mêmes configurations. Quand le sprint est relâché, les pertes en terrain libre passent de 32 sur 2 016 à zéro. En gardant le sprint pendant la coupe, elles passent de 347 sur 3 456 à zéro. Écart horizontal maximal de 2,22 studs sur ces séries finales. Les pertes initiales se produisaient notamment quand la balle partait latéralement avant la touche suivante. La portée maximale d’intervention du pied n’a pas été augmentée. En opposition, les tacles et interceptions restent actifs.
+
+**Appuis.** tests/pivot-studio.luau utilise désormais la vitesse de match et, quand le banc change la taille d’un modèle déjà assemblé, actualise ses références d’articulation pour reproduire le montage du jeu. Même procédure sur les deux versions. Les 48 cas à trois échelles et quatre phases de foulée passent. Dérive horizontale maximale de 0,0033 stud, écart vertical maximal de 0,0125 stud et au moins trois images d’appui mesurées sur la nouvelle version. Ce contrôle porte sur les périodes d’ancrage détectées. Les 72 coupes de tests/studio-turn-control.luau passent aussi.
+
+**Arène libre dans Studio.** Ouverture par Continuer, Entraînement, Arène libre et Entrer. tests/studio-pace-input.luau utilise le clavier virtuel pour courir, accélérer, relâcher, repartir, tourner et inverser. Avant, perte au freinage, possession sur 27 des 73 états reçus. Après, possession sur 72 des 72 états, y compris au second passage filmé. Ce décompte porte sur les états reçus. La distance parcourue pendant les 1,2 s de sprint passe de 30,48 à 21,00 studs. L’ancienne arène libre n’utilisait pas la même allure que le match. Le clip rapproché utilise uniquement une caméra temporaire de contrôle, retirée après l’enregistrement. Les deux autres clips montrent les caméras normales.
+
+**Match dans Studio.** Match rapide à La Couronne avec 22 joueurs et trois officiels. Engagement, déplacements, sprint, changement de joueur et opposition. Le clip comporte 18 touches de dribble, 5 passes, 4 réceptions et un tacle, toutes équipes confondues. Contrôle des 25 tenues, de 429 maillages et de 982 liaisons. Au ralenti, 2 416 comparaisons de poses, erreur de position maximale nulle et écart d’axe inférieur à 0,000085. Les 319 contrôles de jeu et le scénario de frappes en première intention passent côté serveur. Pause, reprise et retour au menu vérifiés. Rétablissement du stade automatique, du périphérique par défaut et des six valeurs de réseau initiales. Console finale sans message d’erreur du jeu.
+
+**Réactivité et réserve.** Un contrôle initial des 286 articulations a échoué une fois sous latence puis réussi deux fois dans les mêmes conditions. Origine non établie. La durée de pression de la sonde dépendait de la cadence de rendu. Elle est désormais fixée à 640 ms au lieu de 38 images. Lors des deux essais à durée fixe, 286 articulations actives en jeu, rendues au moteur en pause et récupérées en reprise. Au passage en possession, premier déplacement de la racine supérieur à 0,08 stud observé après 80 ms en local et 308 ms à 229,5 ms de ping simulé. Délai entrant / sortant de 115 / 90 ms, gigue de 35 / 25 ms et pertes de 0,5 % par sens. Une seule mesure par profil à durée fixe. Ce délai inclut la réplication et le rendu. La commande physique et le délai d’un écran réel ne sont pas mesurés. Les cadences de Studio différaient entre les versions, donc aucune conclusion de gain de FPS.
+
+**Hors Studio.** Compilation Luau, Selene et vérification Git. Trois matchs complets simulés en ligne de commande. Les 319 scénarios de jeu, 27 cas d’IA, 17 cas de gardien, 14 tests de ralenti et 6 de présentation des tirs au but passent. Deux parcours automatisés des 23 exercices et des 8 étapes du tutoriel réussis, dont un en mode clavier avec le troisième club. En cours de réglage, l’exercice de sprint bloquait au dernier portique à cause d’un seuil fixe. Le seuil est maintenant lié à la vitesse de course du joueur et exige toujours le sprint. Pas de match complet manuel dans Studio, de manette physique ni d’essai sur serveur distant pour cette passe.
+
 ## Version 2.30.0 · Réseau et fluidité du match · 13 décembre 2026
 
 **Ce qui a changé.** Les mouvements fréquents n’ont plus à attendre la livraison fiable de toutes les poses précédentes. Les décisions, les contacts, le score, les intentions et les profils conservent leur chemin serveur. Le client reconstruit les mouvements articulés, absorbe les écarts entre arrivées et rapproche progressivement les changements de direction hors possession de la confirmation serveur. Le radar et l’enregistreur lisent les poses sans anticipation locale.

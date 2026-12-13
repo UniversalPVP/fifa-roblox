@@ -291,7 +291,14 @@ function Ball:moveOwned(time: number, dt: number)
 	local direction = if speed >= 2.0 then Math.unit(owner.vel, owner.face) else owner.face
 	local rollingSpeed = rolling.Magnitude
 	local braking = owner.brakeTarget ~= nil
+	-- When a cut starts just after the previous touch, the runner can already
+	-- be facing the new line while the rolling ball still leaves the boot.
+	local lateralRoll = math.abs(direction.X * rolling.Z - direction.Z * rolling.X)
+	local cutting = speed > 3
+		and lateralRoll > 3.5
+		and (offset + (rolling - owner.vel) * Tune.CutLookahead).Magnitude > Tune.CarryReach - Tune.CutMargin
 	local correcting = braking
+		or cutting
 		or rollingSpeed > 4
 			and ((speed > 3 and direction:Dot(rolling.Unit) < 0.52) or (rollingSpeed > speed + 6 and offset:Dot(
 				rolling
@@ -303,7 +310,8 @@ function Ball:moveOwned(time: number, dt: number)
 	if time < self.touchAt and (not correcting or time - self.touchTime < minTime) then
 		return
 	end
-	local stride = math.clamp(speed / 25, 0, 1)
+	local stride = math.clamp(speed / 16, 0, 1)
+	local sprint = math.clamp((speed - 12) / 6, 0, 1)
 	-- Do not apply a fresh impulse to a ball already beyond boot range.
 	if gap > Tune.CarryReach + 0.20 * stride then
 		if rollingSpeed > speed and offset:Dot(rolling - owner.vel) > 0 then
@@ -311,8 +319,10 @@ function Ball:moveOwned(time: number, dt: number)
 		end
 		return
 	end
-	local cadence = 0.239 + stride * 0.087 - owner.stats.dribble * 0.049
-	local reach = if owner.protect then 0.64 + stride * 0.34 else Tune.CarryLead + stride * Tune.SprintLead
+	local cadence = 0.222 + stride * 0.048 + sprint * 0.048 - owner.stats.dribble * 0.046
+	local reach = if owner.protect
+		then 0.60 + stride * 0.28
+		else Tune.CarryLead + stride * Tune.RunLead + sprint * Tune.SprintLead
 	if correcting then
 		cadence *= 0.80
 		reach *= 0.85
@@ -323,8 +333,7 @@ function Ball:moveOwned(time: number, dt: number)
 	local foot = if math.abs(offsetSide) > 0.18 then math.sign(offsetSide) else self.touchLeg or preferred
 	local side = if owner.protect then foot else -foot
 	local cross = if correcting then 0 else side * Tune.TouchOffset * math.min(speed / 7, 1)
-	local lead = math.min(reach, 1.52)
-	local target = owner.pos + owner.vel * (cadence * 0.98) + direction * lead + right * cross
+	local target = owner.pos + owner.vel * (cadence * 0.98) + direction * reach + right * cross
 	if braking then
 		-- A sole touch leads the projected stopping point instead of the old sprint.
 		-- No correction is applied between contacts or outside normal boot range.
@@ -341,7 +350,7 @@ function Ball:moveOwned(time: number, dt: number)
 			else foot * 0.24
 		target = owner.pos + advance + guide * 0.72 + right * lateral
 	elseif owner.launch then
-		target += Math.limit(owner.launch * (0.5 * math.min(cadence, 0.17) ^ 2), 0.84)
+		target += Math.limit(owner.launch * (0.5 * math.min(cadence, 0.16) ^ 2), 0.60)
 	end
 	local delta = Math.planar(target - self.pos)
 	local travel = (1 - math.exp(-Tune.Friction * cadence)) / Tune.Friction

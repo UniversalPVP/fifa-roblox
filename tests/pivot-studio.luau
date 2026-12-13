@@ -26,6 +26,7 @@ local function measure(actor, visual, initialGait, brakeTicks, angle)
 	local scale = visual.scale
 	actor.pos, actor.face, actor.vel = start, forward, Vector3.zero
 	actor.stamina = 1
+	actor.matchPace = require(Shared.Constants).Player.MatchPace
 	visual.gait, visual.lastPosition, visual.lastTime, visual.locomotion = initialGait, nil, nil, nil
 	Arena.pose(visual, start, forward, 0, 0)
 
@@ -88,6 +89,10 @@ local ok, result = pcall(function()
 		local rig = Arena.spawnFootballer({ footballers = footballers }, actor)
 		rig.model:ScaleTo(scale)
 		rig.scale = scale
+		-- The fixture rescales a finished rig. Production scales it before binding C1.
+		for _, link in rig.motors do
+			link[4], link[5] = link[3].C1, link[3].C0
+		end
 		for _, gait in { 0.02, 0.27, 0.52, 0.77 } do
 			for _, brakeTicks in { 0, 12 } do
 				for _, angle in { math.pi, math.rad(-165) } do

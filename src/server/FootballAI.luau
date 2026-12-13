@@ -1,6 +1,7 @@
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("PleinAxe")
 local Constants = require(Shared.Constants)
 local Ball = require(script.Parent.Ball)
+local Footballers = require(script.Parent.Footballers)
 local Goalkeeper = require(script.Parent.Goalkeeper)
 local pitch, ballTune, matchTune = Constants.Field, Constants.Ball, Constants.Match
 local aiTune, keeperTune = Constants.AI, Constants.Keeper
@@ -439,9 +440,10 @@ end
 
 local function travelTime(actor, target: Vector3): number
 	local offset = flat(target - actor.pos)
-	local speed = (13.6 + actor.stats.speed * 7.8) * (actor.matchPace or 1) * (0.78 + actor.stamina * 0.48)
+	local speed = Footballers.runSpeed(actor)
+		* (1 + Constants.Player.MatchSprintBoost * math.clamp((actor.stamina - 0.06) / 0.17, 0, 1))
 	local aligned = actor.vel:Dot(unit(offset))
-	local turn = math.max(0, 5 - aligned) * (0.008 + 0.009 * (1 - actor.stats.agility))
+	local turn = math.max(0, 5 - aligned) * (0.012 + 0.011 * (1 - actor.stats.agility))
 	return math.max(0, offset.Magnitude - ballTune.ControlRadius) / speed + turn
 end
 

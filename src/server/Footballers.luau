@@ -33,71 +33,95 @@ function Footballers.nearest(team, point: Vector3, excluded, allowKeeper: boolea
 	return best, smallest or math.huge
 end
 
+-- Resolve the braking and pushing forces in the new running direction.
+-- No delay on input. A loaded leg can spend its grip on the turn or the push,
+-- but cannot apply both at full strength in the same step.
 local function steer(
 	velocity: Vector3,
 	desired: Vector3,
 	acceleration: number,
 	agility: number,
+	carrying: boolean,
 	dt: number
 ): Vector3
-	local targetSpeed = desired.Magnitude
-	if targetSpeed < 0.15 then
-		return velocity + Math.limit(-velocity, acceleration * Tune.MatchBraking * dt)
+	local target = desired.Magnitude
+	local speed = velocity.Magnitude
+	if target < 0.15 then
+		if speed < 0.001 then
+			return Vector3.zero
+		end
+		local planting = 0.64 + 0.36 * math.min(1, speed / Tune.BrakeEase)
+		return velocity * math.max(0, 1 - acceleration * Tune.MatchBraking * planting * dt / speed)
 	end
 
-	local direction = desired / targetSpeed
-	local ahead = velocity:Dot(direction)
-	local lateral = velocity - direction * ahead
-	local lateralSpeed = lateral.Magnitude
-	local reversing = ahead < 0
-	local traction = math.clamp(lateralSpeed / 14, 0, 1)
-	local stride = math.clamp(ahead / math.max(targetSpeed, 5), 0, 1)
-	-- Brake into the turn, push off the supporting leg, then ease towards top speed.
-	local push = Tune.FirstStepDrive * (1 - stride) ^ 2
-	local forwardGrip = if reversing
-		then Tune.ReverseGrip - 0.18 * traction
-		elseif ahead > targetSpeed then 1.42
-		else 1 + push - 0.23 * traction - 0.15 * stride
-	local alongStep = acceleration * forwardGrip * dt
-	local lateralStep = acceleration * (1 + Tune.TurnGrip * (0.55 + 0.45 * agility)) * dt
-	local along = math.clamp(targetSpeed - ahead, -alongStep, alongStep)
-	local across = math.min(lateralSpeed, lateralStep)
-	-- The push along the new line and the braking of sideways momentum share one planted step.
-	local effort = math.max(1, math.sqrt((along / alongStep) ^ 2 + (across / lateralStep) ^ 2))
-	return velocity + (direction * along - Math.unit(lateral) * across) / effort
+	local axis = desired / target
+	local ahead = velocity:Dot(axis)
+	local side = velocity - axis * ahead
+	local across = side.Magnitude
+	local load = math.min(1, speed / 20)
+	local grip = 0.87 + 0.18 * agility
+	local weight = if carrying then 0.93 else 1
+	local speedRatio = math.clamp(ahead / math.max(target, Tune.FootworkSpeed), 0, 1)
+	-- As the cut closes beyond 90°, load the old support foot before
+	-- pushing out. Brake along the old path so the first step never
+	-- kicks sideways *away* from the requested turn on diagonal reversals.
+	local reverse = math.clamp(-ahead / math.max(speed, Tune.FootworkSpeed), 0, 1)
+	local push
+	if ahead > target then
+		-- Easing off sprint keeps more momentum than releasing the stick.
+		push = 0.68 + 0.58 * math.clamp((ahead - target) / 10, 0, 1)
+	else
+		push = (1 + Tune.FirstStepDrive * (1 - speedRatio) ^ 2 - Tune.TopSpeedFalloff * speedRatio ^ 2) * weight
+		push *= 1 - 0.30 * math.min(1, across / 15)
+	end
+	local alongStep = acceleration * push * dt
+	local lateralStep = acceleration * Tune.TurnGrip * grip * (1 - 0.10 * load) * weight * dt
+	local along = math.clamp(target - ahead, -alongStep, alongStep)
+	local lateral = math.min(across, lateralStep)
+	local budget = math.max(1, math.sqrt((along / alongStep) ^ 2 + (lateral / lateralStep) ^ 2))
+	local correction = if across > 0.001 then side * (lateral / across) else side
+	local change = (axis * along - correction) / budget
+	if reverse > 0 then
+		local planting = (axis * 0.34 - velocity.Unit * 0.66) * (acceleration * Tune.ReverseGrip * grip * dt)
+		change = Math.limit(change:Lerp(planting, reverse), (desired - velocity).Magnitude)
+	end
+	return velocity + change
 end
 
-function Footballers.move(actor, dt: number, time: number)
+function Footballers.runSpeed(actor): number
+	return (Tune.BaseSpeed + actor.stats.speed * Tune.SpeedRange)
+		* (actor.matchPace or Tune.MatchPace)
+		* (0.75 + 0.25 * actor.stamina)
+end
+
+function Footballers.move(actor, dt: number, time: number, hasBall: boolean?)
 	if actor.sentOff then
 		return
 	end
 	local stats = actor.stats
 	local intent = Math.limit(actor.intent or Vector3.zero, 1)
 	local stamina = actor.stamina
-	local pace = actor.matchPace or 1
-	local matchMovement = pace < 1
-	local speed = (13.6 + stats.speed * 7.8) * pace
-	if matchMovement then
-		local requestedSprint = if actor.sprint
-				and not actor.protect
-				and not actor.jockey
-				and not (actor.stunUntil and actor.stunUntil > time)
-				and not (actor.slideUntil and actor.slideUntil > time)
-			then math.clamp((intent.Magnitude - 0.32) / 0.55, 0, 1)
-			else 0
-		local effort = requestedSprint * math.clamp((stamina - 0.06) / 0.17, 0, 1)
-		speed *= 1 + Tune.MatchSprintBoost * effort
-		local recovery = 0.074 + 0.06 * stats.stamina
-		local expenditure = 0.12 - 0.045 * stats.stamina
-		stamina += dt * (recovery - requestedSprint * (recovery + expenditure))
-	elseif actor.sprint and stamina > 0.06 and intent.Magnitude > 0.2 then
-		speed *= 1.32
-		stamina -= dt * (0.12 - 0.045 * stats.stamina)
-	else
-		stamina += dt * (0.074 + 0.06 * stats.stamina)
+	local carrying = hasBall == true and not actor.keeper
+	local speed = Footballers.runSpeed(actor)
+	local requestedSprint = if actor.sprint
+			and not actor.protect
+			and not actor.jockey
+			and not (actor.stunUntil and actor.stunUntil > time)
+			and not (actor.slideUntil and actor.slideUntil > time)
+		then math.clamp((intent.Magnitude - 0.32) / 0.55, 0, 1)
+		else 0
+	local effort = requestedSprint * math.clamp((stamina - 0.06) / 0.17, 0, 1)
+	speed *= 1 + Tune.MatchSprintBoost * effort
+	if carrying then
+		-- A close walk needs no speed penalty. A full push exposes the ball.
+		local demand = math.clamp((intent.Magnitude - 0.28) / 0.72, 0, 1)
+		local cost = Tune.ControlCost + (1 - stats.dribble) * Tune.TechniqueCost + effort * Tune.SprintCost
+		speed *= 1 - demand * cost
 	end
+	local recovery = 0.074 + 0.06 * stats.stamina
+	local expenditure = 0.12 - 0.045 * stats.stamina
+	stamina += dt * (recovery - requestedSprint * (recovery + expenditure))
 	actor.stamina = math.clamp(stamina, 0, 1)
-	speed *= 0.75 + 0.25 * actor.stamina
 	if actor.protect then
 		speed *= 0.68
 	elseif actor.jockey then
@@ -112,22 +136,19 @@ function Footballers.move(actor, dt: number, time: number)
 		desired = Vector3.zero
 	end
 	local acceleration = 26 + 36 * stats.acceleration
-	if matchMovement and not sliding then
-		actor.vel = steer(actor.vel, desired, acceleration * Tune.MatchAcceleration, stats.agility, dt)
+	if not sliding then
+		actor.vel = steer(actor.vel, desired, acceleration * Tune.MatchAcceleration, stats.agility, carrying, dt)
 	else
-		if desired.Magnitude < 0.15 then
-			acceleration *= 1.9
-		end
 		actor.vel += Math.limit(desired - actor.vel, acceleration * dt)
 	end
 	-- Only a deliberate cut or a release creates a braking touch.
-	local braking = matchMovement
+	local braking = carrying
 		and not sliding
 		and not actor.pendingFeint
 		and not actor.pendingTackle
 		and previous.Magnitude > 3
 		and previous:Dot(desired) < previous.Magnitude ^ 2 * 0.68
-	actor.launch = if matchMovement
+	actor.launch = if carrying
 			and not sliding
 			and desired.Magnitude > actor.vel.Magnitude + 1
 			and actor.vel:Dot(desired) > 0
@@ -154,8 +175,8 @@ function Footballers.move(actor, dt: number, time: number)
 		if math.abs(angle) > 0.18 then
 			actor.turnSide = math.sign(angle)
 		end
-		local turnLoad = math.clamp(actor.vel.Magnitude / 21, 0, 1)
-		local rate = Tune.TurnSpeed + stats.agility * 3.2 - turnLoad * 2.7
+		local turnLoad = math.clamp(actor.vel.Magnitude / 20, 0, 1)
+		local rate = Tune.TurnSpeed + stats.agility * 3.2 - turnLoad * (if carrying then 3.65 else 3.1)
 		local turn = math.clamp(angle * (1 - math.exp(-dt * (13 + stats.agility * 4))), -rate * dt, rate * dt)
 		local cosine, sine = math.cos(turn), math.sin(turn)
 		actor.face = Math.point(face.X * cosine + face.Z * sine, face.Z * cosine - face.X * sine)

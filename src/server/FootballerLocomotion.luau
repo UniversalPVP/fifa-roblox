@@ -38,8 +38,8 @@ function Locomotion.sample(visual, position: Vector3, face: Vector3, speed: numb
 	local lateral = travel:Dot(basis.RightVector)
 	local backward = smooth((-travel:Dot(basis.LookVector) - 0.1) / 0.75)
 	local targetMove = smooth((pace - 0.15) / 2.85)
-	local targetRun = smooth((pace - 5) / 10)
-	local targetSprint = smooth((pace - 14.8) / (if motion and motion.sprint then 7.5 else 12))
+	local targetRun = smooth((pace - 4.7) / 10)
+	local targetSprint = smooth((pace - 13.4) / (if motion and motion.sprint then 6.7 else 12))
 	local targetJockey = if motion and motion.jockey then 1 else 0
 	local targetCarry = if motion and motion.carrying then 1 else 0
 	local targetDefense = math.max(
@@ -58,7 +58,7 @@ function Locomotion.sample(visual, position: Vector3, face: Vector3, speed: numb
 	elseif elapsed > 0.001 then
 		local accel = (velocity - state.velocity) / elapsed
 		local drive = math.clamp(accel:Dot(basis.LookVector) / 54, -1, 1)
-		local braking = math.clamp((state.pace - pace) / (elapsed * 59), 0, 1)
+		local braking = math.clamp((state.pace - pace) / (elapsed * 55), 0, 1)
 		if state.pace > 11 and braking > 0.58 then
 			state.brakeUntil = time + 0.26
 		end
@@ -76,7 +76,12 @@ function Locomotion.sample(visual, position: Vector3, face: Vector3, speed: numb
 
 	local run, sprint, defense = state.run, state.sprint, state.defense
 	local support = 0.59 - run * 0.22 - sprint * 0.095 + defense * 0.11
-	local cycleLength = 2.5 + pace * 0.157 + run * 0.65 + sprint * 1.25 - defense * 0.76
+	local cycleLength = 2.54
+		+ pace * 0.162
+		+ run * 0.69
+		+ sprint * 1.10
+		- defense * 0.76
+		- state.carrying * run * 0.29
 	-- Count ground covered rather than integrating the last speed over a skipped sample.
 	local covered = if reset or elapsed < 0.001
 		then pace * elapsed

@@ -1,0 +1,1081 @@
+{
+ "date": "2026-12-13",
+ "baseline": "e54e9b2ef51d279fdc3a6497d3b8a8ab79d4ea17",
+ "version": "2.31.0",
+ "sha256": "DA87F02E3579BD6AAB9E7566E3C8855545D6FF1DBC7FE5BDBCB4308964F35787",
+ "units": "Distances en studs, vitesses en studs/s, intervalles en secondes sauf champs en ms. H11, club 1, 4-3-3. La ligne 0 indique un lâcher de direction, 180 une inversion. Les balayages cuts et held utilisent 4 joueurs par club et 4 clubs.",
+ "protocol": "Comparaison des modules originaux dans Studio Edit et des modules livrés dans le serveur Studio Play Solo. Arène libre et match par les boutons normaux, pilotage au clavier virtuel sur les deux versions. Les fréquences de rendu des sessions diffèrent, elles ne constituent pas une mesure de gain de FPS.",
+ "isolated": {
+  "before": {
+   "ball135": {
+    "at300": 2.5398154258728027,
+    "speed300": 16.481996536254883,
+    "t90": 0.3833333333333333,
+    "peakGap": 2.057317018508911,
+    "step": 1.0756136178970337,
+    "contacts": 6,
+    "overrun": 2.675628662109375,
+    "lead": 1.9158089955647788,
+    "before": 2.0051655769348145,
+    "lateral": -0.067280113697052,
+    "response": 1.3544418811798096,
+    "cross": 0.26666666666666666,
+    "kept": true,
+    "at600": 16.990236282348633,
+    "speed100": 6.104238986968994,
+    "peak": 22.196054458618164
+   },
+   "cuts": {
+    "lost": 32,
+    "worst": {
+     "angle": 45,
+     "club": 3,
+     "index": 11,
+     "tick": 64
+    },
+    "cases": 2016,
+    "maximum": 11.835375785827637
+   },
+   "free0": {
+    "at300": 0,
+    "speed300": 16.481996536254883,
+    "t90": 0.3833333333333333,
+    "peakGap": 0,
+    "step": 1.0756136178970337,
+    "contacts": 0,
+    "overrun": 2.1916160583496094,
+    "lead": 0,
+    "before": 0,
+    "lateral": 0,
+    "response": 1.6527729034423828,
+    "cross": 0.23333333333333334,
+    "kept": true,
+    "at600": 0,
+    "speed100": 6.104238986968994,
+    "peak": 22.196054458618164
+   },
+   "ball180": {
+    "at300": 3.4370384216308594,
+    "speed300": 16.481996536254883,
+    "t90": 0.3833333333333333,
+    "peakGap": 2.0051655769348145,
+    "step": 1.0756136178970337,
+    "contacts": 6,
+    "overrun": 2.5353450775146484,
+    "lead": 1.9158089955647788,
+    "before": 2.0051655769348145,
+    "lateral": 1.7670383123101507e-16,
+    "response": 1.4428958892822266,
+    "cross": 0.26666666666666666,
+    "kept": true,
+    "at600": 16.990236282348633,
+    "speed100": 6.104238986968994,
+    "peak": 22.196054458618164
+   },
+   "ball0": {
+    "at300": 0,
+    "speed300": 16.481996536254883,
+    "t90": 0.3833333333333333,
+    "peakGap": 2.0051655769348145,
+    "step": 1.0756136178970337,
+    "contacts": 6,
+    "overrun": 2.1916160583496094,
+    "lead": 1.9158089955647788,
+    "before": 2.0051655769348145,
+    "lateral": 0,
+    "response": 1.6527729034423828,
+    "cross": 0.23333333333333334,
+    "kept": true,
+    "at600": 0,
+    "speed100": 6.104238986968994,
+    "peak": 22.196054458618164
+   },
+   "free180": {
+    "at300": 3.4370384216308594,
+    "speed300": 16.481996536254883,
+    "t90": 0.3833333333333333,
+    "peakGap": 0,
+    "step": 1.0756136178970337,
+    "contacts": 0,
+    "overrun": 2.5353450775146484,
+    "lead": 0,
+    "before": 0,
+    "lateral": 1.7670383123101507e-16,
+    "response": 1.4428958892822266,
+    "cross": 0.26666666666666666,
+    "kept": true,
+    "at600": 16.990236282348633,
+    "speed100": 6.104238986968994,
+    "peak": 22.196054458618164
+   },
+   "free135": {
+    "at300": 2.5398154258728027,
+    "speed300": 16.481996536254883,
+    "t90": 0.3833333333333333,
+    "peakGap": 0,
+    "step": 1.0756136178970337,
+    "contacts": 0,
+    "overrun": 2.675628662109375,
+    "lead": 0,
+    "before": 0,
+    "lateral": -0.067280113697052,
+    "response": 1.3544418811798096,
+    "cross": 0.26666666666666666,
+    "kept": true,
+    "at600": 16.990236282348633,
+    "speed100": 6.104238986968994,
+    "peak": 22.196054458618164
+   },
+   "ballRun": {
+    "at300": 0,
+    "speed300": 15.938040733337402,
+    "t90": 0.3,
+    "peakGap": 1.8714690208435059,
+    "step": 1.0756136178970337,
+    "contacts": 6,
+    "overrun": 1.357248306274414,
+    "lead": 1.8186973571777345,
+    "before": 1.8714690208435059,
+    "lateral": 0,
+    "response": 1.6527719497680664,
+    "cross": 0.18333333333333332,
+    "kept": true,
+    "at600": 0,
+    "speed100": 6.012691020965576,
+    "peak": 17.233732223510742
+   },
+   "ballWalk": {
+    "at300": 0,
+    "speed300": 4.825445175170898,
+    "t90": 0.08333333333333333,
+    "peakGap": 1.189409613609314,
+    "step": 1.0756136178970337,
+    "contacts": 7,
+    "overrun": 0.07820940017700195,
+    "lead": 1.1536890347798663,
+    "before": 1.189409613609314,
+    "lateral": 0,
+    "response": 1.6527719497680664,
+    "cross": 0.05,
+    "kept": true,
+    "at600": 0,
+    "speed100": 4.825445175170898,
+    "peak": 4.825445175170898
+   },
+   "freeRun": {
+    "at300": 0,
+    "speed300": 15.938040733337402,
+    "t90": 0.3,
+    "peakGap": 0,
+    "step": 1.0756136178970337,
+    "contacts": 0,
+    "overrun": 1.357248306274414,
+    "lead": 0,
+    "before": 0,
+    "lateral": 0,
+    "response": 1.6527719497680664,
+    "cross": 0.18333333333333332,
+    "kept": true,
+    "at600": 0,
+    "speed100": 6.012691020965576,
+    "peak": 17.233732223510742
+   },
+   "free90": {
+    "at300": 9.963274955749512,
+    "speed300": 16.481996536254883,
+    "t90": 0.3833333333333333,
+    "peakGap": 0,
+    "step": 1.0756136178970337,
+    "contacts": 0,
+    "overrun": 3.724489212036133,
+    "lead": 0,
+    "before": 0,
+    "lateral": 0.6183525919914246,
+    "response": 1.1792505979537964,
+    "cross": 0.3833333333333333,
+    "kept": true,
+    "at600": 16.990236282348633,
+    "speed100": 6.104238986968994,
+    "peak": 22.196054458618164
+   },
+   "freeWalk": {
+    "at300": 0,
+    "speed300": 4.825445175170898,
+    "t90": 0.08333333333333333,
+    "peakGap": 0,
+    "step": 1.0756136178970337,
+    "contacts": 0,
+    "overrun": 0.07820940017700195,
+    "lead": 0,
+    "before": 0,
+    "lateral": 0,
+    "response": 1.6527719497680664,
+    "cross": 0.05,
+    "kept": true,
+    "at600": 0,
+    "speed100": 4.825445175170898,
+    "peak": 4.825445175170898
+   },
+   "ball90": {
+    "at300": 9.963274955749512,
+    "speed300": 16.481996536254883,
+    "t90": 0.3833333333333333,
+    "peakGap": 2.0051655769348145,
+    "step": 1.0756136178970337,
+    "contacts": 6,
+    "overrun": 3.724489212036133,
+    "lead": 1.9158089955647788,
+    "before": 2.0051655769348145,
+    "lateral": 0.6183525919914246,
+    "response": 1.1792505979537964,
+    "cross": 0.3833333333333333,
+    "kept": true,
+    "at600": 16.990236282348633,
+    "speed100": 6.104238986968994,
+    "peak": 22.196054458618164
+   },
+   "held": {
+    "lost": 347,
+    "worst": {
+     "angle": 60,
+     "club": 3,
+     "index": 11,
+     "tick": 64
+    },
+    "cases": 3456,
+    "maximum": 15.95211124420166
+   }
+  },
+  "after": {
+   "ball135": {
+    "at300": 0.41614818572998047,
+    "speed300": 12.35779094696045,
+    "t90": 0.45,
+    "peakGap": 1.9151928424835205,
+    "step": 0.8028724193572998,
+    "contacts": 6,
+    "overrun": 2.449920654296875,
+    "lead": 1.8569936434427894,
+    "before": 1.9151928424835205,
+    "lateral": 0.11118599772453308,
+    "response": 0.9792065620422363,
+    "cross": 0.3,
+    "kept": true,
+    "at600": 11.683826446533203,
+    "speed100": 4.656771659851074,
+    "peak": 17.85915756225586
+   },
+   "cuts": {
+    "lost": 0,
+    "worst": {
+     "angle": 180,
+     "club": 3,
+     "index": 9,
+     "tick": 60
+    },
+    "cases": 2016,
+    "maximum": 2.206714153289795
+   },
+   "free0": {
+    "at300": 0,
+    "speed300": 13.464319229125977,
+    "t90": 0.4666666666666667,
+    "peakGap": 0,
+    "step": 0.8633036613464355,
+    "contacts": 0,
+    "overrun": 2.9251136779785156,
+    "lead": 0,
+    "before": 0,
+    "lateral": 0,
+    "response": 1.0904884338378906,
+    "cross": 0.3333333333333333,
+    "kept": true,
+    "at600": 0,
+    "speed100": 5.020029067993164,
+    "peak": 20.49643325805664
+   },
+   "ball180": {
+    "at300": 1.3942632675170898,
+    "speed300": 12.35779094696045,
+    "t90": 0.45,
+    "peakGap": 1.9151928424835205,
+    "step": 0.8028724193572998,
+    "contacts": 6,
+    "overrun": 2.1402854919433594,
+    "lead": 1.8569936434427894,
+    "before": 1.9151928424835205,
+    "lateral": 4.6818263851823756e-17,
+    "response": 1.1244125366210938,
+    "cross": 0.2833333333333333,
+    "kept": true,
+    "at600": 12.184155464172363,
+    "speed100": 4.656771659851074,
+    "peak": 17.85915756225586
+   },
+   "ball0": {
+    "at300": 0,
+    "speed300": 12.35779094696045,
+    "t90": 0.45,
+    "peakGap": 1.9151928424835205,
+    "step": 0.8028724193572998,
+    "contacts": 6,
+    "overrun": 2.2030773162841797,
+    "lead": 1.8569936434427894,
+    "before": 1.9151928424835205,
+    "lateral": 0,
+    "response": 1.0904884338378906,
+    "cross": 0.2833333333333333,
+    "kept": true,
+    "at600": 0,
+    "speed100": 4.656771659851074,
+    "peak": 17.85915756225586
+   },
+   "free180": {
+    "at300": -0.3593384623527527,
+    "speed300": 13.464319229125977,
+    "t90": 0.4666666666666667,
+    "peakGap": 0,
+    "step": 0.8633036613464355,
+    "contacts": 0,
+    "overrun": 2.8376197814941406,
+    "lead": 0,
+    "before": 0,
+    "lateral": 4.6818263851823756e-17,
+    "response": 1.1244125366210938,
+    "cross": 0.31666666666666665,
+    "kept": true,
+    "at600": 12.223579406738281,
+    "speed100": 5.020029067993164,
+    "peak": 20.49643325805664
+   },
+   "free135": {
+    "at300": -0.9642294645309448,
+    "speed300": 13.464319229125977,
+    "t90": 0.4666666666666667,
+    "peakGap": 0,
+    "step": 0.8633036613464355,
+    "contacts": 0,
+    "overrun": 3.1916847229003906,
+    "lead": 0,
+    "before": 0,
+    "lateral": 0.10302025079727173,
+    "response": 0.9904491901397705,
+    "cross": 0.3333333333333333,
+    "kept": true,
+    "at600": 11.629473686218262,
+    "speed100": 5.020029067993164,
+    "peak": 20.49643325805664
+   },
+   "held": {
+    "lost": 0,
+    "worst": {
+     "angle": 60,
+     "club": 3,
+     "index": 9,
+     "tick": 60
+    },
+    "cases": 3456,
+    "maximum": 2.2166264057159424
+   },
+   "ballRun": {
+    "at300": 0,
+    "speed300": 11.526369094848633,
+    "t90": 0.3333333333333333,
+    "peakGap": 1.508108377456665,
+    "step": 0.8028724193572998,
+    "contacts": 7,
+    "overrun": 1.3256893157958984,
+    "lead": 1.4540533383687337,
+    "before": 1.5000344514846802,
+    "lateral": 0,
+    "response": 1.090489387512207,
+    "cross": 0.23333333333333334,
+    "kept": true,
+    "at600": 0,
+    "speed100": 4.594426155090332,
+    "peak": 13.672281265258789
+   },
+   "ballWalk": {
+    "at300": 0,
+    "speed300": 4.2082366943359375,
+    "t90": 0.1,
+    "peakGap": 1.0449681282043457,
+    "step": 0.8028724193572998,
+    "contacts": 8,
+    "overrun": 0.11269283294677734,
+    "lead": 0.9512621402740481,
+    "before": 1.0449681282043457,
+    "lateral": 0,
+    "response": 1.0904889106750488,
+    "cross": 0.08333333333333333,
+    "kept": true,
+    "at600": 0,
+    "speed100": 4.123095512390137,
+    "peak": 4.2082366943359375
+   },
+   "freeRun": {
+    "at300": 0,
+    "speed300": 12.476346969604492,
+    "t90": 0.35,
+    "peakGap": 0,
+    "step": 0.8633036613464355,
+    "contacts": 0,
+    "overrun": 1.6132068634033203,
+    "lead": 0,
+    "before": 0,
+    "lateral": 0,
+    "response": 1.090489387512207,
+    "cross": 0.25,
+    "kept": true,
+    "at600": 0,
+    "speed100": 4.946508884429932,
+    "peak": 15.029417037963867
+   },
+   "free90": {
+    "at300": 7.630006790161133,
+    "speed300": 13.464319229125977,
+    "t90": 0.4666666666666667,
+    "peakGap": 0,
+    "step": 0.8633036613464355,
+    "contacts": 0,
+    "overrun": 3.619373321533203,
+    "lead": 0,
+    "before": 0,
+    "lateral": 0.42731350660324097,
+    "response": 0.962647020816803,
+    "cross": 0.4,
+    "kept": true,
+    "at600": 14.809560775756836,
+    "speed100": 5.020029067993164,
+    "peak": 20.49643325805664
+   },
+   "freeWalk": {
+    "at300": 0,
+    "speed300": 4.2082366943359375,
+    "t90": 0.08333333333333333,
+    "peakGap": 0,
+    "step": 0.8633036613464355,
+    "contacts": 0,
+    "overrun": 0.11269283294677734,
+    "lead": 0,
+    "before": 0,
+    "lateral": 0,
+    "response": 1.0904889106750488,
+    "cross": 0.08333333333333333,
+    "kept": true,
+    "at600": 0,
+    "speed100": 4.2082366943359375,
+    "peak": 4.2082366943359375
+   },
+   "ball90": {
+    "at300": 7.307571887969971,
+    "speed300": 12.35779094696045,
+    "t90": 0.45,
+    "peakGap": 1.9151928424835205,
+    "step": 0.8028724193572998,
+    "contacts": 6,
+    "overrun": 2.911266326904297,
+    "lead": 1.8569936434427894,
+    "before": 1.9151928424835205,
+    "lateral": 0.3974016010761261,
+    "response": 0.9053163528442383,
+    "cross": 0.36666666666666664,
+    "kept": true,
+    "at600": 13.472278594970703,
+    "speed100": 4.656771659851074,
+    "peak": 17.85915756225586
+   }
+  }
+ },
+ "pivots": {
+  "before": "48 demi-tours. Dérive maximale 0.0033 stud, hauteur maximale 0.0126 stud, au moins 2 images d’appui par essai, réponse minimale 0.98 studs/s dès le premier pas serveur.",
+  "after": "48 demi-tours. Dérive maximale 0.0033 stud, hauteur maximale 0.0125 stud, au moins 3 images d’appui par essai, réponse minimale 1.08 studs/s dès le premier pas serveur.",
+  "turnsAfter": {
+   "0": {
+    "kept": 18,
+    "stop": 2.252748489379883,
+    "peak": 2.178502082824707,
+    "back": 0.2833333333333333
+   },
+   "90": {
+    "kept": 18,
+    "stop": 2.979877471923828,
+    "peak": 2.110610008239746,
+    "back": 0.36666666666666664
+   },
+   "135": {
+    "kept": 18,
+    "stop": 2.5049705505371094,
+    "peak": 2.1493310928344727,
+    "back": 0.3
+   },
+   "180": {
+    "kept": 18,
+    "stop": 2.1814403533935547,
+    "peak": 2.1869192123413086,
+    "back": 0.2833333333333333
+   }
+  }
+ },
+ "arena": {
+  "before": {
+   "owned": 27,
+   "stats": 73,
+   "stages": {
+    "sprint": {
+     "x": 0,
+     "z": 30.48056411743164,
+     "elapsed": 1.2001116999999795,
+     "firstDisplacementMs": 33,
+     "frames": 72,
+     "peakGap": 2.4595890045166016
+    },
+    "stop": {
+     "x": 0,
+     "z": 3.8453407287597656,
+     "elapsed": 0.5821968000000197,
+     "firstDisplacementMs": 18,
+     "frames": 35,
+     "peakGap": 6.524518966674805
+    },
+    "reverse": {
+     "x": 1.1441917419433594,
+     "z": 0,
+     "elapsed": 0.9668610999997327,
+     "firstDisplacementMs": 18,
+     "frames": 58,
+     "peakGap": 43.03485870361328
+    },
+    "restart": {
+     "x": 0,
+     "z": -19.420944213867188,
+     "elapsed": 1.0011849000002258,
+     "firstDisplacementMs": 84,
+     "frames": 60,
+     "peakGap": 31.557353973388672
+    },
+    "rest": {
+     "x": 0,
+     "z": 0,
+     "elapsed": 0.5841253000003235,
+     "frames": 35,
+     "peakGap": 41.93001174926758
+    },
+    "run": {
+     "x": 0,
+     "z": 13.487064361572266,
+     "elapsed": 0.8583026000001155,
+     "firstDisplacementMs": 76,
+     "frames": 52,
+     "peakGap": 1.9256638288497925
+    },
+    "cut": {
+     "x": -10.552120208740234,
+     "z": -7.125934600830078,
+     "elapsed": 0.8650235999998586,
+     "firstDisplacementMs": 17,
+     "frames": 52,
+     "peakGap": 41.56855773925781
+    }
+   },
+   "dribbles": 9
+  },
+  "after": {
+   "owned": 72,
+   "stats": 72,
+   "stages": {
+    "sprint": {
+     "x": 0,
+     "z": 21.000946044921875,
+     "elapsed": 1.2005422999995972,
+     "firstDisplacementMs": 13,
+     "frames": 284,
+     "peakGap": 2.230700969696045
+    },
+    "stop": {
+     "x": 0,
+     "z": 2.5164947509765625,
+     "elapsed": 0.5830719000000499,
+     "firstDisplacementMs": 17,
+     "frames": 140,
+     "peakGap": 2.197319507598877
+    },
+    "reverse": {
+     "x": 6.578517913818359,
+     "z": 0,
+     "elapsed": 0.9603103999997984,
+     "firstDisplacementMs": 20,
+     "frames": 230,
+     "peakGap": 1.7029184103012085
+    },
+    "restart": {
+     "x": 0,
+     "z": -13.661527633666992,
+     "elapsed": 1.0006114000002526,
+     "firstDisplacementMs": 79,
+     "frames": 240,
+     "peakGap": 1.8644607067108154
+    },
+    "rest": {
+     "x": 1.5069732666015625,
+     "z": 0,
+     "elapsed": 0.5826298000001771,
+     "firstDisplacementMs": 8,
+     "frames": 139,
+     "peakGap": 1.4664970636367798
+    },
+    "run": {
+     "x": 0,
+     "z": 9.438434600830078,
+     "elapsed": 0.8535966999997981,
+     "firstDisplacementMs": 67,
+     "frames": 205,
+     "peakGap": 1.7020102739334106
+    },
+    "cut": {
+     "x": -7.806186676025391,
+     "z": -3.126422882080078,
+     "elapsed": 0.8633727000001272,
+     "firstDisplacementMs": 16,
+     "frames": 202,
+     "peakGap": 1.7683244943618774
+    }
+   },
+   "dribbles": 30
+  },
+  "video": {
+   "owned": 72,
+   "stats": 72,
+   "stages": {
+    "sprint": {
+     "x": 0,
+     "z": 21.000946044921875,
+     "elapsed": 1.2025508000001537,
+     "firstDisplacementMs": 16,
+     "frames": 285,
+     "peakGap": 2.1788792610168457
+    },
+    "stop": {
+     "x": 0,
+     "z": 2.5164947509765625,
+     "elapsed": 0.5803734999999506,
+     "firstDisplacementMs": 17,
+     "frames": 140,
+     "peakGap": 1.8605871200561523
+    },
+    "reverse": {
+     "x": 6.578517913818359,
+     "z": 0,
+     "elapsed": 0.9625863000001118,
+     "firstDisplacementMs": 24,
+     "frames": 231,
+     "peakGap": 1.6244877576828003
+    },
+    "restart": {
+     "x": 0,
+     "z": -13.661527633666992,
+     "elapsed": 1.0006509999998343,
+     "firstDisplacementMs": 80,
+     "frames": 238,
+     "peakGap": 2.1433396339416504
+    },
+    "rest": {
+     "x": 1.5069732666015625,
+     "z": 0,
+     "elapsed": 0.5824704999999994,
+     "firstDisplacementMs": 8,
+     "frames": 140,
+     "peakGap": 1.4664970636367798
+    },
+    "run": {
+     "x": 0,
+     "z": 9.438434600830078,
+     "elapsed": 0.8512519000000793,
+     "firstDisplacementMs": 69,
+     "frames": 205,
+     "peakGap": 1.4981346130371094
+    },
+    "cut": {
+     "x": -7.806186676025391,
+     "z": -3.126422882080078,
+     "elapsed": 0.8625336000000061,
+     "firstDisplacementMs": 16,
+     "frames": 206,
+     "peakGap": 1.7683250904083252
+    }
+   },
+   "dribbles": 30
+  },
+  "closeUp": {
+   "dribble": 32,
+   "owner": "H11"
+  }
+ },
+ "match": {
+  "before": {
+   "view": "1919, 1079",
+   "live": 7.003768787719309,
+   "playingFrames": 413,
+   "pingMs": {
+    "min": 0.206,
+    "count": 53,
+    "max": 4.814,
+    "p95": 3.851,
+    "avg": 1.376
+   },
+   "frameMs": {
+    "min": 14.669,
+    "count": 413,
+    "max": 30.623,
+    "p95": 18.113,
+    "avg": 16.958
+   },
+   "ballChanged": 367,
+   "stateAgeMs": {
+    "min": 2.294,
+    "count": 98,
+    "max": 8.516,
+    "p95": 8.051,
+    "avg": 5.971
+   },
+   "sendKBs": {
+    "min": 3.403,
+    "count": 53,
+    "max": 8.617,
+    "p95": 7.643,
+    "avg": 5.491
+   },
+   "byPhase": {
+    "Playing": 413
+   },
+   "selectedStill": 8,
+   "physics": {
+    "min": 0,
+    "count": 53,
+    "max": 0.039,
+    "p95": 0.016,
+    "avg": 0.003
+   },
+   "recvKBs": {
+    "min": 139.699,
+    "count": 53,
+    "max": 285.748,
+    "p95": 268.155,
+    "avg": 177.781
+   },
+   "selectedSame": 410,
+   "fps": 58.968251596793266,
+   "skippedFrames": 0,
+   "receivedPackets": 1145,
+   "gpu": {
+    "min": 0,
+    "count": 53,
+    "max": 11.122,
+    "p95": 9.416,
+    "avg": 1.908
+   },
+   "memory": 6421.40625,
+   "cpu": {
+    "min": 3.684,
+    "count": 53,
+    "max": 13.958,
+    "p95": 4.422,
+    "avg": 4.245
+   },
+   "ballGapMs": {
+    "min": 14.669,
+    "count": 366,
+    "max": 30.623,
+    "p95": 18.27,
+    "avg": 16.994
+   },
+   "elapsed": 7.003768787719309,
+   "oldFrames": 0
+  },
+  "after": {
+   "view": "1919, 1079",
+   "live": 7.005267897620797,
+   "playingFrames": 987,
+   "pingMs": {
+    "min": 0.327,
+    "count": 57,
+    "max": 3.434,
+    "p95": 2.893,
+    "avg": 1.273
+   },
+   "frameMs": {
+    "min": 5.531,
+    "count": 987,
+    "max": 24.345,
+    "p95": 8.193,
+    "avg": 7.098
+   },
+   "ballChanged": 843,
+   "stateAgeMs": {
+    "min": 5.411,
+    "count": 96,
+    "max": 23.331,
+    "p95": 19.228,
+    "avg": 11.759
+   },
+   "sendKBs": {
+    "min": 2.567,
+    "count": 57,
+    "max": 6.412,
+    "p95": 5.946,
+    "avg": 4.43
+   },
+   "byPhase": {
+    "Playing": 987
+   },
+   "selectedStill": 13,
+   "physics": {
+    "min": 0.002,
+    "count": 57,
+    "max": 0.23,
+    "p95": 0.169,
+    "avg": 0.063
+   },
+   "recvKBs": {
+    "min": 119.486,
+    "count": 57,
+    "max": 162.764,
+    "p95": 161.008,
+    "avg": 137.31
+   },
+   "selectedSame": 984,
+   "fps": 140.89396928491703,
+   "skippedFrames": 0,
+   "receivedPackets": 1145,
+   "gpu": {
+    "min": 3.12,
+    "count": 57,
+    "max": 4.758,
+    "p95": 4.65,
+    "avg": 3.941
+   },
+   "memory": 3942.890625,
+   "cpu": {
+    "min": 4.266,
+    "count": 57,
+    "max": 14.835,
+    "p95": 6.241,
+    "avg": 5.129
+   },
+   "ballGapMs": {
+    "min": 5.531,
+    "count": 842,
+    "max": 24.345,
+    "p95": 8.281,
+    "avg": 7.143
+   },
+   "elapsed": 7.005267897620797,
+   "oldFrames": 0
+  },
+  "video": {
+   "receive": 4,
+   "dribble": 18,
+   "tackle": 1,
+   "bounce": 1,
+   "pass": 5
+  },
+  "pingVideo": 0.44600000977516174,
+  "replay": {
+   "maxPositionError": 0,
+   "distance": 21.40517807006836,
+   "compared": 2416,
+   "sampleCount": 52,
+   "maxAxisError": 0.0000848608324304223
+  },
+  "kits": {
+   "actors": 25,
+   "woven": 25,
+   "meshes": 429,
+   "links": 982
+  },
+  "quickplay": "Engagement court, deux frappes en première intention et quatre annulations vérifiés",
+  "smoke": 319
+ },
+ "input": {
+  "networkProfiles": [
+   [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    115,
+    90,
+    35,
+    25,
+    0.5,
+    0.5
+   ]
+  ],
+  "networkColumns": "Délai entrant/sortant et gigue entrante/sortante en ms, pertes entrantes/sortantes en %",
+  "initial": "Contrôle de 38 images. Un échec du test des 286 articulations à 229 ms, non reproduit sur les répétitions.",
+  "repeat": {
+   "bytes": 947,
+   "live": 286,
+   "paused": 286,
+   "offBall": false,
+   "packets": 365,
+   "ackMs": 273,
+   "resumed": 286,
+   "pausePackets": 0
+  },
+  "repeatB": {
+   "bytes": 947,
+   "live": 286,
+   "paused": 286,
+   "offBall": false,
+   "packets": 361,
+   "ackMs": 261,
+   "resumed": 286,
+   "pausePackets": 0
+  },
+  "holdSeconds": 0.64,
+  "localPing": 1.9190000295639038,
+  "local": {
+   "bytes": 947,
+   "pausePackets": 0,
+   "live": 286,
+   "resumed": 286,
+   "ackMs": 36,
+   "paused": 286,
+   "packets": 460,
+   "offBall": false,
+   "firstDisplacementMs": 80
+  },
+  "unstablePing": 229.5260009765625,
+  "unstable": {
+   "bytes": 947,
+   "pausePackets": 0,
+   "live": 286,
+   "resumed": 286,
+   "ackMs": 268,
+   "paused": 286,
+   "packets": 421,
+   "offBall": false,
+   "firstDisplacementMs": 308
+  }
+ },
+ "commandLine": {
+  "base": [
+   "Difficulty 1 | 1-0 | 2-1 shots | 1-44 completed passes | 0-0 saves | 2 restarts",
+   "Difficulty 2 | 0-0 | 0-0 shots | 1-55 completed passes | 0-0 saves | 0 restarts",
+   "Difficulty 3 | 0-2 | 5-2 shots | 3-40 completed passes | 0-3 saves | 0 restarts",
+   "Three complete matches verified, with halftime, saves, goals, restarts, pause and replay.",
+   "319 targeted gameplay scenarios passed.",
+   "14 replay buffer checks passed (194 frames, 1909736 bytes).",
+   "6 shootout presentation checks passed."
+  ],
+  "-Academy": [
+   "movement | Completed 4/4 | gold | 4.22s | 0 fautes | 0 commandes",
+   "sprint | Completed 4/4 | gold | 4.90s | 0 fautes | 0 commandes",
+   "carry | Completed 4/4 | gold | 3.85s | 0 fautes | 0 commandes",
+   "slalom | Completed 5/5 | bronze | 5.90s | 3 fautes | 0 commandes",
+   "shield | Completed 3/3 | gold | 3.93s | 0 fautes | 0 commandes",
+   "short_pass | Completed 3/3 | gold | 4.22s | 0 fautes | 3 commandes",
+   "through | Completed 2/2 | gold | 3.05s | 0 fautes | 2 commandes",
+   "long_pass | Completed 2/2 | gold | 2.65s | 0 fautes | 2 commandes",
+   "cross | Completed 2/2 | gold | 2.53s | 0 fautes | 2 commandes",
+   "power_shot | Completed 2/2 | gold | 1.50s | 0 fautes | 2 commandes",
+   "finesse | Completed 2/2 | gold | 1.78s | 0 fautes | 2 commandes",
+   "chip | Completed 1/1 | gold | 0.62s | 0 fautes | 1 commandes",
+   "one_on_one | Completed 2/2 | gold | 4.28s | 0 fautes | 2 commandes",
+   "standing | Completed 2/2 | gold | 1.57s | 0 fautes | 2 commandes",
+   "sliding | Completed 2/2 | gold | 1.93s | 0 fautes | 2 commandes",
+   "jockey | Completed 3/3 | gold | 3.00s | 0 fautes | 0 commandes",
+   "intercept | Completed 2/2 | gold | 5.63s | 0 fautes | 0 commandes",
+   "switch | Completed 3/3 | gold | 1.62s | 0 fautes | 3 commandes",
+   "free_kick | Completed 1/1 | gold | 1.48s | 0 fautes | 2 commandes",
+   "corner | Completed 1/1 | gold | 1.73s | 0 fautes | 1 commandes",
+   "penalty | Completed 2/2 | gold | 4.05s | 0 fautes | 10 commandes",
+   "throw_in | Completed 2/2 | gold | 3.83s | 0 fautes | 2 commandes",
+   "goal_kick | Completed 2/2 | gold | 6.47s | 0 fautes | 2 commandes",
+   "23/23 exercices terminés, avec médaille, relance et retour au centre.",
+   "Tutoriel | Completed 8/8 | 11.75s"
+  ],
+  "-Academy -Keyboard -AcademyClub 3": [
+   "movement | Completed 4/4 | gold | 4.72s | 0 fautes | 0 commandes",
+   "sprint | Completed 4/4 | gold | 5.57s | 0 fautes | 0 commandes",
+   "carry | Completed 4/4 | gold | 4.07s | 0 fautes | 0 commandes",
+   "slalom | Completed 5/5 | bronze | 6.47s | 4 fautes | 0 commandes",
+   "shield | Completed 3/3 | gold | 3.92s | 0 fautes | 0 commandes",
+   "short_pass | Completed 3/3 | gold | 4.22s | 0 fautes | 3 commandes",
+   "through | Completed 2/2 | gold | 3.05s | 0 fautes | 2 commandes",
+   "long_pass | Completed 2/2 | gold | 2.65s | 0 fautes | 2 commandes",
+   "cross | Completed 2/2 | gold | 2.53s | 0 fautes | 2 commandes",
+   "power_shot | Completed 2/2 | gold | 1.50s | 0 fautes | 2 commandes",
+   "finesse | Completed 2/2 | gold | 1.83s | 0 fautes | 2 commandes",
+   "chip | Completed 1/1 | gold | 0.60s | 0 fautes | 1 commandes",
+   "one_on_one | Completed 2/2 | gold | 4.22s | 0 fautes | 2 commandes",
+   "standing | Completed 2/2 | gold | 1.57s | 0 fautes | 2 commandes",
+   "sliding | Completed 2/2 | gold | 1.93s | 0 fautes | 2 commandes",
+   "jockey | Completed 3/3 | gold | 3.00s | 0 fautes | 0 commandes",
+   "intercept | Completed 2/2 | gold | 5.68s | 0 fautes | 0 commandes",
+   "switch | Completed 3/3 | gold | 1.62s | 0 fautes | 3 commandes",
+   "free_kick | Completed 1/1 | silver | 10.55s | 2 fautes | 6 commandes",
+   "corner | Completed 1/1 | gold | 1.73s | 0 fautes | 1 commandes",
+   "penalty | Completed 2/2 | silver | 13.43s | 2 fautes | 20 commandes",
+   "throw_in | Completed 2/2 | gold | 3.83s | 0 fautes | 2 commandes",
+   "goal_kick | Completed 2/2 | gold | 6.63s | 0 fautes | 2 commandes",
+   "23/23 exercices terminés, avec médaille, relance et retour au centre.",
+   "Tutoriel | Completed 8/8 | 11.87s"
+  ],
+  "-AISituations": [
+   "profondeur vers le BU lancé et en jeu, période 1 (through → A10)",
+   "passe en profondeur jouée devant le receveur",
+   "passe dans la course réceptionnée par le BU",
+   "profondeur vers le BU lancé et en jeu, période 2 (through → A10)",
+   "passe en profondeur jouée devant le receveur",
+   "le passeur écarte le BU tant qu'il est hors-jeu (pass → A10)",
+   "la fermeture du couloir empêche la profondeur forcée (pass → A08)",
+   "centre vers le BU dans la surface (cross → A10)",
+   "centre récupéré par le BU dans la surface",
+   "renversement vers l'ailier dégagé face à un bloc décalé (lob → A11)",
+   "renversement récupéré par l'ailier de l'autre côté du terrain",
+   "le renversement attend que le couloir de départ soit dégagé (lob → A11)",
+   "prise de tir sur une ouverture dans la surface (shoot → sans cible)",
+   "le BU attaque l'espace devant une défense haute (axe 1.00)",
+   "le DC conserve la couverture de la contre-attaque",
+   "transition offensive détectée à la récupération",
+   "appel vertical dès la récupération (axe 0.94)",
+   "la contre-attaque cherche rapidement le BU devant le ballon (through → A10)",
+   "équipe menée en fin de match plus haute",
+   "pas d'urgence tardive dès la première période",
+   "le joueur libre anticipe la trajectoire du ballon (axes 0.11, -0.38)",
+   "le joueur placé sur la trajectoire intercepte en jeu",
+   "premier défenseur au pressing sur le porteur",
+   "deuxième défenseur sur la ligne de passe",
+   "deux menaces couvertes par deux défenseurs",
+   "marquage attribué une seule fois à H10",
+   "marquage attribué une seule fois à H09",
+   "27 focused AI scenarios passed."
+  ],
+  "-KeeperSituations": [
+   "low\tsaveLow\tsaveLow\t1\tH01\tPlaying\t7",
+   "waist\tsave\tsave\t1\tH01\tPlaying\t7",
+   "high\tsaveHigh\tsaveHigh\t1\tH01\tPlaying\t7",
+   "jump\tsaveJump\tsaveJump\t1\tH01\tPlaying\t7",
+   "left\tdiveLeft\tdiveLeft\t1\tnil\tPlaying\t7",
+   "right\tdiveRight\tdiveRight\t1\tnil\tPlaying\t7",
+   "highLeft\tdiveHighLeft\tdiveHighLeft\t1\tnil\tPlaying\t7",
+   "highRight\tdiveHighRight\tdiveHighRight\t1\tnil\tPlaying\t7",
+   "wide\tnil\tnil\t0\tnil\tGoal\tnil",
+   "smother\tsmother\tsmother\t1\tH01\tPlaying\t1",
+   "pausedDive\tdiveHighRight\tdiveHighRight\t1\tnil\tPlaying\t7",
+   "keeperThrow\tnil\tkeeperThrow\tnil\tnil\tnil\tnil",
+   "keeperPunt\tnil\tkeeperPunt\tnil\tnil\tnil\tnil",
+   "keeperClear\tnil\tkeeperClear\tnil\tnil\tnil\tnil",
+   "shootout\tnil\tdiveRight\tnil\tnil\tnil\tnil",
+   "shootout\tnil\tdiveLeft\tnil\tnil\tnil\tnil",
+   "pausedShootout\tnil\tdiveLeft\tnil\tnil\tnil\tnil",
+   "17 goalkeeper scenarios passed."
+  ]
+ }
+}

@@ -61,16 +61,20 @@ local function runTest()
 	at = os.clock()
 	virtual:SendKey(true, Enum.KeyCode.D, false)
 	local firstVisible
-	for _ = 1, 38 do
+	-- Compare the same press duration at 60 FPS and at higher render rates.
+	repeat
 		run.RenderStepped:Wait()
 		if not firstVisible and (model.PrimaryPart.Position - start).Magnitude > 0.08 then
 			firstVisible = math.round((os.clock() - at) * 1000)
 		end
-	end
+	until os.clock() - at >= 0.64
 	virtual:SendKey(false, Enum.KeyCode.D, false)
 	task.wait(0.38)
 	local before, _, bad = count()
-	assert(before == 286 and bad == 0, "Pilotage des 22 squelettes")
+	assert(
+		before == 286 and bad == 0,
+		string.format("Pilotage de %d/286 articulations, %d invalides en phase %s", before, bad, tostring(phase))
+	)
 	assert(ackMs and seen > 0 and largest <= 1000, "Confirmation de mouvement")
 	key(Enum.KeyCode.P)
 	task.wait(0.83)

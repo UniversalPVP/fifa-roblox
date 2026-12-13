@@ -157,7 +157,7 @@ function Match:createTeams(previewOnly: boolean?)
 	for _, actor in self.actors do
 		actor.intent = Vector3.zero
 		actor.cards = 0
-		actor.matchPace = if self.mode == "Match" then Constants.Player.MatchPace else nil
+		actor.matchPace = Constants.Player.MatchPace
 		if not previewOnly then
 			spawnVisual(self, actor)
 		end
@@ -2665,7 +2665,7 @@ function Match:step(dt: number)
 			actor.vel = Vector3.zero
 		elseif not actor.keeperPlay or not Goalkeeper.move(actor, actor.keeperPlay, self.time, dt) then
 			actor.wallJumpAt = nil
-			Footballers.move(actor, dt, self.time)
+			Footballers.move(actor, dt, self.time, self.ball.owner == actor)
 		end
 	end
 	debug.profilebegin("PleinAxe Separation")

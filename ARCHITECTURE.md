@@ -1,5 +1,15 @@
 # Architecture
 
+## Appuis et conduite · 2.31.0
+
+Footballers.runSpeed donne la vitesse de course à partir du profil et de la fatigue. Le match, la carrière et l’académie utilisent le même intégrateur. Match et Academy transmettent la possession constatée par le serveur à chaque pas, sans stocker un deuxième propriétaire sur le joueur. La course de l’IA vers une interception et les seuils de sprint aux portiques utilisent la même base. Le tacle glissé, le plongeon et les gestes spéciaux conservent leurs traitements propres.
+
+Le serveur décompose la vitesse selon la direction demandée et sa perpendiculaire. Les deux composantes partagent une limite d’effort. Au départ, la poussée est plus forte que près de la vitesse maximale. La composante de freinage augmente quand l’angle dépasse 90 degrés. Une inversion absorbe d’abord la vitesse existante. Une direction relâchée déclenche un freinage plus net que la simple sortie du sprint. Le mouvement ne dépend pas de la fréquence de rendu. FootballerLocomotion adapte le cycle des pieds à la distance parcourue, à la vitesse et à la conduite.
+
+Ball.moveOwned ajuste l’intervalle entre deux touches et leur portée. Lors d’une coupe, la composante transversale du roulement et une projection à 115 ms permettent d’avancer la prochaine touche tant que la balle reste accessible. Les limites de portée et d’intervalle interdisent de ramener une balle déjà perdue. Seule l’impulsion change au contact. La balle conserve sa vitesse propre entre deux contacts.
+
+Les paramètres se trouvent dans Constants.Player, Constants.Ball et Constants.Academy. Pas de modification du protocole, de la fréquence serveur ni des sauvegardes.
+
 ## Transport des poses de match · 2.30.0
 
 **Chemin de jeu.** La boucle serveur conserve son pas de simulation fixe. Elle calcule le mouvement réel des joueurs et du ballon, y compris les contacts. Le client ne propose aucune position. Command transporte les intentions sur le canal fiable. Pendant une période de diffusion, le serveur n’applique que des vecteurs finis, bornés et récents du joueur autorisé, avec un numéro de séquence entier croissant et une période valide. Une intention en attente est recontrôlée à son application. Une action d’une ancienne période est écartée. State reste fiable, annonce la période et omet pendant Playing les tableaux de chiffres réservés aux interruptions. Les commandes de reprise et les autres modes gardent leur fonctionnement habituel.

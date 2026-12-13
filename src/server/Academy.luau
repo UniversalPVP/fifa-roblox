@@ -670,7 +670,7 @@ function Academy:moveOpponent(match, dt)
 		end
 	end
 	for _, actor in match.actors do
-		Footballers.move(actor, dt, match.time)
+		Footballers.move(actor, dt, match.time, ball.owner == actor)
 	end
 	Footballers.separate(match.actors)
 end
@@ -716,7 +716,10 @@ function Academy:courseProgress(match)
 		self.feedback = "Passe entre les deux plots du portique."
 		return
 	end
-	if self.id == "sprint" and (not actor.sprint or actor.vel.Magnitude < 18.5) then
+	if
+		self.id == "sprint"
+		and (not actor.sprint or actor.vel.Magnitude < Footballers.runSpeed(actor) * Tune.SprintGateFactor)
+	then
 		self.feedback = "Franchis ce portique en sprintant."
 		return
 	end
@@ -855,7 +858,10 @@ function Academy:checkTutorial(match, dt, previous, boundary, side, edge, collec
 	local inTarget = distance(actor.pos, self.zone) <= self.zoneRadius
 	if id == "movement" or id == "sprint" then
 		if inTarget then
-			if id == "movement" or (actor.sprint and actor.vel.Magnitude >= Tune.TutorialSprintSpeed) then
+			if
+				id == "movement"
+				or (actor.sprint and actor.vel.Magnitude >= Footballers.runSpeed(actor) * Tune.SprintGateFactor)
+			then
 				self:outcome(match, true, "Repère franchi.")
 			else
 				self.feedback = "Recule de quelques pas et franchis le cercle en courant."

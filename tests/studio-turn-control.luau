@@ -26,7 +26,7 @@ for _, angle in { 0, 90, 135, 180 } do
 		for i = 1, s + 45 do
 			a.sprint = i <= s
 			a.intent = if i <= s then Vector3.xAxis else d
-			Footballers.move(a, dt, i * dt)
+			Footballers.move(a, dt, i * dt, b.owner == a)
 			b:step({}, i * dt, dt)
 			if i == s then
 				start = a.pos
