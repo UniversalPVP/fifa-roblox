@@ -1,0 +1,272 @@
+{
+  "version": "2.46.0",
+  "buildSha256": "147B5A1570AC2DC36824A70EE01D25AD223090B3EBE08097B4257A3DDF2CEEBB",
+  "studio": "Windows, Play Solo, simulateur hd_1080, 1919 × 1079. Cas mobile en émulation seulement.",
+  "profil": "Mémoire de test GetAsync et UpdateAsync dans Studio",
+  "serverChecks": 319,
+  "comparison": {
+    "scene": "Carrière, plan TV, prise courte sans enregistrement, 240 images par passe. Jeu libre, déroulement non identique.",
+    "previous": {
+      "version": "2.45.1",
+      "players": {
+        "faceBones": 242,
+        "faceShapes": 8,
+        "meshParts": 422,
+        "handwear": 4,
+        "hairStyles": 8,
+        "triangles": 486120,
+        "players": 22,
+        "visibleTriangles": 245428,
+        "flexions": 370,
+        "maxJointGap": 0.04095852002501488,
+        "wide": 22,
+        "hems": 22,
+        "textures": 44,
+        "portraits": 0,
+        "correctives": 88,
+        "fabric": 22,
+        "motors": 286
+      },
+      "timing": {
+        "p50": 16.64840057492256,
+        "peak": 21.77550084888935,
+        "p95": 18.265999853610992,
+        "fps": 59.495780722537106
+      }
+    },
+    "current": {
+      "players": {
+        "faceBones": 242,
+        "faceShapes": 8,
+        "meshParts": 449,
+        "handwear": 4,
+        "hairStyles": 8,
+        "triangles": 502080,
+        "players": 22,
+        "visibleTriangles": 261388,
+        "flexions": 370,
+        "maxJointGap": 0.020958593115210533,
+        "wide": 22,
+        "hems": 22,
+        "textures": 44,
+        "portraits": 0,
+        "correctives": 88,
+        "fabric": 22,
+        "motors": 286
+      },
+      "timing": {
+        "p50": 16.618700698018074,
+        "peak": 29.139799997210503,
+        "p95": 18.280500546097755,
+        "fps": 59.53201884028512
+      },
+      "second": {
+        "p50": 16.697999089956284,
+        "p95": 18.538199365139008,
+        "players": 22,
+        "wide": true,
+        "peak": 22.57389947772026,
+        "fps": 59.5125327764306
+      }
+    }
+  },
+  "setup": {
+    "entry": {
+      "ok": true,
+      "output": "Menu"
+    },
+    "returnToMenu": {
+      "ok": true,
+      "output": "Menu"
+    },
+    "applied": {
+      "Poignets": "Les deux",
+      "vis": true,
+      "breadth": 1,
+      "Bandeau": "Blanc",
+      "Protège-tibias": "Maintien",
+      "Sous-maillot": "Blanc",
+      "Crampons": "Altitude",
+      "style": 1,
+      "scale": 1,
+      "kit": "Domicile",
+      "face": 1,
+      "pose": "Au repos",
+      "hair": 1784
+    },
+    "mobile": {
+      "Poignets": "Les deux",
+      "vis": true,
+      "breadth": 1,
+      "Bandeau": "Blanc",
+      "Protège-tibias": "Maintien",
+      "Sous-maillot": "Blanc",
+      "Crampons": "Altitude",
+      "style": 1,
+      "scale": 1,
+      "kit": "Domicile",
+      "face": 1,
+      "pose": "Au repos",
+      "hair": 1784
+    },
+    "fixture": {
+      "hems": 22,
+      "third": 0,
+      "gear": {
+        "band": 2,
+        "number": 18,
+        "name": "MERIDIEN",
+        "layer": 4,
+        "id": "H07",
+        "boots": 5,
+        "guard": 3,
+        "tape": 4
+      },
+      "boots": 44,
+      "keepers": 2,
+      "names": 22
+    },
+    "third": {
+      "hems": 22,
+      "third": 11,
+      "gear": [],
+      "boots": 44,
+      "keepers": 2,
+      "names": 22
+    }
+  },
+  "tests": {
+    "profiles247": {
+      "conflictProtected": true,
+      "touchRestored": true,
+      "equipmentRestored": true,
+      "controlsRestored": true,
+      "designRestored": true,
+      "bindingsRestored": true,
+      "playerRound": 2,
+      "managerRound": 2,
+      "xp": 154
+    },
+    "design247": {
+      "actors": 12,
+      "maxError": 7.1527756517753e-7,
+      "invalid": 7,
+      "maxWait": 0.32293039999785833,
+      "poses": 600,
+      "outfits": 12,
+      "joints": 3600
+    },
+    "buffer247r": {
+      "bytes": 1949312,
+      "frames": 194,
+      "checks": 16
+    },
+    "wind247": {
+      "wind": 0.004088799003511667,
+      "brake": 0.006200658157467842,
+      "twist": 0.024577852338552475,
+      "run": 0.013267586939036846,
+      "reset": true
+    },
+    "kits247": {
+      "actors": 25,
+      "woven": 25,
+      "meshes": 506,
+      "links": 534
+    },
+    "sprint247": {
+      "meshes": 24,
+      "id": "H07",
+      "contacts": 720,
+      "frames": 120,
+      "design": {
+        "girth": 11,
+        "cheek": 11,
+        "lean": 11,
+        "bridge": 11,
+        "muscle": 11,
+        "heightHead": 11,
+        "forehead": 11,
+        "earTilt": 11,
+        "mouth": 11,
+        "base": 1,
+        "tip": 11,
+        "browColor": 1,
+        "brows": 11,
+        "stache": 1,
+        "iris": 2,
+        "jaw": 11,
+        "ear": 11,
+        "height": 11,
+        "shoulder": 11,
+        "beard": 1,
+        "mass": 11,
+        "spacing": 11,
+        "leg": 11,
+        "stance": 11,
+        "tilt": 11,
+        "arm": 11,
+        "eyeSize": 11,
+        "chin": 11,
+        "arch": 11,
+        "skull": 11,
+        "tone": 11,
+        "marks": 1,
+        "browHeight": 11,
+        "nose": 11,
+        "opening": 11,
+        "lips": 11
+      },
+      "weight": 79,
+      "height": 182,
+      "travel": 38.21553047001362,
+      "peak": 0.0000902561514521949,
+      "count": 22
+    },
+    "portrait247": {
+      "inset": 22,
+      "blink": 22,
+      "full": 22,
+      "expressions": 110
+    },
+    "fit247test": {
+      "moving": 183,
+      "p95": 2.004474185300448,
+      "pivotP95": 0.03956468118525214,
+      "max": 3.638626612860206,
+      "measures": 915,
+      "frames": 183,
+      "pivotMax": 0.07912936904061088
+    }
+  },
+  "goalFixture": {
+    "note": "Copie locale de contrôle avec tir préparé par tests/studio-replay-shot.luau. Aucun déclencheur dans le place livré.",
+    "goal": {
+      "drift": 0.00008217109279939905,
+      "radius": 0.2524717450141907,
+      "anchored": 302,
+      "frames": 143,
+      "joints": 409,
+      "animated": 148,
+      "hems": 8,
+      "ballVisible": 143,
+      "printed": 20,
+      "panels": 49
+    },
+    "after": {
+      "actors": 25,
+      "woven": 25,
+      "meshes": 500,
+      "links": 528
+    },
+    "accuracy": {
+      "hemAxis": 0.0006857200060039759,
+      "maxPositionError": 0,
+      "hemPosition": 0.00035335691063664854,
+      "sampleCount": 52,
+      "distance": 47.47282409667969,
+      "compared": 2416,
+      "maxAxisError": 0.00007605214341310784
+    }
+  }
+}

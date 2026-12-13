@@ -342,6 +342,9 @@ function Face.make(model, torso, actor, driversOnly)
 	animated(head, traits, "Expression", "features", Geometry.features, Color3.new(1, 1, 1))
 	local hue = hair:Lerp(Color3.fromRGB(54, 39, 30), 0.08)
 	local dir = if (if d then d.base else identity) % 2 == 0 then 1 else -1
+	if actor.gear and actor.gear.band > 1 then
+		Hair.band(head, style, factor, traits, actor.gear.band, actor.accent)
+	end
 	local cut = Hair.make(head, hue, style, dir, factor, false, traits)
 	cut:SetAttribute("PortraitLayer", true)
 	dress(cut, -1)

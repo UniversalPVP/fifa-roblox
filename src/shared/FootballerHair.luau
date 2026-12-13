@@ -167,6 +167,34 @@ local function hair(g, style, dir, scale, distant)
 	end
 end
 
+function Hair.band(head, style, scale, traits, choice, accent)
+	local color = if choice == 2
+		then Color3.fromRGB(247, 245, 232)
+		elseif choice == 3 then Color3.fromRGB(26, 33, 44)
+		else accent
+	Garment.fit(head, head, "band/" .. style .. (traits.hairKey or ""), "Bandeau", function(g)
+		Geometry.custom(g, traits, scale)
+		g:loft(32, {
+			{ -0.032, -0.009 },
+			{ -0.029, 0.004 },
+			{ -0.021, 0.006 },
+			{ 0.020, 0.006 },
+			{ 0.027, 0.003 },
+			{
+				0.029,
+				-0.012,
+			},
+		}, function(row, a, j, i)
+			local ca, sa = cos(a), sin(a)
+			local y = 0.075 + 0.052 * ca + row[1]
+			local p = Geometry.skull(skull, y, a)
+			local side = 1 - math.max(0, ca) ^ 5
+			local ease = 0.012 + row[2] + side * (0.012 + ridge[style])
+			return (p + v(sa * ease, 0, -ca * ease)) * scale,
+				if i == 2 or i == 5 then 0.69 elseif j % 2 == 1 then 0.9 else 1
+		end, true)
+	end, color, Enum.Material.Plastic, 1, if choice == 4 then "accent" else nil)
+end
 function Hair.make(head, color, style, sweep, scale, distant, traits)
 	local dir = if style == 2 or style == 3 then sweep else 1
 	return Garment.fit(

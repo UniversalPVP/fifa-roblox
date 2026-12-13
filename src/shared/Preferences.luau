@@ -64,8 +64,8 @@ local levelLimits = {
 local teamLimits = {
 	home = #Config.Clubs,
 	away = #Config.Clubs,
-	homeKit = 2,
-	awayKit = 2,
+	homeKit = 3,
+	awayKit = 3,
 	width = 3,
 	depth = 3,
 	press = 3,
@@ -221,7 +221,7 @@ local function sanitizeTeam(raw)
 		end
 	end
 	if team.home == team.away and team.homeKit == team.awayKit then
-		team.awayKit = 3 - team.homeKit
+		team.awayKit = team.homeKit % 2 + 1
 	end
 	if type(source.duration) == "number" and durations[source.duration] then
 		team.duration = source.duration

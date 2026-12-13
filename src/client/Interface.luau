@@ -194,7 +194,7 @@ local function cycle(index, step, count)
 end
 
 local function kit(club, choice)
-	return (choice == 2 and club.awayColor) or club.color, (choice == 2 and club.awayAccent) or club.accent
+	return require(Shared.Config).kitColors(club, choice, false)
 end
 
 local function emblem(parent, x, y, size)
@@ -634,7 +634,7 @@ function Interface:makeClubCard(parent, side, caption, x, y)
 	local kitField = indexField .. "Kit"
 	local kitButton
 	kitButton = button(slot, "Tenue", "Tenue 01", 136, 76, 104, 32, false, function()
-		self.config[kitField] = cycle(self.config[kitField], 1, 2)
+		self.config[kitField] = cycle(self.config[kitField], 1, 3)
 		self:refreshConfig()
 		self:saveTeam()
 	end)
@@ -1487,7 +1487,7 @@ function Interface:refreshConfig()
 			fixture.name.Text = club.name
 			MenuIcons.set(fixture.mark, "Club" .. club.code, accent)
 		end
-		card.kitButton.Text = string.format("Tenue %02d", spec[3])
+		card.kitButton.Text = ({ "Domicile", "Extérieur", "Alternative" })[spec[3]]
 	end
 	self.difficulty.Text = difficultyNames[self.config.difficulty]
 	self.duration.Text = tostring(self.config.duration) .. " min"

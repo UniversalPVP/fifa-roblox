@@ -541,7 +541,9 @@ function PlayerCareerUI:renderPreview()
 		data.position,
 		name
 	)
-	key ..= "/" .. (data.design or "classic") .. "/" .. (if self.studio.open then self.studio.outfit else 0)
+	key ..= "/" .. (data.design or "classic") .. "/" .. (data.equipment or "11111") .. "/" .. (if self.studio.open
+		then self.studio.outfit
+		else 0)
 	if self.active and key ~= self.previewKey then
 		self.previewKey = key
 		local appearance = table.clone(data)

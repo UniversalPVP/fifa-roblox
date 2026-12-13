@@ -163,7 +163,7 @@ function MatchSceneView:handle(input): boolean
 end
 
 local function clubColor(club, kit)
-	return if kit == 2 then club.awayColor else club.color
+	return if kit == 3 then club.thirdColor elseif kit == 2 then club.awayColor else club.color
 end
 
 function MatchSceneView:present(state)

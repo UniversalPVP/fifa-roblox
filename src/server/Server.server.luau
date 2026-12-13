@@ -99,9 +99,9 @@ end
 local function options(data, existing)
 	local home = level(data.home, existing.homeClub, #Config.Clubs)
 	local away = level(data.away, existing.awayClub, #Config.Clubs)
-	local homeKit, awayKit = level(data.homeKit, existing.homeKit, 2), level(data.awayKit, existing.awayKit, 2)
+	local homeKit, awayKit = level(data.homeKit, existing.homeKit, 3), level(data.awayKit, existing.awayKit, 3)
 	if home == away and homeKit == awayKit then
-		awayKit = 3 - homeKit
+		awayKit = homeKit % 2 + 1
 	end
 	local duration = data.duration
 	if duration ~= 1 and duration ~= 2 and duration ~= 4 and duration ~= 6 then

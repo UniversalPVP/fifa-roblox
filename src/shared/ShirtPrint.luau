@@ -251,6 +251,107 @@ local function polygon(buf, paths, x, y, unit, color)
 	end
 end
 
+-- Original compact capitals. Each column encodes seven rows, top bit at the baseline.
+local alphabet = {
+	A = { 126, 9, 9, 9, 126 },
+	B = { 127, 73, 73, 73, 54 },
+	C = { 62, 65, 65, 65, 34 },
+	D = { 127, 65, 65, 65, 62 },
+	E = { 127, 73, 73, 73, 65 },
+	F = { 127, 9, 9, 9, 1 },
+	G = { 62, 65, 73, 73, 122 },
+	H = { 127, 8, 8, 8, 127 },
+	I = { 65, 127, 65 },
+	J = { 32, 64, 65, 63 },
+	K = { 127, 8, 20, 34, 65 },
+	L = { 127, 64, 64, 64 },
+	M = { 127, 2, 12, 2, 127 },
+	N = { 127, 4, 8, 16, 127 },
+	O = { 62, 65, 65, 65, 62 },
+	P = { 127, 9, 9, 9, 6 },
+	Q = { 62, 65, 81, 33, 94 },
+	R = { 127, 9, 25, 41, 70 },
+	S = { 38, 73, 73, 73, 50 },
+	T = { 1, 1, 127, 1, 1 },
+	U = { 63, 64, 64, 64, 63 },
+	V = { 31, 32, 64, 32, 31 },
+	W = { 127, 32, 24, 32, 127 },
+	X = { 99, 20, 8, 20, 99 },
+	Y = { 3, 4, 120, 4, 3 },
+	Z = { 97, 81, 73, 69, 67 },
+	["-"] = { 8, 8, 8 },
+	["'"] = { 3 },
+}
+local latin = {}
+for key, chars in
+	{
+		A = "ÀÂÄÁÃÅàâäáãåĀāĄąĂă",
+		E = "ÉÈÊËéèêëĚěĒēĘęĖė",
+		I = "ÎÏÌÍîïìíİıĪī",
+		O = "ÔÖÒÓÕôöòóõØøŐőŌō",
+		U = "ÙÛÜÚùûüúŮůŰűŪū",
+		Y = "ŸÿÝý",
+		C = "ÇçČčĆćĈĉĊċ",
+		D = "ĐđÐðĎď",
+		G = "ĞğĢģĜĝĠġ",
+		H = "ĤĥĦħ",
+		J = "Ĵĵ",
+		K = "Ķķ",
+		L = "ŁłĽľĹĺĻļ",
+		R = "ŘřŔŕŖŗ",
+		S = "ŠšŞşŚśŜŝȘș",
+		SS = "ß",
+		T = "ŤťŢţȚț",
+		W = "Ŵŵ",
+		Z = "ŽžŹźŻż",
+		TH = "Þþ",
+		N = "ÑñŃńŇňŅņ",
+		OE = "Œœ",
+		AE = "Ææ",
+		["'"] = "’",
+	}
+do
+	for _, c in utf8.codes(chars) do
+		latin[utf8.char(c)] = key
+	end
+end
+function Print.surname(name)
+	local last = (name or ""):match("%S+$") or ""
+	return (last:gsub(utf8.charpattern, latin):upper():gsub("[^A-Z'%-]", "")):sub(1, 18)
+end
+
+local function lettering(buf, name, plate)
+	local width = -1
+	for i = 1, #name do
+		width += #alphabet[name:sub(i, i)] + 1
+	end
+	if width < 1 then
+		return
+	end
+	local step = math.min(2.4, 111 / width)
+	local start = 384 - width * step / 2
+	local column = 0
+	for i = 1, #name do
+		local glyph = alphabet[name:sub(i, i)]
+		for _, bits in glyph do
+			local x = math.round(start + column * step)
+			local edge = math.round(start + (column + 1) * step)
+			local y = 65 + math.round(4 * (1 - ((x - 384) / 56) ^ 2))
+			for j = 0, 6 do
+				if bit32.btest(bits, 2 ^ j) then
+					for r = y + 2 * j, y + 2 * j + 1 do
+						for u = x, edge - 1 do
+							buffer.writeu32(buf, 4 * (r * W + u), plate.print)
+						end
+					end
+				end
+			end
+			column += 1
+		end
+		column += 1
+	end
+end
+
 local function master(shirt, accent, design)
 	local buf = buffer.create(W * H * 4)
 	local dark = shirt:Lerp(ink, 0.31)
@@ -288,6 +389,38 @@ local function master(shirt, accent, design)
 					rgba(shirt:Lerp(ink, 0.11))
 				)
 			end
+		end
+	end
+	-- Side insets follow the silhouette instead of disappearing beyond the UV chart.
+	for _, cx in { 128, 384 } do
+		for _, s in { -1, 1 } do
+			local panel = { { s * 66, 0, s * 92, 0, s * 92, 138, s * 65, 138, s * 58, 104 } }
+			polygon(buf, panel, cx, 94, 1, seam)
+			polygon(
+				buf,
+				{ { s * 66, 0, s * 68, 0, s * 60, 104, s * 67, 139, s * 65, 139, s * 58, 104 } },
+				cx,
+				94,
+				1,
+				secondary
+			)
+			polygon(buf, { { s * 34, 0, s * 36, 0, s * 82, 15, s * 82, 19 } }, cx, 34, 1, secondary)
+		end
+	end
+	if design == 5 then
+		for j = 0, 8 do
+			polygon(
+				buf,
+				{ { 0, 23, 112, 0, 112, 7, 0, 30 } },
+				72,
+				95 + 12 * j,
+				1,
+				if j % 3 == 0 then seam else rgba(bright)
+			)
+		end
+	elseif design == 2 or design == 4 then
+		for j = -2, 2 do
+			polygon(buf, { { 0, 0, 11, 0, 11, 176, 0, 176 } }, 123 + j * 24, 55, 1, rgba(shirt:Lerp(ink, 0.12)))
 		end
 	end
 	local mid = rgba(bright)
@@ -344,7 +477,7 @@ local function master(shirt, accent, design)
 		polygon(buf, { { 0, 0, 9, 0, 9, 2, 0, 2 } }, 171, 221, 1, secondary)
 	end
 	-- Reserved texels for the sock-like knit bands of the sleeves and collar.
-	for i, c in { base, secondary, seam, print } do
+	for i, c in { base, secondary, seam, print, rgba(shirt:Lerp(Color3.fromRGB(20, 34, 41), 0.66)) } do
 		for y = 248, 255 do
 			for x = i * 10 - 5, i * 10 + 5 do
 				buffer.writeu32(buf, (y * W + x) * 4, c)
@@ -364,7 +497,7 @@ function Print.uv(p, chart)
 	return Vector2.new(10 * chart / W, 252 / H)
 end
 
-function Print.pixels(shirt, accent, design, number)
+function Print.pixels(shirt, accent, design, number, name)
 	local key = shirt:ToHex() .. accent:ToHex() .. "/" .. design
 	local plate = plates[key]
 	if not plate then
@@ -391,8 +524,9 @@ function Print.pixels(shirt, accent, design, number)
 				polygon(out, digit, x, y, unit, plate.print)
 			end
 		end
-		stamp(128, 130, 1.85)
-		stamp(384, 131, 4.0)
+		lettering(out, Print.surname(name), plate)
+		stamp(128, 136, 1.58)
+		stamp(384, 139, 3.86)
 	end
 	return out
 end
@@ -403,7 +537,8 @@ local function apply(part, shirt, accent)
 		return
 	end
 	local number = part:GetAttribute("PrintNumber")
-	local key = shirt:ToHex() .. accent:ToHex() .. "/" .. design .. "/" .. number
+	local name = part:GetAttribute("PrintName") or ""
+	local key = shirt:ToHex() .. accent:ToHex() .. "/" .. design .. "/" .. number .. "/" .. name
 	part.Color = shirt
 	if part:GetAttribute("PrintKey") == key and part.TextureContent ~= Content.none then
 		return
@@ -415,8 +550,12 @@ local function apply(part, shirt, accent)
 	if not texture then
 		error("Budget des images dynamiques épuisé")
 	end
-	texture:WritePixelsBuffer(Vector2.zero, size, Print.pixels(shirt, accent, design, number))
+	texture:WritePixelsBuffer(Vector2.zero, size, Print.pixels(shirt, accent, design, number, name))
 	part.TextureContent = Content.fromObject(texture)
+	local shorts = part.Parent:FindFirstChild("Short à empiècements")
+	if shorts then
+		shorts.TextureContent = part.TextureContent
+	end
 	part:SetAttribute("PrintKey", key)
 end
 local warned = false

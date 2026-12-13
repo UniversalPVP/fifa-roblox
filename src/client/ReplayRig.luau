@@ -8,6 +8,12 @@ local expressionIds = { focus = 1, effort = 2, disappointed = 3, satisfied = 4, 
 local yellow = Color3.fromRGB(255, 222, 42)
 local red = Color3.fromRGB(239, 51, 56)
 
+function ReplayRig.hem(model)
+	local top = model:FindFirstChild("Maillot sculpté")
+	local base = top and top:FindFirstChild("Base")
+	return base and base:FindFirstChild("Ourlet")
+end
+
 function ReplayRig.poses(model: Model, limit: number)
 	local poses = table.create(limit)
 	for _, part in model:GetChildren() do
@@ -195,6 +201,7 @@ function ReplayRig.clone(source, scene, limit: number)
 	return {
 		model = model,
 		slot = source.slot,
+		hem = ReplayRig.hem(model),
 		name = source.name,
 		indices = indices,
 		onScreen = false,

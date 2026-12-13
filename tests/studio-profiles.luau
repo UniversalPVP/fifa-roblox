@@ -102,7 +102,9 @@ assert(
 preferences.touchSize, preferences.touchOpacity, preferences.touchPosition = 3, 1, 4
 preferences.quality = 3
 preferences.hideControllerTip = true
-assert(firstServer.updatePreferences(playerId, { settings = preferences }))
+local team = table.clone(first.preferences.team)
+team.homeKit, team.awayKit = 3, 2
+assert(firstServer.updatePreferences(playerId, { settings = preferences, team = team }))
 local fixture = assert(PlayerCareer.nextFixture(first.playerCareer))
 local progressed =
 	assert(PlayerCareer.finish(first.playerCareer, fixture.id, { 2, 1 }, { goals = 1, minutes = 90 }))
@@ -111,6 +113,10 @@ assert(not first.playerCareer.identity.design, "Ancienne identité modifiée")
 local Design = require(shared.PlayerDesign)
 local edited = table.clone(identity)
 edited.design = Design.encode(Design.roll(Random.new(245)))
+edited.equipment = "53425"
+local invalid = table.clone(edited)
+invalid.equipment = "93425"
+assert(not Identity.validate(invalid), "Équipement hors catalogue accepté")
 edited.hairStyle = 8
 edited.foot = "G"
 edited.position = "BU"
@@ -122,9 +128,14 @@ assert(firstServer.updatePlayerCareer(playerId, progressed, identity.name))
 assert(firstServer.release(playerId), "La sauvegarde doit se terminer")
 
 local restored = join(Profiles.new(store))
+assert(
+	restored.preferences.team.homeKit == 3 and restored.preferences.team.awayKit == 2,
+	"Troisième tenue non restaurée"
+)
 local recovered = restored.playerCareer.identity
 assert(
 	recovered.design == edited.design
+		and recovered.equipment == edited.equipment
 		and recovered.hairStyle == 8
 		and recovered.foot == "G"
 		and recovered.position == "BU",
@@ -168,6 +179,7 @@ assert(afterConflict.playerCareer.schedule.results[1].goals == 2, "Le premier r�
 assert(afterConflict.playerCareer.identity.design == edited.design, "Conflit de sauvegarde sur l’apparence")
 return {
 	designRestored = true,
+	equipmentRestored = true,
 	managerRound = 2,
 	playerRound = 2,
 	xp = progressed.xp,

@@ -94,6 +94,11 @@ function Fabric:step(dt, roster, ball, quality)
 		return
 	end
 	local eye = camera.CFrame.Position
+	local breeze = workspace.GlobalWind
+	if breeze.Magnitude < 0.5 then
+		breeze = Vector3.zero
+	end
+	local blend = 1 - math.exp(-14 * step)
 	-- A subpixel fold is redundant in a wide TV shot.
 	local reach = if quality == 3 then 155 else math.min(155, 32 / math.tan(math.rad(camera.FieldOfView) * 0.5))
 	for model in roster do
@@ -113,17 +118,43 @@ function Fabric:step(dt, roster, ball, quality)
 			if not hem then
 				continue
 			end
-			item = { bone = hem, last = root.Position, speed = 0, phase = root.Position.X }
+			item = {
+				bone = hem,
+				last = root.Position,
+				velocity = Vector3.zero,
+				heading = root.CFrame.LookVector,
+				phase = root.Position.X,
+			}
 			self.shirts[model] = item
 		end
-		local speed = (root.Position - item.last).Magnitude / step
-		item.last = root.Position
-		item.speed += (math.min(1, speed / 19) - item.speed) * (1 - math.exp(-11 * step))
-		local stride = item.speed
-		local wave = t * 12 + item.phase
-		local rise = (0.008 + stride * 0.02) * (0.58 + 0.42 * math.sin(wave))
-		item.bone.Transform = C(0.012 * stride * math.sin(wave * 0.67), rise, 0.023 * stride)
-			* A(-0.034 * stride, 0, 0.016 * math.sin(wave))
+		-- Filter replication jitter. A set-piece reset is not a gust.
+		local frame = root.CFrame
+		local heading = frame.LookVector
+		local velocity = (frame.Position - item.last) / step
+		item.last = frame.Position
+		if step > 0.18 or velocity.Magnitude > 52 then
+			item.velocity, item.heading = Vector3.zero, heading
+			item.bone.Transform = CFrame.identity
+			continue
+		end
+		local turn = math.clamp(item.heading:Cross(heading).Y / (step * 7), -1, 1)
+		item.heading = heading
+		local inertia = frame:VectorToObjectSpace(velocity - item.velocity)
+		item.velocity = item.velocity:Lerp(velocity, blend)
+		local stride = math.clamp(item.velocity.Magnitude / 19, 0, 1)
+		local gust = frame:VectorToObjectSpace(breeze) * wind / 26
+		local wave = t * (6 + stride * 6) + item.phase
+		local lag = math.clamp((inertia.X / 14) - gust.X, -1, 1)
+		local trail = math.clamp((-inertia.Z / 13) + gust.Z, -1, 1)
+		local jump = math.clamp(item.velocity.Y / 8, -1, 1)
+		local tilt = math.clamp(heading.Y, -0.5, 0.5)
+		local rise = 0.005 + stride * (0.012 + 0.009 * math.sin(wave)) + 0.014 * math.abs(jump)
+		local target = C(
+			-0.018 * lag + 0.009 * stride * math.sin(wave * 0.67),
+			rise,
+			0.014 * stride + 0.014 * trail
+		) * A(0.034 * tilt - 0.032 * stride + 0.022 * jump, -turn * 0.066, 0.016 * math.sin(wave) + lag * 0.035)
+		item.bone.Transform = item.bone.Transform:Lerp(target, blend)
 	end
 end
 return Fabric

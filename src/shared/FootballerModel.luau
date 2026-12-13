@@ -1,5 +1,6 @@
 local AthletePose = require(script.Parent.AthletePose)
 local FootballerFace = require(script.Parent.FootballerFace)
+local Equipment = require(script.Parent.PlayerEquipment)
 local Design = require(script.Parent.PlayerDesign)
 local Kit = require(script.Parent.FootballerKit)
 local Skeleton = require(script.Parent.FootballerSkeleton)
@@ -75,6 +76,8 @@ local appearance = {
 	"bodyRole",
 	"bodyBuild",
 	"design",
+	"equipment",
+	"kit",
 	"official",
 }
 
@@ -122,6 +125,7 @@ function FootballerModel.new(actor, driversOnly: boolean?)
 	-- Reserve highlight detail on skin under the stadium spotlights.
 	if not driversOnly then
 		actor = table.clone(actor)
+		actor.gear = Equipment.forPlayer(actor, seed)
 		local tone = actor.skin
 		local hot = math.clamp((tone.R - 0.48) / 0.45, 0, 1)
 		actor.skin = Color3.new(tone.R * (1 - 0.10 * hot), tone.G * (1 - 0.151 * hot), tone.B * (1 - 0.168 * hot))
@@ -156,7 +160,7 @@ function FootballerModel.new(actor, driversOnly: boolean?)
 			then body.width
 			else math.clamp(1 + (breadth - 1) * 1.24 + (seed % 11 - 5) * 0.005, 0.84, 1.16)
 		Kit.arm(model, arms[index], forearms[index], hands[index], actor, side, muscle)
-		Kit.leg(model, legs[index], shins[index], boots[index], actor, side, 1 + (muscle - 1) * 0.88, seed)
+		Kit.leg(model, legs[index], shins[index], boots[index], actor, side, 1 + (muscle - 1) * 0.88)
 	end
 	if not driversOnly then
 		Kit.torso(model, torso, actor, shorts, breadth, arms, legs, head)

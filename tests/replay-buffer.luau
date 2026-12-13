@@ -7,10 +7,19 @@ return function(ReplayBuffer, tune)
 
 	local recording = ReplayBuffer.new(24, 1, 3, 5)
 	local bytes, capacity = recording.bytes, recording.capacity
-	check(capacity == 26 and bytes == 7566, "Taille fixe du tampon de test")
+	check(capacity == 26 and bytes == 8034, "Taille fixe du tampon de test")
 	check(recording:oldestTime() == nil and recording:latestTime() == nil, "Tampon vide")
 
 	local first = recording:beginFrame(0)
+	local fold = CFrame.fromOrientation(0.031, -0.052, 0.012) + Vector3.new(-0.02, 0.011, 0.019)
+	recording:writeHem(first, 3, fold)
+	local captured = recording:readHem(first, 3)
+	check(
+		(captured.Position - fold.Position).Magnitude < 0.0005
+			and captured.LookVector:Dot(fold.LookVector) > 0.99999,
+		"Ourlet quantifié"
+	)
+	check(recording:readHem(first, 1) == CFrame.identity, "Ourlets indépendants")
 	local pose = CFrame.fromOrientation(0.47, -2.2, 2.84) + Vector3.new(12.125, 3.25, -5.75)
 	recording:writeTransform(first, 0, 0, pose)
 	recording:writeTransform(first, 3, 5, pose + Vector3.xAxis)

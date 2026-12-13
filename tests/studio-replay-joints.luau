@@ -23,10 +23,11 @@ for _, copy in copies:GetChildren() do
 end
 -- Inspect the deforming kit itself. Welds alone also pass on a frozen mesh.
 local poses, changed = {}, {}
-result.printed, result.animated = 0, 0
+result.printed, result.animated, result.hems = 0, 0, 0
 for _, copy in copies:GetChildren() do
 	local shirt = assert(copy:FindFirstChild("Maillot sculpté"), copy.Name)
 	assert(shirt.TextureContent ~= Content.none and shirt:GetAttribute("PrintKey"), "Flocage absent")
+	assert(copy["Short à empiècements"].TextureContent == shirt.TextureContent, "Texture du short absente")
 	if shirt:GetAttribute("PrintDesign") ~= 0 then
 		assert(shirt:GetAttribute("PrintNumber") == copy:GetAttribute("Number"), "Numéro du ralenti")
 		result.printed += 1
@@ -73,9 +74,15 @@ repeat
 		result.drift = math.max(result.drift, (expected.Position - item[2].Position).Magnitude)
 	end
 	for bone, initial in poses do
-		if not changed[bone] and not bone.Transform:FuzzyEq(initial, 0.02) then
+		if
+			not changed[bone]
+			and not bone.Transform:FuzzyEq(initial, if bone.Name == "Ourlet" then 0.0002 else 0.02)
+		then
 			changed[bone] = true
 			result.animated += 1
+			if bone.Name == "Ourlet" then
+				result.hems += 1
+			end
 		end
 	end
 	result.frames += 1

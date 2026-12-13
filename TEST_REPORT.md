@@ -1,5 +1,27 @@
 # Rapport de tests
 
+## Version 2.46.0 · Tenues et équipements · 13 décembre 2026
+
+**Parcours vérifiés dans Studio**
+
+- Introduction terminée par les commandes du jeu, puis menu, atelier et création d’une carrière. Essai des cinq rubriques d’équipement et des cinq tenues d’aperçu. Vérification des deux rangées d’onglets dans le simulateur iPhone 13. Match de carrière avec le joueur personnalisé, numéro 18. Contrôle du flocage, des deux gardiens, de 44 chaussures et des 22 ourlets. En match rapide, choix de la tenue alternative et vérification de la transmission du choix aux onze joueurs à domicile.
+- 12 combinaisons de gabarits et d’accessoires, dont les bornes du créateur, cinq poses animées par combinaison, 600 poses et 3 600 mesures de raccords. Écart maximal de 0,00000072 stud aux pivots. En carrière, course commandée sur 38,22 studs et 720 contrôles sur 120 images, écart maximal de 0,000090 stud. Le premier relevé des manches et du short au coup d’envoi ne contenait pas assez de mouvement. Repris pendant le jeu, il mesure 183 images en mouvement avec un écart angulaire p95 de 0,040° aux quatre pivots. Les mesures portent sur les pivots squelettiques. Les images du tissu ont aussi été inspectées en gros plan.
+- Contrôle isolé de l’ourlet sur un support de test dans Studio, avec vent imposé puis restauré, course, freinage, déplacement vertical, rotation et repositionnement. Le mouvement longitudinal passe de 0,0133 à 0,0062 stud lors du freinage. Aucun changement de météo du jeu.
+- But à trajectoire préparée dans une copie locale du match rapide, célébration et vrai replay plein écran. 143 images, 409 liaisons, 20 maillots de joueurs et 8 ourlets animés mesurés. Dérive maximale des attaches de 0,0000822 stud. Après le ralenti, 25 modèles habillés et aucune copie persistante. Un second tir sert à comparer 52 échantillons, 2 416 transformations et l’interpolation du tissu. Écart maximal de l’ourlet de 0,00036 stud. Tampon de 1 949 312 octets, dont 39 576 pour les ourlets. Les contrôles de but utilisent une copie de travail avec le déclencheur de tests/studio-replay-shot.luau. La construction livrée ne le contient pas.
+- 319 vérifications du banc serveur, 16 du tampon, profils historiques, rejet des valeurs invalides, restauration des accessoires, de la troisième tenue et de la progression. Ce dernier parcours utilise un stockage de test en mémoire. Compilation Luau, analyse Selene et vérification des différences Git.
+
+**Corrections après observation**
+
+Sur la copie qui passe l’introduction, la vérification d’un profil neuf a logiquement échoué. Elle a été relancée avec succès dans le jeu reconstruit sans cette dérogation. Un contrôle de nettoyage lancé pendant un ralenti a détecté ses doublures. Relancé après le retour au jeu, il a validé leur suppression. Retour au menu confirmé et console propre en fin de parcours.
+
+Les premières captures révélaient des manches de compression et chaussettes marbrées par une texture de tissu sur les parties sans UV. Les surfaces correspondantes ont désormais un relief et des teintes par sommet. Le liseré contrasté d’une manche passait sous le bras. Les deux bandes suivent maintenant la face extérieure. Le maintien de tibia s’adapte à la longueur du mollet. Le code de sauvegarde du visage est inchangé.
+
+**Mesures et limites**
+
+Plan TV en carrière, 22 joueurs, 240 images hors enregistrement par mesure. Référence 2.45.1 à 59,50 i/s et p95 de 18,27 ms. Version livrée à 59,53 et 59,51 i/s, p95 de 18,28 et 18,54 ms. Pour les deux effectifs, 486120 puis 502080 triangles chargés, niveaux de détail inclus. Pics de 21,78 ms sur le témoin puis 29,14 et 22,57 ms sur les deux nouvelles prises. Le déroulement des actions diffère. Ces relevés courts sur un seul PC ne suffisent pas à établir les performances sur d’autres matériels. Voir tests/results/studio-2.46.0.json.
+
+Les gros plans de match utilisent une caméra locale de contrôle. Les essais couvrent des séquences de jeu, sans match entier ni reconnexion à un serveur publié. Une vérification sur téléphone physique et sur des poses extrêmes supplémentaires reste utile. Les mesures des articulations ne garantissent pas l’absence d’intersection sur chaque triangle à chaque image.
+
 ## Version 2.45.1 · Commandes de l’atelier · 13 décembre 2026
 
 **Livraison.** Construction Rojo CEA3BFC9B3BD9373BE5E53249E66CC8900A6E476CBE27748EF4BC82B3C0785F3. Six images et une vidéo de 15 secondes prises dans cette construction. Accès par Carrière joueur puis Personnaliser le joueur après le parcours d’introduction. Vérifications sur une copie de travail, puis sur la version livrée. [Relevés locaux](tests/results/studio-2.45.1.json).

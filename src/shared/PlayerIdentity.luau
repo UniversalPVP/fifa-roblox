@@ -1,5 +1,6 @@
 local Config = require(script.Parent.Config)
 
+local Equipment = require(script.Parent.PlayerEquipment)
 local Design = require(script.Parent.PlayerDesign)
 local Identity = {}
 local rgb = Color3.fromRGB
@@ -96,6 +97,7 @@ function Identity.validate(raw)
 		or not integer(raw.skin, #Identity.Skins)
 		or not integer(raw.hair, #Identity.Hairs)
 		or not integer(raw.hairStyle, #Identity.Hairstyles)
+		or (raw.equipment ~= nil and not Equipment.decode(raw.equipment))
 		or (raw.design ~= nil and not Design.decode(raw.design))
 		or (raw.bodyBuild ~= nil and not integer(raw.bodyBuild, #Identity.Builds))
 	then
@@ -112,6 +114,7 @@ function Identity.validate(raw)
 		hairStyle = raw.hairStyle,
 		bodyBuild = raw.bodyBuild or 1,
 		design = raw.design,
+		equipment = raw.equipment,
 	}
 end
 
@@ -145,6 +148,7 @@ function Identity.actor(profile)
 		hairStyle = profile.hairStyle,
 		bodyBuild = profile.bodyBuild,
 		design = profile.design,
+		equipment = profile.equipment,
 	}
 end
 

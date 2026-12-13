@@ -1,5 +1,9 @@
 local Shared = game.ReplicatedStorage.PleinAxe
+local Config = require(Shared.Config)
 local D = require(Shared.PlayerDesign)
+local Equipment = require(Shared.PlayerEquipment)
+local groups = table.clone(D.groups)
+table.insert(groups, { "Équipement", Equipment.fields })
 local I = require(Shared.PlayerIdentity)
 local Model = require(Shared.FootballerModel)
 local P = require(script.Parent.MenuPalette)
@@ -13,7 +17,7 @@ local Gui = game:GetService("GuiService")
 local Studio = {}
 Studio.__index = Studio
 local external = { hair = I.Hairs, skin = I.Skins, hairStyle = I.Hairstyles, bodyBuild = I.Builds }
-local outfits = { "Domicile", "Extérieur", "Entraînement" }
+local outfits = { "Domicile", "Extérieur", "Entraînement", "Alternative", "Gardien" }
 local gestures = {
 	{ "Au repos", "Rest" },
 	{ "Étirement", "Stretch" },
@@ -54,7 +58,7 @@ end
 
 function Studio:refresh()
 	local d = self.values
-	local page = D.groups[self.group]
+	local page = groups[self.group]
 	local width = self.width
 	for i, tab in self.tabs do
 		tab:SetAttribute("MenuButtonSelected", i == self.group)
@@ -65,7 +69,7 @@ function Studio:refresh()
 	for i, row in self.rows do
 		local field = page[2][i]
 		local key = field[1]
-		local n = if field.external then self.ui.draft[key] else d[key]
+		local n = if field.external then self.ui.draft[key] elseif self.group == 9 then self.gear[key] else d[key]
 		local t = (n - 1) / (field.max - 1)
 		row.label.Text = field[2]
 		row.value.Text = readable(d, field, n)
@@ -83,8 +87,9 @@ function Studio:refresh()
 	local function signed(n)
 		return if n == 0 then "0" else string.format("%+.1f", n * 100)
 	end
-	self.info.Text = if self.group >= 7
-		then string.format(
+	self.info.Text = if self.group == 9
+		then "Ton équipement suit ton joueur. La tenue de club sert à l’aperçu."
+		elseif self.group >= 7 then string.format(
 			"Force %s    Agilité %s    Vitesse %s    Accél. %s",
 			signed(a),
 			signed(-a),
@@ -107,6 +112,7 @@ function Studio:request(force)
 		return
 	end
 	self.changed = true
+	self.ui.draft.equipment = Equipment.encode(self.gear)
 	self.ui.draft.design = D.encode(self.values)
 	self:refresh()
 	if self.nextFrame and not force then
@@ -135,8 +141,8 @@ function Studio:change(i, step, point)
 	if not self.open or not self.ui:canAct() then
 		return
 	end
-	local f = D.groups[self.group][2][i]
-	local dest = if f.external then self.ui.draft else self.values
+	local f = groups[self.group][2][i]
+	local dest = if f.external then self.ui.draft elseif self.group == 9 then self.gear else self.values
 	local old = dest[f[1]]
 	local value = if point
 		then math.round(point * (f.max - 1)) + 1
@@ -193,6 +199,7 @@ function Studio:reset()
 	for k in external do
 		self.ui.draft[k] = default[k]
 	end
+	self.gear = Equipment.decode("11111")
 	self.values = D.defaults()
 	self:request(true)
 end
@@ -203,6 +210,7 @@ function Studio:start()
 	end
 	local ui = self.ui
 	self.backup = table.clone(ui.draft)
+	self.gear = Equipment.decode(ui.draft.equipment) or Equipment.decode("11111")
 	self.values = D.decode(ui.draft.design) or Model.startingDesign(ui.draft)
 	self.changed = false
 	self.gesture, self.outfit, self.template = 1, 1, nil
@@ -248,10 +256,10 @@ end
 
 function Studio:decorate(actor)
 	actor.fitting = self.view
-	if self.outfit == 2 then
-		local club = self.ui.clubs[actor.clubIndex]
-		actor.color, actor.accent = club.awayColor, club.awayAccent
-	elseif self.outfit == 3 then
+	actor.kit = if self.outfit == 4 then 3 elseif self.outfit == 2 then 2 else 1
+	actor.keeper = self.outfit == 5
+	actor.color, actor.accent = Config.kitColors(self.ui.clubs[actor.clubIndex], actor.kit, actor.keeper)
+	if self.outfit == 3 then
 		actor.color, actor.accent = Color3.fromRGB(14, 69, 60), Color3.fromRGB(183, 246, 111)
 	end
 end
@@ -265,9 +273,10 @@ function Studio:layout(compact, column, y, height)
 	self.panel.ScrollingEnabled = height < 488
 	self.panel.ScrollBarThickness = if height < 488 then 4 else 0
 	local inner = column - 48
-	local slot = (inner + 8) / 4
 	for i, tab in self.tabs do
-		place(tab, 24 + ((i - 1) % 4) * slot, 12 + math.floor((i - 1) / 4) * 40, slot - 8, 34)
+		local slot = (inner + 8) / (if i <= 4 then 4 else 5)
+		place(tab, 24 + (if i <= 4 then i - 1 else i - 5) * slot, if i <= 4 then 12 else 52, slot - 8, 34)
+		tab.TextSize = if slot < 125 and i == 9 then 13 else 15
 	end
 	place(self.list, 0, 96, column, 253)
 	for i, r in self.rows do
@@ -325,7 +334,7 @@ function Studio.new(ui, parent, widgets)
 	self.list = frame(panel, "Reglages", P.pine, 1)
 	self.tools = frame(ui.previewPanel, "Cadrage", P.pine, 1)
 	self.bar = frame(self.tools, "Optique", P.pine, 0.08)
-	for i, group in D.groups do
+	for i, group in groups do
 		self.tabs[i] = button(panel, "Categorie" .. i, group[1], function()
 			self:section(i)
 		end, false, "row")

@@ -12,6 +12,8 @@ Config.Clubs = {
 		accent = rgb(207, 183, 255),
 		awayColor = rgb(234, 224, 248),
 		awayAccent = rgb(83, 49, 146),
+		thirdColor = rgb(12, 63, 65),
+		thirdAccent = rgb(171, 246, 175),
 		motto = "Le jeu entre les lignes",
 		style = "Technique",
 		talent = { passing = 0.07, dribble = 0.045 },
@@ -42,6 +44,8 @@ Config.Clubs = {
 		accent = rgb(255, 195, 91),
 		awayColor = rgb(40, 48, 62),
 		awayAccent = rgb(255, 131, 79),
+		thirdColor = rgb(255, 222, 164),
+		thirdAccent = rgb(104, 35, 40),
 		motto = "Le bloc, puis la brèche",
 		style = "Impact",
 		talent = { strength = 0.065, defense = 0.045, power = 0.035 },
@@ -72,6 +76,8 @@ Config.Clubs = {
 		accent = rgb(127, 244, 224),
 		awayColor = rgb(214, 242, 237),
 		awayAccent = rgb(27, 105, 129),
+		thirdColor = rgb(47, 29, 75),
+		thirdAccent = rgb(232, 150, 203),
 		motto = "Toujours un appel d’avance",
 		style = "Vitesse",
 		talent = { speed = 0.065, acceleration = 0.055, stamina = 0.027 },
@@ -102,6 +108,8 @@ Config.Clubs = {
 		accent = rgb(51, 36, 76),
 		awayColor = rgb(101, 34, 69),
 		awayAccent = rgb(252, 216, 112),
+		thirdColor = rgb(179, 234, 237),
+		thirdAccent = rgb(24, 58, 95),
 		motto = "Le retour par le jeu",
 		style = "Placement",
 		talent = { positioning = 0.07, reactions = 0.045, shooting = 0.035 },
@@ -280,6 +288,22 @@ function Config.applyFormation(team, formation: string, attackDirection: number?
 	end
 end
 
+function Config.kitColors(club, kit, keeper)
+	if keeper then
+		local colors = if club.code == Config.Clubs[4].code
+			then { rgb(26, 108, 91), rgb(106, 188, 94), rgb(187, 58, 51) }
+			else { rgb(136, 182, 59), rgb(204, 89, 143), rgb(241, 133, 44) }
+		return colors[kit] or colors[1], rgb(237, 247, 232)
+	end
+	if kit == 3 then
+		return club.thirdColor, club.thirdAccent
+	end
+	if kit == 2 then
+		return club.awayColor, club.awayAccent
+	end
+	return club.color, club.accent
+end
+
 local function newFootballer(side: string, clubIndex: number, kit: number, index: number, role: string)
 	local club = Config.Clubs[clubIndex] or Config.Clubs[1]
 	local random = Random.new((clubIndex or 1) * 317 + index * 149)
@@ -293,16 +317,7 @@ local function newFootballer(side: string, clubIndex: number, kit: number, index
 		)
 	end
 	local keeper = role == "GB"
-	local color = kit == 2 and club.awayColor or club.color
-	local accent = kit == 2 and club.awayAccent or club.accent
-	if keeper then
-		if clubIndex == 4 then
-			color = kit == 2 and rgb(106, 188, 94) or rgb(26, 108, 91)
-		else
-			color = kit == 2 and rgb(204, 89, 143) or rgb(136, 182, 59)
-		end
-		accent = rgb(237, 247, 232)
-	end
+	local color, accent = Config.kitColors(club, kit, keeper)
 	local foot = random:NextNumber() < 0.27 and "G" or "D"
 	return {
 		id = string.format("%s%02d", side, index),
@@ -312,6 +327,7 @@ local function newFootballer(side: string, clubIndex: number, kit: number, index
 		number = index,
 		clubIndex = clubIndex,
 		keeper = keeper,
+		kit = kit,
 		color = color,
 		accent = accent,
 		skin = skinTones[random:NextInteger(1, #skinTones)],
@@ -391,6 +407,7 @@ function Config.customizeCareerPlayer(team, bench, profile)
 	actor.hairStyle = profile.hairStyle
 	actor.bodyBuild = profile.bodyBuild
 	local design = Design.decode(profile.design)
+	actor.equipment = profile.equipment
 	actor.design = if design then profile.design else nil
 	local boosts = profile.boosts
 	if type(boosts) == "table" then

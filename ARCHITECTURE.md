@@ -1,5 +1,12 @@
 # Architecture
 
+## Équipement · 2.46.0
+
+- PlayerEquipment définit cinq indices dans un code indépendant de PlayerDesign. PlayerIdentity vérifie les bornes. Les anciens profils sans équipement restent acceptés. Config.kitColors traite les trois jeux de couleurs et la tenue du gardien. Seuls les choix de l’atelier sont personnels.
+- Le serveur transmet Look_equipment et Look_kit avec les attributs de présentation. FootballerModel, FootballerKit et FootballerHair préparent les pièces côté client. Les os des bras et des jambes guident manches et short. La largeur de la manche dépend de la poitrine et de la carrure des bras. Sous les manches de compression, seul le poignet et la main restent en peau.
+- ShirtPrint dessine le dernier mot du nom d’affichage, en capitales latines simplifiées, sur 18 caractères au maximum. Le profil de carrière conserve le nom complet. Le short réutilise la même image 512 × 256 et des coordonnées UV réservées. Les accessoires sans carte UV utilisent des couleurs par sommet.
+- PitchFabric limite les mouvements secondaires aux prises proches, hors qualité minimale et mouvements réduits. Filtrage à 35 Hz au maximum, mouvement relatif, vent de Workspace et remise à zéro sur rupture. ReplayBuffer conserve position et rotation locales de l’ourlet sur six octets par acteur et par échantillon. La lecture interpole les données du tampon et ne réexécute pas la simulation du vent.
+
 ## Commandes de l’atelier · 2.45.1
 
 PlayerStudioStyle habille uniquement les commandes de PlayerStudio. Le rayon facultatif MenuButtonRadius maintient le survol et le focus dans le contour des commandes. Le code de navigation et les identifiants des boutons restent partagés avec le menu. L’atlas reçoit six cases supplémentaires en fin de table.

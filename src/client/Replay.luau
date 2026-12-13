@@ -208,6 +208,12 @@ function Replay:record(clock: number, ball: BasePart, players: Instance, officia
 		if parent == players or (officials and parent == officials) then
 			track.lastSeen = clock
 			history:setRigState(sample, slot, ReplayRig.state(track))
+			if not track.hem then
+				track.hem = ReplayRig.hem(track.model)
+			end
+			if track.hem then
+				history:writeHem(sample, slot, track.hem.Transform)
+			end
 			local live = self.liveFrames and self.liveFrames[track.model]
 			for pose, instance in track.poses do
 				history:writeTransform(sample, slot, pose, if live then live[pose] else instance.CFrame)
@@ -524,6 +530,7 @@ function Replay:play(clock: number, dt: number)
 		end
 		rig.state = state
 	end
+	render.hemLeft, render.hemRight, render.hemAlpha = left, right, alpha
 	render.drawTime, render.drawStep = time, dt
 	debug.profileend()
 	local function position(id)
@@ -591,6 +598,11 @@ function Replay:draw(camera, aspect)
 	for _, rig in render.rigs do
 		if rig.onScreen then
 			local face = rig.name == view.actorId or rig.name == view.otherId
+			if rig.hem then
+				local h = self.buffer
+				rig.hem.Transform = h:readHem(render.hemLeft, rig.slot)
+					:Lerp(h:readHem(render.hemRight, rig.slot), render.hemAlpha)
+			end
 			ReplayRig.animate(rig, rig.state, render.drawTime, render.drawStep, view.ball, face)
 		end
 	end
