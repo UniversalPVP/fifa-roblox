@@ -276,6 +276,7 @@ $modules = [ordered]@{
     KeeperReading = 'src/server/KeeperReading.luau'
     FootballAI = 'src/server/FootballAI.luau'
     Passing = 'src/server/Passing.luau'
+    RestartLayout = 'src/server/RestartLayout.luau'
     Restarts = 'src/server/Restarts.luau'
     Lineup = 'src/server/Lineup.luau'
     Academy = 'src/server/Academy.luau'
@@ -289,7 +290,7 @@ $program = [System.Text.StringBuilder]::new()
 [void] $program.AppendLine($standIns)
 foreach ($module in $modules.GetEnumerator()) {
     if ($Reference) {
-        if ($module.Key -in @('Passing','KeeperReading') -and !(git -C $repoRoot ls-tree --name-only $Reference -- $module.Value)) {
+        if ($module.Key -in @('Passing','KeeperReading','RestartLayout') -and !(git -C $repoRoot ls-tree --name-only $Reference -- $module.Value)) {
             continue
         }
         if ($module.Key -eq 'Net' -and !(git -C $repoRoot ls-tree --name-only $Reference -- $module.Value)) {

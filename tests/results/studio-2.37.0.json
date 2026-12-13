@@ -1,0 +1,520 @@
+{
+  "version": "2.37.0",
+  "date": "2026-12-13",
+  "base": "df023df93d7f21d9c4d1ca43ee96cf6fdb9b52ab",
+  "placeSha256": "B7F63B71F3FF8F040EEF7B410074B314765E1FC29CECE20AC73FD4B17A9FFFF7",
+  "studio": {
+    "match": {
+      "clock": 5400,
+      "phase": "Fulltime",
+      "seq": [
+        [
+          "1-Menu",
+          0
+        ],
+        [
+          "1-Kickoff/Intro/Walkout",
+          0
+        ],
+        [
+          "1-Kickoff/Intro/Lineup",
+          0
+        ],
+        [
+          "1-Kickoff/Intro/Kickoff",
+          0
+        ],
+        [
+          "1-Kickoff",
+          0
+        ],
+        [
+          "1-Playing",
+          0
+        ],
+        [
+          "1-Goal/Goal/nil",
+          916
+        ],
+        [
+          "1-Goal",
+          919
+        ],
+        [
+          "1-Kickoff",
+          919
+        ],
+        [
+          "1-Playing",
+          920
+        ],
+        [
+          "1-Goal/Goal/nil",
+          2609
+        ],
+        [
+          "1-Goal",
+          2612
+        ],
+        [
+          "1-Kickoff",
+          2612
+        ],
+        [
+          "1-Playing",
+          2613
+        ],
+        [
+          "1-Halftime/Halftime/nil",
+          2700
+        ],
+        [
+          "2-Kickoff",
+          2700
+        ],
+        [
+          "2-Playing",
+          2700
+        ],
+        [
+          "2-Corner",
+          3864
+        ],
+        [
+          "2-Playing",
+          3864
+        ],
+        [
+          "2-GoalKick/Miss/nil",
+          4001
+        ],
+        [
+          "2-GoalKick",
+          4002
+        ],
+        [
+          "2-Playing",
+          4004
+        ],
+        [
+          "2-Goal/Goal/nil",
+          4160
+        ],
+        [
+          "2-Goal",
+          4162
+        ],
+        [
+          "2-Kickoff",
+          4162
+        ],
+        [
+          "2-Playing",
+          4164
+        ],
+        [
+          "2-ThrowIn",
+          5240
+        ],
+        [
+          "2-Playing",
+          5241
+        ],
+        [
+          "2-Fulltime/Fulltime/nil",
+          5400
+        ]
+      ],
+      "score": [
+        0,
+        3
+      ],
+      "durationSetting": "1 min",
+      "input": "Studio VirtualInput",
+      "iterations": 70,
+      "menuReturn": true,
+      "restored": "4 min / Stade automatique"
+    },
+    "comparison": {
+      "unit": "scénarios avec au moins une anomalie à la position finale, seuil de proximité 1,95 stud entre centres. Les catégories se recoupent.",
+      "before": {
+        "acceptedMisplaced": true,
+        "overlaps": 480,
+        "blockedLane": 362,
+        "byKind": {
+          "GoalKick": {
+            "cases": 80,
+            "overlaps": 56
+          },
+          "Touch": {
+            "cases": 160,
+            "overlaps": 88
+          },
+          "Corner": {
+            "cases": 80,
+            "overlaps": 40
+          },
+          "Kickoff": {
+            "cases": 20,
+            "overlaps": 8
+          },
+          "FreeKick": {
+            "cases": 240,
+            "overlaps": 152
+          },
+          "Penalty": {
+            "cases": 40,
+            "overlaps": 24
+          },
+          "Offside": {
+            "cases": 160,
+            "overlaps": 112
+          }
+        },
+        "backwards": 750,
+        "readyMisplaced": true,
+        "wrongRole": 4,
+        "illegal": 80,
+        "total": 780
+      },
+      "after": {
+        "acceptedMisplaced": false,
+        "overlaps": 0,
+        "blockedLane": 0,
+        "illegal": 0,
+        "backwards": 0,
+        "wrongRole": 0,
+        "stress": {
+          "byKind": {
+            "GoalKick": {
+              "cases": 200,
+              "overlaps": 0
+            },
+            "Touch": {
+              "cases": 200,
+              "overlaps": 0
+            },
+            "Corner": {
+              "cases": 200,
+              "overlaps": 0
+            },
+            "Kickoff": {
+              "cases": 200,
+              "overlaps": 0
+            },
+            "FreeKick": {
+              "cases": 400,
+              "overlaps": 0
+            },
+            "Penalty": {
+              "cases": 200,
+              "overlaps": 0
+            },
+            "Offside": {
+              "cases": 200,
+              "overlaps": 0
+            }
+          },
+          "backwards": 0,
+          "overlaps": 0,
+          "total": 1600,
+          "blockedLane": 0,
+          "wrongRole": 0,
+          "illegal": 0
+        },
+        "readyMisplaced": false,
+        "byKind": {
+          "GoalKick": {
+            "cases": 80,
+            "overlaps": 0
+          },
+          "Touch": {
+            "cases": 160,
+            "overlaps": 0
+          },
+          "Corner": {
+            "cases": 80,
+            "overlaps": 0
+          },
+          "Kickoff": {
+            "cases": 20,
+            "overlaps": 0
+          },
+          "FreeKick": {
+            "cases": 240,
+            "overlaps": 0
+          },
+          "Penalty": {
+            "cases": 40,
+            "overlaps": 0
+          },
+          "Offside": {
+            "cases": 160,
+            "overlaps": 0
+          }
+        },
+        "total": 780
+      }
+    },
+    "flow": {
+      "examined": 1232,
+      "shortened": 40,
+      "checks": 13823,
+      "restarts": 124,
+      "frames": 2920,
+      "repairs": 8
+    },
+    "approaches": {
+      "unit": "31 instants par situation. Positions et vitesses de préparation, hors contributions des scènes de décision. Distances en studs.",
+      "before": {
+        "GoalKick": {
+          "maximumSpeed": 23.000001907348633,
+          "minimumGap": 3.1622776985168457,
+          "pair": {
+            "1": 20,
+            "2": 8,
+            "3": 0
+          }
+        },
+        "Touch": {
+          "maximumSpeed": 18.89204978942871,
+          "minimumGap": 3.1622776985168457,
+          "pair": {
+            "1": 20,
+            "2": 8,
+            "3": 0
+          }
+        },
+        "Corner": {
+          "maximumSpeed": 18.899505615234375,
+          "minimumGap": 0.6551921963691711,
+          "pair": {
+            "1": 13,
+            "2": 10,
+            "3": 18
+          }
+        },
+        "FreeKick": {
+          "maximumSpeed": 23.80178451538086,
+          "minimumGap": 0.7578054070472717,
+          "pair": {
+            "1": 15,
+            "2": 13,
+            "3": 24
+          }
+        },
+        "Offside": {
+          "maximumSpeed": 22.41715431213379,
+          "minimumGap": 3.1622776985168457,
+          "pair": {
+            "1": 20,
+            "2": 8,
+            "3": 0
+          }
+        }
+      },
+      "after": {
+        "GoalKick": {
+          "maximumSpeed": 18.898775100708008,
+          "minimumGap": 3.1622776985168457,
+          "pair": {
+            "1": 20,
+            "2": 8,
+            "3": 0
+          }
+        },
+        "Touch": {
+          "maximumSpeed": 18.89204978942871,
+          "minimumGap": 3.1622776985168457,
+          "pair": {
+            "1": 20,
+            "2": 8,
+            "3": 0
+          }
+        },
+        "Corner": {
+          "maximumSpeed": 18.899715423583984,
+          "minimumGap": 2.4388084411621094,
+          "pair": {
+            "1": 13,
+            "2": 10,
+            "3": 17
+          }
+        },
+        "FreeKick": {
+          "maximumSpeed": 18.89695930480957,
+          "minimumGap": 2.000093698501587,
+          "pair": {
+            "1": 15,
+            "2": 13,
+            "3": 11
+          }
+        },
+        "Offside": {
+          "maximumSpeed": 18.89948081970215,
+          "minimumGap": 3.1622776985168457,
+          "pair": {
+            "1": 20,
+            "2": 8,
+            "3": 0
+          }
+        }
+      }
+    },
+    "shortGoalKick": {
+      "description": "Cinq répétitions de la même passe au sol dans une configuration préparée avec pressing.",
+      "before": {
+        "targets": {
+          "1": "A10",
+          "2": "A10",
+          "3": "A10",
+          "4": "A10",
+          "5": "A10"
+        },
+        "passed": 0,
+        "outlets": 0
+      },
+      "after": {
+        "targets": {
+          "1": "H06",
+          "2": "H06",
+          "3": "H06",
+          "4": "H06",
+          "5": "H06"
+        },
+        "passed": 5,
+        "outlets": 5
+      }
+    },
+    "smoke": 319,
+    "events": {
+      "A": 0.2125651240348816,
+      "H": 0.17807243764400482,
+      "checks": 164,
+      "Draw": 0.2244456261396408,
+      "samples": 600,
+      "contacts": {
+        "1": {
+          "emote": "Arms",
+          "direction": -1,
+          "hand": 0.1797143518924713,
+          "spacing": 1.9800018072128296
+        },
+        "2": {
+          "emote": "Arms",
+          "direction": 1,
+          "hand": 0.18306231498718262,
+          "spacing": 1.9800019264221191
+        },
+        "3": {
+          "emote": "Fist",
+          "direction": -1,
+          "hand": 0.17735810577869415,
+          "spacing": 1.9800018072128296
+        },
+        "4": {
+          "emote": "Fist",
+          "direction": 1,
+          "hand": 0.16812345385551453,
+          "spacing": 1.9800019264221191
+        },
+        "5": {
+          "emote": "Jump",
+          "direction": -1,
+          "hand": 0.1650027185678482,
+          "spacing": 1.9800018072128296
+        },
+        "6": {
+          "emote": "Jump",
+          "direction": 1,
+          "hand": 0.170832559466362,
+          "spacing": 1.9800019264221191
+        },
+        "7": {
+          "emote": "Salute",
+          "direction": -1,
+          "hand": 0.17645104229450226,
+          "spacing": 1.9800018072128296
+        },
+        "8": {
+          "emote": "Salute",
+          "direction": 1,
+          "hand": 0.17772750556468964,
+          "spacing": 1.9800019264221191
+        }
+      }
+    },
+    "motion": {
+      "bytes": 947,
+      "pausePackets": 0,
+      "live": 286,
+      "resumed": 286,
+      "ackMs": 49,
+      "paused": 286,
+      "packets": 460,
+      "offBall": false,
+      "firstDisplacementMs": 93
+    },
+    "kits": {
+      "actors": 25,
+      "woven": 25,
+      "meshes": 429,
+      "links": 982
+    },
+    "replay": {
+      "maxPositionError": 0,
+      "distance": 6.392353534698486,
+      "compared": 2416,
+      "sampleCount": 52,
+      "maxAxisError": 0.00008113891090033576
+    },
+    "sourceChecks": {
+      "algorithm": "Rolling polynomial 131, mod 2147483647 on LF-normalized sources, excluding surrounding whitespace",
+      "release": {
+        "Restarts": 1223424061,
+        "Constants": 1279785076,
+        "RestartLayout": 610288733,
+        "testHook": false,
+        "Match": 1521498354
+      },
+      "staging": {
+        "Restarts": 1223424061,
+        "Constants": 1279785076,
+        "RestartLayout": 610288733,
+        "testHook": true,
+        "Match": 1521498354
+      }
+    }
+  },
+  "standalone": {
+    "description": "Luau CLI, sans rendu",
+    "scores": [
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        2
+      ],
+      [
+        0,
+        2
+      ]
+    ],
+    "gameplay": 319,
+    "replay": 14,
+    "shootout": 6,
+    "goalkeeper": 17,
+    "ai": 27,
+    "academy": [
+      23,
+      23
+    ]
+  },
+  "notes": [
+    "Vidéos 02 et 03 et images 05 à 11 en match préparé. Angles de contrôle pour 05, 07 et 11.",
+    "Premier essai de replay inexploitable sur balle immobile. Nouvelle mesure sur 6,39 studs.",
+    "Aucune mesure de latence réseau ou de FPS, ni essai avec une manette physique."
+  ]
+}

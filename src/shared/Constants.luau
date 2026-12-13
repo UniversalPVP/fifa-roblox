@@ -149,6 +149,17 @@ local Constants = {
 		KeeperPenalty = 2.8,
 	}),
 	RestartPreparation = table.freeze({
+		-- World units, centre to centre. A wall has its own narrower pitch.
+		Spacing = 2.85,
+		LaneWidth = 2.55,
+		ApproachGap = 2.0,
+		ApproachStagger = 0.065,
+		ApproachSettle = 0.13,
+		PositionTolerance = 0.045,
+		HeadingDot = 0.98,
+		KickoffDepth = 4.5,
+		KeeperDepth = 6.5,
+		AreaMargin = 1.65,
 		RecoveryRange = 18,
 		TravelRange = 24,
 		TravelSpeed = 12.6,

@@ -2,6 +2,8 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("PleinAxe")
 local Constants = require(Shared.Constants)
 local Math = require(Shared.FieldMath)
 local Penalty = require(script.Parent.Penalty)
+local RestartLayout = require(script.Parent.RestartLayout)
+local Footballers = require(script.Parent.Footballers)
 
 local Field, Tune, Prep = Constants.Field, Constants.Match, Constants.RestartPreparation
 local FreeKick = Constants.SetPiece.FreeKick
@@ -38,23 +40,7 @@ local kicks = {
 	Penalty = { shoot = true, finesse = true, lob = true },
 }
 
-local perimeter = {
-	Vector3.xAxis,
-	-Vector3.xAxis,
-	Vector3.zAxis,
-	-Vector3.zAxis,
-	Vector3.new(1, 0, 1).Unit,
-	Vector3.new(1, 0, -1).Unit,
-	Vector3.new(-1, 0, 1).Unit,
-	Vector3.new(-1, 0, -1).Unit,
-}
-
-local function fieldPoint(point: Vector3)
-	return Math.point(
-		math.clamp(point.X, -Field.HalfLength + 0.3, Field.HalfLength - 0.3),
-		math.clamp(point.Z, -Field.HalfWidth + 0.3, Field.HalfWidth - 0.3)
-	)
-end
+local fieldPoint = RestartLayout.fieldPoint
 
 local function restartFacing(kind, point, attack)
 	local forward = Vector3.xAxis * attack
@@ -90,14 +76,21 @@ local function placeSupport(match, restart, attack)
 	local targets = {}
 	local defenders = if restart.side == "H" then "A" else "H"
 	local defendingKeeper = match:team(defenders)[1]
-	local function assign(side, position)
-		local best, distance = nil, math.huge
+	local function assign(side, position, roles)
+		local best, distance, priority = nil, math.huge, math.huge
 		for _, actor in match:team(side) do
 			if actor ~= taker and not actor.sentOff and not actor.keeper and not targets[actor] then
-				local delta = actor.pos - position
+				local source = restart.preparation and restart.preparation.origins[actor.side][actor.index]
+				local delta = (
+					if kind == "Kickoff" or kind == "GoalKick"
+						then actor.base
+						elseif source then source.pos
+						else actor.pos
+				) - position
 				local gap = delta:Dot(delta)
-				if gap < distance then
-					best, distance = actor, gap
+				local rank = if roles then roles[actor.role] or 3 else 1
+				if rank < priority or (rank == priority and gap < distance) then
+					best, distance, priority = actor, gap, rank
 				end
 			end
 		end
@@ -108,7 +101,12 @@ local function placeSupport(match, restart, attack)
 	end
 	if kind == "Kickoff" then
 		-- Leave an outlet behind the spot within a short, uncharged pass.
-		assign(restart.side, Math.point(-attack * Tune.KickoffSupportDepth, -attack * Tune.KickoffSupportWidth))
+		local flank = if taker.base.Z * attack < 0 then 1 else -1
+		assign(
+			restart.side,
+			Math.point(-attack * Tune.KickoffSupportDepth, flank * attack * Tune.KickoffSupportWidth),
+			{ BU = 1, MOC = 2, MC = 2 }
+		)
 	elseif kind == "Corner" then
 		local lateral = math.sign(point.Z)
 		for _, slot in cornerAttack do
@@ -126,8 +124,13 @@ local function placeSupport(match, restart, attack)
 		assign(restart.side, point - forward * 6 + inward * 9)
 		assign(restart.side, point + forward * 12 + inward * 12.5)
 	elseif kind == "GoalKick" then
-		assign(restart.side, Math.point(-attack * (Field.HalfLength - 23), -22))
-		assign(restart.side, Math.point(-attack * (Field.HalfLength - 24), 24))
+		-- Offer two wide centre-backs and a short pivot on the ball side,
+		-- rather than aiming the default ground pass through the first presser.
+		local backs = { DC = 1, DG = 2, DD = 2 }
+		local side = if point.Z < 0 then -1 else 1
+		assign(restart.side, Math.point(-attack * (Field.HalfLength - 21), 20 * side), backs)
+		assign(restart.side, Math.point(-attack * (Field.HalfLength - 23), -20 * side), backs)
+		assign(restart.side, Math.point(-attack * (Field.HalfLength - 24), 5 * side), { MDC = 1, MC = 2 })
 	elseif kind == "FreeKick" then
 		local goal = Math.point(Field.HalfLength * attack, 0)
 		local directDistance = (goal - point).Magnitude
@@ -174,43 +177,6 @@ local function placeSupport(match, restart, attack)
 	return targets
 end
 
-local function clearSpace(point: Vector3, ball: Vector3, distance: number, attack: number?)
-	local offset = point - ball
-	if offset.Magnitude >= distance then
-		return point
-	end
-	local nearest, gap = point, math.huge
-	local function candidate(direction: Vector3)
-		local place = fieldPoint(ball + direction * (distance + 0.16))
-		local displacement = (place - point).Magnitude
-		if
-			(place - ball).Magnitude >= distance
-			and (not attack or place.X * attack <= 0)
-			and displacement < gap
-		then
-			nearest, gap = place, displacement
-		end
-	end
-	candidate(Math.unit(offset, Vector3.zAxis))
-	for _, direction in perimeter do
-		candidate(direction)
-	end
-	return nearest
-end
-
-local function outsideArea(point: Vector3, goalSide: number, clearance: number)
-	local front = Field.HalfLength - Field.PenaltyDepth
-	if point.X * goalSide < front or math.abs(point.Z) > Field.PenaltyHalfWidth then
-		return point
-	end
-	local spaceX = point.X * goalSide - front
-	local spaceZ = Field.PenaltyHalfWidth - math.abs(point.Z)
-	if spaceX <= spaceZ then
-		return Math.point(goalSide * (front - clearance), point.Z)
-	end
-	return Math.point(point.X, (if point.Z < 0 then -1 else 1) * (Field.PenaltyHalfWidth + clearance))
-end
-
 function Restarts.new(kind: string, side: string, point: Vector3, time: number, delay: number)
 	local readyAt = time + delay
 	return {
@@ -225,49 +191,38 @@ function Restarts.new(kind: string, side: string, point: Vector3, time: number, 
 	}
 end
 
-local function clearAttackingWall(match, restart)
-	local wall = restart.wall
-	if not wall or #wall < 3 then
-		return
+function Restarts.assignTaker(match, r, target)
+	local squad = match:team(r.side)
+	local taker
+	if r.kind == "GoalKick" and not squad[1].sentOff then
+		taker = squad[1]
+	elseif r.kind == "Kickoff" then
+		taker = RestartLayout.kickoffTaker(squad)
 	end
-	local start = wall[1].pos
-	local segment = wall[#wall].pos - start
-	local lengthSquared = segment:Dot(segment)
-	local inward = Math.unit(Math.point(-segment.Z, segment.X))
-	if inward:Dot(restart.point - start) < 0 then
-		inward = -inward
-	end
-	local clearance = FreeKick.WallAttackerClearance
-	local function closest(point)
-		return start + segment * math.clamp((point - start):Dot(segment) / lengthSquared, 0, 1)
-	end
-	for _, actor in match:team(restart.side) do
-		if not actor.sentOff and actor ~= restart.taker then
-			local nearest = closest(actor.pos)
-			local offset = actor.pos - nearest
-			if offset.Magnitude < clearance then
-				local direction = Math.unit(offset, inward)
-				local spot = fieldPoint(nearest + direction * (clearance + 0.1))
-				if (spot - closest(spot)).Magnitude < clearance then
-					spot = fieldPoint(nearest + inward * (clearance + 0.1))
-				end
-				actor.pos = spot
-			end
-		end
-	end
+	r.taker = taker
+		or Footballers.nearest(squad, target, nil, false)
+		or Footballers.nearest(squad, target, nil, true)
+	return r.taker
 end
 
 function Restarts.arrange(match, restart)
-	local kind = restart.kind
-	local taker, point = restart.taker, restart.point
+	local kind, taker, point = restart.kind, restart.taker, restart.point
 	local attack = match.attackDir(restart.side)
-	local forward = Vector3.xAxis * attack
 	local direction = restartFacing(kind, point, attack)
-	local support = (restart.preparation or kind == "Kickoff") and placeSupport(match, restart, attack)
+	local support = if restart.preparation or kind == "Kickoff" then placeSupport(match, restart, attack) else {}
 	taker.pos, taker.face = takerSpot(kind, point, direction, restart.preparation ~= nil, taker), direction
 	if kind == "Penalty" then
 		taker.pos = Penalty.takerSpot(taker, point, attack)
 		taker.face = Math.unit(point - taker.pos, direction)
+		-- An expelled goalkeeper cannot be presented again on the line.
+		local defenders = match:team(if restart.side == "H" then "A" else "H")
+		restart.penaltyKeeper = nil
+		for _, actor in defenders do
+			if not actor.sentOff then
+				restart.penaltyKeeper = actor
+				break
+			end
+		end
 	end
 	for _, actor in match.actors do
 		if actor.sentOff then
@@ -275,60 +230,14 @@ function Restarts.arrange(match, restart)
 		end
 		actor.vel, actor.intent, actor.sprint, actor.protect, actor.jockey =
 			Vector3.zero, Vector3.zero, false, false, false
-		actor.wallJumpAt = nil
-		if actor == taker then
-			continue
-		end
-		local opponent = actor.side ~= restart.side
-		local supportPoint = support and support[actor]
-		local spot = supportPoint or fieldPoint(actor.pos)
-		if kind == "Kickoff" then
-			local actorAttack = match.attackDir(actor.side)
-			spot = Math.point(actorAttack * math.min(spot.X * actorAttack, -0.16), spot.Z)
-			if opponent then
-				spot = clearSpace(spot, point, Field.CenterCircleRadius, actorAttack)
-			end
-		elseif kind == "GoalKick" and opponent then
-			spot = outsideArea(spot, -attack, Tune.RestartClearance)
-		elseif kind == "Penalty" then
-			if opponent and actor.keeper then
-				spot = Penalty.keeperSpot(attack)
-				actor.face = -forward
-			else
-				local x = math.min(spot.X * attack, Field.HalfLength - Field.PenaltyDepth - Tune.RestartClearance)
-				spot = clearSpace(Math.point(attack * x, spot.Z), point, Field.CenterCircleRadius)
-				if spot.X * attack >= Field.HalfLength - Field.PenaltyDepth then
-					spot = Math.point(
-						attack * (point.X * attack - Field.CenterCircleRadius - Tune.RestartClearance),
-						spot.Z
-					)
-				end
-			end
-		elseif opponent then
-			spot =
-				clearSpace(spot, point, if kind == "Touch" then Tune.ThrowInDistance else Field.CenterCircleRadius)
-		end
-		actor.pos = spot
-		if supportPoint then
-			actor.face = Math.unit(point - spot, forward)
-		end
+		actor.wallJumpAt, actor.lookAt = nil, nil
+		actor.pendingTackle, actor.slideUntil, actor.pendingFeint, actor.stunUntil = nil, nil, nil, nil
+		actor.actionEnd, actor.actionContact, actor.actionBall = nil, nil, nil
 	end
-	clearAttackingWall(match, restart)
-	local plan = restart.preparation
-	if plan then
-		for _, actor in match.actors do
-			local original = plan.origins[actor.side][actor.index]
-			if
-				original
-				and actor ~= taker
-				and not actor.sentOff
-				and (actor.pos - original.pos).Magnitude > Prep.TravelRange
-			then
-				plan.cutAt = plan.cutAt
-					or (if kind == "FreeKick" or kind == "Offside" then 0.62 else Prep.CutTime / 2)
-				break
-			end
-		end
+	RestartLayout.place(match, restart, support)
+	restart.refresh = true
+	if restart.preparation then
+		RestartLayout.approaches(match, restart)
 	end
 end
 
@@ -367,9 +276,12 @@ function Restarts.prepare(match, restart, previousBall: Vector3)
 	local pickup = ball - pickupFacing * 0.65
 	local toBall = (pickup - entry).Magnitude
 	local toMark = (drop - pickup).Magnitude
+	local maxTravel = if recovery then Prep.MaxTravelTime else 0.98
+	-- Keep both legs of a pickup inside the available walking/running window.
+	local budget = math.min(Prep.TravelRange, maxTravel * Prep.TravelSpeed)
 	local distant = (recovery and (ball - point).Magnitude > Prep.RecoveryRange)
 		or (final - entry).Magnitude > Prep.TravelRange
-		or (recovery and toBall + toMark > Prep.TravelRange)
+		or (if recovery then toBall + toMark else (point - entry).Magnitude + 1.3) > budget
 	if not recovery or distant then
 		ball = if kind == "Touch" then final + facing * 0.48 else point - facing * 1.85
 		if not recovery then
@@ -386,15 +298,13 @@ function Restarts.prepare(match, restart, previousBall: Vector3)
 	local decisionHold = if kind == "FreeKick" or kind == "Offside" then 0.37 else 0
 	local cut = if distant then decisionHold + Prep.CutTime / 2 else nil
 	local walkStart = math.max(Prep.InitialBeat, decisionHold, (cut or 0) + (if distant then 0.10 else 0))
-	local maxTravel = if recovery then Prep.MaxTravelTime else 0.98
-	local travel = math.clamp((toBall + toMark) / Prep.TravelSpeed, 0.28, maxTravel)
-	local split = math.clamp(toBall / math.max(0.1, toBall + toMark), 0.18, 0.82)
-	local grab = walkStart + travel * split
+	local grab = walkStart + math.max(0.14, toBall / Prep.TravelSpeed)
 	local carry = grab + (if recovery then Prep.PickupTime else 0)
-	local place = carry + travel * (1 - split)
+	local place = carry + math.max(0.14, toMark / Prep.TravelSpeed)
 	local settle = place + Prep.PlaceTime
+	local settleTime = math.max(Prep.SettleTime, (drop - final).Magnitude / Prep.TravelSpeed)
 	local start = match.time
-	local duration = math.max(restart.readyAt - start, settle + Prep.SettleTime)
+	local duration = math.max(restart.readyAt - start, settle + settleTime)
 	local origins = { H = {}, A = {} }
 	for _, actor in match.actors do
 		if not actor.sentOff then
@@ -420,6 +330,7 @@ function Restarts.prepare(match, restart, previousBall: Vector3)
 		carry = carry,
 		place = place,
 		settle = settle,
+		settleTime = settleTime,
 	}
 	local wait = restart.autoAt - restart.readyAt
 	restart.readyAt = start + duration
@@ -447,6 +358,9 @@ end
 
 local function sampleTime(plan, time): number
 	local elapsed = time - plan.start
+	if time >= plan.start + plan.duration then
+		return math.huge
+	end
 	if plan.skipAt then
 		return if elapsed < plan.skipCut then plan.skipAt else math.huge
 	end
@@ -457,7 +371,7 @@ local function takerPath(plan, original, final, facing, elapsed)
 	if plan.cutAt and elapsed < plan.cutAt then
 		return original.pos, original.face, Vector3.zero
 	end
-	if elapsed >= plan.settle + Prep.SettleTime then
+	if elapsed >= plan.settle + plan.settleTime then
 		return final, facing, Vector3.zero
 	end
 	local approach = Math.unit(plan.drop - plan.pickup, facing)
@@ -482,7 +396,7 @@ local function takerPath(plan, original, final, facing, elapsed)
 	elseif elapsed < plan.settle then
 		return plan.drop, turn(approach, facing, smooth((elapsed - plan.place) / Prep.PlaceTime)), Vector3.zero
 	end
-	local pos, vel = step(plan.drop, final, elapsed, plan.settle, plan.settle + Prep.SettleTime)
+	local pos, vel = step(plan.drop, final, elapsed, plan.settle, plan.settle + plan.settleTime)
 	return pos, facing, vel
 end
 
@@ -542,28 +456,17 @@ function Restarts.actorPose(restart, actor, time: number, pendingKick)
 	if elapsed >= plan.naturalDuration then
 		return nil
 	end
-	local offset = actor.pos - original.pos
-	if offset.Magnitude < 0.12 then
-		return nil
+	local route = plan.routes[actor]
+	if not route then
+		return actor.pos, turn(original.face, actor.face, smooth(elapsed / 0.32)), Vector3.zero
 	end
-	local begin = math.min(plan.walkStart, 0.36) + ((actor.index or 0) % 4) * 0.065
-	local finish = plan.naturalDuration - 0.13
-	if
-		(restart.kind == "FreeKick" or restart.kind == "Offside")
-		and (original.pos - restart.point).Magnitude < 11
-	then
-		begin = math.max(begin, 0.64)
+	if route.trimmed and elapsed < plan.cutAt then
+		return original.pos, original.face, Vector3.zero
 	end
-	local travel = Math.unit(offset, actor.face)
-	local start = original.pos
-	if plan.cutAt and offset.Magnitude > Prep.TravelRange then
-		if elapsed < plan.cutAt then
-			return start, original.face, Vector3.zero
-		end
-		begin = math.max(begin, plan.cutAt)
-		start = actor.pos - travel * math.min(offset.Magnitude, (finish - begin) * Prep.TravelSpeed)
-	end
-	local pos, vel = step(start, actor.pos, elapsed, begin, finish)
+	local begin = route.begin
+	local finish = plan.naturalDuration - Prep.ApproachSettle
+	local travel = Math.unit(actor.pos - route.start, actor.face)
+	local pos, vel = step(route.start, actor.pos, elapsed, begin, finish)
 	local toward = turn(original.face, travel, smooth((elapsed - begin) / 0.22))
 	local face = turn(toward, actor.face, smooth((elapsed - finish + 0.34) / 0.34))
 	return pos, face, Math.limit(vel, 23)

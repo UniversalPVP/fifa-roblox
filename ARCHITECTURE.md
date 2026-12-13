@@ -1,5 +1,13 @@
 # Architecture
 
+## Placement des reprises · 2.37.0
+
+Match attribue le point et l’équipe selon la décision existante. Restarts choisit le tireur et les soutiens à partir des postes et des origines, puis RestartLayout réserve le couloir du tireur, le mur, les gardiens, les soutiens et les autres joueurs. Les contraintes se cumulent. Une recherche locale déterministe résout les conflits et une grille centrale sert de repli. La préparation conserve les origines par camp et indice de poste. La destination est indexée par joueur actif et recalculée après changement tactique ou remplacement. Les exercices gardent leurs propres cibles.
+
+La recherche géométrique et le calcul des trajets sont effectués au placement. Les approches des partenaires sont limitées par les marques voisines, le temps disponible et la vitesse de déplacement. La coupe de caméra existante absorbe la distance restante. Le rendu rafraîchit ensemble les poses au placement, à la coupe et à la fin de la préparation. Les acteurs impliqués dans une décision conservent leurs gestes spécifiques.
+
+Match:restartReady contrôle la phase, les scènes, la décision, les délais et les positions avant le geste et au contact. Match:stepRestart peut replacer le ballon et rappeler le groupe sans attribuer une deuxième décision ni exécuter une commande expirée. Le contrôle est linéaire en nombre de joueurs. Le déplacement latéral du gardien de penalty reste libre sur la ligne et la course d’élan du coup franc suit la pose calculée. Les réglages de distance figurent dans Constants.RestartPreparation. Aucun nouveau message réseau ni format de sauvegarde.
+
 ## Mise en scène des matchs · 2.36.0
 
 Match déclenche les plans à partir des événements de jeu. MatchScenes choisit au début de la scène les acteurs qui peuvent se rejoindre. Leur approche et leur point de contact utilisent la même horloge. Les trajectoires, regards et cibles des poignets appartiennent à la pose de rendu. Ils ne déplacent ni les joueurs logiques ni la balle. Arena convertit le point de contact du duo dans le repère de chaque modèle avant de résoudre le coude et le poignet. Les gestes individuels utilisent le buste, la tête ou la cuisse comme repères.

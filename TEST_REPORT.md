@@ -1,5 +1,37 @@
 # Rapport de tests
 
+## Version 2.37.0 · Placement et reprises · 13 décembre 2026
+
+### Match rapide dans Roblox Studio
+
+Fichier Rojo local PleinAxe-v2.37.0.rbxl, session Play Solo, simulateur HD 1080. Lancement par le menu, Match rapide, durée 1 min, stade automatique. Clavier et souris virtuels. Au Méridien, score 0–3 à 90 minutes. Le flux client a montré la sortie du tunnel, les deux onze, les trois engagements après but, l’inversion des camps à la pause, un corner, un six mètres après une occasion ratée et une touche. Retour à Playing à chaque reprise, puis Fulltime et retour au menu vérifié. Réglage initial de 4 min et stade automatique restaurés. Console vide aux relevés finaux.
+
+### Contrôles sur le serveur de Studio
+
+Exécuter séparément les quatre scripts tests/studio-placement-*.luau sur le serveur en mode Play. Ils utilisent des matchs isolés et les modules du place. Les positions préparées ne sont pas des parties jouées à la main. Le fichier tests/results/studio-2.37.0.json contient les résultats et le relevé des phases du match.
+
+| Scénarios présentant le défaut | 2.36.0 | 2.37.0 |
+|---|---:|---:|
+| Deux centres de joueurs à moins de 1,95 stud | 480 | 0 |
+| Au moins un non-tireur tourné à l’opposé du ballon | 750 | 0 |
+| Couloir entre tireur et ballon occupé à moins de 1,95 stud | 362 | 0 |
+| Une contrainte de zone ou de distance testée enfreinte | 80 | 0 |
+| Engagement sans avant-centre sur les 20 engagements | 4 | 0 |
+| Commande acceptée après avoir décalé le tireur de 8 studs | Oui | Non |
+
+- **Matrix.** 780 configurations identiques sur les deux versions. Cinq formations du club local, deux périodes, les deux équipes à la remise en jeu et les deux flancs. Les 760 cas hors engagement sont répartis à égalité entre le placement de base et un regroupement volontaire autour du ballon. Les lignes du tableau peuvent se recouper. Elles ne mesurent pas la fréquence de ces défauts en partie. En complément, 1 600 configurations sur la nouvelle version, avec les 25 couples de formations, quatre périodes, des points variables et jusqu’à trois exclusions simulées par camp. Aucun écart sur les critères mesurés. Les joueurs expulsés ne sont plus comptés parmi les actifs.
+- **Flow.** 124 reprises menées au contact, dont 40 préparations passées. 1 232 comparaisons entre trajets vus et passés, 2 920 positions de rendu contrôlées par la projection au sol avant la reprise. Huit perturbations injectées, toutes corrigées avant remise en jeu. Le test déplace notamment le gardien, le tireur, le ballon, le mur ou un joueur dans une zone interdite. Essai distinct du mur déplacé juste avant le contact, pause en course d’élan, changement de formation pendant l’entrée, remplacement du tireur, expulsion et suppléant sur la ligne du penalty. 13 823 assertions au total.
+- **Travel.** 31 instants échantillonnés pour chacune des cinq préparations avec trajet. La plus petite distance entre centres sur le corner passe de 0,66 à 2,44 studs et sur le coup franc de 0,76 à 2,00. Les coupes et la vitesse des poses sont distinctes. Les interactions de la scène arbitrale sont hors de ce relevé.
+- **Outlets.** Même relance au sol, même pressing et même commande cinq fois sur chaque version. L’avant-centre adverse touchait le ballon en premier après le gardien dans les cinq essais témoins. Le milieu local le reçoit dans les cinq essais corrigés. Cela ne garantit pas la réussite de chaque passe.
+- **Régressions.** 319 contrôles de gameplay et 164 contrôles des scènes dans Studio. Lors d’un autre départ, 22 joueurs, pause et reprise, 286 articulations actives à la reprise. Contrôle des tenues sur 25 personnages. Premier essai de replay inexploitable sur balle immobile. Nouvel essai en mouvement sur 6,39 studs, 2 416 comparaisons, erreur de position maximale nulle et erreur d’axe inférieure à 0,0001.
+- **Hors Studio.** Luau CLI a joué trois matchs complets, scores 0–0, 0–2 et 0–2. Les séries de 319 scénarios, 14 contrôles de replay, 6 de tirs au but, 17 de gardiens et 27 d’IA passent. Une première version déplaçait la cible des exercices de corner et de six mètres. Les positions d’exercice ont été rétablies, puis les 23 exercices et les huit étapes du tutoriel ont abouti dans les deux configurations automatisées. Compilation et Selene sans erreur ni avertissement.
+
+### Médias et limites
+
+Dans build/PLEIN-AXE-Captures, la première vidéo et les images 01 à 04 et 12 sont issues du match rapide complet. Les autres séquences ont été déclenchées dans une copie locale distincte. Les vues 05, 07 et 11 utilisent une caméra de contrôle. Les empreintes de Match, Restarts, RestartLayout et Constants concordent entre les deux places. Le déclencheur des scènes préparées est absent du fichier livré.
+
+Les mesures contrôlent les centres des joueurs et des échantillons de poses. Elles ne garantissent pas l’absence de contacts entre membres à chaque image, notamment pendant les gestes d’arbitrage. Aucune validation sur serveur public, connexion dégradée ou manette physique. Pas de mesure comparative de FPS pour cette livraison.
+
 ## Version 2.36.0 · Les temps forts · 13 décembre 2026
 
 **Partie complète jouée dans Studio.** Version locale issue de Rojo, menu, match rapide d’une minute au Stade du Méridien. Vesper Rive 0–2 Forge d’Onyx. Le client a enregistré l’entrée des joueurs, les compositions, le passage à l’angle de jeu, les deux buts suivis des engagements, une occasion en jeu, un corner, la pause à 45:00 et la fin à 90:00. La partie a utilisé 68 cycles de commandes virtuelles en jeu. Retour au menu et rétablissement de la durée initiale de quatre minutes. Les durées des scènes sont inchangées.

@@ -14,6 +14,7 @@ local MatchScenes = require(script.Parent.MatchScenes)
 local Officials = require(script.Parent.Officials)
 local RefereeReactions = require(script.Parent.RefereeReactions)
 local Restarts = require(script.Parent.Restarts)
+local RestartLayout = require(script.Parent.RestartLayout)
 local Rules = require(script.Parent.Rules)
 local Shootout = require(script.Parent.Shootout)
 local Penalty = require(script.Parent.Penalty)
@@ -575,6 +576,16 @@ function Match:applyTactics(settings)
 	if self.formation ~= settings.formation then
 		self.formation = settings.formation
 		Config.applyFormation(self.home, self.formation, self.attackDir("H"))
+		if self.restart and not self.pendingKick then
+			if self.restart.kind == "Kickoff" and self.restart.side == "H" then
+				local taker = Restarts.assignTaker(self, self.restart, self.restart.point)
+				self:select(taker, 1.65)
+				if self.scene and self.scene.kind == "Intro" then
+					self.scene.actorId = taker.id
+				end
+			end
+			Restarts.arrange(self, self.restart)
+		end
 	end
 end
 
@@ -636,19 +647,12 @@ function Match:queueRestart(
 	self.ball:reset(point)
 	self:applyPendingChanges()
 	local target = if self.mode == "Match" then Restarts.recoveryTarget(self.restart, oldBall) else point
-	local taker
-	if kind == "GoalKick" and not self:team(side)[1].sentOff then
-		taker = self:team(side)[1]
-	else
-		taker = Footballers.nearest(self:team(side), target, nil, false)
-	end
-	taker = taker or Footballers.nearest(self:team(side), target, nil, true)
+	local taker = Restarts.assignTaker(self, self.restart, target)
 	if not taker then
 		self:finishDecision()
 		self:finish()
 		return
 	end
-	self.restart.taker = taker
 	if self.playerCareerActor and taker ~= self.playerCareerActor then
 		self.restart.autoAt = self.restart.readyAt + Tune.AIRestartWait
 	end
@@ -656,22 +660,34 @@ function Match:queueRestart(
 	Restarts.arrange(self, self.restart)
 	if taker.side == "H" then
 		self:select(taker, 1.65)
-	elseif kind == "Penalty" and self.home[1] and not self.home[1].sentOff then
-		self:select(self.home[1], 2.4)
+	elseif kind == "Penalty" then
+		self:select(self.restart.penaltyKeeper, 2.4)
 	elseif kind == "Kickoff" and not self.playerCareerActor then
 		-- A goalkeeper selected during the previous period may now be a full half away.
 		self:select(Footballers.nearest(self.home, point, nil, false), 0.46)
 	end
 end
 
+function Match:restartReady()
+	local r = self.restart
+	local kick = self.pendingKick
+	local runPosition = if kick and kick.freeKickRunUp then Restarts.freeKickRunUpPose(kick, self.time) else nil
+	return r ~= nil
+		and self.phase == Restarts.Phases[r.kind]
+		and not self.decision
+		and not self:sceneBlocksRestart()
+		and self.time >= r.readyAt
+		and RestartLayout.aligned(self, r, runPosition)
+end
+
 function Match:penaltyDefender()
 	local restart = self.restart
-	local keeper = self.home[1]
+	local keeper = restart and restart.penaltyKeeper
 	return if self.phase == "Penalty"
 			and restart
 			and not self:sceneBlocksRestart()
 			and restart.side == "A"
-			and self.time >= restart.readyAt
+			and self:restartReady()
 			and keeper ~= nil
 			and keeper == self.selected
 			and not keeper.sentOff
@@ -725,6 +741,9 @@ function Match:clearScene()
 		restart.autoAt += waited
 	end
 	self.scene = nil
+	if scene.restart then
+		scene.restart.refresh = true
+	end
 	if scene.kind == "Miss" then
 		self.missReaction = nil
 	elseif scene.kind == "Goal" then
@@ -1031,6 +1050,38 @@ function Match:stepRestart()
 	if self:sceneBlocksRestart() then
 		return
 	end
+	if
+		not self.pendingKick
+		and self.time >= restart.readyAt
+		and not self.decision
+		and not RestartLayout.aligned(self, restart)
+	then
+		-- Never execute an expired automatic command on the repair tick.
+		if not RestartLayout.ballSet(self.ball, restart) then
+			self.ball:reset(restart.point)
+		end
+		if
+			not restart.taker
+			or restart.taker.sentOff
+			or restart.taker.side ~= restart.side
+			or not table.find(self.actors, restart.taker)
+		then
+			local taker = Restarts.assignTaker(self, restart, restart.point)
+			if not taker then
+				self:finish()
+				return
+			end
+			if taker.side == "H" then
+				self:select(taker, 1.65)
+			end
+		end
+		Restarts.arrange(self, restart)
+		if restart.kind == "Penalty" and restart.side == "A" then
+			self:select(restart.penaltyKeeper, 2.4)
+		end
+		restart.autoAt = math.max(restart.autoAt, self.time + Tune.AIRestartWait)
+		return
+	end
 	local keeper = self:penaltyDefender()
 	if keeper then
 		Penalty.keeperShuffle(
@@ -1085,7 +1136,7 @@ function Match:authorizeKick(actor, kind: string): (string?, boolean?)
 	local deadBall = self.restart
 	local ball = self.ball
 	if deadBall then
-		if self.phase ~= Restarts.Phases[deadBall.kind] or self:sceneBlocksRestart() then
+		if not self:restartReady() then
 			return nil
 		end
 		return Restarts.authorize(deadBall, actor, kind, self.time), false
@@ -1290,6 +1341,12 @@ function Match:cancelKick()
 		)
 		self.pendingKick = nil
 		self.ball.preparingHeader = nil
+		if kick.restart and kick.restart == self.restart then
+			local mark = kick.restart.marks[kick.actor]
+			if mark then
+				kick.actor.face = mark.face
+			end
+		end
 		if kick.freeKickRunUp and kick.restart == self.restart then
 			kick.actor.pos, kick.actor.vel = kick.freeKickRunUp.start, Vector3.zero
 		end
@@ -1439,7 +1496,7 @@ function Match:releaseKick(kick)
 	end
 	if kick.penalty then
 		Penalty.release(kick.penalty, ball, self.time)
-		local keeper = self:team(Rules.other(actor.side))[1]
+		local keeper = deadBall.penaltyKeeper
 		if not self.academy then
 			self.penaltyShot = Penalty.read(
 				kick.penalty,
@@ -2314,6 +2371,17 @@ function Match:render(cohort: number?, stream: boolean?)
 	local decision = self.decision
 	local goalCelebration = self.phase == "Goal" and self.goalCelebration
 	local missedShot = scene and scene.kind == "Miss" and self.missReaction
+	-- Do not keep one third of the squad at the old marks across a camera cut.
+	local plan = restart and restart.preparation
+	local cut = plan and (plan.skipCut or plan.cutAt)
+	if cut and cut ~= restart.lastCut and self.time >= plan.start + cut then
+		restart.lastCut, restart.refresh = cut, true
+	end
+	if restart and (restart.refresh or (not restart.settled and self.time >= restart.readyAt)) then
+		cohort = nil
+		restart.refresh = nil
+		restart.settled = self.time >= restart.readyAt
+	end
 	for index, actor in self.actors do
 		-- Visual cadence only. Six ticks cover both the 30 and 20 Hz cycles.
 		-- Slow, distant off-ball actors can skip two poses. Moving back into
@@ -2984,7 +3052,7 @@ function Match:snapshot(compact: boolean?)
 				opening = restart.kind == "Kickoff" and self.half == 1 and not self.periodStarted,
 				side = restart.side,
 				takerId = restart.taker and restart.taker.id,
-				ready = not restartBlocked and self.time >= restart.readyAt,
+				ready = self:restartReady(),
 				wallCount = if restart.wall then #restart.wall else nil,
 				aim = if (restart.kind == "FreeKick" and (not self.academy or self.academy.id == "free_kick"))
 						or restart.kind == "Penalty"
