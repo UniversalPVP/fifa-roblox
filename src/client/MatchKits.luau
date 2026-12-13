@@ -51,24 +51,55 @@ local function mount(model, rig, parts)
 	rig.model:Destroy()
 end
 
--- Keep the contact shadow, silhouette and all close-up detail. Only small
--- shadow casters are dropped at TV distances, with hysteresis at each cut.
+-- Switch between complete heads, never individual eyes. LocalTransparencyModifier
+-- remains exclusively available for hiding the live rig during a replay.
+local function detail(item, portrait)
+	if portrait == item.portrait then
+		return
+	end
+	item.portrait = portrait
+	for _, part in item.close do
+		part.Transparency = if portrait then 0 else 1
+	end
+	for _, part in item.wide do
+		part.Transparency = if portrait then 1 else 0
+	end
+end
 local function watch(model, seed)
-	local items = {}
+	local items, close, wide = {}, {}, {}
 	for _, part in model:GetDescendants() do
+		if part:GetAttribute("PortraitLayer") then
+			table.insert(close, part)
+		elseif part:GetAttribute("BroadcastLayer") then
+			table.insert(wide, part)
+		end
 		if part:IsA("BasePart") and part.CastShadow and part.Transparency < 1 then
-			local core = (
-				part:GetAttribute("RelativeSocket")
-				and part.Name ~= "Sourcil"
-				and part.Name ~= "Cou sculpté"
-			)
-				or part.Name == "Coiffure"
-				or part.Name == "Visage sculpté"
+			local core = (part:GetAttribute("RelativeSocket") and part.Name ~= "Cou sculpté")
+				or part.Parent.Name == "Tête"
 			table.insert(items, { part, core and 2 or 1 })
 			part:SetAttribute("MatchCaster", true)
 		end
 	end
-	return { root = model.PrimaryPart, casters = items, level = 0, offset = seed }
+	local item =
+		{ root = model.PrimaryPart, casters = items, level = 0, offset = seed, close = close, wide = wide }
+	item.canSwitch = #close == 4 and #wide == 2
+	if item.canSwitch then
+		for _, group in { close, wide } do
+			for _, part in group do
+				if part:FindFirstChild("Volume de secours") then
+					item.canSwitch = false
+				end
+			end
+		end
+	end
+	if item.canSwitch then
+		detail(item, true)
+	else
+		for _, part in wide do
+			part:Destroy()
+		end
+	end
+	return item
 end
 
 local function shadows(item, level)
@@ -84,7 +115,7 @@ local function shadows(item, level)
 	end
 end
 
-local function skin(active, settings, state, sample)
+local function skin(active, settings, state, sample, poses)
 	local view = workspace.CurrentCamera
 	if not view then
 		return
@@ -119,19 +150,28 @@ local function skin(active, settings, state, sample)
 				level = 1
 			end
 		end
+		if item.canSwitch then
+			local pixels = size.Y * 0.27 / math.max(half, 0.01)
+			local threshold = if quality == 1 then 29 elseif quality == 2 then 23 else 19
+			detail(item, visible and pixels > threshold + (if item.portrait then -2 else 2))
+		end
 		shadows(item, level)
 		item.far = far
-		local stride = if protected or not far or quality == 3 then 2 elseif quality == 2 then 3 else 4
+		local stride = if item.portrait or protected
+			then 1
+			elseif not far or quality == 3 then 2
+			elseif quality == 2 then 3
+			else 4
 		local due = math.floor((sample + item.offset) / stride)
-		if visible and (item.sample ~= due or item.stride ~= stride or not item.visible) then
+		if visible and (item.portrait or item.sample ~= due or item.stride ~= stride or not item.visible) then
 			item.sample, item.stride = due, stride
-			Skeleton.update(model)
+			Skeleton.update(model, poses[model])
 		end
 		item.visible = visible
 	end
 end
 
-function MatchKits.bind(settings, current)
+function MatchKits.bind(settings, current, poses)
 	local preparing, active, order = {}, {}, {}
 	local seed = 0
 	local function activate(model)
@@ -166,20 +206,7 @@ function MatchKits.bind(settings, current)
 		enqueue(model)
 	end
 
-	local elapsed, sample = 0, 0
-	RunService.Heartbeat:Connect(function(dt)
-		elapsed += dt * 60
-		local ticks = math.floor(elapsed)
-		if ticks > 0 then
-			elapsed -= ticks
-			sample += ticks
-			local state, replaying = current()
-			if next(active) and state.phase ~= "Paused" and state.phase ~= "Menu" and not replaying then
-				debug.profilebegin("PleinAxe Skin")
-				skin(active, settings, state, sample)
-				debug.profileend()
-			end
-		end
+	RunService.Heartbeat:Connect(function()
 		if not next(preparing) then
 			return
 		end
@@ -204,7 +231,9 @@ function MatchKits.bind(settings, current)
 				job.parts = drivers(model)
 				if job.parts then
 					debug.profilebegin("PleinAxe Kit Build")
-					job.rig = FootballerModel.new(FootballerModel.appearance(model))
+					local actor = FootballerModel.appearance(model)
+					actor.matchKit = true
+					job.rig = FootballerModel.new(actor)
 					debug.profileend()
 					built += 1
 				end
@@ -222,6 +251,22 @@ function MatchKits.bind(settings, current)
 			end
 		end
 		table.clear(order)
+	end)
+	-- Invoked directly after the motion upload. A heartbeat-driven sleeve
+	-- can trail the shoulder by several frames on a high-refresh display.
+	local elapsed = 0
+	RunService:BindToRenderStep("PleinAxeFit", Enum.RenderPriority.Last.Value + 15, function(dt)
+		if not next(active) then
+			return
+		end
+		local state, replaying = current()
+		if state.phase == "Paused" or state.phase == "Menu" or replaying then
+			return
+		end
+		elapsed += dt * 60
+		debug.profilebegin("PleinAxe Skin")
+		skin(active, settings, state, math.floor(elapsed), poses)
+		debug.profileend()
 	end)
 end
 

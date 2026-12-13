@@ -1,5 +1,13 @@
 # Architecture
 
+## Joueurs · 2.44.0
+
+- Conserver les indices des 15 repères de pose, les 13 moteurs, le point de contact des pieds et le schéma des profils. La position de la tête est commune au menu et au terrain. Les mouvements de clavicule sont portés par les poses existantes.
+- FootballerFaceGeometry fournit une surface crânienne et deux couches animées calées sur le même relief. Les yeux, paupières, sourcils et lèvres partagent sept canaux répartis sur onze os par joueur. Les huit profils sont déterministes. FootballerFace réserve au plus quatre cartes de peau de 208 × 208 et une carte de fibres de 384 × 96 par client. La création différée met les destinataires en attente et partage les cartes par clonage de SurfaceAppearance. Les teintes et numéros proviennent toujours du modèle.
+- GarmentMesh construit la pondération à trois influences des coudes et des genoux. FootballerSkeleton calcule la demi-rotation et ramène la couture du vêtement sur le pivot du membre. Dans le menu, les articulations suivent les repères locaux. Sur le terrain, MatchKits lit les poses interpolées de MotionPlayback à la fin de la même image, après la caméra. Le chargement progressif reste sur Heartbeat.
+- La tête de diffusion et la tête détaillée sont exclusives. La hauteur projetée dépend du champ vertical et de la profondeur. Les seuils de 29, 23 et 19 pixels ont une hystérésis de deux pixels. Les couches masquées occupent encore de la mémoire. En replay, conserver une seule variante sur chaque copie, fine en plein écran et légère dans la vignette. Réserver LocalTransparencyModifier au masquage des originaux.
+- Rejouer studio-characters en plan large et en gros plan, studio-portrait-fit en suivant H11 en mouvement, puis studio-replay-joints sur le ralenti d’un but. Les sondes vérifient les ressources, les liaisons et les rotations. Un contrôle vidéo reste indispensable pour juger les intersections.
+
 ## Accueil et guidage sur le terrain · 2.43.0
 
 - ReplicatedFirst/Opening construit l’affiche et anime la progression des 12 jalons. Launch attend le premier état serveur. L’affiche reste au moins 3,15 s ou 0,72 s avec les animations réduites. La borne de 4,5 s à partir de la création de Launch concerne les ressources restantes après réception de l'état. Aucun jalon ne peut être crédité par le temps.

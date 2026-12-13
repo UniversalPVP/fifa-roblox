@@ -134,6 +134,19 @@ function ReplayRig.clone(source, scene, limit: number)
 		return nil
 	end
 	Skeleton.detach(model)
+	local face = model:FindFirstChild("Tête")
+	if face and face:FindFirstChild("Visage distant") then
+		for _, feature in face:GetChildren() do
+			local high = feature:GetAttribute("PortraitLayer")
+			if high or feature:GetAttribute("BroadcastLayer") then
+				if (high == true) == (scene.event.fullScreen == true) then
+					feature.Transparency = 0
+				else
+					feature:Destroy()
+				end
+			end
+		end
+	end
 	-- Only these locally animated copies need separate render clusters.
 	if scene.event.fullScreen then
 		local group = Instance.new("Humanoid")
@@ -145,14 +158,6 @@ function ReplayRig.clone(source, scene, limit: number)
 		group.Parent = model
 	end
 	if not scene.event.fullScreen then
-		local face = model:FindFirstChild("Tête")
-		if face then
-			for _, feature in face:GetChildren() do
-				if feature:IsA("BasePart") and (not feature:IsA("MeshPart") or feature.Name == "Sourcil") then
-					feature:Destroy()
-				end
-			end
-		end
 		for _, part in model:GetChildren() do
 			if part.Name == "Parement" then
 				part:Destroy()

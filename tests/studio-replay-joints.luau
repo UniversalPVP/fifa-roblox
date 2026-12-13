@@ -11,6 +11,13 @@ local clips, copies = workspace.PleinAxeReplay, workspace["Doublures du ralenti"
 local ball = assert(clips:FindFirstChildWhichIsA("BasePart"))
 local result = { frames = 0, anchored = 0, joints = 0, panels = 0, radius = 0, drift = 0, ballVisible = 0 }
 for _, copy in copies:GetChildren() do
+	local head = assert(copy:FindFirstChild("Tête"))
+	assert(
+		not head:FindFirstChild("Visage distant")
+			and head.Expression.Transparency == 0
+			and head["Visage sculpté"].Transparency == 0,
+		"Portrait absent du ralenti"
+	)
 	local render = assert(copy:FindFirstChild("Rendu"), copy.Name)
 	assert(render:IsA("Humanoid") and not render.EvaluateStateMachine, "État actif sur une copie")
 end

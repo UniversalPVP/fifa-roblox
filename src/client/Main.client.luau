@@ -58,7 +58,7 @@ camera.liveFrames = motion.worlds
 camera.replay.liveFrames = motion.worlds
 MatchKits.bind(settings, function()
 	return state, camera.replaying
-end)
+end, motion.worlds)
 local replayView = ReplayView.new(playerGui, function()
 	camera.replay:skip()
 end)

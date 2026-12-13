@@ -145,7 +145,9 @@ function Locomotion.torso(visual, state, height, pitch, rise, roll, yaw, advance
 		* swing
 		* (1 - 0.46 * state.shuffle)
 	local idle = state.time + visual.idleOffset
-	local breath = math.sin(idle * 2.0) * (1 - move) * freedom
+	local breath = (math.sin(idle * 1.76 + 0.13 * math.sin(idle * 0.61)) + 0.12 * math.sin(idle * 3.52))
+		* (1 - move)
+		* freedom
 	local idleShift = math.sin(idle * 0.92) * (1 - move) * freedom
 	local lean = state.lean * freedom
 	local lower = (

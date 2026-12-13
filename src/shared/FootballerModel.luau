@@ -29,14 +29,16 @@ local function proportions(actor)
 		seed = (seed * 31 + string.byte(identity, index)) % 65521
 	end
 	local height = 1
-		+ ((seed % 89) / 88 - 0.5) * 0.091
+		+ ((seed % 89) / 88 - 0.5) * 0.109
 		+ (roleHeight[role] or 0)
 		+ (buildHeight[actor.bodyBuild] or 0)
 	local breadth = 1
 		+ ((math.floor(seed / 101) % 31) / 30 - 0.5) * 0.134
 		+ (roleBreadth[role] or 0)
 		+ (buildBreadth[actor.bodyBuild] or 0)
-	return height, 1 + (breadth - 1) * 0.58, seed
+	-- A narrow winger, a long-limbed striker and a stockier defender need
+	-- different cut, limb girth and depth even at the same stature.
+	return height, math.clamp(1 + (breadth - 1) * 0.86, 0.865, 1.14), seed
 end
 
 FootballerModel.chestFrame = Kit.chestFrame
@@ -84,6 +86,7 @@ function FootballerModel.new(actor, driversOnly: boolean?)
 	local scale, breadth, seed = proportions(actor)
 	model:SetAttribute("RigScale", scale)
 	model:SetAttribute("RigBreadth", breadth)
+	model:SetAttribute("BuildSeed", seed)
 
 	-- Leave the saved identity and the server's colour attributes untouched.
 	-- Reserve highlight detail on skin under the stadium spotlights.
@@ -119,8 +122,9 @@ function FootballerModel.new(actor, driversOnly: boolean?)
 		if driversOnly then
 			continue
 		end
-		Kit.arm(model, arms[index], forearms[index], hands[index], actor, side, breadth)
-		Kit.leg(model, legs[index], shins[index], boots[index], actor, side, breadth, seed)
+		local muscle = math.clamp(1 + (breadth - 1) * 1.24 + (seed % 11 - 5) * 0.005, 0.84, 1.16)
+		Kit.arm(model, arms[index], forearms[index], hands[index], actor, side, muscle)
+		Kit.leg(model, legs[index], shins[index], boots[index], actor, side, 1 + (muscle - 1) * 0.88, seed)
 	end
 	if not driversOnly then
 		Kit.torso(model, torso, actor, shorts, breadth, arms, legs, head)
@@ -212,7 +216,7 @@ function FootballerModel.stand(rig, facing: CFrame?, time: number?)
 		root
 			* CFrame.new(0, 0.64, 0)
 			* CFrame.Angles(breath * 0.031, -0.14 + math.sin(elapsed * 0.66) * 0.095, -shift * 0.032)
-			* CFrame.new(0, 0.38, 0)
+			* AthletePose.HeadOffset
 	)
 	for index, side in { -1, 1 } do
 		local arm, forearm, hand = AthletePose.arm(

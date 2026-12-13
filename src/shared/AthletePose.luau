@@ -2,8 +2,8 @@ local AthletePose = {}
 
 local UP = Vector3.yAxis
 local HIP_X, HIP_Y = 0.202, -0.65
-local SHOULDER_X, SHOULDER_Y = 0.455, 0.494
-local UPPER_ARM, LOWER_ARM = 0.625, 0.545
+local SHOULDER_X, SHOULDER_Y = 0.411, 0.459
+local UPPER_ARM, LOWER_ARM = 0.644, 0.551
 local UPPER_LEG, LOWER_LEG = 0.82, 0.94
 local LEG_REACH = UPPER_LEG + LOWER_LEG - 0.009
 local BOOT_HEIGHT = 0.134
@@ -12,6 +12,7 @@ local ANKLE = Vector3.new(0, 0.13, 0.14)
 AthletePose.HipX, AthletePose.HipY = HIP_X, HIP_Y
 AthletePose.ShoulderX, AthletePose.ShoulderY = SHOULDER_X, SHOULDER_Y
 AthletePose.Height = 2.58
+AthletePose.HeadOffset = CFrame.new(0, 0.325, -0.044)
 AthletePose.UpperArm = UPPER_ARM
 AthletePose.LowerArm = LOWER_ARM
 AthletePose.UpperLeg = UPPER_LEG
@@ -32,14 +33,18 @@ local function segment(first, last, side)
 end
 
 function AthletePose.arm(torso: CFrame, side: number, swing: number, spread: number, flex: number)
+	-- The collarbone rises during reach and follows the arm forward.
+	local lift = math.max(0, 1 - math.cos(spread) * math.cos(swing)) * 0.039
 	local shoulder = torso
-		* CFrame.new(side * SHOULDER_X, SHOULDER_Y, -0.015)
+		* CFrame.new(side * (SHOULDER_X - lift * 0.27), SHOULDER_Y + lift, -0.015 - 0.034 * math.sin(swing))
 		* CFrame.Angles(swing, -side * 0.07, side * spread)
 	local elbow = shoulder * CFrame.new(0, -UPPER_ARM, 0) * CFrame.Angles(flex, side * 0.10, side * -0.045)
 	local wrist = elbow * CFrame.new(0, -LOWER_ARM, 0)
 	return shoulder * CFrame.new(0, -UPPER_ARM / 2, 0),
 		elbow * CFrame.new(0, -LOWER_ARM / 2, 0),
-		wrist * CFrame.Angles(-0.15 - flex * 0.12, side * 0.16, side * -0.045) * CFrame.new(0, -0.08, -0.012)
+		wrist
+			* CFrame.Angles(-0.096 - flex * 0.12, side * (0.18 + 0.09 * math.sin(swing)), side * -0.064)
+			* CFrame.new(0, -0.08, -0.012)
 end
 
 -- Reach a point on the body while keeping both arm lengths and the wrist continuous.

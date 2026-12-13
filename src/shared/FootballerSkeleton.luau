@@ -32,6 +32,10 @@ function Skeleton.update(model, poses)
 						child:GetAttribute("PoseIndex"),
 						joint,
 						inverse,
+						nil,
+						bone:GetAttribute("HalfRotation"),
+						bone:GetAttribute("FitPivot"),
+						parent.Parent:GetAttribute("RigScale") or 1,
 					})
 				end
 			end
@@ -52,6 +56,22 @@ function Skeleton.update(model, poses)
 			local b = if poses then poses[info[5]] else child.CFrame
 			delta = a.Rotation:ToObjectSpace(b.Rotation)
 		end
+		if info[9] then
+			delta = delta:Lerp(CFrame.identity, 0.5)
+		elseif info[10] then
+			-- A fitted sleeve may be wider than its driver. Keep the seam
+			-- attached to the live clavicle, including during overhead reach.
+			local localPivot
+			if joint and not poses and joint.Parent and joint.Enabled then
+				localPivot = joint.C0.Position
+			else
+				local a = if poses then poses[info[4]] else parent.CFrame
+				local b = if poses then poses[info[5]] else child.CFrame
+				local length = if info[5] <= 3 then Pose.UpperArm else Pose.UpperLeg
+				localPivot = a:PointToObjectSpace(b.Position + b.UpVector * (length * 0.5 * info[11]))
+			end
+			delta += localPivot - info[10] * info[11]
+		end
 		if not info[8] or not info[8]:FuzzyEq(delta, 0.0005) then
 			info[8] = delta
 			bone.Transform = delta
@@ -60,7 +80,7 @@ function Skeleton.update(model, poses)
 end
 
 local joints = {
-	{ 1, 15, "Cou", Vector3.new(0, -0.38, 0) },
+	{ 1, 15, "Cou", -Pose.HeadOffset.Position },
 	{ 1, 2, "Épaule gauche", Vector3.new(0, Pose.UpperArm * 0.5, 0) },
 	{ 1, 3, "Épaule droite", Vector3.new(0, Pose.UpperArm * 0.5, 0) },
 	{ 2, 11, "Coude gauche", Vector3.new(0, Pose.LowerArm * 0.5, 0) },

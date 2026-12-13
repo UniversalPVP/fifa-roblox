@@ -151,7 +151,7 @@ function MenuPlayer:pose(dt)
 		torso
 			* CFrame.new(0, 0.64, 0)
 			* CFrame.Angles(0.10, 0.10 * math.sin(time * 0.55), 0)
-			* CFrame.new(0, 0.38, 0)
+			* AthletePose.HeadOffset
 	)
 	for i, side in { -1, 1 } do
 		local arm, forearm, hand = AthletePose.arm(torso, side, math.cos(stride) * side * 0.46, 0.16, 0.98)

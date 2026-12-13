@@ -38,7 +38,8 @@ local body = {
 local function cut(row, a, i)
 	local x, z = math.sin(a), -math.cos(a)
 	local fold = math.sin(9 * a + row[1] * 13) + 0.6 * math.cos(15 * a - row[1] * 14)
-	local slack = (if i < 8 then 0.008 elseif i < 12 then 0.004 else 0.001) * fold
+	local slack = (if i < 8 then 0.010 elseif i < 12 then 0.006 else 0.0015) * fold
+		+ 0.007 * math.sin(5 * a + row[1] * 21) * math.abs(x) ^ 2 * math.exp(-((row[1] + 0.24) / 0.28) ^ 2)
 	local drop = math.clamp((i - 16) / 3, 0, 1) * math.max(0, -z) ^ 3
 	local y = row[1] - 0.097 * drop
 	if i < 8 then
@@ -49,7 +50,13 @@ local function cut(row, a, i)
 	if i >= 13 and i <= 17 then
 		depth -= 0.007 * front * math.sin(4 * a) ^ 2
 	end
-	return v((row[2] + slack) * signed(x, 0.87), y, depth)
+	local taper = 0.951 - 0.062 * math.clamp((row[1] - 0.12) / 0.35, 0, 1)
+	-- Shoulder slope and a shallow sternum channel.
+	if i >= 13 and i <= 18 then
+		y -= 0.035 * math.abs(x) ^ 4
+		depth += 0.009 * front ^ 32
+	end
+	return v((row[2] * taper + slack) * signed(x, 0.87), y, depth * 0.936)
 end
 function Kit.chestFrame(breadth, x, y)
 	local i = 2
@@ -74,7 +81,11 @@ local function jersey(g)
 			local p = cut(r, a, i)
 			local border = math.min(math.abs(j - 8), math.abs(j - 24))
 			local arm = if j < 16 then "Droite" else "Gauche"
-			local w = if border <= 3 and i >= 11 and i <= 17 then 0.06 else 0
+			local w = if border <= 3
+					and i >= 11
+					and i <= 17
+				then 0.07 + 0.10 * math.clamp((i - 12) / 5, 0, 1)
+				else 0
 			local shade = 1
 				- (if i == 2 or i == 6 then 0.07 else 0)
 				- math.max(0, math.abs(math.sin(a)) - 0.76) * 0.44
@@ -112,22 +123,22 @@ local function jersey(g)
 		end
 		local first = seam
 		local rows = {
-			{ 0.34, 0.22, 0.151, 0.166, 0.14, 1 },
-			{ 0.73, 0.59, 0.146, 0.163, 0.18, 1 },
-			{ 1, 0.91, 0.147, 0.152, 0.236, 1 },
-			{ 1, 1, 0.141, 0.144, 0.307, 1 },
-			{ 1, 1, 0.14, 0.141, 0.322, 3 },
-			{ 1, 1, 0.143, 0.142, 0.337, 2 },
-			{ 1, 1, 0.14, 0.14, 0.355, 1 },
-			{ 1, 1, 0.13, 0.132, 0.362, 3 },
+			{ 0.34, 0.22, 0.143, 0.152, 0.122, 1 },
+			{ 0.73, 0.59, 0.134, 0.147, 0.175, 1 },
+			{ 1, 0.91, 0.132, 0.141, 0.23, 1 },
+			{ 1, 1, 0.130, 0.136, 0.30, 1 },
+			{ 1, 1, 0.128, 0.132, 0.318, 3 },
+			{ 1, 1, 0.13, 0.133, 0.327, 2 },
+			{ 1, 1, 0.129, 0.131, 0.339, 1 },
+			{ 1, 1, 0.122, 0.128, 0.346, 3 },
 		}
 		for _, r in rows do
 			local nextRing = g:ring(24, function(a, j)
 				local t = (if side == 1 then math.pi * 1.25 else math.pi * 0.25) - a
 				local x, z = math.cos(t), math.sin(t)
 				local cap = math.max(0, x * side)
-				local ease = cap * (1 - r[1]) * 0.042
-				local p = pivot + v(r[3] * x, -r[5] + x * side * (if r[1] < 1 then 0.13 else 0.022), z * r[4])
+				local ease = cap * (1 - r[1]) * 0.022
+				local p = pivot + v(r[3] * x, -r[5] + x * side * (if r[1] < 1 then 0.104 else 0.009), z * r[4])
 				local q = g.points[first[j + 1]].p:Lerp(p, r[1]) + v(side * ease, -ease * 0.24, 0)
 				return q, 0.88 + cap * 0.12, name, r[2]
 			end)
@@ -145,12 +156,12 @@ local function shorts(g)
 		{
 			{ -0.524, 0.318, 0.17 },
 			{ -0.59, 0.335, 0.193 },
-			{ -0.656, 0.372, 0.226 },
-			{ -0.735, 0.382, 0.240 },
+			{ -0.656, 0.354, 0.220 },
+			{ -0.735, 0.358, 0.226 },
 			{
 				-0.822,
-				0.387,
-				0.242,
+				0.367,
+				0.224,
 			},
 		}
 	do
@@ -190,7 +201,7 @@ local function shorts(g)
 		local rim = seam
 		for k, row in
 			{
-				{ 0.247, 0.193, 0.227, 0.62, 0.68 },
+				{ 0.247, 0.184, 0.215, 0.62, 0.68 },
 				{ 0.317, 0.189, 0.217, 0.85, 0.86 },
 				{ 0.39, 0.182, 0.199, 1, 0.96 },
 				{ 0.487, 0.181, 0.191, 1, 1 },
@@ -202,14 +213,14 @@ local function shorts(g)
 			local ring = g:ring(22, function(a, j)
 				local theta = a + (if s < 0 then math.pi else 0) - 0.428
 				local x, z = math.sin(theta), -math.cos(theta)
-				local rumple = math.sin(7 * theta + k * 0.46) * 0.005
+				local rumple = (math.sin(7 * theta + k * 0.46) + math.cos(5 * theta - k * 0.75)) * 0.005
 				local p = pivot
 					+ v(
 						(row[2] + rumple) * signed(x, 0.88),
-						-row[1] + 0.026 * s * x,
-						(row[3] + rumple) * signed(z, 0.92) + 0.014
+						-row[1] + 0.028 * s * x + 0.008 * math.sin(3 * theta + k * 0.16),
+						(row[3] + rumple) * signed(z, 0.92) + 0.006
 					)
-				local shade = if k == 5 or k == 7 then 0.65 elseif s * x > 0.89 then 0.80 else 0.99
+				local shade = if k == 5 or k == 7 then 0.58 elseif s * x > 0.95 then 0.69 else 0.93 + rumple * 7
 				return g.points[rim[j + 1]].p:Lerp(p, row[4]), shade, name, row[5]
 			end)
 			g:sew(ring, seam)
@@ -221,17 +232,26 @@ end
 
 local function neck(g)
 	g:axis("Nuque", v(0, 0.64, 0))
-	g:loft(18, {
-		{ 0.49, 0.18, 0.146, 0 },
-		{ 0.59, 0.159, 0.143, 0 },
-		{ 0.66, 0.134, 0.125, 0.18 },
-		{ 0.73, 0.125, 0.12, 0.43 },
-		{ 0.803, 0.127, 0.126, 0.8 },
-		{ 0.91, 0.158, 0.15, 1 },
+	g:loft(24, {
+		{ 0.49, 0.157, 0.128, 0, 0.002 },
+		{ 0.57, 0.148, 0.132, 0, 0.003 },
+		{ 0.631, 0.121, 0.113, 0.10, 0.003 },
+		{ 0.675, 0.107, 0.101, 0.26, 0.004 },
+		{ 0.74, 0.104, 0.101, 0.59, 0.010 },
+		{ 0.802, 0.113, 0.112, 0.87, 0.012 },
+		{ 0.862, 0.117, 0.127, 1, 0.013 },
+		{ 0.909, 0.119, 0.133, 1, 0.012 },
 	}, function(r, a)
-		local muscle = 0.008 * math.cos(4 * a)
-		return v((r[2] + muscle) * math.sin(a), r[1], -r[3] * math.cos(a) + 0.008),
-			0.8 + 0.15 * math.sin(r[1] * 4),
+		local x, z = math.sin(a), -math.cos(a)
+		local tendon = 0.006
+			* math.exp(-((math.abs(x) - (0.41 + 1.6 * (r[1] - 0.58))) / 0.155) ^ 2)
+			* math.max(-z, 0)
+		return v(
+			(r[2] + tendon) * x,
+			r[1],
+			(r[3] + tendon) * z + r[5] - 0.010 * math.exp(-((r[1] - 0.728) / 0.028) ^ 2) * math.max(0, -z) ^ 20
+		),
+			0.96 - 0.19 * math.clamp((r[1] - 0.665) * 5, 0, 1) - 0.059 * math.abs(x) ^ 4,
 			"Nuque",
 			r[4]
 	end)
@@ -273,6 +293,7 @@ end
 local function armShape(g, seam)
 	local y = Pose.LowerArm / 2
 	g:axis("Coude", v(0, y, 0))
+	g:axis("CoudeFlex", v(0, y, 0))
 	g:loft(16, {
 		{ if seam then -0.485 else -0.578, 0.065, 0.069, 1 },
 		{ -0.41, 0.069, 0.077, 1 },
@@ -290,10 +311,16 @@ local function armShape(g, seam)
 		{ 0.37, 0.096, 0.105, 0 },
 	}, function(r, a)
 		local x, z = math.sin(a), -math.cos(a)
-		local tip = math.exp(-(r[1] / 0.066) ^ 2)
+		local tip = math.exp(-(r[1] / 0.061) ^ 2)
 		local muscle = math.exp(-((r[1] - 0.17) / 0.11) ^ 2)
-		return v(r[2] * x, y + r[1], r[3] * z + tip * 0.017 - muscle * 0.011),
-			0.944 - 0.07 * tip + 0.05 * x * x,
+		local tendon = math.exp(-((r[1] + 0.17) / 0.12) ^ 2)
+		local ulna = 0.006 * math.cos(3 * a + 0.7) * tendon
+		return v(
+			(r[2] * 0.94 + ulna) * x,
+			y + r[1],
+			(r[3] * 0.948 + ulna) * z + tip * 0.018 - muscle * 0.011 - 0.008 * tendon
+		),
+			0.947 - 0.067 * tip + 0.04 * x * x + 0.030 * tendon * math.sin(4 * a),
 			"Coude",
 			1 - r[4]
 	end, false, seam)
@@ -301,6 +328,7 @@ end
 local function legShape(g)
 	local y = -Pose.UpperLeg / 2
 	g:axis("Genou", v(0, y, 0))
+	g:axis("GenouFlex", v(0, y, 0))
 	g:loft(18, {
 		{ -0.251, 0.103, 0.119, 1 },
 		{ -0.19, 0.108, 0.122, 1 },
@@ -311,15 +339,18 @@ local function legShape(g)
 		{ 0.046, 0.117, 0.115, 0.21 },
 		{ 0.097, 0.12, 0.124, 0.05 },
 		{ 0.16, 0.139, 0.149, 0 },
-		{ 0.233, 0.149, 0.164, 0 },
-		{ 0.33, 0.158, 0.18, 0 },
-		{ 0.41, 0.148, 0.163, 0 },
+		{ 0.233, 0.141, 0.147, 0 },
+		{ 0.305, 0.146, 0.148, 0 },
+		{ 0.399, 0.126, 0.118, 0 },
 	}, function(r, a)
 		local x, z = math.sin(a), -math.cos(a)
 		local patella = math.exp(-(r[1] / 0.069) ^ 2) * math.max(0, -z) ^ 4
 		local tendon = math.exp(-((r[1] - 0.08) / 0.05) ^ 2) * x * x
-		local leg = v((r[2] + tendon * 0.006) * x, y + r[1], z * r[3] - 0.023 * patella + 0.01)
-		return leg, 0.97 - 0.085 * tendon - 0.06 * math.abs(z), "Genou", r[4]
+		local quad = math.exp(-((r[1] - 0.25) / 0.17) ^ 2)
+		local relief = quad * 0.006 * math.cos(3 * a + 0.43) - tendon * 0.004
+		local leg =
+			v((r[2] * 1.025 + relief) * x, y + r[1], z * (r[3] + relief) - 0.020 * patella + 0.008 - 0.006 * quad)
+		return leg, 0.956 - 0.092 * tendon + relief * 5 - 0.05 * math.abs(z), "Genou", r[4]
 	end)
 end
 
@@ -360,7 +391,7 @@ local function handShape(g, s, keeper)
 			if keeper then
 				return p, shade
 			end
-			local flex = math.clamp((0.138 - p.Y) / 0.105, 0, 1)
+			local flex = math.clamp((0.126 - p.Y) / 0.105, 0, 1)
 			return p - v(0, Pose.LowerArm * 0.5 + 0.08, 0.012), shade, "Poignet", flex
 		end, open)
 	end
@@ -400,13 +431,23 @@ local function handShape(g, s, keeper)
 			},
 		}, function(r, a)
 			local t, d = r[1], r[2] * (if keeper then 1.15 else 1)
-			local curl = if keeper then 0.032 else 0.057 + (0.012 * i)
+			local curl = if keeper then 0.031 else 0.032 + 0.013 * i
 			return v(
-				-s * curl * t * t + math.sin(a) * d,
-				-0.011 - len * t + math.sin(a) * d * s * t * 0.46,
+				-s
+						* curl
+						* (0.44 * math.max(0, t - 0.24) + 0.65 * math.max(0, t - 0.53) + 0.67 * math.max(
+							0,
+							t - 0.8
+						))
+					+ math.sin(a) * d,
+				-0.014 - len * t + math.sin(a) * d * s * t * 0.46,
 				z * (1 + 0.09 * t) - math.cos(a) * d
 			),
-				if keeper and t > 0.79 then palm else 0.8 + 0.19 * math.abs(math.sin(a))
+				if keeper and t > 0.79
+					then palm
+					elseif t > 0.79 and math.sin(a) * s > 0.57 then Color3.new(1, 0.93, 0.91)
+					elseif t == 0.54 then 0.82
+					else 0.846 + 0.142 * math.abs(math.sin(a))
 		end)
 	end
 	loft(9, {
@@ -464,15 +505,15 @@ local function bootShape(g, s, palette)
 	local function contour(r, a)
 		local x = math.cos(a)
 		return v(
-			signed(x, 0.8) * r[2] - s * math.max(0, -r[1] - 0.19) * 0.14,
+			signed(x, 0.84) * r[2] * 0.937 - s * math.max(0, -r[1] - 0.19) * 0.14,
 			r[3] - signed(math.sin(a), 0.72) * r[4],
 			r[1]
 		)
 	end
 	g:loft(20, rows, function(r, a, _, j)
 		local p = contour(r, a)
-		local stripe = math.cos(a) * s > 0.66 and (j == 6 or j == 7)
-		local tone = if stripe then base:Lerp(trim, 0.22) elseif p.Y < -0.054 then base:Lerp(ink, 0.55) else base
+		local stripe = math.cos(a) * s > 0.53 and (j == 6 or j == 7 or j == 9) and p.Y > -0.05
+		local tone = if stripe then base:Lerp(trim, 0.62) elseif p.Y < -0.054 then base:Lerp(ink, 0.55) else base
 		return p, tone
 	end)
 	g:loft(16, rows, function(r, a)

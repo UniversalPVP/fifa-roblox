@@ -1,208 +1,429 @@
-local Geometry = {}
-
--- Cross-sections from the chin to the crown. Each section carries separate
--- dimensions for the brow and the back of the skull.
+-- Anatomical sections, in local head space. A section is height, half width,
+-- facial plane, occipital depth and centre. The mandible climbs towards the ear.
+local G = {}
+local v = Vector3.new
+local sin, cos, abs, exp = math.sin, math.cos, math.abs, math.exp
+local function bell(a)
+	return exp(-a * a)
+end
+local function smooth(x)
+	local t = math.clamp(x, 0, 1)
+	return t * t * (3 - 2 * t)
+end
+local profiles = {
+	-- jaw, cheek, arch, bridge, nose, eye axis, orbit breadth, mouth, chin
+	{ 0.94, 1, 0.95, 1.04, 0.92, 0.109, 0.100, 0.172, 1.02 },
+	{ 1.10, 1.00, 1.08, 0.94, 1.14, 0.114, 0.104, 0.182, 1.01 },
+	{ 1.03, 0.96, 1.1, 1.14, 0.9, 0.103, 0.097, 0.171, 1.06 },
+	{ 0.96, 1.02, 0.92, 0.87, 1.12, 0.117, 0.106, 0.194, 0.94 },
+	{ 1.09, 1.03, 0.97, 1, 1.03, 0.111, 0.098, 0.18, 0.98 },
+	{ 0.91, 0.982, 1, 0.98, 1.03, 0.107, 0.109, 0.174, 1.04 },
+	{ 1.04, 1.015, 1.16, 1.08, 0.93, 0.113, 0.097, 0.185, 1.04 },
+	{ 1, 0.96, 0.96, 0.95, 1.13, 0.108, 0.107, 0.175, 0.99 },
+}
+function G.traits(identity)
+	local variant = identity % #profiles + 1
+	local a = profiles[variant]
+	return {
+		variant = variant,
+		jaw = a[1],
+		cheek = a[2],
+		brow = a[3],
+		bridge = a[4],
+		ala = a[5],
+		eye = a[6],
+		span = a[7],
+		mouth = a[8],
+		chin = a[9],
+		y = -0.022 + (variant % 3 - 1) * 0.005,
+		lip = -0.242 + (variant % 4 - 2) * 0.004,
+	}
+end
 local skull = {
-	{ -0.407, 0.026, 0.061, 0.037, -0.193 },
-	{ -0.386, 0.119, 0.135, 0.113, -0.132 },
-	{ -0.344, 0.188, 0.228, 0.163, -0.057 },
-	{ -0.286, 0.237, 0.277, 0.229, -0.017 },
-	{ -0.215, 0.271, 0.303, 0.276, 0.000 },
-	{ -0.139, 0.299, 0.309, 0.307, 0.002 },
-	{ -0.062, 0.330, 0.320, 0.329, 0.006 },
-	{ 0.022, 0.335, 0.311, 0.339, 0.014 },
-	{ 0.100, 0.331, 0.334, 0.339, 0.013 },
-	{ 0.173, 0.325, 0.313, 0.336, 0.018 },
-	{ 0.249, 0.310, 0.275, 0.322, 0.029 },
-	{ 0.312, 0.279, 0.236, 0.287, 0.034 },
-	{ 0.363, 0.216, 0.170, 0.228, 0.038 },
-	{ 0.397, 0.151, 0.110, 0.149, 0.041 },
-	{ 0.421, 0.060, 0.049, 0.066, 0.044 },
-	{ 0.426, 0.009, 0.007, 0.009, 0.045 },
+	{ -0.422, 0.072, 0.086, 0.098, -0.193 },
+	{ -0.408, 0.115, 0.134, 0.163, -0.166 },
+	{ -0.386, 0.164, 0.179, 0.199, -0.127 },
+	{ -0.356, 0.203, 0.221, 0.210, -0.085 },
+	{ -0.309, 0.227, 0.268, 0.192, -0.043 },
+	{ -0.258, 0.236, 0.297, 0.226, -0.012 },
+	{ -0.202, 0.243, 0.313, 0.248, 0.007 },
+	{ -0.159, 0.250, 0.313, 0.266, 0.012 },
+	{ -0.110, 0.267, 0.312, 0.300, 0.019 },
+	{ -0.083, 0.277, 0.311, 0.329, 0.024 },
+	{ -0.051, 0.279, 0.306, 0.351, 0.026 },
+	{ -0.019, 0.275, 0.293, 0.365, 0.026 },
+	{ 0.011, 0.272, 0.300, 0.377, 0.024 },
+	{ 0.05, 0.271, 0.316, 0.38, 0.023 },
+	{ 0.094, 0.268, 0.312, 0.38, 0.028 },
+	{ 0.165, 0.269, 0.304, 0.372, 0.03 },
+	{ 0.234, 0.252, 0.281, 0.347, 0.036 },
+	{ 0.302, 0.22, 0.238, 0.297, 0.045 },
+	{ 0.350, 0.175, 0.179, 0.233, 0.051 },
+	{ 0.389, 0.106, 0.116, 0.143, 0.05 },
+	{ 0.407, 0.044, 0.061, 0.058, 0.049 },
+	{ 0.410, 0.003, 0.004, 0.004, 0.049 },
 }
-
-local shapes = {
-	-- Width, jaw width, cheeks, nose projection, nose breadth, midface length.
-	{ 0.98, 0.95, 1.03, 1.05, 0.88, 1.03 },
-	{ 1.00, 1.063, 1.01, 1.01, 1.13, 0.94 },
-	{ 0.97, 1.04, 0.95, 1.11, 0.88, 1.06 },
-	{ 1.02, 0.96, 1.14, 0.91, 1.19, 0.99 },
-	{ 1.028, 1.067, 0.96, 1.02, 1.00, 0.98 },
-	{ 0.97, 0.89, 1.08, 1.13, 0.96, 1.01 },
-}
-
-Geometry.Segments = 52
-Geometry.Rings = (#skull - 1) * 2 + 1
-Geometry.HairRings = 15
-Geometry.HairSegments = 44
-
-local function falloff(distance: number): number
-	return math.exp(-distance * distance)
-end
-
-local function signedPower(v: number, power: number): number
-	return math.sign(v) * math.abs(v) ^ power
-end
-
-local function section(y: number)
-	local first, second = skull[1], skull[#skull]
-	for index = 2, #skull do
-		if skull[index][1] >= y then
-			first, second = skull[index - 1], skull[index]
+local function section(t, y)
+	local l, r = skull[1], skull[#skull]
+	for i = 2, #skull do
+		if y <= skull[i][1] then
+			l, r = skull[i - 1], skull[i]
 			break
 		end
 	end
-	local t = math.clamp((y - first[1]) / (second[1] - first[1]), 0, 1)
-	return first[2] + (second[2] - first[2]) * t,
-		first[3] + (second[3] - first[3]) * t,
-		first[4] + (second[4] - first[4]) * t,
-		first[5] + (second[5] - first[5]) * t
+	local a = math.clamp((y - l[1]) / (r[1] - l[1]), 0, 1)
+	local jaw = smooth((-y - 0.135) * 6)
+	local width = (l[2] + a * (r[2] - l[2])) * (1 + (t.jaw - 1) * jaw + (t.cheek - 1) * bell((y + 0.095) / 0.11))
+	return width, l[3] + a * (r[3] - l[3]), l[4] + a * (r[4] - l[4]), l[5] + a * (r[5] - l[5])
+end
+local function relief(t, x, y)
+	local a = abs(x)
+	local ridge = 0.034 * bell((y + 0.052) / 0.111) * bell(a / 0.040)
+	local tip = 0.051 * bell((y + 0.131) / 0.047) * bell(a / (0.048 * t.ala))
+	local wing = 0.036 * bell((a - 0.047 * t.ala) / 0.026) * bell((y + 0.145) / 0.024)
+	local columella = 0.024 * bell(a / 0.018) * bell((y + 0.162) / 0.026)
+	local orbit = bell((a - t.eye) / 0.069)
+	local socket = 0.028 * orbit * bell((y - t.y) / 0.040)
+	local arch = 0.024 * t.brow * bell((a - 0.107) / 0.086) * bell((y - 0.033 + 0.11 * (a - 0.107)) / 0.029)
+	local zygoma = 0.022 * t.cheek * bell((a - 0.164) / 0.073) * bell((y + 0.092) / 0.057)
+	local hollow = 0.012 * bell((a - 0.177) / 0.052) * bell((y + 0.208) / 0.065)
+	local muzzle = 0.022 * bell(a / 0.105) * bell((y - t.lip) / 0.072)
+	local sulcus = 0.009 * bell((a - 0.022) / 0.012) * bell((y + 0.206) / 0.029)
+	local chin = 0.020 * t.chin * bell(a / 0.085) * bell((y + 0.358) / 0.048)
+	return (ridge + tip) * t.bridge + wing + columella + arch + zygoma + muzzle + chin + sulcus - socket - hollow
+end
+function G.front(t, x, y)
+	local width, depth, _, center = section(t, y)
+	local theta = math.clamp(x / width, -1, 1)
+	return center - depth * math.max(0, 1 - theta * theta) ^ 0.345 - relief(t, x, y)
+end
+function G.skull(t, y, a)
+	local width, depth, rear, center = section(t, y)
+	local sn, cs = sin(a), cos(a)
+	local x = width * sn
+	local z = if cs > 0 then center - depth * cs ^ 0.69 - relief(t, x, y) else center + rear * (-cs) ^ 0.92
+	local rise = smooth((-y - 0.13) * 3.45) * ((1 - cs) * 0.057) * smooth((y + 0.45) * 9)
+	return v(x, y + rise, z)
 end
 
-local function base(variant: number, y: number)
-	local shape = shapes[variant]
-	local width, brow, rear, center = section(y)
-	local jaw = math.clamp((-y - 0.128) * 5.2, 0, 1)
-	local cheek = falloff((y + 0.092) / 0.15)
-	width *= shape[1] * (1 + jaw * (shape[2] - 1) + cheek * (shape[3] - 1) * 0.59)
-	return width, brow, rear, center
-end
-
-local function featureDepth(variant: number, x: number, y: number)
-	local shape = shapes[variant]
-	local side = math.abs(x)
-	local nose = falloff(x / (0.067 * shape[5]))
-		* (0.038 * falloff((y - 0.009) / 0.103) + 0.057 * falloff((y + 0.076) / 0.047))
-		* shape[4]
-	local cheeks = falloff((side - 0.228) / 0.089) * falloff((y + 0.078) / 0.063) * 0.012 * shape[3]
-	local socket = falloff((side - 0.146) / 0.079) * falloff((y - 0.040) / 0.054) * 0.013
-	local mouth = falloff(x / 0.137) * falloff((y + 0.208 * shape[6]) / 0.058) * 0.019
-	local ala = falloff((side - 0.051) / 0.026) * falloff((y + 0.096) / 0.027) * 0.022
-	local brow = falloff((side - 0.142) / 0.103) * falloff((y - 0.097) / 0.048) * 0.014
-	local lips = falloff(x / 0.098) * falloff((y + 0.204 * shape[6]) / 0.017) * 0.012
-	local chin = falloff(x / 0.105) * falloff((y + 0.323) / 0.042) * 0.014
-	return nose + cheeks + mouth + ala + brow + lips + chin - socket
-end
-
-function Geometry.front(variant: number, x: number, y: number): number
-	local width, brow, _, center = base(variant, y)
-	local sin = math.clamp(math.abs(x) / width, 0, 1) ^ (1 / 0.79)
-	local cos = math.sqrt(math.max(0, 1 - sin * sin))
-	return center - brow * cos ^ 0.64 - featureDepth(variant, x, y)
-end
-
-local function point(variant: number, y: number, angle: number, sculpt: boolean): Vector3
-	local width, brow, rear, center = base(variant, y)
-	local sin, cos = math.sin(angle), math.cos(angle)
-	local x = width * signedPower(sin, 0.79)
-	local z = center - (if cos >= 0 then brow else rear) * signedPower(cos, if cos >= 0 then 0.64 else 0.88)
-	if sculpt and cos > 0 then
-		z -= featureDepth(variant, x, y)
-	end
-	return Vector3.new(x, y, z)
-end
-
-function Geometry.head(variant: number, ring: number, angle: number): Vector3
-	local sectionIndex = 1 + math.floor((ring - 1) / 2)
-	local y = skull[sectionIndex][1]
-	if ring % 2 == 0 then
-		y = (y + skull[sectionIndex + 1][1]) * 0.5
-	end
-	return point(variant, y, angle - 0.51 * math.sin(angle), true)
-end
-
-function Geometry.skinTone(position: Vector3, angle: number, stubble: boolean): Color3
-	local x, y = math.abs(position.X), position.Y
-	local front = math.max(0, math.cos(angle - 0.51 * math.sin(angle))) ^ 0.62
-	local eyeShade = falloff((x - 0.135) / 0.079) * falloff((y - 0.036) / 0.043)
-	local cheekWarmth = falloff((x - 0.235) / 0.064) * falloff((y + 0.102) / 0.072)
-	local noseShade = falloff(x / 0.086) * falloff((y + 0.114) / 0.034)
-	local temple = falloff((x - 0.296) / 0.058) * falloff((y - 0.087) / 0.156)
-	local beard = 0
-	if stubble then
-		local jaw = math.clamp((-0.232 - y + 1.18 * x * x) * 12, 0, 1)
-		local sideburn = math.clamp((x - 0.244) * 13, 0, 1) * math.clamp((0.078 - y) * 8, 0, 1)
-		local moustache = falloff((y + 0.178) / 0.028) * falloff(x / 0.102)
-		beard = (math.max(jaw, sideburn) * 0.30 + moustache * 0.17) * (0.94 + 0.05 * math.sin(163 * x + y * 71))
-	end
-	local chinTint = math.clamp((-y - 0.14 + x * 0.22) * 3.1, 0, 1) * 0.18
-	local shade = 0.97 - chinTint - (eyeShade * 0.16 + noseShade * 0.22 + temple * 0.14) * front - beard
-	return Color3.new(shade, shade - 0.097 * cheekWarmth * front, shade - 0.116 * cheekWarmth * front)
-end
-
-local hairline = {
-	{ 0.240, -0.047, 0.009 },
-	{ 0.217, -0.105, 0.059 },
-	{ 0.232, -0.104, 0.087 },
-	{ 0.211, -0.108, 0.104 },
-	{ 0.204, -0.026, 0.068 },
-	{ 0.242, -0.150, 0.047 },
-	{ 0.232, -0.194, 0.031 },
-	{ 0.239, -0.152, 0.024 },
+local heights = {
+	-0.422,
+	-0.407,
+	-0.387,
+	-0.36,
+	-0.337,
+	-0.315,
+	-0.294,
+	-0.273,
+	-0.255,
+	-0.242,
+	-0.229,
+	-0.212,
+	-0.196,
+	-0.177,
+	-0.16,
+	-0.15,
+	-0.139,
+	-0.128,
+	-0.115,
+	-0.095,
+	-0.081,
+	-0.064,
+	-0.048,
+	-0.035,
+	-0.021,
+	-0.006,
+	0.010,
+	0.025,
+	0.039,
+	0.055,
+	0.077,
+	0.11,
+	0.15,
+	0.197,
+	0.235,
+	0.273,
+	0.303,
+	0.329,
+	0.35,
+	0.374,
+	0.39,
+	0.402,
+	0.41,
 }
 
-function Geometry.hair(style: number, sweep: number, ring: number, angle: number): Vector3
-	local design = hairline[style]
-	local front = (math.cos(angle) + 1) * 0.5
-	local r = (ring - 1) / (Geometry.HairRings - 1)
-	local profile = (1 - r) ^ 1.29
-	local crown = math.sin(r * math.pi) ^ 0.86
-	local fall = math.sin(angle * 2.0) * sweep * front
-	local edge = design[2] + (design[1] - design[2]) * front ^ 1.4
-	if style == 2 or style == 3 or style == 6 then
-		edge += fall * (if style == 3 then 0.045 else 0.032)
-	elseif style == 4 then
-		edge += math.cos(angle * 10 + 0.4) * front * 0.021
-	elseif style == 5 then
-		edge -= 0.032 * (1 - front) * math.abs(math.sin(angle))
+local function skin(t, p)
+	local x, y = abs(p.X), p.Y
+	local front = smooth((0.015 - p.Z) * 7)
+	local hollow = bell((x - t.eye) / 0.078) * bell((y - t.y) / 0.049)
+	local lower = bell((x - 0.125) / 0.067) * bell((y + 0.064) / 0.028)
+	local warm = bell((x - 0.165) / 0.075) * bell((y + 0.108) / 0.065)
+		+ 0.53 * bell(x / 0.075) * bell((y + 0.135) / 0.032)
+	local side = bell((x - 0.049) / 0.016) * bell((y + 0.079) / 0.083)
+	local nose = bell(x / 0.056) * bell((y + 0.165) / 0.013)
+	local jaw = smooth((-y - 0.10) * 3)
+	local lip = bell(x / 0.09) * bell((y - t.lip + 0.049) / 0.019)
+	local cheek = bell((x - 0.185) / 0.064) * bell((y + 0.189) / 0.066)
+	local value = 0.985
+		- front * (0.19 * hollow + 0.045 * lower + 0.057 * side + 0.145 * nose + 0.115 * lip + 0.068 * cheek)
+		- 0.12 * jaw
+		- 0.08 * smooth((x - 0.205) * 14)
+	return Color3.new(
+		value,
+		value - 0.078 * warm * front - 0.027 * lower,
+		value - 0.091 * warm * front - 0.024 * hollow
+	)
+end
+local function ear(g, s, f)
+	-- Concha, antihelix, recessed scapha, rolled helix and the back of the pinna.
+	local prev
+	for _, r in
+		{
+			{ 0.06, -0.008, 0.57 },
+			{ 0.32, -0.002, 0.65 },
+			{ 0.50, 0.010, 0.84 },
+			{ 0.65, 0.018, 0.96 },
+			{ 0.76, 0.011, 0.73 },
+			{ 0.89, 0.016, 1 },
+			{ 1, 0.006, 0.93 },
+			{ 0.96, -0.012, 0.81 },
+			{ 0.67, -0.032, 0.76 },
+			{ 0.03, -0.034, 0.72 },
+		}
+	do
+		local ring = g:ring(16, function(a)
+			local h, b = cos(a) * r[1], s * sin(a) * r[1]
+			local x = 0.277 + 0.020 * h + 0.033 * b + r[2]
+			return v(s * x, -0.072 + 0.093 * h, -0.004 + 0.047 * b - 0.84 * r[2] + 0.012 * h) * f,
+				Color3.new(r[3], r[3] * 0.87, r[3] * 0.83)
+		end)
+		if prev then
+			g:sew(prev, ring)
+		else
+			g:cap(ring, false)
+		end
+		prev = ring
 	end
-	local temple = falloff((math.abs(math.sin(angle)) - 0.86) / 0.13) * front
-	edge -= 0.046 * temple + 0.083 * (1 - front) ^ 2
-	edge += 0.085 * falloff(math.cos(angle) / 0.265) - 0.068 * falloff((math.cos(angle) - 0.35) / 0.122)
-	edge += 0.008 * math.cos(9 * angle) + 0.004 * math.sin(13 * angle)
-	local y = 0.426 - (0.426 - edge) * profile
-	local cranial = point(2, y, angle, false)
-	local waves = 0.0
-	local scallop = 0.0
-	local swept = angle * sweep - r * 1.8
-	if style == 2 then
-		waves = crown * (0.034 + 0.019 * math.cos(swept * 6))
-		-- An inset parting between the two swept masses.
-		waves -= crown * 0.024 * falloff((math.sin(angle - sweep * 0.49) + 0.12) / 0.10)
-	elseif style == 3 then
-		waves = crown * front ^ 2 * (0.062 + 0.026 * math.cos(swept * 5))
-	elseif style == 4 then
-		scallop = (0.5 + 0.5 * math.sin(angle * 11 + r * 15)) * (0.5 + 0.5 * math.cos(angle * 7 - r * 16))
-		waves = crown * (0.043 * scallop - 0.006)
-	elseif style == 5 then
-		waves = crown * 0.011 * math.cos(angle * 8 + r * 4)
-	elseif style == 6 then
-		waves = crown * (0.018 + 0.012 * math.cos(swept * 9))
-	elseif style == 7 then
-		local ridge = math.abs(math.cos(cranial.X * 43)) ^ 7
-		waves = crown * (0.004 + ridge * (0.014 + 0.007 * math.cos(r * 36 + angle * 9)))
-	elseif style == 8 then
-		waves = crown * (0.014 + 0.009 * math.cos(swept * 6))
-	end
-	local rim = (0.018 + 0.012 * crown + waves + scallop * 0.013) * (1 - r ^ 7)
-	local lift = 0.008 + design[3] * (r ^ 0.85) + waves
-	return Vector3.new(cranial.X + math.sin(angle) * rim, y + lift, cranial.Z - math.cos(angle) * rim)
+	g:cap(prev, true)
 end
 
-function Geometry.traits(identity: number)
-	local variant = (identity % #shapes) + 1
-	local shape = shapes[variant]
-	return {
-		variant = variant,
-		width = shape[1],
-		jaw = shape[2],
-		eyeSpacing = 0.127 + (shape[1] - 1) * 0.36 + ((math.floor(identity / 19) % 5) - 2) * 0.005,
-		eyeHeight = 0.032 + ((math.floor(identity / 29) % 5) - 2) * 0.006,
-		eyeWidth = 0.104 + ((math.floor(identity / 11) % 6) - 2) * 0.004,
-		brow = 0.015 + (math.floor(identity / 47) % 6) * 0.0019,
-		mouthY = -0.226 * shape[6],
-		mouthWidth = 0.181 + ((math.floor(identity / 43) % 7) - 3) * 0.007,
-	}
+local cropped =
+	{ -0.41, -0.36, -0.31, -0.235, -0.162, -0.129, -0.084, -0.024, 0.038, 0.12, 0.21, 0.31, 0.378, 0.405 }
+function G.build(g, t, f, distant)
+	-- Continue the chart in depth along the jaw. A flat projection
+	-- stretched a single column of stubble over the entire sideburn.
+	g.project = function(p)
+		local q = p / f
+		local side = smooth((q.Z + 0.29) * 4.3)
+		local arc = math.abs(q.X) + side * math.max(0, q.Z + 0.20) * 0.54
+		if q.Z > 0.08 then
+			arc = 0.45
+		end
+		return Vector2.new(
+			math.clamp(0.5 + math.sign(q.X) * arc / 0.80, 0.004, 0.996),
+			math.clamp(0.5 - (if q.Z > 0.08 then math.max(q.Y, -0.05) else q.Y) / 0.86, 0.003, 0.997)
+		)
+	end
+	local last
+	for _, y in (if distant then cropped else heights) do
+		local ring = g:ring(if distant then 20 else 54, function(a)
+			local p = G.skull(t, y, a - 0.56 * sin(a))
+			local c = skin(t, p)
+			if distant and p.Z < -0.15 then
+				local shadow = bell((abs(p.X) - t.eye) / 0.064) * bell((p.Y - t.y) / 0.036)
+				local mouth = bell(p.X / 0.082) * bell((p.Y - t.lip) / 0.035)
+				c = c:Lerp(Color3.new(), 0.44 * shadow + 0.28 * mouth)
+			end
+			return p * f, c
+		end)
+		if last then
+			g:sew(last, ring, if distant then nil else "skin")
+		else
+			g:cap(ring, false)
+		end
+		last = ring
+	end
+	g:cap(last, true)
+	if distant then
+		return
+	end
+	for _, s in { -1, 1 } do
+		ear(g, s, f)
+	end
 end
 
-return table.freeze(Geometry)
+-- Curved ribbons are sampled on the same anatomical surface as the head.
+-- Their order is always inside -> outside and bottom -> top.
+local function grid(g, n, rows, fn)
+	local prev
+	for k, row in rows do
+		local strip = {}
+		for j = 0, n do
+			local p, shade, axis, w = fn(j / n, row, k)
+			local id = g:point(p, shade, axis, w)
+			strip[j + 1] = id
+			if prev and j > 0 then
+				g:face(prev[j], strip[j], prev[j + 1])
+				g:face(prev[j + 1], strip[j], id)
+			end
+		end
+		prev = strip
+	end
+end
+
+local function eye(t, s, u)
+	local x = s * t.eye + u * t.span * 0.5
+	local y = t.y + s * u * 0.003
+	local z = G.front(t, s * t.eye, t.y) - 0.024 + 0.008 * u * u + 0.005 * s * u
+	return x, y, z
+end
+local function lips(t, u)
+	local x = u * t.mouth * 0.5
+	local y = t.lip + 0.0035 * bell(u / 0.20) - 0.002 * bell((abs(u) - 0.38) / 0.23) - 0.002 * u * u
+	local z = G.front(t, x, y) - 0.006 - 0.008 * (1 - u * u)
+	return x, y, z
+end
+function G.relief(g, t, f)
+	for _, bone in { "Haut", "Bas", "Levre", "Sourire" } do
+		g:axis(bone, Vector3.zero)
+	end
+	for _, s in { -1, 1 } do
+		for _, k in { -1, 1 } do
+			grid(g, 14, { 0, 0.1, 0.36, 0.66, 1 }, function(a, r)
+				local u = a * 2 - 1
+				local x, y, z = eye(t, s, u)
+				local bellows = math.max(0.001, 1 - u * u) ^ 0.71
+				local w = if k == 1 then r else 1 - r
+				y += k * bellows * ((if k == 1 then 0.014 else 0.010) + w * 0.025)
+				x += 0.013 * w * u
+				local depth = z - 0.008 - 0.005 * bellows
+				local outer = G.front(t, x, y) + 0.006
+				local c = if w < 0.02
+					then 0.68
+					elseif w < 0.2 then 1
+					elseif w < 0.56 then 0.98
+					elseif k == 1 then 0.77
+					else 0.93
+				return v(x, y, depth + (outer - depth) * w ^ 1.75) * f,
+					Color3.new(c, c * 0.93, c * 0.91),
+					if k == 1 then "Haut" else "Bas",
+					bellows * (1 - w)
+			end)
+		end
+	end
+	for _, s in { -1, 1 } do
+		grid(g, 18, { 0, 0.13, 0.37, 0.65, 1 }, function(a, r)
+			local u = 2 * a - 1
+			local x, y, z = lips(t, u)
+			local w = if s == 1 then r else 1 - r
+			local corner = math.abs(u) ^ 2
+			local full = (1 - corner) ^ 0.71
+			local bow = if s == 1
+				then 0.018 + 0.004 * bell((abs(u) - 0.23) / 0.17) - 0.004 * bell(u / 0.12)
+				else 0.022
+			y += s * (0.0018 + bow * w) * full
+			local shade = if s == 1 then Color3.new(0.78, 0.596, 0.56) else Color3.new(0.92, 0.774, 0.743)
+			if w > 0.45 then
+				shade = shade:Lerp(Color3.new(1, 0.95, 0.93), w)
+			end
+			local depth = z + (G.front(t, x, y) + 0.005 - z) * w ^ 1.8 - 0.005 * sin(w * math.pi) * full
+			return v(x, y, depth) * f,
+				shade,
+				if corner > 0.42 then "Sourire" elseif s == -1 then "Levre" else nil,
+				if corner > 0.42 then corner * (1 - w) else full * (1 - w)
+		end)
+	end
+end
+
+local eyes = {
+	Color3.fromRGB(71, 46, 29),
+	Color3.fromRGB(90, 64, 43),
+	Color3.fromRGB(65, 78, 66),
+	Color3.fromRGB(66, 86, 99),
+}
+function G.features(g, t, f)
+	for _, bone in { "Haut", "Bas", "Regard", "Arc", "Interne", "Levre", "Sourire" } do
+		g:axis(bone, Vector3.zero)
+	end
+	local dark = Color3.fromRGB(37, 25, 24)
+	local iris = eyes[(t.variant - 1) % 4 + 1]
+	for _, s in { -1, 1 } do
+		grid(g, 14, { -1, -0.63, 0, 0.64, 1 }, function(a, h)
+			local u = a * 2 - 1
+			local x, y, z = eye(t, s, u)
+			local b = math.max(0, 1 - u * u) ^ 0.71
+			local c = 1 - 0.23 * abs(u) ^ 2 - 0.22 * math.max(h, 0)
+			return v(x, y + b * h * (if h > 0 then 0.015 else 0.011), z + 0.003 * h * h) * f,
+				Color3.new(0.76 * c, 0.735 * c, 0.69 * c),
+				if h > 0 then "Haut" else "Bas",
+				math.abs(h) * b
+		end)
+		local x, y, z = eye(t, s, 0)
+		-- Limbal ring, radial iris, pupil and a corneal catch light.
+		local prev
+		for _, spec in { { 0.001, 0 }, { 0.009, 0 }, { 0.010, 1 }, { 0.016, 2 }, { 0.018, 0 } } do
+			local ring = g:ring(16, function(a)
+				local r = spec[1]
+				local c = if spec[2] == 0
+					then Color3.fromRGB(18, 19, 21)
+					else iris:Lerp(Color3.fromRGB(154, 133, 91), 0.11 - 0.09 * sin(a) + 0.045 * cos(7 * a))
+				return v(x + r * cos(a), y + 0.002 + r * sin(a), z - 0.006 + 0.19 * s * r * cos(a)) * f,
+					c,
+					"Regard",
+					1
+			end)
+			if prev then
+				g:sew(ring, prev)
+			else
+				g:cap(ring, true)
+			end
+			prev = ring
+		end
+		grid(g, 3, { -1, 0, 1 }, function(a, r)
+			return v(
+				x + 0.004 + 0.004 * (a - 0.5) * (if r == 0 then 1 else 0.53),
+				y + 0.006 + 0.002 * r,
+				z - 0.006
+			) * f,
+				Color3.new(0.88, 0.9, 0.86),
+				"Regard",
+				1
+		end)
+		grid(g, 14, { -0.0017, 0.0034 }, function(a, h)
+			local u = a * 2 - 1
+			local px, py, pz = eye(t, s, u)
+			local b = math.max(0.001, 1 - u * u) ^ 0.71
+			return v(px, py + (0.014 + h) * b, pz - 0.015) * f, dark, "Haut", b
+		end)
+		grid(g, 15, { -0.5, 0, 0.5 }, function(a, h)
+			local u = if s == 1 then a else 1 - a
+			local px = s * (t.eye - 0.076 + 0.158 * u)
+			local py = t.y
+				+ 0.044
+				+ 0.019 * sin(math.pi * u * 0.9)
+				- 0.014 * u ^ 3
+				+ h * (0.005 + 0.019 * (1 - u ^ 2)) * math.min(1, 0.39 + u * 5)
+				+ 0.0007 * cos(29 * u)
+			return v(px, py, G.front(t, px, py) - 0.008) * f,
+				if h == 0.5 then Color3.fromRGB(98, 76, 57) else Color3.fromRGB(52, 37, 30),
+				if u < 0.54 then "Interne" else "Arc",
+				1
+		end)
+		grid(g, 8, { -1, 0, 1 }, function(a, h)
+			local u = a * 2 - 1
+			local px = s * 0.035 * t.ala + 0.012 * u
+			local py = -0.157 + 0.005 * h * math.sqrt(math.max(0, 1 - u * u)) + 0.003 * s * u
+			return v(px, py, G.front(t, px, py) - 0.005) * f, Color3.fromRGB(116, 72, 53)
+		end)
+	end
+	grid(g, 18, { -1, 1 }, function(a, h)
+		local u = 2 * a - 1
+		local x, y, z = lips(t, u)
+		local b = 1 - u * u
+		return v(x, y + 0.0035 * b * h, z + 0.001) * f,
+			Color3.fromRGB(68, 31, 25),
+			if b < 0.58 then "Sourire" elseif h < 0 then "Levre" else nil,
+			if b < 0.58 then 1 - b else b
+	end)
+end
+return table.freeze(G)

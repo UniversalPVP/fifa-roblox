@@ -143,19 +143,22 @@ function Idle:pose(rig, facing, dt, still, ball, partner, attention, speaking, n
 		return facing * Pose.scaleFrame(frame, Vector3.zero, rig.scale)
 	end
 	rig.root.CFrame = world(torso)
+	local scan = if still
+		then 0
+		else math.tanh(2.4 * math.sin(time * 0.81 + self.phase)) * (1 - math.max(tracking, social, look))
 	local neck = CFrame.Angles(
-		-shirt * 0.34 - tracking * (0.50 - 0.16 * ballHeight) - agree * 0.15 + breath * 0.012,
-		turn * 0.59 + side * look * 0.47 - shift * 0.075 - tracking * ballSide * 0.22,
+		-shirt * 0.34 - tracking * (0.50 - 0.16 * ballHeight) - agree * 0.15 + breath * 0.012 - 0.032 * scan * scan,
+		turn * 0.59 + 0.094 * scan + side * look * 0.47 - shift * 0.075 - tracking * ballSide * 0.22,
 		side * stretch * 0.12 + shift * 0.028
 	)
-	rig.head.CFrame = world(torso * CFrame.new(0, 0.64, 0) * neck * CFrame.new(0, 0.38, 0))
+	rig.head.CFrame = world(torso * CFrame.new(0, 0.64, 0) * neck * Pose.HeadOffset)
 	for i, sign in { -1, 1 } do
 		local balance = tracking * (0.5 + 0.5 * sign * shift)
 		local upper, lower, palm = Pose.arm(
 			torso,
 			sign,
 			0.05 + sign * shift * 0.095 + breath * 0.032 + balance * 0.11,
-			0.14 + tracking * 0.085 + balance * 0.23 + settle * 0.05,
+			0.089 + tracking * 0.085 + balance * 0.23 + settle * 0.05,
 			0.31 + sign * shift * 0.12 + balance * 0.32 + settle * 0.14
 		)
 		local target, weight

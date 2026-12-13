@@ -1,5 +1,47 @@
 # Rapport de tests
 
+## Version 2.44.0 · Portraits, morphologies et raccords · 13 décembre 2026
+
+**Périmètre.** Construction Rojo locale, Play Solo dans Roblox Studio, vue 1 919 × 1 079. Les [mesures brutes](tests/results/studio-2.44.0.json) comprennent l’empreinte de la construction, les phases observées et les statistiques par série. Le point de comparaison est le commit 5a806b0. Aucun changement de sauvegarde, de règle du match ou de protocole réseau.
+
+### Contrôles effectués
+
+- Comparaison du numéro 11 de face, de profil et en pied avec la version 2.43. Contrôle du dos, d’un deuxième joueur, du gardien, des deux tenues et du flocage en mouvement. Les gros plans utilisent une caméra temporaire dans Studio. Le menu et la caméra de diffusion sont également montrés dans leur cadrage normal.
+- Après les premières captures, correction du menton, de la projection de la barbe, de la texture des cheveux, d’une écriture de matériau interdite en LocalScript et des cuisses qui traversaient le short. Le premier essai du maillage distant a échoué sur un calcul de teinte. Conversion corrigée et nouvelle vérification des 25 tenues.
+- Construction finale lancée depuis l’accueil. Première connexion jouée jusqu’au retour au menu. Dans Carrière joueur, sélection des huit coiffures, passage par les trois gabarits et modification du teint sur l’aperçu. Vérification des dimensions et des maillages chargés. Essai local de sérialisation des deux carrières et des préférences réussi. Aucune écriture de profil réel.
+- Trois lancements de match rapide depuis le menu final avec retour anticipé. 22 joueurs, 3 officiels, 25 flocages. Sur les 22 joueurs contrôlés, 286 moteurs, 370 liaisons de déformation du corps dont 88 correctrices, 22 ourlets, 242 os faciaux hors bases, 44 cartes de couleur appliquées, 4 gants, 8 morphologies du visage et 8 coiffures. Aucune géométrie de secours sur ces essais.
+- Contrôle dans le moteur de 18 scénarios de mouvement à 20, 30 et 60 Hz dont frappe, contrôle, course, chute, tacle, plongeons et relances. 319 contrôles de non-régression du serveur. Ces scénarios instrumentés ne constituent pas une inspection vidéo de chaque animation.
+- But préparé avec le banc d’essai local studio-replay-shot, absent de la construction livrée. Sur 382 images du ralenti plein écran, 399 liaisons contrôlées, 154 os en mouvement, dérive maximale des attaches de 0,000075 stud. Après le ralenti, contrôle des 25 modèles réels et de leurs attaches. Sur la construction finale, essai distinct de clonage hors scène des 22 joueurs dans les deux formats de ralenti, 22 clignements et 110 réponses aux cinq expressions. La vignette a été testée par clonage, sans inspection d’une séquence complète en incrustation.
+
+### Raccords
+
+Sur une première version du nouveau rig, le short et les manches restaient en retard quand les poses progressaient plus vite que leur rafraîchissement. Suivi rapproché de H11 pendant 3,2 secondes, avec mesure de la rotation des deux manches, des deux hanches et de l’ourlet. Le 95e centile de l’écart passe de 22,82° sur la version intermédiaire à 1,72° sur la construction finale, ourlet libre compris. Pour les quatre coutures ajustées seules, 0,0485° au 95e centile et 0,0792° au maximum sur 177 images en mouvement. Les courses ne sont pas strictement identiques.
+
+La sonde initiale a signalé un cou détaché. Une mesure complémentaire a relevé jusqu’à 1,72 stud pendant la réception réseau et moins de 0,001 stud au rendu pour le cou. Le test studio-characters vérifie maintenant les 13 moteurs de chacun après l’application de la pose affichée, avec le même seuil de 0,15 stud. Maximum relevé sur les quatre contrôles finaux inférieur à 0,031 stud. La caméra temporaire Atelier a également produit des messages pendant la création du décor d’accueil. Elle a été retirée. Le lancement suivant et le retour au menu n’ont ajouté aucune erreur à la console.
+
+### Mesures de rendu
+
+Échantillons de 10 secondes sans enregistrement vidéo. Les phases varient. Les valeurs d’un même groupe sont comparables à titre indicatif. Les deux groupes ne doivent pas être mélangés.
+
+| Session Studio | Images/s moyennes | Temps entre images au 95e centile | Pic |
+|---|---:|---:|---:|
+| 2.43 · témoin 1 | 57,92 | 24,28 ms | 34,07 ms |
+| 2.43 · témoin 2 | 58,26 | 21,15 ms | 28,42 ms |
+| 2.44 · jeu et but | 57,91 | 21,71 ms | 32,35 ms |
+| 2.44 · engagement et jeu | 59,77 | 17,71 ms | 29,02 ms |
+| 2.44 · deuxième lancement, jeu et but | 57,63 | 24,49 ms | 32,90 ms |
+| 2.44 · but et engagement | 59,19 | 19,28 ms | 30,48 ms |
+
+Sur le deuxième groupe, même copie de travail avec profil d’introduction déjà terminé et cadence Studio supérieure, les deux fenêtres du témoin ont donné 156,5 et 126,8 images/s et celles de la nouvelle version 173,6 et 162,3. L’ordre des essais, le cache et le cadrage changent. Ces relevés ne démontrent pas un gain universel de FPS. Les compteurs GPU sont parfois nuls sur la session à 60 Hz.
+
+Pour les 22 joueurs, 752 pièces contre 1 170. Le nombre d’os augmente de 634 à 876. La somme théorique des triangles de MeshPart passe de 355 738 à 482 424 sur la première composition, en comptant les deux variantes de tête. En plan large, seuls 245 276 triangles de ces personnages sont activés, contre 264 012 dans l’échantillon à deux portraits proches. Ce compteur exclut le stade, les anciennes primitives et les maillages masqués. Il ne mesure pas toute la charge GPU. La mémoire des deux variantes reste un coût.
+
+### Limites et livraison
+
+Direction stylisée et procédurale. Les mèches, mains et plis n’ont pas la finesse d’un scan. Aucune garantie d’absence d’intersection sur toutes les combinaisons de poses. Pas de test sur téléphone physique, sous forte pression mémoire, en partie publique ni de reconnexion à un DataStore de production. Pas de match complet chronométré sur cette passe. À recontrôler avec les API de maillages et d’images autorisées dans l’expérience publiée.
+
+Le dossier de livraison regroupe seize images dont quatre témoins explicitement identifiés, trois montages vidéo de Studio, la construction, ce rapport et les relevés. Compilation Luau, analyse Selene et contrôle du diff effectués.
+
 ## Version 2.43.0 · Avant le coup d’envoi · 13 décembre 2026
 
 **Version testée** — PleinAxe-v2.43.0.rbxl, SHA-256 FF80F6D453FA57F1DB360401106D62F17DEEAEB4994B9366A0916275D42E0E69. Les états relevés dans Studio sont dans tests/results/studio-2.43.0.json. Galerie locale dans build/PLEIN-AXE-Captures/A-LIRE.html.

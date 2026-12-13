@@ -1,0 +1,2657 @@
+{
+  "release": "2.44.0",
+  "date": "2026-12-13",
+  "place_SHA256": "90152BA7550ADC35B71E0D87B511329A2C06609A5181384B3B24F0F4FF0FA55F",
+  "platform": "Roblox Studio, Play Solo, hd_1080, 1919 × 1079",
+  "method": "Relevés de 10 s. Deux régimes Studio distincts. Comparer uniquement à l’intérieur de chaque série. Phases et mouvements des équipes variables. Valeurs globales au processus pour la mémoire.",
+  "reference": "5a806b070ee5bbc6354de0eb95b9cc05f516d38d",
+  "series": {
+    "normal": {
+      "basePerf1": {
+        "UI3DDrawcallCount": {
+          "p95": 0,
+          "max": 0,
+          "p99": 0,
+          "median": 0,
+          "mean": 0
+        },
+        "ShadowsDrawcallCount": {
+          "p95": 218,
+          "max": 221,
+          "p99": 221,
+          "median": 204,
+          "mean": 206.443
+        },
+        "ContactsCount": {
+          "p95": 0,
+          "max": 0,
+          "p99": 0,
+          "median": 0,
+          "mean": 0
+        },
+        "phases": {
+          "Playing": 122,
+          "Kickoff": 6
+        },
+        "frames": 580,
+        "memoryEnd": 8291.656,
+        "UI2DDrawcallCount": {
+          "p95": 90,
+          "max": 91,
+          "p99": 91,
+          "median": 83,
+          "mean": 83.722
+        },
+        "DataSendKbps": {
+          "p95": 11.592,
+          "max": 12.619,
+          "p99": 12.619,
+          "median": 3.898,
+          "mean": 4.537
+        },
+        "PhysicsStepTime": {
+          "p95": 0.069,
+          "max": 0.117,
+          "p99": 0.117,
+          "median": 0.01,
+          "mean": 0.02
+        },
+        "over20": 40,
+        "memoryTags": {
+          "LuaHeap": 816.772,
+          "Gui": 28.897,
+          "Script": 285.673,
+          "Animation": 0.02,
+          "GraphicsSpatialHash": 0.814,
+          "Internal": 1903.859,
+          "PhysicsCollision": 0.003,
+          "Instances": 110.466,
+          "Sounds": 11.765,
+          "GraphicsMeshParts": 6.432,
+          "GraphicsParts": 7.519,
+          "GraphicsParticles": 11.916,
+          "BaseParts": 13.154,
+          "Signals": 9.94,
+          "HttpCache": 0.061,
+          "GraphicsTexture": 41.929
+        },
+        "MovingPrimitivesCount": {
+          "p95": 1475,
+          "max": 1482,
+          "p99": 1482,
+          "median": 1458,
+          "mean": 1454.907
+        },
+        "PrimitivesCount": {
+          "p95": 4252,
+          "max": 4252,
+          "p99": 4252,
+          "median": 4252,
+          "mean": 4252
+        },
+        "ShadowsTriangleCount": {
+          "p95": 1056531,
+          "max": 1071579,
+          "p99": 1071579,
+          "median": 957915,
+          "mean": 963222.722
+        },
+        "intervalMs": {
+          "p95": 24.276,
+          "max": 34.071,
+          "p99": 27.469,
+          "median": 16.702,
+          "mean": 17.265
+        },
+        "snapshots": 128,
+        "SceneDrawcallCount": {
+          "p95": 143,
+          "max": 146,
+          "p99": 146,
+          "median": 133,
+          "mean": 132.948
+        },
+        "RenderGPUFrameTime": {
+          "p95": 9.544,
+          "max": 10.239,
+          "p99": 10.239,
+          "median": 0,
+          "mean": 1.215
+        },
+        "InstanceCount": {
+          "p95": 72939,
+          "max": 72939,
+          "p99": 72939,
+          "median": 72930,
+          "mean": 72931.031
+        },
+        "fps": 57.922,
+        "DataReceiveKbps": {
+          "p95": 255.6,
+          "max": 279.425,
+          "p99": 279.425,
+          "median": 182.934,
+          "mean": 186.209
+        },
+        "SceneTriangleCount": {
+          "p95": 499500,
+          "max": 506464,
+          "p99": 506464,
+          "median": 478122,
+          "mean": 474351.505
+        },
+        "HeartbeatTime": {
+          "p95": 0.195,
+          "max": 0.25,
+          "p99": 0.25,
+          "median": 0.09,
+          "mean": 0.097
+        },
+        "memoryStart": 8261.332,
+        "viewport": "1919, 1079",
+        "elapsed": 10.013,
+        "RenderCPUFrameTime": {
+          "p95": 14.903,
+          "max": 16.529,
+          "p99": 16.529,
+          "median": 4.167,
+          "mean": 5.139
+        },
+        "over33": 2
+      },
+      "basePerf2": {
+        "UI3DDrawcallCount": {
+          "p95": 0,
+          "max": 0,
+          "p99": 0,
+          "median": 0,
+          "mean": 0
+        },
+        "ShadowsDrawcallCount": {
+          "p95": 218,
+          "max": 219,
+          "p99": 219,
+          "median": 213,
+          "mean": 213.02
+        },
+        "ContactsCount": {
+          "p95": 0,
+          "max": 0,
+          "p99": 0,
+          "median": 0,
+          "mean": 0
+        },
+        "phases": {
+          "Playing": 127
+        },
+        "frames": 583,
+        "memoryEnd": 8306.727,
+        "UI2DDrawcallCount": {
+          "p95": 100,
+          "max": 100,
+          "p99": 100,
+          "median": 83,
+          "mean": 85.347
+        },
+        "DataSendKbps": {
+          "p95": 4.593,
+          "max": 5.165,
+          "p99": 5.165,
+          "median": 3.491,
+          "mean": 3.612
+        },
+        "PhysicsStepTime": {
+          "p95": 0.05,
+          "max": 0.082,
+          "p99": 0.082,
+          "median": 0.006,
+          "mean": 0.014
+        },
+        "over20": 45,
+        "memoryTags": {
+          "LuaHeap": 818.159,
+          "Gui": 28.9,
+          "Script": 285.673,
+          "Animation": 0.02,
+          "GraphicsSpatialHash": 0.816,
+          "Internal": 1901.206,
+          "PhysicsCollision": 0.003,
+          "Instances": 110.552,
+          "Sounds": 11.765,
+          "GraphicsMeshParts": 10.159,
+          "GraphicsParts": 7.584,
+          "GraphicsParticles": 11.91,
+          "BaseParts": 13.6,
+          "Signals": 10.067,
+          "HttpCache": 0.053,
+          "GraphicsTexture": 41.929
+        },
+        "MovingPrimitivesCount": {
+          "p95": 1491,
+          "max": 1534,
+          "p99": 1534,
+          "median": 1476,
+          "mean": 1478.673
+        },
+        "PrimitivesCount": {
+          "p95": 4626,
+          "max": 4626,
+          "p99": 4626,
+          "median": 4252,
+          "mean": 4282.531
+        },
+        "ShadowsTriangleCount": {
+          "p95": 1027861,
+          "max": 1029831,
+          "p99": 1029831,
+          "median": 1014461,
+          "mean": 980306.755
+        },
+        "intervalMs": {
+          "p95": 21.153,
+          "max": 28.415,
+          "p99": 25.353,
+          "median": 16.75,
+          "mean": 17.164
+        },
+        "snapshots": 127,
+        "SceneDrawcallCount": {
+          "p95": 152,
+          "max": 155,
+          "p99": 155,
+          "median": 146,
+          "mean": 142.837
+        },
+        "RenderGPUFrameTime": {
+          "p95": 9.462,
+          "max": 18.233,
+          "p99": 18.233,
+          "median": 0,
+          "mean": 1.822
+        },
+        "InstanceCount": {
+          "p95": 73659,
+          "max": 73659,
+          "p99": 73659,
+          "median": 72930,
+          "mean": 72990.704
+        },
+        "fps": 58.26,
+        "DataReceiveKbps": {
+          "p95": 248.355,
+          "max": 297.736,
+          "p99": 297.736,
+          "median": 176.235,
+          "mean": 180.738
+        },
+        "SceneTriangleCount": {
+          "p95": 572164,
+          "max": 575200,
+          "p99": 575200,
+          "median": 534036,
+          "mean": 530072.878
+        },
+        "HeartbeatTime": {
+          "p95": 0.142,
+          "max": 0.185,
+          "p99": 0.185,
+          "median": 0.055,
+          "mean": 0.064
+        },
+        "memoryStart": 8310.898,
+        "viewport": "1919, 1079",
+        "elapsed": 10.007,
+        "RenderCPUFrameTime": {
+          "p95": 9.665,
+          "max": 15.81,
+          "p99": 15.81,
+          "median": 3.981,
+          "mean": 4.639
+        },
+        "over33": 0
+      },
+      "baseProfile": {
+        "p50": 16.769399866461754,
+        "meshes": 378,
+        "peak": 31.165700405836105,
+        "bones": 634,
+        "p95": 24.637000635266304,
+        "size": "1919, 1079",
+        "parts": 1170,
+        "over33": 0,
+        "actors": 22,
+        "triangles": 355738
+      },
+      "shipPerf1": {
+        "UI3DDrawcallCount": {
+          "p95": 0,
+          "max": 0,
+          "p99": 0,
+          "median": 0,
+          "mean": 0
+        },
+        "ShadowsDrawcallCount": {
+          "p95": 257,
+          "max": 262,
+          "p99": 262,
+          "median": 213,
+          "mean": 216.691
+        },
+        "ContactsCount": {
+          "p95": 0,
+          "max": 0,
+          "p99": 0,
+          "median": 0,
+          "mean": 0
+        },
+        "phases": {
+          "Goal": 23,
+          "Playing": 104
+        },
+        "frames": 580,
+        "memoryEnd": 2511.852,
+        "UI2DDrawcallCount": {
+          "p95": 83,
+          "max": 84,
+          "p99": 84,
+          "median": 83,
+          "mean": 69.32
+        },
+        "DataSendKbps": {
+          "p95": 17.389,
+          "max": 18.234,
+          "p99": 18.234,
+          "median": 3.724,
+          "mean": 5.961
+        },
+        "PhysicsStepTime": {
+          "p95": 0.113,
+          "max": 0.172,
+          "p99": 0.172,
+          "median": 0.026,
+          "mean": 0.034
+        },
+        "over20": 47,
+        "memoryTags": {
+          "LuaHeap": 763.584,
+          "Gui": 29.048,
+          "Script": 285.668,
+          "Animation": 0.02,
+          "GraphicsSpatialHash": 0.603,
+          "Internal": 2027.175,
+          "PhysicsCollision": 0.003,
+          "Instances": 110.902,
+          "Sounds": 11.768,
+          "GraphicsMeshParts": 14.645,
+          "GraphicsParts": 6.895,
+          "GraphicsParticles": 11.904,
+          "BaseParts": 14.03,
+          "Signals": 13.169,
+          "HttpCache": 0.094,
+          "GraphicsTexture": 44.292
+        },
+        "MovingPrimitivesCount": {
+          "p95": 1068,
+          "max": 1704,
+          "p99": 1704,
+          "median": 997,
+          "mean": 1015.732
+        },
+        "PrimitivesCount": {
+          "p95": 4487,
+          "max": 4487,
+          "p99": 4487,
+          "median": 3777,
+          "mean": 3904.361
+        },
+        "ShadowsTriangleCount": {
+          "p95": 1048997,
+          "max": 1098091,
+          "p99": 1098091,
+          "median": 916681,
+          "mean": 916215.67
+        },
+        "intervalMs": {
+          "p95": 21.707,
+          "max": 32.352,
+          "p99": 28.445,
+          "median": 16.763,
+          "mean": 17.269
+        },
+        "snapshots": 127,
+        "SceneDrawcallCount": {
+          "p95": 156,
+          "max": 162,
+          "p99": 162,
+          "median": 147,
+          "mean": 144.856
+        },
+        "RenderGPUFrameTime": {
+          "p95": 10.139,
+          "max": 16.771,
+          "p99": 16.771,
+          "median": 0,
+          "mean": 0.969
+        },
+        "InstanceCount": {
+          "p95": 73707,
+          "max": 73707,
+          "p99": 73707,
+          "median": 71707,
+          "mean": 72065.464
+        },
+        "fps": 57.907,
+        "DataReceiveKbps": {
+          "p95": 284.564,
+          "max": 352.016,
+          "p99": 352.016,
+          "median": 181.947,
+          "mean": 199.162
+        },
+        "SceneTriangleCount": {
+          "p95": 634912,
+          "max": 656784,
+          "p99": 656784,
+          "median": 463796,
+          "mean": 481987.299
+        },
+        "HeartbeatTime": {
+          "p95": 0.217,
+          "max": 0.974,
+          "p99": 0.974,
+          "median": 0.082,
+          "mean": 0.108
+        },
+        "memoryStart": 2510.555,
+        "viewport": "1919, 1079",
+        "elapsed": 10.016,
+        "RenderCPUFrameTime": {
+          "p95": 13.281,
+          "max": 15.099,
+          "p99": 15.099,
+          "median": 4.159,
+          "mean": 4.855
+        },
+        "over33": 0
+      },
+      "shipPerf2": {
+        "UI3DDrawcallCount": {
+          "p95": 0,
+          "max": 0,
+          "p99": 0,
+          "median": 0,
+          "mean": 0
+        },
+        "ShadowsDrawcallCount": {
+          "p95": 227,
+          "max": 229,
+          "p99": 227,
+          "median": 210,
+          "mean": 212.95
+        },
+        "ContactsCount": {
+          "p95": 0,
+          "max": 0,
+          "p99": 0,
+          "median": 0,
+          "mean": 0
+        },
+        "phases": {
+          "Playing": 21,
+          "Kickoff": 101
+        },
+        "frames": 598,
+        "memoryEnd": 2506.652,
+        "UI2DDrawcallCount": {
+          "p95": 90,
+          "max": 90,
+          "p99": 90,
+          "median": 73,
+          "mean": 75.51
+        },
+        "DataSendKbps": {
+          "p95": 12.548,
+          "max": 12.917,
+          "p99": 12.713,
+          "median": 11.98,
+          "mean": 11.018
+        },
+        "PhysicsStepTime": {
+          "p95": 0.06,
+          "max": 0.094,
+          "p99": 0.092,
+          "median": 0.008,
+          "mean": 0.019
+        },
+        "over20": 4,
+        "memoryTags": {
+          "LuaHeap": 764.722,
+          "Gui": 29.05,
+          "Script": 285.668,
+          "Animation": 0.02,
+          "GraphicsSpatialHash": 0.591,
+          "Internal": 2010.037,
+          "PhysicsCollision": 0.003,
+          "Instances": 110.976,
+          "Sounds": 11.768,
+          "GraphicsMeshParts": 14.645,
+          "GraphicsParts": 6.964,
+          "GraphicsParticles": 11.91,
+          "BaseParts": 14.037,
+          "Signals": 13.289,
+          "HttpCache": 0.096,
+          "GraphicsTexture": 44.016
+        },
+        "MovingPrimitivesCount": {
+          "p95": 983,
+          "max": 1000,
+          "p99": 987,
+          "median": 910,
+          "mean": 921.54
+        },
+        "PrimitivesCount": {
+          "p95": 3777,
+          "max": 3777,
+          "p99": 3777,
+          "median": 3777,
+          "mean": 3777
+        },
+        "ShadowsTriangleCount": {
+          "p95": 1009785,
+          "max": 1011409,
+          "p99": 1010595,
+          "median": 814439,
+          "mean": 844677.56
+        },
+        "intervalMs": {
+          "p95": 17.71,
+          "max": 29.015,
+          "p99": 18.7,
+          "median": 16.663,
+          "mean": 16.732
+        },
+        "snapshots": 122,
+        "SceneDrawcallCount": {
+          "p95": 129,
+          "max": 130,
+          "p99": 130,
+          "median": 123,
+          "mean": 123.77
+        },
+        "RenderGPUFrameTime": {
+          "p95": 0,
+          "max": 8.809,
+          "p99": 7.6,
+          "median": 0,
+          "mean": 0.164
+        },
+        "InstanceCount": {
+          "p95": 71716,
+          "max": 71716,
+          "p99": 71716,
+          "median": 71707,
+          "mean": 71708.26
+        },
+        "fps": 59.765,
+        "DataReceiveKbps": {
+          "p95": 223.025,
+          "max": 239.155,
+          "p99": 227.654,
+          "median": 207.419,
+          "mean": 201.982
+        },
+        "SceneTriangleCount": {
+          "p95": 365030,
+          "max": 374824,
+          "p99": 372168,
+          "median": 364898,
+          "mean": 365088.9
+        },
+        "HeartbeatTime": {
+          "p95": 0.129,
+          "max": 0.2,
+          "p99": 0.171,
+          "median": 0.058,
+          "mean": 0.065
+        },
+        "memoryStart": 2510.09,
+        "viewport": "1919, 1079",
+        "elapsed": 10.006,
+        "RenderCPUFrameTime": {
+          "p95": 4.598,
+          "max": 5.451,
+          "p99": 5.358,
+          "median": 3.91,
+          "mean": 3.979
+        },
+        "over33": 0
+      },
+      "shipPerf3": {
+        "UI3DDrawcallCount": {
+          "p95": 0,
+          "max": 0,
+          "p99": 0,
+          "median": 0,
+          "mean": 0
+        },
+        "ShadowsDrawcallCount": {
+          "p95": 228,
+          "max": 230,
+          "p99": 230,
+          "median": 219,
+          "mean": 215.825
+        },
+        "ContactsCount": {
+          "p95": 0,
+          "max": 0,
+          "p99": 0,
+          "median": 0,
+          "mean": 0
+        },
+        "phases": {
+          "Goal": 14,
+          "Playing": 112
+        },
+        "frames": 577,
+        "memoryEnd": 2475.16,
+        "UI2DDrawcallCount": {
+          "p95": 84,
+          "max": 84,
+          "p99": 84,
+          "median": 83,
+          "mean": 75.474
+        },
+        "DataSendKbps": {
+          "p95": 16.907,
+          "max": 17.784,
+          "p99": 17.784,
+          "median": 3.857,
+          "mean": 5.13
+        },
+        "PhysicsStepTime": {
+          "p95": 0.115,
+          "max": 0.208,
+          "p99": 0.208,
+          "median": 0.031,
+          "mean": 0.038
+        },
+        "over20": 45,
+        "memoryTags": {
+          "LuaHeap": 775.182,
+          "Gui": 29.384,
+          "Script": 285.669,
+          "Animation": 0.02,
+          "GraphicsSpatialHash": 0.711,
+          "Internal": 2055.829,
+          "PhysicsCollision": 0.003,
+          "Instances": 111.586,
+          "Sounds": 11.768,
+          "GraphicsMeshParts": 14.817,
+          "GraphicsParts": 7.61,
+          "GraphicsParticles": 11.91,
+          "BaseParts": 16.906,
+          "Signals": 13.228,
+          "HttpCache": 0.102,
+          "GraphicsTexture": 44.292
+        },
+        "MovingPrimitivesCount": {
+          "p95": 1032,
+          "max": 1781,
+          "p99": 1781,
+          "median": 989,
+          "mean": 1002.062
+        },
+        "PrimitivesCount": {
+          "p95": 4920,
+          "max": 4920,
+          "p99": 4920,
+          "median": 4210,
+          "mean": 4283.196
+        },
+        "ShadowsTriangleCount": {
+          "p95": 1007855,
+          "max": 1017163,
+          "p99": 1017163,
+          "median": 950545,
+          "mean": 936252.072
+        },
+        "intervalMs": {
+          "p95": 24.485,
+          "max": 32.902,
+          "p99": 28.817,
+          "median": 16.762,
+          "mean": 17.351
+        },
+        "snapshots": 126,
+        "SceneDrawcallCount": {
+          "p95": 159,
+          "max": 160,
+          "p99": 160,
+          "median": 136,
+          "mean": 137.423
+        },
+        "RenderGPUFrameTime": {
+          "p95": 9.862,
+          "max": 18.829,
+          "p99": 18.829,
+          "median": 0,
+          "mean": 0.897
+        },
+        "InstanceCount": {
+          "p95": 74296,
+          "max": 74296,
+          "p99": 74296,
+          "median": 72296,
+          "mean": 72502.206
+        },
+        "fps": 57.634,
+        "DataReceiveKbps": {
+          "p95": 277.669,
+          "max": 309.372,
+          "p99": 309.372,
+          "median": 183.031,
+          "mean": 195.431
+        },
+        "SceneTriangleCount": {
+          "p95": 501258,
+          "max": 521032,
+          "p99": 521032,
+          "median": 430588,
+          "mean": 424185.464
+        },
+        "HeartbeatTime": {
+          "p95": 0.213,
+          "max": 1.534,
+          "p99": 1.534,
+          "median": 0.08,
+          "mean": 0.106
+        },
+        "memoryStart": 2470.547,
+        "viewport": "1919, 1079",
+        "elapsed": 10.011,
+        "RenderCPUFrameTime": {
+          "p95": 15.288,
+          "max": 18.426,
+          "p99": 18.426,
+          "median": 4.42,
+          "mean": 5.423
+        },
+        "over33": 0
+      },
+      "shipPerf4": {
+        "UI3DDrawcallCount": {
+          "p95": 0,
+          "max": 0,
+          "p99": 0,
+          "median": 0,
+          "mean": 0
+        },
+        "ShadowsDrawcallCount": {
+          "p95": 276,
+          "max": 288,
+          "p99": 288,
+          "median": 211,
+          "mean": 208.333
+        },
+        "ContactsCount": {
+          "p95": 0,
+          "max": 0,
+          "p99": 0,
+          "median": 0,
+          "mean": 0
+        },
+        "phases": {
+          "Goal": 40,
+          "Kickoff": 81
+        },
+        "frames": 592,
+        "memoryEnd": 2441.816,
+        "UI2DDrawcallCount": {
+          "p95": 73,
+          "max": 73,
+          "p99": 73,
+          "median": 73,
+          "mean": 52.485
+        },
+        "DataSendKbps": {
+          "p95": 17.153,
+          "max": 17.444,
+          "p99": 17.444,
+          "median": 12.691,
+          "mean": 13.182
+        },
+        "PhysicsStepTime": {
+          "p95": 0.105,
+          "max": 0.139,
+          "p99": 0.139,
+          "median": 0.022,
+          "mean": 0.034
+        },
+        "over20": 15,
+        "memoryTags": {
+          "LuaHeap": 775.637,
+          "Gui": 29.384,
+          "Script": 285.669,
+          "Animation": 0.02,
+          "GraphicsSpatialHash": 0.707,
+          "Internal": 2044.181,
+          "PhysicsCollision": 0.003,
+          "Instances": 112.052,
+          "Sounds": 11.768,
+          "GraphicsMeshParts": 14.762,
+          "GraphicsParts": 7.721,
+          "GraphicsParticles": 11.904,
+          "BaseParts": 17.846,
+          "Signals": 13.246,
+          "HttpCache": 0.098,
+          "GraphicsTexture": 44.092
+        },
+        "MovingPrimitivesCount": {
+          "p95": 1320,
+          "max": 1332,
+          "p99": 1332,
+          "median": 912,
+          "mean": 1004.737
+        },
+        "PrimitivesCount": {
+          "p95": 4921,
+          "max": 4921,
+          "p99": 4921,
+          "median": 4210,
+          "mean": 4457.909
+        },
+        "ShadowsTriangleCount": {
+          "p95": 912295,
+          "max": 1041701,
+          "p99": 1041701,
+          "median": 879057,
+          "mean": 827974.434
+        },
+        "intervalMs": {
+          "p95": 19.275,
+          "max": 30.475,
+          "p99": 25.47,
+          "median": 16.779,
+          "mean": 16.895
+        },
+        "snapshots": 121,
+        "SceneDrawcallCount": {
+          "p95": 155,
+          "max": 166,
+          "p99": 166,
+          "median": 124,
+          "mean": 129.909
+        },
+        "RenderGPUFrameTime": {
+          "p95": 0,
+          "max": 10.896,
+          "p99": 10.896,
+          "median": 0,
+          "mean": 0.182
+        },
+        "InstanceCount": {
+          "p95": 74297,
+          "max": 74297,
+          "p99": 74297,
+          "median": 72296,
+          "mean": 72994.535
+        },
+        "fps": 59.191,
+        "DataReceiveKbps": {
+          "p95": 243.011,
+          "max": 254.021,
+          "p99": 254.021,
+          "median": 216.448,
+          "mean": 213.758
+        },
+        "SceneTriangleCount": {
+          "p95": 624114,
+          "max": 637850,
+          "p99": 637850,
+          "median": 370536,
+          "mean": 439491.677
+        },
+        "HeartbeatTime": {
+          "p95": 0.264,
+          "max": 0.325,
+          "p99": 0.325,
+          "median": 0.086,
+          "mean": 0.098
+        },
+        "memoryStart": 2473.41,
+        "viewport": "1919, 1079",
+        "elapsed": 10.002,
+        "RenderCPUFrameTime": {
+          "p95": 4.962,
+          "max": 20.682,
+          "p99": 20.682,
+          "median": 4.113,
+          "mean": 4.353
+        },
+        "over33": 0
+      },
+      "shipProfile": {
+        "p50": 16.711199656128883,
+        "meshes": 422,
+        "peak": 31.867198646068573,
+        "bones": 876,
+        "p95": 21.662700921297073,
+        "size": "1919, 1079",
+        "parts": 752,
+        "over33": 0,
+        "actors": 22,
+        "triangles": 482424
+      }
+    },
+    "localFixture": {
+      "controlPerf1": {
+        "UI3DDrawcallCount": {
+          "p95": 0,
+          "max": 0,
+          "p99": 0,
+          "median": 0,
+          "mean": 0
+        },
+        "ShadowsDrawcallCount": {
+          "p95": 213,
+          "max": 217,
+          "p99": 215,
+          "median": 199,
+          "mean": 152.567
+        },
+        "ContactsCount": {
+          "p95": 0,
+          "max": 0,
+          "p99": 0,
+          "median": 0,
+          "mean": 0
+        },
+        "phases": {
+          "Playing": 47,
+          "Kickoff": 76
+        },
+        "frames": 1566,
+        "memoryEnd": 7336.352,
+        "UI2DDrawcallCount": {
+          "p95": 90,
+          "max": 90,
+          "p99": 90,
+          "median": 73,
+          "mean": 76.835
+        },
+        "DataSendKbps": {
+          "p95": 12.233,
+          "max": 12.715,
+          "p99": 12.488,
+          "median": 11.835,
+          "mean": 9.698
+        },
+        "PhysicsStepTime": {
+          "p95": 0.171,
+          "max": 0.318,
+          "p99": 0.228,
+          "median": 0.08,
+          "mean": 0.087
+        },
+        "over20": 2,
+        "memoryTags": {
+          "LuaHeap": 802.976,
+          "Gui": 30.442,
+          "Script": 285.354,
+          "Animation": 0.02,
+          "GraphicsSpatialHash": 0.854,
+          "Internal": 2003.244,
+          "PhysicsCollision": 0.003,
+          "Instances": 111.258,
+          "Sounds": 13.405,
+          "GraphicsMeshParts": 6.679,
+          "GraphicsParts": 7.9,
+          "GraphicsParticles": 11.904,
+          "BaseParts": 14.114,
+          "Signals": 10.189,
+          "HttpCache": 0.132,
+          "GraphicsTexture": 42.07
+        },
+        "MovingPrimitivesCount": {
+          "p95": 1480,
+          "max": 1487,
+          "p99": 1484,
+          "median": 1402,
+          "mean": 1419.663
+        },
+        "PrimitivesCount": {
+          "p95": 4252,
+          "max": 4252,
+          "p99": 4252,
+          "median": 4252,
+          "mean": 4252
+        },
+        "ShadowsTriangleCount": {
+          "p95": 1060863,
+          "max": 1071579,
+          "p99": 1065893,
+          "median": 865635,
+          "mean": 693278.065
+        },
+        "intervalMs": {
+          "p95": 8.407,
+          "max": 27.146,
+          "p99": 15.042,
+          "median": 6.017,
+          "mean": 6.389
+        },
+        "snapshots": 123,
+        "SceneDrawcallCount": {
+          "p95": 133,
+          "max": 134,
+          "p99": 134,
+          "median": 127,
+          "mean": 128.241
+        },
+        "RenderGPUFrameTime": {
+          "p95": 3.822,
+          "max": 4.475,
+          "p99": 4.235,
+          "median": 3.073,
+          "mean": 3.079
+        },
+        "InstanceCount": {
+          "p95": 72939,
+          "max": 72939,
+          "p99": 72939,
+          "median": 72923,
+          "mean": 72926.126
+        },
+        "fps": 156.525,
+        "DataReceiveKbps": {
+          "p95": 223.925,
+          "max": 283.428,
+          "p99": 254.636,
+          "median": 200.996,
+          "mean": 196.688
+        },
+        "SceneTriangleCount": {
+          "p95": 466374,
+          "max": 499264,
+          "p99": 479892,
+          "median": 453578,
+          "mean": 455240.858
+        },
+        "HeartbeatTime": {
+          "p95": 0.398,
+          "max": 0.468,
+          "p99": 0.455,
+          "median": 0.255,
+          "mean": 0.257
+        },
+        "memoryStart": 7298.996,
+        "viewport": "1919, 1079",
+        "elapsed": 10.005,
+        "RenderCPUFrameTime": {
+          "p95": 5.897,
+          "max": 16.26,
+          "p99": 6.394,
+          "median": 4.94,
+          "mean": 4.992
+        },
+        "over33": 0
+      },
+      "controlPerf2": {
+        "UI3DDrawcallCount": {
+          "p95": 0,
+          "max": 0,
+          "p99": 0,
+          "median": 0,
+          "mean": 0
+        },
+        "ShadowsDrawcallCount": {
+          "p95": 230,
+          "max": 232,
+          "p99": 232,
+          "median": 203,
+          "mean": 203.057
+        },
+        "ContactsCount": {
+          "p95": 0,
+          "max": 0,
+          "p99": 0,
+          "median": 0,
+          "mean": 0
+        },
+        "phases": {
+          "Goal": 25,
+          "Playing": 100
+        },
+        "frames": 1268,
+        "memoryEnd": 7333.977,
+        "UI2DDrawcallCount": {
+          "p95": 84,
+          "max": 91,
+          "p99": 91,
+          "median": 83,
+          "mean": 65.675
+        },
+        "DataSendKbps": {
+          "p95": 17.923,
+          "max": 18.768,
+          "p99": 18.487,
+          "median": 3.996,
+          "mean": 6.969
+        },
+        "PhysicsStepTime": {
+          "p95": 0.203,
+          "max": 0.391,
+          "p99": 0.251,
+          "median": 0.061,
+          "mean": 0.08
+        },
+        "over20": 5,
+        "memoryTags": {
+          "LuaHeap": 804.258,
+          "Gui": 30.445,
+          "Script": 285.354,
+          "Animation": 0.02,
+          "GraphicsSpatialHash": 0.848,
+          "Internal": 2023.486,
+          "PhysicsCollision": 0.003,
+          "Instances": 111.261,
+          "Sounds": 13.405,
+          "GraphicsMeshParts": 6.648,
+          "GraphicsParts": 7.944,
+          "GraphicsParticles": 11.904,
+          "BaseParts": 14.109,
+          "Signals": 10.153,
+          "HttpCache": 0.132,
+          "GraphicsTexture": 42.346
+        },
+        "MovingPrimitivesCount": {
+          "p95": 1516,
+          "max": 2705,
+          "p99": 2546,
+          "median": 1478,
+          "mean": 1510.684
+        },
+        "PrimitivesCount": {
+          "p95": 5382,
+          "max": 5382,
+          "p99": 5382,
+          "median": 4252,
+          "mean": 4516.958
+        },
+        "ShadowsTriangleCount": {
+          "p95": 1019159,
+          "max": 1024035,
+          "p99": 1024035,
+          "median": 958782,
+          "mean": 940832.094
+        },
+        "intervalMs": {
+          "p95": 12.217,
+          "max": 21.845,
+          "p99": 18.953,
+          "median": 7.586,
+          "mean": 7.888
+        },
+        "snapshots": 125,
+        "SceneDrawcallCount": {
+          "p95": 159,
+          "max": 165,
+          "p99": 162,
+          "median": 139,
+          "mean": 140.698
+        },
+        "RenderGPUFrameTime": {
+          "p95": 4.033,
+          "max": 4.693,
+          "p99": 4.454,
+          "median": 3.294,
+          "mean": 3.321
+        },
+        "InstanceCount": {
+          "p95": 75991,
+          "max": 75991,
+          "p99": 75991,
+          "median": 72930,
+          "mean": 73647.608
+        },
+        "fps": 126.782,
+        "DataReceiveKbps": {
+          "p95": 280.259,
+          "max": 340.301,
+          "p99": 328.409,
+          "median": 185.956,
+          "mean": 203.268
+        },
+        "SceneTriangleCount": {
+          "p95": 626916,
+          "max": 631560,
+          "p99": 631300,
+          "median": 545844,
+          "mean": 540232.274
+        },
+        "HeartbeatTime": {
+          "p95": 0.515,
+          "max": 2.126,
+          "p99": 1.633,
+          "median": 0.286,
+          "mean": 0.333
+        },
+        "memoryStart": 7321.293,
+        "viewport": "1919, 1079",
+        "elapsed": 10.001,
+        "RenderCPUFrameTime": {
+          "p95": 8.569,
+          "max": 17.801,
+          "p99": 15.557,
+          "median": 5.24,
+          "mean": 5.769
+        },
+        "over33": 0
+      },
+      "controlProfile": {
+        "p50": 7.631700020283461,
+        "meshes": 378,
+        "peak": 29.249699786305428,
+        "bones": 634,
+        "p95": 9.915200062096119,
+        "size": "1919, 1079",
+        "parts": 1170,
+        "over33": 0,
+        "actors": 22,
+        "triangles": 355738
+      },
+      "fitPerf1": {
+        "UI3DDrawcallCount": {
+          "p95": 0,
+          "max": 0,
+          "p99": 0,
+          "median": 0,
+          "mean": 0
+        },
+        "ShadowsDrawcallCount": {
+          "p95": 218,
+          "max": 223,
+          "p99": 222,
+          "median": 205,
+          "mean": 163.714
+        },
+        "ContactsCount": {
+          "p95": 0,
+          "max": 0,
+          "p99": 0,
+          "median": 0,
+          "mean": 0
+        },
+        "phases": {
+          "Playing": 74,
+          "Kickoff": 50
+        },
+        "frames": 1736,
+        "memoryEnd": 7408.762,
+        "UI2DDrawcallCount": {
+          "p95": 90,
+          "max": 90,
+          "p99": 90,
+          "median": 83,
+          "mean": 79.003
+        },
+        "DataSendKbps": {
+          "p95": 12.423,
+          "max": 12.645,
+          "p99": 12.564,
+          "median": 7.591,
+          "mean": 7.994
+        },
+        "PhysicsStepTime": {
+          "p95": 0.165,
+          "max": 0.268,
+          "p99": 0.254,
+          "median": 0.06,
+          "mean": 0.074
+        },
+        "over20": 2,
+        "memoryTags": {
+          "LuaHeap": 793.771,
+          "Gui": 30.788,
+          "Script": 285.443,
+          "Animation": 0.02,
+          "GraphicsSpatialHash": 0.71,
+          "Internal": 2009.593,
+          "PhysicsCollision": 0.003,
+          "Instances": 112.749,
+          "Sounds": 12.95,
+          "GraphicsMeshParts": 12.929,
+          "GraphicsParts": 7.54,
+          "GraphicsParticles": 11.904,
+          "BaseParts": 17.332,
+          "Signals": 10.189,
+          "HttpCache": 0.129,
+          "GraphicsTexture": 42.023
+        },
+        "MovingPrimitivesCount": {
+          "p95": 1005,
+          "max": 1014,
+          "p99": 1013,
+          "median": 968,
+          "mean": 954.517
+        },
+        "PrimitivesCount": {
+          "p95": 4210,
+          "max": 4210,
+          "p99": 4210,
+          "median": 4210,
+          "mean": 4210
+        },
+        "ShadowsTriangleCount": {
+          "p95": 960817,
+          "max": 1040279,
+          "p99": 1038343,
+          "median": 841257,
+          "mean": 686545.955
+        },
+        "intervalMs": {
+          "p95": 7.05,
+          "max": 22.845,
+          "p99": 16.019,
+          "median": 5.842,
+          "mean": 5.762
+        },
+        "snapshots": 124,
+        "SceneDrawcallCount": {
+          "p95": 133,
+          "max": 134,
+          "p99": 134,
+          "median": 125,
+          "mean": 124.428
+        },
+        "RenderGPUFrameTime": {
+          "p95": 3.939,
+          "max": 4.512,
+          "p99": 4.205,
+          "median": 3.31,
+          "mean": 3.286
+        },
+        "InstanceCount": {
+          "p95": 72304,
+          "max": 72304,
+          "p99": 72304,
+          "median": 72295,
+          "mean": 72296.117
+        },
+        "fps": 173.553,
+        "DataReceiveKbps": {
+          "p95": 230.387,
+          "max": 311.228,
+          "p99": 299.162,
+          "median": 194.171,
+          "mean": 194.621
+        },
+        "SceneTriangleCount": {
+          "p95": 370612,
+          "max": 378598,
+          "p99": 377926,
+          "median": 370524,
+          "mean": 365987.09
+        },
+        "HeartbeatTime": {
+          "p95": 0.301,
+          "max": 0.44,
+          "p99": 0.368,
+          "median": 0.149,
+          "mean": 0.161
+        },
+        "memoryStart": 7401.859,
+        "viewport": "1919, 1079",
+        "elapsed": 10.003,
+        "RenderCPUFrameTime": {
+          "p95": 4.827,
+          "max": 14.495,
+          "p99": 11.173,
+          "median": 4.145,
+          "mean": 4.219
+        },
+        "over33": 0
+      },
+      "fitPerf2": {
+        "UI3DDrawcallCount": {
+          "p95": 0,
+          "max": 0,
+          "p99": 0,
+          "median": 0,
+          "mean": 0
+        },
+        "ShadowsDrawcallCount": {
+          "p95": 262,
+          "max": 283,
+          "p99": 283,
+          "median": 221,
+          "mean": 224.823
+        },
+        "ContactsCount": {
+          "p95": 0,
+          "max": 0,
+          "p99": 0,
+          "median": 0,
+          "mean": 0
+        },
+        "phases": {
+          "Goal": 40,
+          "Playing": 85
+        },
+        "frames": 1623,
+        "memoryEnd": 7401.527,
+        "UI2DDrawcallCount": {
+          "p95": 84,
+          "max": 84,
+          "p99": 84,
+          "median": 82,
+          "mean": 56.646
+        },
+        "DataSendKbps": {
+          "p95": 16.672,
+          "max": 17.1,
+          "p99": 17.044,
+          "median": 4.173,
+          "mean": 7.756
+        },
+        "PhysicsStepTime": {
+          "p95": 0.213,
+          "max": 0.31,
+          "p99": 0.269,
+          "median": 0.075,
+          "mean": 0.086
+        },
+        "over20": 0,
+        "memoryTags": {
+          "LuaHeap": 790.98,
+          "Gui": 30.765,
+          "Script": 285.443,
+          "Animation": 0.02,
+          "GraphicsSpatialHash": 0.734,
+          "Internal": 2019.716,
+          "PhysicsCollision": 0.003,
+          "Instances": 112.057,
+          "Sounds": 12.95,
+          "GraphicsMeshParts": 12.88,
+          "GraphicsParts": 7.514,
+          "GraphicsParticles": 11.904,
+          "BaseParts": 14.786,
+          "Signals": 10.247,
+          "HttpCache": 0.129,
+          "GraphicsTexture": 42.023
+        },
+        "MovingPrimitivesCount": {
+          "p95": 1373,
+          "max": 1780,
+          "p99": 1718,
+          "median": 1004,
+          "mean": 1047.587
+        },
+        "PrimitivesCount": {
+          "p95": 4921,
+          "max": 4921,
+          "p99": 4921,
+          "median": 4210,
+          "mean": 4461.97
+        },
+        "ShadowsTriangleCount": {
+          "p95": 1025131,
+          "max": 1144775,
+          "p99": 1140621,
+          "median": 960699,
+          "mean": 957357.236
+        },
+        "intervalMs": {
+          "p95": 7.744,
+          "max": 19.897,
+          "p99": 16.91,
+          "median": 5.847,
+          "mean": 6.163
+        },
+        "snapshots": 125,
+        "SceneDrawcallCount": {
+          "p95": 167,
+          "max": 183,
+          "p99": 183,
+          "median": 147,
+          "mean": 149.668
+        },
+        "RenderGPUFrameTime": {
+          "p95": 3.852,
+          "max": 4.251,
+          "p99": 4.138,
+          "median": 3.334,
+          "mean": 3.34
+        },
+        "InstanceCount": {
+          "p95": 74296,
+          "max": 74296,
+          "p99": 74296,
+          "median": 72295,
+          "mean": 73004.328
+        },
+        "fps": 162.255,
+        "DataReceiveKbps": {
+          "p95": 257.599,
+          "max": 327.859,
+          "p99": 302.36,
+          "median": 184.77,
+          "mean": 198.707
+        },
+        "SceneTriangleCount": {
+          "p95": 653226,
+          "max": 660678,
+          "p99": 660570,
+          "median": 512544,
+          "mean": 539682.649
+        },
+        "HeartbeatTime": {
+          "p95": 0.33,
+          "max": 1.677,
+          "p99": 1.338,
+          "median": 0.17,
+          "mean": 0.199
+        },
+        "memoryStart": 7406.207,
+        "viewport": "1919, 1079",
+        "elapsed": 10.003,
+        "RenderCPUFrameTime": {
+          "p95": 5.072,
+          "max": 14.282,
+          "p99": 14.194,
+          "median": 4.155,
+          "mean": 4.388
+        },
+        "over33": 0
+      },
+      "fitProfile": {
+        "p50": 6.6362000070512295,
+        "meshes": 422,
+        "peak": 19.844699651002884,
+        "bones": 876,
+        "p95": 8.482499979436398,
+        "size": "1919, 1079",
+        "parts": 752,
+        "over33": 0,
+        "actors": 22,
+        "triangles": 482424
+      }
+    }
+  },
+  "geometry": {
+    "oldKits": {
+      "actors": 25,
+      "woven": 25,
+      "meshes": 429,
+      "links": 982
+    },
+    "oldChar": {
+      "players": 22,
+      "faceBones": 88,
+      "faceShapes": 6,
+      "meshParts": 378,
+      "handwear": 4,
+      "flexions": 282,
+      "hairStyles": 8,
+      "hems": 22,
+      "triangles": 355738,
+      "fabric": 22,
+      "motors": 286
+    },
+    "wideFinal": {
+      "faceBones": 242,
+      "faceShapes": 8,
+      "meshParts": 422,
+      "handwear": 4,
+      "hairStyles": 8,
+      "triangles": 482424,
+      "players": 22,
+      "visibleTriangles": 245276,
+      "flexions": 370,
+      "maxJointGap": 0.029928402975201607,
+      "wide": 22,
+      "hems": 22,
+      "textures": 44,
+      "portraits": 0,
+      "correctives": 88,
+      "fabric": 22,
+      "motors": 286
+    },
+    "closeFinal": {
+      "faceBones": 242,
+      "faceShapes": 8,
+      "meshParts": 422,
+      "handwear": 4,
+      "hairStyles": 8,
+      "triangles": 482424,
+      "players": 22,
+      "visibleTriangles": 264012,
+      "flexions": 370,
+      "maxJointGap": 0.01584894210100174,
+      "wide": 20,
+      "hems": 22,
+      "textures": 44,
+      "portraits": 2,
+      "correctives": 88,
+      "fabric": 22,
+      "motors": 286
+    },
+    "lateFinal": {
+      "faceBones": 242,
+      "faceShapes": 8,
+      "meshParts": 422,
+      "handwear": 4,
+      "hairStyles": 8,
+      "triangles": 482424,
+      "players": 22,
+      "visibleTriangles": 245276,
+      "flexions": 370,
+      "maxJointGap": 0.024922534823417664,
+      "wide": 22,
+      "hems": 22,
+      "textures": 44,
+      "portraits": 0,
+      "correctives": 88,
+      "fabric": 22,
+      "motors": 286
+    },
+    "returnChar": {
+      "faceBones": 242,
+      "faceShapes": 8,
+      "meshParts": 422,
+      "handwear": 4,
+      "hairStyles": 8,
+      "triangles": 482424,
+      "players": 22,
+      "visibleTriangles": 245276,
+      "flexions": 370,
+      "maxJointGap": 0.000007864199687901419,
+      "wide": 22,
+      "hems": 22,
+      "textures": 44,
+      "portraits": 0,
+      "correctives": 88,
+      "fabric": 22,
+      "motors": 286
+    },
+    "finalKit": {
+      "actors": 25,
+      "woven": 25,
+      "meshes": 479,
+      "links": 507
+    },
+    "extraFinal": {
+      "faceBones": 242,
+      "faceShapes": 8,
+      "meshParts": 422,
+      "handwear": 4,
+      "hairStyles": 8,
+      "triangles": 465512,
+      "players": 22,
+      "visibleTriangles": 245276,
+      "flexions": 370,
+      "maxJointGap": 0.000007864199687901419,
+      "wide": 22,
+      "hems": 22,
+      "textures": 44,
+      "portraits": 0,
+      "correctives": 88,
+      "fabric": 22,
+      "motors": 286
+    }
+  },
+  "seams": {
+    "driftBefore": {
+      "ok": true,
+      "output": {
+        "moving": 553,
+        "p95": 22.821504460541213,
+        "max": 53.319581472664815,
+        "measures": 2785,
+        "frames": 557
+      }
+    },
+    "driftUpdated": {
+      "ok": true,
+      "output": {
+        "moving": 311,
+        "p95": 1.7723299292334662,
+        "max": 2.0822469880584444,
+        "measures": 2950,
+        "frames": 590
+      }
+    },
+    "hip244": {
+      "ok": true,
+      "output": {
+        "moving": 432,
+        "p95": 0.048456643664523236,
+        "max": 0.06852804166478502,
+        "measures": 2368,
+        "frames": 592
+      }
+    },
+    "fitFinal": {
+      "moving": 177,
+      "p95": 1.7198771713372358,
+      "pivotP95": 0.048456643664523236,
+      "max": 2.132398719256321,
+      "measures": 885,
+      "frames": 177,
+      "pivotMax": 0.07912936904061088
+    },
+    "gapsA": {
+      "ok": true,
+      "output": {
+        "draw": {
+          "inView": false,
+          "name": "H11",
+          "max": 0.00012360319669824094,
+          "on": false,
+          "count": 2992
+        },
+        "heartbeat": {
+          "inView": false,
+          "name": "H09",
+          "max": 1.7206547260284424,
+          "on": false,
+          "count": 12012
+        },
+        "shown": {
+          "inView": true,
+          "name": "A03",
+          "max": 0.00011635217379080132,
+          "on": false,
+          "count": 347
+        }
+      }
+    }
+  },
+  "replay": {
+    "replayFit244": {
+      "drift": 0.00007475249731214717,
+      "radius": 0.2524717450141907,
+      "anchored": 302,
+      "frames": 382,
+      "joints": 399,
+      "animated": 154,
+      "ballVisible": 382,
+      "printed": 19,
+      "panels": 49
+    },
+    "afterReplayKits": {
+      "actors": 25,
+      "woven": 25,
+      "meshes": 479,
+      "links": 507
+    },
+    "variantsFinal": {
+      "inset": 22,
+      "blink": 22,
+      "full": 22,
+      "expressions": 110
+    }
+  },
+  "careerFields": [
+    "hairStyle",
+    "breadth",
+    "scale",
+    "pending",
+    "hairTriangles"
+  ],
+  "career": {
+    "careA": [
+      [
+        1,
+        1.14,
+        1.0102499723434448,
+        0,
+        1784
+      ],
+      [
+        2,
+        1.14,
+        1.0102499723434448,
+        0,
+        3448
+      ],
+      [
+        3,
+        1.14,
+        1.0102499723434448,
+        0,
+        3448
+      ],
+      [
+        4,
+        1.14,
+        1.0102499723434448,
+        0,
+        4824
+      ]
+    ],
+    "careB": [
+      [
+        5,
+        1.14,
+        1.0102499723434448,
+        0,
+        1784
+      ],
+      [
+        6,
+        1.14,
+        1.0102499723434448,
+        0,
+        3448
+      ],
+      [
+        7,
+        1.14,
+        1.0102499723434448,
+        0,
+        7976
+      ],
+      [
+        8,
+        1.14,
+        1.0102499723434448,
+        0,
+        3952
+      ],
+      [
+        1,
+        1.14,
+        1.0102499723434448,
+        0,
+        1784
+      ],
+      [
+        1,
+        0.9780986666666667,
+        1.059249997138977,
+        0,
+        1784
+      ],
+      [
+        1,
+        1.0537786666666666,
+        1.027250051498413,
+        0,
+        1784
+      ],
+      [
+        1,
+        1.0537786666666666,
+        1.027250051498413,
+        0,
+        1784
+      ]
+    ],
+    "profilesFinal": {
+      "bindingsRestored": true,
+      "conflictProtected": true,
+      "xp": 154,
+      "touchRestored": true,
+      "playerRound": 2,
+      "managerRound": 2,
+      "controlsRestored": true
+    }
+  },
+  "functional": {
+    "smokeCount": 319,
+    "flow": {
+      "20": {
+        "diveHighRight": {
+          "torsoTurn": 29.9992,
+          "samples": 38,
+          "step": 0.9525,
+          "body": 0.5582,
+          "below": 0,
+          "cross": 0,
+          "pins": 36,
+          "hand": 1.7596,
+          "slip": 0.0246
+        },
+        "keeperPunt": {
+          "torsoTurn": 16.5702,
+          "samples": 148,
+          "step": 0.9726,
+          "body": 0.0259,
+          "below": 0,
+          "cross": 0,
+          "pins": 145,
+          "hand": 0.6792,
+          "slip": 0
+        },
+        "slide": {
+          "torsoTurn": 23.4309,
+          "samples": 148,
+          "step": 1.2817,
+          "body": 0.4192,
+          "below": 0.0036,
+          "cross": 0,
+          "pins": 90,
+          "hand": 0.9016,
+          "slip": 0.0274
+        },
+        "shoot": {
+          "torsoTurn": 22.3547,
+          "samples": 148,
+          "step": 0.9336,
+          "body": 0.1963,
+          "below": 0.0036,
+          "cross": 0,
+          "pins": 69,
+          "hand": 0.94,
+          "slip": 0
+        },
+        "keeperThrow": {
+          "torsoTurn": 15.7614,
+          "samples": 38,
+          "step": 0.1341,
+          "body": 0.2028,
+          "below": 0,
+          "cross": 0,
+          "pins": 35,
+          "hand": 0.9572,
+          "slip": 0.0199
+        },
+        "tackle": {
+          "torsoTurn": 12.4863,
+          "samples": 148,
+          "step": 0.9207,
+          "body": 0.248,
+          "below": 0.0036,
+          "cross": 0,
+          "pins": 70,
+          "hand": 0.8627,
+          "slip": 0
+        },
+        "fall": {
+          "torsoTurn": 14.6541,
+          "samples": 41,
+          "step": 0.1832,
+          "body": 0.2445,
+          "below": 0.0036,
+          "cross": 0,
+          "pins": 12,
+          "hand": 0.3679,
+          "slip": 0
+        },
+        "diveLeft": {
+          "torsoTurn": 31.421,
+          "samples": 38,
+          "step": 0.4534,
+          "body": 0.4555,
+          "below": 0,
+          "cross": 0,
+          "pins": 36,
+          "hand": 1.0169,
+          "slip": 0.0157
+        },
+        "defense": {
+          "torsoTurn": 7.8495,
+          "samples": 340,
+          "step": 0.9611,
+          "body": 0.2171,
+          "below": 0.0036,
+          "cross": 0,
+          "pins": 198,
+          "hand": 0.2286,
+          "slip": 0
+        },
+        "keeperClear": {
+          "torsoTurn": 14.8632,
+          "samples": 148,
+          "step": 0.7653,
+          "body": 0.0684,
+          "below": 0,
+          "cross": 0,
+          "pins": 145,
+          "hand": 0.4371,
+          "slip": 0
+        },
+        "pass": {
+          "torsoTurn": 12.8055,
+          "miss": 0.037,
+          "samples": 148,
+          "step": 1.6214,
+          "body": 0.1624,
+          "below": 0.0036,
+          "cross": 0,
+          "pins": 74,
+          "hand": 0.7146,
+          "slip": 0.0068
+        },
+        "stride": {
+          "torsoTurn": 34.7699,
+          "samples": 340,
+          "step": 1.5038,
+          "body": 0.2508,
+          "below": 0.0036,
+          "cross": 0,
+          "pins": 176,
+          "hand": 1.0514,
+          "slip": 0
+        },
+        "smother": {
+          "torsoTurn": 23.5698,
+          "samples": 38,
+          "step": 0.1663,
+          "body": 0.5957,
+          "below": 0,
+          "cross": 0,
+          "pins": 36,
+          "hand": 0.8715,
+          "slip": 0.0149
+        },
+        "control": {
+          "step": 1.0821,
+          "torsoTurn": 12.1042,
+          "below": 0.0036,
+          "cross": 0,
+          "pins": 0,
+          "samples": 164,
+          "hand": 0.6753,
+          "body": 0.1653
+        },
+        "saveLow": {
+          "torsoTurn": 18.8253,
+          "samples": 38,
+          "step": 0.1727,
+          "body": 0.6218,
+          "below": 0,
+          "cross": 0,
+          "pins": 33,
+          "hand": 0.8006,
+          "slip": 0.0116
+        },
+        "saveJump": {
+          "torsoTurn": 11.3502,
+          "samples": 38,
+          "step": 0.7265,
+          "body": 0.6426,
+          "below": 0,
+          "cross": 0,
+          "pins": 33,
+          "hand": 1.8862,
+          "slip": 0
+        },
+        "interrupt": {
+          "torsoTurn": 21.5606,
+          "samples": 26,
+          "step": 0.7821,
+          "body": 0.1715,
+          "below": 0.0036,
+          "cross": 0,
+          "pins": 34,
+          "hand": 0.4904,
+          "slip": 0
+        },
+        "keeper": {
+          "torsoTurn": 7.2729,
+          "samples": 340,
+          "step": 1.1904,
+          "body": 0.3155,
+          "below": 0,
+          "cross": 0,
+          "pins": 147,
+          "hand": 0.3415,
+          "slip": 0
+        }
+      },
+      "30": {
+        "diveHighRight": {
+          "torsoTurn": 20.8474,
+          "samples": 57,
+          "step": 0.6436,
+          "body": 0.394,
+          "below": 0,
+          "cross": 0,
+          "pins": 56,
+          "hand": 1.2603,
+          "slip": 0
+        },
+        "keeperPunt": {
+          "torsoTurn": 11.2766,
+          "samples": 220,
+          "step": 0.5642,
+          "body": 0.0184,
+          "below": 0,
+          "cross": 0,
+          "pins": 223,
+          "hand": 0.4743,
+          "slip": 0
+        },
+        "slide": {
+          "torsoTurn": 21.9047,
+          "samples": 220,
+          "step": 0.8039,
+          "body": 0.3298,
+          "below": 0.0036,
+          "cross": 0,
+          "pins": 152,
+          "hand": 0.9291,
+          "slip": 0.0101
+        },
+        "shoot": {
+          "torsoTurn": 20.048,
+          "samples": 220,
+          "step": 0.639,
+          "body": 0.2482,
+          "below": 0.0036,
+          "cross": 0,
+          "pins": 128,
+          "hand": 1.0788,
+          "slip": 0
+        },
+        "keeperThrow": {
+          "torsoTurn": 10.7772,
+          "samples": 57,
+          "step": 0.1123,
+          "body": 0.1772,
+          "below": 0,
+          "cross": 0,
+          "pins": 55,
+          "hand": 0.6688,
+          "slip": 0.0006
+        },
+        "tackle": {
+          "torsoTurn": 12.1619,
+          "miss": 0.027,
+          "samples": 220,
+          "step": 0.8476,
+          "body": 0.2245,
+          "below": 0.0036,
+          "cross": 0,
+          "pins": 131,
+          "hand": 0.7949,
+          "slip": 0
+        },
+        "fall": {
+          "torsoTurn": 10.0104,
+          "samples": 62,
+          "step": 0.1243,
+          "body": 0.1661,
+          "below": 0.0036,
+          "cross": 0,
+          "pins": 18,
+          "hand": 0.2466,
+          "slip": 0
+        },
+        "diveLeft": {
+          "torsoTurn": 21.7855,
+          "samples": 57,
+          "step": 0.3109,
+          "body": 0.3079,
+          "below": 0,
+          "cross": 0,
+          "pins": 56,
+          "hand": 0.6994,
+          "slip": 0
+        },
+        "defense": {
+          "torsoTurn": 5.6527,
+          "samples": 508,
+          "step": 0.6721,
+          "body": 0.2075,
+          "below": 0.0036,
+          "cross": 0,
+          "pins": 356,
+          "hand": 0.216,
+          "slip": 0
+        },
+        "keeperClear": {
+          "torsoTurn": 10.2065,
+          "miss": 0.0407,
+          "samples": 220,
+          "step": 0.6493,
+          "body": 0.0464,
+          "below": 0,
+          "cross": 0,
+          "pins": 223,
+          "hand": 0.3202,
+          "slip": 0
+        },
+        "pass": {
+          "torsoTurn": 8.1594,
+          "samples": 220,
+          "step": 0.6483,
+          "body": 0.2188,
+          "below": 0.0036,
+          "cross": 0,
+          "pins": 137,
+          "hand": 0.5007,
+          "slip": 0.0068
+        },
+        "stride": {
+          "torsoTurn": 25.6674,
+          "samples": 508,
+          "step": 1.0098,
+          "body": 0.2501,
+          "below": 0.0036,
+          "cross": 0,
+          "pins": 332,
+          "hand": 0.7916,
+          "slip": 0
+        },
+        "smother": {
+          "torsoTurn": 16.4567,
+          "samples": 57,
+          "step": 0.1133,
+          "body": 0.412,
+          "below": 0,
+          "cross": 0,
+          "pins": 56,
+          "hand": 0.6058,
+          "slip": 0
+        },
+        "control": {
+          "step": 0.7381,
+          "torsoTurn": 8.4945,
+          "below": 0.0036,
+          "cross": 0,
+          "pins": 0,
+          "samples": 248,
+          "hand": 0.4684,
+          "body": 0.2273
+        },
+        "saveLow": {
+          "torsoTurn": 12.5113,
+          "samples": 57,
+          "step": 0.1143,
+          "body": 0.4132,
+          "below": 0,
+          "cross": 0,
+          "pins": 53,
+          "hand": 0.53,
+          "slip": 0.0042
+        },
+        "saveJump": {
+          "torsoTurn": 8.0133,
+          "samples": 57,
+          "step": 0.5404,
+          "body": 0.4531,
+          "below": 0,
+          "cross": 0,
+          "pins": 53,
+          "hand": 1.3495,
+          "slip": 0
+        },
+        "interrupt": {
+          "torsoTurn": 19.5888,
+          "samples": 38,
+          "step": 0.6224,
+          "body": 0.1987,
+          "below": 0.0036,
+          "cross": 0,
+          "pins": 52,
+          "hand": 0.6425,
+          "slip": 0
+        },
+        "keeper": {
+          "torsoTurn": 5.1914,
+          "samples": 508,
+          "step": 0.7936,
+          "body": 0.2809,
+          "below": 0,
+          "cross": 0,
+          "pins": 295,
+          "hand": 0.2817,
+          "slip": 0
+        }
+      },
+      "60": {
+        "diveHighRight": {
+          "torsoTurn": 10.4307,
+          "samples": 113,
+          "step": 0.3398,
+          "body": 0.1995,
+          "below": 0,
+          "cross": 0,
+          "pins": 114,
+          "hand": 0.643,
+          "slip": 0
+        },
+        "keeperPunt": {
+          "torsoTurn": 6.0249,
+          "miss": 0.0404,
+          "samples": 436,
+          "step": 0.3607,
+          "body": 0.0096,
+          "below": 0,
+          "cross": 0,
+          "pins": 464,
+          "hand": 0.2518,
+          "slip": 0
+        },
+        "slide": {
+          "torsoTurn": 12.3776,
+          "miss": 0.0197,
+          "samples": 436,
+          "step": 0.5952,
+          "body": 0.1944,
+          "below": 0.0036,
+          "cross": 0,
+          "pins": 316,
+          "hand": 0.5301,
+          "slip": 0.0101
+        },
+        "shoot": {
+          "torsoTurn": 13.771,
+          "miss": 0.0365,
+          "samples": 436,
+          "step": 0.4225,
+          "body": 0.1869,
+          "below": 0.0036,
+          "cross": 0,
+          "pins": 277,
+          "hand": 0.7915,
+          "slip": 0
+        },
+        "keeperThrow": {
+          "torsoTurn": 5.4706,
+          "samples": 113,
+          "step": 0.0807,
+          "body": 0.1456,
+          "below": 0,
+          "cross": 0,
+          "pins": 117,
+          "hand": 0.355,
+          "slip": 0.0006
+        },
+        "tackle": {
+          "torsoTurn": 10.6679,
+          "miss": 0.027,
+          "samples": 436,
+          "step": 0.7183,
+          "body": 0.1381,
+          "below": 0.0036,
+          "cross": 0,
+          "pins": 280,
+          "hand": 0.6512,
+          "slip": 0
+        },
+        "fall": {
+          "torsoTurn": 5.0336,
+          "samples": 123,
+          "step": 0.0627,
+          "body": 0.0839,
+          "below": 0.0036,
+          "cross": 0,
+          "pins": 38,
+          "hand": 0.1271,
+          "slip": 0
+        },
+        "diveLeft": {
+          "torsoTurn": 10.9163,
+          "samples": 113,
+          "step": 0.1641,
+          "body": 0.1567,
+          "below": 0,
+          "cross": 0,
+          "pins": 104,
+          "hand": 0.3729,
+          "slip": 0
+        },
+        "defense": {
+          "torsoTurn": 3.2612,
+          "samples": 1012,
+          "step": 0.3128,
+          "body": 0.1116,
+          "below": 0.0036,
+          "cross": 0,
+          "pins": 822,
+          "hand": 0.1168,
+          "slip": 0
+        },
+        "keeperClear": {
+          "torsoTurn": 5.2306,
+          "miss": 0.0407,
+          "samples": 436,
+          "step": 0.3282,
+          "body": 0.0277,
+          "below": 0,
+          "cross": 0,
+          "pins": 464,
+          "hand": 0.1908,
+          "slip": 0
+        },
+        "pass": {
+          "torsoTurn": 8.6558,
+          "miss": 0.0308,
+          "samples": 436,
+          "step": 0.9678,
+          "body": 0.1603,
+          "below": 0.0036,
+          "cross": 0,
+          "pins": 302,
+          "hand": 0.3932,
+          "slip": 0.0068
+        },
+        "stride": {
+          "torsoTurn": 12.5837,
+          "samples": 1012,
+          "step": 0.5061,
+          "body": 0.2073,
+          "below": 0.0036,
+          "cross": 0,
+          "pins": 746,
+          "hand": 0.4221,
+          "slip": 0
+        },
+        "smother": {
+          "torsoTurn": 8.2468,
+          "samples": 113,
+          "step": 0.0569,
+          "body": 0.2064,
+          "below": 0,
+          "cross": 0,
+          "pins": 114,
+          "hand": 0.3027,
+          "slip": 0
+        },
+        "control": {
+          "step": 0.5062,
+          "torsoTurn": 4.3424,
+          "below": 0.0036,
+          "cross": 0,
+          "pins": 0,
+          "samples": 492,
+          "hand": 0.2486,
+          "body": 0.147
+        },
+        "saveLow": {
+          "torsoTurn": 6.7179,
+          "samples": 113,
+          "step": 0.059,
+          "body": 0.2218,
+          "below": 0,
+          "cross": 0,
+          "pins": 109,
+          "hand": 0.302,
+          "slip": 0.0004
+        },
+        "saveJump": {
+          "torsoTurn": 5.2001,
+          "samples": 113,
+          "step": 0.2775,
+          "body": 0.2291,
+          "below": 0,
+          "cross": 0,
+          "pins": 108,
+          "hand": 0.6853,
+          "slip": 0
+        },
+        "interrupt": {
+          "torsoTurn": 11.1647,
+          "samples": 76,
+          "step": 0.4981,
+          "body": 0.111,
+          "below": 0.0036,
+          "cross": 0,
+          "pins": 110,
+          "hand": 0.4811,
+          "slip": 0
+        },
+        "keeper": {
+          "torsoTurn": 2.7665,
+          "samples": 1012,
+          "step": 0.3967,
+          "body": 0.1533,
+          "below": 0,
+          "cross": 0,
+          "pins": 728,
+          "hand": 0.1578,
+          "slip": 0
+        }
+      }
+    },
+    "intro": {
+      "academyA": {
+        "ok": true,
+        "output": {
+          "side": "H",
+          "user": "28, 0, 0",
+          "retries": 0,
+          "at": 0,
+          "ball": "52.22962951660156, 0.25999999046325684, -6.784296035766602",
+          "zone": "35, 0, 0",
+          "feedback": "",
+          "mandatory": true,
+          "owner": "H08",
+          "stage": "movement",
+          "ready": false
+        }
+      },
+      "academyB": {
+        "ok": true,
+        "output": {
+          "side": "H",
+          "user": "36.58651351928711, 0, 0",
+          "retries": 0,
+          "at": 1,
+          "ball": "52.22962951660156, 0.25999999046325684, -6.784296035766602",
+          "zone": "47, 0, 0",
+          "feedback": "",
+          "mandatory": true,
+          "owner": "H08",
+          "stage": "sprint",
+          "ready": false
+        }
+      },
+      "academyC": {
+        "ok": true,
+        "output": {
+          "side": "H",
+          "user": "54.909576416015625, 0, 0",
+          "retries": 0,
+          "at": 3,
+          "ball": "55.62989807128906, 0.25999999046325684, -0.014514201320707798",
+          "zone": "68.95455932617188, 0, -7",
+          "feedback": "",
+          "mandatory": true,
+          "owner": "H11",
+          "stage": "short_pass",
+          "ready": false
+        }
+      },
+      "pc4": {
+        "ok": true,
+        "output": {
+          "side": "H",
+          "user": "67.9642105102539, 0, -6.603533744812012",
+          "retries": 0,
+          "at": 4,
+          "ball": "68.37803649902344, 0.25999999046325684, -6.018983840942383",
+          "zone": "89, 0, 2",
+          "feedback": "",
+          "mandatory": true,
+          "owner": "H08",
+          "stage": "through",
+          "ready": false
+        }
+      },
+      "pc5": {
+        "ok": true,
+        "output": {
+          "side": "H",
+          "user": "84.07640838623047, 0, 1.2380222082138062",
+          "retries": 0,
+          "at": 5,
+          "ball": "84.8239517211914, 0.25999999046325684, 1.1613131761550903",
+          "zone": "104.9000015258789, 0, 4.699999809265137",
+          "feedback": "",
+          "mandatory": true,
+          "owner": "H05",
+          "stage": "shoot",
+          "ready": false
+        }
+      },
+      "pc6": {
+        "ok": true,
+        "output": {
+          "side": "A",
+          "user": "59, 0, -9",
+          "retries": 0,
+          "at": 6,
+          "ball": "67.34111785888672, 0.25999999046325684, 0.4005235731601715",
+          "zone": "62, 0, 0",
+          "feedback": "",
+          "mandatory": true,
+          "owner": "A05",
+          "stage": "switch",
+          "ready": false
+        }
+      },
+      "pc9": {
+        "ok": true,
+        "output": {
+          "side": "H",
+          "user": "72, 0, 0",
+          "retries": 0,
+          "at": 9,
+          "ball": "72.80000305175781, 0.25999999046325684, 0",
+          "zone": "nil",
+          "feedback": "",
+          "mandatory": true,
+          "owner": "H11",
+          "stage": "freedom",
+          "ready": false
+        }
+      },
+      "mini244": {
+        "ok": true,
+        "output": {
+          "side": "H",
+          "user": "80.4692611694336, 0, -8.738667488098145",
+          "retries": 0,
+          "at": 9,
+          "ball": "80.34713745117188, 0.25999999046325684, -9.138890266418457",
+          "zone": "nil",
+          "feedback": "",
+          "mandatory": true,
+          "owner": "H08",
+          "stage": "freedom",
+          "ready": false
+        }
+      },
+      "introFinal": {
+        "ok": true,
+        "output": "Menu"
+      }
+    },
+    "return": {
+      "endFinal": {
+        "ok": true,
+        "output": "Menu"
+      },
+      "endAgain": {
+        "ok": true,
+        "output": "Menu"
+      }
+    },
+    "secondSessionNoNewLog": true
+  }
+}

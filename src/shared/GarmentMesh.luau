@@ -107,7 +107,13 @@ local function bake(self, mesh)
 		end
 		pt.c = colors[key]
 		if base then
-			if pt.axis and pt.weight > 0 then
+			if pt.axis and bones[pt.axis .. "Flex"] and pt.weight > 0 and pt.weight < 1 then
+				-- Distribute volume over a half-angle corrective bone instead of
+				-- collapsing the limb to the chord between its two end rotations.
+				local flex = math.min(pt.weight, 1 - pt.weight) * 1.62
+				mesh:SetVertexBones(vertex, { base, bones[pt.axis .. "Flex"], bones[pt.axis] })
+				mesh:SetVertexBoneWeights(vertex, { 1 - pt.weight - flex * 0.5, flex, pt.weight - flex * 0.5 })
+			elseif pt.axis and pt.weight > 0 then
 				mesh:SetVertexBones(vertex, { base, bones[pt.axis] })
 				mesh:SetVertexBoneWeights(vertex, { 1 - pt.weight, pt.weight })
 			else
@@ -153,7 +159,8 @@ function Garment.fit(model, driver, key, label, make, color, material, width, ti
 		}
 		cache[key] = pattern
 	end
-	local stretch = v(width or 1, 1, 1)
+	local girth = width or 1
+	local stretch = v(girth, 1, 1 + (girth - 1) * 0.79)
 	local part = Mesh.create(
 		"tailor/" .. key,
 		model,
@@ -184,7 +191,14 @@ function Garment.fit(model, driver, key, label, make, color, material, width, ti
 			local joint = Instance.new("Bone")
 			joint.Name = name
 			joint.CFrame = CFrame.new((offset - pattern.center) * stretch)
-			joint:SetAttribute("RelativeLimb", targets[name].Name)
+			local primary = string.gsub(name, "Flex$", "")
+			joint:SetAttribute("RelativeLimb", targets[primary].Name)
+			if primary ~= name then
+				joint:SetAttribute("HalfRotation", true)
+			end
+			if label == "Maillot sculpté" or label == "Short à empiècements" then
+				joint:SetAttribute("FitPivot", offset * stretch)
+			end
 			joint.Parent = support
 		end
 	end

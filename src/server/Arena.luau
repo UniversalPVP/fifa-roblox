@@ -619,14 +619,14 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 				+ gesture.headPitch,
 			gesture.headYaw
 				- 0.12 * stride
-				+ breath * 0.07
+				+ breath * (0.054 + 0.048 * math.sin(time * 0.73 + visual.idleOffset))
 				- locomotion.lean * 0.1
 				- cushion * sideOfBall * 0.14
 				+ reaction.headYaw * mirror
 				+ math.clamp(lookYaw * 0.61, -0.79, 0.79),
 			-gesture.roll * 0.22 + reaction.headRoll * mirror
 		)
-		* CFrame.new(0, 0.38, 0)
+		* AthletePose.HeadOffset
 	local footfall
 	for index = 1, 2 do
 		local side = if index == 1 then -1 else 1
