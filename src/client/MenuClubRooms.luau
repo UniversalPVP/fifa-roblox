@@ -493,7 +493,7 @@ local function locker(parent)
 			material.Neon
 		)
 		led.CastShadow = false
-		if slot ~= 2 and slot ~= 5 then
+		if slot ~= 3 and slot ~= 5 then
 			jersey(room, space, 4.13, 91.51, if slot == 1 then awayKit else club, number)
 		else
 			slab(

@@ -76,7 +76,7 @@ for (const [index, [name, path]] of entries.entries()) {
       }
     }
   }
-  if (right < left || left < 1 || top < 1 || right >= tile - 1 || bottom >= tile - 1) {
+  if (right < left || left < 2 || top < 2 || right >= tile - 2 || bottom >= tile - 2) {
     throw new Error(`${name} has no visible shape or lacks a transparent gutter`);
   }
   bounds[name] = { source: path, offsetX, offsetY, left, top, right, bottom };

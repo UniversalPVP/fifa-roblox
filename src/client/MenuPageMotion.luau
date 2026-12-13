@@ -117,7 +117,7 @@ function Motion:update(dt, scene, direct)
 		local travel = if scene.travel.tween then scene.travel.fraction else 0
 		if scene.shot == "Gallery" or scene.shot == "Locker" then
 			-- Keep the establishing shot and close-up clear. Reveal into the final framing.
-			nextProgress = if scene.detail then math.min(nextProgress, (travel - 0.55) / 0.40) else 0
+			nextProgress = if scene.detail then math.min(nextProgress, (travel - 0.18) / 0.70) else 0
 		else
 			-- Pick up the first camera movement, with a short upper bound for long routes.
 			nextProgress = self.progress + dt / 0.25 + math.min(travel, 0.25) * dt / entryTime

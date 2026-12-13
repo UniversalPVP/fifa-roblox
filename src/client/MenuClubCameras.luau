@@ -13,7 +13,7 @@ local shots = {
 	Tunnel = {
 		label = "TUNNEL",
 		eye = Vector3.new(-0.25, 3.55, 63.65),
-		target = Vector3.new(0.25, 3.4, 44.0),
+		target = Vector3.new(0.25, 1.87, 44.0),
 		fov = 50,
 		offset = 0.09,
 	},
@@ -76,21 +76,23 @@ function Cameras.closeup(ground, scale)
 	return CFrame.lookAt(eye, focus), 39, focus
 end
 
-function Cameras.portrait(ground, scale, aperture, viewport, isTeam, drift, canvasOrigin, lateral)
-	local center = aperture.AbsolutePosition - canvasOrigin + aperture.AbsoluteSize * 0.5
+function Cameras.portrait(ground, scale, aperture, screen, isTeam, drift, lateral)
+	local viewport = screen.Max - screen.Min
+	local center = aperture.AbsolutePosition - screen.Min + aperture.AbsoluteSize * 0.5
 	local height = math.clamp(aperture.AbsoluteSize.Y / math.max(1, viewport.Y), 0.06, 0.8)
 	-- The stacked career page has room for a bust; its arrival shot still shows the whole player.
 	local bust = isTeam or height < 0.24
 	-- Reserve headroom for the tallest hairstyle and for breathing. The
 	-- team photo is shorter than the locker aperture in portrait mode.
-	local focusHeight = if not bust then 2.12 elseif isTeam and viewport.X < viewport.Y then 3.64 else 3.53
+	local focusHeight = if not bust then 2.12 elseif isTeam then 3.66 else 3.59
 	local subject = ground + Vector3.yAxis * (focusHeight * scale)
 	local narrow = bust and viewport.X < viewport.Y
 	local distance = if narrow then 11.6 elseif isTeam then 8.5 else 8.8
 	local fov = math.clamp(
-		math.deg(2 * math.atan((if bust then 1.86 else 4.65) * scale / (2 * distance * height))),
+		math.deg(2 * math.atan((if bust then 2.06 else 4.65) * scale / (2 * distance * height))),
 		36,
-		if narrow then 82 else 67
+		-- Short portrait cards need a wider lens, moving the camera back would cross the corridor wall.
+		if narrow and isTeam then 104 elseif narrow then 82 else 67
 	)
 	local tangent = math.tan(math.rad(fov * 0.5))
 	local x = (2 * center.X - viewport.X) / math.max(1, viewport.Y) * tangent
@@ -100,7 +102,7 @@ function Cameras.portrait(ground, scale, aperture, viewport, isTeam, drift, canv
 	local eye = subject
 		+ Vector3.new(
 			-- A wide off-axis crop can otherwise see the back of a speaker's head.
-			if isTeam then lateral + drift * 0.045 else math.clamp(track.X, -5, 5),
+			if isTeam then lateral + drift * 0.045 elseif bust then -0.5 else math.clamp(track.X, -5, 5),
 			math.clamp(subject.Y + track.Y, 1.40, 5.55) - subject.Y,
 			math.clamp(track.Z, if narrow then -12.0 else -10.0, -6.7)
 		)

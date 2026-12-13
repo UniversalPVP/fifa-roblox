@@ -91,6 +91,9 @@ local function portrait(page)
 	assert(actor, "Personnage absent")
 	local head = actor["Tête"]
 	for _ = 1, 5 do
+		local face = workspace.CurrentCamera:WorldToViewportPoint(head.Position)
+		local projected = face.X + menu.ArrierePlan.AbsolutePosition.X
+		check(math.abs(projected - center(window).X) <= window.AbsoluteSize.X * 0.12, "Visage décentré")
 		local crown = workspace.CurrentCamera:WorldToViewportPoint(head.Position + Vector3.yAxis * 0.42)
 		local point = Vector2.new(crown.X, crown.Y) - window.AbsolutePosition + menu.ArrierePlan.AbsolutePosition
 		check(
@@ -105,6 +108,15 @@ local function portrait(page)
 		local a, b = window.AbsolutePosition, window.AbsolutePosition + window.AbsoluteSize
 		local left, right = bg.MargePortraitGauche, bg.MargePortraitDroite
 		local top, bottom = bg.MargePortraitHaut, bg.MargePortraitBas
+		local screen = guiService:GetInsetArea(Enum.ScreenInsets.None)
+		check(
+			not menu.Parent.ClipToDeviceSafeArea
+				and left.AbsolutePosition.X <= screen.Min.X + 1
+				and right.AbsolutePosition.X + right.AbsoluteSize.X >= screen.Max.X - 1
+				and top.AbsolutePosition.Y <= screen.Min.Y + 1
+				and bottom.AbsolutePosition.Y + bottom.AbsoluteSize.Y >= screen.Max.Y - 1,
+			"Décor visible hors de la zone sûre"
+		)
 		for _, edge in { left, right, top, bottom } do
 			check(edge.Visible and edge.BackgroundTransparency < 0.2 and not edge.Interactable, edge.Name)
 		end

@@ -2,6 +2,7 @@
 
 | Ressource | Provenance | Conditions et suivi |
 |---|---|---|
+| Finitions 2.29.0 | Ajustement du clavier original de PLEIN AXE, nouvel atlas issu des mêmes sources. Captures et clips enregistrés localement dans Roblox Studio. | Aucun nouvel import. Licences des pictogrammes et des sons inchangées. |
 | Accueil 2.27.0 | Lettrage original assets/launch-wordmark.svg, ballon calculé par scripts/bake-kickoff.mjs et pictogramme original assets/menu-icons/keyboard.svg. | Créations PLEIN AXE, compilées localement. Icônes de manette et de navigation issues de l’atlas Lucide existant crédité ci-dessous. Captures et vidéos du jeu local dans Studio avec les sons du projet. Aucun nouvel actif distant. |
 | Caméras et reprises 2.26.0 | Plans, mouvements de caméra et captures originales de PLEIN AXE. | Enregistrements locaux dans Roblox Studio avec les modèles et sons déjà couverts ci-dessous. Aucun nouvel actif tiers. |
 | Appuis et enchaînements 2.25.0 | Animations procédurales, logique et captures de jeu originales PLEIN AXE. | Enregistrements locaux dans Roblox Studio, avec les modèles et sons du projet couverts par les entrées ci-dessous. Aucun nouvel actif tiers importé. |

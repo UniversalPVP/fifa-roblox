@@ -1,5 +1,11 @@
 # Architecture
 
+## Présentation et contrôles · 2.29.0
+
+- MenuScene conserve les bornes physiques retournées par GuiService pour une origine et une étendue données. La projection des portraits et le masque utilisent le même rectangle. Les boutons conservent les marges sûres. Les marges du décor couvrent aussi les encoches. Le plan de groupe conserve son arrêt avant le raccord court vers le visage.
+- Interface utilise la même condition de visibilité de la couche Match à réception d’un état et au rendu. Le panneau Interruption reste indépendant. La modification ne touche ni au protocole ni aux phases du serveur.
+- Le seuil de deux pixels de garde du générateur SVG correspond au contrôle de l’atlas décodé dans Studio. Régénérer avec `node scripts/bake-menu-icons.mjs --preview`. Vérifier les marges et le centrage des visages avec `tests/studio-menu-finish.luau` puis la pause avec `tests/studio-pause-hud.luau` en jeu actif.
+
 ## Coût du match · 2.28.0
 
 - Serveur. Les six décalages de présentation couvrent les cadences 60/30/20 Hz. À plus de 59 studs du ballon et en dessous de 8 studs/s, seules les poses des acteurs secondaires passent à 20 Hz. La sélection, le porteur, la réception, les interventions et les actions sensibles restent prioritaires. Le pas de simulation demeure 1/60 s et l’IA décide toutes les 125 ms. Les états périodiques de menu et de pause passent à 750 ms. Les réponses aux commandes et aux changements de phase conservent leur priorité.

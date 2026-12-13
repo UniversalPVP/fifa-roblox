@@ -1,5 +1,49 @@
 # Rapport de tests
 
+## Version 2.29.0 · Finitions et contrôle qualité · 13 décembre 2026
+
+**Parcours réel dans Studio.** Play Solo local lancé depuis la recommandation de démarrage, navigation par les boutons du jeu puis configuration d’un match rapide à La Couronne. Vesper Rive 0–3 Forge d’Onyx. Durée active réglée sur une minute, avec deux mi-temps, temps additionnel, trois buts et deux passages par la pause. La première pause a interrompu la séquence après un but. La seconde a été déclenchée en jeu actif. Le test ouvre les remplacements, revient à la pause et reprend sans effectuer de changement. À la fin, clic sur Retour au menu et rétablissement du stade automatique et des quatre minutes. Les commandes ont été envoyées par les entrées virtuelles de Studio, avec des intervalles sans intervention. Le score ne mesure donc pas l’équilibrage.
+
+### Défauts observés et retestés
+
+| Observation initiale | Modification | Vérification |
+|---|---|---|
+| Le panneau du tunnel coupait le texte derrière Retour. Un maillot et un badge apparaissaient derrière le joueur du vestiaire. | Axe du tunnel abaissé, casier derrière le joueur dégagé, code du club placé sous le numéro. | Comparaison des captures avant et après sur les deux pages. |
+| Nom tronqué sur téléphone, décor visible dans les marges, visage décentré, légende sur la tête à l’accueil vertical. | Taille du nom adaptable, marge du portrait étendue à la surface physique, cadrage adapté à la hauteur disponible, lieu retiré sur l’accueil vertical. | Premier contrôle de hauteur insuffisant. Ajout du test horizontal sur cinq poses. Après un premier échec en portrait, focale élargie pour la petite photo de l’équipe, puis nouvelle passe réussie. |
+| Le clavier n’avait qu’un pixel de marge. | Contour SVG resserré, touches recentrées et seuil harmonisé avec le test Studio. | Atlas réel de 30 pictogrammes, quatre tailles par pictogramme, minimum mesuré de 3 px dans les cellules de 64 px. |
+| Temps d’attente avant le contenu du vestiaire et de l’équipe. | Durées de déplacement raccourcies, approche finale et fondu synchronisés. | 26 états de navigation, 16 contrôles de mouvement, 16 contrôles caméra sur 68 images en mouvement. Contrôle du flou et de la couche de sortie après interruptions. |
+| Score et radar visibles derrière la feuille de match et les remplacements. | Même règle de visibilité à la réception des états et au rendu. | Sur 8 431 images suivies, aucun affichage simultané des deux couches. 95 images contrôlées dans le scénario ciblé avec retour effectif du HUD. |
+
+### Mesures et portée
+
+Données brutes dans [le relevé de la session](tests/results/studio-2.29.0.json). Même parcours par clics, de Match rapide à Carrière manager, Carrière joueur puis Mon équipe. Délai en ms jusqu’à la page interactive sous 25 % de transparence puis jusqu’à la fin du fondu. Un passage par version, sans enregistrement.
+
+| Arrivée | 2.28.0, lisible / fin | 2.29.0, lisible / fin |
+|---|---:|---:|
+| Manager | 1 223 / 1 306 | 1 052 / 1 134 |
+| Joueur | 1 443 / 1 525 | 1 113 / 1 196 |
+| Équipe | 1 555 / 1 622 | 1 089 / 1 172 |
+
+Trois départs de match par série, sept secondes chacun, sans vidéo. Un Studio, vue 1 919 × 1 079, La Couronne, 22 joueurs et trois officiels. FPS calculés sur la durée totale, P95 moyen des trois fenêtres. Les actions et l’état des caches changent selon les parties.
+
+| Série | FPS | P95 moyen en ms | Maximum en ms | Images au-delà de 33 ms |
+|---|---:|---:|---:|---:|
+| Témoin 2.28.0 | 57,14 | 22,79 | 231,87 | 3 |
+| Passe intermédiaire | 57,26 | 23,43 | 137,57 | 3 |
+| Construction livrée | 58,45 | 20,66 | 30,70 | 0 |
+
+Les trois dernières fenêtres ne prouvent ni un gain durable ni la disparition des pics. Il reste à isoler les valeurs extrêmes sur une longue session en client autonome. Les vidéos sont encodées autour de 30 images/s et ne servent pas à mesurer le moteur.
+
+### Contrôles complémentaires
+
+- Écrans de la livraison dans le simulateur de Studio. Les surfaces utiles exactes sont 1 919 × 1 079 et 2 559 × 1 440 pour les préréglages HD et QHD, 750 × 381 et 401 × 778 pour le téléphone, 1 179 × 819 pour la tablette. 3 296 assertions de présentation sur ces cinq parcours, dont plusieurs vérifications du même élément. Contrôles par souris virtuelle ou focus clavier sur mobile. Les captures montrent les douze vues de menu, les deux orientations du téléphone et la tablette.
+- 150 vérifications des boutons et sons, 71 de navigation à la manette par injection dans le gestionnaire du client. Changement de joueur, tacle et lob vérifiés par événements simulés. Aucune manette physique ni entrée tactile réelle.
+- Projection statique de la caméra sur 7 020 cas sans sortie du cadre testé. Tenues chargées sur les 25 acteurs, 429 maillages et 982 liens. 282 articulations comparées sur 22 joueurs. Erreur angulaire maximale de 0,00070 rad environ. Sur le dernier contrôle, sept joueurs en ombres complètes et quinze en ombres principales.
+- Ralenti sur mouvement réel de balle. 52 échantillons, 2 416 comparaisons de poses, écart de position nul et écart d’axe maximal inférieur à 0,00008. Le clip du but montre le début du ralenti. Un test des tenues lancé trop tôt a signalé un replay en cours, puis a réussi après libération des doublures.
+- Studio serveur, 319 scénarios ciblés, engagement court, reprises de volée et annulations. Profils sur stockage de test, raccourcis restaurés, progression joueur et manager au tour 2 et refus de conflit. Hors Studio, trois simulations complètes sur les trois niveaux, 319 scénarios, 14 contrôles de mémoire du replay, six de présentation des tirs au but et 27 situations d’IA.
+- Console relue. Les échecs de contrôle de l’icône et de présence du replay ont été retestés. Une commande d’inspection visait un enfant Duree inexistant. Le contrôle a ensuite utilisé DureeValue et DureeNext. Aucune erreur du jeu relevée sur la construction livrée.
+- Limites de cette passe. Pas de reconnexion sur serveur publié, de saison entière, de validation manuelle des 23 exercices, de couverture exhaustive des gestes, contacts, pénalties, animations ou angles des quatre stades. L’absence de défaut sur les séquences observées ne vaut pas validation de ces autres parcours. Aucun achat ni changement de mode de jeu.
+
 ## Version 2.28.0 · Audit de fluidité · 13 décembre 2026
 
 **Résultat mitigé.** Le temps de script des tribunes, des articulations et de la présentation baisse, mais les séries de référence et de livraison ne démontrent aucun gain de FPS global. La machine a fini par avoir cinq instances de Studio ouvertes et environ 1 Go de RAM disponible. Une session concurrente a également fonctionné en Play. Ces facteurs rendent une comparaison stricte du débit d'images impossible. Le jeu reste à tester sur un client indépendant.

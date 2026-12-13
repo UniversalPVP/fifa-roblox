@@ -321,6 +321,7 @@ function Interface.new(parent, config, send, camera, settings, matchOptions, sav
 	gui.Name = "PleinAxe"
 	gui.DisplayOrder = 20
 	gui.IgnoreGuiInset = true
+	gui.ClipToDeviceSafeArea = false
 	gui.ResetOnSpawn = false
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
@@ -2511,6 +2512,14 @@ function Interface:refreshAcademyGuide()
 	end
 end
 
+local function showMatchHud(state, overlay, replaying)
+	return not overlay
+		and not replaying
+		and state.phase ~= "Menu"
+		and state.phase ~= "Goal"
+		and (not state.scene or state.phase == "Playing")
+end
+
 function Interface:updateState(state)
 	local prior = self.activeState
 	local phase = state.phase
@@ -2529,7 +2538,6 @@ function Interface:updateState(state)
 		end
 	end
 	self.menu.Visible = phase == "Menu"
-	self.hud.Visible = phase ~= "Menu"
 	if menuHandoff then
 		self.menuScene:setVisible(self.menu.Visible)
 		self.pageMotion:finish()
@@ -2582,6 +2590,7 @@ function Interface:updateState(state)
 	end
 	self:refreshAcademyGuide()
 	self.overlay.Visible = paused or ((fulltime or halftime) and not sceneOwnsScreen)
+	self.hud.Visible = showMatchHud(state, self.overlay.Visible, self.camera.replaying)
 	if self.subPanel.Visible and (not paused or not state.substitutions) then
 		self:showSubstitutions(false)
 	end
@@ -2910,6 +2919,7 @@ function Interface:layoutMenu(viewport)
 	self.menuMasthead.Position = UDim2.fromOffset(left, top)
 	self.menuMasthead.Size = UDim2.fromOffset(usableWidth, 64)
 	self.menuHeaderRule.Size = UDim2.fromOffset(usableWidth, 1)
+	self.menuLocation.Visible = not (portrait and home)
 	self.menuLocation.TextSize = if portrait then 13 else 16
 	local shallow = not portrait and viewport.Y < 525
 	local firstRow =
@@ -3086,11 +3096,8 @@ function Interface:updateFrame(power, dt)
 	if not state then
 		return
 	end
-	local hide = self.camera.replaying
-		or state.phase == "Goal"
-		or (state.scene and state.phase ~= "Playing" and state.phase ~= "Paused")
-	self.hud.Visible = not hide
-	if hide then
+	self.hud.Visible = showMatchHud(state, self.overlay.Visible, self.camera.replaying)
+	if not self.hud.Visible then
 		return
 	end
 	self:updateCoach(camera)

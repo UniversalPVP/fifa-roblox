@@ -78,10 +78,10 @@ local function display(parent, name, content, size, color)
 	return gui
 end
 
-local function fitTitle(gui: TextLabel)
+local function fitTitle(gui: TextLabel, minimum: number?)
 	gui.TextScaled = true
 	local fit = Instance.new("UITextSizeConstraint")
-	fit.MinTextSize, fit.MaxTextSize, fit.Parent = 14, gui.TextSize, gui
+	fit.MinTextSize, fit.MaxTextSize, fit.Parent = minimum or 14, gui.TextSize, gui
 end
 
 local function button(parent, name, content, handler, primary, role)
@@ -136,16 +136,16 @@ local function buildPreview(self, parent)
 	right.ClipsDescendants = true
 	self.previewPanel = right
 	self.previewStage = frame(right, "Apercu", Palette.pine, 1)
-	self.previewBadge = label(right, "Club", "", 14, Palette.pine, true)
-	self.previewBadge.TextXAlignment = Enum.TextXAlignment.Center
-	self.previewBadge.BackgroundColor3, self.previewBadge.BackgroundTransparency = Palette.signal, 0.03
 	local info = frame(right, "Identite", Palette.pine, 0.03)
 	self.previewInfo = info
+	self.previewBadge = label(info, "Club", "", 14, Palette.muted, true)
+	self.previewBadge.TextXAlignment = Enum.TextXAlignment.Center
 	self.previewStripe = frame(info, "CouleurClub", Palette.signal)
 	self.previewNumber = display(info, "Dossard", "", 39, Palette.signal)
 	self.previewNumber.TextXAlignment = Enum.TextXAlignment.Center
 	self.previewName = display(info, "Nom", "", 27, Palette.paper)
-	fitTitle(self.previewName)
+	self.previewName.TextTruncate = Enum.TextTruncate.None
+	fitTitle(self.previewName, 8)
 	self.previewRole = label(info, "Profil", "", 14, Palette.muted)
 end
 
@@ -374,18 +374,17 @@ local function layoutPreview(self, compact, width)
 	local w, h = if compact then width else width - 728, if compact then 160 else panelHeight
 	place(self.previewPanel, if compact then 0 else 728, 72, w, h)
 	if compact then
-		place(self.previewStage, inset, 0, 192, h)
-		place(self.previewBadge, gap, gap, 48, 24)
-		place(self.previewInfo, 232, inset, w - 248, 112)
+		place(self.previewStage, inset, 0, 172, h)
+		place(self.previewInfo, 212, inset, w - 228, 112)
 	else
 		place(self.previewStage, 0, 0, w, h - 96)
-		place(self.previewBadge, gap, gap, 64, 32)
 		place(self.previewInfo, 0, h - 96, w, 96)
 	end
 	local infoWidth = self.previewInfo.Size.X.Offset
 	local infoHeight = self.previewInfo.Size.Y.Offset
 	place(self.previewStripe, 0, 0, infoWidth, 2)
-	place(self.previewNumber, gap, 0, 56, infoHeight)
+	place(self.previewNumber, gap, (infoHeight - 64) / 2, 56, 44)
+	place(self.previewBadge, gap, (infoHeight - 64) / 2 + 44, 56, 20)
 	place(self.previewName, 88, (infoHeight - 56) / 2, infoWidth - 104, 32)
 	place(self.previewRole, 88, (infoHeight - 56) / 2 + 32, infoWidth - 104, 24)
 end

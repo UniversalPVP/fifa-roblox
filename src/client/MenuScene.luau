@@ -1,3 +1,4 @@
+local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
 local Lighting = game:GetService("Lighting")
 local UserInputService = game:GetService("UserInputService")
@@ -274,6 +275,17 @@ function MenuScene:waitingForTactics(): boolean
 	return self.shot == "Tactics" and self.showcase == true
 end
 
+-- Camera projection uses the full surface, even on a device with a notch.
+-- Gui controls and WorldToViewportPoint are relative to the safe viewport.
+function MenuScene:screenBounds()
+	local origin, extent = self.canvas.AbsolutePosition, self.canvas.AbsoluteSize
+	if origin ~= self.screenOrigin or extent ~= self.screenExtent then
+		self.screenOrigin, self.screenExtent = origin, extent
+		self.screenRect = GuiService:GetInsetArea(Enum.ScreenInsets.None)
+	end
+	return self.screenRect
+end
+
 function MenuScene:frame(viewport, drift, breath)
 	local aspect = viewport.X / math.max(viewport.Y, 1)
 	local team = self.shot == "Gallery"
@@ -294,10 +306,9 @@ function MenuScene:frame(viewport, drift, breath)
 			marking.position,
 			scale,
 			aperture,
-			viewport,
+			self:screenBounds(),
 			team,
 			drift,
-			self.canvas.AbsolutePosition,
 			if team then (2 - (table.find(self.cast.group, marking) or 2)) * 2.08 else 0
 		)
 	end
@@ -446,18 +457,30 @@ function MenuScene:shadePortrait(alpha)
 	local corner = window.AbsolutePosition - self.canvas.AbsolutePosition
 	local size = window.AbsoluteSize
 	local extent = self.canvas.AbsoluteSize
-	if corner ~= self.matteCorner or size ~= self.matteSize or extent ~= self.matteExtent then
+	local origin = self.canvas.AbsolutePosition
+	if
+		corner ~= self.matteCorner
+		or size ~= self.matteSize
+		or extent ~= self.matteExtent
+		or self.matteOrigin ~= origin
+	then
+		-- Keep the controls within the safe area, but cover the world up to the physical edges.
+		local screen = self:screenBounds()
+		local before = origin - screen.Min
+		local after = screen.Max - origin - extent
+		self.matteOrigin = origin
 		self.matteCorner, self.matteSize, self.matteExtent = corner, size, extent
 		local x, y = math.round(corner.X), math.round(corner.Y)
 		local right, bottom = math.round(corner.X + size.X), math.round(corner.Y + size.Y)
 		local top, base, left, side = table.unpack(self.matte)
-		top.Size = UDim2.new(1, 0, 0, y)
-		base.Position = UDim2.fromOffset(0, bottom)
-		base.Size = UDim2.new(1, 0, 1, -bottom)
-		left.Position = UDim2.fromOffset(0, y)
-		left.Size = UDim2.fromOffset(x, bottom - y)
+		top.Position = UDim2.fromOffset(-before.X, -before.Y)
+		top.Size = UDim2.new(1, before.X + after.X, 0, y + before.Y)
+		base.Position = UDim2.fromOffset(-before.X, bottom)
+		base.Size = UDim2.new(1, before.X + after.X, 1, after.Y - bottom)
+		left.Position = UDim2.fromOffset(-before.X, y)
+		left.Size = UDim2.fromOffset(x + before.X, bottom - y)
 		side.Position = UDim2.fromOffset(right, y)
-		side.Size = UDim2.new(1, -right, 0, bottom - y)
+		side.Size = UDim2.new(1, after.X - right, 0, bottom - y)
 	end
 	if strength ~= self.matteStrength then
 		self.matteStrength = strength
@@ -502,7 +525,7 @@ function MenuScene:update(dt: number)
 	local frame, fov, focusPoint = self:frame(viewport, math.sin(angle), math.sin(angle * 0.74))
 	self.castSlot = not (self.pendingMove and self.showcase)
 	if self.pendingMove and self.lastFrame then
-		self.travel:start(self.lastFrame, self.lastFov, self.lastFocus, frame)
+		self.travel:start(self.lastFrame, self.lastFov, self.lastFocus, frame, self.closeup or self.detail)
 		self.pendingMove = false
 	end
 	if self.travel.tween then
@@ -512,7 +535,7 @@ function MenuScene:update(dt: number)
 	if not self.travel.tween and self.showcase then
 		if portrait and not self.detail then
 			self.hold = (self.hold or 0) + dt
-			if self.hold >= 0.15 then
+			if self.hold >= 0.08 then
 				if self.shot == "Gallery" and not self.closeup then
 					self.closeup = true
 				else
@@ -534,7 +557,7 @@ function MenuScene:update(dt: number)
 			local progress = if not self.showcase
 				then 1
 				elseif not self.detail or self.pendingMove then 0
-				elseif self.travel.tween then math.clamp((self.travel.fraction - 0.88) / 0.12, 0, 1)
+				elseif self.travel.tween then math.clamp((self.travel.fraction - 0.62) / 0.38, 0, 1)
 				else 1
 			local alpha = progress * progress * (3 - 2 * progress)
 			if self.shot == "Gallery" or self.compactCareer then

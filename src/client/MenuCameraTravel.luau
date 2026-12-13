@@ -128,12 +128,14 @@ function Travel:cancel()
 	end
 end
 
-function Travel:start(frame, fov, focus, destination)
+function Travel:start(frame, fov, focus, destination, reframing)
 	self:cancel()
 	self.frame, self.fov = frame, fov
 	self.focusDistance = (focus - frame.Position).Magnitude
 	self.samples, self.length = track(route(frame.Position - self.origin, destination.Position - self.origin))
-	local duration = math.clamp(0.24 + self.length / 130, 0.27, 1.10)
+	local duration = if reframing and self.length < 10
+		then math.clamp(0.135 + self.length / 135, 0.17, 0.24)
+		else math.clamp(0.20 + self.length / 158, 0.23, 0.92)
 	self.progress.Value = 0
 	self.elapsed, self.duration = 0, duration
 	self.tween =

@@ -1,0 +1,2006 @@
+{
+ "date": "2026-12-13",
+ "place": "2.29.0",
+ "sha256": "B7B9A82F95E77FF6FDD1B311D8B14A43F0E92899F709B3C1F3F02AD5E3538020",
+ "comparatif": "Studio Play Solo. 3 départs de 7 s après engagement, La Couronne, 1919 × 1079, sans enregistrement. Témoin 2.28.0 puis passe de travail puis livraison. Le contenu des actions et la durée de session varient. Moyenne des P95 par série. Mémoire Studio globale.",
+ "mesures": {
+  "temoin": {
+   "synthese": {
+    "fps": 57.14,
+    "frames": 1202,
+    "elapsed": 21.036,
+    "over20": 101,
+    "over33": 3,
+    "max": 231.866,
+    "meanP95": 22.79,
+    "meanP99": 28.197,
+    "memory": 5451.638,
+    "texture": 48.301,
+    "mesh": 8.135,
+    "RenderCPUFrameTime": 5.426,
+    "RenderGPUFrameTime": 1.2,
+    "HeartbeatTime": 0.107,
+    "PhysicsStepTime": 0.035,
+    "DataReceiveKbps": 335.28,
+    "DataSendKbps": 23.691,
+    "ShadowsTriangleCount": 1034928.361,
+    "SceneDrawcallCount": 138.229,
+    "SceneTriangleCount": 495550.715,
+    "ContactsCount": 0
+   },
+   "series": [
+    {
+     "UI3DDrawcallCount": {
+      "p95": 0,
+      "max": 0,
+      "p99": 0,
+      "median": 0,
+      "mean": 0
+     },
+     "ShadowsDrawcallCount": {
+      "p95": 208,
+      "max": 211,
+      "p99": 211,
+      "median": 200,
+      "mean": 199.758
+     },
+     "ContactsCount": {
+      "p95": 0,
+      "max": 0,
+      "p99": 0,
+      "median": 0,
+      "mean": 0
+     },
+     "phases": {
+      "Playing": 90
+     },
+     "frames": 393,
+     "memoryEnd": 5424.863,
+     "UI2DDrawcallCount": {
+      "p95": 93,
+      "max": 94,
+      "p99": 94,
+      "median": 91,
+      "mean": 90.742
+     },
+     "DataSendKbps": {
+      "p95": 25.414,
+      "max": 25.736,
+      "p99": 25.736,
+      "median": 23.489,
+      "mean": 23.26
+     },
+     "PhysicsStepTime": {
+      "p95": 0.08,
+      "max": 0.133,
+      "p99": 0.133,
+      "median": 0.023,
+      "mean": 0.03
+     },
+     "over20": 28,
+     "memoryTags": {
+      "LuaHeap": 776.882,
+      "Gui": 38.608,
+      "Script": 285.635,
+      "Animation": 0.02,
+      "GraphicsSpatialHash": 1.004,
+      "Internal": 1894.117,
+      "PhysicsCollision": 0.003,
+      "Instances": 111.757,
+      "Sounds": 11.759,
+      "GraphicsMeshParts": 6.594,
+      "GraphicsParts": 9.806,
+      "GraphicsParticles": 11.91,
+      "BaseParts": 15.787,
+      "Signals": 10.129,
+      "HttpCache": 0.064,
+      "GraphicsTexture": 48.301
+     },
+     "MovingPrimitivesCount": {
+      "p95": 1473,
+      "max": 1482,
+      "p99": 1482,
+      "median": 1452,
+      "mean": 1449.712
+     },
+     "PrimitivesCount": {
+      "p95": 5494,
+      "max": 5494,
+      "p99": 5494,
+      "median": 5494,
+      "mean": 5494
+     },
+     "ShadowsTriangleCount": {
+      "p95": 1097722,
+      "max": 1103298,
+      "p99": 1103298,
+      "median": 996795,
+      "mean": 1009848.712
+     },
+     "intervalMs": {
+      "p95": 23.893,
+      "max": 231.866,
+      "p99": 29.275,
+      "median": 16.76,
+      "mean": 17.83
+     },
+     "snapshots": 90,
+     "SceneDrawcallCount": {
+      "p95": 151,
+      "max": 153,
+      "p99": 153,
+      "median": 133,
+      "mean": 131.894
+     },
+     "RenderGPUFrameTime": {
+      "p95": 8.832,
+      "max": 17.572,
+      "p99": 17.572,
+      "median": 0,
+      "mean": 1.532
+     },
+     "InstanceCount": {
+      "p95": 74581,
+      "max": 74581,
+      "p99": 74581,
+      "median": 74581,
+      "mean": 74581
+     },
+     "fps": 56.086,
+     "DataReceiveKbps": {
+      "p95": 382.117,
+      "max": 416.115,
+      "p99": 416.115,
+      "median": 336.577,
+      "mean": 336.109
+     },
+     "SceneTriangleCount": {
+      "p95": 526392,
+      "max": 530874,
+      "p99": 530874,
+      "median": 478572,
+      "mean": 487303.455
+     },
+     "HeartbeatTime": {
+      "p95": 0.194,
+      "max": 0.267,
+      "p99": 0.267,
+      "median": 0.09,
+      "mean": 0.097
+     },
+     "memoryStart": 5413.715,
+     "viewport": "1919, 1079",
+     "elapsed": 7.007,
+     "RenderCPUFrameTime": {
+      "p95": 6.15,
+      "max": 62.175,
+      "p99": 62.175,
+      "median": 4.185,
+      "mean": 5.577
+     },
+     "over33": 2
+    },
+    {
+     "UI3DDrawcallCount": {
+      "p95": 0,
+      "max": 0,
+      "p99": 0,
+      "median": 0,
+      "mean": 0
+     },
+     "ShadowsDrawcallCount": {
+      "p95": 218,
+      "max": 219,
+      "p99": 219,
+      "median": 206,
+      "mean": 207.058
+     },
+     "ContactsCount": {
+      "p95": 0,
+      "max": 0,
+      "p99": 0,
+      "median": 0,
+      "mean": 0
+     },
+     "phases": {
+      "Playing": 89
+     },
+     "frames": 411,
+     "memoryEnd": 5455.125,
+     "UI2DDrawcallCount": {
+      "p95": 93,
+      "max": 94,
+      "p99": 94,
+      "median": 91,
+      "mean": 91.188
+     },
+     "DataSendKbps": {
+      "p95": 26.412,
+      "max": 26.703,
+      "p99": 26.703,
+      "median": 24.636,
+      "mean": 24.247
+     },
+     "PhysicsStepTime": {
+      "p95": 0.107,
+      "max": 0.202,
+      "p99": 0.202,
+      "median": 0.02,
+      "mean": 0.033
+     },
+     "over20": 22,
+     "memoryTags": {
+      "LuaHeap": 778.647,
+      "Gui": 38.596,
+      "Script": 285.635,
+      "Animation": 0.02,
+      "GraphicsSpatialHash": 0.923,
+      "Internal": 1899.491,
+      "PhysicsCollision": 0.003,
+      "Instances": 112.131,
+      "Sounds": 11.759,
+      "GraphicsMeshParts": 6.539,
+      "GraphicsParts": 9.633,
+      "GraphicsParticles": 11.91,
+      "BaseParts": 17.556,
+      "Signals": 10.348,
+      "HttpCache": 0.065,
+      "GraphicsTexture": 48.301
+     },
+     "MovingPrimitivesCount": {
+      "p95": 1473,
+      "max": 1481,
+      "p99": 1481,
+      "median": 1456,
+      "mean": 1454.652
+     },
+     "PrimitivesCount": {
+      "p95": 5494,
+      "max": 5494,
+      "p99": 5494,
+      "median": 5494,
+      "mean": 5494
+     },
+     "ShadowsTriangleCount": {
+      "p95": 1132353,
+      "max": 1141509,
+      "p99": 1141509,
+      "median": 1002779,
+      "mean": 1016537.609
+     },
+     "intervalMs": {
+      "p95": 20.33,
+      "max": 27.976,
+      "p99": 26.228,
+      "median": 16.746,
+      "mean": 17.056
+     },
+     "snapshots": 89,
+     "SceneDrawcallCount": {
+      "p95": 150,
+      "max": 155,
+      "p99": 155,
+      "median": 138,
+      "mean": 138.957
+     },
+     "RenderGPUFrameTime": {
+      "p95": 6.685,
+      "max": 9.713,
+      "p99": 9.713,
+      "median": 0,
+      "mean": 0.974
+     },
+     "InstanceCount": {
+      "p95": 74581,
+      "max": 74581,
+      "p99": 74581,
+      "median": 74581,
+      "mean": 74581
+     },
+     "fps": 58.63,
+     "DataReceiveKbps": {
+      "p95": 383.101,
+      "max": 408.775,
+      "p99": 408.775,
+      "median": 343.489,
+      "mean": 338.163
+     },
+     "SceneTriangleCount": {
+      "p95": 530822,
+      "max": 535902,
+      "p99": 535902,
+      "median": 479004,
+      "mean": 488101.884
+     },
+     "HeartbeatTime": {
+      "p95": 0.207,
+      "max": 0.257,
+      "p99": 0.257,
+      "median": 0.1,
+      "mean": 0.109
+     },
+     "memoryStart": 5455.195,
+     "viewport": "1919, 1079",
+     "elapsed": 7.01,
+     "RenderCPUFrameTime": {
+      "p95": 13.459,
+      "max": 15.787,
+      "p99": 15.787,
+      "median": 4.198,
+      "mean": 4.829
+     },
+     "over33": 0
+    },
+    {
+     "UI3DDrawcallCount": {
+      "p95": 0,
+      "max": 0,
+      "p99": 0,
+      "median": 0,
+      "mean": 0
+     },
+     "ShadowsDrawcallCount": {
+      "p95": 220,
+      "max": 221,
+      "p99": 221,
+      "median": 216,
+      "mean": 215.075
+     },
+     "ContactsCount": {
+      "p95": 0,
+      "max": 0,
+      "p99": 0,
+      "median": 0,
+      "mean": 0
+     },
+     "phases": {
+      "Playing": 89
+     },
+     "frames": 398,
+     "memoryEnd": 5474.926,
+     "UI2DDrawcallCount": {
+      "p95": 105,
+      "max": 106,
+      "p99": 106,
+      "median": 91,
+      "mean": 93.552
+     },
+     "DataSendKbps": {
+      "p95": 25.56,
+      "max": 25.76,
+      "p99": 25.76,
+      "median": 24.201,
+      "mean": 23.566
+     },
+     "PhysicsStepTime": {
+      "p95": 0.115,
+      "max": 0.189,
+      "p99": 0.189,
+      "median": 0.03,
+      "mean": 0.043
+     },
+     "over20": 51,
+     "memoryTags": {
+      "LuaHeap": 779.712,
+      "Gui": 30.486,
+      "Script": 285.634,
+      "Animation": 0.02,
+      "GraphicsSpatialHash": 0.935,
+      "Internal": 1902.441,
+      "PhysicsCollision": 0.003,
+      "Instances": 111.587,
+      "Sounds": 11.759,
+      "GraphicsMeshParts": 11.271,
+      "GraphicsParts": 9.975,
+      "GraphicsParticles": 11.922,
+      "BaseParts": 18.611,
+      "Signals": 10.247,
+      "HttpCache": 0.065,
+      "GraphicsTexture": 48.301
+     },
+     "MovingPrimitivesCount": {
+      "p95": 1553,
+      "max": 1554,
+      "p99": 1554,
+      "median": 1460,
+      "mean": 1476.03
+     },
+     "PrimitivesCount": {
+      "p95": 5869,
+      "max": 5869,
+      "p99": 5869,
+      "median": 5494,
+      "mean": 5592.119
+     },
+     "ShadowsTriangleCount": {
+      "p95": 1149638,
+      "max": 1153990,
+      "p99": 1153990,
+      "median": 1125007,
+      "mean": 1078398.761
+     },
+     "intervalMs": {
+      "p95": 24.146,
+      "max": 33.86,
+      "p99": 29.088,
+      "median": 16.823,
+      "mean": 17.637
+     },
+     "snapshots": 89,
+     "SceneDrawcallCount": {
+      "p95": 160,
+      "max": 164,
+      "p99": 164,
+      "median": 142,
+      "mean": 143.836
+     },
+     "RenderGPUFrameTime": {
+      "p95": 7.542,
+      "max": 15.64,
+      "p99": 15.64,
+      "median": 0,
+      "mean": 1.093
+     },
+     "InstanceCount": {
+      "p95": 75302,
+      "max": 75302,
+      "p99": 75302,
+      "median": 74581,
+      "mean": 74769.657
+     },
+     "fps": 56.7,
+     "DataReceiveKbps": {
+      "p95": 375.404,
+      "max": 414.615,
+      "p99": 414.615,
+      "median": 332.125,
+      "mean": 331.567
+     },
+     "SceneTriangleCount": {
+      "p95": 617682,
+      "max": 629686,
+      "p99": 629686,
+      "median": 484524,
+      "mean": 511246.806
+     },
+     "HeartbeatTime": {
+      "p95": 0.252,
+      "max": 0.572,
+      "p99": 0.572,
+      "median": 0.091,
+      "mean": 0.116
+     },
+     "memoryStart": 5484.547,
+     "viewport": "1919, 1079",
+     "elapsed": 7.019,
+     "RenderCPUFrameTime": {
+      "p95": 16.411,
+      "max": 24.677,
+      "p99": 24.677,
+      "median": 4.219,
+      "mean": 5.871
+     },
+     "over33": 1
+    }
+   ]
+  },
+  "intermediaire": {
+   "synthese": {
+    "fps": 57.26,
+    "frames": 1204,
+    "elapsed": 21.027,
+    "over20": 94,
+    "over33": 3,
+    "max": 137.571,
+    "meanP95": 23.431,
+    "meanP99": 28.534,
+    "memory": 3874.92,
+    "texture": 38.64,
+    "mesh": 9.45,
+    "RenderCPUFrameTime": 4.773,
+    "RenderGPUFrameTime": 1.688,
+    "HeartbeatTime": 0.1,
+    "PhysicsStepTime": 0.029,
+    "DataReceiveKbps": 335.143,
+    "DataSendKbps": 23.835,
+    "ShadowsTriangleCount": 1023354.053,
+    "SceneDrawcallCount": 142.637,
+    "SceneTriangleCount": 518625.987,
+    "ContactsCount": 0
+   },
+   "series": [
+    {
+     "UI3DDrawcallCount": {
+      "p95": 0,
+      "max": 0,
+      "p99": 0,
+      "median": 0,
+      "mean": 0
+     },
+     "ShadowsDrawcallCount": {
+      "p95": 203,
+      "max": 205,
+      "p99": 205,
+      "median": 193,
+      "mean": 193.544
+     },
+     "ContactsCount": {
+      "p95": 0,
+      "max": 0,
+      "p99": 0,
+      "median": 0,
+      "mean": 0
+     },
+     "phases": {
+      "Goal": 4,
+      "Playing": 85
+     },
+     "frames": 407,
+     "memoryEnd": 3860.531,
+     "UI2DDrawcallCount": {
+      "p95": 92,
+      "max": 94,
+      "p99": 94,
+      "median": 91,
+      "mean": 89.147
+     },
+     "DataSendKbps": {
+      "p95": 25.758,
+      "max": 26.508,
+      "p99": 26.508,
+      "median": 24.152,
+      "mean": 24.012
+     },
+     "PhysicsStepTime": {
+      "p95": 0.117,
+      "max": 0.206,
+      "p99": 0.206,
+      "median": 0.014,
+      "mean": 0.031
+     },
+     "over20": 31,
+     "memoryTags": {
+      "LuaHeap": 799.092,
+      "Gui": 28.818,
+      "Script": 285.63,
+      "Animation": 0.02,
+      "GraphicsSpatialHash": 0.9,
+      "Internal": 1827.936,
+      "PhysicsCollision": 0.003,
+      "Instances": 110.71,
+      "Sounds": 11.757,
+      "GraphicsMeshParts": 6.633,
+      "GraphicsParts": 9.563,
+      "GraphicsParticles": 11.916,
+      "BaseParts": 15.62,
+      "Signals": 13.077,
+      "HttpCache": 0.116,
+      "GraphicsTexture": 38.561
+     },
+     "MovingPrimitivesCount": {
+      "p95": 1488,
+      "max": 2585,
+      "p99": 2585,
+      "median": 1458,
+      "mean": 1483.221
+     },
+     "PrimitivesCount": {
+      "p95": 5494,
+      "max": 6624,
+      "p99": 6624,
+      "median": 5494,
+      "mean": 5516.838
+     },
+     "ShadowsTriangleCount": {
+      "p95": 1125745,
+      "max": 1134901,
+      "p99": 1134901,
+      "median": 1009057,
+      "mean": 1036859.838
+     },
+     "intervalMs": {
+      "p95": 22.275,
+      "max": 29.698,
+      "p99": 26.4,
+      "median": 16.791,
+      "mean": 17.247
+     },
+     "snapshots": 89,
+     "SceneDrawcallCount": {
+      "p95": 163,
+      "max": 174,
+      "p99": 174,
+      "median": 143,
+      "mean": 145.029
+     },
+     "RenderGPUFrameTime": {
+      "p95": 9.126,
+      "max": 15.352,
+      "p99": 15.352,
+      "median": 0,
+      "mean": 1.827
+     },
+     "InstanceCount": {
+      "p95": 74254,
+      "max": 77315,
+      "p99": 77315,
+      "median": 74254,
+      "mean": 74315.588
+     },
+     "fps": 57.982,
+     "DataReceiveKbps": {
+      "p95": 388.489,
+      "max": 400.024,
+      "p99": 400.024,
+      "median": 333.762,
+      "mean": 336.306
+     },
+     "SceneTriangleCount": {
+      "p95": 608788,
+      "max": 665088,
+      "p99": 665088,
+      "median": 505350,
+      "mean": 515905.088
+     },
+     "HeartbeatTime": {
+      "p95": 0.365,
+      "max": 1.166,
+      "p99": 1.166,
+      "median": 0.079,
+      "mean": 0.118
+     },
+     "memoryStart": 3856.34,
+     "viewport": "1919, 1079",
+     "elapsed": 7.019,
+     "RenderCPUFrameTime": {
+      "p95": 5.399,
+      "max": 16.103,
+      "p99": 16.103,
+      "median": 4.121,
+      "mean": 4.751
+     },
+     "over33": 0
+    },
+    {
+     "UI3DDrawcallCount": {
+      "p95": 0,
+      "max": 0,
+      "p99": 0,
+      "median": 0,
+      "mean": 0
+     },
+     "ShadowsDrawcallCount": {
+      "p95": 214,
+      "max": 218,
+      "p99": 218,
+      "median": 205,
+      "mean": 204.279
+     },
+     "ContactsCount": {
+      "p95": 0,
+      "max": 0,
+      "p99": 0,
+      "median": 0,
+      "mean": 0
+     },
+     "phases": {
+      "Playing": 89
+     },
+     "frames": 408,
+     "memoryEnd": 3878.078,
+     "UI2DDrawcallCount": {
+      "p95": 94,
+      "max": 95,
+      "p99": 95,
+      "median": 91,
+      "mean": 91.588
+     },
+     "DataSendKbps": {
+      "p95": 26.149,
+      "max": 26.595,
+      "p99": 26.595,
+      "median": 24.455,
+      "mean": 24.103
+     },
+     "PhysicsStepTime": {
+      "p95": 0.093,
+      "max": 0.138,
+      "p99": 0.138,
+      "median": 0.014,
+      "mean": 0.026
+     },
+     "over20": 29,
+     "memoryTags": {
+      "LuaHeap": 800.208,
+      "Gui": 28.81,
+      "Script": 285.63,
+      "Animation": 0.02,
+      "GraphicsSpatialHash": 0.929,
+      "Internal": 1813.971,
+      "PhysicsCollision": 0.003,
+      "Instances": 111.127,
+      "Sounds": 11.757,
+      "GraphicsMeshParts": 10.872,
+      "GraphicsParts": 9.736,
+      "GraphicsParticles": 11.91,
+      "BaseParts": 17.823,
+      "Signals": 13.148,
+      "HttpCache": 0.116,
+      "GraphicsTexture": 38.429
+     },
+     "MovingPrimitivesCount": {
+      "p95": 1473,
+      "max": 1481,
+      "p99": 1481,
+      "median": 1458,
+      "mean": 1456.75
+     },
+     "PrimitivesCount": {
+      "p95": 5494,
+      "max": 5494,
+      "p99": 5494,
+      "median": 5494,
+      "mean": 5494
+     },
+     "ShadowsTriangleCount": {
+      "p95": 1128269,
+      "max": 1137905,
+      "p99": 1137905,
+      "median": 998453,
+      "mean": 1009660.029
+     },
+     "intervalMs": {
+      "p95": 23.002,
+      "max": 29.752,
+      "p99": 26.784,
+      "median": 16.769,
+      "mean": 17.168
+     },
+     "snapshots": 89,
+     "SceneDrawcallCount": {
+      "p95": 162,
+      "max": 169,
+      "p99": 169,
+      "median": 137,
+      "mean": 141.191
+     },
+     "RenderGPUFrameTime": {
+      "p95": 8.412,
+      "max": 17.758,
+      "p99": 17.758,
+      "median": 0,
+      "mean": 1.568
+     },
+     "InstanceCount": {
+      "p95": 74255,
+      "max": 74255,
+      "p99": 74255,
+      "median": 74255,
+      "mean": 74255
+     },
+     "fps": 58.248,
+     "DataReceiveKbps": {
+      "p95": 394.147,
+      "max": 411.979,
+      "p99": 411.979,
+      "median": 338.28,
+      "mean": 338.674
+     },
+     "SceneTriangleCount": {
+      "p95": 679730,
+      "max": 705624,
+      "p99": 705624,
+      "median": 503650,
+      "mean": 518704.441
+     },
+     "HeartbeatTime": {
+      "p95": 0.19,
+      "max": 0.311,
+      "p99": 0.311,
+      "median": 0.061,
+      "mean": 0.075
+     },
+     "memoryStart": 3879.461,
+     "viewport": "1919, 1079",
+     "elapsed": 7.005,
+     "RenderCPUFrameTime": {
+      "p95": 4.653,
+      "max": 13.365,
+      "p99": 13.365,
+      "median": 4.118,
+      "mean": 4.261
+     },
+     "over33": 0
+    },
+    {
+     "UI3DDrawcallCount": {
+      "p95": 0,
+      "max": 0,
+      "p99": 0,
+      "median": 0,
+      "mean": 0
+     },
+     "ShadowsDrawcallCount": {
+      "p95": 217,
+      "max": 217,
+      "p99": 217,
+      "median": 206,
+      "mean": 206.708
+     },
+     "ContactsCount": {
+      "p95": 0,
+      "max": 0,
+      "p99": 0,
+      "median": 0,
+      "mean": 0
+     },
+     "phases": {
+      "Playing": 86
+     },
+     "frames": 389,
+     "memoryEnd": 3886.152,
+     "UI2DDrawcallCount": {
+      "p95": 92,
+      "max": 94,
+      "p99": 94,
+      "median": 92,
+      "mean": 91.738
+     },
+     "DataSendKbps": {
+      "p95": 25.775,
+      "max": 26.074,
+      "p99": 26.074,
+      "median": 23.53,
+      "mean": 23.39
+     },
+     "PhysicsStepTime": {
+      "p95": 0.101,
+      "max": 0.12,
+      "p99": 0.12,
+      "median": 0.02,
+      "mean": 0.031
+     },
+     "over20": 34,
+     "memoryTags": {
+      "LuaHeap": 786.525,
+      "Gui": 28.747,
+      "Script": 285.63,
+      "Animation": 0.02,
+      "GraphicsSpatialHash": 0.936,
+      "Internal": 1820.704,
+      "PhysicsCollision": 0.003,
+      "Instances": 111.394,
+      "Sounds": 11.757,
+      "GraphicsMeshParts": 10.845,
+      "GraphicsParts": 9.793,
+      "GraphicsParticles": 11.904,
+      "BaseParts": 19.127,
+      "Signals": 13.15,
+      "HttpCache": 0.098,
+      "GraphicsTexture": 38.929
+     },
+     "MovingPrimitivesCount": {
+      "p95": 1484,
+      "max": 1494,
+      "p99": 1494,
+      "median": 1465,
+      "mean": 1464.031
+     },
+     "PrimitivesCount": {
+      "p95": 5494,
+      "max": 5494,
+      "p99": 5494,
+      "median": 5494,
+      "mean": 5494
+     },
+     "ShadowsTriangleCount": {
+      "p95": 1137083,
+      "max": 1139373,
+      "p99": 1139373,
+      "median": 1014581,
+      "mean": 1023542.292
+     },
+     "intervalMs": {
+      "p95": 25.015,
+      "max": 137.571,
+      "p99": 32.417,
+      "median": 16.829,
+      "mean": 18.003
+     },
+     "snapshots": 86,
+     "SceneDrawcallCount": {
+      "p95": 160,
+      "max": 163,
+      "p99": 163,
+      "median": 139,
+      "mean": 141.692
+     },
+     "RenderGPUFrameTime": {
+      "p95": 9.811,
+      "max": 14.103,
+      "p99": 14.103,
+      "median": 0,
+      "mean": 1.67
+     },
+     "InstanceCount": {
+      "p95": 74255,
+      "max": 74255,
+      "p99": 74255,
+      "median": 74255,
+      "mean": 74255
+     },
+     "fps": 55.547,
+     "DataReceiveKbps": {
+      "p95": 385.596,
+      "max": 403.132,
+      "p99": 403.132,
+      "median": 331.902,
+      "mean": 330.449
+     },
+     "SceneTriangleCount": {
+      "p95": 591822,
+      "max": 614254,
+      "p99": 614254,
+      "median": 521172,
+      "mean": 521268.431
+     },
+     "HeartbeatTime": {
+      "p95": 0.239,
+      "max": 0.294,
+      "p99": 0.294,
+      "median": 0.095,
+      "mean": 0.108
+     },
+     "memoryStart": 3891.559,
+     "viewport": "1919, 1079",
+     "elapsed": 7.003,
+     "RenderCPUFrameTime": {
+      "p95": 13.088,
+      "max": 16.252,
+      "p99": 16.252,
+      "median": 4.336,
+      "mean": 5.308
+     },
+     "over33": 3
+    }
+   ]
+  },
+  "livraison": {
+   "synthese": {
+    "fps": 58.45,
+    "frames": 1229,
+    "elapsed": 21.025,
+    "over20": 66,
+    "over33": 0,
+    "max": 30.701,
+    "meanP95": 20.663,
+    "meanP99": 26.312,
+    "memory": 5011.213,
+    "texture": 48.321,
+    "mesh": 10.774,
+    "RenderCPUFrameTime": 5.371,
+    "RenderGPUFrameTime": 1.053,
+    "HeartbeatTime": 0.1,
+    "PhysicsStepTime": 0.03,
+    "DataReceiveKbps": 332.086,
+    "DataSendKbps": 23.968,
+    "ShadowsTriangleCount": 1011749.174,
+    "SceneDrawcallCount": 138.16,
+    "SceneTriangleCount": 485665.498,
+    "ContactsCount": 0
+   },
+   "series": [
+    {
+     "UI3DDrawcallCount": {
+      "p95": 0,
+      "max": 0,
+      "p99": 0,
+      "median": 0,
+      "mean": 0
+     },
+     "ShadowsDrawcallCount": {
+      "p95": 218,
+      "max": 222,
+      "p99": 222,
+      "median": 209,
+      "mean": 208.493
+     },
+     "ContactsCount": {
+      "p95": 0,
+      "max": 0,
+      "p99": 0,
+      "median": 0,
+      "mean": 0
+     },
+     "phases": {
+      "Playing": 90
+     },
+     "frames": 409,
+     "memoryEnd": 4987.625,
+     "UI2DDrawcallCount": {
+      "p95": 94,
+      "max": 94,
+      "p99": 94,
+      "median": 92,
+      "mean": 92.072
+     },
+     "DataSendKbps": {
+      "p95": 25.637,
+      "max": 25.932,
+      "p99": 25.932,
+      "median": 24.294,
+      "mean": 23.896
+     },
+     "PhysicsStepTime": {
+      "p95": 0.12,
+      "max": 0.248,
+      "p99": 0.248,
+      "median": 0.028,
+      "mean": 0.042
+     },
+     "over20": 23,
+     "memoryTags": {
+      "LuaHeap": 780.612,
+      "Gui": 30.358,
+      "Script": 285.634,
+      "Animation": 0.02,
+      "GraphicsSpatialHash": 0.91,
+      "Internal": 2076.543,
+      "PhysicsCollision": 0.003,
+      "Instances": 111.062,
+      "Sounds": 11.761,
+      "GraphicsMeshParts": 10.938,
+      "GraphicsParts": 9.99,
+      "GraphicsParticles": 11.91,
+      "BaseParts": 18.332,
+      "Signals": 10.22,
+      "HttpCache": 0.097,
+      "GraphicsTexture": 48.321
+     },
+     "MovingPrimitivesCount": {
+      "p95": 1477,
+      "max": 1484,
+      "p99": 1484,
+      "median": 1457,
+      "mean": 1458.319
+     },
+     "PrimitivesCount": {
+      "p95": 5494,
+      "max": 5494,
+      "p99": 5494,
+      "median": 5494,
+      "mean": 5494
+     },
+     "ShadowsTriangleCount": {
+      "p95": 1146285,
+      "max": 1161927,
+      "p99": 1161927,
+      "median": 1082269,
+      "mean": 1028971.319
+     },
+     "intervalMs": {
+      "p95": 21.694,
+      "max": 30.701,
+      "p99": 25.528,
+      "median": 16.745,
+      "mean": 17.123
+     },
+     "snapshots": 90,
+     "SceneDrawcallCount": {
+      "p95": 143,
+      "max": 154,
+      "p99": 154,
+      "median": 135,
+      "mean": 135.797
+     },
+     "RenderGPUFrameTime": {
+      "p95": 9.75,
+      "max": 15.373,
+      "p99": 15.373,
+      "median": 0,
+      "mean": 1.429
+     },
+     "InstanceCount": {
+      "p95": 74549,
+      "max": 74549,
+      "p99": 74549,
+      "median": 74549,
+      "mean": 74549
+     },
+     "fps": 58.401,
+     "DataReceiveKbps": {
+      "p95": 376.226,
+      "max": 383.151,
+      "p99": 383.151,
+      "median": 339.594,
+      "mean": 328.634
+     },
+     "SceneTriangleCount": {
+      "p95": 549944,
+      "max": 570598,
+      "p99": 570598,
+      "median": 468708,
+      "mean": 478915.971
+     },
+     "HeartbeatTime": {
+      "p95": 0.262,
+      "max": 0.378,
+      "p99": 0.378,
+      "median": 0.103,
+      "mean": 0.12
+     },
+     "memoryStart": 4985.789,
+     "viewport": "1919, 1079",
+     "elapsed": 7.003,
+     "RenderCPUFrameTime": {
+      "p95": 14.959,
+      "max": 15.723,
+      "p99": 15.723,
+      "median": 4.602,
+      "mean": 5.573
+     },
+     "over33": 0
+    },
+    {
+     "UI3DDrawcallCount": {
+      "p95": 0,
+      "max": 0,
+      "p99": 0,
+      "median": 0,
+      "mean": 0
+     },
+     "ShadowsDrawcallCount": {
+      "p95": 216,
+      "max": 216,
+      "p99": 216,
+      "median": 202,
+      "mean": 204.188
+     },
+     "ContactsCount": {
+      "p95": 0,
+      "max": 0,
+      "p99": 0,
+      "median": 0,
+      "mean": 0
+     },
+     "phases": {
+      "Playing": 89
+     },
+     "frames": 409,
+     "memoryEnd": 5013.566,
+     "UI2DDrawcallCount": {
+      "p95": 94,
+      "max": 94,
+      "p99": 94,
+      "median": 92,
+      "mean": 91.87
+     },
+     "DataSendKbps": {
+      "p95": 25.601,
+      "max": 26.562,
+      "p99": 26.562,
+      "median": 24.46,
+      "mean": 24.066
+     },
+     "PhysicsStepTime": {
+      "p95": 0.079,
+      "max": 0.086,
+      "p99": 0.086,
+      "median": 0.006,
+      "mean": 0.018
+     },
+     "over20": 23,
+     "memoryTags": {
+      "LuaHeap": 780.966,
+      "Gui": 30.349,
+      "Script": 285.634,
+      "Animation": 0.02,
+      "GraphicsSpatialHash": 0.934,
+      "Internal": 2089.511,
+      "PhysicsCollision": 0.003,
+      "Instances": 111.54,
+      "Sounds": 11.761,
+      "GraphicsMeshParts": 10.692,
+      "GraphicsParts": 9.995,
+      "GraphicsParticles": 11.904,
+      "BaseParts": 19.875,
+      "Signals": 10.273,
+      "HttpCache": 0.096,
+      "GraphicsTexture": 48.322
+     },
+     "MovingPrimitivesCount": {
+      "p95": 1475,
+      "max": 1482,
+      "p99": 1482,
+      "median": 1458,
+      "mean": 1456.42
+     },
+     "PrimitivesCount": {
+      "p95": 5494,
+      "max": 5494,
+      "p99": 5494,
+      "median": 5494,
+      "mean": 5494
+     },
+     "ShadowsTriangleCount": {
+      "p95": 1129081,
+      "max": 1133861,
+      "p99": 1133861,
+      "median": 989705,
+      "mean": 1000994.391
+     },
+     "intervalMs": {
+      "p95": 21.194,
+      "max": 29.47,
+      "p99": 27.047,
+      "median": 16.777,
+      "mean": 17.139
+     },
+     "snapshots": 89,
+     "SceneDrawcallCount": {
+      "p95": 158,
+      "max": 159,
+      "p99": 159,
+      "median": 140,
+      "mean": 139.754
+     },
+     "RenderGPUFrameTime": {
+      "p95": 8.082,
+      "max": 10.757,
+      "p99": 10.757,
+      "median": 0,
+      "mean": 0.918
+     },
+     "InstanceCount": {
+      "p95": 74549,
+      "max": 74549,
+      "p99": 74549,
+      "median": 74549,
+      "mean": 74549
+     },
+     "fps": 58.346,
+     "DataReceiveKbps": {
+      "p95": 391.579,
+      "max": 408.209,
+      "p99": 408.209,
+      "median": 339.892,
+      "mean": 339.941
+     },
+     "SceneTriangleCount": {
+      "p95": 582332,
+      "max": 591276,
+      "p99": 591276,
+      "median": 489218,
+      "mean": 501593.594
+     },
+     "HeartbeatTime": {
+      "p95": 0.248,
+      "max": 0.336,
+      "p99": 0.336,
+      "median": 0.098,
+      "mean": 0.107
+     },
+     "memoryStart": 5015.414,
+     "viewport": "1919, 1079",
+     "elapsed": 7.01,
+     "RenderCPUFrameTime": {
+      "p95": 5.27,
+      "max": 16.844,
+      "p99": 16.844,
+      "median": 4.489,
+      "mean": 4.917
+     },
+     "over33": 0
+    },
+    {
+     "UI3DDrawcallCount": {
+      "p95": 0,
+      "max": 0,
+      "p99": 0,
+      "median": 0,
+      "mean": 0
+     },
+     "ShadowsDrawcallCount": {
+      "p95": 216,
+      "max": 217,
+      "p99": 217,
+      "median": 206,
+      "mean": 206.928
+     },
+     "ContactsCount": {
+      "p95": 0,
+      "max": 0,
+      "p99": 0,
+      "median": 0,
+      "mean": 0
+     },
+     "phases": {
+      "Playing": 92
+     },
+     "frames": 411,
+     "memoryEnd": 5032.449,
+     "UI2DDrawcallCount": {
+      "p95": 94,
+      "max": 94,
+      "p99": 94,
+      "median": 92,
+      "mean": 92.203
+     },
+     "DataSendKbps": {
+      "p95": 25.685,
+      "max": 27.139,
+      "p99": 27.139,
+      "median": 24.275,
+      "mean": 23.942
+     },
+     "PhysicsStepTime": {
+      "p95": 0.12,
+      "max": 0.164,
+      "p99": 0.164,
+      "median": 0.017,
+      "mean": 0.031
+     },
+     "over20": 20,
+     "memoryTags": {
+      "LuaHeap": 782.125,
+      "Gui": 30.347,
+      "Script": 285.634,
+      "Animation": 0.02,
+      "GraphicsSpatialHash": 0.931,
+      "Internal": 2095.195,
+      "PhysicsCollision": 0.003,
+      "Instances": 111.794,
+      "Sounds": 11.761,
+      "GraphicsMeshParts": 10.692,
+      "GraphicsParts": 10.099,
+      "GraphicsParticles": 11.91,
+      "BaseParts": 20.198,
+      "Signals": 10.27,
+      "HttpCache": 0.107,
+      "GraphicsTexture": 48.321
+     },
+     "MovingPrimitivesCount": {
+      "p95": 1477,
+      "max": 1484,
+      "p99": 1484,
+      "median": 1458,
+      "mean": 1457.319
+     },
+     "PrimitivesCount": {
+      "p95": 5494,
+      "max": 5494,
+      "p99": 5494,
+      "median": 5494,
+      "mean": 5494
+     },
+     "ShadowsTriangleCount": {
+      "p95": 1128219,
+      "max": 1133177,
+      "p99": 1133177,
+      "median": 995125,
+      "mean": 1005281.812
+     },
+     "intervalMs": {
+      "p95": 19.101,
+      "max": 29.513,
+      "p99": 26.362,
+      "median": 16.765,
+      "mean": 17.061
+     },
+     "snapshots": 92,
+     "SceneDrawcallCount": {
+      "p95": 151,
+      "max": 154,
+      "p99": 154,
+      "median": 136,
+      "mean": 138.928
+     },
+     "RenderGPUFrameTime": {
+      "p95": 6.826,
+      "max": 8.392,
+      "p99": 8.392,
+      "median": 0,
+      "mean": 0.812
+     },
+     "InstanceCount": {
+      "p95": 74549,
+      "max": 74549,
+      "p99": 74549,
+      "median": 74549,
+      "mean": 74549
+     },
+     "fps": 58.612,
+     "DataReceiveKbps": {
+      "p95": 365.996,
+      "max": 385.028,
+      "p99": 385.028,
+      "median": 332.981,
+      "mean": 327.683
+     },
+     "SceneTriangleCount": {
+      "p95": 520534,
+      "max": 535304,
+      "p99": 535304,
+      "median": 469128,
+      "mean": 476486.928
+     },
+     "HeartbeatTime": {
+      "p95": 0.176,
+      "max": 0.241,
+      "p99": 0.241,
+      "median": 0.06,
+      "mean": 0.072
+     },
+     "memoryStart": 5034.234,
+     "viewport": "1919, 1079",
+     "elapsed": 7.012,
+     "RenderCPUFrameTime": {
+      "p95": 15.873,
+      "max": 16.597,
+      "p99": 16.597,
+      "median": 4.456,
+      "mean": 5.622
+     },
+     "over33": 0
+    }
+   ]
+  }
+ },
+ "definitionTransitions": "ms depuis le clic jusqu'à la page interactive sous 25 % de transparence puis opacité totale et couche de sortie masquée. Ordre Carrière manager, joueur, équipe, entraînement, paramètres, match.",
+ "transitions": {
+  "timingAvant": {
+   "Tactics": {
+    "full": 1622,
+    "ready": 1555
+   },
+   "Career": {
+    "full": 1306,
+    "ready": 1223
+   },
+   "Academy": {
+    "full": 260,
+    "ready": 143
+   },
+   "PlayerCareer": {
+    "full": 1525,
+    "ready": 1443
+   },
+   "Settings": {
+    "full": 254,
+    "ready": 153
+   },
+   "Match": {
+    "full": 259,
+    "ready": 142
+   }
+  },
+  "timingApres": {
+   "Tactics": {
+    "full": 1188,
+    "ready": 1105
+   },
+   "Career": {
+    "full": 1133,
+    "ready": 1050
+   },
+   "Academy": {
+    "full": 254,
+    "ready": 155
+   },
+   "PlayerCareer": {
+    "full": 1192,
+    "ready": 1111
+   },
+   "Settings": {
+    "full": 266,
+    "ready": 151
+   },
+   "Match": {
+    "full": 259,
+    "ready": 142
+   }
+  },
+  "timingRelease": {
+   "Tactics": {
+    "full": 1172,
+    "ready": 1089
+   },
+   "Career": {
+    "full": 1134,
+    "ready": 1052
+   },
+   "Academy": {
+    "full": 256,
+    "ready": 154
+   },
+   "PlayerCareer": {
+    "full": 1196,
+    "ready": 1113
+   },
+   "Settings": {
+    "full": 257,
+    "ready": 159
+   },
+   "Match": {
+    "full": 262,
+    "ready": 146
+   }
+  }
+ },
+ "essais": {
+  "hdFinal": {
+   "viewport": "1919, 1079",
+   "issues": [],
+   "passed": true,
+   "checks": {
+    "Controls": 307,
+    "Tactics": 106,
+    "Academy": 46,
+    "FreeArena": 7,
+    "PlayerCareer": 44,
+    "Match": 36,
+    "Career": 19,
+    "MatchSetup": 20,
+    "Settings": 33,
+    "Stats": 16,
+    "Menu": 13
+   }
+  },
+  "qhdFinal": {
+   "viewport": "2559, 1440",
+   "issues": [],
+   "passed": true,
+   "checks": {
+    "Controls": 307,
+    "Tactics": 106,
+    "Academy": 46,
+    "FreeArena": 7,
+    "PlayerCareer": 44,
+    "Match": 36,
+    "Career": 19,
+    "MatchSetup": 20,
+    "Settings": 33,
+    "Stats": 16,
+    "Menu": 13
+   }
+  },
+  "portFinal": {
+   "viewport": "401, 778",
+   "issues": [],
+   "passed": true,
+   "checks": {
+    "Controls": 323,
+    "Tactics": 106,
+    "Academy": 46,
+    "FreeArena": 7,
+    "PlayerCareer": 51,
+    "Match": 36,
+    "Career": 19,
+    "MatchSetup": 20,
+    "Settings": 33,
+    "Stats": 16,
+    "Menu": 13
+   }
+  },
+  "landFinal": {
+   "viewport": "750, 381",
+   "issues": [],
+   "passed": true,
+   "checks": {
+    "Controls": 323,
+    "Tactics": 106,
+    "Academy": 46,
+    "FreeArena": 7,
+    "PlayerCareer": 51,
+    "Match": 36,
+    "Career": 19,
+    "MatchSetup": 20,
+    "Settings": 33,
+    "Stats": 16,
+    "Menu": 12
+   }
+  },
+  "tabFinal": {
+   "viewport": "1179, 819",
+   "issues": [],
+   "passed": true,
+   "checks": {
+    "Controls": 323,
+    "Tactics": 106,
+    "Academy": 46,
+    "FreeArena": 7,
+    "PlayerCareer": 44,
+    "Match": 36,
+    "Career": 19,
+    "MatchSetup": 20,
+    "Settings": 33,
+    "Stats": 16,
+    "Menu": 13
+   }
+  },
+  "menu-layoutFinal": {
+   "viewport": "1919, 1079",
+   "issues": [],
+   "passed": true,
+   "checks": {
+    "Controls": 149,
+    "Tactics": 13,
+    "Academy": 28,
+    "FreeArena": 14,
+    "PlayerCareer": 6,
+    "Match": 49,
+    "Career": 6,
+    "MatchSetup": 54,
+    "Settings": 59,
+    "Stats": 11,
+    "Menu": 73
+   }
+  },
+  "menu-cameraFinal": {
+   "clearance": 3.141058349609375,
+   "movingFrames": 68,
+   "checks": 16
+  },
+  "menu-motionFinal": {
+   "frames": {
+    "exit": 4,
+    "title": 9,
+    "entry": 12,
+    "moving": 11,
+    "blur": 21
+   },
+   "checks": 16
+  },
+  "menu-navigationFinal": {
+   "checkedStates": 26
+  },
+  "buttonsFinal": {
+   "Result": "Pass",
+   "Checks": 150
+  },
+  "padFinal": {
+   "trip": 0.9165121000041836,
+   "checks": 71,
+   "peak": 11.985052108764648,
+   "hidden": 56,
+   "secondsAfterFocus": 0.1256950000024517
+  },
+  "iconFinal": {
+   "minimumInset": 3,
+   "samples": 120,
+   "glyphs": 30,
+   "scale": 1
+  },
+  "pauseFinalTest": {
+   "resumed": true,
+   "samples": 95
+  },
+  "profiles229": {
+   "conflictProtected": true,
+   "bindingsRestored": true,
+   "playerRound": 2,
+   "managerRound": 2,
+   "xp": 154
+  },
+  "broadcast229": {
+   "misses": 0,
+   "x": 0.8673693339743902,
+   "frames": 7020,
+   "y": 0.8376817977878435
+  },
+  "detail229": {
+   "contact": 0,
+   "maxRadians": 0.0006905339541845024,
+   "primary": 15,
+   "full": 7,
+   "links": 282
+  },
+  "kitsAgain229": {
+   "actors": 25,
+   "woven": 25,
+   "meshes": 429,
+   "links": 982
+  },
+  "replay-fidelity229": {
+   "maxPositionError": 0,
+   "distance": 25.832412719726562,
+   "compared": 2416,
+   "sampleCount": 52,
+   "maxAxisError": 0.00007921379437902942
+  }
+ },
+ "partie": {
+  "Double": 0,
+  "Trace": [
+   [
+    0.6,
+    "Menu  ",
+    0
+   ],
+   [
+    6.5,
+    "Kickoff Intro Kickoff",
+    0
+   ],
+   [
+    11.2,
+    "Kickoff  Kickoff",
+    0
+   ],
+   [
+    15.1,
+    "Playing  ",
+    0
+   ],
+   [
+    26.5,
+    "Goal Goal ",
+    1026
+   ],
+   [
+    29,
+    "Goal  ",
+    1028
+   ],
+   [
+    31.1,
+    "Paused  ",
+    1030
+   ],
+   [
+    36.1,
+    "Goal  ",
+    1030
+   ],
+   [
+    36.4,
+    "Kickoff  Kickoff",
+    1031
+   ],
+   [
+    45.4,
+    "Playing  ",
+    1040
+   ],
+   [
+    59.5,
+    "Goal Goal ",
+    2306
+   ],
+   [
+    62,
+    "Goal  ",
+    2308
+   ],
+   [
+    64.5,
+    "Kickoff  Kickoff",
+    2311
+   ],
+   [
+    76,
+    "Playing  ",
+    2322
+   ],
+   [
+    80.9,
+    "Halftime Halftime ",
+    2760
+   ],
+   [
+    83.6,
+    "Kickoff  Kickoff",
+    2700
+   ],
+   [
+    84.4,
+    "Playing  ",
+    2701
+   ],
+   [
+    91.2,
+    "Paused  ",
+    3315
+   ],
+   [
+    93.9,
+    "Playing  ",
+    3315
+   ],
+   [
+    99.2,
+    "Goal Goal ",
+    3798
+   ],
+   [
+    101.7,
+    "Goal  ",
+    3800
+   ],
+   [
+    104.3,
+    "Kickoff  Kickoff",
+    3803
+   ],
+   [
+    109.8,
+    "Playing  ",
+    3808
+   ],
+   [
+    127.5,
+    "Fulltime Fulltime ",
+    5400
+   ],
+   [
+    130.5,
+    "Fulltime  ",
+    5400
+   ],
+   [
+    144,
+    "Menu  ",
+    5400
+   ]
+  ],
+  "Frames": 8431,
+  "Score": "0:3"
+ },
+ "contactsSequence": [
+  [
+   "pass",
+   "H10"
+  ],
+  [
+   "receive",
+   "H07"
+  ],
+  [
+   "dribble",
+   "H07"
+  ],
+  [
+   "dribble",
+   "H07"
+  ],
+  [
+   "dribble",
+   "H07"
+  ],
+  [
+   "dribble",
+   "H07"
+  ],
+  [
+   "tackle",
+   "A10"
+  ],
+  [
+   "dribble",
+   "A10"
+  ],
+  [
+   "receive",
+   "H07"
+  ],
+  [
+   "dribble",
+   "H07"
+  ],
+  [
+   "dribble",
+   "H07"
+  ],
+  [
+   "dribble",
+   "H07"
+  ],
+  [
+   "dribble",
+   "H07"
+  ],
+  [
+   "dribble",
+   "H07"
+  ],
+  [
+   "dribble",
+   "H07"
+  ],
+  [
+   "dribble",
+   "H07"
+  ],
+  [
+   "dribble",
+   "H07"
+  ],
+  [
+   "dribble",
+   "H07"
+  ],
+  [
+   "pass",
+   "H07"
+  ],
+  [
+   "receive",
+   "H06"
+  ],
+  [
+   "dribble",
+   "H06"
+  ],
+  [
+   "dribble",
+   "H06"
+  ],
+  [
+   "receive",
+   "A10"
+  ],
+  [
+   "dribble",
+   "A10"
+  ],
+  [
+   "receive",
+   "H06"
+  ],
+  [
+   "dribble",
+   "H06"
+  ],
+  [
+   "tackle",
+   "A10"
+  ],
+  [
+   "dribble",
+   "A10"
+  ],
+  [
+   "dribble",
+   "A10"
+  ],
+  [
+   "pass",
+   "A10"
+  ],
+  [
+   "receive",
+   "A11"
+  ],
+  [
+   "dribble",
+   "A11"
+  ],
+  [
+   "dribble",
+   "A11"
+  ],
+  [
+   "dribble",
+   "A11"
+  ],
+  [
+   "dribble",
+   "A11"
+  ],
+  [
+   "dribble",
+   "A11"
+  ]
+ ],
+ "studioServerChecks": 319,
+ "cli": [
+  "Difficulty 1 | 0-0 | 1-1 shots | 1-55 completed passes | 0-0 saves | 1 restarts",
+  "Difficulty 2 | 0-0 | 3-1 shots | 1-37 completed passes | 0-0 saves | 1 restarts",
+  "Difficulty 3 | 0-3 | 6-4 shots | 4-33 completed passes | 1-1 saves | 1 restarts",
+  "Three complete matches verified, with halftime, saves, goals, restarts, pause and replay.",
+  "319 targeted gameplay scenarios passed.",
+  "14 replay buffer checks passed (194 frames, 1909736 bytes).",
+  "6 shootout presentation checks passed."
+ ],
+ "ia": "27 focused AI scenarios passed."
+}
