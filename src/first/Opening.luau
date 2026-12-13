@@ -138,8 +138,12 @@ function Opening:mark(id, ok)
 	end
 	self.gui:SetAttribute("Resolved", count)
 	self.gui:SetAttribute("Deferred", fallback)
-	self.fill.Size = UDim2.fromScale(count / total, 1)
-	self.amount.Text = string.format("%02d / %02d", count, total)
+	-- Tween only up to the latest resolved milestone. No progress is credited by time.
+	if self.progressTween then
+		self.progressTween:Cancel()
+	end
+	self.progressTween = tween(self.fill, 0.22, { Size = UDim2.fromScale(count / total, 1) })
+	self.amount.Text = string.format("%d %%", math.floor(100 * count / total))
 	for _, item in
 		{
 			"game",
@@ -173,7 +177,7 @@ local function updateTip(self, serial)
 	self.tip.Text = tips[self.index]
 	self.tip.TextTransparency = 0.8
 	tween(self.tip, 0.21, { TextTransparency = 0 })
-	task.delay(3.25, updateTip, self, serial)
+	task.delay(2.35, updateTip, self, serial)
 end
 
 function Opening:setStage(stage)
@@ -218,17 +222,18 @@ function Opening:layout()
 	self.brand.Visible = self.stage ~= "Load" and not (compact and area and self.stage == "Tip")
 	if self.tipText then
 		local touch = Input.PreferredInput == Enum.PreferredInput.Touch
-		self.tipPad.Visible, self.tipKeys.Visible, self.tipPitch.Visible = not touch, not touch, touch
+		self.tipPad.Visible, self.tipKeys.Visible, self.tipPitch.Visible = true, not touch, touch
+		self.tipPitch.Position = UDim2.fromOffset(91, 1)
 		self.tipText.Text = if touch
-			then "Pouce gauche sur le joystick. À droite, maintiens pour doser la puissance. En défense, Passe devient Changer et Tir devient Tacle."
+			then "Joue avec une manette ou utilise l’écran tactile. Déplace-toi du pouce gauche et dose tes passes et tes tirs du pouce droit."
 			else self.desktopTip
 	end
 	self.hints.Position = UDim2.fromOffset(78, height - 101)
 	self.hints.Size = UDim2.fromOffset(width - 156, 68)
 	self.tip.Size = UDim2.fromOffset(width - 186, 60)
-	self.loading.Position = UDim2.fromOffset(78, height - 182)
+	self.loading.Position = UDim2.fromOffset(78, height - 192)
 	self.loading.Size = UDim2.fromOffset(width - 156, 53)
-	self.logo.Position = UDim2.fromOffset(74, center - 163)
+	self.logo.Position = UDim2.fromOffset(74, center - 137)
 	self.welcome.Position = UDim2.fromOffset(78, center - 158 * self.panelScale.Scale)
 	self.event.Position = UDim2.fromOffset(78, center - 127)
 	local diameter = if portrait
@@ -285,7 +290,7 @@ function Opening:boot()
 			{ 0.52, 2, 0.22 },
 			{ 0.555, 32, 0.08 },
 			{ 0.62, 94, 0.12 },
-			{ 0.665, 4, 0.9 },
+			{ 0.665, 4, 0.65 },
 			{ 0.69, 14, 0.63 },
 			{ 0.83, 280, 0.19 },
 			{ 0.955, 2, 0.34 },
@@ -297,6 +302,10 @@ function Opening:boot()
 		band.Position = UDim2.fromScale(strip[1], 0.5)
 		band.Size = UDim2.new(0, strip[2], 3, 0)
 		band.AnchorPoint, band.Rotation = Vector2.new(0.5, 0.5), 24
+		if i < 6 then
+			band.Position -= UDim2.fromOffset(72 + i * 24, 0)
+			tween(band, 1.9 + i * 0.23, { Position = UDim2.fromScale(strip[1], 0.5) })
+		end
 	end
 	local vignette = layer(art, "Lumière", pitch, 0.94)
 	vignette.Size, vignette.Position = UDim2.fromScale(4, 1), UDim2.fromScale(-1.5, 0)
@@ -312,6 +321,19 @@ function Opening:boot()
 	})
 	self.ball =
 		make("ImageLabel", canvas, "Ballon", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5) })
+	local stamp = layer(art, "Reflet", leaf, 0.14)
+	stamp.AnchorPoint = Vector2.new(0.5, 0.5)
+	stamp.Size = UDim2.fromScale(0.28, 3)
+	stamp.Position = UDim2.fromScale(0.58, 0.5)
+	stamp.Rotation = 24
+	make("UIGradient", stamp, "Dégradé", {
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.93, 0.05),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+	})
+	tween(stamp, 3.05, { Position = UDim2.fromScale(1.32, 0.5), BackgroundTransparency = 1 })
 	self.shade = layer(canvas, "Voile", pitch, 0)
 	make("UIGradient", self.shade, "Ombre", {
 		Transparency = NumberSequence.new({
@@ -326,6 +348,14 @@ function Opening:boot()
 	label(self.brand, "Nom", "PLEIN AXE", 48, 0, 290, 40, 25, heading, paper)
 	self.logo = layer(canvas, "Logo", pitch, 0)
 	self.logo.Size = UDim2.fromOffset(650, 300)
+	local accent = layer(self.logo, "Bande", leaf, 1)
+	accent.Position = UDim2.fromOffset(16, -43)
+	accent.Size = UDim2.fromOffset(0, 4)
+	accent.Rotation = 0
+	tween(accent, 0.56, { Size = UDim2.fromOffset(60, 4) })
+	local pre = label(self.logo, "Signature", "FOOTBALL    /    CENTRE DES RIVES", 92, -61, 561, 39, 19, mono, dim)
+	pre.TextTransparency = 1
+	tween(pre, 0.62, { TextTransparency = 0 })
 	self.event = layer(canvas, "Départ", pitch, 0)
 	self.event.Size = UDim2.fromOffset(700, 300)
 	self.kicker = label(self.event, "Compétition", "", 0, 0, 680, 39, 23, mono, leaf)
@@ -338,15 +368,15 @@ function Opening:boot()
 	self.panelScale = make("UIScale", self.welcome, "Échelle", {})
 	self.loading = layer(canvas, "Chargement", pitch, 0)
 	self.status = label(self.loading, "Étape", "INITIALISATION", 0, 0, 540, 36, 19, mono, paper)
-	self.amount =
-		label(self.loading, "Progression", string.format("00 / %02d", total), 0, 0, 132, 36, 20, mono, leaf)
+	self.amount = label(self.loading, "Progression", "0 %", 0, 0, 132, 36, 26, heading, leaf)
 	self.amount.AnchorPoint, self.amount.Position, self.amount.TextXAlignment =
 		Vector2.xAxis, UDim2.fromScale(1, 0), Enum.TextXAlignment.Right
-	local track = layer(self.loading, "Barre", paper, 0.21)
+	local track = layer(self.loading, "Barre", paper, 0.17)
 	track.Size = UDim2.new(1, 0, 0, 5)
 	track.Position = UDim2.fromOffset(0, 48)
 	self.fill = layer(track, "Réalisé", leaf, 1)
 	self.fill.Size = UDim2.fromScale(0, 1)
+	gradient(self.fill, 0, { { 0, Color3.fromRGB(21, 179, 128) }, { 0.84, leaf }, { 1, paper } })
 	self.hints = layer(canvas, "Astuces", pitch, 0)
 	local bullet = layer(self.hints, "Repère", leaf, 1)
 	bullet.Size, bullet.Position, bullet.Rotation = UDim2.fromOffset(7, 19), UDim2.fromOffset(4, 4), 17
@@ -406,12 +436,17 @@ function Opening:boot()
 		)
 	end
 	self:mark("logo", logo ~= nil)
-	self.ball.Rotation = -12
-	tween(self.ball, 0.86, { Rotation = 0 })
+	self.ball.Rotation = -23
+	tween(self.ball, 3.3, { Rotation = 4 })
 end
 
 function Opening:buildTip(icons, accept, play)
 	local panel = self.welcome
+	Input:GetPropertyChangedSignal("PreferredInput"):Connect(function()
+		if self.stage == "Tip" then
+			self:layout()
+		end
+	end)
 	self.badge = icons.mount(self.event, "Pitch", 0, -3, 44, leaf)
 	self.kicker.Position = UDim2.fromOffset(62, 0)
 	local function icon(parent, name, x, y, size, color, alt)
@@ -426,6 +461,7 @@ function Opening:buildTip(icons, accept, play)
 	self.tipPad = icon(panel, "Gamepad", 0, 0, 66, leaf, "A")
 	self.tipKeys = icon(panel, "Keyboard", 91, 4, 58, paper, "K")
 	label(panel, "Titre", "Avant le coup d’envoi", 0, 79, 655, 62, 43, heading, paper)
+	label(panel, "Materiel", "COMMANDES", 182, 8, 303, 46, 19, mono, leaf)
 	local quote = label(
 		panel,
 		"Message",
@@ -511,8 +547,13 @@ function Opening:ready()
 end
 
 function Opening:prompt()
+	if self.progressTween then
+		self.progressTween:Cancel()
+	end
+	self.fill.Size = UDim2.fromScale(count / total, 1)
 	self:setStage("Tip")
 	self.focus = 1
+	tween(self.ball, 0.85, { Rotation = 11 })
 	for _, v in self.welcome:GetDescendants() do
 		if v:IsA("TextLabel") then
 			v.TextTransparency = 1
@@ -525,11 +566,14 @@ function Opening:prompt()
 end
 
 function Opening:transition(group, title, detail, angle)
-	self.ball.Rotation = angle - 17
+	if self.stage ~= "Tip" and self.stage ~= "Load" then
+		self.ball.Rotation = angle - 17
+	end
 	self.kicker.Text, self.headline.Text, self.detail.Text = group, title, detail
 	self:setStage("Transition")
-	self.back.BackgroundTransparency = 0.45
-	tween(self.back, 0.12, { BackgroundTransparency = 0 })
+	if self.back.BackgroundTransparency > 0 then
+		tween(self.back, 0.12, { BackgroundTransparency = 0 })
+	end
 	local destination = self.event.Position
 	self.event.Position -= UDim2.fromOffset(44, 0)
 	tween(self.event, 0.21, { Position = destination })
@@ -553,9 +597,12 @@ function Opening:reveal(done)
 		table.insert(reset, function()
 			item[key] = value
 		end)
-		tween(item, 0.19, { [key] = 1 })
+		tween(item, 0.26, { [key] = 1 })
 	end
 	for _, item in self.back:GetDescendants() do
+		if item:IsDescendantOf(self.welcome) and not self.welcome.Visible then
+			continue
+		end
 		if item:IsA("GuiObject") then
 			fade(item, "BackgroundTransparency")
 		end
@@ -568,7 +615,7 @@ function Opening:reveal(done)
 		end
 	end
 	fade(self.back, "BackgroundTransparency")
-	task.delay(if GuiService.ReducedMotionEnabled then 0 else 0.21, function()
+	task.delay(if GuiService.ReducedMotionEnabled then 0 else 0.28, function()
 		self.gui.Enabled = false
 		self.logo:ClearAllChildren()
 		self.stage = "Hidden"

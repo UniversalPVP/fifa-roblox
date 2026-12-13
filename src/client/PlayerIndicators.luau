@@ -94,6 +94,7 @@ function PlayerIndicators:update(state, camera)
 	local shootout = visible and state.phase == "Shootout"
 	local current = if live or takingRestart or shootout then camera:getModel(state.selected) else nil
 	local upcoming = if live
+			and not (state.academy and state.academy.intro and state.academy.lesson == "switch")
 			and state.nextSelected ~= state.selected
 			and not state.isPlayerCareer
 		then camera:getModel(state.nextSelected)

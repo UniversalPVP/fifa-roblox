@@ -40,12 +40,14 @@ for i, id in Catalog.Intro do
 	local first = open(i - 1)
 	check(first.lesson == id and first.progress == i - 1, id .. " : reprise")
 	check(#m.actors == 8 and #folder:GetChildren() == 8, id .. " : effectif")
+	local entry = first:tempo(m)
+	advance(17)
 	local slow = first:tempo(m)
-	advance(490)
+	advance(473)
 	check(first:isActive() and first.progress == i - 1, id .. " : attente sans validation")
 	check(first.helped and first:tempo(m) == 1, id .. " : sortie du ralenti")
 	if i > 2 and i < 10 then
-		check(slow < 0.6, id .. " : entrée au ralenti")
+		check(entry == 1 and slow < 0.7, id .. " : entrée au ralenti")
 	end
 	check(first:snapshot().mandatory, id .. " : accès protégé")
 	if id == "receive" then
@@ -62,6 +64,34 @@ for i, id in Catalog.Intro do
 		check(first.progress == 3 and first.tries > 0 and m.ball.owner == m.selected, "perte sans régression")
 	end
 end
+-- Follow the actual run into both gates. A held direction must not lose a
+-- movement tick or carry the receiver past the incoming feed.
+local course = open(0)
+local cut = course.cut
+for _ = 1, 130 do
+	m.input, m.inputAt, m.sprint = Vector3.xAxis, m.time, course.progress >= 1
+	advance(1)
+	if course.progress == 2 then
+		break
+	end
+	check(not course.nextAt, "course continue après la première porte")
+end
+check(course.progress == 2 and course.nextAt, "deux portes franchies")
+local x, speed = m.selected.pos.X, m.selected.vel.Magnitude
+advance(4)
+check(m.selected.pos.X > x and m.selected.vel.Magnitude < speed, "le joueur freine pendant la transition")
+for _ = 1, 200 do
+	m.input, m.inputAt, m.sprint = Vector3.xAxis, m.time, true
+	advance(1)
+	if course.received then
+		break
+	end
+end
+check(course.received and course.cut == cut and course.faults == 0, "réception sans coupure")
+course:finish(false, "Essai")
+check(course:snapshot().reframe and course.cut == cut, "fondu avant le changement de plan")
+advance(150)
+check(course.cut == cut + 1 and course.progress == 2 and course.faults == 1, "une seule coupe sur nouvel essai")
 local duel = open(6)
 m:action("switch", 0, Vector3.zero, 2)
 advance(76)

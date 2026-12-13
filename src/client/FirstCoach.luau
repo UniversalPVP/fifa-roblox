@@ -49,8 +49,16 @@ function Guide.instruction(d, settings, device, defending)
 		else "Oriente ta course"
 	local id = d.lesson
 	local help = d.assist
-	if d.resetIn then
-		return if d.turnover then (if id == "freedom" then "En jeu" else "Réessaie") else "Bravo", d.feedback, ""
+	if d.resetIn and (d.turnover or d.progress == d.target or d.lesson == "shoot") then
+		return if d.turnover
+			then (if id == "freedom" then "Remise en jeu" else "Nouvel essai")
+			elseif id == "shoot" then "But !"
+			else "Bien joué",
+			if id == "shoot" and not d.turnover
+				then "À toi de défendre."
+				elseif d.progress == d.target then "Fin de la première partie."
+				else d.feedback,
+			""
 	end
 	if id == "freedom" then
 		if d.contribution then
@@ -65,31 +73,29 @@ function Guide.instruction(d, settings, device, defending)
 	end
 	local title, tip, action
 	if id == "movement" then
-		title, action = "Rejoins le cercle", "move"
+		title, action = "Passe la porte", "move"
 		tip = if device == "touch"
 			then "Glisse le pouce à droite sur le joystick."
 			elseif device == "gamepad" then "Pousse le stick de déplacement vers la droite."
-			elseif settings.pcMode == 2 then "Place la souris dans le cercle."
+			elseif settings.pcMode == 2 then "Place la souris au-delà de la porte."
 			else "Avance vers la droite avec " .. Glyphs.label(settings, "keyboard", "moveRight") .. "."
 	elseif id == "sprint" then
 		title, action = "Accélère", "sprint"
 		tip = if help
-			then "Prends de l’élan et traverse le cercle au sprint."
+			then "Prends de l’élan et franchis la porte au sprint."
 			else "Maintiens le sprint pendant ta course."
 	elseif id == "receive" then
 		title, action = if d.received then "Conduis le ballon" else "Contrôle la passe", "move"
 		tip = if not d.received
 			then "Attends le ballon avant de partir."
 			elseif help then "Avance sans sprinter, ballon au pied."
-			else "Entre dans le cercle avec le ballon."
+			else "Traverse la porte avec le ballon."
 	elseif id == "short_pass" then
 		title, action = "Fais une passe", "pass"
-		tip = if help then aim .. " vers le cercle. Une pression suffit." else aim .. " vers le joueur entouré."
+		tip = if help then aim .. " vers la flèche. Appuie brièvement." else aim .. " vers le joueur marqué."
 	elseif id == "through" then
 		title, action = "Joue dans la course", "through"
-		tip = if help
-			then "Vise le cercle devant lui et relâche vite."
-			else "Joue en profondeur devant sa course."
+		tip = if help then "Vise les chevrons devant lui et relâche." else "Joue en profondeur devant sa course."
 	elseif id == "shoot" then
 		title, action = "Vise et tire", "shoot"
 		tip = if help
@@ -138,185 +144,273 @@ local function text(parent, name, x, y, w, h, size, color)
 	t.Parent = parent
 	return t
 end
+
+local tagByLesson =
+	{ short_pass = "PASSE", through = "APPEL", press = "PORTEUR", standing = "DUEL", switch = "DÉFENSEUR" }
+local function fit(label)
+	local constraint = Instance.new("UITextSizeConstraint")
+	constraint.MaxTextSize = label.TextSize
+	constraint.Parent = label
+	label.TextScaled = true
+end
+local function part(parent, name, size, pose, tint, fade)
+	local v = Instance.new("Part")
+	v.Name = name
+	v.Anchored, v.CanCollide, v.CanQuery, v.CanTouch, v.CastShadow = true, false, false, false, false
+	v.Material = Enum.Material.SmoothPlastic
+	v.Color, v.Transparency = tint, fade or 0
+	v.Size, v.CFrame = size, pose
+	v.Parent = parent
+	return v
+end
+local function localGate(mode, r)
+	local object = Instance.new("Model")
+	object.Name = "ReperesApprentissage"
+	object.WorldPivot = CFrame.identity
+	local fins = {}
+	local function chevrons(offset)
+		for index = 1, 2 do
+			local tip = offset + (index - 1) * 1.27
+			for _, side in { -1, 1 } do
+				local arm = part(
+					object,
+					"Sens",
+					Vector3.new(1.62, 0.054, 0.36),
+					CFrame.new(tip, 0.102, side * 0.56) * CFrame.Angles(0, side * 0.79, 0),
+					mint,
+					0.14
+				)
+				table.insert(fins, arm)
+			end
+		end
+	end
+	if mode == "gate" then
+		local x = -r * 0.51
+		for _, side in { -1, 1 } do
+			local z = side * r
+			local base = CFrame.new(x, 0, z)
+			part(object, "Socle", Vector3.new(0.83, 0.12, 0.8), base * CFrame.new(0, 0.08, 0), dark)
+			part(object, "Jalon", Vector3.new(0.22, 1.56, 0.22), base * CFrame.new(0, 0.89, 0), mint)
+			part(object, "Bande", Vector3.new(0.24, 0.23, 0.24), base * CFrame.new(0, 1.34, 0), dark)
+			part(object, "Pointe", Vector3.new(0.25, 0.14, 0.25), base * CFrame.new(0, 1.71, 0), paper)
+			part(
+				object,
+				"Ligne",
+				Vector3.new(0.22, 0.045, r * 0.61),
+				base * CFrame.new(0, 0.065, -side * r * 0.305),
+				mint,
+				0.07
+			)
+		end
+		chevrons(x + 0.18)
+	elseif mode == "run" then
+		chevrons(-0.58)
+	elseif mode == "goal" then
+		for _, y in { -1, 1 } do
+			for _, z in { -1, 1 } do
+				local corner = CFrame.new(-0.18, 2.38 + 1.79 * y, 2 * z)
+				part(object, "Angle", Vector3.new(0.16, 0.18, 1.13), corner * CFrame.new(0, 0, -0.52 * z), mint)
+				part(object, "Montant", Vector3.new(0.16, 1.02, 0.18), corner * CFrame.new(0, -0.5 * y, 0), mint)
+			end
+		end
+	end
+	return object, fins
+end
+
 function Guide.new(parent, settings)
-	local self = setmetatable({ settings = settings, pips = {}, dots = {}, ring = {} }, Guide)
+	local self = setmetatable({ settings = settings }, Guide)
 	local root = block(parent, "PremierePartie", dark, 0, 0)
 	root.Size, root.Visible, root.BackgroundTransparency = UDim2.fromScale(1, 1), false, 1
 	self.root = root
-	local board = block(root, "Consigne", dark, 448, 80, 8)
-	board.BackgroundTransparency = 0.085
+	local board = block(root, "Consigne", dark, 504, 85, 5)
+	board.BackgroundTransparency = 0.065
 	board.AnchorPoint = Vector2.new(0.5, 0)
 	self.board = board
 	self.scale = Instance.new("UIScale")
 	self.scale.Parent = board
-	self.counter = text(board, "Etape", 15, 7, 67, 30, 14, mint)
-	self.title = text(board, "Action", 77, 6, 224, 31, 19, paper)
-	self.tip = text(board, "Conseil", 15, 37, 418, 28, 16, paper)
-	self.tip.Font = Enum.Font.GothamMedium
-	self.keyBox = block(board, "Commande", mint, 120, 26, 5)
-	self.keyBox.Position = UDim2.fromOffset(314, 8)
-	self.key = text(self.keyBox, "Touche", 4, 1, 112, 24, 16, dark)
+	local counter = block(board, "Repere", mint, 57, 56, 4)
+	counter.Position = UDim2.fromOffset(11, 12)
+	self.badge = counter
+	self.counter = text(counter, "Etape", 0, 2, 57, 32, 26, dark)
+	self.counter.FontFace = Font.fromName("BuilderExtended", Enum.FontWeight.ExtraBold, Enum.FontStyle.Italic)
+	self.counter.TextXAlignment = Enum.TextXAlignment.Center
+	self.total = text(counter, "Total", 0, 33, 57, 17, 11, dark)
+	self.total.TextXAlignment = Enum.TextXAlignment.Center
+	self.title = text(board, "Action", 83, 9, 260, 32, 21, paper)
+	self.title.FontFace = Font.fromName("BuilderExtended", Enum.FontWeight.Bold)
+	self.tip = text(board, "Conseil", 83, 41, 410, 28, 17, Color3.fromRGB(215, 232, 224))
+	self.tip.Font = Enum.Font.BuilderSansMedium
+	self.keyBox = block(board, "Commande", paper, 128, 26, 4)
+	self.keyBox.Position = UDim2.fromOffset(364, 12)
+	self.key = text(self.keyBox, "Touche", 6, 1, 116, 24, 16, dark)
 	self.key.TextXAlignment = Enum.TextXAlignment.Center
 	for _, label in { self.tip, self.key, self.title } do
-		local ceiling = Instance.new("UITextSizeConstraint")
-		ceiling.MaxTextSize = label.TextSize
-		ceiling.Parent = label
-		label.TextScaled = true
+		fit(label)
 	end
-	for i = 1, 10 do
-		local p = block(board, "Progression", mint, 38, 3, 2)
-		p.Position = UDim2.fromOffset(15 + (i - 1) * 42, 69)
-		self.pips[i] = p
-	end
-	local function dot(name, width, color)
-		local f = block(root, name, color, width, width, 12)
-		f.AnchorPoint = Vector2.new(0.5, 0.5)
-		local border = Instance.new("UIStroke")
-		border.Color, border.Transparency, border.Thickness = dark, 0.49, 1
-		border.Parent = f
-		return f
-	end
-	for i = 1, 32 do
-		self.ring[i] = dot("Zone", 5, mint)
-	end
-	for i = 1, 7 do
-		self.dots[i] = dot("Trajet", 4, paper)
-	end
-	for _, group in { self.ring, self.dots } do
-		for _, mark in group do
-			mark.Visible = false
-		end
-	end
-	self.demo = dot("Exemple", 10, paper)
-	self.demo.Visible = false
-	self.slider = block(self.keyBox, "Dosage", dark, 4, 3, 1)
+	local track = block(board, "Progression", Color3.fromRGB(50, 87, 74), 480, 3, 2)
+	track.Position = UDim2.fromOffset(12, 76)
+	self.fill = block(track, "Acquis", mint, 0, 3, 2)
+	self.slider = block(self.keyBox, "Dosage", Color3.fromRGB(0, 143, 84), 0, 3, 1)
 	self.slider.Position = UDim2.fromOffset(3, 22)
+	local tag = block(root, "Appel", mint, 88, 22, 3)
+	self.tag = tag
+	tag.AnchorPoint = Vector2.new(0.5, 1)
+	self.tagScale = Instance.new("UIScale")
+	self.tagScale.Parent = tag
+	self.tagText = text(tag, "Role", 0, 0, 88, 22, 13, dark)
+	self.tagText.TextXAlignment = Enum.TextXAlignment.Center
+	self.arrow = block(tag, "Pointe", mint, 9, 9, 1)
+	self.arrow.Position = UDim2.fromOffset(40, 17)
+	self.arrow.Rotation = 45
+	self.blend = block(root, "ChangementDePlan", dark, 0, 0)
+	self.blend.Size = UDim2.fromScale(1, 1)
+	self.blend.BackgroundTransparency = 1
+	self.blend.ZIndex = 7
 	return self
+end
+
+function Guide:clearField()
+	if self.field then
+		self.field:Destroy()
+	end
+	self.field, self.style, self.fins = nil, nil, nil
+	self.tag.Visible = false
+end
+function Guide:hide()
+	if not self.root.Visible then
+		return
+	end
+	self:clearField()
+	self.root.Visible = false
+	self.last, self.lastCut, self.lastTitle = nil, nil, nil
+	self.blend.BackgroundTransparency = 1
 end
 
 function Guide:show(d, device, defence)
 	local title, tip, key = Guide.instruction(d, self.settings, device, defence)
 	local color = if d.turnover and d.resetIn then gold else mint
-	self.counter.Text = string.format("%02d / %02d", d.lessonIndex, d.target)
+	self.counter.Text = string.format("%02d", d.lessonIndex)
+	self.total.Text = "SUR " .. d.target
 	self.title.Text, self.tip.Text, self.key.Text = title, tip, key
 	self.keyBox.Visible = key ~= ""
-	self.title.Size = UDim2.fromOffset(if key == "" then 352 else 223, 31)
-	self.keyBox.BackgroundColor3 = color
-	if self.stamp ~= d.lessonIndex or self.text ~= title then
-		self.stamp, self.text = d.lessonIndex, title
+	self.title.Size = UDim2.fromOffset(if key == "" then 405 else 268, 32)
+	self.keyBox.BackgroundColor3 = if d.inFlight then mint else paper
+	self.badge.BackgroundColor3 = color
+	if self.lastTitle ~= title then
+		self.lastTitle = title
 		if self.tween then
 			self.tween:Cancel()
 		end
 		self.title.TextTransparency = 0
 		if not GuiService.ReducedMotionEnabled then
-			self.title.TextTransparency = 0.64
-			self.tween = TweenService:Create(self.title, TweenInfo.new(0.13), { TextTransparency = 0 })
+			self.title.TextTransparency = 0.47
+			self.tween = TweenService:Create(self.title, TweenInfo.new(0.145), { TextTransparency = 0 })
 			self.tween:Play()
 		end
 	end
-	for i, p in self.pips do
-		p.BackgroundTransparency = if i <= d.progress then 0 elseif i == d.lessonIndex then 0.1 else 0.79
-		p.BackgroundColor3 = if i <= d.progress then mint else paper
+	if self.value ~= d.progress then
+		if self.advance then
+			self.advance:Cancel()
+		end
+		local size = UDim2.fromScale(d.progress / d.target, 1)
+		if self.value and d.progress > self.value and not GuiService.ReducedMotionEnabled then
+			self.advance = TweenService:Create(self.fill, TweenInfo.new(0.22), { Size = size })
+			self.advance:Play()
+		else
+			self.fill.Size = size
+		end
+		self.value = d.progress
 	end
 end
 
-local function project(view, origin, dot, world, diameter)
-	local q, on = view:WorldToScreenPoint(world)
-	dot.Visible = on
-	if on then
-		dot.Position = UDim2.fromOffset(math.round(q.X - origin.X), math.round(q.Y - origin.Y))
-		dot.Size = UDim2.fromOffset(diameter, diameter)
-	end
-end
-function Guide:update(state, view, device, power)
+function Guide:update(state, view, device, power, models)
 	local d = state.academy
-	local live = d ~= nil and d.intro == true and state.phase == "Playing" and state.isHost ~= false
-	if self.root.Visible ~= live then
-		self.root.Visible = live
-		self.last = nil
-	end
-	if not live then -- Guided play never captures pointer or gamepad focus.
+	if not (d and d.intro and state.phase == "Playing" and state.isHost ~= false) then
+		self:hide()
 		return
 	end
+	self.root.Visible = true
+	local bounds, origin = self.root.AbsoluteSize, self.root.AbsolutePosition
 	local defence = (state.possession or state.lastSide) == "A"
-	local bounds = self.root.AbsoluteSize
-	local origin = self.root.AbsolutePosition
+	local compact = bounds.Y < 500
+	local reduced = GuiService.ReducedMotionEnabled
+	local now = os.clock()
 	if self.last ~= d or device ~= self.device or self.defence ~= defence then
 		self:show(d, device, defence)
 		self.last, self.device, self.defence = d, device, defence
+		if self.lastCut and self.lastCut ~= d.cut then
+			self.reveal = now
+		end
+		self.lastCut = d.cut
 	end
-	local compact = bounds.Y < 500
+	local alpha = if d.reframe
+		then math.clamp(1 - d.resetIn / 0.21, 0, 1)
+		elseif self.reveal then math.clamp(1 - (now - self.reveal) / 0.28, 0, 1)
+		else 0
+	self.blend.BackgroundTransparency = if reduced then 1 else 1 - alpha
 	self.scale.Scale =
-		math.clamp(math.min((bounds.X - (if compact then 140 else 22)) / 448, bounds.Y / 505), 0.56, 1.34)
+		math.clamp(math.min((bounds.X - (if compact then 170 else 22)) / 504, bounds.Y / 500), 0.52, 1.39)
 	local top = if bounds.X < 630 then math.max(12, 5 - origin.Y) + 52 elseif compact then 11 else 22
 	self.board.Position = UDim2.new(0.5, 0, 0, top)
-	local reduced = GuiService.ReducedMotionEnabled
-	local now = os.clock()
-	local phase = if reduced then 0.55 else (now * 0.73) % 1
-	self.slider.Visible = d.lesson == "shoot" and (power > 0 or d.assist)
+	self.slider.Visible = d.lesson == "shoot" and power > 0
 	if self.slider.Visible then
-		self.slider.Size =
-			UDim2.fromOffset(114 * (if power > 0 then power else if phase < 0.47 then phase * 1.1 else 0), 3)
+		self.slider.Size = UDim2.fromOffset(122 * power, 3)
 	end
-	local visible = d.zone ~= nil and not d.resetIn
-	-- Show when to hold and release, and link the timing to the example
-	-- moving along the line. No simulated input or scripted successful kick.
-	local preview = d.assist and not reduced and not d.resetIn and d.lesson ~= "freedom"
-	local hold = if d.lesson == "shoot" then 0.44 elseif d.lesson == "sprint" then 0.81 else 0.18
-	self.keyBox.BackgroundTransparency = if preview and phase < hold then 0.16 else 0
-	self.key.Position = UDim2.fromOffset(4, if preview and phase < hold then 2 else 1)
-	local place = d.zone
-	local arc = d.lesson == "shoot"
-	local wide = d.lesson == "movement"
-		or d.lesson == "sprint"
-		or (d.lesson == "receive" and d.received)
-		or d.lesson == "through"
-	local radius = if wide then d.radius else 1.63
-	local amount = math.clamp(math.floor(bounds.Y / 195 + 0.5), 2, 5)
-	if not visible then
-		if self.tracking then
-			for _, ring in { self.ring, self.dots } do
-				for _, dot in ring do
-					dot.Visible = false
-				end
-			end
-			self.demo.Visible = false
-			self.tracking = false
-		end
-		return
-	end
-	self.tracking = true
-	local y = if arc then 2.45 else 0.14
-	local center = Vector3.new(place.X, y, place.Z)
-	local axis = if arc then Vector3.yAxis else Vector3.xAxis
-	for i, dot in self.ring do
-		local angle = i * math.pi / 16
-		local world = center + (axis * math.cos(angle) + Vector3.zAxis * math.sin(angle)) * radius
-		project(view, origin, dot, world, amount + 1)
-	end
-	local src = if d.lesson == "receive" and not d.received then d.ball else d.origin
-	local dest = if d.lesson == "receive" and not d.received then d.origin else center
-	local travel = dest - src
-	local show = travel.Magnitude > radius + 1
-	for i, dot in self.dots do
-		if show then
-			local t = (i + phase) * 0.108
-			project(view, origin, dot, src + travel * t, amount)
-		else
-			dot.Visible = false
+	local id = d.lesson
+	local visible = d.zone and not d.resetIn and not d.inFlight
+	local geometry = if not visible
+		then nil
+		elseif id == "movement" or id == "sprint" or (id == "receive" and d.received) then "gate"
+		elseif id == "through" then "run"
+		elseif id == "shoot" then "goal"
+		else nil
+	if geometry ~= self.style or (geometry == "gate" and self.radius ~= d.radius) then
+		self:clearField()
+		if geometry then
+			self.field, self.fins = localGate(geometry, d.radius)
+			self.style, self.radius, self.target = geometry, d.radius, nil
+			self.field.Parent = view
 		end
 	end
-	if show and d.assist and not reduced then
-		local t = math.clamp((phase - 0.08) * 1.25, 0, 1)
-		project(
-			view,
-			origin,
-			self.demo,
-			src + travel * t + Vector3.yAxis * (if arc then 3 * t * (1 - t) else 0.3),
-			amount * 2 + 2
-		)
-	else
-		self.demo.Visible = false
+	if self.field then
+		if self.field.Parent ~= view then
+			self.field.Parent = view
+		end
+		if self.target ~= d.zone then
+			self.field:PivotTo(CFrame.new(d.zone))
+			self.target = d.zone
+		end
+		for i, arm in self.fins do
+			arm.Transparency = if d.assist and not reduced
+				then 0.23 + 0.19 * math.sin(now * 5 - math.ceil(i / 2) * 1.3)
+				else 0.08
+		end
+	end
+	-- Use the rendered head in the current frame. The network snapshot can be
+	-- a few poses behind the athlete, especially during the forward run.
+	local tag = tagByLesson[id]
+	local model = visible and tag and models:getModel(d.focusId)
+	local head = model and (model:FindFirstChild("Tête") or model.PrimaryPart)
+	self.tag.Visible = false
+	if head then
+		local world = head.Position + view.CFrame.UpVector * (head.Size.Y * 0.5 + 0.64)
+		local q, on = view:WorldToScreenPoint(world)
+		local factor = math.clamp(bounds.Y / 685, 0.76, 1.15)
+		local x, y = q.X - origin.X, q.Y - origin.Y
+		if
+			on
+			and y > top + self.board.AbsoluteSize.Y + 28 * factor
+			and x > 45 * factor
+			and x < bounds.X - 45 * factor
+		then
+			self.tagText.Text = tag
+			self.tagScale.Scale = factor
+			self.tag.Position = UDim2.fromOffset(x, y)
+			self.tag.Visible = true
+			local tint = if id == "press" or id == "standing" then gold else mint
+			self.tag.BackgroundColor3, self.arrow.BackgroundColor3 = tint, tint
+		end
 	end
 end
+
 return Guide

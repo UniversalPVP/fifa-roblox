@@ -387,6 +387,10 @@ Command.OnServerEvent:Connect(function(player, verb, payload)
 		return
 	end
 	if match.phase == "Menu" and Profiles.get(player.UserId).introStep < #Catalog.Intro then
+		-- Opening controls when we may enter the pitch, never the checkpoint.
+		if verb == "IntroReady" and budget.ready > -math.huge then
+			budget.enterPitch = true
+		end
 		return
 	end
 	if
@@ -582,13 +586,14 @@ local cohort = 0
 RunService.Heartbeat:Connect(function(frameTime)
 	if host and match.phase == "Menu" and not match.nextVisual then
 		local budget = budgets[host]
-		if budget and budget.ready > -math.huge and budget.profileRead > -math.huge then
+		if budget and budget.enterPitch and budget.profileRead > -math.huge then
 			local profile = Profiles.get(host.UserId)
 			if
 				profile.introStep < #Catalog.Intro
 				and (budget.profileLoaded or profile.preferenceStatus == "unavailable")
 			then
 				local setup = options({ mode = "FirstMatch", difficulty = 1 }, match)
+				budget.enterPitch = nil
 				setup.introProgress, setup.mandatory = profile.introStep, true
 				venueId, rotation = Venues.quick(setup.mode, false, nil, rotation)
 				match:start(setup, true)

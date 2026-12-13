@@ -282,7 +282,7 @@ function Camera:followPlayer(ball: Vector3, player: Vector3?, dt: number, academ
 	return self.focusOffset, self.focusSpread
 end
 
-local function fitAcademy(eye, target, fov, ball, zone, aspect, strength, player, guideBottom)
+local function fitAcademy(eye, target, fov, ball, zone, aspect, strength, player, guideBottom, lesson, rightLimit)
 	local view = CFrame.lookAt(eye, target)
 	local slope = math.tan(math.rad(fov * 0.5))
 	-- Keep the ball and exercise marker between the guide and the bottom controls.
@@ -292,16 +292,40 @@ local function fitAcademy(eye, target, fov, ball, zone, aspect, strength, player
 		top = math.min(top, slope * math.max(-0.30, 1 - 2 * guideBottom))
 	end
 	local lower, upper, backing = -math.huge, math.huge, 0
-	for _, point in { ball, zone, player } do
+	local points = { ball, zone, player }
+	-- Fit the complete mouth of the goal, not just the recommended corner.
+	if lesson == "shoot" then
+		for _, sign in { -1, 1 } do
+			local post = Vector3.new(Field.HalfLength, 0, sign * Field.GoalHalfWidth)
+			table.insert(points, post)
+			table.insert(points, post + Vector3.yAxis * Field.GoalHeight)
+		end
+	end
+	local fromRight, fromLeft = -math.huge, math.huge
+	local horizontal = slope * math.max(0.1, aspect)
+	local right = rightLimit or 0.81
+	for _, point in points do
 		local p = view:PointToObjectSpace(point)
 		local depth = -p.Z
 		lower = math.max(lower, p.Y - top * depth)
 		upper = math.min(upper, p.Y - bottom * depth)
-		backing = math.max(backing, math.abs(p.X) / (slope * math.max(0.7, aspect) * 0.88) - depth)
+		if lesson then
+			fromRight = math.max(fromRight, p.X - horizontal * right * depth)
+			fromLeft = math.min(fromLeft, p.X + horizontal * 0.76 * depth)
+		else
+			backing = math.max(backing, math.abs(p.X) / (slope * math.max(0.7, aspect) * 0.88) - depth)
+		end
 	end
 	backing = math.max(backing, (lower - upper) / (top - bottom) + 0.001)
+	-- Pan first. Only pull back if player and target cannot fit at this zoom.
+	local pan = 0
+	if lesson then
+		backing = math.max(backing, (fromRight - fromLeft) / (horizontal * (0.76 + right)))
+		pan =
+			math.max(fromRight - horizontal * right * backing, math.min(0, fromLeft + horizontal * 0.76 * backing))
+	end
 	local shift = math.max(lower - top * backing, math.min(0, upper - bottom * backing))
-	local offset = (view.UpVector * shift - view.LookVector * backing) * strength
+	local offset = (view.RightVector * pan + view.UpVector * shift - view.LookVector * backing) * strength
 	return eye + offset, target + offset
 end
 
@@ -468,11 +492,15 @@ function Camera:update(dt, phase, selected, mode, state, decision, preparation, 
 	local aspect = camera.ViewportSize.X / math.max(camera.ViewportSize.Y, 1)
 	local eye, target, fov
 	local dedicated = false
+	local lesson = state and state.academy
+	local cutId = lesson and lesson.intro and lesson.cut
+	local introCut = cutId and cutId ~= self.introCut
+	self.introCut = cutId
 	local tracked = self:trackBall(
 		if active and ball then ball.Position else nil,
 		dt,
 		movingPhases[phase] == true,
-		phaseChanged
+		phaseChanged or introCut
 	)
 	local previousAngle = self.replayAngle
 	self.replayAngle = nil
@@ -491,15 +519,20 @@ function Camera:update(dt, phase, selected, mode, state, decision, preparation, 
 		-- The guided course reuses one id for every lesson. The ball can be parked out of play.
 		local exercise = drill and (drill.lesson or drill.id)
 		if focus and drill and drill.intro and drill.zone then
-			local attention = if drill.slow then 0.49 else 0.36
-			point = focus.Position
-				:Lerp(drill.zone, attention)
-				:Lerp(tracked, if drill.lesson == "switch" then 0.10 else 0.23)
+			local attention = 0.37 + 0.15 * (1 - (drill.tempo or 1))
+			point = focus.Position:Lerp(drill.zone, attention):Lerp(
+				tracked,
+				if drill.lesson == "switch"
+						or drill.lesson == "movement"
+						or drill.lesson == "sprint"
+					then 0
+					else 0.19
+			)
 		elseif focus and (exercise == "movement" or exercise == "sprint" or exercise == "switch") then
 			point = if drill.zone then focus.Position:Lerp(drill.zone, 0.49) else focus.Position
 		end
 		local offset, spread =
-			self:followPlayer(point, focusPosition, dt, academy, phaseChanged and restart ~= nil)
+			self:followPlayer(point, focusPosition, dt, academy, introCut or (phaseChanged and restart ~= nil))
 		eye, target, fov = self:setPieceView(state, tracked, aspect)
 		if eye then
 			dedicated = true
@@ -509,8 +542,27 @@ function Camera:update(dt, phase, selected, mode, state, decision, preparation, 
 		end
 		if drill and not drill.free and drill.zone and (drill.zone - point).Magnitude < 66 then
 			local compact = math.clamp((600 - camera.ViewportSize.Y) / 110, 0, 1)
-			if compact > 0 then
+			if compact > 0 or drill.intro then
 				local guide = self.academyGuide
+				local lessonId = drill.intro and drill.lesson
+				local rightLimit
+				local buttonIndex = if lessonId == "through" then 4 elseif lessonId == "shoot" then 2 else nil
+				local slot = buttonIndex and self.lessonButtons and self.lessonButtons[buttonIndex]
+				if
+					slot
+					and slot.view.Visible
+					and game:GetService("UserInputService").PreferredInput == Enum.PreferredInput.Touch
+				then
+					local viewport = camera.ViewportSize
+					local start = slot.view.AbsolutePosition + GuiService:GetGuiInset()
+					if start.Y < viewport.Y * 0.65 then
+						rightLimit = math.clamp(
+							2 * (start.X - slot.view.AbsoluteSize.X * 0.32) / math.max(1, viewport.X) - 1,
+							0.22,
+							0.81
+						)
+					end
+				end
 				local limit = if not dedicated
 						and guide
 						and guide.Visible
@@ -525,9 +577,11 @@ function Camera:update(dt, phase, selected, mode, state, decision, preparation, 
 					point,
 					drill.zone,
 					aspect,
-					compact,
-					if limit then focusPosition else nil,
-					limit
+					if drill.intro then 1 else compact,
+					if limit or drill.intro then focusPosition else nil,
+					limit,
+					lessonId,
+					rightLimit
 				)
 			end
 		end
@@ -549,6 +603,7 @@ function Camera:update(dt, phase, selected, mode, state, decision, preparation, 
 	-- Cut between different camera positions, then track continuously within each shot.
 	-- Flying across the pitch from a goal close-up would obscure the next kick.
 	local cut = not self.target
+		or introCut
 		or enterReplay
 		or menuHandoff
 		or sceneCut

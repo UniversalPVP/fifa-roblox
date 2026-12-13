@@ -62,6 +62,28 @@ function Launch:reveal()
 	end)
 end
 
+-- Never start the live exercise underneath the welcome prompt. A separate
+-- server acknowledgement is needed when a new host takes over in the menu.
+function Launch:enter()
+	if self.pending == "IntroReady" then
+		return
+	end
+	local state = self.current
+	if not (state and state.isHost and state.phase == "Menu" and state.introPending) then
+		self:reveal()
+		return
+	end
+	self:lock(true)
+	self.pending, self.origin, self.begin = "IntroReady", "Menu", os.clock()
+	self.confirmed = false
+	self.deadline = self.begin + 5
+	self.nextRequest = self.begin + 1.5
+	Icons.set(Opening.badge, "Target", Opening.badge.ImageColor3)
+	Opening:transition("CENTRE DES RIVES", "PREMIÈRE PARTIE", "Sur le terrain avec tes coéquipiers", 32)
+	self.audio:preparePitch()
+	self.interface.send("IntroReady")
+end
+
 function Launch:loaded(hasProfile)
 	self.hasProfile = hasProfile
 	if hasProfile and self.remember then
@@ -76,7 +98,7 @@ function Launch:loaded(hasProfile)
 		and Opening.stage == "Tip"
 		and not Opening.leaving
 	then
-		self:reveal()
+		self:enter()
 	end
 end
 
@@ -90,7 +112,7 @@ function Launch.new(ui, input, audio)
 				self:loaded(true)
 			end
 		end
-		self:reveal()
+		self:enter()
 	end, function(cue)
 		audio:ui(cue)
 	end)
@@ -159,7 +181,11 @@ function Launch:request(verb, data, state)
 end
 
 function Launch:state(state)
+	self.current = state
 	Opening:mark("team")
+	if not self.locked and state.phase == "Menu" and state.isHost and state.introPending then
+		self:enter()
+	end
 	if self.pending == "PlayerNew" or self.pending == "CareerNew" then
 		if
 			(self.pending == "PlayerNew" and state.playerCareer) or (self.pending == "CareerNew" and state.career)
@@ -169,7 +195,8 @@ function Launch:state(state)
 	elseif self.pending and state.phase ~= "Menu" and state.phase ~= self.origin and not self.confirmed then
 		self.confirmed = true
 		self.venue = state.venue
-		self.deadline = os.clock() + (if state.academy then 0.22 else 1.65)
+		self.deadline = os.clock()
+			+ (if self.pending == "IntroReady" then 3 elseif state.academy then 0.65 else 1.65)
 	end
 end
 
@@ -179,7 +206,7 @@ function Launch:update(state)
 	end
 	local now = os.clock()
 	if Opening.stage == "Load" then
-		if state.phase == "Menu" and state.introPending then
+		if not self.current then
 			return
 		end
 		local scene = self.interface.menuScene
@@ -189,29 +216,39 @@ function Launch:update(state)
 		if scene.player.rig then
 			Opening:mark("rig")
 		end
-		if
-			now < self.deadline
-			and state.phase == "Menu"
-			and (not Opening:ready() or (not GuiService.ReducedMotionEnabled and now - Opening.started < 0.46))
-		then
+		local minimum = if GuiService.ReducedMotionEnabled then 0.72 else 3.15
+		if now - Opening.started < minimum or (now < self.deadline and not Opening:ready()) then
 			return
 		end
 		if state.phase == "Menu" and not self.interface.settings.hideControllerTip then
 			Opening:prompt()
 		else
-			self:reveal()
+			self:enter()
 		end
 		self.audio:preparePitch()
 	elseif Opening.stage == "Tip" and state.phase ~= "Menu" then
 		self:reveal()
 	elseif Opening.stage == "Transition" then
+		local first = self.pending == "IntroReady"
+		if first and not self.confirmed then
+			if not state.isHost or not state.introPending then
+				self:reveal()
+			elseif now > self.nextRequest then
+				self.nextRequest = now + 1.5
+				self.interface.send("IntroReady")
+			end
+			return
+		end
 		local ready = self.confirmed
 		if ready and self.venue then
 			local arena = workspace:FindFirstChild("PleinAxeArena")
 			local ground = arena and arena:FindFirstChild("Enceinte")
 			ready = ground and ground:GetAttribute("Id") == self.venue
 		end
-		if now >= self.deadline or (ready and (GuiService.ReducedMotionEnabled or now - self.begin >= 0.43)) then
+		local minimum = if first then 1.15 elseif state.academy then 0.64 else 0.43
+		if
+			now >= self.deadline or (ready and (GuiService.ReducedMotionEnabled or now - self.begin >= minimum))
+		then
 			self:reveal()
 		end
 	end

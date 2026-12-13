@@ -83,7 +83,9 @@ function First:tempo(m)
 	if self.freePlay or self.lesson == "movement" or self.lesson == "sprint" then
 		return 1
 	end
-	return T.Slow + (1 - T.Slow) * phase * phase * (3 - 2 * phase)
+	-- Ease into the slow section as well. No instantaneous velocity change at a hand-off.
+	local ramp = math.min(phase / 0.19, (1 - phase) / 0.81)
+	return 1 - (1 - T.Slow) * ramp * ramp * (3 - 2 * ramp)
 end
 
 -- Seed just the current situation on reconnect or retry. Live attacking play keeps
@@ -112,9 +114,13 @@ function First:prepare(m, reset)
 	local strike = split + T.Break + T.Lead
 	local pos = self.position
 	if reset or id == "switch" or self.freePlay then
+		self.cut = (self.cut or 0) + 1
+		self.refresh = true
 		m:clearInput()
 		for _, actor in m.actors do
 			actor.pendingTackle, actor.keeperPlay, actor.keeperHoldPoint = nil, nil, nil
+			actor.launch, actor.brakeTarget, actor.deceleration, actor.feint = nil, nil, nil, nil
+			actor.actionBall, actor.actionContact, actor.actionFoot = nil, nil, nil
 		end
 		pos(self.guard, point(goal - 1.6, 0), zero)
 		pos(self.keeper, point(-goal + 3, 0), zero)
@@ -186,7 +192,9 @@ function First:prepare(m, reset)
 		self.played = self.played or 0
 		self.contribution = self.contribution or false
 	end
-	if self.focus then
+	if id == "through" then
+		self.zone = self.lane
+	elseif self.focus then
 		self.zone = self.focus.pos
 	end
 end
@@ -202,6 +210,10 @@ function First:finish(ok, message)
 		self.faults += 1
 		self.tries += 1
 	end
+	if ok and self.lesson == "movement" then
+		self:prepare(self.match, false)
+		return
+	end
 	self.feedback, self.retry = message, not ok
 	self.nextAt = self.match.time
 		+ (
@@ -209,8 +221,9 @@ function First:finish(ok, message)
 				then 1.65
 				elseif not ok then T.RepeatDelay
 				elseif self.lesson == "shoot" then 0.84
-				elseif self.lesson == "movement" or self.lesson == "sprint" then 0.13
-				else 0.43
+				elseif self.lesson == "sprint" then 0.17
+				elseif self.lesson == "standing" then 0.62
+				else 0.26
 		)
 end
 
@@ -224,8 +237,19 @@ function First:checkTime(m, dt)
 		else
 			self:prepare(m, self.retry)
 		end
-	elseif self.inNet then
-		m.ball:stepGoal(self.inNet, m.time, dt)
+	else
+		-- Let the skeleton complete its stride, reception or follow-through while
+		-- the next instruction is pending. Nothing here can earn another step.
+		for _, player in m.actors do
+			player.intent, player.sprint = zero, false
+			Footballers.move(player, dt, m.time, player == m.ball.owner)
+		end
+		Footballers.separate(m.actors)
+		if self.inNet then
+			m.ball:stepGoal(self.inNet, m.time, dt)
+		elseif m.ball.owner then
+			m.ball:step(m.actors, m.time, dt, Rules.boundary, "H")
+		end
 	end
 	return true
 end
@@ -368,7 +392,7 @@ function First:direct(m)
 	local a, b, c, d = self.lead, self.wide, self.runner, self.rival
 	local id, now, ball = self.lesson, m.time, m.ball
 	local age = now - self.start
-	local sway = math.sin(age * 1.52)
+	local sway = math.sin(now * 1.52)
 	if self.index < 7 then
 		local x = m.selected.pos.X
 		steer(self.wing, point(x - 4, 10 + 2 * sway), 0.56)
@@ -377,6 +401,11 @@ function First:direct(m)
 		d.lookAt = Math.unit(Math.planar(ball.pos - d.pos))
 		if self.index < 4 then
 			steer(c, point(x + 20, 7 + sway), 0.62)
+			if id == "receive" and not self.received then
+				-- Let momentum dissipate instead of running past the feed on a held stick.
+				a.intent, a.sprint = zero, false
+				a.lookAt = Math.unit(Math.planar(ball.pos - a.pos), X)
+			end
 			if id == "receive" and not self.kicked and now >= self.release then
 				self.kicked = m:performKick(b, "pass", 0.22, a.pos - b.pos, a, 3, true)
 			end
@@ -408,6 +437,7 @@ function First:direct(m)
 		steer(self.wing, point(d.pos.X - 6, 13 - 2 * sway), 0.5)
 		d.lookAt = Math.unit(c.pos - d.pos, -X)
 		if id == "standing" then
+			steer(b, c.pos + point(-5, 6), 0.58)
 			steer(d, c.pos + X * (if self.helped then 2.45 else 2.78), 0.27)
 			if c.intent.Magnitude < 0.05 then
 				c.lookAt = Math.unit(d.pos - c.pos, X)
@@ -516,15 +546,18 @@ function First:step(m, dt)
 		then
 			self.sprintAt = m.time
 		end
-		if gap(actor.pos, self.zone) < self.radius then
+		if
+			math.abs(actor.pos.Z - self.zone.Z) < self.radius
+			and math.abs(actor.pos.X - self.zone.X) < self.radius * 0.51
+		then
 			if
 				id == "movement"
 				or (self.sprintAt and self.sprintAt > self.start and m.time - self.sprintAt < 0.23)
 			then
 				self:finish(true, if id == "movement" then "Bien placé" else "Bonne accélération")
 			elseif age > 0.65 then
-				self.zone = point(T.Start + T.Walk + T.Sprint + 8, 0)
-				self.helped = true
+				-- Someone walking through a sprint gate needs space to accelerate.
+				self:finish(false, "Maintiens le sprint avant la porte")
 			end
 		end
 	elseif id == "receive" then
@@ -535,7 +568,8 @@ function First:step(m, dt)
 		if
 			self.received
 			and ball.owner == actor
-			and gap(actor.pos, self.zone) < self.radius
+			and math.abs(actor.pos.Z - self.zone.Z) < self.radius
+			and math.abs(actor.pos.X - self.zone.X) < self.radius * 0.51
 			and gap(actor.pos, self.receivedAt) > 1.6
 		then
 			self:finish(true, "Bon contrôle")
@@ -597,6 +631,10 @@ function First:snapshot()
 		lesson = id,
 		lessonIndex = self.index,
 		zone = target,
+		focusId = self.focus and self.focus.id,
+		cut = self.cut,
+		reframe = self.nextAt ~= nil and (self.retry or self.lesson == "shoot" or self.lesson == "standing"),
+		inFlight = self.flight ~= nil,
 		radius = self.radius,
 		received = self.received,
 		assist = self.helped,
@@ -604,6 +642,7 @@ function First:snapshot()
 		resetIn = if self.nextAt then math.max(0, self.nextAt - m.time) else nil,
 		turnover = self.retry,
 		slow = self:tempo(m) < 0.85,
+		tempo = self:tempo(m),
 		seconds = if self.freePlay then math.max(0, math.ceil(T.PlayTime - self.played)) else nil,
 		contribution = self.contribution,
 		origin = m.selected.pos,

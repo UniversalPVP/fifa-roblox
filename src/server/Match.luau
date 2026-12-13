@@ -2386,6 +2386,10 @@ function Match:render(cohort: number?, stream: boolean?)
 	local ball = self.ball
 	local restart = self.restart
 	local displayBall, holder, holdWeight
+	if self.academy and self.academy.intro and self.academy.refresh then
+		cohort = nil
+		self.academy.refresh = nil
+	end
 	if restart then
 		displayBall, holder, holdWeight = Restarts.displayBall(restart, self.time, self.pendingKick)
 	elseif ball.owner and ball.owner.keeper and ball.catchUntil > self.time then

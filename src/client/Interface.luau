@@ -2270,6 +2270,7 @@ end
 function Interface:bindTouch(input)
 	self.input = input
 	self.touch = TouchPad:bind(self.hud, input, self.settings)
+	self.camera.lessonButtons = TouchPad.buttons
 end
 
 function Interface:refreshAcademyGuide()
@@ -2337,6 +2338,9 @@ function Interface:updateState(state)
 	local sceneOwnsScreen = scene ~= nil and scene.kind ~= "Miss" and not paused
 	local overlayWasVisible = self.overlay.Visible
 	self:refreshAcademyGuide()
+	if not (state.academy and state.academy.intro and phase == "Playing") then
+		self.firstCoach:hide()
+	end
 	self.overlay.Visible = paused or ((fulltime or halftime) and not sceneOwnsScreen)
 	self.hud.Visible = showMatchHud(state, self.overlay.Visible, self.camera.replaying)
 	if self.subPanel.Visible and (not paused or not state.substitutions) then
@@ -2882,11 +2886,12 @@ function Interface:updateFrame(power, dt)
 	end
 	self.hud.Visible = showMatchHud(state, self.overlay.Visible, self.camera.replaying)
 	if not self.hud.Visible then
+		self.firstCoach:hide()
 		TouchPad:update(state, false)
 		return
 	end
 	self:updateCoach(camera)
-	self.firstCoach:update(state, camera, ControlGlyphs.activeDevice(), power)
+	self.firstCoach:update(state, camera, ControlGlyphs.activeDevice(), power, self.camera)
 	if state.academy and state.academy.intro then
 		self.matchHud.radar.Visible, self.matchHud.selectedCard.Visible = false, false
 	end
@@ -2904,7 +2909,11 @@ function Interface:updateFrame(power, dt)
 	local restart, shootout = state.restart, state.shootout
 	local setPieceAiming = (restart and restart.ready and restart.canTake and restart.aim ~= nil)
 		or (shootout and shootout.side == "H" and shootout.stage == "Aim" and shootout.age ~= nil)
-	self.matchHud:showAim(self.input, camera, power)
+	self.matchHud:showAim(
+		if state.academy and state.academy.intro and state.academy.lesson ~= "freedom" then nil else self.input,
+		camera,
+		power
+	)
 	self.matchHud:showPower(
 		power,
 		self.overlay.Visible or setPieceAiming or self.matchHud.aimMark.Visible,

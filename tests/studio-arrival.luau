@@ -39,12 +39,20 @@ assert(choice:GetAttribute("Checked"), "Space toggles the checkbox")
 press(Enum.KeyCode.Left)
 press(Enum.KeyCode.Return)
 task.wait(0.28)
+assert(launch.Enabled and launch:GetAttribute("Stage") == "Transition", "No handoff to the pitch")
+deadline = os.clock() + 8
+local guide
+repeat
+	task.wait()
+	guide = gui.PleinAxe:FindFirstChild("PremierePartie", true)
+until (not launch.Enabled and guide and guide.Visible) or os.clock() > deadline
 assert(
-	not launch.Enabled and launch:GetAttribute("Stage") == "Hidden" and menu.Interactable and menu.Visible,
-	"Menu is usable"
+	launch:GetAttribute("Stage") == "Hidden" and not menu.Visible and guide and guide.Visible,
+	"First lesson missing"
 )
-assert(menu.Ecran.Contenu.Match.Visible, "Action leaked through the launch overlay")
+assert(workspace.CurrentCamera:FindFirstChild("ReperesApprentissage"), "Missing gate")
 return {
+	enteredPitch = true,
 	arrival = launch:GetAttribute("ArrivalTime"),
 	resolved = count,
 	total = total,

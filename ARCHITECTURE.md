@@ -1,5 +1,12 @@
 # Architecture
 
+## Accueil et guidage sur le terrain · 2.43.0
+
+- ReplicatedFirst/Opening construit l’affiche et anime la progression des 12 jalons. Launch attend le premier état serveur. L’affiche reste au moins 3,15 s ou 0,72 s avec les animations réduites. La borne de 4,5 s à partir de la création de Launch concerne les ressources restantes après réception de l'état. Aucun jalon ne peut être crédité par le temps.
+- Le serveur attend IntroReady de l’hôte dans Menu, la lecture du profil et sa résolution avant de lancer une première partie obligatoire. Cette intention ne contient ni score ni index. Continuer envoie le signal, tout comme l’option déjà enregistrée. Un renvoi espacé de 1,5 s couvre la course avec la lecture du profil. La carte de transition attend le changement de phase, puis l’enceinte dans la limite de 3 s. Les parties ordinaires gardent leur flux.
+- FirstMatch prolonge le freinage et les contacts pendant les intervalles entre consignes. La réception canalise l’élan avant la remise. Une coupe est identifiée uniquement lors d’un replacement. Match met alors les huit poses à jour ensemble, Camera réinitialise son suivi et FirstCoach fond vers le nouveau plan. Les transferts normaux gardent leur trajectoire.
+- FirstCoach installe les repères sans collision ni requête physique sous la caméra locale et les retire à la pause et en sortie. Il projette la tête du destinataire affiché, identifié par focusId. Le cadrage utilise les deux poteaux, la hauteur du but et le bord réel du bouton tactile. Les paramètres du match à onze sont inchangés.
+
 ## Première partie · 2.42.0
 
 - AcademyCatalog.Intro définit les dix étapes. Server attend les signaux de démarrage et le chargement du profil de l’hôte avant de créer une séance Academy. Le client ne décide ni du statut obligatoire ni de l’index initial. Une demande FirstMatch après déblocage est une répétition libre. Une partie reste réservée à l’hôte du serveur.

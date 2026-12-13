@@ -1,5 +1,30 @@
 # Rapport de tests
 
+## Version 2.43.0 · Avant le coup d’envoi · 13 décembre 2026
+
+**Version testée** — PleinAxe-v2.43.0.rbxl, SHA-256 FF80F6D453FA57F1DB360401106D62F17DEEAEB4994B9366A0916275D42E0E69. Les états relevés dans Studio sont dans tests/results/studio-2.43.0.json. Galerie locale dans build/PLEIN-AXE-Captures/A-LIRE.html.
+
+### Constats et corrections
+
+La première partie pouvait démarrer sous le conseil de commandes. Le serveur attend désormais la confirmation de l’hôte et le profil. Le client conserve la recommandation jusqu’à la validation si elle n’est pas masquée. Les portes et les flèches remplacent les cercles pointillés du parcours initial. Le repère du partenaire suit son modèle rendu. Les joueurs finissent leur mouvement pendant les intervalles, l’élan est freiné avant la remise et la caméra est réinitialisée lors des replacements. Les ralentis sont progressifs.
+
+Le premier essai sur petit écran a montré une cible au bord de la touche de profondeur et un but tronqué en portrait. Le second cadrage prend en compte le bouton, la largeur réelle de l’image, le joueur et les quatre extrémités des poteaux. Le partenaire qui vient de presser se décale pendant le duel.
+
+### Vérifications effectuées dans Roblox Studio
+
+- Trois lancements ordinaires de la construction finale ont donné 3,281 s, 3,161 s et 3,238 s de l’initialisation de l’affiche à la recommandation. Les 12 jalons ont été résolus à chaque essai, aucun repli signalé. Ce temps inclut la durée minimale d’affichage, il exclut le démarrage de Studio et la lecture du conseil.
+- Sur la copie persistante, tests/studio-arrival.luau a piloté la croix directionnelle et le bouton A virtuels, Entrée et Espace. Contrôle du blocage du menu, de la barre, des textes, de la transition et de l’arrivée à la première porte. Après la première étape et un arrêt de Play, le stockage local contenait introStep 1 et hideControllerTip vrai. Au redémarrage, reprise automatique au sprint, puis réception sans faute avec une direction maintenue. Le service local de test a été arrêté.
+- Premier parcours au clavier et à la souris terminé sur la copie d’essai. Sur la construction finale, clavier et souris virtuels jusqu’au but avec une passe volontairement ratée, retour à la même étape puis réussite. Les entrées de manette injectées dans le contrôleur pour le changement, le pressing et le tacle ont débouché sur le quatre contre quatre. Une passe validée puis retour au menu. Rejouer l’intro depuis Entraînement, sortie par la pause, match rapide à 22 joueurs au coup d’envoi, retour au menu.
+- Parcours tactile de la construction finale de 0 à 10, dont la remise de l’IA, les deux passes, le tir, la défense et une contribution en jeu libre. Joystick et sprint pilotés par les gestionnaires du jeu, actions par pressions simulées sur les boutons de Studio. Retour au menu actif, aucun jalon 3D ni bandeau résiduel. Relecture de la console des parties finales sans erreur affichée.
+- Contrôle visuel et mesure des projections du but sur les vues 666 × 374, 374 × 666 et 1179 × 819. Les quatre extrémités sont à l’écran et les consignes de tir tiennent dans leur cadre. Bureau simulé en 1919 × 1079. Le portrait est forcé pour ce contrôle, le jeu privilégie le paysage.
+- Compilation Luau et Selene sur les fichiers Luau modifiés. 142 assertions du parcours serveur, dont plusieurs échantillons de la même course, 62 vérifications des consignes, 8 311 assertions de disposition sur 360 configurations et 319 contrôles généraux. Tests des profils réussis. Ces vérifications comprennent des cas automatisés, elles ne représentent pas autant de parties manuelles.
+
+### Médias et limites
+
+Douze images et trois clips à vitesse normale. Pour enregistrer le tout début visible avant que la commande Play rende la main, les deux scripts locaux ont été activés après l’armement de l’enregistreur dans une copie de travail. Cette manipulation a produit un avis de l’outil Studio sur le rétablissement du type de caméra. Les durées ci-dessus ont été mesurées sur la construction ordinaire. Les séquences PC et tactiles de jeu proviennent du fichier livré.
+
+Restent à vérifier sur manette et téléphones physiques, en connexion dégradée, avec l’option système de réduction des animations et avec le stockage Roblox en production. Pas de mesure de FPS, de match à onze complet ni de publication publique pour cette passe.
+
 ## Version 2.42.0 · Première partie et lisibilité des menus · 13 décembre 2026
 
 **Construction testée** — PleinAxe-v2.42.0.rbxl, SHA-256 A62F04EB4F2CAA47EF706EEF32CA4786280ED8D3BB4D52E3CB4F2B0819143595. Les relevés du client, du serveur et des essais préparatoires sont dans tests/results/studio-2.42.0.json. Galerie locale dans build/PLEIN-AXE-Captures/A-LIRE.html.
