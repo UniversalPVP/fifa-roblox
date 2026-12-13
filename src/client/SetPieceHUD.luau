@@ -267,7 +267,7 @@ local function viewLabel(settings, device, defending)
 		return "Joystick"
 	elseif device == "gamepad" then
 		return ControlGlyphs.label(settings, device, if defending then "moveStick" else "aimStick")
-	elseif device == "mouse" and settings.mouseAim and not defending then
+	elseif (device == "mouse" or device == "keyboard") and settings.pcMode ~= 3 and not defending then
 		return "Souris"
 	end
 	return ControlGlyphs.label(settings, "keyboard", "moveLeft")

@@ -406,6 +406,18 @@ local Constants = {
 		}),
 		Shot = table.freeze({ Distance = 40, Width = 25, Lane = 3.15, Facing = 0.15, OpportunityMargin = 0.95 }),
 	}),
+	Desktop = table.freeze({
+		Hybrid = 1,
+		Mouse = 2,
+		Keys = 3,
+		StopRadius = 1.45,
+		RunRadius = 9,
+		ApproachWindow = 0.55,
+		InterceptionCooldown = 0.8,
+		InterceptionRange = 18,
+		SnapRadius = table.freeze({ 1.6, 4.2, 6.6 }),
+		ShotPitchLimit = 0.45,
+	}),
 	Passing = table.freeze({
 		ChargeTime = table.freeze({ pass = 0.56, through = 0.65, cross = 0.78 }),
 		-- Aim cone cosine and fraction of the angular error corrected at contact.

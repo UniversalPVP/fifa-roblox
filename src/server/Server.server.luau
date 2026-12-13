@@ -32,6 +32,7 @@ local MatchTune = Constants.Match
 
 local tactics = { Balanced = true, Attack = true, Defend = true }
 local actionNames = {
+	intercept = true,
 	pass = true,
 	through = true,
 	cross = true,
@@ -414,6 +415,40 @@ Command.OnServerEvent:Connect(function(player, verb, payload)
 		if data.epoch ~= motion.epoch or type(data.name) ~= "string" or not actionNames[data.name] then
 			return
 		end
+		-- Late releases belong to a specific player, phase and possession.
+		if
+			data.phase ~= match.phase
+			or data.actor ~= (match.selected and match.selected.id)
+			or (match.phase == "Playing" and data.turn ~= match.ball.controlTurn)
+		then
+			return
+		end
+		local cursor = data.cursor
+		if cursor ~= nil then
+			local field = Constants.Field
+			if
+				typeof(cursor) ~= "Vector3"
+				or not Math.finite(cursor.X)
+				or not Math.finite(cursor.Y)
+				or not Math.finite(cursor.Z)
+				or math.abs(cursor.X) > field.HalfLength + 0.01
+				or math.abs(cursor.Z) > field.HalfWidth + 0.01
+				or cursor.Y < 0
+				or cursor.Y > field.GoalHeight
+			then
+				return
+			end
+			if
+				cursor.Y > 0
+				and (
+					data.name ~= "shoot"
+					or math.abs(cursor.X - field.HalfLength * match.attackDir("H")) > 0.01
+					or math.abs(cursor.Z) > field.GoalHalfWidth
+				)
+			then
+				cursor = Math.planar(cursor)
+			end
+		end
 		-- A change of player must not consume the next tackle or pass.
 		if data.name == "switch" then
 			if now - (budget.switch or -math.huge) < MatchTune.SwitchCooldown then
@@ -433,7 +468,15 @@ Command.OnServerEvent:Connect(function(player, verb, payload)
 		local freeKick = shot and match.restart and match.restart.kind == "FreeKick" and match.phase == "FreeKick"
 		local curve = if freeKick and Math.finite(data.curve) then math.clamp(data.curve, -1, 1) else nil
 		local style = if freeKick and data.name == "shoot" and data.style == "Drive" then "Drive" else nil
-		match:action(data.name, number(data.power, 0.4, 0, 1), direction, level(data.assist, 2, 3), curve, style)
+		match:action(
+			data.name,
+			number(data.power, 0.4, 0, 1),
+			direction,
+			level(data.assist, 2, 3),
+			curve,
+			style,
+			cursor
+		)
 		return
 	end
 	if verb == "Substitute" or verb == "CancelSub" then

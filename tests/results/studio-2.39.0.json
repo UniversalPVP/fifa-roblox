@@ -1,0 +1,1601 @@
+{
+  "version": "2.39.0",
+  "date": "2026-12-13",
+  "studio": "Roblox Studio, Play Solo, local, clavier AZERTY et souris virtuels. QWERTY vérifié par code. Aucun appareil physique testé.",
+  "rbxlSHA256": "A79357FFC824234311793F2DB210CD952E5249D128A10D0354687233E046A350",
+  "release": {
+    "match": {
+      "clock": 5400,
+      "phase": "Fulltime",
+      "seq": [
+        [
+          "1-Menu",
+          0
+        ],
+        [
+          "1-Kickoff/Intro/Walkout",
+          0
+        ],
+        [
+          "1-Kickoff/Intro/Lineup",
+          0
+        ],
+        [
+          "1-Kickoff/Intro/Kickoff",
+          0
+        ],
+        [
+          "1-Kickoff",
+          0
+        ],
+        [
+          "1-Playing",
+          0
+        ],
+        [
+          "1-Corner",
+          1834
+        ],
+        [
+          "1-Playing",
+          1836
+        ],
+        [
+          "1-GoalKick",
+          1920
+        ],
+        [
+          "1-Playing",
+          1921
+        ],
+        [
+          "1-Corner",
+          2064
+        ],
+        [
+          "1-Playing",
+          2065
+        ],
+        [
+          "1-Halftime/Halftime/nil",
+          2700
+        ],
+        [
+          "2-Kickoff",
+          2700
+        ],
+        [
+          "2-Playing",
+          2700
+        ],
+        [
+          "2-Goal/Goal/nil",
+          4984
+        ],
+        [
+          "2-Goal",
+          4987
+        ],
+        [
+          "2-Kickoff",
+          4987
+        ],
+        [
+          "2-Playing",
+          4988
+        ],
+        [
+          "2-Fulltime/Fulltime/nil",
+          5400
+        ]
+      ],
+      "score": [
+        0,
+        1
+      ],
+      "iterations": 69,
+      "durationSettingMinutes": 1,
+      "returnedToMenu": true,
+      "restoredMinutes": 4
+    },
+    "launch": {
+      "view": "Télévision",
+      "zoom": "Standard",
+      "assist": "Standard",
+      "mode": "Hybride",
+      "lens": "Standard",
+      "layout": "Auto"
+    },
+    "kickoff1440": {
+      "owner": "H07",
+      "phase": "Playing",
+      "clicked": "H07",
+      "selected": "H07",
+      "meter": [
+        true,
+        "56 %",
+        "1096, 665",
+        "1093, 613"
+      ]
+    },
+    "keyboardOnly": {
+      "before": "Kickoff",
+      "afterClick": "Kickoff",
+      "afterC": "Playing",
+      "meter": false
+    },
+    "motion": {
+      "bytes": 947,
+      "pausePackets": 0,
+      "live": 286,
+      "resumed": 286,
+      "ackMs": 113,
+      "paused": 286,
+      "packets": 449,
+      "offBall": false,
+      "firstDisplacementMs": 35
+    },
+    "smokeAssertions": 319,
+    "profiles": {
+      "conflictProtected": true,
+      "bindingsRestored": true,
+      "playerRound": 2,
+      "managerRound": 2,
+      "xp": 154
+    },
+    "controls": {
+      "strong": "H09",
+      "goalPlanes": [
+        {
+          "y": 1.1,
+          "measuredY": 1.0992242097854614,
+          "side": -1,
+          "z": -6,
+          "speed": 89.22560119628906,
+          "measuredZ": -5.999999046325684
+        },
+        {
+          "y": 5.6,
+          "measuredY": 5.5982985496521,
+          "side": -1,
+          "z": -6,
+          "speed": 89.22559356689453,
+          "measuredZ": -6.000000476837158
+        },
+        {
+          "y": 1.1,
+          "measuredY": 1.099005937576294,
+          "side": -1,
+          "z": 6,
+          "speed": 89.2255859375,
+          "measuredZ": 6.000000476837158
+        },
+        {
+          "y": 5.6,
+          "measuredY": 5.598306655883789,
+          "side": -1,
+          "z": 6,
+          "speed": 89.2255859375,
+          "measuredZ": 6.000000476837158
+        },
+        {
+          "y": 1.1,
+          "measuredY": 1.0992242097854614,
+          "side": 1,
+          "z": -6,
+          "speed": 89.22560119628906,
+          "measuredZ": -5.999999046325684
+        },
+        {
+          "y": 5.6,
+          "measuredY": 5.5982985496521,
+          "side": 1,
+          "z": -6,
+          "speed": 89.22559356689453,
+          "measuredZ": -6.000000476837158
+        },
+        {
+          "y": 1.1,
+          "measuredY": 1.099005937576294,
+          "side": 1,
+          "z": 6,
+          "speed": 89.2255859375,
+          "measuredZ": 6.000000476837158
+        },
+        {
+          "y": 5.6,
+          "measuredY": 5.598306655883789,
+          "side": 1,
+          "z": 6,
+          "speed": 89.2255859375,
+          "measuredZ": 6.000000476837158
+        }
+      ],
+      "standard": "H09",
+      "intercept": {
+        "owner": "H11",
+        "frames": 20,
+        "moved": 1.93
+      },
+      "noInput": {
+        "owner": "-",
+        "frames": 44,
+        "moved": 0
+      },
+      "near": "H10",
+      "turns": 2,
+      "remap": true,
+      "limit": "1, 0, 0",
+      "far": "H09",
+      "space": "-0.8123520612716675, 0, 0.583167314529419",
+      "QWERTY": true,
+      "AZERTY": true,
+      "light": "0.994337260723114, 0, 0.10627046227455139"
+    },
+    "edges": "switch, tackle, lob, switch + 16 commandes de passe et annulation au changement de joueur",
+    "passing": {
+      "chip": {
+        "owner": "H10",
+        "defence": 53,
+        "t": 0.3,
+        "relative": 4.7,
+        "x": 8.15,
+        "height": 1.25,
+        "z": -0.02,
+        "target": "H10",
+        "angle": -0.19,
+        "held": true,
+        "speed": 25.73
+      },
+      "choice16": {
+        "owner": "H10",
+        "defence": 53,
+        "t": 0.33,
+        "relative": 4.46,
+        "x": 10.24,
+        "height": 0.26,
+        "z": 1.78,
+        "target": "H10",
+        "angle": 10.78,
+        "held": true,
+        "speed": 31.99
+      },
+      "interceptions": {
+        "intercepted": 41,
+        "targeted": 65,
+        "held": 24,
+        "attempts": 65
+      },
+      "chain": {
+        "completed": true,
+        "releasedAt": 14,
+        "queued": true
+      },
+      "space": {
+        "owner": "-",
+        "defence": 53,
+        "x": 30.75,
+        "t": 2.25,
+        "z": -0.1,
+        "height": 0.26,
+        "angle": -0.19,
+        "speed": 34.28,
+        "target": "-"
+      },
+      "onside": {
+        "owner": "H10",
+        "defence": 42,
+        "t": 0.48,
+        "relative": 5.86,
+        "x": 19.49,
+        "height": 0.26,
+        "z": 4.91,
+        "target": "H10",
+        "angle": 14.78,
+        "held": true,
+        "speed": 49.09
+      },
+      "feet49p16": {
+        "owner": "-",
+        "defence": 53,
+        "x": 24.91,
+        "t": 2.25,
+        "z": -0.08,
+        "height": 0.26,
+        "angle": -0.19,
+        "speed": 27.97,
+        "target": "-"
+      },
+      "assistance3": {
+        "owner": "H10",
+        "defence": 53,
+        "t": 0.6,
+        "relative": 5.14,
+        "x": 22.32,
+        "height": 0.26,
+        "z": 6.34,
+        "target": "H10",
+        "angle": 16.47,
+        "held": true,
+        "speed": 48.92
+      },
+      "choice84": {
+        "owner": "H09",
+        "defence": 53,
+        "t": 0.6,
+        "relative": 5.42,
+        "x": 30.2,
+        "height": 0.26,
+        "z": -2.22,
+        "target": "H09",
+        "angle": -4.33,
+        "held": true,
+        "speed": 63.78
+      },
+      "feet8p86": {
+        "owner": "H10",
+        "defence": 53,
+        "t": 0.13,
+        "relative": 6.48,
+        "x": 6.14,
+        "height": 0.26,
+        "z": -0.02,
+        "target": "H10",
+        "angle": -0.19,
+        "held": true,
+        "speed": 37.28
+      },
+      "moving-1": {
+        "owner": "H10",
+        "defence": 53,
+        "t": 0.65,
+        "relative": 5.11,
+        "x": 24.41,
+        "height": 0.26,
+        "z": -8.42,
+        "target": "H10",
+        "angle": -19.47,
+        "held": true,
+        "speed": 51.77
+      },
+      "feet21p86": {
+        "owner": "H10",
+        "defence": 53,
+        "t": 0.42,
+        "relative": 6.66,
+        "x": 19.17,
+        "height": 0.26,
+        "z": -0.06,
+        "target": "H10",
+        "angle": -0.19,
+        "held": true,
+        "speed": 51.81
+      },
+      "feet36p86": {
+        "owner": "H10",
+        "defence": 53,
+        "t": 0.65,
+        "relative": 6.86,
+        "x": 34.21,
+        "height": 0.27,
+        "z": -0.11,
+        "target": "H10",
+        "angle": -0.19,
+        "held": true,
+        "speed": 68.33
+      },
+      "feet49p86": {
+        "owner": "H10",
+        "defence": 53,
+        "t": 1.07,
+        "relative": 4.5,
+        "x": 47.21,
+        "height": 0.27,
+        "z": -0.15,
+        "target": "H10",
+        "angle": -0.19,
+        "held": true,
+        "speed": 70.56
+      },
+      "through-1": {
+        "owner": "H10",
+        "defence": 53,
+        "t": 0.7,
+        "relative": 6.17,
+        "x": 35.89,
+        "height": 0.27,
+        "z": -8.44,
+        "target": "H10",
+        "angle": -13.5,
+        "held": true,
+        "speed": 69.75
+      },
+      "screen": {
+        "owner": "H09",
+        "defence": 0,
+        "t": 0.55,
+        "relative": 4.04,
+        "x": 19.52,
+        "height": 0.26,
+        "z": -5.87,
+        "target": "H09",
+        "angle": -17.49,
+        "held": true,
+        "speed": 45.45
+      },
+      "feet8p16": {
+        "owner": "H10",
+        "defence": 53,
+        "t": 0.2,
+        "relative": 4.37,
+        "x": 6.15,
+        "height": 0.26,
+        "z": -0.02,
+        "target": "H10",
+        "angle": -0.19,
+        "held": true,
+        "speed": 27.17
+      },
+      "feet36p16": {
+        "owner": "H10",
+        "defence": 53,
+        "t": 0.97,
+        "relative": 3.79,
+        "x": 34.17,
+        "height": 0.26,
+        "z": -0.11,
+        "target": "H10",
+        "angle": -0.19,
+        "held": true,
+        "speed": 53.71
+      },
+      "aerial": {
+        "owner": "H10",
+        "defence": 53,
+        "t": 0.9,
+        "relative": 7.54,
+        "x": 47.86,
+        "height": 5.57,
+        "z": 12.08,
+        "target": "H10",
+        "angle": 11.16,
+        "held": true,
+        "speed": 62.16
+      },
+      "block3.8": {
+        "owner": "H10",
+        "defence": 0.14,
+        "t": 0.7,
+        "relative": 5.41,
+        "x": 30.16,
+        "height": 0.26,
+        "z": -0.1,
+        "target": "H10",
+        "angle": -0.19,
+        "held": true,
+        "speed": 57.21
+      },
+      "denied": {
+        "ordered": true,
+        "intercepted": true,
+        "cleared": true
+      },
+      "block0": {
+        "owner": "A04",
+        "defence": -0.03,
+        "t": 0.27,
+        "relative": 13.87,
+        "x": 14.94,
+        "height": 0.26,
+        "z": -0.06,
+        "target": "H10",
+        "angle": -0.19,
+        "held": true,
+        "speed": 57.21
+      },
+      "block3": {
+        "owner": "A04",
+        "defence": 1.46,
+        "t": 0.28,
+        "relative": 11.87,
+        "x": 15.65,
+        "height": 0.26,
+        "z": -0.13,
+        "target": "H10",
+        "angle": -0.19,
+        "held": true,
+        "speed": 57.21
+      },
+      "run": {
+        "owner": "H09",
+        "defence": 53,
+        "t": 0.72,
+        "relative": 6.1,
+        "x": 37.7,
+        "height": 0.27,
+        "z": 6.22,
+        "target": "H09",
+        "angle": 9.66,
+        "held": true,
+        "speed": 71.42
+      },
+      "assistance1": {
+        "owner": "H10",
+        "defence": 53,
+        "t": 0.6,
+        "relative": 5.14,
+        "x": 23.07,
+        "height": 0.26,
+        "z": 3.35,
+        "target": "H10",
+        "angle": 8.68,
+        "held": true,
+        "speed": 48.92
+      },
+      "moving1": {
+        "owner": "H10",
+        "defence": 53,
+        "t": 0.63,
+        "relative": 5.22,
+        "x": 24.38,
+        "height": 0.26,
+        "z": 8.15,
+        "target": "H10",
+        "angle": 19.09,
+        "held": true,
+        "speed": 51.77
+      },
+      "block11": {
+        "owner": "H10",
+        "defence": 4.36,
+        "t": 0.7,
+        "relative": 5.41,
+        "x": 30.16,
+        "height": 0.26,
+        "z": -0.1,
+        "target": "H10",
+        "angle": -0.19,
+        "held": true,
+        "speed": 57.21
+      },
+      "delivery": {
+        "intercepted": 0,
+        "targeted": 59,
+        "held": 59,
+        "attempts": 81
+      },
+      "assistance2": {
+        "owner": "H10",
+        "defence": 53,
+        "t": 0.6,
+        "relative": 5.14,
+        "x": 22.53,
+        "height": 0.26,
+        "z": 5.79,
+        "target": "H10",
+        "angle": 14.99,
+        "held": true,
+        "speed": 48.92
+      },
+      "feet21p16": {
+        "owner": "H10",
+        "defence": 53,
+        "t": 0.57,
+        "relative": 4.55,
+        "x": 19.19,
+        "height": 0.26,
+        "z": -0.06,
+        "target": "H10",
+        "angle": -0.19,
+        "held": true,
+        "speed": 41.84
+      },
+      "free": {
+        "loose": true,
+        "error": 0,
+        "moved": -9.33
+      },
+      "aligned": {
+        "owner": "H09",
+        "defence": 53,
+        "t": 0.65,
+        "relative": 5.48,
+        "x": 34.21,
+        "height": 0.27,
+        "z": 2.97,
+        "target": "H09",
+        "angle": 5.08,
+        "held": true,
+        "speed": 68.26
+      },
+      "through1": {
+        "owner": "H10",
+        "defence": 53,
+        "t": 0.72,
+        "relative": 6.01,
+        "x": 35.99,
+        "height": 0.27,
+        "z": 10.01,
+        "target": "H10",
+        "angle": 15.84,
+        "held": true,
+        "speed": 69.75
+      }
+    },
+    "extraProjection": {
+      "grass": {
+        "studError": 0.12141107767820358,
+        "samples": 145,
+        "pixelError": 0.00027295752079226077
+      },
+      "fov": 38.03228759765625,
+      "viewport": "1919, 1079",
+      "eye": "-55.89223098754883, 47.60364532470703, 59.709930419921875",
+      "rightGoal": {
+        "studError": 0,
+        "samples": 0,
+        "pixelError": 0
+      },
+      "leftGoal": {
+        "studError": 0.04118889570236206,
+        "samples": 21,
+        "pixelError": 0.0001726334885461256
+      }
+    }
+  },
+  "projections": {
+    "1440": {
+      "grass": {
+        "studError": 0.0922747403383255,
+        "samples": 188,
+        "pixelError": 0.0004401307669468224
+      },
+      "fov": 38,
+      "viewport": "2559, 1440",
+      "eye": "-0.37912842631340027, 47.42000961303711, 66.00646209716797",
+      "rightGoal": {
+        "studError": 0,
+        "samples": 0,
+        "pixelError": 0
+      },
+      "leftGoal": {
+        "studError": 0,
+        "samples": 0,
+        "pixelError": 0
+      }
+    },
+    "t1080": {
+      "grass": {
+        "studError": 0.20410294830799103,
+        "samples": 294,
+        "pixelError": 0.000244140625
+      },
+      "fov": 51.000003814697266,
+      "viewport": "1919, 1079",
+      "eye": "57.56291580200195, 80.42083740234375, 94.09516906738281",
+      "rightGoal": {
+        "studError": 0.1560371220111847,
+        "samples": 28,
+        "pixelError": 0.0001220703125
+      },
+      "leftGoal": {
+        "studError": 0,
+        "samples": 0,
+        "pixelError": 0
+      }
+    },
+    "t720": {
+      "grass": {
+        "studError": 0.3002333343029022,
+        "samples": 290,
+        "pixelError": 0.0002446169964969158
+      },
+      "fov": 51.000221252441406,
+      "viewport": "1279, 720",
+      "eye": "71.73535919189453, 80.4200210571289, 112.64152526855469",
+      "rightGoal": {
+        "studError": 0.3616688847541809,
+        "samples": 28,
+        "pixelError": 0.0001100326917367056
+      },
+      "leftGoal": {
+        "studError": 0,
+        "samples": 0,
+        "pixelError": 0
+      }
+    },
+    "s1080": {
+      "grass": {
+        "studError": 0.12087410688400269,
+        "samples": 95,
+        "pixelError": 0.00037126237293705344
+      },
+      "fov": 34.00002670288086,
+      "viewport": "1919, 1079",
+      "eye": "50.89268112182617, 40.420005798339844, 65.14796447753906",
+      "rightGoal": {
+        "studError": 0.048007264733314514,
+        "samples": 28,
+        "pixelError": 0.0001954078470589593
+      },
+      "leftGoal": {
+        "studError": 0,
+        "samples": 0,
+        "pixelError": 0
+      }
+    },
+    "s720": {
+      "grass": {
+        "studError": 0.18619537353515625,
+        "samples": 95,
+        "pixelError": 0.00030517578125
+      },
+      "fov": 34,
+      "viewport": "1279, 720",
+      "eye": "50.89159393310547, 40.420005798339844, 65.14862060546875",
+      "rightGoal": {
+        "studError": 0.06732729822397232,
+        "samples": 28,
+        "pixelError": 0.00014395112521015108
+      },
+      "leftGoal": {
+        "studError": 0,
+        "samples": 0,
+        "pixelError": 0
+      }
+    },
+    "tv1080": {
+      "grass": {
+        "studError": 0.12607905268669128,
+        "samples": 139,
+        "pixelError": 0.00038602022686973214
+      },
+      "fov": 38,
+      "viewport": "1919, 1079",
+      "eye": "73.89280700683594, 47.42001724243164, 76.14598083496094",
+      "rightGoal": {
+        "studError": 0.09624851495027542,
+        "samples": 28,
+        "pixelError": 0.0002516543900128454
+      },
+      "leftGoal": {
+        "studError": 0,
+        "samples": 0,
+        "pixelError": 0
+      }
+    },
+    "tv720": {
+      "grass": {
+        "studError": 0.21295616030693054,
+        "samples": 139,
+        "pixelError": 0.0002200653834734112
+      },
+      "fov": 38,
+      "viewport": "1279, 720",
+      "eye": "73.89159393310547, 47.42000961303711, 76.15078735351562",
+      "rightGoal": {
+        "studError": 0.12773382663726807,
+        "samples": 28,
+        "pixelError": 0.00013647876039613038
+      },
+      "leftGoal": {
+        "studError": 0,
+        "samples": 0,
+        "pixelError": 0
+      }
+    },
+    "left": {
+      "grass": {
+        "studError": 0.13750191032886505,
+        "samples": 159,
+        "pixelError": 0.0003908156941179186
+      },
+      "fov": 38,
+      "viewport": "1919, 1079",
+      "eye": "-66.44338989257812, 47.41999816894531, 78.92950439453125",
+      "rightGoal": {
+        "studError": 0,
+        "samples": 0,
+        "pixelError": 0
+      },
+      "leftGoal": {
+        "studError": 0.08402492105960846,
+        "samples": 28,
+        "pixelError": 0.00018563118646852672
+      }
+    },
+    "4x3": {
+      "grass": {
+        "studError": 0.10013607144355774,
+        "samples": 136,
+        "pixelError": 0.00027295752079226077
+      },
+      "fov": 38.00001525878906,
+      "viewport": "1599, 1200",
+      "eye": "-7.132725715637207, 49.05723190307617, 63.74639892578125",
+      "rightGoal": {
+        "studError": 0,
+        "samples": 0,
+        "pixelError": 0
+      },
+      "leftGoal": {
+        "studError": 0,
+        "samples": 0,
+        "pixelError": 0
+      }
+    }
+  },
+  "totals": {
+    "samples": 1731,
+    "goalSamples": 196,
+    "maxPixel": 0.0004401307669468224,
+    "maxWorld": 0.3616688847541809,
+    "maxHeightError": 0.0017014503479000354
+  },
+  "cameras": {
+    "t": {
+      "view": "Tactique",
+      "zoom": "Éloigné",
+      "assist": "Faible",
+      "mode": "Souris",
+      "lens": "Très large",
+      "layout": "Auto"
+    },
+    "s": {
+      "view": "Tribune",
+      "zoom": "Proche",
+      "assist": "Forte",
+      "mode": "Clavier",
+      "lens": "Très serré",
+      "layout": "Auto"
+    },
+    "tv": {
+      "view": "Télévision",
+      "zoom": "Standard",
+      "assist": "Standard",
+      "mode": "Hybride",
+      "lens": "Standard",
+      "layout": "Auto"
+    }
+  },
+  "controlled": {
+    "note": "Copie Studio instrumentée. Actions isolées, placements imposés, décisions IA temporairement suspendues. Les vitesses de sortie sont mesurées au départ du ballon. La cible visuelle d’un partenaire correspond à ses pieds. La projection mesure un aller-retour géométrique hors dispersion de tir.",
+    "trials": {
+      "first": {
+        "action": {
+          "dirX": -0.8788791298866272,
+          "action": "pass",
+          "moveX": 0.9999218583106995,
+          "velX": 11.00223445892334,
+          "dirZ": -0.4770445227622986,
+          "sel": "H10",
+          "moveZ": 0.012506125494837761,
+          "press": false,
+          "intercept": false,
+          "who": "H10",
+          "cursor": [
+            -12,
+            0,
+            1.03125
+          ],
+          "kind": "pass",
+          "power": 0.6375100580495848,
+          "keeper": false
+        },
+        "release": {
+          "vel": [
+            -51.600059509277344,
+            0.8578739166259766,
+            -24.615718841552734
+          ],
+          "kind": "pass",
+          "point": [
+            12.783697128295898,
+            0.25999999046325684,
+            13.127462387084961
+          ],
+          "target": "H07"
+        },
+        "indicator": {
+          "1": true,
+          "2": "60 %",
+          "3": "575, 460",
+          "4": "570, 422"
+        },
+        "speed": 57.17723063514151
+      },
+      "firstshot": {
+        "action": {
+          "dirX": 0.9828394055366516,
+          "action": "shoot",
+          "moveX": 0,
+          "velX": 0,
+          "dirZ": -0.18446378409862518,
+          "sel": "H10",
+          "moveZ": 0,
+          "press": false,
+          "intercept": false,
+          "who": "H10",
+          "cursor": [
+            105,
+            5.6012115478515625,
+            7.143638610839844
+          ],
+          "kind": "shoot",
+          "power": 0.5532986742837607,
+          "keeper": false
+        },
+        "release": {
+          "vel": [
+            82.31458282470703,
+            24.933847427368164,
+            -16.11394691467285
+          ],
+          "kind": "shoot",
+          "point": [
+            79.70136260986328,
+            0.25999999046325684,
+            12
+          ]
+        },
+        "indicator": {
+          "1": true,
+          "2": "54 %",
+          "3": "1408, 415",
+          "4": "1408, 415"
+        },
+        "speed": 87.5045517576413
+      },
+      "backpass": {
+        "action": {
+          "dirX": -0.890960156917572,
+          "action": "pass",
+          "moveX": 0.9999093413352966,
+          "velX": 11.750096321105957,
+          "dirZ": -0.4540815055370331,
+          "sel": "H10",
+          "moveZ": 0.013466835021972656,
+          "press": false,
+          "intercept": false,
+          "who": "H10",
+          "cursor": [
+            -12,
+            0,
+            1.0390625
+          ],
+          "kind": "pass",
+          "power": 0.8619995026474534,
+          "keeper": false
+        },
+        "release": {
+          "vel": [
+            -56.30769348144531,
+            0.9129816293716431,
+            -25.42896842956543
+          ],
+          "kind": "pass",
+          "point": [
+            14.374201774597168,
+            0.25999999046325684,
+            12.792710304260254
+          ],
+          "target": "H07"
+        },
+        "speed": 61.79014740270332
+      },
+      "center": {
+        "action": {
+          "dirX": 0.4281582534313202,
+          "moveX": 0,
+          "velX": 0,
+          "dirZ": -0.9037038087844849,
+          "sel": "H10",
+          "moveZ": 0,
+          "press": false,
+          "intercept": false,
+          "who": "H10",
+          "cursor": [
+            86,
+            0,
+            -2.9921875
+          ],
+          "kind": "cross",
+          "power": 0.7261272900228027,
+          "keeper": false
+        },
+        "release": {
+          "vel": [
+            19.292219161987305,
+            21.2745361328125,
+            -50.02320861816406
+          ],
+          "kind": "cross",
+          "point": [
+            68.70136260986328,
+            0.25999999046325684,
+            35
+          ],
+          "target": "H07"
+        },
+        "speed": 57.68116684253933
+      },
+      "space": {
+        "action": {
+          "dirX": 0.9804992079734802,
+          "moveX": 0,
+          "velX": 0,
+          "dirZ": 0.19652342796325684,
+          "sel": "H10",
+          "moveZ": 0,
+          "press": false,
+          "intercept": false,
+          "who": "H10",
+          "cursor": [
+            33.989566802978516,
+            0,
+            18.016521453857422
+          ],
+          "kind": "through",
+          "power": 0.6014503371783958,
+          "keeper": false
+        },
+        "release": {
+          "vel": [
+            55.829261779785156,
+            0.8542780876159668,
+            10.829103469848633
+          ],
+          "kind": "through",
+          "point": [
+            9.701362609863281,
+            0.25999999046325684,
+            13
+          ]
+        },
+        "speed": 56.876231801055944
+      },
+      "high": {
+        "action": {
+          "dirX": 0.9830880165100098,
+          "action": "shoot",
+          "moveX": 0,
+          "velX": 0,
+          "dirZ": -0.1831335574388504,
+          "sel": "H10",
+          "moveZ": 0,
+          "press": false,
+          "intercept": false,
+          "who": "H10",
+          "cursor": [
+            105,
+            5.601234436035156,
+            7.1253662109375
+          ],
+          "kind": "shoot",
+          "power": 0.7607865886376117,
+          "keeper": false
+        },
+        "release": {
+          "vel": [
+            93.90070343017578,
+            26.37833595275879,
+            -19.267969131469727
+          ],
+          "kind": "shoot",
+          "point": [
+            79.70136260986328,
+            0.25999999046325684,
+            12
+          ]
+        },
+        "speed": 99.42038697756966
+      },
+      "through": {
+        "action": {
+          "dirX": 0.9432833194732666,
+          "moveX": 0,
+          "velX": 0,
+          "dirZ": -0.3319889008998871,
+          "sel": "H10",
+          "moveZ": 0,
+          "press": false,
+          "intercept": false,
+          "who": "H10",
+          "cursor": [
+            31.370651245117188,
+            0,
+            5.115425109863281
+          ],
+          "kind": "through",
+          "power": 0.4780599664231764,
+          "keeper": false
+        },
+        "release": {
+          "vel": [
+            50.20774841308594,
+            0.8102020621299744,
+            -17.531587600708008
+          ],
+          "kind": "through",
+          "point": [
+            9.701362609863281,
+            0.25999999046325684,
+            13
+          ]
+        },
+        "speed": 53.18675579403685
+      },
+      "call": {
+        "action": {
+          "dirX": 0,
+          "moveX": 0,
+          "velX": 0,
+          "dirZ": 0,
+          "sel": "H10",
+          "moveZ": 0,
+          "press": false,
+          "intercept": false,
+          "who": "H10",
+          "kind": "call",
+          "power": 0,
+          "keeper": false
+        },
+        "release": null
+      },
+      "intercept": {
+        "action": {
+          "dirX": 0,
+          "moveX": 0,
+          "velX": 0,
+          "dirZ": 0,
+          "sel": "H10",
+          "moveZ": 0,
+          "press": false,
+          "intercept": true,
+          "who": "H10",
+          "kind": "intercept",
+          "power": 0,
+          "keeper": false
+        },
+        "release": null
+      },
+      "press": {
+        "action": {
+          "dirX": 0,
+          "moveX": 0,
+          "velX": 0,
+          "dirZ": 0,
+          "sel": "H10",
+          "moveZ": 0,
+          "press": true,
+          "intercept": false,
+          "who": "H10",
+          "kind": "press",
+          "power": 0,
+          "keeper": false
+        },
+        "release": null
+      },
+      "keeper": {
+        "action": {
+          "dirX": 0,
+          "moveX": 0,
+          "velX": 0,
+          "dirZ": 0,
+          "sel": "H10",
+          "moveZ": 0,
+          "press": true,
+          "intercept": false,
+          "who": "H10",
+          "kind": "keeper",
+          "power": 0,
+          "keeper": true
+        },
+        "release": null
+      },
+      "switch": {
+        "action": {
+          "dirX": 0,
+          "moveX": 0,
+          "velX": 0,
+          "dirZ": 0,
+          "sel": "H09",
+          "moveZ": 0,
+          "press": false,
+          "intercept": false,
+          "who": "H10",
+          "kind": "switch",
+          "power": 0,
+          "keeper": true
+        },
+        "release": null
+      },
+      "possSwitch": {
+        "action": null,
+        "release": null
+      },
+      "tackle2": {
+        "action": {
+          "dirX": 0.9599265456199646,
+          "action": "tackle",
+          "moveX": 0,
+          "velX": 0,
+          "dirZ": 0.28025180101394653,
+          "sel": "H10",
+          "moveZ": 0,
+          "press": false,
+          "intercept": false,
+          "who": "H10",
+          "kind": "tackle",
+          "power": 0,
+          "keeper": false
+        },
+        "release": null
+      },
+      "slide2": {
+        "action": {
+          "dirX": 0.9609553217887878,
+          "action": "slide",
+          "moveX": 0,
+          "velX": 0,
+          "dirZ": 0.2767036557197571,
+          "sel": "H10",
+          "moveZ": 0,
+          "press": false,
+          "intercept": false,
+          "who": "H10",
+          "kind": "slide",
+          "power": 0,
+          "keeper": false
+        },
+        "release": null
+      },
+      "sliding": {
+        "action": {
+          "dirX": 0.9769589304924011,
+          "action": "slide",
+          "moveX": 0,
+          "velX": 0,
+          "dirZ": 0.21342766284942627,
+          "sel": "H10",
+          "moveZ": 0,
+          "press": false,
+          "intercept": false,
+          "who": "H10",
+          "kind": "slide",
+          "power": 0,
+          "keeper": false
+        },
+        "release": null
+      },
+      "short": {
+        "action": {
+          "dirX": -0.867432713508606,
+          "action": "pass",
+          "moveX": 0,
+          "velX": 0,
+          "dirZ": -0.4975547194480896,
+          "sel": "H10",
+          "moveZ": 0,
+          "press": false,
+          "intercept": false,
+          "who": "H10",
+          "cursor": [
+            -12,
+            0,
+            0.9765625
+          ],
+          "kind": "pass",
+          "power": 0.2605378608575448,
+          "keeper": false
+        },
+        "release": {
+          "vel": [
+            -42.84732437133789,
+            0.7566415071487427,
+            -23.14196014404297
+          ],
+          "kind": "pass",
+          "point": [
+            9.701362609863281,
+            0.25999999046325684,
+            13
+          ],
+          "target": "H07"
+        },
+        "indicator": {
+          "1": true,
+          "2": "24 %",
+          "3": "582, 459",
+          "4": "576, 421"
+        },
+        "speed": 48.70334723056989
+      },
+      "medium": {
+        "action": {
+          "dirX": -0.8682152628898621,
+          "action": "pass",
+          "moveX": 0,
+          "velX": 0,
+          "dirZ": -0.4961877465248108,
+          "sel": "H10",
+          "moveZ": 0,
+          "press": false,
+          "intercept": false,
+          "who": "H10",
+          "cursor": [
+            -12,
+            0,
+            0.9765625
+          ],
+          "kind": "pass",
+          "power": 0.6647941336300053,
+          "keeper": false
+        },
+        "release": {
+          "vel": [
+            -48.128883361816406,
+            0.8254384398460388,
+            -25.476545333862305
+          ],
+          "kind": "pass",
+          "point": [
+            9.701362609863281,
+            0.25999999046325684,
+            13
+          ],
+          "target": "H07"
+        },
+        "indicator": {
+          "1": true,
+          "2": "64 %",
+          "3": "582, 459",
+          "4": "576, 421"
+        },
+        "speed": 54.46214395726305
+      },
+      "long": {
+        "action": {
+          "dirX": -0.8699111938476562,
+          "action": "pass",
+          "moveX": 0,
+          "velX": 0,
+          "dirZ": -0.4932085871696472,
+          "sel": "H10",
+          "moveZ": 0,
+          "press": false,
+          "intercept": false,
+          "who": "H10",
+          "cursor": [
+            -12,
+            0,
+            1.046875
+          ],
+          "kind": "pass",
+          "power": 1,
+          "keeper": false
+        },
+        "release": {
+          "vel": [
+            -52.28527069091797,
+            0.8821583390235901,
+            -27.77225685119629
+          ],
+          "kind": "pass",
+          "point": [
+            9.701362609863281,
+            0.25999999046325684,
+            13
+          ],
+          "target": "H07"
+        },
+        "indicator": {
+          "1": true,
+          "2": "100 %",
+          "3": "582, 460",
+          "4": "575, 422"
+        },
+        "speed": 59.21001591932309
+      },
+      "mousepass": {
+        "action": {
+          "dirX": -0.9621066451072693,
+          "action": "pass",
+          "moveX": 0.9997594952583313,
+          "velX": 11.768026351928711,
+          "dirZ": -0.2726733982563019,
+          "sel": "H10",
+          "moveZ": 0.021932998672127724,
+          "press": false,
+          "intercept": false,
+          "who": "H10",
+          "cursor": [
+            -12,
+            0,
+            1.03125
+          ],
+          "kind": "pass",
+          "power": 0.6578780176242652,
+          "keeper": false
+        },
+        "release": {
+          "vel": [
+            -64.87232208251953,
+            0.9721398949623108,
+            -15.657197952270508
+          ],
+          "kind": "pass",
+          "point": [
+            27.01521873474121,
+            0.25999999046325684,
+            11.25802993774414
+          ],
+          "target": "H07"
+        },
+        "indicator": {
+          "1": true,
+          "2": "63 %",
+          "3": "637, 506",
+          "4": "634, 488"
+        },
+        "speed": 66.74212370062936
+      },
+      "keypass": {
+        "action": {
+          "dirX": 0.917689323425293,
+          "action": "pass",
+          "moveX": 0.9176883101463318,
+          "velX": 7.037730693817139,
+          "dirZ": 0.3972988724708557,
+          "sel": "H10",
+          "moveZ": 0.3973010778427124,
+          "press": false,
+          "intercept": false,
+          "who": "H10",
+          "kind": "pass",
+          "power": 0.3845913971463099,
+          "keeper": false
+        },
+        "release": {
+          "vel": [
+            32.88105392456055,
+            0.9409247040748596,
+            14.146903991699219
+          ],
+          "kind": "pass",
+          "point": [
+            10.978251457214355,
+            0.25999999046325684,
+            13.495814323425293
+          ]
+        },
+        "speed": 35.807596108073945
+      }
+    },
+    "held": {
+      "sprint": {
+        "sprint": true,
+        "side": "H",
+        "shield": false,
+        "v": 12.430641174316406,
+        "x": 0.9999184608459473,
+        "who": "H10",
+        "turn": 6,
+        "z": 0.012772147543728352,
+        "contain": false
+      },
+      "dribble": {
+        "sprint": false,
+        "side": "H",
+        "shield": true,
+        "v": 7.9759392738342285,
+        "x": 0.9999203085899353,
+        "who": "H10",
+        "turn": 8,
+        "z": 0.012625925242900848,
+        "contain": false
+      },
+      "contain": {
+        "sprint": false,
+        "side": "A",
+        "shield": false,
+        "v": 7.493367671966553,
+        "x": 0.017053399235010147,
+        "who": "H10",
+        "turn": 12,
+        "z": -0.999854564666748,
+        "contain": true
+      },
+      "left": {
+        "sprint": false,
+        "side": "H",
+        "shield": false,
+        "v": 11.252861022949219,
+        "x": -0.999936044216156,
+        "who": "H10",
+        "turn": 14,
+        "z": -0.011311715468764305,
+        "contain": false
+      },
+      "down": {
+        "sprint": false,
+        "side": "H",
+        "shield": false,
+        "v": 11.003095626831055,
+        "x": -0.012099910527467728,
+        "who": "H10",
+        "turn": 16,
+        "z": 0.9999268651008606,
+        "contain": false
+      },
+      "remap": {
+        "sprint": false,
+        "side": "H",
+        "shield": false,
+        "v": 11.003107070922852,
+        "x": 0.012048909440636635,
+        "who": "H10",
+        "turn": 72,
+        "z": -0.9999274015426636,
+        "contain": false
+      },
+      "oldUp": {
+        "sprint": false,
+        "side": "H",
+        "shield": false,
+        "v": 0,
+        "x": 0,
+        "who": "H10",
+        "turn": 74,
+        "z": 0,
+        "contain": false
+      }
+    },
+    "xSamples": {
+      "order": [
+        "départ",
+        "curseur à droite",
+        "touche gauche",
+        "relâchement"
+      ],
+      "mouse": [
+        9,
+        14.239825248718262,
+        11.369965553283691,
+        12.751618385314941
+      ],
+      "keyboard": [
+        9,
+        9,
+        1.9061849117279053,
+        -0.3921244144439697
+      ]
+    },
+    "rebind": [
+      {
+        "before": "Z",
+        "after": "U"
+      },
+      {
+        "before": "U",
+        "after": "Z"
+      }
+    ],
+    "cancelRightClick": {
+      "turnover": {
+        "end": "{\"before\":false,\"after\":false}",
+        "trace": "|"
+      },
+      "backToHome": {
+        "end": "{\"before\":false,\"after\":false}",
+        "trace": "|"
+      }
+    },
+    "angleZ": {
+      "before": -0.2551251947879791,
+      "after": 0.2767036557197571,
+      "expected": 0.274721127897378
+    }
+  },
+  "console": "Aucune erreur du jeu relevée. Une erreur de requête du simulateur Studio, corrigée hors du jeu."
+}

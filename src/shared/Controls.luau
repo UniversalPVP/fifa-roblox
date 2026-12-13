@@ -1,4 +1,21 @@
 local Controls = {}
+-- Roblox sends US physical KeyCodes. Store and display the letters printed on the keyboard.
+local UIS = game:GetService("UserInputService")
+local client = game:GetService("RunService"):IsClient()
+local azerty = client and UIS:GetStringForKeyCode(Enum.KeyCode.W):upper() == "Z"
+local swapped = { W = "Z", Z = "W", Q = "A", A = "Q", M = "Semicolon", Semicolon = "M" }
+
+function Controls.letter(code, french)
+	local useFrench = if french == nil then azerty else french
+	return if useFrench then swapped[code] or code else code
+end
+
+function Controls.layout(settings)
+	if settings.layout == "AZERTY" or settings.layout == "QWERTY" then
+		return settings.layout
+	end
+	return if azerty then "AZERTY" else "QWERTY"
+end
 
 Controls.TouchPages = {
 	{
@@ -212,26 +229,74 @@ add(
 )
 add(all, "Match", "pause", "Pause et reprise", "Ouvre la pause du match ou reprends la rencontre.")
 
+add(
+	{ "keyboard", "mouse" },
+	defence,
+	"intercept",
+	"Interception directe",
+	"Coupe la trajectoire de la passe sans tacler. Le ballon doit être à portée."
+)
+-- PC uses the same finger for complementary actions. Pad and touch retain their own pairs.
+local pcLabels = {
+	shoot = { "Tir / tacle debout", "Vise dans le but et relâche pour tirer. En défense, tacle à portée." },
+	cross = {
+		"Centre / tacle glissé",
+		"Vise la zone de réception du centre. En défense, glisse vers le ballon.",
+	},
+	finesse = { "Tir placé", "Enroule la frappe pour contourner le gardien." },
+	lob = { "Tir piqué", "Lève la balle au-dessus du gardien quand il sort." },
+	modifier = {
+		"Modificateur de frappe",
+		"Maintiens avec le tir pour placer la balle ou avec le centre pour la piquer.",
+	},
+	feint = { "Feinte directionnelle", "Vise de côté pour rouler le ballon ou en diagonale pour l’enjamber." },
+	pass = { "Passe / interception", "Dose la passe en maintenant. En défense, coupe la trajectoire du ballon." },
+	through = {
+		"Profondeur / pressing",
+		"Vise la course d’un partenaire. Sans le ballon, envoie un coéquipier au pressing.",
+	},
+	call = {
+		"Appel / sortie gardien",
+		"Lance un appel. En défense, fais sortir le gardien. Sur coup franc, change de technique.",
+	},
+	protect = {
+		"Dribble serré / contenir",
+		"Maintiens pour conduire de près ou contenir le porteur. Sur coup franc, règle l’effet.",
+	},
+	switch = { "Changer de joueur", "Sans ballon, sélectionne le partenaire marqué du losange." },
+}
+for _, device in { "keyboard", "mouse" } do
+	for i, row in rows[device] do
+		local copy = pcLabels[row.id]
+		if copy then
+			local item = table.clone(row)
+			item.label, item.description = copy[1], copy[2]
+			rows[device][i], byDevice[device][row.id] = item, item
+		end
+	end
+end
+
 local keyboard = {
 	moveUp = "W",
 	moveDown = "S",
 	moveLeft = "A",
 	moveRight = "D",
-	pass = "E",
-	shoot = "Space",
-	through = "R",
-	cross = "F",
+	pass = "C",
+	shoot = "X",
+	through = "E",
+	cross = "Q",
+	call = "R",
+	protect = "F",
 	sprint = "LeftShift",
-	switch = "Tab",
-	protect = "LeftControl",
-	finesse = "X",
-	lob = "C",
+	switch = "Space",
+	finesse = "G",
+	lob = "V",
 	clear = "K",
-	tackle = "V",
-	slide = "B",
+	tackle = "B",
+	slide = "N",
 	press = "H",
 	keeper = "T",
-	call = "G",
+	intercept = "LeftControl",
 	feint = "Y",
 	sole = "J",
 	modifier = "LeftAlt",
@@ -265,8 +330,8 @@ local keyboardAliases = {
 	moveLeft = { "Left" },
 	moveRight = { "Right" },
 	sprint = { "RightShift" },
-	protect = { "RightControl" },
-	switch = { "L" },
+	intercept = { "RightControl" },
+	switch = { "Tab", "L" },
 }
 local gamepadAliases = {
 	press = { "DPadRight" },
@@ -371,11 +436,13 @@ local function defaultCode(settings, device, action): string?
 		return mouse[action]
 	end
 	if device == "keyboard" then
-		if settings.layout == "AZERTY" then
+		if Controls.layout(settings) == "AZERTY" then
 			if action == "moveUp" then
 				return "Z"
 			elseif action == "moveLeft" then
 				return "Q"
+			elseif action == "cross" then
+				return "A"
 			end
 		end
 		return keyboard[action]
@@ -454,12 +521,6 @@ function Controls.glyphs(settings, device: string, action: string): (string?, st
 		end
 		return nil
 	end
-	if device == "keyboard" and settings.layout == "Auto" and override(settings, device, action) == nil then
-		local alternate = if action == "moveUp" then "Z" elseif action == "moveLeft" then "Q" else nil
-		if alternate and Controls.resolve(settings, device, alternate) == action then
-			return alternate, code, "/"
-		end
-	end
 	return code
 end
 
@@ -502,12 +563,6 @@ function Controls.resolve(settings, device: string, code: string): string?
 		else {}
 	for action, codes in aliases do
 		if override(settings, device, action) == nil and table.find(codes, code) then
-			return action
-		end
-	end
-	if device == "keyboard" and (settings.layout == "Auto" or settings.layout == nil) then
-		local action = if code == "Q" then "moveLeft" elseif code == "Z" then "moveUp" else nil
-		if action and override(settings, device, action) == nil then
 			return action
 		end
 	end

@@ -1,5 +1,13 @@
 # Architecture
 
+## Commandes PC · 2.39.0
+
+- Controls traduit les KeyCodes physiques en lettres imprimées avant résolution et réaffectation. Le client détecte la disposition locale. Les profils enregistrent les touches personnalisées et le mode PC (1 hybride, 2 souris, 3 clavier). Les profils sans mode explicite démarrent en hybride. Les gestes de manette et tactiles gardent leur contexte.
+- PointerAim projette le pixel du curseur avec la caméra courante, sur le sol ou le plan du but attaqué. La sélection visuelle des joueurs se fait entre pieds et épaules. Aucun identifiant de destinataire ni ordre de déplacement forcé ne part avec la visée. Input garde le mouvement séparé et ne transmet la cible qu’à la validation du geste.
+- Le serveur vérifie la phase, le joueur contrôlé, la séquence de mouvement et le numéro de possession. Ce dernier change au reset et au changement de camp, y compris si le ballon est repris entre deux envois d’état. Une commande périmée est rejetée. Le point doit être fini et dans le terrain. La hauteur n’est exploitée que pour le tir normal vers le but adverse en jeu ouvert.
+- Passing compare la position demandée avec les courses des partenaires et limite la portée selon la charge. L’interception aide à couper une ligne pendant 0,55 s au plus. Les contacts habituels restent nécessaires. Le tir normal adapte l’angle vertical de l’impulsion à vitesse initiale égale. La simulation ultérieure du ballon est inchangée.
+- Vérification reproductible dans Studio avec tests/studio-pc-controls.luau sur le serveur et tests/studio-pc-projection.luau sur le client en caméra de match. Relancer le second sur chaque cadrage. Les essais dirigés et les limites matérielles sont décrits dans TEST_REPORT.md.
+
 ## Réalisation des matchs · 2.38.0
 
 - Côté client, OnAir centralise les couleurs, la signature à deux traits, le cadrage dans la zone sûre et le balayage court des bandeaux. L’événement déclenche le balayage une fois, même si le chrono ou la préparation évolue à chaque paquet. Le réglage Roblox de réduction des mouvements court-circuite les fondus animés.

@@ -111,6 +111,14 @@ function ControlGlyphs.activeDevice(): string
 end
 
 local function displayedBinding(settings, device, action, allowFallback)
+	if allowFallback and (device == "keyboard" or device == "mouse") then
+		local mouse = Controls.get(settings, "mouse", action)
+		device = if mouse
+				and settings.pcMode ~= 3
+				and (action == "pass" or action == "shoot" or device == "mouse")
+			then "mouse"
+			else "keyboard"
+	end
 	local code, alternate, separator = Controls.glyphs(settings, device, action)
 	if not code and device == "mouse" and allowFallback then
 		device = "keyboard"

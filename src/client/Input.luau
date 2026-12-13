@@ -8,6 +8,8 @@ local Controls = require(Shared:WaitForChild("Controls"))
 local Math = require(Shared:WaitForChild("FieldMath"))
 local CareerControls = require(script.Parent.CareerControls)
 
+local Pointer = require(script.Parent.PointerAim)
+local PC = Constants.Desktop
 local Input = {}
 Input.__index = Input
 
@@ -36,6 +38,7 @@ local chargeTime = {
 	clear = 0.72,
 }
 local direct = {
+	intercept = true,
 	tackle = true,
 	slide = true,
 	switch = true,
@@ -50,6 +53,23 @@ local direct = {
 	celebrate = true,
 }
 local defending = { pass = "press", shoot = "tackle", cross = "slide", through = "keeper" }
+local pcDefence = { pass = "intercept", shoot = "tackle", cross = "slide", through = "press", call = "keeper" }
+local function desktop(device)
+	return device == "mouse" or device == "keyboard"
+end
+local function useCursor(settings)
+	return (settings.pcMode or PC.Hybrid) ~= PC.Keys and UIS.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
+end
+local function against(state)
+	return (state.possession or state.lastSide) == "A"
+end
+local function validCharge(charge, state)
+	return charge.turn == nil or charge.turn == state.controlTurn
+end
+local function pressure(charge)
+	local ratio = math.clamp((os.clock() - charge.start) / charge.duration, 0, 1)
+	return 0.12 + 0.88 * ratio ^ 1.16
+end
 local penaltyShots = { shoot = true, finesse = true, lob = true }
 local penaltySaves = { keeper = true, tackle = true, slide = true }
 local techniques = {
@@ -207,6 +227,8 @@ function Input:clear()
 		self.resetTouch()
 	end
 	self.lastAim = Vector3.zero
+	self.cursorArmed = false
+	self.pointerPoint = nil
 	if self.lastMove.Magnitude > 0 or self.lastSprint or self.lastProtect then
 		self:sendMove(Vector3.zero, false, false, os.clock())
 	end
@@ -354,6 +376,9 @@ function Input:rawAim(): Vector3
 end
 
 function Input:visualAim(): Vector3
+	if self.pointerDirection then
+		return self.pointerDirection
+	end
 	local aim = self:rawAim()
 	return if aim.Magnitude > 0.05 then aim else self.lastAim
 end
@@ -438,21 +463,19 @@ function Input:updateSetPiece(dt: number)
 	local viewAim = if self.aim.Magnitude > 0.08 then self.aim else self:screenMove()
 	local lateral = viewAim.X
 	local tuning = Constants.SetPiece
-	if math.abs(lateral) > 0.05 then
-		if piece.phase == "FreeKick" and (self:isHeld("protect") or self.touchProtect) then
-			self:adjustSetPieceSpin(lateral * dt * tuning.SpinRate)
-		else
-			piece.lateral = math.clamp(piece.lateral + lateral * dt * tuning.AimRate, -1, 1)
-		end
-	elseif self.getSettings().mouseAim and string.find(UIS:GetLastInputType().Name, "^Mouse") then
+	if
+		piece.phase == "FreeKick"
+		and (self:isHeld("protect") or self.touchProtect)
+		and math.abs(lateral) > 0.05
+	then
+		self:adjustSetPieceSpin(lateral * dt * tuning.SpinRate)
+	elseif useCursor(self.getSettings()) then
 		local ball = self.camera:getBall()
 		if ball then
-			local right = Vector3.new(-piece.facing.Z, 0, piece.facing.X)
-			local wanted = self.camera:aimAt(UIS:GetMouseLocation(), ball.Position)
-			if wanted.Magnitude > 0.05 then
-				piece.lateral = math.clamp(wanted:Dot(right) * tuning.MouseAimScale, -1, 1)
-			end
+			piece.lateral = Pointer.piece(piece, ball, UIS:GetMouseLocation()) or piece.lateral
 		end
+	elseif math.abs(lateral) > 0.05 then
+		piece.lateral = math.clamp(piece.lateral + lateral * dt * tuning.AimRate, -1, 1)
 	end
 end
 
@@ -466,7 +489,9 @@ function Input:context(name: string, device: string?, source): string
 	then
 		return if name == "shoot" or name == "pass" or name == "through" or name == "cross" then "keeper" else name
 	end
-	if state.phase == "Playing" and state.possession == "A" then
+	if state.phase == "Playing" and desktop(device) and against(state) then
+		return pcDefence[name] or name
+	elseif state.phase == "Playing" and state.possession == "A" then
 		return defending[name] or name
 	end
 	local request = CareerControls.byBinding[name]
@@ -504,12 +529,24 @@ function Input:action(name: string, power: number, pointer, wanted: Vector3?, te
 	end
 	local piece = self:aimingPiece()
 	local aim = wanted or (if piece then pieceDirection(piece) else self:rawAim())
-	if not piece and not wanted and pointer and self.getSettings().mouseAim then
-		local model = self.camera:getModel(self.getState().selected)
-		local point = Vector2.new(pointer.X, pointer.Y)
-		aim = self.camera:aimAt(point, model and model.PrimaryPart and model.PrimaryPart.Position)
+	local settings, state = self.getSettings(), self.getState()
+	local assist = settings.assist or 2
+	local point
+	if
+		pointer
+		and not wanted
+		and (not piece or (piece.phase == "FreeKick" and Constants.Passing.Range[name]))
+		and useCursor(settings)
+		and (chargeTime[name] or name == "feint" or name == "slide" or name == "tackle")
+	then
+		local hit, axis = Pointer.resolve(self.camera, state, pointer, name, assist)
+		if hit then
+			aim = axis
+			if chargeTime[name] then
+				point = hit
+			end
+		end
 	end
-	local assist = self.getSettings().assist or 2
 	if
 		aim.Magnitude < 0.05
 		and not piece
@@ -529,6 +566,10 @@ function Input:action(name: string, power: number, pointer, wanted: Vector3?, te
 	end
 	self.send("Action", {
 		name = name,
+		cursor = point,
+		actor = state.selected,
+		turn = if state.phase == "Playing" then state.controlTurn else nil,
+		phase = state.phase,
 		power = power,
 		x = aim.X,
 		z = aim.Z,
@@ -540,6 +581,10 @@ end
 
 function Input:begin(name: string, identifier, pointer, device: string?, source)
 	if name == "call" and self:cycleSetPieceTechnique() then
+		return
+	end
+	local pc = desktop(device)
+	if pc and name == "switch" and self.getState().ownerId == self.getState().selected then
 		return
 	end
 	name = self:context(name, device, source)
@@ -566,6 +611,8 @@ function Input:begin(name: string, identifier, pointer, device: string?, source)
 		end
 		local phase, actor, stage = chargeContext(self.getState())
 		self.charging[identifier] = {
+			desktop = pc,
+			turn = if state.phase == "Playing" then state.controlTurn else nil,
 			name = name,
 			start = os.clock(),
 			duration = duration,
@@ -589,10 +636,20 @@ function Input:finish(identifier, pointer)
 		return
 	end
 	local phase, actor, stage = chargeContext(self.getState())
-	if charge.phase ~= phase or charge.actor ~= actor or charge.stage ~= stage then
+	if
+		not validCharge(charge, self.getState())
+		or charge.phase ~= phase
+		or charge.actor ~= actor
+		or charge.stage ~= stage
+	then
 		return
 	end
-	local power = math.clamp((os.clock() - charge.start) / charge.duration, 0.16, 1)
+	local power = if charge.desktop
+		then pressure(charge)
+		else math.clamp((os.clock() - charge.start) / charge.duration, 0.16, 1)
+	if charge.desktop and useCursor(self.getSettings()) then
+		pointer = UIS:GetMouseLocation()
+	end
 	self:action(charge.name, power, pointer or charge.pointer, nil, charge.technique)
 end
 
@@ -602,6 +659,7 @@ function Input:beginInput(input, processed)
 	end
 	local device = deviceFor(input)
 	local code = input.KeyCode
+	local printed = if device == "keyboard" then Controls.letter(code.Name) else code.Name
 	local capture = self.capture
 	if capture then
 		if code == key.Escape then
@@ -611,7 +669,7 @@ function Input:beginInput(input, processed)
 		elseif device == "gamepad" and code == key.ButtonB then
 			capture.cancelPad = os.clock()
 		elseif device == capture.device and capture.action ~= "moveStick" and capture.action ~= "aimStick" then
-			self:completeRebind(if device == "mouse" then input.UserInputType.Name else code.Name)
+			self:completeRebind(if device == "mouse" then input.UserInputType.Name else printed)
 		end
 		return
 	end
@@ -622,7 +680,7 @@ function Input:beginInput(input, processed)
 		return
 	end
 	local settings = self.getSettings()
-	local binding = if device == "mouse" then input.UserInputType.Name else code.Name
+	local binding = if device == "mouse" then input.UserInputType.Name else printed
 	local name = if device then Controls.resolve(settings, device, binding) else nil
 	if name == "pause" then
 		local state = self.getState()
@@ -641,7 +699,7 @@ function Input:beginInput(input, processed)
 	then
 		return
 	end
-	if not name or (device == "mouse" and settings.mouseEnabled == false) then
+	if not name or (device == "mouse" and settings.pcMode == PC.Keys) then
 		return
 	end
 	local identifier = buttonIdentifier(input)
@@ -678,7 +736,7 @@ function Input:beginInput(input, processed)
 			self:begin("press", identifier, nil, device, source)
 		end
 	else
-		local pointer = if device == "mouse" then UIS:GetMouseLocation() else nil
+		local pointer = if desktop(device) and useCursor(settings) then UIS:GetMouseLocation() else nil
 		self:begin(name, identifier, pointer, device, source)
 	end
 end
@@ -764,6 +822,9 @@ function Input:aimGesture(source, direction: Vector2, magnitude: number)
 end
 
 function Input:changeInput(input, released: boolean?)
+	if input.UserInputType == kind.MouseMovement and self.getState().phase == "Playing" then
+		self.cursorArmed = true
+	end
 	if self.launchLocked then
 		return
 	end
@@ -817,14 +878,20 @@ function Input:power(): number
 	local best = 0
 	for identifier, charge in self.charging do
 		if
-			charge.phase ~= phase
+			not validCharge(charge, self.getState())
+			or charge.phase ~= phase
 			or charge.actor ~= actor
 			or charge.stage ~= stage
 			or not self:canAct(charge.name)
 		then
 			self.charging[identifier] = nil
 		else
-			best = math.max(best, math.clamp((os.clock() - charge.start) / charge.duration, 0.03, 1))
+			best = math.max(
+				best,
+				if charge.desktop
+					then pressure(charge)
+					else math.clamp((os.clock() - charge.start) / charge.duration, 0.03, 1)
+			)
 		end
 	end
 	return best
@@ -841,6 +908,47 @@ function Input:updateMovement(immediate: boolean?)
 	local active = self:active()
 	local screenMove = if active then self:screenMove() else Vector2.zero
 	local world = self.camera:worldDirection(screenMove)
+	self.pointerPoint, self.pointerDirection, self.pointerKind = nil, nil, nil
+	local settings = self.getSettings()
+	if
+		active
+		and (state.phase == "Playing" or state.restart and state.restart.ready and state.restart.canTake)
+		and not self:aimingPiece()
+		and useCursor(settings)
+		and not state.penaltyFlight
+	then
+		local screen = UIS:GetMouseLocation()
+		local action
+		for _, charge in self.charging do
+			if charge.desktop then
+				action = charge.name
+				break
+			end
+		end
+		if action or settings.pcMode == PC.Mouse or state.ownerId == state.selected then
+			local point, axis, hit, origin =
+				Pointer.resolve(self.camera, state, screen, action, settings.assist or 2)
+			if point then
+				self.pointerDirection = axis
+				if action then
+					self.pointerPoint, self.pointerKind = point, hit
+				end
+				if
+					settings.pcMode == PC.Mouse
+					and self.cursorArmed
+					and screenMove.Magnitude == 0
+					and state.phase == "Playing"
+				then
+					world = Pointer.move(
+						if action then Pointer.project(workspace.CurrentCamera, screen) or point else point,
+						origin
+					)
+				end
+			end
+		end
+	elseif not active then
+		self.cursorArmed = false
+	end
 	if active then
 		local aim = if self.aim.Magnitude > 0.08 then self.camera:worldDirection(self.aim) else world
 		if aim.Magnitude > 0.05 then

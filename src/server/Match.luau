@@ -168,6 +168,7 @@ function Match:createTeams(previewOnly: boolean?)
 end
 
 function Match:clearInput()
+	self.interception = nil
 	self.nextKick = nil
 	self.input = Vector3.zero
 	self.inputAt = -1
@@ -291,6 +292,7 @@ function Match:select(actor, lock: number?)
 				self.selected.intent, self.selected.sprint = Vector3.zero, false
 			end
 			self.selected = actor
+			self.interception = nil
 			self.nextKick = nil
 			self.selectionPreview = nil
 			if self.phase == "Playing" and not self.academy then
@@ -1097,7 +1099,10 @@ function Match:stepRestart()
 	end
 end
 
-function Match:getTarget(actor, kind: string, wanted: Vector3)
+function Match:getTarget(actor, kind: string, wanted: Vector3, cursor: Vector3?, assist: number?)
+	-- Kickoffs and keeper throws still need a valid teammate. Prefer the
+	-- clicked receiver, keeping the normal support option on a miss.
+	local picked, radius = nil, Constants.Desktop.SnapRadius[assist or 2]
 	local best, utility = nil, -math.huge
 	local range = if kind == "cross" then 61 elseif kind == "through" then 51 else 38
 	for _, mate in self:team(actor.side) do
@@ -1108,6 +1113,12 @@ function Match:getTarget(actor, kind: string, wanted: Vector3)
 		local distance = offset.Magnitude
 		if distance < 3 or distance > range then
 			continue
+		end
+		if cursor and not mate.keeperPlay and (mate.stunUntil or 0) <= self.time then
+			local gap = Math.planar(mate.pos - cursor).Magnitude
+			if gap < radius then
+				picked, radius = mate, gap
+			end
 		end
 		local alignment = Math.unit(offset):Dot(wanted)
 		local score = alignment * 52 - distance * 0.28 - (if mate.keeper then 13 else 0)
@@ -1129,7 +1140,7 @@ function Match:getTarget(actor, kind: string, wanted: Vector3)
 			best, utility = mate, score
 		end
 	end
-	return best
+	return picked or best
 end
 
 function Match:authorizeKick(actor, kind: string): (string?, boolean?)
@@ -1184,7 +1195,8 @@ function Match:performKick(
 	automatic: boolean?,
 	plannedPass: Vector3?,
 	curve: number?,
-	style: string?
+	style: string?,
+	cursor: Vector3?
 )
 	if self.pendingKick then
 		return false
@@ -1260,6 +1272,7 @@ function Match:performKick(
 	end
 	self.pendingKick = {
 		actor = actor,
+		cursor = cursor,
 		kind = authorized,
 		heading = heading,
 		power = power,
@@ -1413,10 +1426,19 @@ function Match:releaseKick(kick)
 	if kick.keeperRelease == "keeperThrow" and plannedPass and target and not target.sentOff then
 		local lead = math.clamp(Math.planar(target.pos - ball.pos).Magnitude / 38, 0.14, 0.56)
 		profile, direction = ball:keeperThrow(actor, target.pos + Math.limit(target.vel * lead, 6), direction)
-	elseif openPass then
+	elseif
+		openPass
+		or (
+			kick.cursor
+			and deadBall
+			and Constants.Passing.Range[kind]
+			and not self.academy
+			and restart ~= "Kickoff"
+		)
+	then
 		target, direction, power, profile, duration, distanceToGoal = Passing.prepare(self, kick)
 	elseif pass[kind] or aerialPass then
-		target = target or self:getTarget(actor, kind, direction)
+		target = target or self:getTarget(actor, kind, direction, kick.cursor, assist)
 		local kickoffSupport = kind == "pass" and restart == "Kickoff" and not target
 		if kickoffSupport then
 			target = Footballers.nearest(self:team(actor.side), actor.pos, actor, false)
@@ -1454,6 +1476,8 @@ function Match:releaseKick(kick)
 			direction = kick.penalty.direction
 		elseif kick.freeKickProfile then
 			curveSide = kick.freeKickCurve
+		elseif kick.cursor and not heading and not automatic then
+			direction = Math.unit(Math.planar(kick.cursor - ball.pos), direction)
 		elseif actor == self.selected and direction:Dot(toward) > 0.12 and distance < 79 then
 			direction = Math.unit(direction:Lerp(toward, 0.37 + help * 0.59), toward)
 		end
@@ -1517,7 +1541,8 @@ function Match:releaseKick(kick)
 			self.time,
 			if isShot then "shoot" else "pass",
 			curveSide,
-			profile or kick.freeKickProfile
+			profile or kick.freeKickProfile,
+			if kick.cursor and kick.cursor.Y > 0 and not deadBall and not heading then kick.cursor else nil
 		)
 	then
 		self:resolveCareerRequest(request, "Declined", "Interrupted")
@@ -2583,6 +2608,42 @@ function Match:render(cohort: number?, stream: boolean?)
 	end
 end
 
+-- Intercept with the normal locomotion and contact rules. Never grant the ball,
+-- and never issue a tackle against a carrier who has just received it.
+local function cutLane(match, actor)
+	local order, ball = match.interception, match.ball
+	if
+		match.time >= order.expires
+		or order.turn ~= ball.controlTurn
+		or actor ~= order.actor
+		or (actor.stunUntil or 0) > match.time
+		or actor.pendingTackle
+		or (ball.owner and ball.owner.side == "H")
+	then
+		match.interception = nil
+		return
+	end
+	local gap = Math.planar(ball.pos - actor.pos)
+	if gap.Magnitude > Constants.Desktop.InterceptionRange then
+		return
+	end
+	local approach
+	if ball.owner then
+		approach = gap + ball.owner.vel * 0.11 - Math.unit(gap) * 1.4
+	else
+		local speed = Math.planar(ball.vel)
+		local t = math.clamp(-gap:Dot(speed) / math.max(speed:Dot(speed), 1), 0, 0.46)
+		approach = Math.planar(FootballAI.projectBall(ball, t) - actor.pos)
+	end
+	local intent = actor.intent
+	if intent:Dot(Math.unit(approach)) < -0.6 then
+		match.interception = nil
+		return
+	end
+	actor.intent = Math.limit(approach * 0.65 + intent * 0.35, 1)
+	actor.jockey = true
+end
+
 function Match:applyPlayerInput()
 	local selected = self.selected
 	if not selected or selected.sentOff then
@@ -2596,6 +2657,9 @@ function Match:applyPlayerInput()
 	selected.jockey = active and self.protect and possession ~= selected
 	if not possession and not self.academy and not self.playerCareerActor then
 		Passing.approach(self, selected)
+	end
+	if self.interception then
+		cutLane(self, selected)
 	end
 	if selected.jockey then
 		local about = if possession and possession.side ~= selected.side then possession.pos else self.ball.pos
@@ -2628,7 +2692,21 @@ function Match:stepFirstTouch()
 		self.nextKick = nil
 		return
 	end
-	if self:performKick(actor, order.kind, order.power, order.direction, nil, order.assist) then
+	if
+		self:performKick(
+			actor,
+			order.kind,
+			order.power,
+			order.direction,
+			nil,
+			order.assist,
+			nil,
+			nil,
+			nil,
+			nil,
+			order.cursor
+		)
+	then
 		self.nextKick = nil
 	end
 end
@@ -2818,7 +2896,8 @@ function Match:action(
 	direction: Vector3,
 	assist: number,
 	curve: number?,
-	style: string?
+	style: string?,
+	cursor: Vector3?
 )
 	if self.phase == "Goal" and name == "celebrate" then
 		if self:canChooseCelebration() then
@@ -2852,7 +2931,8 @@ function Match:action(
 			nil,
 			nil,
 			if freeKick then curve else nil,
-			if freeKick then style else nil
+			if freeKick then style else nil,
+			cursor
 		)
 		return
 	end
@@ -2878,7 +2958,23 @@ function Match:action(
 		if self.academy and self.selected ~= actor then
 			self.academy:onSwitch(self, actor, self.selected, direction)
 		end
+	elseif name == "intercept" then
+		local ball = self.ball
+		local last = ball.owner or ball.lastTouch
+		if
+			last
+			and last.side == "A"
+			and not actor.keeper
+			and (actor.interceptAt or 0) <= self.time
+			and not self.pendingKick
+			and (ball.pos - actor.pos).Magnitude <= Constants.Desktop.InterceptionRange
+		then
+			actor.interceptAt = self.time + Constants.Desktop.InterceptionCooldown
+			self.interception =
+				{ actor = actor, turn = ball.controlTurn, expires = self.time + Constants.Desktop.ApproachWindow }
+		end
 	elseif name == "tackle" or name == "slide" then
+		self.interception = nil
 		self:performTackle(actor, name == "slide", true, direction)
 	elseif name == "press" then
 		self.pressUntil = self.time + 2.3
@@ -2894,13 +2990,13 @@ function Match:action(
 		self:performFeint(actor, direction)
 	elseif actor.keeper and self.ball.owner == actor and self.ball.catchUntil > self.time then
 		if name == "pass" or name == "through" then
-			local target = self:getTarget(actor, name, direction)
+			local target = self:getTarget(actor, name, direction, cursor, assist)
 			self:performKick(actor, "throw", math.min(power, 0.62), direction, target, assist)
 		elseif shot[name] or pass[name] or name == "clear" then
 			self:performKick(actor, "clear", power, direction, nil, assist)
 		end
 	else
-		if not self:performKick(actor, name, power, direction, nil, assist) then
+		if not self:performKick(actor, name, power, direction, nil, assist, nil, nil, nil, nil, cursor) then
 			local ball, flight = self.ball, self.reception
 			local relay = name == "pass" or name == "through" or name == "cross"
 			local window = if relay then Constants.Passing.BufferTime else Tune.FirstTouchWindow
@@ -2922,6 +3018,7 @@ function Match:action(
 				self.nextKick = {
 					actor = actor,
 					flight = flight,
+					cursor = cursor,
 					from = flight.from,
 					reset = ball.resetCount,
 					kind = name,
@@ -2991,6 +3088,8 @@ function Match:snapshot(compact: boolean?)
 		selectedNumber = selected and selected.number,
 		stamina = selected and selected.stamina or 1,
 		possession = owner and owner.side,
+		lastSide = if not owner and self.ball.lastTouch then self.ball.lastTouch.side else nil,
+		controlTurn = self.ball.controlTurn,
 		ownerId = owner and owner.id,
 		message = self.message,
 		event = self.event,

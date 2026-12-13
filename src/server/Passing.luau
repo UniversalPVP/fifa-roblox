@@ -143,15 +143,58 @@ local function destination(ctx, mate, kind, strength, axis)
 	return point, time
 end
 
+-- A cursor carries distance as well as a heading. Do not select a nearer
+-- player merely because they share the same sight line as the intended receiver.
+local function pointed(ctx, kick, axis, strength, assist)
+	local kind, actor = kick.kind, kick.actor
+	local start = flat(ctx.ball.pos)
+	local requested = inField(flat(kick.cursor))
+	local range = Tune.Range[kind] + strength * Tune.ExtraRange[kind]
+	local goal = inField(start + Math.limit(requested - start, range))
+	local offset = goal - start
+	local along = unit(offset, axis)
+	local reach = Constants.Desktop.SnapRadius[assist]
+	local best, cost = nil, math.huge
+	for _, mate in ctx:team(actor.side) do
+		if mate == actor or mate.sentOff or mate.keeperPlay or (mate.stunUntil or 0) > ctx.time then
+			continue
+		end
+		local delta = mate.pos - start
+		if delta.Magnitude < 2.6 or delta.Magnitude > range + reach or unit(delta):Dot(along) < 0.35 then
+			continue
+		end
+		local gap = (mate.pos - requested).Magnitude
+		local moving = mate.pos + mate.vel * math.min(0.68, offset.Magnitude / 43)
+		local projected = (moving - requested).Magnitude
+		local score = math.min(gap, projected + 0.85)
+		if score < reach and score < cost then
+			best, cost = mate, score
+		end
+	end
+	local duration = math.clamp(offset.Magnitude / 40, 0.08, 1.52)
+	if best then
+		local lead, time = destination(ctx, best, kind, strength, along)
+		local factor = Tune.Correction[assist] * math.clamp(1 - cost / (reach * 1.25), 0.15, 1)
+		goal = goal:Lerp(lead, factor)
+		duration = time
+	end
+	return best, goal, duration, along
+end
+
 function Passing.prepare(ctx, kick)
 	local axis, actor, kind = kick.direction, kick.actor, kick.kind
 	local assist = kick.assist or 2
 	local strength = math.clamp(kick.power, 0, 1)
-	local target = Passing.pick(ctx, actor, kind, axis, strength, assist)
-	if not target then
-		return nil, axis, strength
+	local target, goal, duration
+	if kick.cursor then
+		target, goal, duration, axis = pointed(ctx, kick, axis, strength, assist)
+	else
+		target = Passing.pick(ctx, actor, kind, axis, strength, assist)
+		if not target then
+			return nil, axis, strength
+		end
+		goal, duration = destination(ctx, target, kind, strength, axis)
 	end
-	local goal, duration = destination(ctx, target, kind, strength, axis)
 	local point = goal
 	local charge, profile
 	if kind == "cross" and (goal - ctx.ball.pos).Magnitude < Tune.ChipRange then
@@ -168,7 +211,7 @@ function Passing.prepare(ctx, kick)
 		charge, profile = ctx.ball:drivenPass(actor, kind, goal, strength)
 	end
 	local aim = unit(flat(point - ctx.ball.pos), axis)
-	local direction = unit(axis:Lerp(aim, Tune.Correction[assist]), axis)
+	local direction = if kick.cursor then aim else unit(axis:Lerp(aim, Tune.Correction[assist]), axis)
 	return target, direction, charge, profile, duration, flat(goal - ctx.ball.pos).Magnitude
 end
 

@@ -50,7 +50,7 @@ local function count()
 	return disabled, enabled, bad
 end
 local function runTest()
-	key(Enum.KeyCode.E)
+	key(Enum.KeyCode.C)
 	task.wait(1.05)
 	assert(phase == "Playing" and epoch, "Engagement")
 	local first = epoch

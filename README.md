@@ -2,6 +2,12 @@
 
 Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en passant d’un footballeur à l’autre depuis une caméra télévisée. L’ordinateur anime les autres joueurs. Quatre clubs fictifs, chacun avec deux tenues, jouent dans quatre stades. Le centre des Rives accueille les entraînements.
 
+## Commandes PC · 2.39.0
+
+Dans **Paramètres → Confort de jeu → Commandes PC**, choisis **Hybride** pour courir au clavier et viser à la souris. C’est le réglage par défaut. Par exemple, maintiens **D** pour courir à droite, pointe un partenaire à gauche et relâche le clic droit pour lui passer le ballon. Le mode **Souris** ajoute la course vers le pointeur. Rapproche le curseur du joueur pour ralentir ou immobilise-le à ses pieds. Les touches de déplacement ont la priorité. En mode **Clavier**, les touches de direction orientent aussi le geste. Utilise **C** pour passer et **X** pour tirer.
+
+Maintiens puis relâche au dosage souhaité. Pendant la charge, le cercle est vert sur un partenaire, blanc sur la pelouse et doré dans le but. Une cible verte indique le joueur pointé. La portée, les déplacements et les interceptions peuvent empêcher la passe d’arriver. En jeu ouvert, vise directement une hauteur dans la cage avec le tir normal. Les penalties et les coups francs gardent leur réglage spécifique de puissance et d’effet. L’assistance faible, standard ou forte règle la tolérance autour des partenaires. Personnalise chaque raccourci dans **Paramètres → Configurer les commandes**. Les profils antérieurs gardent leurs affectations personnalisées. [Essais dans Studio](TEST_REPORT.md) · [Relevés](tests/results/studio-2.39.0.json).
+
 ## Habillage de match · 2.38.0
 
 Le temps, les clubs et le score se lisent sur une seule ligne. Chaque liseré reprend la tenue du match. Le trait court sous un club indique la possession. La dernière case donne la période, avec P1 et P2 en prolongations et TÀB pour la séance. Le temps additionnel apparaît à droite. En bas, le trait sous le nom du joueur indique son endurance. La flèche pleine marque le joueur contrôlé, le losange son prochain partenaire sélectionnable.
@@ -121,7 +127,7 @@ Pour vérifier les joueurs au repos et en mouvement, exécuter `tests/studio-cha
 
 ## Jouer dans Studio
 
-Ouvrir `build/PleinAxe-v2.38.0.rbxl` dans Roblox Studio et appuyer sur **F5**. Le match rapide affiche les deux clubs, la difficulté, la durée et le format directement sur le terrain. Choisir **Configurer** pour changer les équipes et les règles, ou **Lancer le match** pour jouer. Le terrain, le tunnel, la coursive, le vestiaire, la salle tactique et la galerie partagent le même décor 3D. Valider une rubrique déplace la caméra dans le centre. Dans **Mon équipe**, un plan de groupe précède le portrait du joueur de la fiche. Dans **Carrière joueur**, le vestiaire présente le personnage en cours de personnalisation. Dans **Carrière manager**, les commandes apparaissent à l’arrivée en salle tactique. Une validation anticipée à la manette y transfère le focus à l’arrivée. On peut toujours rejoindre une autre rubrique en cours de trajet. Le réglage Roblox de réduction des animations affiche directement le cadrage d’arrivée.
+Ouvrir `build/PleinAxe-v2.39.0.rbxl` dans Roblox Studio et appuyer sur **F5**. Le match rapide affiche les deux clubs, la difficulté, la durée et le format directement sur le terrain. Choisir **Configurer** pour changer les équipes et les règles, ou **Lancer le match** pour jouer. Le terrain, le tunnel, la coursive, le vestiaire, la salle tactique et la galerie partagent le même décor 3D. Valider une rubrique déplace la caméra dans le centre. Dans **Mon équipe**, un plan de groupe précède le portrait du joueur de la fiche. Dans **Carrière joueur**, le vestiaire présente le personnage en cours de personnalisation. Dans **Carrière manager**, les commandes apparaissent à l’arrivée en salle tactique. Une validation anticipée à la manette y transfère le focus à l’arrivée. On peut toujours rejoindre une autre rubrique en cours de trajet. Le réglage Roblox de réduction des animations affiche directement le cadrage d’arrivée.
 
 En portrait, la composition et le banc précèdent la fiche du joueur et les réglages tactiques. Pour contrôler le cadrage après une modification, lancer `tests/studio-menu-layout.luau` côté client en paysage et en portrait. Vérifier aussi les deux actions de l’accueil et le visage dans chaque aperçu. Le test `tests/studio-menu-frame-times.luau` mesure les durées des images au repos puis pendant six changements de rubrique. Le lancer à l’accueil, sans enregistrement vidéo.
 
@@ -159,28 +165,29 @@ Dans **Paramètres → Configurer les commandes**, chaque action montre son rôl
 
 | Action | Clavier et souris | Manette |
 |---|---|---|
-| Déplacer, orienter | ZQSD ou WASD, flèches | Stick gauche, visée au stick droit |
-| Sprinter, protéger et cadrer | Maj, Ctrl | RT / R2, LT / L2 |
-| Passe, profondeur, centre | E, R, F. Clic droit pour la passe et clic molette pour le centre | A / Croix, Y / Triangle, X / Carré |
-| Tir, tir placé, ballon piqué | Espace ou clic gauche, X, C | B / Rond, RB + B / R1 + Rond, LB + B / L1 + Rond |
-| Tacle debout, tacle glissé | V, B | B / Rond et X / Carré en défense, ou clics des sticks |
-| Prendre le joueur marqué d’un losange | Tab ou L | Appui bref sur LB / L1 |
+| Déplacer, orienter | ZQSD (AZERTY) ou WASD (QWERTY), flèches | Stick gauche, visée au stick droit |
+| Sprinter, protéger et cadrer | Maj, F | RT / R2, LT / L2 |
+| Passe, profondeur, centre | Clic droit ou C, E, A (Q en QWERTY) ou clic molette | A / Croix, Y / Triangle, X / Carré |
+| Tir, tir placé, ballon piqué | Clic gauche ou X, G, V | B / Rond, RB + B / R1 + Rond, LB + B / L1 + Rond |
+| Tacle debout, tacle glissé | Clic gauche ou X, A (Q en QWERTY) ou clic molette. Accès directs B et N | B / Rond et X / Carré en défense, ou clics des sticks |
+| Interception | Clic droit, C ou Ctrl en défense | — |
+| Prendre le joueur marqué d’un losange | Espace sans ballon, Tab ou L | Appui bref sur LB / L1 |
 | Sélection directionnelle | — | Impulsion au stick droit sans ballon |
-| Pressing, appel, sortie du gardien | H, G, T | RB / R1 en défense, croix bas, Y / Triangle en défense |
+| Pressing, appel, sortie du gardien | E en défense, R en attaque, R en défense. Accès directs H et T | RB / R1 en défense, croix bas, Y / Triangle en défense |
 | Feinte et arrêt semelle | Y + direction, J | Impulsion au stick droit avec ballon, clic du stick droit |
 | Pause, reprise | P, ou Entrée sur l’écran de pause | Affichage Xbox / pavé tactile PlayStation |
 
-Maintenir une commande de frappe pour doser la puissance. Le pied d’appui se place pendant la préparation de la frappe. Pour défendre, cadrer le porteur avec **Ctrl**, puis lancer le tacle à portée du ballon. La récupération se décide au moment du contact. Avec le gardien, après avoir sécurisé un ballon, **E** relance à la main et **F** dégage de volée. Lors d’une reprise, le bandeau indique le moment où le tireur peut jouer et le délai avant la relance automatique. Le tactile utilise un joystick et des pages d’actions. La visée à la souris, l’entraîneur visuel et les ralentis se règlent séparément. Trois angles, trois hauteurs et trois niveaux de zoom sont disponibles. La musique, les effets sonores et l’ambiance du stade ont chacun leur volume dans **Paramètres**.
+Maintenir une commande de frappe pour doser la puissance. Le pied d’appui se place pendant la préparation de la frappe. Pour défendre, cadrer le porteur avec **F**, puis lancer le tacle à portée du ballon. La récupération se décide au moment du contact. Avec le gardien, après avoir sécurisé un ballon, le clic droit ou **C** relance à la main et le clic gauche ou **X** dégage de volée. Lors d’une reprise, le bandeau indique le moment où le tireur peut jouer et le délai avant la relance automatique. Le tactile utilise un joystick et des pages d’actions. La visée à la souris, l’entraîneur visuel et les ralentis se règlent séparément. Trois angles, trois hauteurs et trois niveaux de zoom sont disponibles. La musique, les effets sonores et l’ambiance du stade ont chacun leur volume dans **Paramètres**.
 
 ### Coups francs et penalties
 
-Sur coup franc, oriente la visée avec les commandes latérales ou le stick droit. La visée reste en place au relâchement. **G** ou **croix bas** fait défiler la frappe droite, l’enroulée, la frappe rasante et la frappe levée. Maintiens la commande de protection (**Ctrl** ou **LT / L2**) et oriente latéralement pour régler l’effet. Maintiens puis relâche la commande de tir pour doser la puissance. Passe et centre restent disponibles. Sur écran tactile, les boutons du panneau changent la technique et l’effet.
+Sur coup franc, vise à la souris, au stick droit ou avec les touches latérales en mode Clavier. **R** ou **croix bas** fait défiler la frappe droite, l’enroulée, la frappe rasante et la frappe levée. Maintiens la commande de protection (**F** ou **LT / L2**) et oriente latéralement pour régler l’effet. Maintiens puis relâche la commande de tir pour doser la puissance. Passe et centre restent disponibles. Sur écran tactile, les boutons du panneau changent la technique et l’effet.
 
 Au penalty et pendant une séance, place la cible, charge la frappe, puis relâche quand le cercle mobile entre dans la zone verte. Le timing optimal réduit la dispersion. La puissance, la direction et la technique restent actives après la validation, pendant la prise d’élan. Pour défendre, place le gardien sur sa ligne et déclenche son plongeon au départ du ballon. Les deux reprises se pratiquent aussi depuis **Entraînement → Reprises**.
 
 En conduite, **J** ou le clic du stick droit arrête la balle sous la semelle. Oriente la feinte par rapport au joueur pour faire un râteau vers l’arrière, un roulement sur le côté, un passement de jambe en diagonale ou une feinte de corps vers l’avant. Une inclinaison progressive du stick droit ou son maintien pendant la charge d’une frappe conserve la visée. Le modificateur de gestes facultatif réserve toute la course du stick à la visée quand il est relâché. Après un but de ton équipe, l’arrêt semelle déclenche une célébration.
 
-En Carrière joueur, les commandes de passe, profondeur, centre et tir deviennent des demandes quand un coéquipier contrôle le ballon. Par défaut, utilise **E**, **R**, **F** et **Espace**, ou **A**, **Y**, **X** et **B** sur Xbox. Sur PlayStation, utilise **Croix**, **Triangle**, **Carré** et **Rond**. Le panneau affiche les touches configurées et la réponse du coéquipier. Il peut te servir, temporiser ou choisir une autre action si ton appel est couvert, hors-jeu ou mal placé.
+En Carrière joueur, les commandes de passe, profondeur, centre et tir deviennent des demandes quand un coéquipier contrôle le ballon. Par défaut, utilise **C**, **E**, **A** (Q en QWERTY) et **X**, ou **A**, **Y**, **X** et **B** sur Xbox. Sur PlayStation, utilise **Croix**, **Triangle**, **Carré** et **Rond**. Le panneau affiche les touches configurées et la réponse du coéquipier. Il peut te servir, temporiser ou choisir une autre action si ton appel est couvert, hors-jeu ou mal placé.
 
 Dans **Pause → Remplacements**, choisir un titulaire et un remplaçant, puis confirmer. Le banc compte quatre joueurs de champ et un gardien. Les changements s’appliquent à l’arrêt de jeu suivant, avec le passage de relais au bord du terrain. En séance de tirs au but, viser avec la direction de déplacement ou le stick droit, puis utiliser une commande de tir. Lors des tentatives adverses, utiliser la direction latérale pour déplacer le gardien.
 
@@ -193,7 +200,7 @@ Le réglage **Replays de match** active le ralenti automatique, en plein écran 
 ## Développer
 
 ```powershell
-rojo build -o build/PleinAxe-v2.38.0.rbxl
+rojo build -o build/PleinAxe-v2.39.0.rbxl
 rojo serve default.project.json --port 34873
 pwsh -NoProfile -File tests/match-smoke.ps1
 pwsh -NoProfile -File tests/match-smoke.ps1 -AISituations

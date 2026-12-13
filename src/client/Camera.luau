@@ -576,22 +576,4 @@ function Camera:worldDirection(screenVector)
 	return planarRight * screenVector.X + planarForward * screenVector.Y
 end
 
-function Camera:aimAt(screenPoint, origin)
-	local camera = workspace.CurrentCamera
-	if not camera or not origin then
-		return Vector3.zero
-	end
-	local ray = camera:ViewportPointToRay(screenPoint.X, screenPoint.Y)
-	if math.abs(ray.Direction.Y) < 0.03 then
-		return Vector3.zero
-	end
-	local time = -ray.Origin.Y / ray.Direction.Y
-	if time < 0 then
-		return Vector3.zero
-	end
-	local point = ray.Origin + ray.Direction * time
-	local delta = Vector3.new(point.X - origin.X, 0, point.Z - origin.Z)
-	return delta.Magnitude > 0.01 and delta.Unit or Vector3.zero
-end
-
 return Camera

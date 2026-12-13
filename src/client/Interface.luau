@@ -1006,6 +1006,11 @@ local function actionRow(parent, name, title, x, y, width, height, icon, primary
 	return control, caption
 end
 
+local desktopHelp = {
+	"Déplace-toi au clavier. Vise à la souris, même à l’opposé de ta course.",
+	"Suis le curseur. Rapproche-le du joueur pour ralentir. Le clavier prend la priorité.",
+	"Déplace-toi et vise avec les touches de direction. Les clics restent actifs dans les menus.",
+}
 function Interface:buildSettings(parent)
 	local box = readingSurface(parent, "Panneau", 1116, 526)
 	self.settingsPanel = box
@@ -1067,7 +1072,7 @@ function Interface:buildSettings(parent)
 			{
 				{ "assist", "Assistance", { "Faible", "Standard", "Forte" } },
 				{ "layout", "Disposition du clavier", { "Auto", "AZERTY", "QWERTY" } },
-				{ "mouseAim", "Visée à la souris", { "Désactivée", "Activée" } },
+				{ "pcMode", "Commandes PC", { "Hybride", "Souris", "Clavier" } },
 				{ "coach", "Entraîneur visuel", { "Désactivé", "Activé" } },
 			},
 		},
@@ -1081,6 +1086,13 @@ function Interface:buildSettings(parent)
 		local divider = frame(column, "Separateur", 16, 40, 304, 1, menuRule, 0.68)
 		divider.Size = UDim2.new(1, -32, 0, 1)
 		table.insert(self.settingColumns, { column, category, #group[3] })
+		if group[2] == "Gamepad" then
+			local hint = label(column, "AidePC", "", 16, 338, 304, 62, 14, gray)
+			hint.Size = UDim2.new(1, -32, 0, 62)
+			hint.TextWrapped = true
+			hint.TextYAlignment = Enum.TextYAlignment.Top
+			self.desktopHelp = hint
+		end
 		for order, entry in ipairs(group[3]) do
 			local field, caption, values = entry[1], entry[2], entry[3]
 			local y = 48 + (order - 1) * (if #group[3] > 5 then 65 else 72)
@@ -1120,6 +1132,7 @@ function Interface:buildSettings(parent)
 						else
 							self.settings[field] = nextIndex
 						end
+						self.matchHud.coachMode = nil
 						self:refreshSettings()
 						self.savePreferences({ settings = self.settings })
 					end
@@ -1287,6 +1300,10 @@ function Interface:layoutSettingsPages(compact, compactHeight)
 	local y = 0
 	for index, descriptor in self.settingColumns do
 		local groupHeight = 48 + descriptor[3] * (if descriptor[3] > 5 then 65 else 72)
+		if descriptor[1] == self.desktopHelp.Parent then
+			self.desktopHelp.TextSize = if compact then 17 else 14
+			groupHeight += 64
+		end
 		place(
 			descriptor[1],
 			if compact then 0 else (index - 1) * (columnWidth + gap),
@@ -1575,6 +1592,7 @@ function Interface:saveTeam()
 end
 
 function Interface:refreshSettings()
+	self.desktopHelp.Text = desktopHelp[self.settings.pcMode] or desktopHelp[1]
 	for _, descriptor in self.settingValues do
 		local current = descriptor[3]()
 		descriptor[1].Text = descriptor[2][current]
@@ -3137,7 +3155,8 @@ function Interface:updateFrame(power, dt)
 	local restart, shootout = state.restart, state.shootout
 	local setPieceAiming = (restart and restart.ready and restart.canTake and restart.aim ~= nil)
 		or (shootout and shootout.side == "H" and shootout.stage == "Aim" and shootout.age ~= nil)
-	self.matchHud:showPower(power, self.overlay.Visible or setPieceAiming, touch)
+	self.matchHud:showAim(self.input, camera, power)
+	self.matchHud:showPower(power, self.overlay.Visible or setPieceAiming or self.matchHud.aimMark.Visible, touch)
 	self.matchHud:updateRadar(self.camera, state.selected)
 end
 

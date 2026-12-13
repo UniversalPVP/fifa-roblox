@@ -15,7 +15,7 @@ local settingsDefaults = table.freeze({
 	sound = 3,
 	ambience = 2,
 	quality = 2,
-	mouseAim = false,
+	pcMode = 1,
 	coach = true,
 	replay = true,
 	hideControllerTip = false,
@@ -40,6 +40,7 @@ local levelLimits = {
 	lens = 5,
 	height = 3,
 	assist = 3,
+	pcMode = 3,
 	music = 3,
 	sound = 3,
 	ambience = 3,
@@ -111,7 +112,7 @@ local function sanitizeSettings(raw)
 			settings.ambience = raw.audio
 		end
 	end
-	for _, key in { "mouseAim", "coach", "replay", "hideControllerTip" } do
+	for _, key in { "coach", "replay", "hideControllerTip" } do
 		if type(raw[key]) == "boolean" then
 			settings[key] = raw[key]
 		end

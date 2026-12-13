@@ -14,6 +14,9 @@ local input = setmetatable({
 	touchStick = Vector2.zero,
 	lastAim = Vector3.zero,
 	camera = {
+		getModel = function()
+			return nil
+		end,
 		worldDirection = function(_, p)
 			return Vector3.new(p.X, 0, -p.Y)
 		end,
@@ -86,7 +89,7 @@ end
 for _, pair in { { "ButtonA", "pass" }, { "ButtonY", "through" }, { "ButtonX", "cross" } } do
 	press("Gamepad1", pair[1], pair[2])
 end
-for _, pair in { { "E", "pass" }, { "R", "through" }, { "F", "cross" } } do
+for _, pair in { { "C", "pass" }, { "E", "through" }, { "Q", "cross" } } do
 	press("Keyboard", pair[1], pair[2])
 end
 press("MouseButton2", "Unknown", "pass")

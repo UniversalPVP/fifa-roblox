@@ -7,7 +7,7 @@ local function key(k)
 	task.wait(0.1)
 	virtual:SendKey(false, k, false)
 end
-key(Enum.KeyCode.E)
+key(Enum.KeyCode.C)
 task.wait(0.8)
 local old = net.State.OnClientEvent:Wait().motionEpoch
 assert(old, "Engagement sans trame de jeu")

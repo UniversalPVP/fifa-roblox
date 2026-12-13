@@ -109,12 +109,14 @@ function Ball.new()
 		touchAt = 0,
 		touchTime = -math.huge,
 		resetCount = 0,
+		controlTurn = 0,
 		contactSequence = 0,
 	}, Ball)
 end
 
 function Ball:reset(point: Vector3)
 	self.resetCount += 1
+	self.controlTurn += 1
 	self.pocket = nil
 	self.touchLeg = nil
 	self.pos = Vector3.new(point.X, Radius, point.Z)
@@ -129,11 +131,18 @@ function Ball:reset(point: Vector3)
 	self.touchTime = -math.huge
 end
 
+local function possession(ball, actor)
+	if not ball.lastTouch or ball.lastTouch.side ~= actor.side then
+		ball.controlTurn += 1
+	end
+	ball.lastTouch = actor
+end
+
 function Ball:take(actor, time: number, caught: boolean?)
 	self.owner = actor
 	self.passFrom = nil
 	self.touchLeg = nil
-	self.lastTouch = actor
+	possession(self, actor)
 	self.catchUntil = if caught then time + Constants.Keeper.ControlTime else 0
 	self.touchAt = time
 	self.spin *= 0.4
@@ -142,7 +151,7 @@ end
 function Ball:release(actor, velocity: Vector3, time: number, spin: number?)
 	self.owner = nil
 	self.passFrom, self.noHandsSide = nil, nil
-	self.lastTouch = actor
+	possession(self, actor)
 	self.blockedActor = actor
 	self.freeUntil = time + 0.29
 	self.catchUntil = 0
@@ -159,7 +168,8 @@ function Ball:kick(
 	time: number,
 	contactKind: string?,
 	curveSide: number?,
-	launchProfile
+	launchProfile,
+	shotPoint: Vector3?
 ): boolean
 	local profile = launchProfile or kicks[kind]
 	if not profile then
@@ -175,6 +185,22 @@ function Ball:kick(
 	local footSign = if actor.foot == "G" or actor.foot == "Left" then -1 else 1
 	local speed = forwardImpulse / Tune.Mass + retained
 	local lift = liftImpulse / Tune.Mass
+	if shotPoint and kind == "shoot" then
+		-- Change only the elevation of the impulse. Speed budget, drag, contact,
+		-- accuracy, rebounds and the subsequent flight all remain server-side.
+		local range = Math.planar(shotPoint - self.pos).Magnitude
+		local speed2 = speed * speed + lift * lift
+		local dy = math.clamp(shotPoint.Y, Radius, Field.GoalHeight - Radius) - self.pos.Y
+		local ceiling = math.sqrt(speed2) * Constants.Desktop.ShotPitchLimit
+		for _ = 1, 5 do
+			local travel = -math.log(math.max(0.01, 1 - range * Tune.Drag / speed)) / Tune.Drag
+			if travel < 0.015 then
+				break
+			end
+			lift = math.clamp(dy / travel + 0.5 * Tune.Gravity * travel, 0, ceiling)
+			speed = math.sqrt(speed2 - lift * lift)
+		end
+	end
 	self:release(actor, planar * speed + Vector3.yAxis * lift, time, bend * (curveSide or footSign))
 	self.touchTime = time
 	self:recordContact(contactKind or (if shotContact[kind] then "shoot" else "pass"), actor)

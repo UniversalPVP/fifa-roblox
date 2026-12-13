@@ -199,6 +199,49 @@ local function buildCoach(self, hud)
 	self.coachLine.Visible, self.coachArrow.Visible = false, false
 end
 
+local function buildAim(self, hud)
+	local mark = frame(hud, "CiblePC", 0, 0, 24, 24, Air.base, 1)
+	mark.AnchorPoint = Vector2.new(0.5, 0.5)
+	mark.Visible = false
+	mark.ZIndex = 4
+	corner(mark, 12)
+	stroke(mark, Air.base, 0.12)
+	local ring = frame(mark, "Viseur", 1, 1, 22, 22, Air.key, 1)
+	corner(ring, 11)
+	local rim = Instance.new("UIStroke")
+	rim.Thickness, rim.Parent = 2, ring
+	local chip = frame(mark, "Dosage", 27, -1, 54, 24, Air.base, 0.12)
+	corner(chip, 4)
+	local amount = text(chip, "Pourcentage", "", 0, 0, 54, 24, 13, Air.paper, center)
+	amount.FontFace = Air.bold
+	self.aimMark, self.aimRim, self.aimPercent = mark, rim, amount
+end
+
+function MatchHud:showAim(input, camera, power)
+	local point = input and input.pointerPoint
+	if not point or power <= 0 then
+		self.aimMark.Visible = false
+		return
+	end
+	local p, shown = camera:WorldToViewportPoint(point)
+	self.aimMark.Visible = shown
+	if not shown then
+		return
+	end
+	local x, y = math.round(p.X), math.round(p.Y)
+	self.aimMark.Position = UDim2.fromOffset(x, y)
+	self.aimPercent.Parent.Position = UDim2.fromOffset(
+		if x + 73 > camera.ViewportSize.X then -57 else 27,
+		if y < 15 then 14 elseif y > camera.ViewportSize.Y - 14 then -13 else -1
+	)
+	local tint = if input.pointerKind == "mate"
+		then Air.key
+		elseif input.pointerKind == "goal" then Theme.gold
+		else Air.paper
+	self.aimRim.Color, self.aimPercent.TextColor3 = tint, tint
+	self.aimPercent.Text = tostring(math.round(power * 100)) .. " %"
+end
+
 local function buildRadar(self, hud, squadSize)
 	local radar = frame(hud, "Radar", 0, 0, 180, 103, Air.base, 1)
 	radar.AnchorPoint = Vector2.new(0.5, 1)
@@ -242,6 +285,7 @@ function MatchHud.new(parent, squadSize, pause, cue)
 	buildMessages(self, hud)
 	buildPlayer(self, hud)
 	buildCoach(self, hud)
+	buildAim(self, hud)
 	buildRadar(self, hud, squadSize)
 	self.scales = {}
 	for _, control in { self.ticker, self.pauseButton, self.toast, self.selectedCard, self.powerBox, self.coach } do
