@@ -1,5 +1,27 @@
 # Rapport de tests
 
+## Version 2.45.0 · Atelier du joueur · 13 décembre 2026
+
+**Construction.** Rojo depuis default.project.json. SHA-256 2DCF16034B0A828C3B96D1E76E70EBA05B6AE3FE1F3577089131E70B28EBB2B0. Compilation Luau des sources touchées et des tests, Selene sans diagnostic, vérification des différences Git. Relevés et résultats de session dans [studio-2.45.0.json](tests/results/studio-2.45.0.json). La galerie locale comprend 14 captures et trois extraits vidéo de cette construction.
+
+**Parcours vérifié dans Roblox Studio.** Après une passe de mise au point sur une copie avec introduction déjà validée, la construction finale a démarré avec le vrai parcours initial. Déplacement, accélération, conduite, passes, tir, changement de joueur, pressing, récupération et jeu libre ont conduit au menu. Essais de carrière avec clavier et souris virtuels sur écran simulé 1919 × 1079. Le nom Noé Riva a été injecté dans le champ en cours de saisie par le test, la frappe des caractères n’a pas été validée. Poste d’ailier gauche, pied gauche et numéro 19 choisis sur la fiche. Création, modification, sauvegarde dans la session, annulation au clavier et au bouton, retour au parcours et réouverture de la fiche vérifiés.
+
+- Les 40 curseurs ont été parcourus dans la copie de mise au point. Sur la construction livrée, les 8 catégories, les 4 préréglages, le hasard, la réinitialisation, la rotation, les cadrages, les 3 tenues et les 5 gestes ont été exercés. La vue en pied rognait le joueur sur téléphone. Correction de la position de l’aperçu et du champ de vision, contrôle en pied et de près sur iPhone 13 simulé en paysage. Modification du profil et rotation avec pointeur simulé. Le cadrage compact reste petit.
+- studio-design sur le client a construit 12 morphologies dont deux extrêmes, vérifié l’aller-retour par le modèle répliqué et l’équilibre des points, rejeté 7 codes invalides et contrôlé 600 poses, soit 3 600 écarts aux coudes, genoux et chevilles. Maximum 0,000000716 stud. Aucun volume de secours. La construction la plus longue de cette série a pris 325 ms.
+- studio-smoke et studio-profiles sur le serveur ont passé les 319 contrôles de régression et le scénario de persistance. Conversion d’une ancienne fiche, résultat de match, modification du portrait, sérialisation, réouverture dans une autre instance de Profiles et écriture concurrente. Le portrait, la coupe, le pied, le poste, la journée 2 et les 154 XP ont été retrouvés. Le test utilise un magasin en mémoire. Les parties locales de Studio ne testent pas une reconnexion au DataStore Roblox publié.
+- En carrière, même code de portrait sur le serveur et le client pour le numéro 19. Les tests studio-characters et studio-match-kits ont inspecté les 22 joueurs avec 286 moteurs, 44 textures de tenue et 4 gants, puis 25 acteurs avec les officiels et 479 maillages. Écart maximal des raccords moteur relevé sur l’ensemble de l’effectif de 0,02956 stud pour un seuil de 0,15. Console Studio sans erreur relevée.
+- studio-design-match côté client a suivi six raccords du personnage personnalisé sur 120 images par sprint. Résultats ci-dessous. Le contrôle mesure les pivots, sans garantir l’absence de toute intersection de tissus. Vérification visuelle complémentaire du visage, des épaules, des bras, du maillot, du short et des jambes sur le terrain et dans le vestiaire. L’ourlet s’adapte désormais au bassin. Les gros plans en jeu utilisent une caméra de contrôle temporaire uniquement en Play.
+
+| Taille et poids | Bras et jambes | Déplacement du torse | Écart maximal en sprint |
+|---|---|---:|---:|
+| 176 cm, 70 kg | Bras 60, rapport cuisse/mollet 80 | 39,67 studs | 0,000116 stud |
+| 202 cm, 118 kg | Bras 100, rapport 0, épaules 0 | 40,03 studs | 0,000106 stud |
+| 162 cm, 50 kg | Bras 0, rapport 100, épaules 100 | 39,63 studs | 0,000103 stud |
+
+**Temps de réponse.** Huit clics de taille ont produit le nouveau modèle en 34 à 51 ms. Huit changements de préréglage ont demandé de 14 à 236 ms. Mesure entre le relâchement simulé et la première image où le nouvel acteur est monté sans volume de secours. Le précédent joueur reste visible pendant le calcul. Sur les préréglages, le 95e centile du temps par image était de 16,87 ms, avec un pic à 58,45 ms. Ces échantillons locaux courts ne préjugent pas des performances sur d’autres appareils.
+
+**Restent à vérifier.** Téléphone et manette physiques, reconnecter un compte sur deux serveurs publiés, tester les profils entre plusieurs clients, les replays et les poses non couvertes. Les séances de carrière ont été interrompues après les contrôles de mouvement par le retour au menu. Aucun match complet de 90 minutes ni test multijoueur dans cette passe.
+
 ## Version 2.44.0 · Portraits, morphologies et raccords · 13 décembre 2026
 
 **Périmètre.** Construction Rojo locale, Play Solo dans Roblox Studio, vue 1 919 × 1 079. Les [mesures brutes](tests/results/studio-2.44.0.json) comprennent l’empreinte de la construction, les phases observées et les statistiques par série. Le point de comparaison est le commit 5a806b0. Aucun changement de sauvegarde, de règle du match ou de protocole réseau.

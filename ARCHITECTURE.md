@@ -1,5 +1,12 @@
 # Architecture
 
+## Atelier du joueur · 2.45.0
+
+- PlayerDesign décrit les 40 réglages. Quatre réutilisent les champs de PlayerIdentity. Les 36 autres sont des entiers bornés, sérialisés dans un code de 37 octets, version comprise. L’ordre est contractuel. Pour ajouter un champ, introduire une nouvelle version et garder le décodeur précédent. Un ancien profil sans code conserve sa géométrie historique. En entrant dans l’atelier, le profil existant est approché par le gabarit et les traits éditables les plus proches. Une simple consultation ou annulation préserve sa valeur d’origine.
+- PlayerStudio travaille sur une copie de la fiche. Le profil passe par les commandes PlayerNew et PlayerEdit déjà présentes. Le serveur valide les plages et recalcule les transferts via Config.customizeCareerPlayer après les améliorations. La somme de chaque paire est conservée, même près des bornes. Le code fait partie des attributs de présentation du rig et ne donne aucun droit de choisir des statistiques brutes.
+- La scène du vestiaire et les tenues locales utilisent le même constructeur FootballerModel que le terrain. MenuClubCast garde le précédent joueur jusqu’à la fin des maillages. Le cache des patrons personnalisés vise 40 clés, celui des textures de peau 8 variantes. Les constructions en attente peuvent retarder une éviction. Le glissement regroupe les demandes sur 85 ms. Les mouvements de caméra et les gestes ne reconstruisent pas les maillages.
+- Le visage, les paupières, les traits et le cuir chevelu partagent une déformation continue du front et du crâne. La coupe du haut suit la largeur des épaules et rejoint la largeur du bassin à l’ourlet. AthletePose conserve les attaches C1 et la portée totale de la jambe. La longueur de l’humérus décale ensemble coude et poignet. Les tests studio-design, studio-design-match et studio-profiles couvrent les trois chemins de restitution.
+
 ## Joueurs · 2.44.0
 
 - Conserver les indices des 15 repères de pose, les 13 moteurs, le point de contact des pieds et le schéma des profils. La position de la tête est commune au menu et au terrain. Les mouvements de clavicule sont portés par les poses existantes.

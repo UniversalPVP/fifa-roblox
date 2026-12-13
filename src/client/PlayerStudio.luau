@@ -1,0 +1,485 @@
+local Shared = game.ReplicatedStorage.PleinAxe
+local D = require(Shared.PlayerDesign)
+local I = require(Shared.PlayerIdentity)
+local Model = require(Shared.FootballerModel)
+local P = require(script.Parent.MenuPalette)
+local Style = require(script.Parent.CareerStyle)
+local Icons = require(script.Parent.MenuIcons)
+local UIS = game:GetService("UserInputService")
+local Tween = game:GetService("TweenService")
+local Gui = game:GetService("GuiService")
+
+local Studio = {}
+Studio.__index = Studio
+local external = { hair = I.Hairs, skin = I.Skins, hairStyle = I.Hairstyles, bodyBuild = I.Builds }
+local outfits = { "Domicile", "Extérieur", "Entraînement" }
+local gestures = {
+	{ "Au repos", "Rest" },
+	{ "Étirement", "Stretch" },
+	{ "Maillot", "Shirt" },
+	{ "Regard", "Look" },
+	{
+		"Appuis",
+		"Settle",
+	},
+}
+local iris = { 0x2e1f14, 0x663d1e, 0x8b652b, 0x47774f, 0x3c709f, 0x7e959a }
+local templates = {
+	{ "Finisseur", 2, 4, 2, 1, 1, 15, 14, 15, 14, 12, 3, 3, 3 },
+	{ "Ailier", 6, 5, 1, 4, 2, 6, 7, 9, 8, 7, 2, 1, 2 },
+	{ "Sentinelle", 5, 3, 3, 6, 3, 18, 16, 17, 18, 15, 4, 2, 4 },
+	{ "Meneur", 1, 2, 4, 2, 1, 10, 9, 10, 8, 10, 1, 1, 5 },
+}
+local function readable(d, field, n)
+	local key = field[1]
+	if key == "height" then
+		return D.cm(d) .. " cm"
+	end
+	if key == "mass" then
+		return D.kg(d) .. " kg"
+	end
+	local options = field[3] or external[key]
+	if options then
+		local item = options[n]
+		return if type(item) == "table" then item[1] else item
+	end
+	return tostring((n - 1) * 5)
+end
+
+local function isPointer(input)
+	return input.UserInputType == Enum.UserInputType.MouseButton1
+		or input.UserInputType == Enum.UserInputType.Touch
+end
+
+function Studio:refresh()
+	local d = self.values
+	local page = D.groups[self.group]
+	local width = self.width
+	for i, tab in self.tabs do
+		tab:SetAttribute("MenuButtonSelected", i == self.group)
+		tab.TextColor3 = if i == self.group then P.signal else P.muted
+	end
+	for i, row in self.rows do
+		local field = page[2][i]
+		local key = field[1]
+		local n = if field.external then self.ui.draft[key] else d[key]
+		local t = (n - 1) / (field.max - 1)
+		row.label.Text = field[2]
+		row.value.Text = readable(d, field, n)
+		row.fill.Size = UDim2.fromScale(t, 1)
+		row.dot.Position = UDim2.fromScale(t, 0.5)
+		row.swatch.Visible = key == "hair" or key == "iris" or key == "skin"
+		if row.swatch.Visible then
+			row.swatch.BackgroundColor3 = if key == "iris"
+				then Color3.fromHex(string.format("%06x", iris[n]))
+				else external[key][n][2]
+		end
+		row.minus.Active = true
+		row.plus.Active = true
+	end
+	local a, b = D.trade(d, self.ui.draft.bodyBuild)
+	local function signed(n)
+		return if n == 0 then "0" else string.format("%+.1f", n * 100)
+	end
+	self.info.Text = if self.group >= 7
+		then string.format(
+			"Force %s    Agilité %s    Vitesse %s    Accél. %s",
+			signed(a),
+			signed(-a),
+			signed(b),
+			signed(-b)
+		)
+		else "Glisse pour tourner ou incliner le joueur. Zoom avec + et −."
+	self.kit.Text = outfits[self.outfit]
+	self.action.Text = gestures[self.gesture][1]
+	self.preset.Text = self.template and templates[self.template][1] .. "  ›" or "Modèles  ›"
+	self.zoom.Text = if self.view.zoom >= 0.86
+		then "Visage"
+		elseif self.view.zoom < 0.12 then "En pied"
+		else "Buste"
+	self.info.TextSize = if width < 600 then 13 else 14
+end
+
+function Studio:request(force)
+	if not self.open then
+		return
+	end
+	self.changed = true
+	self.ui.draft.design = D.encode(self.values)
+	self:refresh()
+	if self.nextFrame and not force then
+		return
+	end
+	if self.nextFrame then
+		task.cancel(self.nextFrame)
+		self.nextFrame = nil
+	end
+	local delayTime = math.max(0, 0.085 - (os.clock() - (self.rendered or 0)))
+	local function draw()
+		self.nextFrame = nil
+		if self.open and self.ui.active then
+			self.rendered = os.clock()
+			self.ui:renderPreview()
+		end
+	end
+	if force or delayTime <= 0 then
+		draw()
+	else
+		self.nextFrame = task.delay(delayTime, draw)
+	end
+end
+
+function Studio:change(i, step, point)
+	if not self.open or not self.ui:canAct() then
+		return
+	end
+	local f = D.groups[self.group][2][i]
+	local dest = if f.external then self.ui.draft else self.values
+	local old = dest[f[1]]
+	local value = if point
+		then math.round(point * (f.max - 1)) + 1
+		elseif f[3] or f.external then (old - 1 + step) % f.max + 1
+		else math.clamp(old + step, 1, f.max)
+	if value == old then
+		return
+	end
+	self.template = nil
+	dest[f[1]] = value
+	self:request()
+end
+
+function Studio:section(i)
+	self.group = i
+	self.view.zoom = if i >= 7 then 0 else 0.97
+	self:refresh()
+	if self.fade then
+		self.fade:Cancel()
+	end
+	if not Gui.ReducedMotionEnabled then
+		self.list.Position = UDim2.fromOffset(0, 104)
+		self.fade = Tween:Create(
+			self.list,
+			TweenInfo.new(0.145, Enum.EasingStyle.Quad),
+			{ Position = UDim2.fromOffset(0, 96) }
+		)
+		self.fade:Play()
+	end
+end
+
+function Studio:applyTemplate()
+	self.template = (self.template or 0) % #templates + 1
+	local t = templates[self.template]
+	local a = self.ui.draft
+	a.skin, a.hair, a.hairStyle, a.bodyBuild = t[3], t[4], t[5], t[6]
+	local d = D.defaults(t[2] - 1)
+	d.height, d.mass, d.muscle, d.shoulder, d.jaw = t[7], t[8], t[9], t[10], t[11]
+	d.beard, d.stache, d.iris = t[12], t[13], t[14]
+	self.values = d
+	self:request(true)
+end
+function Studio:random()
+	self.template = nil
+	self.values = D.roll(self.rng)
+	for k, o in external do
+		self.ui.draft[k] = self.rng:NextInteger(1, #o)
+	end
+	self:request(true)
+end
+function Studio:reset()
+	self.template = nil
+	local default = I.defaults()
+	for k in external do
+		self.ui.draft[k] = default[k]
+	end
+	self.values = D.defaults()
+	self:request(true)
+end
+
+function Studio:start()
+	if self.open or not self.ui:canAct() then
+		return
+	end
+	local ui = self.ui
+	self.backup = table.clone(ui.draft)
+	self.values = D.decode(ui.draft.design) or Model.startingDesign(ui.draft)
+	self.changed = false
+	self.gesture, self.outfit, self.template = 1, 1, nil
+	self.view = { angle = 0, rotation = 0, zoom = 0, distance = 0, elevation = 0, pitch = 0, motion = "Rest" }
+	self.open = true
+	self:section(1)
+	ui.draft.design = D.encode(self.values)
+	ui.previewKey = nil
+	self.panel.CanvasPosition = Vector2.zero
+	ui:render(true, self.tabs[1])
+end
+
+function Studio:releasePointer()
+	self.drag = nil
+	self.panel.ScrollingEnabled = self.panel.Size.Y.Offset < 488
+end
+
+function Studio:stop(commit)
+	if not self.open then
+		return
+	end
+	local ui = self.ui
+	self.open = false
+	self:releasePointer()
+	if self.nextFrame then
+		task.cancel(self.nextFrame)
+		self.nextFrame = nil
+	end
+	if not commit or not self.changed then
+		ui.draft = self.backup
+	else
+		ui.notice = if ui.career
+			then "Apparence modifiée. Sauvegarde le joueur pour la conserver."
+			else "Apparence appliquée. Crée ta carrière pour la conserver."
+	end
+	self.backup = nil
+	ui.previewKey = nil
+	ui:render(true, ui.studioButton)
+end
+
+function Studio:decorate(actor)
+	actor.fitting = self.view
+	if self.outfit == 2 then
+		local club = self.ui.clubs[actor.clubIndex]
+		actor.color, actor.accent = club.awayColor, club.awayAccent
+	elseif self.outfit == 3 then
+		actor.color, actor.accent = Color3.fromRGB(14, 69, 60), Color3.fromRGB(183, 246, 111)
+	end
+end
+
+function Studio:layout(compact, column, y, height)
+	self.width, self.compact = column, compact
+	local place = self.place
+	place(self.panel, 0, y, column, height)
+	self.panel.CanvasSize = UDim2.fromOffset(column, 488)
+	self.panel.ScrollingEnabled = height < 488
+	self.panel.ScrollBarThickness = if height < 488 then 4 else 0
+	local inner = column - 48
+	local slot = (inner + 8) / 4
+	for i, tab in self.tabs do
+		place(tab, 24 + ((i - 1) % 4) * slot, 12 + math.floor((i - 1) / 4) * 40, slot - 8, 34)
+	end
+	place(self.list, 0, 96, column, 253)
+	for i, r in self.rows do
+		local top = (i - 1) * 50
+		place(r.label, 24, top, 168, 42)
+		place(r.minus, 184, top + 3, 34, 36)
+		place(r.track, 226, top + 1, inner - 376, 40)
+		place(r.plus, column - 190, top + 3, 34, 36)
+		place(r.swatch, column - 146, top + 13, 16, 16)
+		place(r.value, column - 143, top, 119, 42)
+		place(r.line, 24, top + 46, inner, 1)
+	end
+	place(self.info, 24, 344, inner, 26)
+	local small = (inner - 16) / 3
+	for i, b in { self.preset, self.dice, self.default } do
+		place(b, 24 + (i - 1) * (small + 8), 380, small, 36)
+	end
+	place(self.cancel, 24, 430, inner * 0.34, 42)
+	place(self.done, 32 + inner * 0.34, 430, inner * 0.66 - 8, 42)
+	local width = self.ui.previewPanel.Size.X.Offset
+	local x = 8
+	local space = if compact then width - 229 else width - x - 8
+	place(self.tools, x, if compact then 38 else 398, space, 84)
+	self:placePreview(self.open)
+	local w = (space - 24) / 5
+	for i, b in { self.left, self.out, self.zoom, self.into, self.right } do
+		place(b, (i - 1) * (w + 6), 0, w, 36)
+	end
+	place(self.kit, 0, 43, (space - 6) * 0.5, 36)
+	place(self.action, (space + 6) * 0.5, 43, (space - 6) * 0.5, 36)
+	if self.open then
+		self:refresh()
+	end
+end
+
+-- Keep the short mobile aperture near the optical axis. The off-axis edge of a
+-- wide lens would otherwise stretch a full-height athlete beyond the mask.
+function Studio:placePreview(visible)
+	if self.compact then
+		local stage = self.ui.previewStage
+		stage.Position = UDim2.fromOffset(if visible then self.width - 210 else 24, 0)
+		stage.Size = UDim2.fromOffset(if visible then 204 else 172, 160)
+	end
+end
+
+function Studio:toggle(visible)
+	self:placePreview(visible)
+	self.panel.Visible, self.tools.Visible = visible, visible
+	self.ui.previewInfo.Visible = not visible
+	self.ui.previewStage.Active = visible
+end
+
+function Studio.new(ui, parent, widgets)
+	local button, frame, label, place = widgets.button, widgets.frame, widgets.label, widgets.place
+	local panel = widgets.page(parent, "Atelier")
+	local self =
+		setmetatable({ panel = panel, ui = ui, place = place, rows = {}, tabs = {}, rng = Random.new() }, Studio)
+	self.list = frame(panel, "Reglages", P.pine, 1)
+	self.tools = frame(ui.previewPanel, "Cadrage", P.pine, 0.07)
+	for i, group in D.groups do
+		self.tabs[i] = button(panel, "Categorie" .. i, group[1], function()
+			self:section(i)
+		end, false, "tab")
+	end
+	local function move(point)
+		local drag = self.drag
+		if not drag then
+			return
+		end
+		if drag.row then
+			local bar = self.rows[drag.row].lineBar
+			self:change(
+				drag.row,
+				0,
+				math.clamp((point.X - bar.AbsolutePosition.X) / math.max(bar.AbsoluteSize.X, 1), 0, 1)
+			)
+		else
+			local delta = point - drag.start
+			self.view.angle = drag.yaw + delta.X / math.max(1, ui.previewStage.AbsoluteSize.X) * math.pi * 1.6
+			self.view.elevation =
+				math.clamp(drag.pitch + delta.Y / math.max(1, ui.previewStage.AbsoluteSize.Y) * 0.55, -0.25, 0.25)
+		end
+	end
+	local function capture(gui, i)
+		gui.InputBegan:Connect(function(input)
+			if not self.open or not isPointer(input) or self.drag then
+				return
+			end
+			self.drag = {
+				row = i,
+				input = input,
+				start = input.Position,
+				yaw = self.view.angle,
+				pitch = self.view.elevation,
+			}
+			if i and input.UserInputType == Enum.UserInputType.Touch then
+				self.panel.ScrollingEnabled = false
+			end
+			move(input.Position)
+		end)
+	end
+	for i = 1, 5 do
+		local row = {}
+		self.rows[i] = row
+		local list = self.list
+		row.label = label(list, "Nom" .. i, "", 15, P.paper, true)
+		row.value = label(list, "Valeur" .. i, "", 14, P.signal, true)
+		row.value.TextXAlignment = Enum.TextXAlignment.Right
+		row.minus = button(list, "Moins" .. i, "", function()
+			self:change(i, -1)
+		end)
+		row.plus = button(list, "Plus" .. i, "", function()
+			self:change(i, 1)
+		end)
+		Icons.center(row.minus, "ChevronLeft", 17, P.paper)
+		Icons.center(row.plus, "ChevronRight", 17, P.paper)
+		row.track = frame(list, "Curseur" .. i, P.pine, 1)
+		row.track.Active = true
+		row.lineBar = frame(row.track, "Rail", P.rule, 0.22)
+		row.lineBar.Position = UDim2.new(0, 7, 0.5, -2)
+		row.lineBar.Size = UDim2.new(1, -14, 0, 4)
+		row.fill = frame(row.lineBar, "Jauge", P.signal, 0)
+		row.dot = frame(row.lineBar, "Poignee", P.paper, 0)
+		row.dot.Size = UDim2.fromOffset(13, 16)
+		row.dot.AnchorPoint = Vector2.new(0.5, 0.5)
+		Style.round(row.dot, 4)
+		row.swatch = frame(list, "Teinte" .. i, P.paper, 0)
+		Style.round(row.swatch, 8)
+		row.line = frame(list, "Filet" .. i, P.rule, 0.79)
+		capture(row.track, i)
+	end
+	self.info = label(panel, "Conseil", "", 14, P.muted, false)
+	self.preset = button(panel, "Modele", "Modèles", function()
+		self:applyTemplate()
+	end)
+	self.dice = button(panel, "Hasard", "Aléatoire", function()
+		self:random()
+	end)
+	self.default = button(panel, "Defaut", "Réinitialiser", function()
+		self:reset()
+	end)
+	self.cancel = button(panel, "Annuler", "Annuler", function()
+		self:stop(false)
+	end)
+	self.done = button(panel, "Appliquer", "Appliquer à ma fiche", function()
+		self:stop(true)
+	end, true)
+	local function zoom(delta)
+		self.view.zoom = math.clamp(self.view.zoom + delta, 0, 1)
+		self:refresh()
+	end
+	local tools = self.tools
+	self.left = button(tools, "Gauche", "−45°", function()
+		self.view.angle -= math.pi / 4
+	end)
+	self.right = button(tools, "Droite", "+45°", function()
+		self.view.angle += math.pi / 4
+	end)
+	self.into = button(tools, "ZoomPlus", "+", function()
+		zoom(0.2)
+	end)
+	self.out = button(tools, "ZoomMoins", "−", function()
+		zoom(-0.2)
+	end)
+	self.zoom = button(tools, "Zoom", "Visage", function()
+		self.view.zoom = if self.view.zoom > 0.84 then 0 elseif self.view.zoom < 0.12 then 0.57 else 0.97
+		self.view.elevation = 0
+		self:refresh()
+	end)
+	self.kit = button(tools, "Tenue", "Domicile", function()
+		self.outfit = self.outfit % #outfits + 1
+		self:refresh()
+		self.ui:renderPreview()
+	end)
+	self.action = button(tools, "Geste", "Au repos", function()
+		self.gesture = self.gesture % #gestures + 1
+		self.view.motion = gestures[self.gesture][2]
+		self.view.zoom = 0
+		self:refresh()
+	end)
+	capture(ui.previewStage, nil)
+	ui.previewStage.InputChanged:Connect(function(input)
+		if self.open and input.UserInputType == Enum.UserInputType.MouseWheel then
+			zoom(input.Position.Z * 0.08)
+		end
+	end)
+	UIS.InputChanged:Connect(function(input)
+		local drag = self.drag
+		if
+			drag
+			and (
+				input == drag.input
+				or (
+					drag.input.UserInputType == Enum.UserInputType.MouseButton1
+					and input.UserInputType == Enum.UserInputType.MouseMovement
+				)
+			)
+		then
+			move(input.Position)
+		end
+	end)
+	UIS.InputEnded:Connect(function(input)
+		if
+			self.drag
+			and (
+				input == self.drag.input
+				or (
+					input.UserInputType == Enum.UserInputType.MouseButton1
+					and self.drag.input.UserInputType == input.UserInputType
+				)
+			)
+		then
+			self:releasePointer()
+		end
+	end)
+	UIS.WindowFocusReleased:Connect(function()
+		self:releasePointer()
+	end)
+	return self
+end
+return Studio

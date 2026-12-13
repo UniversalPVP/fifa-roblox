@@ -48,6 +48,17 @@ function AthletePose.arm(torso: CFrame, side: number, swing: number, spread: num
 end
 
 -- Reach a point on the body while keeping both arm lengths and the wrist continuous.
+function AthletePose.fitArm(body, torso, side, upper, lower, palm)
+	if not body then
+		return upper, lower, palm
+	end
+	-- Keep the measured shoulder socket. Move elbow and wrist together
+	-- along the humerus, without scaling the hand or the elbow pivot.
+	local shift = torso.RightVector * (side * body.shoulder)
+	local extension = shift - upper.UpVector * body.arm
+	return upper + shift, lower + extension, palm + extension
+end
+
 function AthletePose.reachHand(torso, side, grip, weight, upper, lower, hand)
 	local shoulder = upper * Vector3.new(0, UPPER_ARM / 2, 0)
 	local elbow = upper * Vector3.new(0, -UPPER_ARM / 2, 0)
@@ -131,7 +142,8 @@ function AthletePose.leg(
 	shoe: Vector3,
 	tilt: number,
 	inward: number,
-	shoeFacing: CFrame?
+	shoeFacing: CFrame?,
+	body: any?
 )
 	local across = facing.RightVector
 	local forward = facing.LookVector
@@ -159,11 +171,16 @@ function AthletePose.leg(
 	if bend.Magnitude < 0.001 then
 		bend = across - axis * across:Dot(axis)
 	end
-	local height = (UPPER_LEG ^ 2 - LOWER_LEG ^ 2 + distance ^ 2) / (2 * distance)
-	local knee = hip + axis * height + bend.Unit * math.sqrt(math.max(0, UPPER_LEG ^ 2 - height ^ 2))
+	local offsetLength = if body then body.leg else 0
+	local upper, lower = UPPER_LEG + offsetLength, LOWER_LEG - offsetLength
+	local height = (upper ^ 2 - lower ^ 2 + distance ^ 2) / (2 * distance)
+	local knee = hip + axis * height + bend.Unit * math.sqrt(math.max(0, upper ^ 2 - height ^ 2))
 	local ankle = hip + axis * distance
 	local boot = CFrame.new(ankle - ankleOffset) * bootRotation
-	return segment(hip, knee, across), segment(knee, ankle, across), boot
+	local thigh, shin = segment(hip, knee, across), segment(knee, ankle, across)
+	-- The motor offsets are also used by network decoding and playback.
+	-- Keep C1 fixed, move the driver origin to preserve that attachment.
+	return thigh + thigh.UpVector * (offsetLength * 0.5), shin - shin.UpVector * (offsetLength * 0.5), boot
 end
 
 return table.freeze(AthletePose)

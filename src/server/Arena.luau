@@ -559,6 +559,10 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 		gesture.advance + reaction.advance + punch * 0.14,
 		brace
 	)
+	local body = visual.body
+	if body then
+		torso *= CFrame.Angles(body.lean * (1 - brace), 0, 0)
+	end
 	local pivot = locomotion.pivotFoot
 	local shift = Vector3.zero
 	if pivot then
@@ -728,7 +732,8 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 			shoe,
 			foot.tilt * (1 - math.max(tap, gesture.brace)) + ankle,
 			toe,
-			foot.facing
+			foot.facing,
+			body
 		)
 		local elbowFlex = math.clamp(
 			0.22
@@ -758,7 +763,7 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 				- side * balance * 0.056
 				- jockey * 0.14
 				+ (if side == mirror then reaction.arm else reaction.counterArm),
-			armSpread,
+			armSpread + (if body then body.stance else 0),
 			elbowFlex
 		)
 		if motion and motion.heldBall and motion.holdWeight and motion.holdWeight > 0.01 then
@@ -840,6 +845,13 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 
 	if motion and motion.adjustArms then
 		motion.adjustArms(visual)
+	end
+	if body then
+		local f = visual.frames
+		for i = 1, 2 do
+			f[i + 1], f[i + 10], f[i + 12] =
+				AthletePose.fitArm(body, torso, if i == 1 then -1 else 1, f[i + 1], f[i + 10], f[i + 12])
+		end
 	end
 	if scale ~= 1 then
 		for i, frame in visual.frames do

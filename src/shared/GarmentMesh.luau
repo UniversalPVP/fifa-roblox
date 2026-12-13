@@ -4,6 +4,21 @@ local Mesh = require(script.Parent.CharacterMesh)
 local Garment = {}
 Garment.__index = Garment
 local cache = {}
+local edits = {}
+local function trim(key)
+	if not string.find(key, "@", 1, true) then
+		return
+	end
+	table.insert(edits, key)
+	while #edits > 40 do
+		local oldest = edits[1]
+		if not Mesh.release("tailor/" .. oldest) then
+			break
+		end
+		cache[oldest] = nil
+		table.remove(edits, 1)
+	end
+end
 local v = Vector3.new
 
 function Garment.new()
@@ -18,6 +33,9 @@ function Garment:axis(name, pivot)
 end
 
 function Garment:point(p, shade, axis, weight)
+	if self.warp then
+		p = self.warp(p)
+	end
 	local i = #self.points + 1
 	self.lower = self.lower:Min(p)
 	self.upper = self.upper:Max(p)
@@ -158,6 +176,7 @@ function Garment.fit(model, driver, key, label, make, color, material, width, ti
 			shape = shape,
 		}
 		cache[key] = pattern
+		trim(key)
 	end
 	local girth = width or 1
 	local stretch = v(girth, 1, 1 + (girth - 1) * 0.79)

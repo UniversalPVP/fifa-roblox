@@ -106,6 +106,19 @@ local function work()
 	running = false
 end
 
+function CharacterMesh.release(key)
+	if queues[key] then
+		return false
+	end
+	-- Applied parts own their mesh data. Drop only the local baking template.
+	local part = templates[key]
+	if part then
+		part:Destroy()
+	end
+	templates[key] = nil
+	return true
+end
+
 local function whenReady(key, build, receive)
 	local template = templates[key]
 	if template or unavailable or templates[key] == false then

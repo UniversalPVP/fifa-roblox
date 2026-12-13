@@ -1602,6 +1602,10 @@ function Interface:menuInput(input, processed)
 			self:selectPage(pageOrder[cycle(index, direction, #pageOrder)], "rail")
 		end
 	elseif isBackKey(key) or key == Enum.KeyCode.Escape then
+		if self.menuPage == "PlayerCareer" and self.playerCareer.studio.open then
+			self.playerCareer.studio:stop(false)
+			return true
+		end
 		local parent = subpageParent[self.menuPage]
 		if parent then
 			local returnFocus = if parent == "Match"

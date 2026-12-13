@@ -1,5 +1,6 @@
 -- Anatomical sections, in local head space. A section is height, half width,
 -- facial plane, occipital depth and centre. The mandible climbs towards the ear.
+local Design = require(script.Parent.PlayerDesign)
 local G = {}
 local v = Vector3.new
 local sin, cos, abs, exp = math.sin, math.cos, math.abs, math.exp
@@ -21,10 +22,38 @@ local profiles = {
 	{ 1.04, 1.015, 1.16, 1.08, 0.93, 0.113, 0.097, 0.185, 1.04 },
 	{ 1, 0.96, 0.96, 0.95, 1.13, 0.108, 0.107, 0.175, 0.99 },
 }
-function G.traits(identity)
-	local variant = identity % #profiles + 1
+local rgb = Color3.fromRGB
+local irisPalette = {
+	rgb(46, 31, 20),
+	rgb(102, 61, 30),
+	rgb(139, 101, 43),
+	rgb(71, 119, 79),
+	rgb(60, 112, 159),
+	rgb(126, 149, 154),
+}
+local browPalette =
+	{ rgb(54, 37, 29), rgb(30, 23, 26), rgb(72, 40, 26), rgb(110, 69, 39), rgb(162, 116, 64), rgb(141, 65, 41) }
+
+function G.custom(g, t, f)
+	if not t or not t.warp then
+		return
+	end
+	g.warp = function(point)
+		local y = point.Y / f
+		local upper = smooth((y - 0.045) / 0.17)
+		local width = 1 + t.warp.x + t.warp.front * bell((y - 0.166) / 0.099)
+		return v(
+			point.X * width,
+			point.Y + math.max(0, y - 0.045) * t.warp.height * f + t.warp.lift * f * upper,
+			point.Z
+		)
+	end
+end
+
+function G.traits(identity, d)
+	local variant = if d then d.base else identity % #profiles + 1
 	local a = profiles[variant]
-	return {
+	local t = {
 		variant = variant,
 		jaw = a[1],
 		cheek = a[2],
@@ -38,6 +67,41 @@ function G.traits(identity)
 		y = -0.022 + (variant % 3 - 1) * 0.005,
 		lip = -0.242 + (variant % 4 - 2) * 0.004,
 	}
+	if d then
+		local function offset(name)
+			return (d[name] - 11) / 10
+		end
+		t.hairKey = "@" .. Design.key(d, { "skull", "heightHead", "forehead", "browHeight" })
+		t.key = t.hairKey .. Design.key(d, { "base", "jaw", "chin", "cheek", "bridge", "nose", "tip", "spacing" })
+		t.surfaceKey = t.key .. Design.key(d, { "ear", "earTilt" })
+		t.lidKey = t.key .. Design.key(d, { "eyeSize", "tilt", "opening", "mouth", "lips" })
+		t.lineKey = t.lidKey .. Design.key(d, { "iris", "brows", "arch", "browColor" })
+		t.warp = {
+			x = 0.067 * offset("skull"),
+			front = 0.060 * offset("forehead"),
+			height = 0.115 * offset("heightHead"),
+			lift = 0.034 * offset("browHeight"),
+		}
+		t.jaw = math.clamp(t.jaw + 0.116 * offset("jaw"), 0.84, 1.18)
+		t.cheek = math.clamp(t.cheek + 0.061 * offset("cheek"), 0.934, 1.072)
+		t.chin += 0.69 * offset("chin")
+		t.bridge += 0.23 * offset("bridge")
+		t.ala += 0.18 * offset("nose")
+		t.tip = 0.014 * offset("tip")
+		t.eye = math.clamp(t.eye + 0.016 * offset("spacing"), 0.092, 0.13)
+		t.span *= 1 + 0.161 * offset("eyeSize")
+		t.open = 1 + 0.205 * offset("opening") + 0.065 * offset("eyeSize")
+		t.tilt = 0.008 * offset("tilt")
+		t.iris = irisPalette[d.iris]
+		t.browColor = browPalette[d.browColor]
+		t.arch = 0.014 * offset("arch")
+		t.weight = 1 + 0.48 * offset("brows")
+		t.ear = 1 + 0.156 * offset("ear")
+		t.earTilt = 0.022 * offset("earTilt")
+		t.mouth *= 1 + 0.183 * offset("mouth")
+		t.full = 1 + 0.39 * offset("lips")
+	end
+	return t
 end
 local skull = {
 	{ -0.422, 0.072, 0.086, 0.098, -0.193 },
@@ -79,7 +143,7 @@ end
 local function relief(t, x, y)
 	local a = abs(x)
 	local ridge = 0.034 * bell((y + 0.052) / 0.111) * bell(a / 0.040)
-	local tip = 0.051 * bell((y + 0.131) / 0.047) * bell(a / (0.048 * t.ala))
+	local tip = 0.051 * bell((y + 0.131 + (t.tip or 0)) / 0.047) * bell(a / (0.048 * t.ala))
 	local wing = 0.036 * bell((a - 0.047 * t.ala) / 0.026) * bell((y + 0.145) / 0.024)
 	local columella = 0.024 * bell(a / 0.018) * bell((y + 0.162) / 0.026)
 	local orbit = bell((a - t.eye) / 0.069)
@@ -174,7 +238,7 @@ local function skin(t, p)
 		value - 0.091 * warm * front - 0.024 * hollow
 	)
 end
-local function ear(g, s, f)
+local function ear(g, s, f, t)
 	-- Concha, antihelix, recessed scapha, rolled helix and the back of the pinna.
 	local prev
 	for _, r in
@@ -192,8 +256,13 @@ local function ear(g, s, f)
 		}
 	do
 		local ring = g:ring(16, function(a)
-			local h, b = cos(a) * r[1], s * sin(a) * r[1]
-			local x = 0.277 + 0.020 * h + 0.033 * b + r[2]
+			local h, b = cos(a) * r[1] * (t.ear or 1), s * sin(a) * r[1] * (t.ear or 1)
+			local x = 0.277
+				+ 0.020 * h
+				+ 0.033 * b
+				+ r[2]
+				+ (t.earTilt or 0) * (0.48 + h * 0.52)
+				+ (t.cheek - 1) * 0.12
 			return v(s * x, -0.072 + 0.093 * h, -0.004 + 0.047 * b - 0.84 * r[2] + 0.012 * h) * f,
 				Color3.new(r[3], r[3] * 0.87, r[3] * 0.83)
 		end)
@@ -210,6 +279,7 @@ end
 local cropped =
 	{ -0.41, -0.36, -0.31, -0.235, -0.162, -0.129, -0.084, -0.024, 0.038, 0.12, 0.21, 0.31, 0.378, 0.405 }
 function G.build(g, t, f, distant)
+	G.custom(g, t, f)
 	-- Continue the chart in depth along the jaw. A flat projection
 	-- stretched a single column of stubble over the entire sideburn.
 	g.project = function(p)
@@ -248,7 +318,7 @@ function G.build(g, t, f, distant)
 		return
 	end
 	for _, s in { -1, 1 } do
-		ear(g, s, f)
+		ear(g, s, f, t)
 	end
 end
 
@@ -273,7 +343,7 @@ end
 
 local function eye(t, s, u)
 	local x = s * t.eye + u * t.span * 0.5
-	local y = t.y + s * u * 0.003
+	local y = t.y + s * u * (0.003 + (t.tilt or 0))
 	local z = G.front(t, s * t.eye, t.y) - 0.024 + 0.008 * u * u + 0.005 * s * u
 	return x, y, z
 end
@@ -284,6 +354,7 @@ local function lips(t, u)
 	return x, y, z
 end
 function G.relief(g, t, f)
+	G.custom(g, t, f)
 	for _, bone in { "Haut", "Bas", "Levre", "Sourire" } do
 		g:axis(bone, Vector3.zero)
 	end
@@ -294,7 +365,7 @@ function G.relief(g, t, f)
 				local x, y, z = eye(t, s, u)
 				local bellows = math.max(0.001, 1 - u * u) ^ 0.71
 				local w = if k == 1 then r else 1 - r
-				y += k * bellows * ((if k == 1 then 0.014 else 0.010) + w * 0.025)
+				y += k * bellows * ((if k == 1 then 0.014 else 0.010) * (t.open or 1) + w * 0.025)
 				x += 0.013 * w * u
 				local depth = z - 0.008 - 0.005 * bellows
 				local outer = G.front(t, x, y) + 0.006
@@ -321,7 +392,7 @@ function G.relief(g, t, f)
 			local bow = if s == 1
 				then 0.018 + 0.004 * bell((abs(u) - 0.23) / 0.17) - 0.004 * bell(u / 0.12)
 				else 0.022
-			y += s * (0.0018 + bow * w) * full
+			y += s * (0.0018 + bow * w * (t.full or 1)) * full
 			local shade = if s == 1 then Color3.new(0.78, 0.596, 0.56) else Color3.new(0.92, 0.774, 0.743)
 			if w > 0.45 then
 				shade = shade:Lerp(Color3.new(1, 0.95, 0.93), w)
@@ -342,18 +413,19 @@ local eyes = {
 	Color3.fromRGB(66, 86, 99),
 }
 function G.features(g, t, f)
+	G.custom(g, t, f)
 	for _, bone in { "Haut", "Bas", "Regard", "Arc", "Interne", "Levre", "Sourire" } do
 		g:axis(bone, Vector3.zero)
 	end
 	local dark = Color3.fromRGB(37, 25, 24)
-	local iris = eyes[(t.variant - 1) % 4 + 1]
+	local iris = t.iris or eyes[(t.variant - 1) % 4 + 1]
 	for _, s in { -1, 1 } do
 		grid(g, 14, { -1, -0.63, 0, 0.64, 1 }, function(a, h)
 			local u = a * 2 - 1
 			local x, y, z = eye(t, s, u)
 			local b = math.max(0, 1 - u * u) ^ 0.71
 			local c = 1 - 0.23 * abs(u) ^ 2 - 0.22 * math.max(h, 0)
-			return v(x, y + b * h * (if h > 0 then 0.015 else 0.011), z + 0.003 * h * h) * f,
+			return v(x, y + b * h * (if h > 0 then 0.015 else 0.011) * (t.open or 1), z + 0.003 * h * h) * f,
 				Color3.new(0.76 * c, 0.735 * c, 0.69 * c),
 				if h > 0 then "Haut" else "Bas",
 				math.abs(h) * b
@@ -363,7 +435,7 @@ function G.features(g, t, f)
 		local prev
 		for _, spec in { { 0.001, 0 }, { 0.009, 0 }, { 0.010, 1 }, { 0.016, 2 }, { 0.018, 0 } } do
 			local ring = g:ring(16, function(a)
-				local r = spec[1]
+				local r = spec[1] * (if t.open then math.clamp(1.09 + 0.53 * (t.open - 1), 0.98, 1.23) else 1)
 				local c = if spec[2] == 0
 					then Color3.fromRGB(18, 19, 21)
 					else iris:Lerp(Color3.fromRGB(154, 133, 91), 0.11 - 0.09 * sin(a) + 0.045 * cos(7 * a))
@@ -393,19 +465,22 @@ function G.features(g, t, f)
 			local u = a * 2 - 1
 			local px, py, pz = eye(t, s, u)
 			local b = math.max(0.001, 1 - u * u) ^ 0.71
-			return v(px, py + (0.014 + h) * b, pz - 0.015) * f, dark, "Haut", b
+			return v(px, py + (0.014 * (t.open or 1) + h) * b, pz - 0.015) * f, dark, "Haut", b
 		end)
 		grid(g, 15, { -0.5, 0, 0.5 }, function(a, h)
 			local u = if s == 1 then a else 1 - a
 			local px = s * (t.eye - 0.076 + 0.158 * u)
 			local py = t.y
 				+ 0.044
-				+ 0.019 * sin(math.pi * u * 0.9)
+				+ (0.019 + (t.arch or 0)) * sin(math.pi * u * 0.9)
 				- 0.014 * u ^ 3
-				+ h * (0.005 + 0.019 * (1 - u ^ 2)) * math.min(1, 0.39 + u * 5)
+				+ h * (t.weight or 1) * (0.005 + 0.019 * (1 - u ^ 2)) * math.min(1, 0.39 + u * 5)
 				+ 0.0007 * cos(29 * u)
 			return v(px, py, G.front(t, px, py) - 0.008) * f,
-				if h == 0.5 then Color3.fromRGB(98, 76, 57) else Color3.fromRGB(52, 37, 30),
+				if t.browColor
+					then t.browColor:Lerp(Color3.new(1, 1, 1), if h == 0.5 then 0.11 else 0)
+					elseif h == 0.5 then Color3.fromRGB(98, 76, 57)
+					else Color3.fromRGB(52, 37, 30),
 				if u < 0.54 then "Interne" else "Arc",
 				1
 		end)

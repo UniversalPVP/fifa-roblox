@@ -1,6 +1,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.PleinAxe
 
+local Studio = require(script.Parent.PlayerStudio)
 local Identity = require(Shared.PlayerIdentity)
 local Rules = require(Shared.PlayerCareerRules)
 local CareerStyle = require(script.Parent.CareerStyle)
@@ -219,6 +220,9 @@ local function buildEditor(self, parent)
 		entry.value.TextXAlignment = Enum.TextXAlignment.Center
 		self.choices[key] = entry
 	end
+	self.studioButton = button(editor, "Apparence", "Personnaliser le joueur", function()
+		self.studio:start()
+	end)
 	self.editorNotice = label(editor, "Message", "", 14, Palette.signal, true)
 	self.confirm = button(editor, "Confirmer", "Créer ma carrière", function()
 		self:submit()
@@ -364,6 +368,8 @@ function PlayerCareerUI.new(parent, config, send, getHomeClub, onNavigate, prese
 	self.headingLine = line(parent, "Soulignement", 0, 61, 1116)
 	buildPreview(self, parent)
 	buildEditor(self, parent)
+	self.studio =
+		Studio.new(self, parent, { button = button, label = label, frame = frame, place = place, page = page })
 	buildHub(self, parent)
 	self:layout(false)
 	self:render()
@@ -391,7 +397,8 @@ end
 
 local function layoutEditor(self, width)
 	local inner = width - 2 * inset
-	place(self.editorTitle, inset, 8, inner, 40)
+	place(self.editorTitle, inset, 8, inner - 238, 40)
+	place(self.studioButton, width - inset - 220, 10, 220, 36)
 	place(self.nameLabel, inset, 48, inner, 24)
 	place(self.name, inset, 72, inner - 128 - gap, 40)
 	place(self.nameFocus, width - inset - 128, 72, 128, 40)
@@ -482,6 +489,7 @@ function PlayerCareerUI:layout(compact: boolean, height: number?)
 		scroller.ScrollBarThickness = if compact then 4 else 0
 	end
 	layoutEditor(self, column)
+	self.studio:layout(compact, column, y, available)
 	place(self.matchTab, inset, 16, tabWidth, 40)
 	place(self.progressTab, inset + tabSpacing, 16, tabWidth, 40)
 	place(self.tabRule, inset, tabBottom, column - 2 * inset, 1)
@@ -513,7 +521,7 @@ function PlayerCareerUI:selectTab(tab)
 end
 
 function PlayerCareerUI:renderPreview()
-	local data = if self.editor.Visible then self.draft else self.career.identity
+	local data = if self.editor.Visible or self.studio.open then self.draft else self.career.identity
 	local name = Identity.cleanName(data.name) or Identity.FallbackName
 	local club = self.clubs[data.club]
 	local number = string.format("%02d", data.number)
@@ -533,11 +541,16 @@ function PlayerCareerUI:renderPreview()
 		data.position,
 		name
 	)
+	key ..= "/" .. (data.design or "classic") .. "/" .. (if self.studio.open then self.studio.outfit else 0)
 	if self.active and key ~= self.previewKey then
 		self.previewKey = key
 		local appearance = table.clone(data)
 		appearance.name = name
-		self.present(Identity.actor(appearance), self.previewStage)
+		local actor = Identity.actor(appearance)
+		if self.studio.open then
+			self.studio:decorate(actor)
+		end
+		self.present(actor, self.previewStage)
 	end
 end
 
@@ -565,6 +578,7 @@ function PlayerCareerUI:renderEditor(active)
 	end
 	self.name.TextEditable, self.number.TextEditable = active, active
 	enabled(self.nameFocus, active)
+	enabled(self.studioButton, active)
 	self.confirm.Text = if self.career then "Sauvegarder le joueur" else "Créer ma carrière"
 	self.cancel.Visible = self.career ~= nil
 	enabled(self.confirm, active)
@@ -644,15 +658,18 @@ end
 
 function PlayerCareerUI:resolveEntry(editing: boolean)
 	local compact = self.layoutWidth == Grid.compactWidth
-	self.entry = if editing
-		then (if compact then self.nameFocus else self.confirm)
+	self.entry = if self.studio.open
+		then self.studio.tabs[self.studio.group]
+		elseif editing then (if compact then self.nameFocus else self.confirm)
 		elseif compact then (if self.tab == "match" then self.matchTab else self.progressTab)
 		else self.play
 end
 
 function PlayerCareerUI:render(refreshNavigation, focus)
 	local editing = self.editing or not self.career
-	self.editor.Visible, self.hub.Visible = editing, not editing
+	self.editor.Visible, self.hub.Visible = editing and not self.studio.open, not editing
+	self.studio:toggle(editing and self.studio.open == true)
+	self.heading.Text = if self.studio.open then "Atelier du joueur" else "Carrière joueur"
 	self:resolveEntry(editing)
 	local active = self:canAct()
 	local notice = self.notice
@@ -719,6 +736,9 @@ end
 
 function PlayerCareerUI:setActive(active)
 	self.active = active
+	if not active then
+		self.studio:releasePointer()
+	end
 	if active then
 		self:renderPreview()
 	end

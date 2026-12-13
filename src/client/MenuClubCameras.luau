@@ -76,7 +76,7 @@ function Cameras.closeup(ground, scale)
 	return CFrame.lookAt(eye, focus), 39, focus
 end
 
-function Cameras.portrait(ground, scale, aperture, screen, isTeam, drift, lateral)
+function Cameras.portrait(ground, scale, aperture, screen, isTeam, drift, lateral, view)
 	local viewport = screen.Max - screen.Min
 	local center = aperture.AbsolutePosition - screen.Min + aperture.AbsoluteSize * 0.5
 	local height = math.clamp(aperture.AbsoluteSize.Y / math.max(1, viewport.Y), 0.06, 0.8)
@@ -85,14 +85,24 @@ function Cameras.portrait(ground, scale, aperture, screen, isTeam, drift, latera
 	-- Reserve headroom for the tallest hairstyle and for breathing. The
 	-- team photo is shorter than the locker aperture in portrait mode.
 	local focusHeight = if not bust then 2.12 elseif isTeam then 3.66 else 3.59
+	if view then
+		focusHeight = 2.12 + 1.38 * view.distance
+	end
 	local subject = ground + Vector3.yAxis * (focusHeight * scale)
 	local narrow = bust and viewport.X < viewport.Y
 	local distance = if narrow then 11.6 elseif isTeam then 8.5 else 8.8
+	local span = if bust then 2.06 else 4.65
+	if view then
+		distance = if bust then 11.45 - 4.85 * view.distance else 6.9 - 3.3 * view.distance
+		local full = if bust then 5.12 else 4.86
+		span = (full - (full - 1.01) * view.distance)
+			* math.max(1, 0.57 * aperture.AbsoluteSize.Y / math.max(1, aperture.AbsoluteSize.X))
+	end
 	local fov = math.clamp(
-		math.deg(2 * math.atan((if bust then 2.06 else 4.65) * scale / (2 * distance * height))),
-		36,
+		math.deg(2 * math.atan(span * scale / (2 * distance * height))),
+		if view then 10 else 36,
 		-- Short portrait cards need a wider lens, moving the camera back would cross the corridor wall.
-		if narrow and isTeam then 104 elseif narrow then 82 else 67
+		if view then 114 elseif narrow and isTeam then 104 elseif narrow then 82 else 67
 	)
 	local tangent = math.tan(math.rad(fov * 0.5))
 	local x = (2 * center.X - viewport.X) / math.max(1, viewport.Y) * tangent
@@ -106,6 +116,9 @@ function Cameras.portrait(ground, scale, aperture, screen, isTeam, drift, latera
 			math.clamp(subject.Y + track.Y, 1.40, 5.55) - subject.Y,
 			math.clamp(track.Z, if narrow then -12.0 else -10.0, -6.7)
 		)
+	if view then
+		eye = subject + Vector3.new(0, math.sin(view.pitch), -math.cos(view.pitch)) * distance
+	end
 	local d = (subject - eye).Unit
 	local pitch = math.asin(math.clamp(d.Y * math.sqrt((1 + x * x + y * y) / (1 + y * y)), -1, 1)) - math.atan(y)
 	local yaw = math.atan2(-d.X, -d.Z) - math.atan2(-x, math.cos(pitch) - y * math.sin(pitch))

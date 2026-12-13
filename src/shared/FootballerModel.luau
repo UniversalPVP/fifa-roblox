@@ -1,5 +1,6 @@
 local AthletePose = require(script.Parent.AthletePose)
 local FootballerFace = require(script.Parent.FootballerFace)
+local Design = require(script.Parent.PlayerDesign)
 local Kit = require(script.Parent.FootballerKit)
 local Skeleton = require(script.Parent.FootballerSkeleton)
 
@@ -41,6 +42,21 @@ local function proportions(actor)
 	return height, math.clamp(1 + (breadth - 1) * 0.86, 0.865, 1.14), seed
 end
 
+-- Initialise old saves at the nearest key on the editable anatomical ranges.
+-- Opening and closing the workshop alone does not migrate the saved identity.
+function FootballerModel.startingDesign(profile)
+	if not profile.name or profile.name == "" then
+		return Design.defaults()
+	end
+	local height, breadth = proportions(profile)
+	local d = FootballerFace.startingDesign(profile)
+	d.height = math.clamp(math.round((height * 182 - 160) / 2), 1, 21)
+	local delta = breadth - Design.body(d, profile.bodyBuild).breadth
+	d.girth = math.clamp(11 + math.round(delta / 0.0098), 1, 21)
+	d.mass = d.girth
+	return d
+end
+
 FootballerModel.chestFrame = Kit.chestFrame
 
 -- The simulation replicates the same 15 drivers and 13 joints as before.
@@ -58,6 +74,7 @@ local appearance = {
 	"preferredRole",
 	"bodyRole",
 	"bodyBuild",
+	"design",
 	"official",
 }
 
@@ -84,6 +101,19 @@ function FootballerModel.new(actor, driversOnly: boolean?)
 	model:SetAttribute("PreferredFoot", actor.foot)
 	model:SetAttribute("FootfallSequence", 0)
 	local scale, breadth, seed = proportions(actor)
+	local rawSkin = actor.skin
+	local morph = Design.decode(actor.design)
+	local body = if morph then Design.body(morph, actor.bodyBuild) else nil
+	if body then
+		actor = table.clone(actor)
+		actor.morph, actor.body = morph, body
+		scale, breadth = body.scale, body.breadth
+		local t = (morph.tone - 11) / 10
+		actor.skin = actor.skin:Lerp(
+			if t < 0 then Color3.fromRGB(54, 24, 17) else Color3.fromRGB(255, 230, 204),
+			math.abs(t) * 0.23
+		)
+	end
 	model:SetAttribute("RigScale", scale)
 	model:SetAttribute("RigBreadth", breadth)
 	model:SetAttribute("BuildSeed", seed)
@@ -122,7 +152,9 @@ function FootballerModel.new(actor, driversOnly: boolean?)
 		if driversOnly then
 			continue
 		end
-		local muscle = math.clamp(1 + (breadth - 1) * 1.24 + (seed % 11 - 5) * 0.005, 0.84, 1.16)
+		local muscle = if body
+			then body.width
+			else math.clamp(1 + (breadth - 1) * 1.24 + (seed % 11 - 5) * 0.005, 0.84, 1.16)
 		Kit.arm(model, arms[index], forearms[index], hands[index], actor, side, muscle)
 		Kit.leg(model, legs[index], shins[index], boots[index], actor, side, 1 + (muscle - 1) * 0.88, seed)
 	end
@@ -152,6 +184,7 @@ function FootballerModel.new(actor, driversOnly: boolean?)
 		boots = boots,
 		head = head,
 		scale = scale,
+		body = body,
 		parts = {
 			torso,
 			arms[1],
@@ -178,7 +211,7 @@ function FootballerModel.new(actor, driversOnly: boolean?)
 	Skeleton.rig(rig)
 	if driversOnly then
 		for _, field in appearance do
-			model:SetAttribute("Look_" .. field, actor[field])
+			model:SetAttribute("Look_" .. field, if field == "skin" then rawSkin else actor[field])
 		end
 		model:AddTag("PleinAxeMatchRig")
 	end
@@ -226,10 +259,11 @@ function FootballerModel.stand(rig, facing: CFrame?, time: number?)
 			0.19 + side * 0.035,
 			0.42 + side * 0.10 + breath * 0.03
 		)
+		arm, forearm, hand = AthletePose.fitArm(rig.body, root, side, arm, forearm, hand)
 		rig.arms[index].CFrame, rig.forearms[index].CFrame, rig.hands[index].CFrame =
 			world(arm), world(forearm), world(hand)
 		local shoe = Vector3.new(0.35 * side, AthletePose.BootHeight, -0.16 * side)
-		local thigh, shin, boot = AthletePose.leg(root, CFrame.identity, side, shoe, 0, -0.15)
+		local thigh, shin, boot = AthletePose.leg(root, CFrame.identity, side, shoe, 0, -0.15, nil, rig.body)
 		rig.legs[index].CFrame, rig.shins[index].CFrame, rig.boots[index].CFrame =
 			world(thigh), world(shin), world(boot)
 	end

@@ -2,6 +2,7 @@
 
 | Ressource | Provenance | Conditions et suivi |
 |---|---|---|
+| Atelier du joueur 2.45.0 | Création originale PLEIN AXE. Déformations des maillages, cartes de teint, pilosité et détails du visage générés dans le jeu. Réutilisation des icônes, de la police, des gestes et des tenues du projet. | Aucune ressource externe ajoutée. Captures et vidéos issues de Roblox Studio, caméra de contrôle signalée dans la galerie. |
 | Visages, coiffures et tenues 2.44.0 | Création originale PLEIN AXE. Sculptures paramétriques, skinning, cartes de teint, de barbe et de fibres créés en Luau. Réemploi des couleurs, tenues et flocages du projet. | Aucune ressource externe importée. Captures et clips enregistrés dans le jeu local sous Roblox Studio, témoins 2.43.0 identifiés. |
 | Accueil 2.43.0 | Affiche animée, portes, chevrons et repères originaux PLEIN AXE. Réemploi local du ballon, du logo, des polices et des pictogrammes du projet. | 12 images et 3 clips de la construction Studio. Aucune nouvelle ressource externe. |
 | Première partie 2.42.0 | Repères procéduraux, habillage, textes et mise en scène originaux de PLEIN AXE. Polices, pictogrammes et terrain déjà intégrés. | 14 captures et 3 montages du jeu dans Roblox Studio. Aucun nouvel élément tiers. |

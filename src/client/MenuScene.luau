@@ -292,6 +292,17 @@ function MenuScene:frame(viewport, drift, breath)
 	local marking = if team then self.cast.selected else self.cast.career
 	local aperture = if team then self.teamAperture else self.careerAperture
 	local scale = if marking and marking.rig then marking.rig.scale else 1
+	local view = not team and marking and marking.actor and marking.actor.fitting
+	if view and self.shot == "Locker" and aperture and aperture.AbsoluteSize.Y > 0 then
+		local speed = if self.reducedMotion
+			then 1
+			else 1 - math.exp(-math.min(os.clock() - (view.last or os.clock()), 0.08) * 19)
+		view.last = os.clock()
+		view.distance += (view.zoom - view.distance) * speed
+		view.rotation += (view.angle - view.rotation) * speed
+		view.pitch += (view.elevation - view.pitch) * speed
+		return Cameras.portrait(marking.position, scale, aperture, self:screenBounds(), false, 0, 0, view)
+	end
 	if self.closeup and team and marking then
 		return Cameras.closeup(marking.position, scale)
 	end

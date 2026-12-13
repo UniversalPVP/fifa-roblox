@@ -1,4 +1,5 @@
 local Config = {}
+local Design = require(script.Parent.PlayerDesign)
 
 local rgb = Color3.fromRGB
 
@@ -389,6 +390,8 @@ function Config.customizeCareerPlayer(team, bench, profile)
 	actor.hair = profile.hair or actor.hair
 	actor.hairStyle = profile.hairStyle
 	actor.bodyBuild = profile.bodyBuild
+	local design = Design.decode(profile.design)
+	actor.design = if design then profile.design else nil
 	local boosts = profile.boosts
 	if type(boosts) == "table" then
 		for stat, category in careerBoosts do
@@ -397,6 +400,9 @@ function Config.customizeCareerPlayer(team, bench, profile)
 				actor.stats[stat] = math.clamp(actor.stats[stat] + boost, 0.04, 0.98)
 			end
 		end
+	end
+	if design then
+		Design.apply(actor.stats, design, profile.bodyBuild)
 	end
 	return actor
 end

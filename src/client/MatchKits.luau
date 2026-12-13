@@ -44,6 +44,7 @@ local function mount(model, rig, parts)
 		end
 	end
 	parts[15]:SetAttribute("FaceSeed", rig.head:GetAttribute("FaceSeed"))
+	parts[15]:SetAttribute("Opening", rig.head:GetAttribute("Opening"))
 	-- The authoritative Motor6D rig must not acquire a client Humanoid.
 	-- Its rigid head/boots would render ahead of the skinned jersey during replication.
 	Skeleton.update(model)

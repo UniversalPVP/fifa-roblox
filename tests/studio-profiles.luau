@@ -107,10 +107,29 @@ local fixture = assert(PlayerCareer.nextFixture(first.playerCareer))
 local progressed =
 	assert(PlayerCareer.finish(first.playerCareer, fixture.id, { 2, 1 }, { goals = 1, minutes = 90 }))
 assert(firstServer.updateCareer(playerId, ManagerCareer.advance(first.career)))
+assert(not first.playerCareer.identity.design, "Ancienne identité modifiée")
+local Design = require(shared.PlayerDesign)
+local edited = table.clone(identity)
+edited.design = Design.encode(Design.roll(Random.new(245)))
+edited.hairStyle = 8
+edited.foot = "G"
+edited.position = "BU"
+progressed = assert(
+	PlayerCareer.updateIdentity(progressed, assert(Identity.validate(edited), "Profil invalide")),
+	"Identité refusée"
+)
 assert(firstServer.updatePlayerCareer(playerId, progressed, identity.name))
 assert(firstServer.release(playerId), "La sauvegarde doit se terminer")
 
 local restored = join(Profiles.new(store))
+local recovered = restored.playerCareer.identity
+assert(
+	recovered.design == edited.design
+		and recovered.hairStyle == 8
+		and recovered.foot == "G"
+		and recovered.position == "BU",
+	"Restauration de l’apparence"
+)
 local mobile = restored.preferences.settings
 assert(
 	mobile.touchSize == 3 and mobile.touchOpacity == 1 and mobile.touchPosition == 4,
@@ -146,7 +165,9 @@ assert(otherServer.release(playerId), "La résolution du conflit doit se termine
 local afterConflict = join(Profiles.new(store))
 assert(afterConflict.playerCareer.xp == progressed.xp, "Un serveur ancien ne doit pas écraser la progression")
 assert(afterConflict.playerCareer.schedule.results[1].goals == 2, "Le premier résultat doit survivre au conflit")
+assert(afterConflict.playerCareer.identity.design == edited.design, "Conflit de sauvegarde sur l’apparence")
 return {
+	designRestored = true,
 	managerRound = 2,
 	playerRound = 2,
 	xp = progressed.xp,

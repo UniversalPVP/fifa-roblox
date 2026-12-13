@@ -167,14 +167,19 @@ local function hair(g, style, dir, scale, distant)
 	end
 end
 
-function Hair.make(head, color, style, sweep, scale, distant)
+function Hair.make(head, color, style, sweep, scale, distant, traits)
 	local dir = if style == 2 or style == 3 then sweep else 1
 	return Garment.fit(
 		head,
 		head,
-		(if distant then "broadcast-hair/" else "studio-hair/") .. style .. "/" .. dir,
+		(if distant then "broadcast-hair/" else "studio-hair/")
+			.. style
+			.. "/"
+			.. dir
+			.. (if traits then traits.hairKey or "" else ""),
 		if distant then "Coupe distante" else "Coiffure",
 		function(g)
+			Geometry.custom(g, traits, scale)
 			hair(g, style, dir, scale, distant)
 		end,
 		color,

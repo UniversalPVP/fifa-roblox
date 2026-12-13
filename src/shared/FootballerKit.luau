@@ -72,13 +72,19 @@ local function opening(j)
 	return (j >= 5 and j < 11) or (j >= 21 and j < 27)
 end
 
-local function jersey(g)
+local function jersey(g, waist)
 	g:axis("Ourlet", v(0, -0.23, 0))
 	g.project = Print.uv
 	local rings = {}
 	for i, r in body do
 		local ring = g:ring(32, function(a, j)
 			local p = cut(r, a, i)
+			if waist then
+				-- Keep the hem on the shorts even with narrow shoulders and broad hips.
+				local ease = math.clamp((0.2 - r[1]) / 0.61, 0, 1)
+				local grade = waist * ease * ease * (3 - 2 * ease)
+				p = v(p.X * (1 + grade), p.Y, p.Z * (1 + grade * 0.79))
+			end
 			local border = math.min(math.abs(j - 8), math.abs(j - 24))
 			local arm = if j < 16 then "Droite" else "Gauche"
 			local w = if border <= 3
@@ -259,15 +265,18 @@ end
 
 function Kit.torso(model, driver, actor, shortColor, width, arms, legs, head)
 	Tailor.fit(model, driver, "neck", "Cou sculpté", neck, actor.skin, skin, 1, nil, { Nuque = head })
+	local grade = if actor.body then math.round((width / actor.body.chest - 1) * 100) else 0
 	local top = Tailor.fit(
 		model,
 		driver,
-		"jersey",
+		if grade == 0 then "jersey" else "jersey/@" .. grade,
 		"Maillot sculpté",
-		jersey,
+		function(g)
+			jersey(g, if grade ~= 0 then grade / 100 else nil)
+		end,
 		actor.color,
 		Enum.Material.Fabric,
-		width,
+		if actor.body then actor.body.chest else width,
 		"shirt",
 		{ Gauche = arms[1], Droite = arms[2], Ourlet = driver }
 	)
@@ -290,7 +299,7 @@ function Kit.torso(model, driver, actor, shortColor, width, arms, legs, head)
 end
 -- Y is measured from the elbow or patella. Section weights span the
 -- joint itself, including on the inside of a deeply bent knee.
-local function armShape(g, seam)
+local function armShape(g, seam, reach)
 	local y = Pose.LowerArm / 2
 	g:axis("Coude", v(0, y, 0))
 	g:axis("CoudeFlex", v(0, y, 0))
@@ -317,7 +326,7 @@ local function armShape(g, seam)
 		local ulna = 0.006 * math.cos(3 * a + 0.7) * tendon
 		return v(
 			(r[2] * 0.94 + ulna) * x,
-			y + r[1],
+			y + r[1] + (reach or 0) * math.clamp((r[1] - 0.095) / 0.27, 0, 1),
 			(r[3] * 0.948 + ulna) * z + tip * 0.018 - muscle * 0.011 - 0.008 * tendon
 		),
 			0.947 - 0.067 * tip + 0.04 * x * x + 0.030 * tendon * math.sin(4 * a),
@@ -325,8 +334,8 @@ local function armShape(g, seam)
 			1 - r[4]
 	end, false, seam)
 end
-local function legShape(g)
-	local y = -Pose.UpperLeg / 2
+local function legShape(g, delta)
+	local y = -Pose.UpperLeg / 2 - delta
 	g:axis("Genou", v(0, y, 0))
 	g:axis("GenouFlex", v(0, y, 0))
 	g:loft(18, {
@@ -348,14 +357,17 @@ local function legShape(g)
 		local tendon = math.exp(-((r[1] - 0.08) / 0.05) ^ 2) * x * x
 		local quad = math.exp(-((r[1] - 0.25) / 0.17) ^ 2)
 		local relief = quad * 0.006 * math.cos(3 * a + 0.43) - tendon * 0.004
-		local leg =
-			v((r[2] * 1.025 + relief) * x, y + r[1], z * (r[3] + relief) - 0.020 * patella + 0.008 - 0.006 * quad)
+		local leg = v(
+			(r[2] * 1.025 + relief) * x,
+			y + r[1] + delta * math.clamp((r[1] - 0.18) / 0.21, 0, 1),
+			z * (r[3] + relief) - 0.020 * patella + 0.008 - 0.006 * quad
+		)
 		return leg, 0.956 - 0.092 * tendon + relief * 5 - 0.05 * math.abs(z), "Genou", r[4]
 	end)
 end
 
-local function sock(g)
-	g:axis("Cheville", v(0, -Pose.LowerLeg / 2, 0))
+local function sock(g, delta)
+	g:axis("Cheville", v(0, -Pose.LowerLeg / 2 + delta, 0))
 	g:loft(16, {
 		{ -0.55, 0.067, 0.075, 1 },
 		{ -0.47, 0.073, 0.08, 0.61 },
@@ -371,7 +383,11 @@ local function sock(g)
 		{ 0.275, 0.114, 0.125, 0 },
 	}, function(r, a, j, i)
 		local stretch = math.max(0, math.cos(a))
-		return v(r[2] * math.sin(a), r[1], -r[3] * math.cos(a) + 0.012 - 0.012 * stretch),
+		return v(
+			r[2] * math.sin(a),
+			r[1] + delta * math.clamp((0.205 - r[1]) / 0.60, 0, 1),
+			-r[3] * math.cos(a) + 0.012 - 0.012 * stretch
+		),
 			if i == 9 or i == 11 then 0.58 else 0.86 + 0.12 * (j % 2),
 			"Cheville",
 			r[4]
@@ -566,9 +582,11 @@ function Kit.arm(model, arm, forearm, hand, actor, s, width)
 		Tailor.fit(
 			model,
 			forearm,
-			"underSleeve",
+			"underSleeve" .. (if actor.morph then "/@" .. actor.morph.arm else ""),
 			"Manche longue",
-			armShape,
+			function(g)
+				armShape(g, nil, if actor.body then actor.body.arm else 0)
+			end,
 			actor.color,
 			cloth,
 			width,
@@ -579,27 +597,33 @@ function Kit.arm(model, arm, forearm, hand, actor, s, width)
 			handShape(g, s, true)
 		end, actor.accent, Enum.Material.Leather, width * 1.21, "accent")
 	else
-		Tailor.fit(model, forearm, "arm/" .. s, "Bras continu", function(g)
-			g:axis("Poignet", v(0, -Pose.LowerArm * 0.5, 0))
-			local wrist = handShape(g, s, false)
-			armShape(g, wrist)
-		end, actor.skin, skin, width, nil, { Coude = arm, Poignet = hand })
+		Tailor.fit(
+			model,
+			forearm,
+			"arm/" .. s .. (if actor.morph then "/@" .. actor.morph.arm else ""),
+			"Bras continu",
+			function(g)
+				g:axis("Poignet", v(0, -Pose.LowerArm * 0.5, 0))
+				local wrist = handShape(g, s, false)
+				armShape(g, wrist, if actor.body then actor.body.arm else 0)
+			end,
+			actor.skin,
+			skin,
+			width,
+			nil,
+			{ Coude = arm, Poignet = hand }
+		)
 	end
 end
 function Kit.leg(model, thigh, shin, boot, actor, s, width, seed)
-	Tailor.fit(model, thigh, "knee", "Jambe continue", legShape, actor.skin, skin, width, nil, { Genou = shin })
-	Tailor.fit(
-		model,
-		shin,
-		"sock",
-		"Chaussette côtelée",
-		sock,
-		actor.color,
-		cloth,
-		width,
-		"shirt",
-		{ Cheville = boot }
-	)
+	local delta = if actor.body then actor.body.leg else 0
+	local key = if actor.morph then "/@" .. actor.morph.leg else ""
+	Tailor.fit(model, thigh, "knee" .. key, "Jambe continue", function(g)
+		legShape(g, delta)
+	end, actor.skin, skin, width, nil, { Genou = shin })
+	Tailor.fit(model, shin, "sock" .. key, "Chaussette côtelée", function(g)
+		sock(g, delta)
+	end, actor.color, cloth, width, "shirt", { Cheville = boot })
 	Tailor.fit(model, shin, "band", "Parement", band, actor.accent, cloth, width, "accent")
 	local palette = seed % 4 + 1
 	Tailor.fit(model, boot, "boot" .. s .. "/" .. palette, "Chaussure à crampons", function(g)

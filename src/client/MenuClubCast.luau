@@ -60,6 +60,10 @@ function Cast.new(venue)
 end
 
 local function retire(marking)
+	if marking.pending then
+		marking.pending.model:Destroy()
+		marking.pending = nil
+	end
 	if marking.rig then
 		marking.rig.model:Destroy()
 		marking.rig = nil
@@ -80,8 +84,13 @@ function Cast:lineup(roster, order, number)
 end
 
 function Cast:identity(actor)
-	retire(self.career)
-	self.career.actor = actor
+	local lead = self.career
+	if lead.pending then
+		lead.pending.model:Destroy()
+		lead.pending = nil
+	end
+	lead.refresh = true
+	lead.actor = actor
 	local number = if actor.number == 8 then 6 else 8
 	if not self.mate.actor or self.mate.actor.clubIndex ~= actor.clubIndex or self.mate.actor.number ~= number then
 		retire(self.mate)
@@ -118,13 +127,18 @@ local function conversation(scene, index, actors)
 end
 
 local function prepare(marking)
-	if not marking.actor or marking.rig then
+	if not marking.actor or (marking.rig and not marking.refresh) then
 		return false
 	end
 	local rig = FootballerModel.new(marking.actor)
 	rig.model.Name = marking.name
 	FootballerModel.prepareDisplay(rig)
-	marking.rig = rig
+	marking.refresh = nil
+	if marking.rig then
+		marking.pending = rig
+	else
+		marking.rig = rig
+	end
 	return true
 end
 
@@ -183,6 +197,11 @@ function Cast:update(dt, localEye, still, shot)
 			end
 			return
 		end
+		-- Keep the previous pose on screen until every surface of the new fit is ready.
+		if marking.pending and (marking.pending.model:GetAttribute("SculptPending") or 0) == 0 then
+			marking.rig.model:Destroy()
+			marking.rig, marking.pending = marking.pending, nil
+		end
 		local rig = marking.rig
 		if
 			not rig
@@ -193,12 +212,35 @@ function Cast:update(dt, localEye, still, shot)
 		then
 			return
 		end
-		if not still or not marking.still or not rig.model.Parent then
+		local view = marking.actor.fitting
+		if view or not still or not marking.still or not rig.model.Parent then
 			if still and not marking.still then
 				marking.motion:rest()
 			end
 			local target, attention, hand, nod = conversation(scene, index, actors)
-			marking.motion:pose(rig, marking.facing, step, still, nil, target, attention, hand, nod)
+			local facing = marking.facing
+			if view then
+				target, attention, hand, nod = nil, 0, 0, 0
+				facing = CFrame.new(marking.position) * CFrame.Angles(0, view.rotation, 0)
+				if rig.previewMotion ~= view.motion then
+					if marking.motion.previewMotion ~= view.motion then
+						marking.motion.time = 0
+					end
+					marking.motion.previewMotion = view.motion
+					rig.previewMotion = view.motion
+				end
+			end
+			marking.motion:pose(
+				rig,
+				facing,
+				step,
+				still and not (view and view.motion ~= "Rest"),
+				nil,
+				target,
+				attention,
+				hand,
+				nod
+			)
 		end
 		marking.still = still
 		if not rig.model.Parent then

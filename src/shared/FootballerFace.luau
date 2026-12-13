@@ -15,9 +15,12 @@ local poses = {
 }
 
 -- Neutral complexion sheets. UVs follow the face in head space and the
--- same four immutable images serve every skin tone, shirt and replay.
-local sheets = {}
+-- reusable sheets are independent of skin colour, shirt and replay.
+local sheets, personal = {}, {}
 local function makePlate(style)
+	local facial = if style >= 4 then (style - 4) % 4 else style
+	local moustache = if style >= 4 then math.floor((style - 4) / 4) % 3 else (if style > 0 then 2 else 0)
+	local mark = if style >= 4 then math.floor((style - 4) / 12) else 0
 	local w, h = if style == -1 then 384 else 208, if style == -1 then 96 else 208
 	local size = Vector2.new(w, h)
 	local sheet = Assets:CreateEditableImage({ Size = size })
@@ -32,7 +35,8 @@ local function makePlate(style)
 	for j = 0, h - 1 do
 		local y = (0.5 - (j + 0.5) / h) * 0.86
 		for i = 0, w - 1 do
-			local x = math.abs((i + 0.5) / w - 0.5) * 0.80
+			local signed = ((i + 0.5) / w - 0.5) * 0.8
+			local x = math.abs(signed)
 			local grain = rng:NextNumber()
 			local shade = 249 + 6 * grain
 			local warm = 0
@@ -50,7 +54,7 @@ local function makePlate(style)
 			elseif y < 0.08 then
 				local blush = edge(1 - ((x - 0.158) / 0.105) ^ 2 - ((y + 0.113) / 0.072) ^ 2)
 				warm = blush * (9 + 6 * grain)
-				if style > 0 then
+				if facial > 0 or moustache > 0 then
 					local beard = edge((-0.307 + 1.84 * x * x - y) * 25)
 					local temple = edge((x - 0.268) * 41) * edge((-y - 0.025) * 16)
 					local stache = edge((0.025 - math.abs(y + 0.192 + 0.43 * x)) * 94)
@@ -58,14 +62,33 @@ local function makePlate(style)
 						* (0.74 + math.min(0.26, x * 11))
 					local chin = edge((0.047 - x) * 48) * edge((-0.273 - y) * 58)
 					local jaw = math.max(beard, temple, chin)
-					if style == 3 then
+					if facial == 3 then
 						jaw *= edge((0.117 - x) * 28)
 					end
-					local coverage = math.max(jaw, stache) * edge((0.357 - x) * 21)
-					shade -= coverage * (if style == 1 then 24 + grain ^ 5 * 64 else 54 + grain ^ 2 * 74)
+					local beardShade = if facial == 0
+						then 0
+						elseif facial == 1 then 24 + grain ^ 5 * 64
+						else 54 + grain ^ 2 * 74
+					local lipShade = if moustache == 0
+						then 0
+						elseif moustache == 1 then 34 + grain ^ 2 * 60
+						else 78 + grain ^ 2 * 79
+					shade -= math.max(jaw * beardShade, stache * lipShade) * edge((0.357 - x) * 21)
+				end
+				if (mark == 1 or mark == 4) and grain > 0.938 then
+					shade -= edge(1 - ((x - 0.142) / 0.121) ^ 2 - ((y + 0.096) / 0.058) ^ 2) * 72
+				end
+				if mark == 2 or mark == 4 then
+					shade -= edge(1 - ((signed - 0.163) / 0.009) ^ 2 - ((y + 0.143) / 0.008) ^ 2) * 118
+				elseif mark == 3 then
+					local line = edge(1 - math.abs(y + 0.093) * 23)
+						* edge(1 - math.abs(signed + 0.155 + 0.46 * (y + 0.093)) * 170)
+					warm += line * 48
+					shade -= line * 24
 				end
 			end
 			local offset = (j * w + i) * 4
+			shade = math.max(warm + 1, shade)
 			buffer.writeu8(data, offset, shade)
 			buffer.writeu8(data, offset + 1, shade - warm)
 			buffer.writeu8(data, offset + 2, shade - warm * 0.82)
@@ -80,6 +103,12 @@ local function dress(part, style)
 	if not record then
 		record = { waiting = { part } }
 		sheets[style] = record
+		if style >= 4 then
+			table.insert(personal, style)
+			while #personal > 8 and not sheets[personal[1]].waiting do
+				sheets[table.remove(personal, 1)] = nil
+			end
+		end
 		task.defer(function()
 			local ok, template = pcall(function()
 				local sheet = makePlate(style)
@@ -140,6 +169,7 @@ local function data(head)
 		bones = bones,
 		seed = seed,
 		scale = scale,
+		opening = head:GetAttribute("Opening") or 1,
 		pose = table.clone(poses.focus),
 		gaze = Vector3.zero,
 		detail = expression,
@@ -198,8 +228,8 @@ function Face.step(head, clock, dt, worldTarget, still)
 	local shut = if still then 0 else blink(clock, face.seed)
 	local lid = p[1] + (1 - p[1]) * shut
 	if face.lid ~= lid then
-		move(face, "Haut", v(0, -lid * 0.016, 0))
-		move(face, "Bas", v(0, lid * 0.011, 0))
+		move(face, "Haut", v(0, -lid * 0.016 * face.opening, 0))
+		move(face, "Bas", v(0, lid * 0.011 * face.opening, 0))
 		face.lid = lid
 	end
 	local glance = math.tanh(5 * math.sin(clock * 1.21 + face.seed))
@@ -220,22 +250,53 @@ local function animated(head, t, label, key, draw, tint)
 			return head
 		end,
 	})
-	local part = Tailor.fit(head, head, "portrait/" .. key .. t.variant, label, function(g)
-		draw(g, t, factor)
-	end, tint, Enum.Material.SmoothPlastic, 1, nil, targets)
+	local part = Tailor.fit(
+		head,
+		head,
+		"portrait/" .. key .. (if key == "skin" then t.lidKey or t.variant else t.lineKey or t.variant),
+		label,
+		function(g)
+			draw(g, t, factor)
+		end,
+		tint,
+		Enum.Material.SmoothPlastic,
+		1,
+		nil,
+		targets
+	)
 	part.CastShadow = false
 	part:SetAttribute("PortraitLayer", true)
 	return part
+end
+local function faceSeed(number, name)
+	local identity = number
+	for i = 1, #name do
+		identity = (identity * 33 + string.byte(name, i)) % 65521
+	end
+	return identity
+end
+
+local function facialHair(identity, variant)
+	return if variant == 2 or variant == 7
+		then 2
+		elseif identity % 5 == 1 then 3
+		elseif variant == 1 or identity % 3 == 0 then 1
+		else 0
+end
+
+function Face.startingDesign(profile)
+	local hash = faceSeed(profile.number, profile.name)
+	local d = require(script.Parent.PlayerDesign).defaults(hash)
+	d.beard = 1 + facialHair(hash, d.base)
+	d.stache = if d.beard > 1 then 3 else 1
+	d.iris = ({ 1, 2, 4, 5 })[(d.base - 1) % 4 + 1]
+	return d
 end
 function Face.make(model, torso, actor, driversOnly)
 	local skin, hair = actor.skin, actor.hair
 	local plan = actor.hairStyle
 	local number = if type(plan) == "number" then actor.number or 0 else actor.index or actor.number or 0
-	local identity = number
-	local playerName = actor.name or ""
-	for index = 1, #playerName do
-		identity = (identity * 33 + string.byte(playerName, index)) % 65521
-	end
+	local identity = faceSeed(number, actor.name or "")
 	local style = if type(plan) == "number"
 			and plan >= 1
 			and plan <= 8
@@ -243,18 +304,16 @@ function Face.make(model, torso, actor, driversOnly)
 		then plan
 		else (identity % 8) + 1
 	model:SetAttribute("HairStyle", style)
-	local traits = Geometry.traits(identity)
+	local d = actor.morph
+	local traits = Geometry.traits(identity, d)
 	local variant = traits.variant
 
-	local beard = if variant == 2 or variant == 7
-		then 2
-		elseif identity % 5 == 1 then 3
-		elseif variant == 1 or identity % 3 == 0 then 1
-		else 0
+	local beard = if d then d.beard - 1 else facialHair(identity, variant)
 	model:SetAttribute("FaceShape", variant)
 	model:SetAttribute("BeardStyle", beard)
 	local head = Instance.new("Part")
 	head.Name = "Tête"
+	head:SetAttribute("Opening", traits.open)
 	head.Size = v(0.557 * traits.cheek, 0.83, 0.775) * factor
 	head.Color = skin
 	head.CFrame = torso.CFrame * CFrame.new(0, 0.64, 0) * require(script.Parent.AthletePose).HeadOffset
@@ -265,23 +324,32 @@ function Face.make(model, torso, actor, driversOnly)
 	if driversOnly then
 		return head
 	end
-	local surface = Tailor.fit(head, head, "facial/" .. variant, "Visage sculpté", function(g)
-		Geometry.build(g, traits, factor)
-	end, skin, Enum.Material.SmoothPlastic, 1)
+	local surface = Tailor.fit(
+		head,
+		head,
+		"facial/" .. (traits.surfaceKey or variant),
+		"Visage sculpté",
+		function(g)
+			Geometry.build(g, traits, factor)
+		end,
+		skin,
+		Enum.Material.SmoothPlastic,
+		1
+	)
 	surface:SetAttribute("PortraitLayer", true)
-	dress(surface, beard)
+	dress(surface, if d then 4 + beard + 4 * (d.stache - 1) + 12 * (d.marks - 1) else beard)
 	animated(head, traits, "Paupières et lèvres", "skin", Geometry.relief, skin)
 	animated(head, traits, "Expression", "features", Geometry.features, Color3.new(1, 1, 1))
 	local hue = hair:Lerp(Color3.fromRGB(54, 39, 30), 0.08)
-	local dir = if identity % 2 == 0 then 1 else -1
-	local cut = Hair.make(head, hue, style, dir, factor)
+	local dir = if (if d then d.base else identity) % 2 == 0 then 1 else -1
+	local cut = Hair.make(head, hue, style, dir, factor, false, traits)
 	cut:SetAttribute("PortraitLayer", true)
 	dress(cut, -1)
 	if actor.matchKit then
-		local remote = Tailor.fit(head, head, "distant/" .. variant, "Visage distant", function(g)
+		local remote = Tailor.fit(head, head, "distant/" .. (traits.key or variant), "Visage distant", function(g)
 			Geometry.build(g, traits, factor, true)
 		end, skin, Enum.Material.SmoothPlastic, 1)
-		local crop = Hair.make(head, hue:Lerp(Color3.new(), 0.14), style, dir, factor, true)
+		local crop = Hair.make(head, hue:Lerp(Color3.new(), 0.14), style, dir, factor, true, traits)
 		remote:SetAttribute("BroadcastLayer", true)
 		crop:SetAttribute("BroadcastLayer", true)
 	end

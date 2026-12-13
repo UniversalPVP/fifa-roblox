@@ -8,8 +8,20 @@ local FootballerModel = require(Shared.FootballerModel)
 local PlayerPreview = {}
 PlayerPreview.__index = PlayerPreview
 
-local appearanceFields =
-	{ "id", "name", "number", "skin", "hair", "hairStyle", "bodyBuild", "foot", "color", "accent", "keeper" }
+local appearanceFields = {
+	"id",
+	"name",
+	"number",
+	"skin",
+	"hair",
+	"hairStyle",
+	"bodyBuild",
+	"design",
+	"foot",
+	"color",
+	"accent",
+	"keeper",
+}
 local POSE_INTERVAL = 1 / 30
 
 local function sameAppearance(previous, current)

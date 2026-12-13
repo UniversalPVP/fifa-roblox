@@ -91,9 +91,15 @@ function Idle:pose(rig, facing, dt, still, ball, partner, attention, speaking, n
 	if not still then
 		self:advance(dt)
 	end
+	local body = rig.body
 	local time = if still then 0 else self.time
 	local action = if still then nil else self.action
 	local t, side = self.elapsed, self.side
+	if rig.previewMotion then
+		action = if rig.previewMotion == "Rest" then nil else rig.previewMotion
+		t = time % 5.15
+		side = 1
+	end
 	local social = if still then 0 else attention or 0
 	local talk, agree = (speaking or 0) * social, (nod or 0) * social
 	local solo = 1 - social
@@ -103,7 +109,7 @@ function Idle:pose(rig, facing, dt, still, ball, partner, attention, speaking, n
 	local look = if action == "Look" then window(t, 0, 0.88, 2.68, 3.78) * solo else 0
 	local settle = if action == "Settle" then window(t, 0, 0.90, 1.81, 2.98) * solo else 0
 	local breath = math.sin(time * self.breathRate + self.phase + 0.14 * math.sin(time * 0.37))
-	local shift = if still then 0 else self.weight
+	local shift = if still then 0 elseif rig.previewMotion then 0.26 * math.sin(time * 0.82) else self.weight
 	local left, right = KeepUps.stance(-1), KeepUps.stance(1)
 	local tracking, ballHeight, ballSide = 0, 0, 0
 	if ball then
@@ -129,7 +135,7 @@ function Idle:pose(rig, facing, dt, still, ball, partner, attention, speaking, n
 		Pose.Height + breath * 0.026 - shirt * 0.047 - tracking * 0.10,
 		-shirt * 0.035
 	) * CFrame.Angles(
-		0.022 + breath * 0.022 - shirt * 0.10 - tracking * 0.08,
+		0.022 + (if body then body.lean else 0) + breath * 0.022 - shirt * 0.10 - tracking * 0.08,
 		turn * 0.37 + shift * 0.054 + side * (look * 0.12 + stretch * 0.15),
 		-shift * 0.046 + side * stretch * 0.075
 	)
@@ -158,7 +164,7 @@ function Idle:pose(rig, facing, dt, still, ball, partner, attention, speaking, n
 			torso,
 			sign,
 			0.05 + sign * shift * 0.095 + breath * 0.032 + balance * 0.11,
-			0.089 + tracking * 0.085 + balance * 0.23 + settle * 0.05,
+			0.089 + (if body then body.stance else 0) + tracking * 0.085 + balance * 0.23 + settle * 0.05,
 			0.31 + sign * shift * 0.12 + balance * 0.32 + settle * 0.14
 		)
 		local target, weight
@@ -176,10 +182,11 @@ function Idle:pose(rig, facing, dt, still, ball, partner, attention, speaking, n
 			local gesture = v(sign * 0.77, -0.05 + talk * 0.10, -0.49)
 			upper, lower, palm = Pose.reachHand(torso, sign, torso * gesture, talk, upper, lower, palm)
 		end
+		upper, lower, palm = Pose.fitArm(body, torso, sign, upper, lower, palm)
 		rig.arms[i].CFrame, rig.forearms[i].CFrame, rig.hands[i].CFrame = world(upper), world(lower), world(palm)
 		local heel = if sign == -side then settle * 0.075 else 0
 		local thigh, shin, boot =
-			Pose.leg(torso, CFrame.identity, sign, if sign == -1 then left else right, heel, -0.09)
+			Pose.leg(torso, CFrame.identity, sign, if sign == -1 then left else right, heel, -0.09, nil, body)
 		rig.legs[i].CFrame, rig.shins[i].CFrame, rig.boots[i].CFrame = world(thigh), world(shin), world(boot)
 	end
 	for _, link in rig.displayDetails do
