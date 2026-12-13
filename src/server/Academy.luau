@@ -24,6 +24,7 @@ local receives = { short_pass = true, through = true, throw_in = true, goal_kick
 local lofted = { long_pass = true, cross = true, corner = true }
 local finishers = {
 	power_shot = true,
+	precision = true,
 	finesse = true,
 	chip = true,
 	one_on_one = true,
@@ -39,6 +40,7 @@ local expected = {
 	long_pass = { clear = true, cross = true, lob = true },
 	cross = { cross = true },
 	power_shot = { shoot = true },
+	precision = { shoot = true },
 	finesse = { finesse = true },
 	chip = { lob = true },
 	one_on_one = shotKinds,
@@ -260,7 +262,7 @@ function Academy:prepareCourse(match, course)
 end
 
 function Academy:preparePass(match, variation)
-	local id = self.id
+	local id = if self.lesson then self.lesson.id else self.id
 	local start, target
 	if id == "short_pass" then
 		start = xz(-33, -8 * variation)
@@ -268,7 +270,12 @@ function Academy:preparePass(match, variation)
 	elseif id == "through" then
 		start = xz(-12, -9 * variation)
 		target = xz(2, 2 * variation)
-		self.runLimit = target + xz(24, 2 * variation)
+		if self.tutorial then
+			start = xz(-12, 2 * variation)
+			self.runLimit = target + xz(10, 0)
+		else
+			self.runLimit = target + xz(24, 2 * variation)
+		end
 	elseif id == "long_pass" then
 		start, target = xz(-35, -24 * variation), xz(2, -2 * variation)
 	elseif id == "cross" then
@@ -282,7 +289,7 @@ function Academy:preparePass(match, variation)
 	end
 	position(self.lead, start, target)
 	position(self.partner, target, start)
-	local zone = if id == "through" then target + xz(10, 0) else target
+	local zone = if id == "through" then target + xz(if self.tutorial then 6 else 10, 0) else target
 	self:drawTarget(zone, if lofted[id] then 7 else 4.65)
 	self.expectedReceiver = self.partner
 	if id == "corner" or id == "throw_in" or id == "goal_kick" then
@@ -389,7 +396,15 @@ function Academy:prepareTutorial(match)
 	position(self.rival, xz(-Field.HalfLength + 6, -Field.HalfWidth + 5))
 	local start = xz(-43, 0)
 	local id = lesson.id
-	if id == "short_pass" then
+	if id == "through" or id == "cross" then
+		self:preparePass(match, 1)
+		return
+	elseif id == "precision" then
+		start = xz(Field.HalfLength - 10, 0)
+		self.goalZ = 5.5
+		position(self.lead, start, xz(Field.HalfLength, 0))
+		self:drawTarget(xz(Field.HalfLength - 1.6, self.goalZ), 3.4)
+	elseif id == "short_pass" then
 		local target = start + xz(13, 0)
 		position(self.lead, start, target)
 		position(self.partner, target, start)
@@ -639,7 +654,12 @@ function Academy:moveOpponent(match, dt)
 			end
 		end
 	end
-	if id == "through" and match.selected ~= self.partner then
+	if id == "through" and self.tutorial and not self.flight and not match.pendingKick then
+		-- Wait for the learner. A run must not finish while the instructions are being read.
+		self.partner.intent = Vector3.zero
+	elseif
+		id == "through" and (match.selected ~= self.partner or (self.tutorial and match.input.Magnitude < 0.05))
+	then
 		self.partner.intent = Math.unit(self.runLimit - self.partner.pos)
 			* math.clamp(distance(self.runLimit, self.partner.pos) * 0.20, 0, 0.62)
 	elseif id == "intercept" and self.releaseAt and match.time >= self.releaseAt then
@@ -833,7 +853,8 @@ function Academy:checkFlight(match, previous, boundary, side, edge, collected)
 		end
 	end
 	if finishers[id] and boundary == "Goal" and side == "H" then
-		local correct = self.goalZ == 0 or math.abs(edge.Z - self.goalZ) <= 5.0
+		local correct = self.goalZ == 0
+			or math.abs(edge.Z - self.goalZ) <= (if id == "precision" then 3.4 else 5.0)
 		self:outcome(
 			match,
 			correct,
@@ -867,7 +888,7 @@ function Academy:checkTutorial(match, dt, previous, boundary, side, edge, collec
 				self.feedback = "Recule de quelques pas et franchis le cercle en courant."
 			end
 		end
-	elseif id == "short_pass" or id == "power_shot" then
+	elseif receives[id] or lofted[id] or finishers[id] then
 		self:checkFlight(match, previous, boundary, side, edge, collected)
 	elseif id == "standing" and collected == actor then
 		self:outcome(match, false, "Récupère le ballon avec un tacle debout pour valider cette étape.")

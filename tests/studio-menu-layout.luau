@@ -125,7 +125,7 @@ local function usePage(page: GuiObject)
 	section = page.Name
 	check(page.Visible, "Page invisible")
 	inside(pages, menu)
-	if viewport.X >= viewport.Y and page ~= pages.Match then
+	if viewport.X >= viewport.Y and page ~= pages.Match and rail.Visible then
 		separated(pages, rail, "X")
 	end
 end
@@ -357,41 +357,18 @@ action(controls.Tutoriel)
 action(controls.Retour)
 sameCenter(controls.Tutoriel, controls.Retour, "Y")
 separated(controls.Tutoriel, controls.Retour, "X")
-separated(controls.keyboard, controls.mouse, "X")
-separated(controls.mouse, controls.gamepad, "X")
-separated(controls.Reset, controls.Actions, "Y")
-separated(controls.Actions, controls.Message, "Y")
-separated(controls.Message, controls.Indication, "Y")
-local cells = {}
-for _, cell in controls.Actions:GetChildren() do
-	if cell:IsA("Frame") and cell:FindFirstChild("Raccourci") then
-		table.insert(cells, cell)
-		local cellTitle, shortcut, description = cell.Action, cell.Raccourci, cell.Utilite
-		inside(cellTitle, cell)
-		inside(shortcut, cell)
-		inside(description, cell)
-		separated(cellTitle, shortcut, "X")
-		separated(shortcut, description, "Y")
-		if
-			cell.AbsolutePosition.Y >= controls.Actions.AbsolutePosition.Y
-			and bottom(cell) <= bottom(controls.Actions)
-		then
-			fits(description)
-		end
-	end
+separated(controls.keyboard, controls.Xbox, "X")
+separated(controls.Xbox, controls.PlayStation, "X")
+separated(controls.PlayStation, controls.touch, "X")
+for _, o in
+	{ controls.Schema, controls.Contexte, controls.Fiche, controls.Message, controls.Reset, controls.Reglages }
+do
+	inside(o, controls)
 end
-for index, first in cells do
-	for following = index + 1, #cells do
-		local second = cells[following]
-		if close(first.AbsolutePosition.Y, second.AbsolutePosition.Y) then
-			separated(first, second, "X")
-			check(
-				close(first.AbsoluteSize.X, second.AbsoluteSize.X),
-				"Largeurs différentes sur une même ligne de commandes"
-			)
-		end
-	end
+separated(controls.Schema, controls.Fiche, if viewport.X < viewport.Y then "Y" else "X")
+for _, o in controls.Schema.Touches:GetChildren() do
+	inside(o, controls.Schema)
 end
-
+open(controls.Retour, pages.Settings)
 open(rail.Match, pages.Match)
 return { viewport = tostring(viewport), checks = checks, issues = issues, passed = #issues == 0 }

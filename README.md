@@ -2,6 +2,17 @@
 
 Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en passant d’un footballeur à l’autre depuis une caméra télévisée. L’ordinateur anime les autres joueurs. Quatre clubs fictifs, chacun avec deux tenues, jouent dans quatre stades. Le centre des Rives accueille les entraînements.
 
+## Commandes interactives · 2.41.0
+
+Dans **Paramètres → Configurer les commandes**, choisis **Clavier + souris**, **Xbox**, **PlayStation** ou **Tactile**. Bascule entre **Attaque** et **Défense**. Appuie sur une touche pour la repérer, puis sélectionne-la sur le schéma pour consulter son rôle. Sur PC, les trois clics figurent à côté du clavier. Les gâchettes hautes LB/RB ou L1/R1 changent de schéma.
+
+- **Réattribuer** écoute la prochaine entrée du périphérique choisi. Les flèches de la fiche parcourent également les actions sans touche. Changer une commande contextuelle modifie les deux rôles de la même touche. Xbox et PlayStation partagent le même profil de jeu.
+- **Réglages** sépare les aides aux passes et aux tirs. La sensibilité modifie la réponse des sticks et la course au curseur. La visée à la souris reste directe. Sur manette, règle chaque zone morte séparément. Sur mobile, sélectionne un bouton, puis **Échanger la position** et le deuxième bouton. Le joystick reste à gauche.
+- **Par défaut** demande confirmation avant de restaurer les commandes des quatre vues. Les équipes, la progression, le son et la caméra sont conservés.
+- **Tutoriel** démarre directement le parcours facultatif. Il reste accessible depuis **Entraînement → Tutoriel guidé**. Le dernier exercice demande de marquer du côté du cercle. Sur PC en mode hybride, vise dans le but avec la souris.
+
+[Tests et limites](TEST_REPORT.md) · [Mesures](tests/results/studio-2.41.0.json)
+
 ## Commandes tactiles · 2.40.0
 
 Déplace ton pouce gauche sur le joystick pour courir et viser. À droite, appuie brièvement pour une passe légère ou maintiens pour charger le geste. Relâche pour le jouer. Les emplacements restent fixes quand le ballon change de camp.
@@ -16,7 +27,7 @@ Déplace ton pouce gauche sur le joystick pour courir et viser. À droite, appui
 
 Une passe commencée avant une perte de possession est annulée. Relève le doigt pour choisir une nouvelle action. Les coups de pied arrêtés et le tutoriel proposent les gestes adaptés. En Carrière joueur, sollicite une passe, une profondeur, un centre ou un tir quand un partenaire a le ballon. En défense, **Contenir** remplace le changement de joueur dans ce mode.
 
-Dans **Paramètres → Commandes tactiles**, ajuste la taille, la position et l’opacité. Fais défiler la page pour consulter les gestes. **Entraînement → Tutoriel guidé** enseigne les commandes en huit étapes. [Essais dans Studio](TEST_REPORT.md) · [Données](tests/results/studio-2.40.0.json).
+Dans **Paramètres → Commandes tactiles**, ajuste la taille, la position et l’opacité. Fais défiler la page pour consulter les gestes. **Entraînement → Tutoriel guidé** enseigne les commandes en onze étapes. [Essais dans Studio](TEST_REPORT.md) · [Données](tests/results/studio-2.40.0.json).
 
 ## Commandes PC · 2.39.0
 
@@ -143,7 +154,7 @@ Pour vérifier les joueurs au repos et en mouvement, exécuter `tests/studio-cha
 
 ## Jouer dans Studio
 
-Ouvrir `build/PleinAxe-v2.40.0.rbxl` dans Roblox Studio et appuyer sur **F5**. Le match rapide affiche les deux clubs, la difficulté, la durée et le format directement sur le terrain. Choisir **Configurer** pour changer les équipes et les règles, ou **Lancer le match** pour jouer. Le terrain, le tunnel, la coursive, le vestiaire, la salle tactique et la galerie partagent le même décor 3D. Valider une rubrique déplace la caméra dans le centre. Dans **Mon équipe**, un plan de groupe précède le portrait du joueur de la fiche. Dans **Carrière joueur**, le vestiaire présente le personnage en cours de personnalisation. Dans **Carrière manager**, les commandes apparaissent à l’arrivée en salle tactique. Une validation anticipée à la manette y transfère le focus à l’arrivée. On peut toujours rejoindre une autre rubrique en cours de trajet. Le réglage Roblox de réduction des animations affiche directement le cadrage d’arrivée.
+Ouvrir `build/PleinAxe-v2.41.0.rbxl` dans Roblox Studio et appuyer sur **F5**. Le match rapide affiche les deux clubs, la difficulté, la durée et le format directement sur le terrain. Choisir **Configurer** pour changer les équipes et les règles, ou **Lancer le match** pour jouer. Le terrain, le tunnel, la coursive, le vestiaire, la salle tactique et la galerie partagent le même décor 3D. Valider une rubrique déplace la caméra dans le centre. Dans **Mon équipe**, un plan de groupe précède le portrait du joueur de la fiche. Dans **Carrière joueur**, le vestiaire présente le personnage en cours de personnalisation. Dans **Carrière manager**, les commandes apparaissent à l’arrivée en salle tactique. Une validation anticipée à la manette y transfère le focus à l’arrivée. On peut toujours rejoindre une autre rubrique en cours de trajet. Le réglage Roblox de réduction des animations affiche directement le cadrage d’arrivée.
 
 En portrait, la composition et le banc précèdent la fiche du joueur et les réglages tactiques. Pour contrôler le cadrage après une modification, lancer `tests/studio-menu-layout.luau` côté client en paysage et en portrait. Vérifier aussi les deux actions de l’accueil et le visage dans chaque aperçu. Le test `tests/studio-menu-frame-times.luau` mesure les durées des images au repos puis pendant six changements de rubrique. Le lancer à l’accueil, sans enregistrement vidéo.
 
@@ -175,9 +186,9 @@ Dans **Carrière joueur**, crée ton footballeur avec l’aperçu 3D, puis retro
 
 En match rapide, **Initiation** laisse plus de temps pour fermer les lignes de passe. **Club** déclenche ses appels plus tôt. **Élite** libère le ballon plus vite sous pression et cherche plus souvent à entrer dans la surface avant de frapper.
 
-Le **Tutoriel guidé**, accessible depuis **Entraînement** et **Commandes**, valide huit gestes dans un parcours sans chronomètre de match. Le centre propose aussi 23 exercices avec médailles et meilleur temps, ainsi qu’une arène libre. Les consignes suivent le périphérique utilisé. Dans **Équipe**, glisser un joueur du banc vers un poste ou sélectionner deux cartes. Une consigne individuelle peut accompagner chaque joueur de champ.
+Le **Tutoriel guidé**, accessible depuis **Entraînement** et **Commandes**, valide onze étapes dans un parcours sans chronomètre de match. Le centre propose aussi 23 exercices avec médailles et meilleur temps, ainsi qu’une arène libre. Les consignes suivent le périphérique utilisé. Dans **Équipe**, glisser un joueur du banc vers un poste ou sélectionner deux cartes. Une consigne individuelle peut accompagner chaque joueur de champ.
 
-Dans **Paramètres → Configurer les commandes**, chaque action montre son rôle et son raccourci. Choisir **Clavier**, **Souris** ou **Manette**, puis sélectionner un pictogramme pour modifier l’affectation. Le mode **Auto** utilise les symboles de la manette détectée. Les modèles Xbox et PlayStation peuvent aussi être sélectionnés manuellement.
+Dans **Paramètres → Configurer les commandes**, chaque action montre son rôle et son raccourci. Choisir le schéma du périphérique et sélectionner le bouton à modifier. Le mode **Auto** utilise les symboles de la manette détectée. Les modèles Xbox et PlayStation peuvent aussi être sélectionnés manuellement.
 
 | Action | Clavier et souris | Manette |
 |---|---|---|
@@ -216,7 +227,7 @@ Le réglage **Replays de match** active le ralenti automatique, en plein écran 
 ## Développer
 
 ```powershell
-rojo build -o build/PleinAxe-v2.40.0.rbxl
+rojo build -o build/PleinAxe-v2.41.0.rbxl
 rojo serve default.project.json --port 34873
 pwsh -NoProfile -File tests/match-smoke.ps1
 pwsh -NoProfile -File tests/match-smoke.ps1 -AISituations

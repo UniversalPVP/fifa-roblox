@@ -17,6 +17,32 @@ function Controls.layout(settings)
 	return if azerty then "AZERTY" else "QWERTY"
 end
 
+-- Used by gameplay and by the controls preview. A binding is a pair, not two
+-- independent keys. Direct defensive shortcuts can coexist with these pairs.
+Controls.pcDefence =
+	table.freeze({ pass = "intercept", shoot = "tackle", cross = "slide", through = "press", call = "keeper" })
+Controls.padDefence = table.freeze({ pass = "press", shoot = "tackle", cross = "slide", through = "keeper" })
+Controls.zones = table.freeze({ 4, 9, 14, 19, 25 })
+local powers = { 1.55, 1.24, 1, 0.8, 0.64 }
+function Controls.response(vector, dead, sensitivity)
+	local magnitude = vector.Magnitude
+	if magnitude <= dead then
+		return vector * 0
+	end
+	local level = (math.min(1, magnitude) - dead) / (1 - dead)
+	return vector.Unit * (level ^ (powers[sensitivity or 3] or 1))
+end
+function Controls.stick(settings, vector, move)
+	local index = if move then settings.moveDeadzone else settings.aimDeadzone
+	return Controls.response(vector, (Controls.zones[index or 3] or 14) / 100, settings.sensitivity)
+end
+function Controls.assistance(settings, action)
+	if action == "shoot" or action == "lob" or action == "finesse" then
+		return settings.shotAssist or settings.assist or 2
+	end
+	return settings.assist or 2
+end
+
 local touchLabels = {
 	move = "Joystick",
 	sprint = "Sprint",

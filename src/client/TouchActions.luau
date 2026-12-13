@@ -34,6 +34,9 @@ local drills = {
 }
 local lessons = {
 	short_pass = { "pass" },
+	through = { [4] = "through" },
+	cross = { [3] = "cross" },
+	precision = { [2] = "shoot" },
 	power_shot = { [2] = "shoot" },
 	feint = run,
 }

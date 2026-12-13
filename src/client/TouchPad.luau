@@ -1,3 +1,4 @@
+local Controls = require(game.ReplicatedStorage.PleinAxe.Controls)
 local UIS = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local GuiService = game:GetService("GuiService")
@@ -65,6 +66,11 @@ function Pad:layout(view)
 	end
 	local layout = Layout.compute(view, self.settings)
 	self.metrics = layout
+	for i, b in self.buttons do
+		local spec = Layout.slot(self.settings, i)
+		b.view.Position = UDim2.fromOffset(spec[1], spec[2])
+		b.view.Size = UDim2.fromOffset(spec[3], spec[3])
+	end
 	self.view = view
 	self.scale.Scale = layout.scale
 	self.pad.Position = UDim2.new(1, -layout.right, 1, -layout.bottom)
@@ -193,8 +199,7 @@ function Pad:stick(point)
 		return
 	end
 	local raw = (point - self.thumb.AbsolutePosition - self.thumb.AbsoluteSize * 0.5) / (size * 0.34)
-	local mag = raw.Magnitude
-	local delta = if mag > 0.105 then raw.Unit * math.min(1, (mag - 0.105) / 0.895) else Vector2.zero
+	local delta = Controls.response(raw, 0.105, self.settings.sensitivity)
 	self.knob.Position = UDim2.fromScale(0.5 + delta.X * 0.305, 0.5 + delta.Y * 0.305)
 	self.input.touchStick = Vector2.new(delta.X, -delta.Y)
 	self.input:updateMovement()

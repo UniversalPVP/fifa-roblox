@@ -9,6 +9,11 @@ local settingsDefaults = table.freeze({
 	lens = 3,
 	height = 2,
 	assist = 2,
+	shotAssist = 2,
+	sensitivity = 3,
+	moveDeadzone = 3,
+	aimDeadzone = 3,
+	touchOrder = "12345",
 	layout = "Auto",
 	glyphFamily = "Auto",
 	music = 2,
@@ -43,6 +48,10 @@ local levelLimits = {
 	lens = 5,
 	height = 3,
 	assist = 3,
+	shotAssist = 3,
+	sensitivity = 5,
+	moveDeadzone = 5,
+	aimDeadzone = 5,
 	pcMode = 3,
 	touchSize = 3,
 	touchPosition = 5,
@@ -98,6 +107,28 @@ local function applyBindings(settings, bindings)
 	end
 end
 
+function Preferences.resetControls(settings)
+	for _, field in
+		{
+			"layout",
+			"glyphFamily",
+			"pcMode",
+			"touchSize",
+			"touchPosition",
+			"touchOpacity",
+			"touchOrder",
+			"assist",
+			"shotAssist",
+			"sensitivity",
+			"moveDeadzone",
+			"aimDeadzone",
+		}
+	do
+		settings[field] = settingsDefaults[field]
+	end
+	settings.bindings = {}
+end
+
 local function sanitizeSettings(raw)
 	local settings = table.clone(settingsDefaults)
 	settings.bindings = {}
@@ -108,6 +139,21 @@ local function sanitizeSettings(raw)
 		if integer(raw[key], maximum) then
 			settings[key] = raw[key]
 		end
+	end
+	if not integer(raw.shotAssist, 3) then
+		settings.shotAssist = settings.assist
+	end
+	local order = raw.touchOrder
+	if
+		type(order) == "string"
+		and #order == 5
+		and order:find("1")
+		and order:find("2")
+		and order:find("3")
+		and order:find("4")
+		and order:find("5")
+	then
+		settings.touchOrder = order
 	end
 	-- The former single volume setting affected both signals and the crowd.
 	if integer(raw.audio, 3) then

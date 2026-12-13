@@ -7,7 +7,7 @@ local UIS = game:GetService("UserInputService")
 local Shared = ReplicatedStorage.PleinAxe
 local BroadcastTune = require(Shared.Constants).Broadcast
 local Catalog = require(Shared.AcademyCatalog)
-local Inputs = require(Shared.Controls)
+local ControlStudio = require(script.Parent.ControlStudio)
 local AcademyUI = require(script.Parent.AcademyUI)
 local TouchPad = require(script.Parent.TouchPad)
 local CareerMatchHUD = require(script.Parent.CareerMatchHUD)
@@ -74,8 +74,7 @@ local tacticKeys = { "Balanced", "Attack", "Defend" }
 local cameraNames = { "Télévision", "Tactique", "Tribune" }
 local difficultyNames = { "Initiation", "Club", "Élite" }
 local durations = { 1, 2, 4, 6 }
-local controlDevices = { "keyboard", "mouse", "gamepad" }
-local deviceNames = { keyboard = "Clavier", mouse = "Souris", gamepad = "Manette" }
+local controlDevices = ControlStudio.devices
 local statKeys = { "shots", "passes", "possession", "interceptions", "fouls", "saves" }
 local statNames = { "Tirs", "Passes", "Possession", "Interceptions", "Fautes", "Arrêts" }
 local overlayWidth, overlayHeight = 928, 537
@@ -424,7 +423,7 @@ function Interface.new(parent, config, send, camera, settings, matchOptions, sav
 		if self.settings.glyphFamily == "Auto" then
 			self:refreshMenuHint()
 			self:refreshOverlayHints()
-			if self.controlDevice == "gamepad" and not self.controlCapture.Visible then
+			if self.menuPage == "Controls" and not self.controlCapture.Visible then
 				self:refreshControls()
 			end
 		end
@@ -486,7 +485,8 @@ end
 
 function Interface:navigationContext()
 	if self.menu.Visible then
-		return self.menu, self.tabs[self.activeTab]
+		return self.menu,
+			if self.menuPage == "Controls" then self.pageEntry.Controls else self.tabs[self.activeTab]
 	elseif self.subPanel.Visible then
 		local first = self.subActive.rows[1].control
 		return self.subPanel, if MenuNavigation.canFocus(first) then first else self.subReturn
@@ -1080,7 +1080,7 @@ function Interface:buildSettings(parent)
 			"Confort de jeu",
 			"Gamepad",
 			{
-				{ "assist", "Assistance", { "Faible", "Standard", "Forte" } },
+				{ "assist", "Aide aux passes", { "Faible", "Standard", "Forte" } },
 				{ "layout", "Disposition du clavier", { "Auto", "AZERTY", "QWERTY" } },
 				{ "pcMode", "Commandes PC", { "Hybride", "Souris", "Clavier" } },
 				{ "coach", "Entraîneur visuel", { "Désactivé", "Activé" } },
@@ -1192,92 +1192,19 @@ function Interface:openControlDevice(device, focus)
 	if self.input then
 		self.input:cancelRebind()
 	end
-	if self.controlDevice ~= device then
-		self.controlDevice = device
-		self.controlRows.CanvasPosition = Vector2.zero
-		self.controlFeedbackAction = nil
-		self.controlStatus.Text = "Sélectionne un raccourci pour l’affecter."
-		self:refreshControls()
-	end
-	local tab = self.controlTabs[device]
-	if self.pageEntry then
-		self.pageEntry.Controls = tab
-	end
+	self.controlDevice = device
+	self.pageEntry.Controls = self.lab.tabs[device]
+	self.lab:open(device)
 	if focus then
-		self:queueMenuNavigation(tab)
+		self:queueMenuNavigation(self.pageEntry.Controls)
 	end
 end
 
 function Interface:buildControls(parent)
-	local box = readingSurface(parent, "Panneau", 1116, 536)
-	self.controlsPanel = box
-	local title = label(box, "T", "Commandes", 29, 15, 540, 57, 48, ice, true)
-	title.FontFace = menuHeadline
-	local tutoriel = actionRow(box, "Tutoriel", "Tutoriel guidé", 706, 24, 185, 43, "Play", true, function()
-		self:start("Tutorial", Catalog.TutorialId)
-	end)
-	local retour = actionRow(box, "Retour", "Paramètres", 902, 24, 185, 43, "ArrowLeft", false, function()
-		self:selectPage("Settings", "content", "back")
-	end)
-	menuAction(tutoriel, true)
-	menuAction(retour, false)
-	frame(box, "Entete", 29, 87, 1058, 1, line, 0.27)
-	self.controlDevice = "keyboard"
-	self.controlTabs = {}
-	for i, device in controlDevices do
-		local tab = button(box, device, deviceNames[device], 29 + (i - 1) * 122, 102, 110, 39, false, function()
-			self:openControlDevice(device, usesMenuFocus())
-		end)
-		menuAction(tab, false)
-		tab:SetAttribute("MenuButtonRole", "tab")
-		self.controlTabs[device] = tab
-	end
-	self.controlFamily = button(box, "Symboles", "", 692, 102, 196, 39, false, function()
-		self.settings.glyphFamily = if self.settings.glyphFamily == "Auto"
-			then "Xbox"
-			elseif self.settings.glyphFamily == "Xbox" then "PlayStation"
-			else "Auto"
-		self:refreshControls()
-		self:refreshMenuHint()
-		self.savePreferences({ settings = self.settings })
-	end)
-	local reset = button(box, "Reset", "Rétablir par défaut", 902, 102, 185, 39, false, function()
-		if self.input then
-			self.input:cancelRebind()
-		end
-		Inputs.reset(self.settings, self.controlDevice)
-		self.controlStatus.Text = "Les commandes par défaut ont été rétablies."
-		self:refreshControls()
-		self.savePreferences({ settings = self.settings })
-	end)
-	menuAction(self.controlFamily, false)
-	menuAction(reset, false)
-	reset.TextSize = 14
-	MenuIcons.edge(reset, "Refresh", 16, MenuPalette.muted, true)
-	frame(box, "Filet", 29, 154, 1058, 1, line, 0.27)
-
-	local rows = Instance.new("ScrollingFrame")
-	rows.Name = "Actions"
-	rows.Position, rows.Size = UDim2.fromOffset(29, 166), UDim2.fromOffset(1058, 279)
-	rows.BackgroundTransparency, rows.BorderSizePixel, rows.ScrollBarThickness = 1, 0, 5
-	rows.ScrollBarImageColor3, rows.ScrollingDirection = menuSignal, Enum.ScrollingDirection.Y
-	rows.Parent = box
-	self.controlRows = rows
-	frame(box, "FiletInfo", 29, 459, 1058, 1, line, 0.27)
-	self.controlStatus = label(
-		box,
-		"Message",
-		"Sélectionne un raccourci pour l’affecter.",
-		29,
-		465,
-		1058,
-		28,
-		14,
-		MenuPalette.muted
-	)
-	self.controlStatus.TextWrapped = true
-	self.controlsHint = label(box, "Indication", "", 29, 498, 1058, 20, 12, MenuPalette.muted, true)
-
+	local box = frame(parent, "Panneau", 0, 0, 1116, 596, menuInk, 0)
+	round(box, 12)
+	self.lab = ControlStudio.new(self, box)
+	self.controlStatus = self.lab.message
 	local capture = fullFrame(box, "Saisie", menuInk, 0.20)
 	capture.ZIndex, capture.Visible, capture.Active = 14, false, true
 	self.controlCapture = capture
@@ -1294,7 +1221,6 @@ function Interface:buildControls(parent)
 	cancel.ZIndex, cancel.Selectable = 15, false
 	MenuIcons.edge(cancel, "X", 16, MenuPalette.muted, true)
 	self.controlCancel = cancel
-	self.controlsDirty = true
 end
 
 function Interface:layoutSettingsPages(compact, compactHeight)
@@ -1392,56 +1318,13 @@ function Interface:layoutSettingsPages(compact, compactHeight)
 			segment.Position = UDim2.new(0.5, segment.Position.X.Offset, 0, if phone then 46 else 34)
 		end
 	end
-
-	local controls = self.controlsPanel
-	controls.Size = UDim2.fromOffset(width, height)
-	place(controls.T, inset, 0, if compact then innerWidth else 520, MenuGrid.titleHeight)
-	controls.T.TextSize = settings.T.TextSize
-	local actionWidth = if compact then (innerWidth - gap) / 2 else 184
-	local headerY = if compact then 64 else 8
-	place(controls.Tutoriel, if compact then inset else right - 2 * actionWidth - gap, headerY, actionWidth, 40)
-	place(controls.Retour, right - actionWidth, headerY, actionWidth, 40)
-	controls.Tutoriel.Libelle.TextSize = if compact then 18 else 16
-	controls.Retour.Libelle.TextSize = if compact then 18 else 16
-	place(controls.Entete, inset, ruleY, innerWidth, 1)
-
-	local tabY = ruleY + gap
-	local tabWidth = if compact then (innerWidth - 2 * gap) / 3 else 112
-	for i, device in controlDevices do
-		local tab = self.controlTabs[device]
-		place(tab, inset + (i - 1) * (tabWidth + gap), tabY, tabWidth, 40)
-		tab.TextSize = if compact then 18 else 15
-	end
-	local secondaryY = tabY + (if compact then 48 else 0)
-	place(
-		self.controlFamily,
-		if compact then inset else right - 2 * actionWidth - gap,
-		secondaryY,
-		actionWidth,
-		40
-	)
-	place(controls.Reset, right - actionWidth, secondaryY, actionWidth, 40)
-	local actionsRuleY = secondaryY + 56
-	local actionsY = actionsRuleY + 8
-	local footerY = height - 80
-	place(controls.Filet, inset, actionsRuleY, innerWidth, 1)
-	place(self.controlRows, inset, actionsY, innerWidth, footerY - actionsY - 8)
-	place(controls.FiletInfo, inset, footerY, innerWidth, 1)
-	place(self.controlStatus, inset, footerY + 8, innerWidth, 32)
-	place(self.controlsHint, inset, footerY + 48, innerWidth, 24)
-	self.controlStatus.TextSize = if compact then 16 else 14
-	self.controlsHint.TextSize = if compact then 15 else 12
-	local dialogue = self.controlCapture.Dialogue
-	dialogue.AnchorPoint, dialogue.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
-	dialogue.Size = UDim2.fromOffset(if compact then innerWidth else 568, 168)
-	self:refreshControls()
 end
 
 function Interface:rebindControl(device, id, title)
 	if not self.input or self.input.capture then
 		return
 	end
-	self.controlCursor = id
+	self.lab.code = nil
 	self.controlCapture.Visible = true
 	self.controlCancel.Visible = device ~= "mouse"
 	GuiService.SelectedObject = nil
@@ -1456,9 +1339,9 @@ function Interface:rebindControl(device, id, title)
 			return
 		end
 		self.controlCapture.Visible = false
-		self.controlFeedbackAction = id
+		self.lab.code = nil
 		if ok then
-			self.controlStatus.Text = title .. "   ·   " .. ControlGlyphs.label(self.settings, device, id, true)
+			self.controlStatus.Text = "Attribution mise à jour   ·   " .. title
 			self.savePreferences({ settings = self.settings })
 		else
 			self.controlStatus.Text = reason or "Modification annulée."
@@ -1473,145 +1356,15 @@ function Interface:rebindControl(device, id, title)
 end
 
 function Interface:refreshControls()
-	-- Only the newest profile, input device and column width may populate the list.
-	-- Split the hidden binding sheet into small batches while Settings is open.
-	self.controlBatch = nil
-	self.controlsDirty = true
-	if self.menuPage == "Controls" then
-		self:buildControlRows()
-	elseif self.menuPage == "Settings" then
-		local token = {}
-		self.controlBatch = token
-		task.defer(function()
-			if self.controlBatch == token then
-				self:buildControlRows(token)
-			end
-		end)
-	end
-end
-
-function Interface:buildControlRows(token)
-	local rows, device = self.controlRows, self.controlDevice
-	local selected = GuiService.SelectedObject
-	local actionId = selected and selected:IsDescendantOf(rows) and selected.Parent.Name or self.controlCursor
-	local scroll = rows.CanvasPosition
-	rows:ClearAllChildren()
-	self.controlCursor, self.matchHud.coachMode = nil, nil
-	for name, control in self.controlTabs do
-		local active = name == device
-		control.TextColor3 = if active then menuSignal else ice
-		control:SetAttribute("MenuButtonSelected", active)
+	if self.matchHud then
+		self.matchHud.coachMode = nil
 	end
 	self:refreshOverlayHints()
-	self.controlFamily.Visible = device == "gamepad"
-	local family = ControlGlyphs.family(self.settings)
-	self.controlFamily.Text = if self.settings.glyphFamily == "Auto" then "Auto · " .. family else family
-
-	local compact = self.compactSettings
-	local columns = if compact then 1 else 2
-	local innerWidth = (if compact then MenuGrid.compactWidth else MenuGrid.pageWidth) - 2 * MenuGrid.inset - 8
-	local cellWidth = (innerWidth - (columns - 1) * MenuGrid.gap) / columns
-	local cellHeight = if compact then 88 else 80
-	local groups, categoryOrder = {}, {}
-	for _, action in Inputs.actions(device) do
-		local group = action.category or "Commandes"
-		if not groups[group] then
-			groups[group] = {}
-			table.insert(categoryOrder, group)
+	if self.menuPage == "Controls" then
+		self.lab:refresh()
+		if usesMenuFocus() then
+			self:queueMenuNavigation(self.lab.edit)
 		end
-		table.insert(groups[group], action)
-	end
-	local y, count = 0, 0
-	for _, category in categoryOrder do
-		local actions = groups[category]
-		label(
-			rows,
-			"Categorie",
-			string.upper(category),
-			0,
-			y,
-			cellWidth,
-			24,
-			if compact then 17 else 13,
-			menuSignal,
-			true
-		)
-		y += 32
-		for i, action in actions do
-			local index = i - 1
-			local x = (index % columns) * (cellWidth + MenuGrid.gap)
-			local cell = frame(
-				rows,
-				action.id,
-				x,
-				y + math.floor(index / columns) * cellHeight,
-				cellWidth,
-				cellHeight - 8,
-				MenuPalette.slate,
-				0.14
-			)
-			round(cell, 5)
-			local title = label(
-				cell,
-				"Action",
-				action.label,
-				16,
-				0,
-				cellWidth - 168,
-				40,
-				if compact then 20 else 17,
-				ice,
-				true
-			)
-			title.TextTruncate = Enum.TextTruncate.AtEnd
-			local description = label(
-				cell,
-				"Utilite",
-				action.description or "",
-				16,
-				40,
-				cellWidth - 32,
-				cellHeight - 48,
-				if compact then 16 else 15,
-				MenuPalette.muted
-			)
-			description.TextWrapped = true
-			description.TextYAlignment = Enum.TextYAlignment.Top
-			description.Interactable = false
-			local slot
-			if action.editable == false then
-				slot = frame(cell, "Raccourci", cellWidth - 144, 4, 128, 32, ink, 1)
-			else
-				slot = button(cell, "Raccourci", "", cellWidth - 144, 4, 128, 32, false, function()
-					self:rebindControl(device, action.id, action.label)
-				end)
-				slot:SetAttribute("Description", action.description)
-				slot.SelectionGained:Connect(function()
-					if self.controlFeedbackAction ~= action.id then
-						self.controlFeedbackAction = nil
-						self.controlStatus.Text = "Modifier   ·   " .. action.label
-					end
-				end)
-			end
-			local icons = fullFrame(slot, "Touches", menuInk, 1)
-			icons.Interactable = false
-			ControlGlyphs.show(icons, self.settings, device, action.id, true, true)
-			count += 1
-			if token and count % 5 == 0 then
-				task.wait()
-				if self.controlBatch ~= token or not self.gui.Parent then
-					return
-				end
-			end
-		end
-		y += math.ceil(#actions / columns) * cellHeight + 8
-	end
-	self.controlsDirty, self.controlBatch = false, nil
-	rows.CanvasSize = UDim2.fromOffset(0, y)
-	rows.CanvasPosition = scroll
-	if self.pages and self.menuPage == "Controls" then
-		local restored = actionId and rows:FindFirstChild(actionId)
-		self:queueMenuNavigation(if restored then restored:FindFirstChild("Raccourci") else nil)
 	end
 end
 function Interface:setProfileStatus(status, loaded)
@@ -1837,7 +1590,8 @@ function Interface:menuInput(input, processed)
 		self:openRailContent(current, true)
 	elseif input.UserInputType == Enum.UserInputType.Keyboard then
 		if keyboardDirections[key] and not processed then
-			current = current or self.tabs[self.activeTab]
+			current = current
+				or (if self.menuPage == "Controls" then self.pageEntry.Controls else self.tabs[self.activeTab])
 			local towardContent = key == Enum.KeyCode.Right or (not self.menuPortrait and key == Enum.KeyCode.Left)
 			if not towardContent or not self:openRailContent(current, false) then
 				if not MenuNavigation.focus(current[keyboardDirections[key]], self.menu) then
@@ -1866,12 +1620,17 @@ function Interface:selectPage(page, focus, cue)
 	end
 	if changed then
 		self.deferredMenuFocus = nil
-		self.controlBatch = nil
+		self.lab.diagram:release()
 	end
 	self.menuPage = page
 	if changed and page == "Controls" then
 		local device = ControlGlyphs.activeDevice()
-		self:openControlDevice(if device == "touch" then "keyboard" else device)
+		self:openControlDevice(
+			if device == "gamepad"
+				then ControlGlyphs.family(self.settings)
+				elseif device == "touch" then "touch"
+				else "keyboard"
+		)
 	end
 	local tabKey = subpageParent[page] or page
 	self.activeTab = tabKey
@@ -2912,7 +2671,18 @@ function Interface:layoutMenu(viewport)
 	local shift = if setup and not portrait
 		then math.max(0, MenuGrid.snap((height * 0.94 - y - contentHeight * contentScale) * 0.4))
 		else 0
-	if not home then
+	local studio = self.menuPage == "Controls"
+	self.menuRail.Visible = not studio
+	self.menuMasthead.Visible = not studio
+	self.menuFooter.Visible = not studio
+	if studio then
+		local cw, ch = self.lab:layout(portrait)
+		local room = height - top - 12
+		local factor = math.min((width - 36) / cw, room / ch, 1.30)
+		self.menuContent.Position = UDim2.fromOffset((width - cw * factor) / 2, top + (room - ch * factor) / 2)
+		self.menuContent.Size = UDim2.fromOffset(cw, ch)
+		self.menuContentScale.Scale = factor
+	elseif not home then
 		self.menuContent.Position = UDim2.fromOffset(x, y + shift)
 		self.menuContent.Size = UDim2.fromOffset(contentWidth, contentHeight)
 		self.menuContentScale.Scale = contentScale
@@ -2954,11 +2724,8 @@ function Interface:layoutMenu(viewport)
 		status.Size = UDim2.fromOffset(statusWidth, if portrait then 22 else status.Size.Y.Offset)
 	end
 	self.menuScene:layout(portrait, home, compactCareer, y / height)
-	if settingsPage then
+	if settingsPage and not studio then
 		self:layoutSettingsPages(compactSettings, compactHeight)
-		if self.controlsDirty and (self.menuPage == "Controls" or not self.controlBatch) then
-			self:refreshControls()
-		end
 	elseif setup then
 		self:layoutMatchSetup(compactSetup)
 	end

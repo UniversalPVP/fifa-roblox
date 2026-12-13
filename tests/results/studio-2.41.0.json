@@ -1,0 +1,480 @@
+{
+  "version": "2.41.0",
+  "localRojoSHA256": "DD19B42D79721C285CFBAB36EF55D5596A0B74C2CAA0684F72B48A051345ABE2",
+  "studio": "Play Solo local. Entrées injectées, simulateur d’appareils. Aucun matériel physique dédié. Profil de test en mémoire.",
+  "observations": {
+    "final241profiles": {
+      "bindingsRestored": true,
+      "conflictProtected": true,
+      "xp": 154,
+      "touchRestored": true,
+      "playerRound": 2,
+      "managerRound": 2,
+      "controlsRestored": true
+    },
+    "final241pc-controls": {
+      "strong": "H09",
+      "goalPlanes": [
+        {
+          "y": 1.1,
+          "measuredY": 1.0992242097854614,
+          "side": -1,
+          "z": -6,
+          "speed": 89.22560119628906,
+          "measuredZ": -5.999999046325684
+        },
+        {
+          "y": 5.6,
+          "measuredY": 5.5982985496521,
+          "side": -1,
+          "z": -6,
+          "speed": 89.22559356689453,
+          "measuredZ": -6.000000476837158
+        },
+        {
+          "y": 1.1,
+          "measuredY": 1.099005937576294,
+          "side": -1,
+          "z": 6,
+          "speed": 89.2255859375,
+          "measuredZ": 6.000000476837158
+        },
+        {
+          "y": 5.6,
+          "measuredY": 5.598306655883789,
+          "side": -1,
+          "z": 6,
+          "speed": 89.2255859375,
+          "measuredZ": 6.000000476837158
+        },
+        {
+          "y": 1.1,
+          "measuredY": 1.0992242097854614,
+          "side": 1,
+          "z": -6,
+          "speed": 89.22560119628906,
+          "measuredZ": -5.999999046325684
+        },
+        {
+          "y": 5.6,
+          "measuredY": 5.5982985496521,
+          "side": 1,
+          "z": -6,
+          "speed": 89.22559356689453,
+          "measuredZ": -6.000000476837158
+        },
+        {
+          "y": 1.1,
+          "measuredY": 1.099005937576294,
+          "side": 1,
+          "z": 6,
+          "speed": 89.2255859375,
+          "measuredZ": 6.000000476837158
+        },
+        {
+          "y": 5.6,
+          "measuredY": 5.598306655883789,
+          "side": 1,
+          "z": 6,
+          "speed": 89.2255859375,
+          "measuredZ": 6.000000476837158
+        }
+      ],
+      "standard": "H09",
+      "intercept": {
+        "owner": "H11",
+        "frames": 20,
+        "moved": 1.93
+      },
+      "noInput": {
+        "owner": "-",
+        "frames": 44,
+        "moved": 0
+      },
+      "near": "H10",
+      "turns": 2,
+      "remap": true,
+      "limit": "1, 0, 0",
+      "far": "H09",
+      "space": "-0.8123520612716675, 0, 0.583167314529419",
+      "QWERTY": true,
+      "AZERTY": true,
+      "light": "0.994337260723114, 0, 0.10627046227455139"
+    },
+    "final241input-edges": "switch, tackle, lob, switch + 16 commandes de passe et annulation au changement de joueur",
+    "final241mobile": {
+      "layouts": 360,
+      "checks": 8311
+    },
+    "final241layout": {
+      "viewport": "1919, 1079",
+      "issues": [],
+      "passed": true,
+      "checks": {
+        "Controls": 86,
+        "Tactics": 13,
+        "Academy": 28,
+        "FreeArena": 14,
+        "PlayerCareer": 6,
+        "Match": 49,
+        "Career": 6,
+        "MatchSetup": 54,
+        "Settings": 59,
+        "Stats": 11,
+        "Menu": 73
+      }
+    },
+    "final241phone": {
+      "viewport": "749, 388",
+      "issues": [],
+      "passed": true,
+      "checks": {
+        "Controls": 86,
+        "Tactics": 13,
+        "Academy": 22,
+        "FreeArena": 14,
+        "PlayerCareer": 6,
+        "Match": 49,
+        "Career": 6,
+        "MatchSetup": 54,
+        "Settings": 59,
+        "Stats": 11,
+        "Menu": 73
+      }
+    },
+    "final241tablet": {
+      "viewport": "1179, 819",
+      "issues": [],
+      "passed": true,
+      "checks": {
+        "Controls": 86,
+        "Tactics": 13,
+        "Academy": 28,
+        "FreeArena": 14,
+        "PlayerCareer": 6,
+        "Match": 49,
+        "Career": 6,
+        "MatchSetup": 54,
+        "Settings": 59,
+        "Stats": 11,
+        "Menu": 73
+      }
+    },
+    "final241full": {
+      "defaults": true,
+      "bindings": true,
+      "keys": 192,
+      "context": true,
+      "light": true
+    },
+    "finish241": {
+      "viewport": "1919, 1079",
+      "issues": [],
+      "passed": true,
+      "checks": {
+        "Controls": 270,
+        "Tactics": 106,
+        "Academy": 46,
+        "FreeArena": 7,
+        "PlayerCareer": 44,
+        "Match": 36,
+        "Career": 19,
+        "MatchSetup": 20,
+        "Settings": 68,
+        "Stats": 16,
+        "Menu": 13
+      }
+    },
+    "padSim241": {
+      "ok": true,
+      "output": [
+        "pass",
+        "cross",
+        0,
+        0.09816188365221024,
+        3,
+        1
+      ]
+    },
+    "stickSim241": {
+      "ok": true,
+      "output": [
+        "aimStick",
+        "moveStick"
+      ]
+    },
+    "padNav241": {
+      "ok": true,
+      "output": [
+        "Xbox",
+        "PlayStation",
+        "Xbox",
+        "PlayStation"
+      ]
+    },
+    "orderTest": {
+      "ok": true,
+      "output": [
+        "Kickoff",
+        "21345",
+        "{0, 175}, {0, 43}",
+        "{0, 101}, {0, 124}",
+        "Passe"
+      ]
+    },
+    "afterOrder2": {
+      "ok": true,
+      "output": [
+        "Playing",
+        "H07",
+        "H07",
+        "",
+        "21345"
+      ]
+    },
+    "miss241": {
+      "ok": true,
+      "output": [
+        "Active",
+        10,
+        "precision",
+        "But marqué. Essaie maintenant la zone indiquée."
+      ]
+    }
+  },
+  "tutorial": [
+    {
+      "etape": 1,
+      "ok": true,
+      "output": [
+        "movement",
+        "sprint",
+        19.000009536743164,
+        "Active"
+      ]
+    },
+    {
+      "etape": 2,
+      "ok": true,
+      "output": [
+        "sprint",
+        "carry",
+        11.000036239624023,
+        "Active"
+      ]
+    },
+    {
+      "etape": 3,
+      "ok": true,
+      "output": [
+        "carry",
+        "short_pass",
+        13.000038146972656,
+        "Active"
+      ]
+    },
+    {
+      "etape": 4,
+      "ok": true,
+      "output": [
+        "Active",
+        4,
+        "power_shot",
+        ""
+      ]
+    },
+    {
+      "etape": 5,
+      "ok": true,
+      "output": [
+        "Active",
+        5,
+        "feint",
+        ""
+      ]
+    },
+    {
+      "etape": 6,
+      "ok": true,
+      "output": [
+        "Active",
+        6,
+        "switch",
+        ""
+      ]
+    },
+    {
+      "etape": 7,
+      "ok": true,
+      "output": [
+        "Active",
+        7,
+        "standing",
+        ""
+      ]
+    },
+    {
+      "etape": 8,
+      "ok": true,
+      "output": [
+        1.240447998046875,
+        -0.07602088153362274,
+        "Active",
+        8,
+        "",
+        "through"
+      ]
+    },
+    {
+      "etape": 9,
+      "ok": true,
+      "output": [
+        "Active",
+        9,
+        "cross",
+        ""
+      ]
+    },
+    {
+      "etape": 10,
+      "ok": true,
+      "output": [
+        "Active",
+        10,
+        "precision",
+        ""
+      ]
+    },
+    {
+      "etape": 11,
+      "ok": true,
+      "output": [
+        "Completed",
+        11,
+        "precision",
+        "Parcours guidé terminé."
+      ]
+    }
+  ],
+  "offline": {
+    "keyboard": [
+      "movement | Completed 4/4 | gold | 4.73s | 0 fautes | 0 commandes",
+      "sprint | Completed 4/4 | gold | 5.13s | 0 fautes | 0 commandes",
+      "carry | Completed 4/4 | gold | 4.17s | 0 fautes | 0 commandes",
+      "slalom | Completed 5/5 | bronze | 6.52s | 4 fautes | 0 commandes",
+      "shield | Completed 3/3 | gold | 3.97s | 0 fautes | 0 commandes",
+      "short_pass | Completed 3/3 | gold | 3.32s | 0 fautes | 3 commandes",
+      "through | Completed 2/2 | gold | 2.67s | 0 fautes | 2 commandes",
+      "long_pass | Completed 2/2 | gold | 2.55s | 0 fautes | 2 commandes",
+      "cross | Completed 2/2 | gold | 2.42s | 0 fautes | 2 commandes",
+      "power_shot | Completed 2/2 | gold | 1.50s | 0 fautes | 2 commandes",
+      "finesse | Completed 2/2 | gold | 1.82s | 0 fautes | 2 commandes",
+      "chip | Completed 1/1 | gold | 0.60s | 0 fautes | 1 commandes",
+      "one_on_one | Completed 2/2 | gold | 4.42s | 0 fautes | 2 commandes",
+      "standing | Completed 2/2 | gold | 1.62s | 0 fautes | 2 commandes",
+      "sliding | Completed 2/2 | gold | 2.02s | 0 fautes | 2 commandes",
+      "jockey | Completed 3/3 | gold | 3.00s | 0 fautes | 0 commandes",
+      "intercept | Completed 2/2 | gold | 5.65s | 0 fautes | 0 commandes",
+      "switch | Completed 3/3 | gold | 1.62s | 0 fautes | 3 commandes",
+      "free_kick | Completed 1/1 | silver | 10.55s | 2 fautes | 6 commandes",
+      "corner | Completed 1/1 | gold | 1.73s | 0 fautes | 1 commandes",
+      "penalty | Completed 2/2 | silver | 13.43s | 2 fautes | 20 commandes",
+      "throw_in | Completed 2/2 | gold | 3.83s | 0 fautes | 2 commandes",
+      "goal_kick | Completed 2/2 | gold | 6.47s | 0 fautes | 2 commandes",
+      "23/23 exercices terminés, avec médaille, relance et retour au centre.",
+      "Tutoriel | Completed 11/11 | 16.43s"
+    ],
+    "analog": [
+      "movement | Completed 4/4 | gold | 4.43s | 0 fautes | 0 commandes",
+      "sprint | Completed 4/4 | gold | 4.90s | 0 fautes | 0 commandes",
+      "carry | Completed 4/4 | gold | 4.03s | 0 fautes | 0 commandes",
+      "slalom | Completed 5/5 | silver | 6.17s | 2 fautes | 0 commandes",
+      "shield | Completed 3/3 | gold | 3.97s | 0 fautes | 0 commandes",
+      "short_pass | Completed 3/3 | gold | 3.32s | 0 fautes | 3 commandes",
+      "through | Completed 2/2 | gold | 2.67s | 0 fautes | 2 commandes",
+      "long_pass | Completed 2/2 | gold | 2.55s | 0 fautes | 2 commandes",
+      "cross | Completed 2/2 | gold | 2.42s | 0 fautes | 2 commandes",
+      "power_shot | Completed 2/2 | gold | 1.50s | 0 fautes | 2 commandes",
+      "finesse | Completed 2/2 | gold | 1.78s | 0 fautes | 2 commandes",
+      "chip | Completed 1/1 | gold | 0.62s | 0 fautes | 1 commandes",
+      "one_on_one | Completed 2/2 | gold | 4.42s | 0 fautes | 2 commandes",
+      "standing | Completed 2/2 | gold | 1.60s | 0 fautes | 2 commandes",
+      "sliding | Completed 2/2 | gold | 2.02s | 0 fautes | 2 commandes",
+      "jockey | Completed 3/3 | gold | 3.00s | 0 fautes | 0 commandes",
+      "intercept | Completed 2/2 | gold | 5.62s | 0 fautes | 0 commandes",
+      "switch | Completed 3/3 | gold | 1.62s | 0 fautes | 3 commandes",
+      "free_kick | Completed 1/1 | gold | 1.48s | 0 fautes | 2 commandes",
+      "corner | Completed 1/1 | gold | 1.73s | 0 fautes | 1 commandes",
+      "penalty | Completed 2/2 | gold | 4.05s | 0 fautes | 10 commandes",
+      "throw_in | Completed 2/2 | gold | 3.83s | 0 fautes | 2 commandes",
+      "goal_kick | Completed 2/2 | gold | 6.47s | 0 fautes | 2 commandes",
+      "23/23 exercices terminés, avec médaille, relance et retour au centre.",
+      "Tutoriel | Completed 11/11 | 16.35s"
+    ],
+    "clubs": [
+      "Club 1 clavier False Tutoriel | Completed 11/11 | 16.35s",
+      "Club 1 clavier True Tutoriel | Completed 11/11 | 16.43s",
+      "Club 2 clavier False Tutoriel | Completed 11/11 | 16.33s",
+      "Club 2 clavier True Tutoriel | Completed 11/11 | 16.42s",
+      "Club 3 clavier False Tutoriel | Completed 11/11 | 16.28s",
+      "Club 3 clavier True Tutoriel | Completed 11/11 | 16.37s",
+      "Club 4 clavier False Tutoriel | Completed 11/11 | 16.35s",
+      "Club 4 clavier True Tutoriel | Completed 11/11 | 16.43s"
+    ]
+  },
+  "reconnexion": {
+    "test": "Copie Studio avec stockage local sur disque. Arrêt de Play et redémarrage du stockage, puis nouvelle session Play.",
+    "champs": [
+      "through",
+      "assist",
+      "shotAssist",
+      "pcMode",
+      "sensitivity",
+      "moveDeadzone",
+      "aimDeadzone",
+      "touchOrder",
+      "touchSize",
+      "touchPosition",
+      "touchOpacity"
+    ],
+    "avant": [
+      "U",
+      3,
+      1,
+      2,
+      4,
+      2,
+      4,
+      "21345",
+      1,
+      3,
+      3
+    ],
+    "apres": [
+      "U",
+      3,
+      1,
+      2,
+      4,
+      2,
+      4,
+      "21345",
+      1,
+      3,
+      3
+    ],
+    "defautsApresConfirmation": [
+      "E",
+      2,
+      2,
+      1,
+      3,
+      3,
+      3,
+      "12345",
+      2,
+      2,
+      2
+    ]
+  }
+}

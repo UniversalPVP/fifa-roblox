@@ -22,6 +22,9 @@ local stored = {
 	playerCareer = rawPlayer,
 	settings = {
 		layout = "AZERTY",
+		assist = 1,
+		touchOrder = "12245",
+		moveDeadzone = 99,
 		bindings = { keyboard = { pause = "Z" }, gamepad = { pause = "ButtonStart", call = "DPadLeft" } },
 	},
 }
@@ -62,7 +65,16 @@ assert(
 assert(Controls.resolve(settings, "keyboard", "Z") == "pause", "La touche personnalisée doit rester prioritaire")
 assert(Controls.glyphs(settings, "keyboard", "moveUp") == "Up", "L’alias actif doit rester affiché")
 assert(settings.hideControllerTip == false, "Premier accueil sur un profil existant")
-local preferences = table.clone(settings)
+assert(
+	settings.shotAssist == 1 and settings.touchOrder == "12345" and settings.moveDeadzone == 3,
+	"Migration et rejet des valeurs invalides"
+)
+local preferences = require(shared.Preferences).sanitize({ settings = settings }).settings
+preferences.shotAssist, preferences.moveDeadzone, preferences.aimDeadzone, preferences.sensitivity = 3, 1, 5, 4
+preferences.touchOrder = "52341"
+assert(Controls.assign(preferences, "keyboard", "pass", "U"))
+assert(Controls.assign(preferences, "mouse", "cross", "MouseButton2"))
+assert(Controls.assign(preferences, "gamepad", "moveStick", "Thumbstick2"))
 assert(settings.quality == 2, "Qualité équilibrée sur les profils historiques")
 assert(
 	settings.touchSize == 2 and settings.touchOpacity == 2 and settings.touchPosition == 2,
@@ -85,6 +97,20 @@ assert(
 	mobile.touchSize == 3 and mobile.touchOpacity == 1 and mobile.touchPosition == 4,
 	"Commandes tactiles après reconnexion"
 )
+assert(
+	mobile.assist == 1
+		and mobile.shotAssist == 3
+		and mobile.moveDeadzone == 1
+		and mobile.aimDeadzone == 5
+		and mobile.sensitivity == 4,
+	"Réglages analogiques et aides après chargement"
+)
+assert(
+	mobile.touchOrder == "52341" and Controls.resolve(mobile, "keyboard", "U") == "pass",
+	"Permutation et touche après chargement"
+)
+assert(Controls.resolve(mobile, "mouse", "MouseButton3") == "pass", "Clic après chargement")
+assert(Controls.resolve(mobile, "gamepad", "Thumbstick1") == "aimStick", "Stick après chargement")
 assert(restored.preferences.settings.quality == 3, "Qualité élevée après reconnexion")
 assert(restored.preferences.settings.hideControllerTip == true, "Conseil masqué après reconnexion")
 assert(restored.preferences.settings.layout == "AZERTY", "Les réglages existants sont conservés")
@@ -108,4 +134,5 @@ return {
 	conflictProtected = true,
 	bindingsRestored = true,
 	touchRestored = true,
+	controlsRestored = true,
 }

@@ -41,6 +41,13 @@ local function controlHint(settings, device, drill, action)
 		end
 		return table.concat(dirs, "  ") .. "  ·  " .. name
 	end
+	local pairedTackle = drill.lesson == "standing" and action == "tackle" and device ~= "touch"
+	if pairedTackle then
+		local paired = ControlGlyphs.label(settings, device, "shoot")
+		if paired ~= "—" then
+			return paired .. "  ·  " .. name
+		end
+	end
 	local label = ControlGlyphs.label(
 		settings,
 		device,
@@ -502,7 +509,11 @@ function AcademyUI:updateMatch(drill, phase, device, restart)
 		local keyboardHelp = (device == "keyboard" or device == "mouse") and item.keyboardInstructions
 		local gamepadHelp = device == "gamepad" and item.gamepadInstructions
 		local touchHelp = device == "touch" and item.touchInstructions
-		self.guideHelp.Text = if directionalSwitch
+		local mouseAim = (device == "keyboard" or device == "mouse") and self.settings.pcMode ~= 3
+		self.guideHelp.Text = if mouseAim and drill.lesson == "precision"
+			then "Place le curseur dans le but, du côté du cercle. Garde la souris sur ta cible et relâche avant la mi-jauge."
+			elseif
+				directionalSwitch
 			then "Donne une impulsion du stick de visée vers le coéquipier dans le cercle, puis relâche le stick."
 			elseif
 				drill.id == "switch" and device == "touch"

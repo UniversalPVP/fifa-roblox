@@ -1,5 +1,15 @@
 # Architecture
 
+## Atelier des commandes · 2.41.0
+
+Interface ouvre ControlStudio dans la zone sûre du menu et rétablit la navigation générale au retour. ControlDiagram charge la silhouette à la première visite et réutilise une image de 980 × 497 px. Les touches et leurs états restent accessibles indépendamment du décodage. La génération des quatre fonds se fait avec Node 24, la dépendance resvg déjà utilisée pour les icônes et la commande node scripts/bake-controls.mjs.
+
+Controls fournit les correspondances contextuelles, les attributions, les niveaux d’aide et la réponse analogique. Les deux schémas de manette écrivent dans le même profil. TouchActions fournit les rôles tactiles. TouchLayout.slot associe chaque commande à un emplacement physique et conserve son identifiant logique. Preferences accepte uniquement une permutation de 1 à 5. Les profils antérieurs récupèrent leur assistance historique pour les deux types de frappe. Les attributions restent validées côté serveur. Les entrées de démonstration restent locales.
+
+AcademyCatalog définit onze étapes. Academy réutilise les zones de réception, le suivi de la trajectoire, les contacts et le franchissement du but. Le départ de l’appel est synchronisé avec l’amorce de la passe dans le tutoriel. Les exercices ordinaires gardent leur fonctionnement. Le dernier tir doit franchir la ligne dans la portion marquée, avec le périphérique choisi par le joueur.
+
+Pour reproduire les essais, ouvrir un profil local jetable dans Studio et lancer tests/studio-control-studio.luau côté client depuis l’accueil. Le scénario rétablit les commandes par défaut et se termine dans Paramètres. Exécuter tests/studio-profiles.luau côté serveur avec son stockage de test.
+
 ## Tactile et repères · 2.40.0
 
 - TouchActions associe chaque emplacement à une intention en lisant l’état reçu, les droits de reprise, la proximité du ballon et la leçon. TouchPad suit séparément chaque contact. Un seul geste principal peut être en cours en plus du joystick et du sprint. L’action résolue à la pression passe dans Input sans seconde conversion offensive ou défensive. Une nouvelle génération de possession, un changement de joueur, de reprise ou de leçon invalident la charge précédente. Aucune modification du protocole ni des droits du serveur.

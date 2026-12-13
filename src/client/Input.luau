@@ -17,7 +17,6 @@ local key = Enum.KeyCode
 local kind = Enum.UserInputType
 local moveInterval = 1 / Constants.Player.MaxInputHz
 local keepAliveInterval = Constants.Player.InputTimeout / 3
-local stickDeadzone = 0.14
 local stickFlickStart, stickFlickThreshold, stickFlickWindow = 0.26, 0.78, 0.20
 local switchTapWindow = 0.36
 local movementButtons = {
@@ -52,8 +51,6 @@ local direct = {
 	askShot = true,
 	celebrate = true,
 }
-local defending = { pass = "press", shoot = "tackle", cross = "slide", through = "keeper" }
-local pcDefence = { pass = "intercept", shoot = "tackle", cross = "slide", through = "press", call = "keeper" }
 local function desktop(device)
 	return device == "mouse" or device == "keyboard"
 end
@@ -87,13 +84,6 @@ local setPieces = {
 	Penalty = true,
 	Restart = true,
 }
-local function deadzone(vector)
-	local magnitude = vector.Magnitude
-	if magnitude <= stickDeadzone then
-		return Vector2.zero
-	end
-	return vector.Unit * (math.min(magnitude, 1) - stickDeadzone) / (1 - stickDeadzone)
-end
 
 local function mouseKind(input): boolean
 	local inputType = input.UserInputType
@@ -494,9 +484,9 @@ function Input:context(name: string, device: string?, source): string
 		return name
 	end
 	if state.phase == "Playing" and desktop(device) and against(state) then
-		return pcDefence[name] or name
+		return Controls.pcDefence[name] or name
 	elseif state.phase == "Playing" and state.possession == "A" then
-		return defending[name] or name
+		return Controls.padDefence[name] or name
 	end
 	local request = CareerControls.byBinding[name]
 	if request and CareerControls.available(state) then
@@ -534,7 +524,7 @@ function Input:action(name: string, power: number, pointer, wanted: Vector3?, te
 	local piece = self:aimingPiece()
 	local aim = wanted or (if piece then pieceDirection(piece) else self:rawAim())
 	local settings, state = self.getSettings(), self.getState()
-	local assist = settings.assist or 2
+	local assist = Controls.assistance(settings, name)
 	local point
 	if
 		pointer
@@ -859,8 +849,9 @@ function Input:changeInput(input, released: boolean?)
 	end
 	local settings = self.getSettings()
 	local source = input.UserInputType
-	local direction = deadzone(vector)
-	if Controls.get(settings, "gamepad", "moveStick") == code.Name then
+	local moving = Controls.get(settings, "gamepad", "moveStick") == code.Name
+	local direction = Controls.stick(settings, vector, moving)
+	if moving then
 		if direction.Magnitude > 0 or self.stickSource == source then
 			self.stick, self.stickSource = direction, source
 			self:updateMovement()
@@ -931,7 +922,7 @@ function Input:updateMovement(immediate: boolean?)
 		end
 		if action or settings.pcMode == PC.Mouse or state.ownerId == state.selected then
 			local point, axis, hit, origin =
-				Pointer.resolve(self.camera, state, screen, action, settings.assist or 2)
+				Pointer.resolve(self.camera, state, screen, action, Controls.assistance(settings, action))
 			if point then
 				self.pointerDirection = axis
 				if action then
@@ -943,9 +934,13 @@ function Input:updateMovement(immediate: boolean?)
 					and screenMove.Magnitude == 0
 					and state.phase == "Playing"
 				then
-					world = Pointer.move(
-						if action then Pointer.project(workspace.CurrentCamera, screen) or point else point,
-						origin
+					world = Controls.response(
+						Pointer.move(
+							if action then Pointer.project(workspace.CurrentCamera, screen) or point else point,
+							origin
+						),
+						0,
+						settings.sensitivity
 					)
 				end
 			end

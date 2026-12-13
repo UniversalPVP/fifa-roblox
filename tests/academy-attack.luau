@@ -36,6 +36,7 @@ return {
 	end,
 	long_pass = aimedAction("cross", 0.60, zone),
 	cross = aimedAction("cross", 0.50, zone),
+	precision = placedShot("shoot", 0.37),
 	power_shot = placedShot("shoot", 0.59),
 	finesse = placedShot("finesse", 0.50),
 	chip = placedShot("lob", 0.50),

@@ -309,8 +309,26 @@ local lessons = table.freeze({
 	lesson(
 		"standing",
 		"Récupérer le ballon",
-		"Avance face au porteur. Quand tu es à quelques pas, utilise le tacle debout pour récupérer le ballon.",
+		"Tu défends. Avance vers le porteur et tacle à portée. La commande de tir devient un tacle debout.",
 		{ "move", "tackle" }
+	),
+	lesson(
+		"through",
+		"Lancer en profondeur",
+		"Vise devant le partenaire. Dose à un quart de jauge et fais-lui recevoir le ballon dans le cercle.",
+		{ "through", "move" }
+	),
+	lesson(
+		"cross",
+		"Centrer dans la surface",
+		"Vise le cercle et relâche à mi-jauge. Le ballon doit retomber dans la zone après un vrai centre.",
+		{ "cross" }
+	),
+	lesson(
+		"precision",
+		"Viser le côté du but",
+		"Vise en diagonale vers le poteau proche du cercle. Relâche la frappe avant la moitié de la jauge.",
+		{ "shoot" }
 	),
 })
 

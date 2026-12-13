@@ -2,6 +2,7 @@
 
 | Ressource | Provenance | Conditions et suivi |
 |---|---|---|
+| Commandes 2.41.0 | Dessins originaux des périphériques et du terrain dans scripts/bake-controls.mjs. Rendu local avec resvg-js. Symboles des boutons PlayStation fournis par le client Roblox via rbxasset. | Dessins PLEIN AXE, pictogrammes Roblox référencés dans le moteur. Aucun téléchargement de logo ou de modèle tiers. 14 captures et 3 montages de la construction locale dans Studio. |
 | Commandes tactiles 2.40.0 | Création originale en Luau, typographies et pictogrammes déjà intégrés. Quatorze captures et trois extraits du projet dans Roblox Studio. | Aucun média externe ajouté. La galerie identifie les actions préparées et la simulation des entrées. |
 | Commandes PC 2.39.0 | Viseur original, touches et pictogrammes déjà intégrés. Douze images et trois montages vidéo de PLEIN AXE sous Roblox Studio. | Images, décors et sons du projet. Les actions préparées sont identifiées dans la galerie. Aucun média externe ajouté. |
 | Habillage 2.38.0 | Composition originale, palette et pictogrammes du projet, polices Roblox. Douze images et trois extraits de PLEIN AXE dans Studio. | Références de présentation [SRF](https://www.srf.ch/play/tv/uefa-euro-2024-clips/video/die-live-highlights-bei-schweiz--deutschland?id=447e8056-6d88-4d67-97ee-3ac560f47b34) et [Liverpool – Real Madrid](https://tribuna.com/en/news/realmadrid-2022-05-28-real-madrid-v-liverpool-all-the-buildup-to-champions-league-final/). Aucun logo, média ou habillage tiers importé. |

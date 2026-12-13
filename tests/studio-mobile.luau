@@ -93,12 +93,21 @@ do
 	check(actions.swipe(pair[1], Vector2.new(pair[2], pair[3]), true) == pair[4], "swipe")
 end
 local tutorial = require(game.ReplicatedStorage.PleinAxe.AcademyCatalog).Tutorial
-local taught = { "move", "sprint", "sprint", "pass", "shoot", "sprint", "switch", "tackle" }
+local taught =
+	{ "move", "sprint", "sprint", "pass", "shoot", "sprint", "switch", "tackle", "through", "cross", "shoot" }
 for i, lesson in tutorial.steps do
 	local set =
 		actions.resolve({ phase = "Playing", possession = "A", academy = { tutorial = true, lessonIndex = i } }, 4)
 	check(
-		if i == 1 then next(set) == nil else (set[1] == taught[i] or set[2] == taught[i] or set[5] == taught[i]),
+		if i == 1
+			then next(set) == nil
+			else (
+				set[1] == taught[i]
+				or set[2] == taught[i]
+				or set[5] == taught[i]
+				or set[3] == taught[i]
+				or set[4] == taught[i]
+			),
 		lesson.id
 	)
 end

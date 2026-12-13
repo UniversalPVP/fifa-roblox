@@ -160,9 +160,10 @@ visit(pages.FreeArena.RetourAcademie, pages.Academy)
 visit(pages.Academy.Stats, pages.Stats)
 visit(rail.Settings, pages.Settings)
 visit(pages.Settings.Panneau.Modifier, pages.Controls)
-for _, name in { "keyboard", "mouse", "gamepad" } do
+for _, name in { "keyboard", "Xbox", "PlayStation", "touch" } do
 	visit(pages.Controls.Panneau[name], pages.Controls)
 end
+visit(pages.Controls.Panneau.Retour, pages.Settings)
 visit(rail.Match, pages.Match)
 for _, edge in menu.ArrierePlan:GetChildren() do
 	if edge.Name:match("^MargePortrait") then

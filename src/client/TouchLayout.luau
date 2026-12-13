@@ -17,6 +17,11 @@ Layout.slots = {
 	{ 92, 33, 60 }, -- through
 	{ 188, 123, 72 }, -- sprint
 }
+function Layout.slot(settings, index)
+	local order = settings.touchOrder or "12345"
+	return Layout.slots[tonumber(order:sub(index, index))] or Layout.slots[index]
+end
+
 function Layout.compute(view, settings)
 	local preset = presets[settings.touchPosition or 2]
 	local hud, margin, top = Air.metrics(view)
