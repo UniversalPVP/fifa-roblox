@@ -349,6 +349,10 @@ local Constants = {
 	}),
 	Cinematics = table.freeze({
 		IntroTime = 4.65,
+		GoalGather = 1.33,
+		GoalGreeting = 1.82,
+		FinalGather = 1.04,
+		FinalGreeting = 1.40,
 		WalkoutTime = 2.44,
 		LineupTime = 3.93,
 		WalkoutLane = 2.2,

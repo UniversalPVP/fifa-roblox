@@ -725,6 +725,11 @@ function Match:clearScene()
 		restart.autoAt += waited
 	end
 	self.scene = nil
+	if scene.kind == "Miss" then
+		self.missReaction = nil
+	elseif scene.kind == "Goal" then
+		self.goalCelebration = nil
+	end
 	MatchScenes.destroy(scene)
 end
 
@@ -789,6 +794,17 @@ function Match:newDecision(kind, side, point, offender, victim, card, slide, dur
 			end
 		end
 	end
+	local calming, nearest = nil, 8.5
+	if offender and kind == "FreeKick" then
+		for _, member in self:team(offender.side) do
+			if positions[member] and member ~= offender and member ~= victim and not member.keeper then
+				local dist = (member.pos - offender.pos).Magnitude
+				if dist < nearest then
+					calming, nearest = member, dist
+				end
+			end
+		end
+	end
 	local style = (self.decisionId + (if offender then offender.index or 0 else 0)) % 5 + 1
 	local exchange = kind == "FreeKick" and victim ~= nil and offender ~= nil and not card and style == 5
 	duration = if card
@@ -818,6 +834,7 @@ function Match:newDecision(kind, side, point, offender, victim, card, slide, dur
 		slide = slide,
 		warning = kind == "FreeKick" and not card and not exchange and style ~= 2,
 		exchange = exchange,
+		calming = if exchange or card then calming else nil,
 		style = style,
 	}
 end
@@ -1938,12 +1955,6 @@ function Match:collected(actor)
 	end
 end
 
-local function celebrationCameraSide(pos: Vector3): Vector3
-	local inside = if pos.X >= 0 then -1 else 1
-	local flank = if pos.Z > Field.HalfWidth * 0.46 then -1 else 1
-	return Math.unit(Math.point(inside, flank * 0.78))
-end
-
 function Match:markReplay(kind: string, point: Vector3, actor, other, side: string?)
 	if self.mode ~= "Match" or not self.options or not self.options.presentation then
 		return
@@ -2035,7 +2046,8 @@ function Match:goal(side: string, position: Vector3)
 		+ (if self.options and self.options.presentation then ReplayTune.GoalWindow else 0)
 	local leader = self.goalScorer or Footballers.nearest(self:team(side), position, nil, false)
 	self:markReplay("Goal", position, scorer or leader, self:team(self.goalNext)[1], side)
-	local emote = celebrations[(self.score[1] + self.score[2] - 1) % #celebrations + 1]
+	local emote =
+		celebrations[(self.score[1] + self.score[2] + (leader and leader.index or 1) - 2) % #celebrations + 1]
 	local scene = self:beginScene("Goal", {
 		duration = duration,
 		side = side,
@@ -2043,22 +2055,8 @@ function Match:goal(side: string, position: Vector3)
 		point = leader and leader.pos or position,
 		displayName = self.goalScorer and self.goalScorer.name,
 	})
-	local friends = {}
+	MatchScenes.planGoal(scene, leader, self:team(side), self:team(self.goalNext), emote)
 	if leader then
-		local closest = Footballers.nearest(self:team(side), leader.pos, leader, false)
-		if closest and (closest.pos - leader.pos).Magnitude <= Celebration.JoinRange then
-			local face = celebrationCameraSide(leader.pos)
-			local lateral = Math.point(-face.Z, face.X)
-			local sideOfScorer = if (closest.pos - leader.pos):Dot(lateral) < 0 then -1 else 1
-			local mark = leader.pos + lateral * (sideOfScorer * 4.0) - face * 0.9
-			local endpoint = Math.point(
-				math.clamp(mark.X, -Field.HalfLength, Field.HalfLength),
-				math.clamp(mark.Z, -Field.HalfWidth, Field.HalfWidth)
-			)
-			local approach = Math.limit(Math.planar(endpoint - closest.pos), 9.5)
-			local toward = Math.unit(Math.planar(leader.pos - closest.pos - approach), face)
-			friends[closest] = { start = closest.pos, delta = approach, toward = toward }
-		end
 		local pose = Celebration.Poses[emote]
 		Footballers.action(leader, pose.action, self.time, pose.duration)
 	end
@@ -2066,8 +2064,7 @@ function Match:goal(side: string, position: Vector3)
 		id = scene.id,
 		side = side,
 		leader = leader,
-		friends = friends,
-		keeper = self:team(self.goalNext)[1],
+		staging = scene,
 		start = self.time,
 		duration = duration,
 		point = leader and leader.pos or position,
@@ -2099,6 +2096,7 @@ function Match:chooseCelebration(id: number, emote: string): boolean
 		return false
 	end
 	self.celebrated, self.goalCelebration.emote = true, emote
+	self.goalCelebration.staging.lateChoice = self.time - self.goalCelebration.start > 0.24
 	local remain = self.goalCelebration.start + self.goalCelebration.duration - self.time
 	Footballers.action(self.goalScorer, pose.action, self.time, math.min(pose.duration, remain))
 	return true
@@ -2149,12 +2147,14 @@ function Match:presentMiss(miss)
 	local scene = self:beginScene("Miss", {
 		duration = Celebration.MissDuration,
 		actorId = miss.actor.id,
+		face = miss.actor.face,
 		side = miss.actor.side,
 		point = miss.point,
 		variant = miss.cause,
 		displayName = miss.actor.name,
 	})
 	miss.id, miss.start = scene.id, self.time
+	MatchScenes.planMiss(miss, self:team(miss.actor.side), self:team(Rules.other(miss.actor.side)))
 	self.missReaction = miss
 end
 
@@ -2204,13 +2204,15 @@ function Match:finish()
 		local side = winner or "H"
 		local leader = Footballers.nearest(self:team(side), self.ball.pos:Lerp(Vector3.zero, 0.35), nil, false)
 		local other = leader and Footballers.nearest(self:team(Rules.other(side)), leader.pos, nil, false)
-		self:beginScene("Fulltime", {
+		local ending = self:beginScene("Fulltime", {
 			duration = Scenes.FulltimeTime,
 			side = winner,
 			actorId = leader and leader.id,
 			otherId = other and other.id,
+			otherFacing = other and other.face,
 			point = leader and leader.pos or Vector3.zero,
 		})
+		MatchScenes.planBreak(ending, leader, self:team(side), self:team(Rules.other(side)))
 	end
 end
 
@@ -2263,12 +2265,13 @@ function Match:checkClock()
 		self:clearInput()
 		if self.options and self.options.presentation then
 			local leader = Footballers.nearest(self.home, Math.point(0, -Field.HalfWidth), nil, false)
-			self:beginScene("Halftime", {
+			local interval = self:beginScene("Halftime", {
 				duration = Scenes.HalftimeTime,
 				actorId = leader and leader.id,
 				point = leader and leader.pos or Math.point(0, -32),
 				variant = message,
 			})
+			MatchScenes.planBreak(interval, leader, self.home, self.away)
 		else
 			self.substitutions:atStoppage(self)
 		end
@@ -2293,33 +2296,6 @@ function Match:nextPeriod()
 	self:queueRestart("Kickoff", if self.half % 2 == 1 then "H" else "A", Vector3.zero, kickoffPause, true)
 end
 
-local function celebrationPose(celebration, actor, time: number)
-	local elapsed = time - celebration.start
-	if elapsed >= celebration.duration then
-		return nil
-	end
-	if actor == celebration.leader then
-		local cameraSide = celebrationCameraSide(actor.pos)
-		local turn = math.clamp(elapsed / 0.46, 0, 1)
-		return actor.pos,
-			Math.unit(actor.face:Lerp(cameraSide, turn * turn * (3 - 2 * turn)), cameraSide),
-			Vector3.zero
-	end
-	if actor == celebration.keeper then
-		return nil, nil, nil, "missBow", elapsed - 0.28
-	end
-	local friend = celebration.friends[actor]
-	if not friend then
-		return nil
-	end
-	local t = math.clamp((elapsed - 0.21) / 1.08, 0, 1)
-	return friend.start + friend.delta * (t * t * (3 - 2 * t)),
-		Math.unit(actor.face:Lerp(friend.toward, t), friend.toward),
-		friend.delta * (6 * t * (1 - t) / 1.08),
-		"celebrationJoin",
-		elapsed - 0.81
-end
-
 function Match:render(cohort: number?, stream: boolean?)
 	local ball = self.ball
 	local restart = self.restart
@@ -2337,7 +2313,7 @@ function Match:render(cohort: number?, stream: boolean?)
 	MatchScenes.renderOutgoing(scene, self.time)
 	local decision = self.decision
 	local goalCelebration = self.phase == "Goal" and self.goalCelebration
-	local missedShot = self.missReaction
+	local missedShot = scene and scene.kind == "Miss" and self.missReaction
 	for index, actor in self.actors do
 		-- Visual cadence only. Six ticks cover both the 30 and 20 Hz cycles.
 		-- Slow, distant off-ball actors can skip two poses. Moving back into
@@ -2349,7 +2325,7 @@ function Match:render(cohort: number?, stream: boolean?)
 			and not actor.keeperPlay
 			and not (actor.actionEnd and actor.actionEnd > self.time)
 			and (not self.reception or self.reception.target ~= actor)
-			and not (goalCelebration and goalCelebration.leader == actor)
+			and not (scene and (actor.id == scene.actorId or actor.id == scene.partnerId or actor.id == scene.otherId or actor == scene.support or (scene.kind == "Intro" and actor.index <= 3)))
 			and not decision
 		then
 			local distance = (actor.pos - ball.pos).Magnitude
@@ -2460,28 +2436,33 @@ function Match:render(cohort: number?, stream: boolean?)
 			end
 			local visualAction = if performing then actor.action else nil
 			local visualActionAge = if performing then self.time - actor.actionStart else nil
-			local stagedAction
 			if goalCelebration then
-				local stagedPos, stagedFace, stagedVel, gesture, elapsed =
-					celebrationPose(goalCelebration, actor, self.time)
-				if stagedPos then
-					origin, face, velocity = stagedPos, stagedFace, stagedVel
-					speed = stagedVel.Magnitude
-				end
-				if gesture then
-					visualAction, visualActionAge, stagedAction = gesture, elapsed, true
+				local spot, heading, movement, pose =
+					MatchScenes.goalPose(goalCelebration.staging, actor, self.time)
+				if spot then
+					origin, face, velocity = spot, heading, movement
+					speed = velocity.Magnitude
+					if actor == goalCelebration.leader or not performing then
+						reaction = pose
+					end
 				end
 			elseif
 				missedShot
-				and missedShot.actor == actor
-				and self.time - missedShot.start < Celebration.MissDuration
 				and not performing
 				and not reaction
-				and self.ball.owner ~= actor
-				and (self.phase ~= "Playing" or speed < 9.5)
+				and not (kick and kick.actor == actor)
+				and not (self.reception and self.reception.target == actor)
+				and not (restart and restart.taker == actor)
 			then
-				visualAction = if missedShot.cause == "Saved" then "missBow" else "missHands"
-				visualActionAge, stagedAction, mood = self.time - missedShot.start, true, "disappointed"
+				reaction = MatchScenes.missPose(
+					missedShot,
+					actor,
+					self.time,
+					self.phase == "Playing",
+					speed,
+					ball.owner,
+					ball.pos
+				)
 			end
 			Arena.pose(actor.visual, origin, face, speed, self.time, visualAction, visualActionAge, {
 				stream = stream,
@@ -2517,24 +2498,18 @@ function Match:render(cohort: number?, stream: boolean?)
 				receiveFoot = received and received.foot,
 				footfalls = self.phase == "Playing",
 				oneTouch = performing
-					and not stagedAction
 					and self.pendingKick ~= nil
 					and self.pendingKick.actor == actor
 					and not self.pendingKick.wasOwner
 					and not self.pendingKick.heading
 					and not self.pendingKick.restart,
-				contactTime = if performing and not stagedAction then actor.actionContact else nil,
-				actionDuration = if performing and not stagedAction
-					then actor.actionEnd - actor.actionStart
-					else nil,
-				actionDirection = if performing and not stagedAction then actor.actionDirection else nil,
-				actionFoot = if performing and not stagedAction then actor.actionFoot else nil,
-				kickStyle = if performing and not stagedAction then actor.kickStyle else nil,
-				kickPower = if performing and not stagedAction then actor.kickPower else nil,
-				ballPosition = if performing and not stagedAction
-					then target
-					elseif ball.owner == actor then ball.pos
-					else nil,
+				contactTime = if performing then actor.actionContact else nil,
+				actionDuration = if performing then actor.actionEnd - actor.actionStart else nil,
+				actionDirection = if performing then actor.actionDirection else nil,
+				actionFoot = if performing then actor.actionFoot else nil,
+				kickStyle = if performing then actor.kickStyle else nil,
+				kickPower = if performing then actor.kickPower else nil,
+				ballPosition = if performing then target elseif ball.owner == actor then ball.pos else nil,
 			})
 		end
 	end

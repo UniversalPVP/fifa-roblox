@@ -65,42 +65,58 @@ function MatchSceneCamera.frame(camera, state, aspect: number)
 
 	local actor = actorPosition(camera, scene.actorId)
 	local at = pointWithHeight(actor or location, 2.25)
+	-- The primary and secondary players are rendered from the same feed.
+	-- Keep the camera close until a teammate actually enters the shot.
+	local mate = actorPosition(camera, scene.partnerId)
+	local together = if actor and mate then math.clamp((6.3 - (actor - mate).Magnitude) / 3.7, 0, 1) else 0
+	local focus = if mate then at:Lerp(pointWithHeight(mate, 2.25), 0.46 * together) else at
 	if scene.kind == "Goal" or scene.kind == "Miss" then
 		local farSide = if at.X >= 0 then -1 else 1
 		local fieldSide = if at.Z > Constants.Field.HalfWidth * 0.46 then -1 else 1
 		local t = math.clamp(age / scene.duration, 0, 1)
 		if scene.kind == "Goal" then
-			local turn = 0.36 + t * 0.52
-			local distance = (12.9 - 3.1 * t) * fit
-			at = pointWithHeight(actor or location, 2.43 + 0.45 * t)
+			local turn = 0.27 + t * 0.68
+			local distance = (11.7 - 3.1 * t + 1.6 * together) * fit
+			at = pointWithHeight(focus, 2.32 + 0.38 * t)
 			local eye = at
 				+ Vector3.new(
 					farSide * math.cos(turn) * distance,
-					1.2 - 0.64 * t,
+					1.14 - 0.65 * t,
 					fieldSide * math.sin(turn) * distance
 				)
-			return eye, at, 39 - t * 3, id
+			return eye, at, 39 - 3 * t + 2 * together, id
 		end
-		return at + Vector3.new(farSide * 8.6 * fit, 1.75, fieldSide * (10 - t * 1.7) * fit), at, 39, id
+		local forward = scene.facing or Vector3.xAxis * -farSide
+		local lateral = Vector3.new(-forward.Z, 0, forward.X)
+		local sign = if lateral.Z * fieldSide > 0 then 1 else -1
+		-- Stay out of the side netting on a close miss.
+		local room = math.max(0, Constants.Field.HalfLength - math.abs(at.X) - 1.4)
+		local depth = math.min(8.7, room)
+		local side = math.sqrt(math.max(0, (12 - t * 1.35) ^ 2 - depth ^ 2))
+		return at + (forward * depth + lateral * side * sign) * fit + Vector3.yAxis * 1.63, at, 39, id
 	elseif scene.kind == "Halftime" then
-		local tunnel = Vector3.new(0, 2.3, -64)
-		at = at:Lerp(tunnel, if actor then 0.17 else math.clamp(age / 7, 0, 0.5))
-		return at + Vector3.new((-12 + age * 2.7) * fit, 4.1, -15 * fit), at, 42, id
+		local facing = scene.facing or -Vector3.zAxis
+		local lateral = Vector3.new(-facing.Z, 0, facing.X)
+		local t = math.clamp(age / scene.duration, 0, 1)
+		local distance = 12.8 - 2.2 * t + 1.4 * together
+		local eye = focus + (facing * distance + lateral * (4.4 - t * 5)) * fit + Vector3.yAxis * (1.85 - t * 0.9)
+		return eye, focus, 40, id
 	elseif scene.kind == "Fulltime" then
-		local rival = scene.side and age >= Tune.FulltimeTime * 0.55 and actorPosition(camera, scene.otherId)
+		local rival = scene.side and age >= Tune.FulltimeTime * 0.61 and actorPosition(camera, scene.otherId)
 		if rival then
 			at = pointWithHeight(rival, 2.1)
-			local behind = if at.X >= 0 then -1 else 1
-			local flank = if at.Z > Constants.Field.HalfWidth * 0.46 then -1 else 1
-			return at + Vector3.new(behind * 7 * fit, 1.3, flank * (9 - age * 0.53) * fit),
-				at,
-				37,
-				id .. "/Réaction"
+			local facing = scene.otherFacing or Vector3.zAxis
+			local lateral = Vector3.new(-facing.Z, 0, facing.X)
+			local offset = facing * (10.3 - age * 0.65) + lateral * 3.2
+			return at + offset * fit + Vector3.yAxis * 1.1, at, 37, id .. "/Réaction"
 		end
-		local towardStand = if at.Z > -Constants.Field.HalfWidth + 18 then -1 else 1
+		local facing = scene.facing or -Vector3.zAxis
+		local lateral = Vector3.new(-facing.Z, 0, facing.X)
 		local drift = math.sin(math.min(age, 2) * 0.76)
-		local eye = at + Vector3.new((7 - drift * 3) * fit, 1.7, towardStand * 11.6 * fit)
-		return eye, at, 39, id
+		local eye = focus
+			+ (facing * (11.7 - 2.5 * drift + 1.5 * together) + lateral * (4.4 - drift * 4.6)) * fit
+			+ Vector3.yAxis * 1.14
+		return eye, focus, 39, id
 	end
 	return nil
 end

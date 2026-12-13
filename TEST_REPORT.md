@@ -1,5 +1,27 @@
 # Rapport de tests
 
+## Version 2.36.0 · Les temps forts · 13 décembre 2026
+
+**Partie complète jouée dans Studio.** Version locale issue de Rojo, menu, match rapide d’une minute au Stade du Méridien. Vesper Rive 0–2 Forge d’Onyx. Le client a enregistré l’entrée des joueurs, les compositions, le passage à l’angle de jeu, les deux buts suivis des engagements, une occasion en jeu, un corner, la pause à 45:00 et la fin à 90:00. La partie a utilisé 68 cycles de commandes virtuelles en jeu. Retour au menu et rétablissement de la durée initiale de quatre minutes. Les durées des scènes sont inchangées.
+
+| Scène | Durée | Observation |
+|---|---:|---|
+| Entrée et coup d’envoi | 4,65 s | Deux files, applaudissements, saluts, changements de posture, angle de jeu avant le coup de sifflet |
+| But | 2,48 s avant le replay éventuel | Choix individuel et arrivée du partenaire selon la distance |
+| Occasion | 1,14 s au maximum | Aucun changement de caméra imposé en jeu actif |
+| Mi-temps | 2,65 s | Échange entre partenaires ou marche décalée vers le tunnel |
+| Fin du match | 2,98 s | Victoire, déception ou salut entre adversaires à égalité |
+
+**Deuxième lancement.** À La Couronne, entrée passée, engagement, déplacement, pause et reprise. Les 286 articulations suivies ont repris sans paquet de mouvement pendant la fenêtre de pause. Les 25 modèles habillés incluent les 22 joueurs et les trois officiels. Replay de 52 échantillons, 2 416 comparaisons, erreur de position maximale nulle et erreur d’axe inférieure à 0,000072. Console sans erreur sur les parcours vérifiés. Retour au menu et rétablissement du stade automatique.
+
+**Tests isolés sur le serveur de la version livrée.** [164 contrôles des événements](tests/studio-match-events.luau) réussis. Huit configurations de but, quatre célébrations avec un partenaire de chaque côté, 600 échantillons des poses en groupe. Pour chaque configuration, comparaison de la séquence avec passage de la scène et de la séquence avec passage du replay après la célébration complète. Le score, l’équipe, le tireur et l’immobilité du ballon à la reprise concordent. Vérification du choix tardif, de l’exclusion, de la fin de réaction après passage, des gestes après tir à côté, poteau ou arrêt, de l’interruption par une reprise de possession, de l’apaisement après un carton et des trois résultats de match. Les 319 contrôles généraux et les 18 situations de pose à 20, 30 et 60 Hz sont également passés sur le serveur Studio. Voir [les relevés](tests/results/studio-2.36.0.json) ou Mesures.json dans la galerie.
+
+**Corrections après observation.** Le cadrage d’une faute pouvait rester sur une zone de pelouse lorsque l’arbitre était loin. Il suit désormais le contact avant d’inclure l’arbitre. Le perdant était parfois vu de dos et se penchait dans le mauvais sens. L’angle et la flexion ont été corrigés. Le premier essai de salut laissait environ 0,39 stud entre les centres des mains. Le réglage final donne 0,165 à 0,183 stud au rapprochement maximal des huit configurations testées. Le geste de fin de match donne 0,178 à 0,225 stud. Les mesures portent sur les centres des repères des mains et ne constituent pas une simulation de collision des doigts.
+
+**Médias.** Vidéo 1 et images 1, 2 et 12 issues de la partie complète. Vidéos 2 et 3 et images 3 à 11 issues d’une copie locale avec placement, score ou trajectoire de départ préparés. Le gros plan de l’arrêt utilise une caméra de contrôle pour rendre visibles les réactions pendant le jeu actif. Les autres plans utilisent les caméras du jeu. Les empreintes des sept modules de la mise à jour concordent entre les deux constructions. Les commandes de préparation sont absentes du place livré.
+
+**Autres essais et limites.** Compilation Luau, formatage StyLua et analyse Selene des fichiers modifiés sans erreur ni avertissement. En ligne de commande, trois matchs complets simulés (0–1, 0–2 et 1–1), 319 cas de jeu, 14 de replay, six de présentation de séance de tirs au but, 17 de gardiens, 27 d’IA et 23 exercices terminés. Les tests de cette mise à jour n’incluent ni manette physique, ni jeu en ligne, ni comparaison de FPS. Les situations préparées ne couvrent pas toutes les superpositions possibles dans une surface encombrée. Les variantes de carrière, d’accessibilité et de format d’écran n’ont pas fait l’objet d’un parcours visuel complet.
+
 ## Version 2.35.0 · Appuis, contacts et transitions · 13 décembre 2026
 
 **Parties jouées dans Studio.** Sur la construction Rojo locale, menu, configuration, La Couronne, engagement, déplacement avec clavier virtuel, pause, reprise et retour au menu. Autre lancement en match simple, stade automatique, durée totale 1 min. Match joué jusqu’à 90:00 avec 69 cycles de commandes virtuelles en jeu, Vesper Rive 0–2 Forge d’Onyx. Deux buts suivis de deux réengagements, mi-temps à 45:00, deuxième période, feuille de match et retour au menu. Durée remise à 4 min et stade sur Automatique. Console sans erreur lors des parties sur la construction corrigée. Le journal des phases figure dans shortMatch du fichier [de mesures](tests/results/studio-2.35.0.json) ou Mesures.json dans la galerie.

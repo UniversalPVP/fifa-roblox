@@ -1,5 +1,13 @@
 # Architecture
 
+## Mise en scène des matchs · 2.36.0
+
+Match déclenche les plans à partir des événements de jeu. MatchScenes choisit au début de la scène les acteurs qui peuvent se rejoindre. Leur approche et leur point de contact utilisent la même horloge. Les trajectoires, regards et cibles des poignets appartiennent à la pose de rendu. Ils ne déplacent ni les joueurs logiques ni la balle. Arena convertit le point de contact du duo dans le repère de chaque modèle avant de résoudre le coude et le poignet. Les gestes individuels utilisent le buste, la tête ou la cuisse comme repères.
+
+MatchScenes évite le salut si le partenaire est trop loin, exclu ou si les deux trajectoires se croisent de trop près. Une émote choisie tardivement prend le dessus sur le salut. Les réactions à une occasion cèdent devant les actions de jeu et le retour du ballon à proximité. Match.clearScene libère les réactions du but ou du tir raté. Les durées de présentation, la physique, le score et les échéances des reprises restent pilotés par le serveur.
+
+Le client reçoit les identifiants des acteurs et les directions utiles dans le résumé de scène. MatchSceneCamera recadre le partenaire à son arrivée et cadre de face l’adversaire à la fin. Camera.frameFoul suit les joueurs impliqués puis l’arbitre à proximité, uniquement pendant la période où la reprise est indisponible. Le réglage de mouvements réduits garde la priorité.
+
 ## Appuis et gestes · 2.35.0
 
 FootballerLocomotion échantillonne la vitesse, le déplacement et la direction du corps pour chaque modèle. La jambe d’appui garde une ancre au sol. La jambe libre repart de la chaussure précédente et vise sa prochaine pose selon la vitesse. La phase de pas est propre au modèle. Une touche légère ou le début d’une frappe libère le pivot du même pied avant de supprimer son ancre. Une glissade, un plongeon ou une chute relâchent les appuis debout.

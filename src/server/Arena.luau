@@ -319,6 +319,25 @@ local function smoothStep(alpha)
 	return alpha * alpha * (3 - 2 * alpha)
 end
 
+-- Poses for short, stoppable interactions. Normalize a shared field target
+-- into this rig's unscaled coordinates; personal gestures use the chest.
+local function handGoal(pose, side, torso, head, thigh, position, scale)
+	if pose.armTarget and side == pose.mirror and pose.reach > 0.001 then
+		return position + (pose.armTarget - position) / scale, pose.reach
+	elseif pose.clap then
+		return torso * Vector3.new(side * pose.open, 0.42, -0.83), pose.clap
+	elseif pose.temples then
+		return head * Vector3.new(0.39 * side, 0.39, -0.14), pose.temples
+	elseif pose.brow and side == pose.mirror then
+		return head * Vector3.new(0.15 * side, 0.42, -0.39), pose.brow
+	elseif pose.chest and side == pose.mirror then
+		return torso * Vector3.new(-0.15 * side, 0.26, -0.35), pose.chest
+	elseif pose.knees then
+		return thigh * Vector3.new(0.13 * side, -0.26, -0.19), pose.knees
+	end
+	return nil
+end
+
 local function ballTouchPose(motion, time, position, basis, preferredSide)
 	if not motion then
 		return 0, nil, nil, false
@@ -772,6 +791,22 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 				visual.frames[index + 10],
 				visual.frames[index + 12]
 			)
+		end
+		if motion and motion.reaction and not gloveBall and not motion.heldBall then
+			local grip, weight =
+				handGoal(reaction, side, torso, visual.frames[15], visual.frames[index + 3], position, scale)
+			if grip and weight and weight > 0.001 then
+				visual.frames[index + 1], visual.frames[index + 10], visual.frames[index + 12] =
+					AthletePose.reachHand(
+						torso,
+						side,
+						grip,
+						weight,
+						visual.frames[index + 1],
+						visual.frames[index + 10],
+						visual.frames[index + 12]
+					)
+			end
 		end
 		-- Load the lower palm, then release it as the knees come under the hips.
 		local palm = if not loading then reaction.braceHand or 0 else 0

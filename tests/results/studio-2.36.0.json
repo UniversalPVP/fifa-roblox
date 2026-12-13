@@ -1,0 +1,338 @@
+{
+ "date": "2026-12-13",
+ "baseline": "849aa6b7e80eca9384fe13f607150c66d0a87bdd",
+ "version": "2.36.0",
+ "sha256": "036AFD040411F34527463979DB701FC729EB985974BAC7637A4B3A7FE22CB108",
+ "protocol": "Studio Play Solo local, match rapide d’une minute en deux périodes, clavier et souris virtuels. Ordre des phases dans shortMatch.seq avec l’horloge de jeu. Second lancement avec entrée passée et pause. Les situations préparées ont été enregistrées sur la copie de prise de vue.",
+ "units": "MatchEvents.contacts mesure le minimum de distance entre les centres des mains pendant le salut du buteur et l’espacement minimal des acteurs en studs. H, A et Draw concernent le salut de fin de match. Les poses sont échantillonnées un pas serveur sur deux.",
+ "shortMatch": {
+  "clock": 5400,
+  "phase": "Fulltime",
+  "seq": [
+   [
+    "1-Menu",
+    0
+   ],
+   [
+    "1-Kickoff/Intro/Walkout",
+    0
+   ],
+   [
+    "1-Kickoff/Intro/Lineup",
+    0
+   ],
+   [
+    "1-Kickoff/Intro/Kickoff",
+    0
+   ],
+   [
+    "1-Kickoff",
+    0
+   ],
+   [
+    "1-Playing",
+    0
+   ],
+   [
+    "1-Goal/Goal/nil",
+    1018
+   ],
+   [
+    "1-Goal",
+    1021
+   ],
+   [
+    "1-Kickoff",
+    1021
+   ],
+   [
+    "1-Playing",
+    1022
+   ],
+   [
+    "1-Playing/Miss/nil",
+    2488
+   ],
+   [
+    "1-Playing",
+    2590
+   ],
+   [
+    "1-Corner",
+    2660
+   ],
+   [
+    "1-Playing",
+    2663
+   ],
+   [
+    "1-Halftime/Halftime/nil",
+    2700
+   ],
+   [
+    "2-Kickoff",
+    2700
+   ],
+   [
+    "2-Playing",
+    2700
+   ],
+   [
+    "2-Goal/Goal/nil",
+    4086
+   ],
+   [
+    "2-Goal",
+    4088
+   ],
+   [
+    "2-Kickoff",
+    4088
+   ],
+   [
+    "2-Playing",
+    4090
+   ],
+   [
+    "2-Fulltime/Fulltime/nil",
+    5400
+   ]
+  ],
+  "score": [
+   0,
+   2
+  ],
+  "inputCycles": 68
+ },
+ "MatchEvents": {
+  "A": 0.2125651240348816,
+  "H": 0.17807243764400482,
+  "checks": 164,
+  "Draw": 0.2244456261396408,
+  "samples": 600,
+  "contacts": {
+   "1": {
+    "emote": "Arms",
+    "direction": -1,
+    "hand": 0.1797143518924713,
+    "spacing": 1.9800018072128296
+   },
+   "2": {
+    "emote": "Arms",
+    "direction": 1,
+    "hand": 0.18306231498718262,
+    "spacing": 1.9800019264221191
+   },
+   "3": {
+    "emote": "Fist",
+    "direction": -1,
+    "hand": 0.17735810577869415,
+    "spacing": 1.9800018072128296
+   },
+   "4": {
+    "emote": "Fist",
+    "direction": 1,
+    "hand": 0.16812345385551453,
+    "spacing": 1.9800019264221191
+   },
+   "5": {
+    "emote": "Jump",
+    "direction": -1,
+    "hand": 0.1650027185678482,
+    "spacing": 1.9800018072128296
+   },
+   "6": {
+    "emote": "Jump",
+    "direction": 1,
+    "hand": 0.170832559466362,
+    "spacing": 1.9800019264221191
+   },
+   "7": {
+    "emote": "Salute",
+    "direction": -1,
+    "hand": 0.17645104229450226,
+    "spacing": 1.9800018072128296
+   },
+   "8": {
+    "emote": "Salute",
+    "direction": 1,
+    "hand": 0.17772750556468964,
+    "spacing": 1.9800019264221191
+   }
+  }
+ },
+ "motion": {
+  "bytes": 947,
+  "pausePackets": 0,
+  "live": 286,
+  "resumed": 286,
+  "ackMs": 62,
+  "paused": 286,
+  "packets": 465,
+  "offBall": false,
+  "firstDisplacementMs": 99
+ },
+ "kits": {
+  "actors": 25,
+  "woven": 25,
+  "meshes": 429,
+  "links": 982
+ },
+ "replay": {
+  "maxPositionError": 0,
+  "distance": 30.668216705322266,
+  "compared": 2416,
+  "sampleCount": 52,
+  "maxAxisError": 0.0000712301189196296
+ },
+ "smoke": 319,
+ "flowProfiles": {
+  "20": 18,
+  "30": 18,
+  "60": 18
+ },
+ "prepared": {
+  "group": {
+   "1": "Playing/0/-/-",
+   "2": "Goal/1/Goal/H09/nil/-"
+  },
+  "alone": {
+   "1": "Playing/1/-/-",
+   "2": "Goal/2/Goal/nil/nil/-"
+  },
+  "miss": {
+   "1": "Playing/0/-/-",
+   "2": "GoalKick/0/Miss/nil/Wide/-"
+  },
+  "saved": {
+   "1": "Playing/0/Miss/nil/Saved/-",
+   "2": "Playing/0/-/-"
+  },
+  "card": {
+   "1": "FreeKick/0/-/Whistle",
+   "2": "FreeKick/0/-/Contact",
+   "3": "FreeKick/0/-/Appeal",
+   "4": "FreeKick/0/-/Card"
+  },
+  "break": {
+   "1": "Halftime/0/Halftime/H07/Mi-temps/-"
+  },
+  "tie": {
+   "1": "Fulltime/1/Fulltime/A04/nil/-"
+  },
+  "end": {
+   "1": "Fulltime/2/Fulltime/H11/nil/-"
+  }
+ },
+ "normalizedSourceCheck": {
+  "algorithm": "Luau bytes, strip CR and surrounding whitespace, hash = (hash * 131 + byte) mod 2147483647, initial value zero",
+  "release": {
+   "Constants": 1294792125,
+   "Camera": 1583555017,
+   "MatchScenes": 1738685922,
+   "RefereeReactions": 1389133240,
+   "MatchSceneCamera": 945729310,
+   "Arena": 697958244,
+   "testHook": false,
+   "Match": 601781069
+  },
+  "camera": {
+   "Constants": 1294792125,
+   "Camera": 1583555017,
+   "MatchScenes": 1738685922,
+   "RefereeReactions": 1389133240,
+   "MatchSceneCamera": 945729310,
+   "Arena": 697958244,
+   "testHook": true,
+   "Match": 601781069
+  }
+ },
+ "commandLine": {
+  "base": [
+   "Difficulty 1 | 0-1 | 5-1 shots | 2-45 completed passes | 0-2 saves | 0 restarts",
+   "Difficulty 2 | 0-2 | 4-2 shots | 3-43 completed passes | 0-0 saves | 2 restarts",
+   "Difficulty 3 | 1-1 | 6-1 shots | 2-42 completed passes | 0-4 saves | 0 restarts",
+   "Three complete matches verified, with halftime, saves, goals, restarts, pause and replay.",
+   "319 targeted gameplay scenarios passed.",
+   "14 replay buffer checks passed (194 frames, 1909736 bytes).",
+   "6 shootout presentation checks passed."
+  ],
+  "-Academy": [
+   "movement | Completed 4/4 | gold | 4.43s | 0 fautes | 0 commandes",
+   "sprint | Completed 4/4 | gold | 4.90s | 0 fautes | 0 commandes",
+   "carry | Completed 4/4 | gold | 4.03s | 0 fautes | 0 commandes",
+   "slalom | Completed 5/5 | silver | 6.17s | 2 fautes | 0 commandes",
+   "shield | Completed 3/3 | gold | 3.97s | 0 fautes | 0 commandes",
+   "short_pass | Completed 3/3 | gold | 3.32s | 0 fautes | 3 commandes",
+   "through | Completed 2/2 | gold | 2.67s | 0 fautes | 2 commandes",
+   "long_pass | Completed 2/2 | gold | 2.55s | 0 fautes | 2 commandes",
+   "cross | Completed 2/2 | gold | 2.42s | 0 fautes | 2 commandes",
+   "power_shot | Completed 2/2 | gold | 1.50s | 0 fautes | 2 commandes",
+   "finesse | Completed 2/2 | gold | 1.78s | 0 fautes | 2 commandes",
+   "chip | Completed 1/1 | gold | 0.62s | 0 fautes | 1 commandes",
+   "one_on_one | Completed 2/2 | gold | 4.42s | 0 fautes | 2 commandes",
+   "standing | Completed 2/2 | gold | 1.60s | 0 fautes | 2 commandes",
+   "sliding | Completed 2/2 | gold | 2.02s | 0 fautes | 2 commandes",
+   "jockey | Completed 3/3 | gold | 3.00s | 0 fautes | 0 commandes",
+   "intercept | Completed 2/2 | gold | 5.62s | 0 fautes | 0 commandes",
+   "switch | Completed 3/3 | gold | 1.62s | 0 fautes | 3 commandes",
+   "free_kick | Completed 1/1 | gold | 1.48s | 0 fautes | 2 commandes",
+   "corner | Completed 1/1 | gold | 1.73s | 0 fautes | 1 commandes",
+   "penalty | Completed 2/2 | gold | 4.05s | 0 fautes | 10 commandes",
+   "throw_in | Completed 2/2 | gold | 3.83s | 0 fautes | 2 commandes",
+   "goal_kick | Completed 2/2 | gold | 6.47s | 0 fautes | 2 commandes",
+   "23/23 exercices terminés, avec médaille, relance et retour au centre.",
+   "Tutoriel | Completed 8/8 | 11.78s"
+  ],
+  "-AISituations": [
+   "profondeur vers le BU lancé et en jeu, période 1 (through → A10)",
+   "passe en profondeur jouée devant le receveur",
+   "passe dans la course réceptionnée par le BU",
+   "profondeur vers le BU lancé et en jeu, période 2 (through → A10)",
+   "passe en profondeur jouée devant le receveur",
+   "le passeur écarte le BU tant qu'il est hors-jeu (pass → A10)",
+   "la fermeture du couloir empêche la profondeur forcée (pass → A08)",
+   "centre vers le BU dans la surface (cross → A10)",
+   "centre récupéré par le BU dans la surface",
+   "renversement vers l'ailier dégagé face à un bloc décalé (lob → A11)",
+   "renversement récupéré par l'ailier de l'autre côté du terrain",
+   "le renversement attend que le couloir de départ soit dégagé (lob → A11)",
+   "prise de tir sur une ouverture dans la surface (shoot → sans cible)",
+   "le BU attaque l'espace devant une défense haute (axe 1.00)",
+   "le DC conserve la couverture de la contre-attaque",
+   "transition offensive détectée à la récupération",
+   "appel vertical dès la récupération (axe 0.94)",
+   "la contre-attaque cherche rapidement le BU devant le ballon (through → A10)",
+   "équipe menée en fin de match plus haute",
+   "pas d'urgence tardive dès la première période",
+   "le joueur libre anticipe la trajectoire du ballon (axes 0.11, -0.38)",
+   "le joueur placé sur la trajectoire intercepte en jeu",
+   "premier défenseur au pressing sur le porteur",
+   "deuxième défenseur sur la ligne de passe",
+   "deux menaces couvertes par deux défenseurs",
+   "marquage attribué une seule fois à H10",
+   "marquage attribué une seule fois à H09",
+   "27 focused AI scenarios passed."
+  ],
+  "-KeeperSituations": [
+   "low\tsaveLow\tsaveLow\t1\tH01\tPlaying\t7",
+   "waist\tsave\tsave\t1\tH01\tPlaying\t7",
+   "high\tsaveHigh\tsaveHigh\t1\tH01\tPlaying\t7",
+   "jump\tsaveJump\tsaveJump\t1\tH01\tPlaying\t7",
+   "left\tdiveLeft\tdiveLeft\t1\tnil\tPlaying\t7",
+   "right\tdiveRight\tdiveRight\t1\tnil\tPlaying\t7",
+   "highLeft\tdiveHighLeft\tdiveHighLeft\t1\tnil\tPlaying\t7",
+   "highRight\tdiveHighRight\tdiveHighRight\t1\tnil\tPlaying\t7",
+   "wide\tnil\tnil\t0\tnil\tGoal\tnil",
+   "smother\tsmother\tsmother\t1\tH01\tPlaying\t1",
+   "pausedDive\tdiveHighRight\tdiveHighRight\t1\tnil\tPlaying\t7",
+   "keeperThrow\tnil\tkeeperThrow\tnil\tnil\tnil\tnil",
+   "keeperPunt\tnil\tkeeperPunt\tnil\tnil\tnil\tnil",
+   "keeperClear\tnil\tkeeperClear\tnil\tnil\tnil\tnil",
+   "shootout\tnil\tdiveRight\tnil\tnil\tnil\tnil",
+   "shootout\tnil\tdiveLeft\tnil\tnil\tnil\tnil",
+   "pausedShootout\tnil\tdiveLeft\tnil\tnil\tnil\tnil",
+   "17 goalkeeper scenarios passed."
+  ]
+ }
+}

@@ -230,6 +230,21 @@ local exchange = {
 	},
 	{ 1, neutral },
 }
+-- A nearby teammate lowers both hands to calm the offender. The short
+-- second downward beat answers the appeal without delaying the whistle.
+local calm = {
+	{ 0.20, { arm = 1.28, counterArm = 1.10, flex = 0.23, spread = 0.26, pitch = 0.04, headPitch = -0.11 } },
+	{ 0.37, { arm = 0.82, counterArm = 0.72, flex = 0.08, spread = 0.25, headPitch = 0.09 } },
+	{ 0.53, { arm = 1.14, counterArm = 1.05, flex = 0.20, spread = 0.21, headPitch = -0.03 } },
+	{ 0.72, { arm = 0.62, counterArm = 0.45, spread = 0.19, headPitch = 0.10 } },
+	{ 1, neutral },
+}
+local acknowledge = {
+	{ 0.26, { arm = 1.82, counterArm = 0.12, spread = 0.13, flex = 0.32, headPitch = 0.17 } },
+	{ 0.49, { arm = 1.95, counterArm = 0.12, spread = 0.18, flex = 0.37, headPitch = 0.04 } },
+	{ 0.74, { arm = 0.68, spread = 0.12, headPitch = 0.21 } },
+	{ 1, neutral },
+}
 local pointing = {
 	{ 0.20, { arm = 0.98, counterArm = 0.28, spread = 0.41, flex = 0.14, headPitch = 0.16 } },
 	{ 0.42, { arm = 1.57, counterArm = 0.38, spread = 0.25, flex = 0.12, headPitch = 0.03 } },
@@ -450,6 +465,18 @@ function RefereeReactions.sample(decision, actor, time: number, phase: string, o
 		if decision.exchange then
 			return sampleProfile(retreat, 1.10, 0.86, age, duration, mirror, "protest", officialPosition or spot)
 		end
+		if decision.card == "Yellow" and (style == 2 or style == 4) then
+			return sampleProfile(
+				acknowledge,
+				start,
+				1.35,
+				age,
+				duration,
+				mirror,
+				"focus",
+				officialPosition or spot
+			)
+		end
 		local profile = if style == 1
 			then headShake
 			elseif style == 2 then watch
@@ -504,6 +531,18 @@ function RefereeReactions.sample(decision, actor, time: number, phase: string, o
 			mirror,
 			"focus",
 			officialPosition or spot
+		)
+	end
+	if actor == decision.calming and decision.offender then
+		return sampleProfile(
+			calm,
+			0.31,
+			1.18,
+			age,
+			duration,
+			mirror,
+			"focus",
+			positionOf(decision, decision.offender)
 		)
 	end
 	if

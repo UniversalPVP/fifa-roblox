@@ -96,10 +96,51 @@ function Camera:decisionFocus(decision)
 		local actor = referee and referee.PrimaryPart
 		if actor then
 			local offset = actor.Position - point
-			point += offset * math.min(0.39, 12 / math.max(1, offset.Magnitude))
+			point += offset * math.min(0.39, 2.8 / math.max(1, offset.Magnitude))
 		end
 	end
 	return Vector3.new(point.X, 2.7, point.Z)
+end
+
+-- During a foul keep the actors in frame even if the official starts on
+-- the other side of the pitch. Only include him once he reaches the action.
+function Camera:frameFoul(decision, dt)
+	local offender = self:getModel(decision.offenderId)
+	local victim = self:getModel(decision.victimId)
+	local player = offender and offender.PrimaryPart
+	if not player then
+		return nil
+	end
+	local center = player.Position
+	local reach = 0
+	local injured = victim and victim.PrimaryPart
+	if injured then
+		local delta = injured.Position - center
+		if delta.Magnitude < 9 then
+			center += delta * 0.43
+			reach = delta.Magnitude
+		end
+	end
+	local officials = self.arena and self.arena:FindFirstChild("Officiels")
+	local referee = officials and officials:FindFirstChild("Arbitre")
+	if referee and referee.PrimaryPart then
+		local delta = referee.PrimaryPart.Position - center
+		local proximity = math.clamp((12 - delta.Magnitude) / 5, 0, 1)
+		center += delta * (0.39 * proximity)
+		reach = math.max(reach, delta.Magnitude * proximity)
+	end
+	local target = Vector3.new(center.X, 2.1, center.Z)
+	local direction = if decision.point.Z > Constants.Field.HalfWidth * 0.62 then -1 else 1
+	local view = workspace.CurrentCamera.ViewportSize
+	local fit = math.clamp(1.48 * view.Y / math.max(1, view.X), 1, 1.8)
+	local distance = (12.7 + reach * 0.82) * fit
+	local side = if decision.point.X > 0 then -1 else 1
+	local offset = Vector3.new(side * (3.4 - decision.age * 0.86), 3.1, direction * distance)
+	local alpha = if self.foulId == decision.id and self.foulTarget then blendRate(14, dt) else 1
+	self.foulId = decision.id
+	self.foulTarget = (self.foulTarget or target):Lerp(target, alpha)
+	self.foulOffset = (self.foulOffset or offset):Lerp(offset, alpha)
+	return self.foulTarget + self.foulOffset, self.foulTarget, 40
 end
 
 function Camera:preparationFocus(restart, preparation)
@@ -132,9 +173,23 @@ function Camera:frameDecision(decision, state, dt, preparation)
 		and state.phase ~= "Paused"
 		and not GuiService.ReducedMotionEnabled
 	if not waiting then
+		self.foulId = nil
 		self.decisionWeight, self.decisionPoint, self.decisionZoom = nil, nil, nil
 		return eye, target, fov
 	end
+	if
+		decision
+		and (decision.kind == "FreeKick" or decision.kind == "Penalty")
+		and decision.age >= 0.085
+		and decision.age < decision.duration - 0.09
+	then
+		local view, point, lens = self:frameFoul(decision, dt)
+		if view then
+			self.decisionWeight, self.decisionZoom, self.decisionPoint = nil, nil, nil
+			return view, point, lens
+		end
+	end
+	self.foulId = nil
 	local ageWeight = 0
 	local targetZoom = 0
 	if decision and decision.kind ~= "Advantage" and typeof(decision.point) == "Vector3" then
