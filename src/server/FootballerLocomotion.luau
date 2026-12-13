@@ -38,8 +38,10 @@ function Locomotion.sample(visual, position: Vector3, face: Vector3, speed: numb
 	local lateral = travel:Dot(basis.RightVector)
 	local backward = smooth((-travel:Dot(basis.LookVector) - 0.1) / 0.75)
 	local targetMove = smooth((pace - 0.15) / 2.85)
-	local targetRun = smooth((pace - 4.7) / 10)
-	local targetSprint = smooth((pace - 13.4) / (if motion and motion.sprint then 6.7 else 12))
+	local targetRun = smooth((pace - 4.5) / 9.7)
+	-- Animate the remaining momentum on release instead of toggling
+	-- the sprint pose off with the input. Shorten steps under control.
+	local targetSprint = smooth((pace - 12.9) / (if motion and motion.carrying then 5.9 else 7.4))
 	local targetJockey = if motion and motion.jockey then 1 else 0
 	local targetCarry = if motion and motion.carrying then 1 else 0
 	local targetDefense = math.max(
@@ -70,18 +72,21 @@ function Locomotion.sample(visual, position: Vector3, face: Vector3, speed: numb
 		state.carrying = damp(state.carrying, targetCarry, 12, elapsed)
 		state.backward = damp(state.backward, backward, 11, elapsed)
 		state.accel = damp(state.accel, drive, 11, elapsed)
-		state.brake = damp(state.brake, braking, 11, elapsed)
-		state.lean = damp(state.lean, sideDrive * 0.60 - math.clamp(turnAngle * 1.6, -1, 1) * 0.40, 10, elapsed)
+		state.brake = damp(state.brake, braking, if braking > state.brake then 15 else 9, elapsed)
+		local bend = math.clamp(turnAngle * 1.6, -1, 1) * smooth(pace / 9)
+		state.lean = damp(state.lean, sideDrive * 0.68 - bend * 0.32, 11, elapsed)
 	end
 
 	local run, sprint, defense = state.run, state.sprint, state.defense
-	local support = 0.59 - run * 0.22 - sprint * 0.095 + defense * 0.11
+	local planted = state.brake * run
+	local support = 0.59 - run * 0.22 - sprint * 0.095 + defense * 0.11 + planted * 0.036
 	local cycleLength = 2.54
 		+ pace * 0.162
 		+ run * 0.69
 		+ sprint * 1.10
 		- defense * 0.76
 		- state.carrying * run * 0.29
+		- planted * 0.42
 	-- Count ground covered rather than integrating the last speed over a skipped sample.
 	local covered = if reset or elapsed < 0.001
 		then pace * elapsed
@@ -115,7 +120,7 @@ function Locomotion.torso(visual, state, height, pitch, rise, roll, yaw, advance
 	local breath = math.sin(idle * 2.0) * (1 - move) * freedom
 	local idleShift = math.sin(idle * 0.92) * (1 - move) * freedom
 	local lean = state.lean * freedom
-	local lower = (move * 0.080 + run * 0.096 + sprint * 0.035 + defense * 0.10 + state.brake * 0.057) * freedom
+	local lower = (move * 0.080 + run * 0.096 + sprint * 0.035 + defense * 0.10 + state.brake * 0.087) * freedom
 	local forward = advance + (run * 0.038 + sprint * 0.079 + state.accel * 0.087 - state.brake * 0.068) * freedom
 	local torso = state.basis
 		* CFrame.new(

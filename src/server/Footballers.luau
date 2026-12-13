@@ -50,7 +50,7 @@ local function steer(
 		if speed < 0.001 then
 			return Vector3.zero
 		end
-		local planting = 0.64 + 0.36 * math.min(1, speed / Tune.BrakeEase)
+		local planting = 0.46 + 0.54 * math.min(1, speed / Tune.BrakeEase)
 		return velocity * math.max(0, 1 - acceleration * Tune.MatchBraking * planting * dt / speed)
 	end
 
@@ -69,21 +69,44 @@ local function steer(
 	local push
 	if ahead > target then
 		-- Easing off sprint keeps more momentum than releasing the stick.
-		push = 0.68 + 0.58 * math.clamp((ahead - target) / 10, 0, 1)
+		push = 0.60 + 0.68 * math.clamp((ahead - target) / 12, 0, 1)
 	else
 		push = (1 + Tune.FirstStepDrive * (1 - speedRatio) ^ 2 - Tune.TopSpeedFalloff * speedRatio ^ 2) * weight
 		push *= 1 - 0.30 * math.min(1, across / 15)
 	end
 	local alongStep = acceleration * push * dt
 	local lateralStep = acceleration * Tune.TurnGrip * grip * (1 - 0.10 * load) * weight * dt
-	local along = math.clamp(target - ahead, -alongStep, alongStep)
-	local lateral = math.min(across, lateralStep)
+	-- Near the requested speed, ease out of the push. A small stick input
+	-- must still take several steps to redirect a full sprint. For hard
+	-- cuts the grip limits above take over immediately.
+	local settling = if ahead > target then Tune.CoastResponse else Tune.RunResponse
+	local response = (Tune.SteeringResponse + (Tune.SprintSteering - Tune.SteeringResponse) * load) * grip * weight
+	local along = math.clamp((target - ahead) * (1 - math.exp(-settling * dt)), -alongStep, alongStep)
+	local lateral = math.min(across * (1 - math.exp(-response * dt)), lateralStep)
 	local budget = math.max(1, math.sqrt((along / alongStep) ^ 2 + (lateral / lateralStep) ^ 2))
 	local correction = if across > 0.001 then side * (lateral / across) else side
 	local change = (axis * along - correction) / budget
 	if reverse > 0 then
 		local planting = (axis * 0.34 - velocity.Unit * 0.66) * (acceleration * Tune.ReverseGrip * grip * dt)
 		change = Math.limit(change:Lerp(planting, reverse), (desired - velocity).Magnitude)
+	elseif speed > 1 and ahead > speed * Tune.BendStart then
+		-- On a running arc the planted foot turns momentum. Repeated small
+		-- course corrections should not spend a full braking impulse each.
+		local cosine = math.min(1, ahead / speed)
+		local mix = math.min(1, (cosine - Tune.BendStart) / (Tune.BendFull - Tune.BendStart))
+		mix = mix * mix * (3 - 2 * mix) * math.min(1, across / 1.4)
+		local directed = velocity + change
+		local length = directed.Magnitude
+		if mix > 0 and length > 0.1 then
+			local cruising = target * (1 - Tune.BendCost * load * (1 - cosine * cosine))
+			local reserve = 1 - 0.66 * lateral / lateralStep
+			local drive =
+				math.clamp((cruising - speed) * (1 - math.exp(-settling * dt)), -alongStep, alongStep * reserve)
+			local keep = speed + drive - length
+			if keep > 0 then
+				return directed * (1 + mix * keep / length)
+			end
+		end
 	end
 	return velocity + change
 end
@@ -110,6 +133,8 @@ function Footballers.move(actor, dt: number, time: number, hasBall: boolean?)
 			and not (actor.slideUntil and actor.slideUntil > time)
 		then math.clamp((intent.Magnitude - 0.32) / 0.55, 0, 1)
 		else 0
+	-- Avoid a noticeable gear change near the sprint trigger threshold.
+	requestedSprint = requestedSprint * requestedSprint * (3 - 2 * requestedSprint)
 	local effort = requestedSprint * math.clamp((stamina - 0.06) / 0.17, 0, 1)
 	speed *= 1 + Tune.MatchSprintBoost * effort
 	if carrying then
@@ -125,7 +150,10 @@ function Footballers.move(actor, dt: number, time: number, hasBall: boolean?)
 	if actor.protect then
 		speed *= 0.68
 	elseif actor.jockey then
-		speed *= 0.63
+		local look = actor.lookAt or actor.face
+		local alignment = if intent.Magnitude > 0.01 then math.clamp(look:Dot(intent.Unit), -1, 1) else 0
+		local cost = Tune.StrafeCost * (1 - alignment * alignment) + Tune.BackpedalCost * math.max(0, -alignment)
+		speed *= 0.67 * (1 - cost)
 	end
 	local previous = actor.vel
 	local desired = intent * speed

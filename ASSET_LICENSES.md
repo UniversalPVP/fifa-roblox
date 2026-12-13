@@ -2,6 +2,7 @@
 
 | Ressource | Provenance | Conditions et suivi |
 |---|---|---|
+| Déplacements 2.32.0 | Neuf images et trois vidéos issues de la place locale dans Roblox Studio, avec le son du jeu et un plan rapproché de contrôle. | Captures de PLEIN AXE. Aucune nouvelle ressource externe. |
 | Déplacements 2.31.0 | Neuf images et trois extraits de PLEIN AXE enregistrés dans Studio. Le plan rapproché utilise une caméra de contrôle temporaire. | Images, personnages et sons du projet. Aucune nouvelle ressource externe. |
 | Réseau 2.30.0 | Neuf images et trois clips de PLEIN AXE enregistrés dans Roblox Studio, avec le son du jeu. | Captures locales du projet. Aucun nouvel actif externe. Les autorisations existantes des modèles, pictogrammes et sons restent applicables. |
 | Finitions 2.29.0 | Ajustement du clavier original de PLEIN AXE, nouvel atlas issu des mêmes sources. Captures et clips enregistrés localement dans Roblox Studio. | Aucun nouvel import. Licences des pictogrammes et des sons inchangées. |

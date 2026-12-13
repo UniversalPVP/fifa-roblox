@@ -1,5 +1,41 @@
 # Rapport de tests
 
+## Version 2.32.0 · Conserver l’élan en conduite · 13 décembre 2026
+
+**Comparaison.** Même H11 du premier club, 4-3-3, à pleine endurance au départ. Le serveur du place local 2.32.0 en Play Solo est comparé aux modules du place 2.31.0 (b697927) en mode édition. Pas de simulation de 1/60 s, sans opposition. Utiliser tests/studio-pace.luau et tests/studio-stride.luau. [Données et scénarios](tests/results/studio-2.32.0.json) également fournis sous Mesures.json dans le ZIP.
+
+| Mesure | 2.31.0 | 2.32.0 |
+|---|---:|---:|
+| Course sans ballon, studs/s | 15,03 | 14,23 |
+| Course avec ballon, studs/s | 13,67 | 12,94 |
+| Sprint sans ballon, studs/s | 20,50 | 20,45 |
+| Sprint avec ballon, studs/s | 17,86 | 17,47 |
+| Temps pour atteindre 90 % de la pointe sans ballon | 467 ms | 517 ms |
+| Retour du sprint à la course, direction maintenue | 150 ms | 283 ms |
+| Même retour avec ballon | 117 ms | 250 ms |
+| Distance de freinage sans ballon, direction relâchée | 2,93 studs | 2,99 studs |
+| Correction de 5° en course, angle atteint au premier pas | 4,71° | 1,51° |
+| Vitesse moyenne en alternant axe et diagonale avec ballon | 15,19 | 16,28 |
+| Avance du ballon en course, dernière demi-seconde | 1,45 stud | 1,34 stud |
+
+La sortie du sprint correspond au retour à moins de 0,15 stud/s de la course, fatigue incluse. En 100 ms le joueur effectue 4,42° du virage de 5°. La vitesse change dès le premier pas. Sur une inversion sans ballon, le freinage initial enlève 1,11 stud/s. Le marquage défensif donne 9,53 studs/s vers l’avant, 8,67 des deux côtés et 7,82 vers l’arrière. La première itération cassait l’élan à chaque changement de diagonale et ratait le portique de sprint du club 3. La correction réoriente une partie de l’élan sur les courbes sans modifier le seuil de l’exercice.
+
+**Conduite et appuis.** Aucune perte en terrain libre sur 2 016 changements de cap en relâchant le sprint, 3 456 en le gardant et 512 slaloms. Les 96 contrôles isolés gardent le ballon 36 pas après contact. Le nombre cumulé de pas où la balle passe à plus de 0,15 stud derrière le joueur baisse de 308 à 272 sur les réceptions, mais passe de 556 à 561 en slalom. Un passage bref derrière le pied reste donc possible. Les 48 demi-tours de tests/pivot-studio.luau donnent une dérive maximale d’appui de 0,0032 stud sur les poses mesurées. Aucun de ces tests ne garantit le contrôle sous pression adverse.
+
+**Parcours Play Solo.** Depuis le menu, arène libre au clavier virtuel, accélération, freinage, redémarrage, angle droit et inversion. Le joueur reste propriétaire sur les 72 relevés disponibles, avec 33 contacts de conduite. Deuxième séquence en caméra rapprochée temporaire de contrôle, 36 contacts et H11 toujours en possession à la fin. Séquence de match rapide à La Couronne avec 22 joueurs, 4 passes, 5 réceptions, 2 tacles et 17 contacts de conduite relevés à l’écran. Pause, reprise et retour au menu vérifiés. Les caméras normales restent celles du jeu en dehors du deuxième parcours d’arène.
+
+**Réactivité en match.** Pression virtuelle sur D après engagement. Mesure sur le porteur au franchissement de 0,08 stud en vue client. Les résultats dépendent du débit d’images, du réseau et du moment d’arrivée de la commande.
+
+| Essai | Ping observé | Première confirmation observée | Premier déplacement visible |
+|---|---:|---:|---:|
+| Local | 1,94 ms | 16 ms | 84 ms |
+| Réseau dégradé A | 232,42 ms | 392 ms | 485 ms |
+| Réseau dégradé B | 232,21 ms | 270 ms | 310 ms |
+
+Retard simulé de 115/90 ms, variation de 35/25 ms et pertes de 0,5 % dans chaque sens. Les trois parcours ont retrouvé les 286 articulations après la pause, sans paquet Motion sur la fenêtre d’arrêt de 0,4 s. Les contrôles de tenue sur les 25 modèles et les 2 416 comparaisons du replay ont réussi sur le premier essai dégradé. Tous les réglages réseau sont revenus à zéro et le stade à son choix automatique. Console Studio vide au dernier relevé. **La latence du porteur reste sensible sous forte dégradation.** Ce test court ne mesure ni une amélioration réseau ni le délai d’une manette physique.
+
+**Autres contrôles.** Dans Studio, 319 contrôles de jeu, engagement court, reprises de volée et annulations. Hors Studio, tests/match-smoke.ps1 a terminé trois matchs simulés avec mi-temps, buts, reprises, arrêts, pause et replay, les 319 scénarios, 14 contrôles du tampon de replay et 6 de présentation des tirs au but. Les séries Academy et Academy au clavier avec le club 3 ont chacune terminé 23 exercices et les 8 étapes du tutoriel. Les 27 scénarios IA et les 17 scénarios gardiens passent. Compilation Luau et Selene réussis. Aucun match complet au clavier dans Studio ni essai à la manette physique pour cette mise à jour.
+
 ## Version 2.31.0 · Appuis, élan et conduite · 13 décembre 2026
 
 **Parcours.** Comparaison avec e54e9b2 (2.30.0). Même attaquant H11 du premier club, 4-3-3, endurance au maximum au départ. Mesures de simulation à 60 pas par seconde avec les vrais modules dans Studio, sans opposition, puis vérification des commandes par Play Solo. [Résultats complets](tests/results/studio-2.31.0.json) et copie Mesures.json dans le ZIP.

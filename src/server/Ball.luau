@@ -297,7 +297,11 @@ function Ball:moveOwned(time: number, dt: number)
 	local cutting = speed > 3
 		and lateralRoll > 3.5
 		and (offset + (rolling - owner.vel) * Tune.CutLookahead).Magnitude > Tune.CarryReach - Tune.CutMargin
+	-- A second cut can leave the first dribble travelling behind the
+	-- player's new line even when it is still within tackling distance.
+	local underfoot = speed > 2.5 and offset:Dot(direction) < 0.30 and rolling:Dot(direction) < speed
 	local correcting = braking
+		or underfoot
 		or cutting
 		or rollingSpeed > 4
 			and ((speed > 3 and direction:Dot(rolling.Unit) < 0.52) or (rollingSpeed > speed + 6 and offset:Dot(
@@ -310,8 +314,8 @@ function Ball:moveOwned(time: number, dt: number)
 	if time < self.touchAt and (not correcting or time - self.touchTime < minTime) then
 		return
 	end
-	local stride = math.clamp(speed / 16, 0, 1)
-	local sprint = math.clamp((speed - 12) / 6, 0, 1)
+	local stride = math.clamp(speed / Tune.StrideSpeed, 0, 1)
+	local sprint = math.clamp((speed - Tune.StrideSpeed + 2) / (Tune.ReachSpeed - Tune.StrideSpeed + 2), 0, 1)
 	-- Do not apply a fresh impulse to a ball already beyond boot range.
 	if gap > Tune.CarryReach + 0.20 * stride then
 		if rollingSpeed > speed and offset:Dot(rolling - owner.vel) > 0 then
@@ -319,7 +323,7 @@ function Ball:moveOwned(time: number, dt: number)
 		end
 		return
 	end
-	local cadence = 0.222 + stride * 0.048 + sprint * 0.048 - owner.stats.dribble * 0.046
+	local cadence = 0.218 + stride * 0.048 + sprint * 0.063 - owner.stats.dribble * 0.051
 	local reach = if owner.protect
 		then 0.60 + stride * 0.28
 		else Tune.CarryLead + stride * Tune.RunLead + sprint * Tune.SprintLead
@@ -331,8 +335,11 @@ function Ball:moveOwned(time: number, dt: number)
 	local offsetSide = offset:Dot(right)
 	local preferred = if owner.foot == "G" or owner.foot == "Left" then -1 else 1
 	local foot = if math.abs(offsetSide) > 0.18 then math.sign(offsetSide) else self.touchLeg or preferred
-	local side = if owner.protect then foot else -foot
-	local cross = if correcting then 0 else side * Tune.TouchOffset * math.min(speed / 7, 1)
+	local side = if owner.protect or underfoot then foot else -foot
+	local cross = if underfoot
+		then foot * 0.35
+		elseif correcting then 0
+		else side * Tune.TouchOffset * math.min(speed / 7, 1)
 	local target = owner.pos + owner.vel * (cadence * 0.98) + direction * reach + right * cross
 	if braking then
 		-- A sole touch leads the projected stopping point instead of the old sprint.
@@ -350,7 +357,13 @@ function Ball:moveOwned(time: number, dt: number)
 			else foot * 0.24
 		target = owner.pos + advance + guide * 0.72 + right * lateral
 	elseif owner.launch then
-		target += Math.limit(owner.launch * (0.5 * math.min(cadence, 0.16) ^ 2), 0.60)
+		-- Steer the next impulse toward a new line on the first step out of a turn.
+		local intent = owner.intent
+		local turn = if intent and intent.Magnitude > 0.2
+			then math.clamp(1 - intent.Unit:Dot(direction), 0, 1)
+			else 0
+		local anticipation = math.min(cadence, 0.16 + 0.07 * turn)
+		target += Math.limit(owner.launch * (0.5 * anticipation ^ 2), 0.60 + turn * 0.28)
 	end
 	local delta = Math.planar(target - self.pos)
 	local travel = (1 - math.exp(-Tune.Friction * cadence)) / Tune.Friction
@@ -557,6 +570,23 @@ function Ball:resolvePlayer(receiver, axis: Vector3, trapping: boolean, actorVel
 		local technique = receiver.stats.dribble
 		local retained = 0.22 + (1 - technique) * 0.21
 		local carried = actorVelocity + Math.planar(relativeVelocity) * retained
+		-- Cushion across the incoming line toward the next stride. A runner
+		-- can open the instep on a pass from behind, never before contact.
+		local intent = receiver.intent
+		if intent and intent.Magnitude > 0.15 and not receiver.keeper and not receiver.protect then
+			local heading = intent.Unit
+			local stride = math.clamp(actorVelocity:Dot(heading) / Tune.FirstTouchSpeed, 0, 1)
+			local trailing =
+				math.clamp(-Math.planar(self.pos - receiver.pos):Dot(heading) / Tune.ControlRadius, 0, 1)
+			local guide = Tune.FirstTouchPush * technique * stride * (0.32 + 0.68 * trailing)
+			local right = Vector3.new(-heading.Z, 0, heading.X)
+			local side = (self.pos - receiver.pos):Dot(right)
+			local foot = if math.abs(side) > 0.1
+				then math.sign(side)
+				elseif receiver.foot == "G" or receiver.foot == "Left" then -1
+				else 1
+			carried += (heading + right * foot * (0.48 * trailing)) * guide
+		end
 		self.vel = carried + Vector3.yAxis * math.min(relativeVelocity.Y * 0.18, 0)
 		self:take(receiver, time)
 		self.touchAt = time + Tune.ControlSettleTime

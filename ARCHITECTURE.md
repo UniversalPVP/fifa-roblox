@@ -1,5 +1,13 @@
 # Architecture
 
+## Changements d’allure · 2.32.0
+
+Dans Footballers.move, l’amplitude de la direction module progressivement l’effort demandé quand le sprint est tenu. Le pas serveur oriente la vitesse selon deux composantes, longitudinale et latérale. Une réponse exponentielle adoucit l’approche de la cible. Les limites d’accélération, d’adhérence et le budget commun des deux composantes s’appliquent aux fortes demandes. Quand la direction est assez proche de l’axe de déplacement, une partie de l’élan est reconduite le long de la courbe. Cette correction s’éteint avant les virages à angle droit. Le demi-tour conserve un freinage spécifique. Le marquage tient compte de l’angle par rapport au regard.
+
+Ball.resolvePlayer oriente la première impulsion après réception selon le déplacement réel, la technique, le côté du ballon et la direction demandée. Les gardiens et la protection sont exclus de ce guidage. Ball.moveOwned prévoit le prochain appui en sortie de virage et corrige une balle qui revient sous les pieds, dans les limites de portée et de temps entre touches. FootballerLocomotion pondère la pose de sprint par la vitesse et la possession. Le freinage raccourcit les foulées et prolonge l’appui. Aucune nouvelle commande ni donnée réseau.
+
+Pour reprendre le réglage, comparer tests/studio-stride.luau et tests/studio-pace.luau sur les deux places avant de rejouer le portique de sprint au clavier. Une petite correction de cap et une succession de diagonales sollicitent des branches différentes.
+
 ## Appuis et conduite · 2.31.0
 
 Footballers.runSpeed donne la vitesse de course à partir du profil et de la fatigue. Le match, la carrière et l’académie utilisent le même intégrateur. Match et Academy transmettent la possession constatée par le serveur à chaque pas, sans stocker un deuxième propriétaire sur le joueur. La course de l’IA vers une interception et les seuils de sprint aux portiques utilisent la même base. Le tacle glissé, le plongeon et les gestes spéciaux conservent leurs traitements propres.
