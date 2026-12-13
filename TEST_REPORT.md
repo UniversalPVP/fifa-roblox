@@ -1,5 +1,27 @@
 # Rapport de tests
 
+## Version 2.47.0 · Clubs et sélections · 13 décembre 2026
+
+### Parcours observés dans Roblox Studio
+
+- Place construit par Rojo et ouvert sans contournement de l’introduction. Tutoriel d’entrée terminé avec les commandes virtuelles PC, puis retour au menu. Fenêtre de jeu mesurée à 1919 × 1079 dans le simulateur 1080p. Captures encodées en 1920 × 1079. Treize images et trois extraits vidéo de Studio.
+- Carrière manager en Angleterre. Création de Westmere City, échange au poste de milieu avec Vesper Rive. Aymen Rocherac remplace Ben Elford pour 23,2 M€. Fiche vérifiée dans Composition, première journée simulée, classement contrôlé, lancement de la deuxième journée à Vale Road. Le modèle H07 porte le nom de la recrue et les couleurs du club 9. Engagement joué, puis interruption volontaire et retour au menu. L’effectif de match rapide conserve Ben Elford.
+- Match rapide. Consultation des jeunes, des notes de technique et du tirage de la Coupe des Comtés, puis du Trophée interclubs. Navigation jusqu’aux sélections. Quart de finale France – Japon joué en format une minute du coup d’envoi à la fin, commandes virtuelles ponctuelles, deux périodes, six mètres et reprises. Score final 0–2, élimination et retour au menu vérifiés. Ce résultat ne mesure pas l’équilibrage entre les équipes.
+- En cours de développement sur la copie locale, quart interclubs Redmill Town – Minato Waves terminé 0–3, retour et élimination vérifiés. Inspection dans le simulateur iPhone 13 du choix des nations, de la carrière et du passage en composition à l’aide de la souris virtuelle. Aucun essai tactile sur téléphone physique ni à la manette. Le décalage d’entrée du simulateur a été mesuré dans l’outil de test, sans décalage ajouté au jeu.
+- Sur la version finale, le contrôle des maillots en match a trouvé 22 joueurs et trois officiels, 499 maillages, 25 éléments textiles texturés et 527 liaisons. Une fenêtre de 240 images après l’enregistrement a donné 56,8 i/s en moyenne, médiane 16,74 ms, 95e centile 24,28 ms, maximum 33,82 ms. Cette mesure ponctuelle ne démontre ni gain de performance ni stabilité à 60 i/s sur d’autres machines.
+
+### Tests des modules de production
+
+- Studio, côté serveur. Les 319 contrôles de gameplay passent. Un tir rasant était capté au lieu d’être repoussé après introduction de la note de prise de balle. Trace sur 26 pas, plafonnement du seuil de prise sur les frappes rapides puis réussite du test d’origine. Les tests existants des deux carrières passent.
+- studio-world vérifie les 1 040 fiches uniques, les 208 places en sélection, les 200 jeunes du centre de formation, les compositions avec gardien et jeune appelés, les prix et les notes. Les notes moyennes des titulaires varient de 65,5 à 88. Les profils extrêmes testés en conduite à pleine course parcourent 11,67 et 14,37 studs en une seconde. À puissance commandée de 82 %, la vitesse de sortie mesurée varie de 96,27 à 108,36 studs/s entre les deux profils de frappe extrêmes.
+- Pour chaque club, six journées simulées en manager et six résultats injectés en carrière joueur, classement, adversaires et rechargement. Les 88 tableaux possibles ont été parcourus avec résultats imposés sur les tours du joueur, soit 240 transitions gagnantes et une élimination contrôlée par tableau. Ces tests de logique ne correspondent pas à 240 rencontres jouées.
+- studio-market vérifie 1 014 propositions au FC Valmontis, dont 318 finançables et 696 refusées. Transfert retrouvé en saison 2, résultat final protégé contre une seconde validation sur les 48 équipes. studio-profiles vérifie le transfert, le budget, un jeune titulaire du club 39, l’équipement, les réglages, les XP et la gestion du conflit de sauvegarde sur un adaptateur local. Un échec initial venait du partage accidentel de la table des plans par le test. Après séparation des données de test, le rechargement passe. Aucune erreur de jeu observée ensuite dans la console.
+- Hors Studio, Luau et Selene sur les fichiers modifiés, zéro erreur ou avertissement. Trois matchs de simulation complets avec le banc en ligne de commande. Les 319 scénarios, 27 situations d’IA, 17 de gardiens, 16 contrôles du tampon de replay et six de présentation des tirs au but passent.
+
+### Limites
+
+Les coupes rapides sont liées à la session. Les sélections sont constituées à partir des profils de base. Les divisions ne pratiquent pas de montée automatique. Le marché se limite à des échanges au même numéro et poste, avec indemnité et enveloppe de carrière. Les profils hors carrière ne vieillissent pas et leur forme est fixée au chargement du catalogue. Les 40 noms de stade s’appuient sur les quatre architectures de match. La reconnexion au service de données publié, un parcours intégral de coupe victorieuse à la manette et la revue visuelle de chaque combinaison de tenues restent à vérifier.
+
 ## Version 2.46.0 · Tenues et équipements · 13 décembre 2026
 
 **Parcours vérifiés dans Studio**

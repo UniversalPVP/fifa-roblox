@@ -3,7 +3,10 @@ local Config = require(ReplicatedStorage.PleinAxe.Config)
 
 local ManagerCareer = {}
 local version = 1
-local clubCount = #Config.Clubs
+local clubCount = Config.LeagueSize
+local function member(club, slot)
+	return Config.Leagues[Config.Clubs[club].league].members[slot]
+end
 local roundsPerLeg = clubCount - 1
 local totalRounds = roundsPerLeg * 2
 local maxScore = 199
@@ -17,18 +20,23 @@ local function integer(value, minimum, maximum): boolean
 	return type(value) == "number" and value >= minimum and value <= maximum and value % 1 == 0
 end
 
+local function quality(club, moves)
+	local attack, defense = 0, 0
+	local roster = Config.newTeam("H", club, 1, "4-3-3", moves)
+	for _, player in roster do
+		local stats = player.stats
+		attack += (stats.shooting + stats.passing + stats.dribble) / 3
+		defense += if player.keeper then stats.keeping else (stats.defense + stats.positioning) / 2
+	end
+	return { attack = attack / #roster, defense = defense / #roster }
+end
 do
 	local clubs = {}
-	for club = 1, clubCount do
-		clubs[club] = club
-		local attack, defense = 0, 0
-		local roster = Config.newTeam("H", club, 1, "4-3-3")
-		for _, player in roster do
-			local stats = player.stats
-			attack += (stats.shooting + stats.passing + stats.dribble) / 3
-			defense += if player.keeper then stats.keeping else (stats.defense + stats.positioning) / 2
+	for club = 1, Config.ClubCount do
+		if club <= clubCount then
+			clubs[club] = club
 		end
-		strength[club] = { attack = attack / #roster, defense = defense / #roster }
+		strength[club] = quality(club)
 	end
 	for round = 1, roundsPerLeg do
 		local first, second = {}, {}
@@ -45,7 +53,8 @@ do
 end
 
 local function fixtureFor(career, round: number, slot: number)
-	local fixture = fixtures[round][slot]
+	local pair = fixtures[round][slot]
+	local fixture = { home = member(career.club, pair.home), away = member(career.club, pair.away) }
 	local item = {
 		id = string.format("%d:%d:%d", career.season, round, slot),
 		round = round,
@@ -78,7 +87,9 @@ end
 
 local function simulate(career, fixture, slot: number): (number, number)
 	local random = randomFor(career, fixture.round, slot)
-	local home, away = strength[fixture.home], strength[fixture.away]
+	local ratings = career.ratings or {}
+	local home, away =
+		ratings[fixture.home] or strength[fixture.home], ratings[fixture.away] or strength[fixture.away]
 	return simulatedGoals(random, home.attack, away.defense, true),
 		simulatedGoals(random, away.attack, home.defense, false)
 end
@@ -114,7 +125,7 @@ local function savedScores(raw, round: number, club: number)
 	local scores = {}
 	for slot, fixture in fixtures[round] do
 		local score = raw[tostring(slot)]
-		if fixture.home ~= club and fixture.away ~= club then
+		if member(club, fixture.home) ~= club and member(club, fixture.away) ~= club then
 			if
 				type(score) ~= "table"
 				or not integer(score.home, 0, maxScore)
@@ -129,7 +140,7 @@ local function savedScores(raw, round: number, club: number)
 end
 
 function ManagerCareer.new(club: number, seed: number?)
-	if not integer(club, 1, clubCount) or (seed ~= nil and not integer(seed, 1, seedLimit)) then
+	if not integer(club, 1, Config.ClubCount) or (seed ~= nil and not integer(seed, 1, seedLimit)) then
 		return nil
 	end
 	return {
@@ -138,14 +149,56 @@ function ManagerCareer.new(club: number, seed: number?)
 		season = 1,
 		results = {},
 		history = {},
+		deals = {},
+		moves = {},
+		ratings = {},
+		budget = Config.Clubs[club].budget * 10,
 	}
+end
+
+-- Store only validated exchanges. No prices or stats accepted from the client.
+local function exchange(career, target, slot)
+	if
+		not integer(target, 1, Config.ClubCount)
+		or target == career.club
+		or not integer(slot, 1, Config.SquadSize)
+		or #career.deals >= 128
+	then
+		return false
+	end
+	local own = career.club
+	local a = Config.player(own, slot, career.moves)
+	local b = Config.player(target, slot, career.moves)
+	local fee = Config.fee(a, b)
+	if fee > career.budget or a.role ~= b.role then
+		return false
+	end
+	career.budget -= fee
+	career.moves[tostring(own * 100 + slot)] = math.floor(b.playerId / 100)
+	career.moves[tostring(target * 100 + slot)] = math.floor(a.playerId / 100)
+	table.insert(career.deals, { target = target, slot = slot })
+	return true
+end
+function ManagerCareer.trade(career, target, slot, revision)
+	if revision ~= #career.deals then
+		return nil
+	end
+	local copy = table.clone(career)
+	copy.moves, copy.deals, copy.ratings =
+		table.clone(career.moves), table.clone(career.deals), table.clone(career.ratings)
+	if not exchange(copy, target, slot) then
+		return nil
+	end
+	copy.ratings[career.club] = quality(career.club, copy.moves)
+	copy.ratings[target] = quality(target, copy.moves)
+	return copy
 end
 
 function ManagerCareer.load(raw)
 	if
 		type(raw) ~= "table"
 		or raw.version ~= version
-		or not integer(raw.club, 1, clubCount)
+		or not integer(raw.club, 1, Config.ClubCount)
 		or not integer(raw.seed, 1, seedLimit)
 		or not integer(raw.season, 1, maxSeason)
 		or type(raw.results) ~= "table"
@@ -155,7 +208,24 @@ function ManagerCareer.load(raw)
 	then
 		return nil
 	end
-	local career = { club = raw.club, seed = raw.seed, season = raw.season, results = {}, history = {} }
+	local career = ManagerCareer.new(raw.club, raw.seed)
+	career.season = raw.season
+	if raw.deals ~= nil then
+		if type(raw.deals) ~= "table" or #raw.deals > 128 then
+			return nil
+		end
+		for i = 1, #raw.deals do
+			local deal = raw.deals[i]
+			if type(deal) ~= "table" or not exchange(career, deal.target, deal.slot) then
+				return nil
+			end
+			career.ratings[deal.target] = true
+		end
+		career.ratings[career.club] = true
+		for team in career.ratings do
+			career.ratings[team] = quality(team, career.moves)
+		end
+	end
 	for index, result in raw.results do
 		if
 			not integer(index, 1, #raw.results)
@@ -183,7 +253,8 @@ function ManagerCareer.load(raw)
 		if
 			type(row) ~= "table"
 			or row.season ~= raw.season - #raw.history + index - 1
-			or not integer(row.champion, 1, clubCount)
+			or not integer(row.champion, 1, Config.ClubCount)
+			or Config.Clubs[row.champion].league ~= Config.Clubs[raw.club].league
 			or not integer(row.position, 1, clubCount)
 			or (row.champion == raw.club) ~= (row.position == 1)
 		then
@@ -201,6 +272,7 @@ function ManagerCareer.serialize(career)
 	end
 	return {
 		version = version,
+		deals = copyRows(career.deals),
 		club = career.club,
 		seed = career.seed,
 		season = career.season,
@@ -257,9 +329,10 @@ function ManagerCareer.advance(career, fixtureId: string?, clubGoals: number?, o
 end
 
 function ManagerCareer.snapshot(career)
-	local standings = {}
-	for club = 1, clubCount do
-		standings[club] = {
+	local standings, byClub = {}, {}
+	for i = 1, clubCount do
+		local club = member(career.club, i)
+		standings[i] = {
 			club = club,
 			played = 0,
 			wins = 0,
@@ -270,6 +343,7 @@ function ManagerCareer.snapshot(career)
 			difference = 0,
 			points = 0,
 		}
+		byClub[club] = standings[i]
 	end
 	local calendar = {}
 	local lastResult
@@ -290,8 +364,8 @@ function ManagerCareer.snapshot(career)
 					fixture.played = false
 				end
 				fixture.homeGoals, fixture.awayGoals = homeGoals, awayGoals
-				addResult(standings[fixture.home], homeGoals, awayGoals)
-				addResult(standings[fixture.away], awayGoals, homeGoals)
+				addResult(byClub[fixture.home], homeGoals, awayGoals)
+				addResult(byClub[fixture.away], awayGoals, homeGoals)
 			end
 			table.insert(calendar, fixture)
 		end
@@ -317,6 +391,9 @@ function ManagerCareer.snapshot(career)
 	return {
 		club = career.club,
 		season = career.season,
+		budget = career.budget,
+		moves = table.clone(career.moves),
+		revision = #career.deals,
 		round = math.min(#career.results + 1, totalRounds),
 		totalRounds = totalRounds,
 		complete = nextFixture == nil,
@@ -343,7 +420,9 @@ function ManagerCareer.newSeason(career)
 		history,
 		{ season = career.season, champion = tableAtFinish.standings[1].club, position = tableAtFinish.position }
 	)
-	return { club = career.club, seed = career.seed, season = career.season + 1, results = {}, history = history }
+	local nextSeason = table.clone(career)
+	nextSeason.season, nextSeason.results, nextSeason.history = career.season + 1, {}, history
+	return nextSeason
 end
 
 return table.freeze(ManagerCareer)

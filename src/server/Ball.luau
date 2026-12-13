@@ -605,7 +605,7 @@ function Ball:playerHit(actors, finish: Vector3, velocity: Vector3, at: number, 
 			bodyTime = torsoTime
 		end
 
-		local dribble = actor.stats.dribble
+		local dribble = actor.stats.control or actor.stats.dribble
 		local controlTime
 		local vertical = relativeVelocity.Y
 		if
@@ -619,7 +619,8 @@ function Ball:playerHit(actors, finish: Vector3, velocity: Vector3, at: number, 
 			local approachFacing = Math.unit(Math.planar(start)):Dot(actor.face)
 			local reach = Tune.ControlRadius * (if approachFacing < -0.5 then 0.79 else 1)
 			local thigh = vertical < -3 and approachFacing > 0.12
-			local height = Tune.ControlHeight + (if thigh then Tune.ThighReceptionMargin else 0)
+			local height = Tune.ControlHeight
+				+ (if thigh then Tune.ThighReceptionMargin + ((actor.stats.jump or 0.7) - 0.7) * 0.4 else 0)
 			controlTime = cylinderHit(start, ending, reach, 0, height)
 		end
 		local trapping = controlTime ~= nil and (bodyTime == nil or controlTime <= bodyTime)
@@ -653,7 +654,7 @@ end
 function Ball:resolvePlayer(receiver, axis: Vector3, trapping: boolean, actorVelocity: Vector3, time: number)
 	local relativeVelocity = self.vel - actorVelocity
 	if trapping then
-		local technique = receiver.stats.dribble
+		local technique = receiver.stats.control or receiver.stats.dribble
 		local cushioned = self.passFrom and self.passFrom.side == receiver.side and self.passFrom ~= receiver
 		local retained = if cushioned then 0.13 + (1 - technique) * 0.20 else 0.22 + (1 - technique) * 0.21
 		local carried = actorVelocity + Math.planar(relativeVelocity) * retained

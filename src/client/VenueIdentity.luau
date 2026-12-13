@@ -335,6 +335,11 @@ local function metropolis(root, id)
 		end
 	end
 end
+local signs = setmetatable({}, { __mode = "k" })
+function Identity.registerGround(root, label)
+	signs[root] = signs[root] or {}
+	table.insert(signs[root], { label, label.Text })
+end
 function Identity.build(root, id, make, text)
 	metropolis(root, id)
 	fixtures[root] = { scores = {}, colors = {}, mottos = {} }
@@ -355,6 +360,13 @@ function Identity.refresh(root, state)
 	local home, away = clubs[state.home], clubs[state.away]
 	if not home or not away then
 		return
+	end
+	if d.ground ~= state.groundClub then
+		d.ground = state.groundClub
+		local host = clubs[d.ground]
+		for _, entry in signs[root] or {} do
+			entry[1].Text = if host then host.stadium else entry[2]
+		end
 	end
 	if d.home ~= home or d.away ~= away then
 		d.home, d.away = home, away

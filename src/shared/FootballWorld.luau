@@ -1,0 +1,262 @@
+local data = require(script.Parent.WorldCatalog)
+local World = {}
+local traits = {
+	GB = {
+		{ "Gardien de ligne", { keeping = 0.055, reactions = 0.08 } },
+		{
+			"Libéro",
+			{ speed = 0.07, passing = 0.11, positioning = 0.055 },
+		},
+	},
+	DC = {
+		{ "Stoppeur", { strength = 0.083, defense = 0.065 } },
+		{
+			"Relanceur",
+			{ passing = 0.1, dribble = 0.04, positioning = 0.065 },
+		},
+	},
+	DG = {
+		{ "Piston", { speed = 0.07, stamina = 0.065, passing = 0.05 } },
+		{
+			"Latéral prudent",
+			{ defense = 0.085, positioning = 0.08 },
+		},
+	},
+	MDC = {
+		{ "Sentinelle", { strength = 0.07, defense = 0.085 } },
+		{
+			"Organisateur",
+			{ passing = 0.085, agility = 0.05, dribble = 0.06 },
+		},
+	},
+	MC = {
+		{ "Relayeur", { stamina = 0.08, defense = 0.07, speed = 0.04 } },
+		{
+			"Créateur",
+			{ passing = 0.07, dribble = 0.09, agility = 0.055 },
+		},
+	},
+	AG = {
+		{ "Ailier de ligne", { speed = 0.075, passing = 0.08 } },
+		{
+			"Dribbleur",
+			{ balance = 0.085, dribble = 0.095, agility = 0.065 },
+		},
+	},
+	BU = {
+		{ "Pivot", { strength = 0.145, power = 0.08, balance = 0.06, speed = -0.045 } },
+		{ "Finisseur", { shooting = 0.085, acceleration = 0.08, positioning = 0.05 } },
+	},
+}
+traits.DD, traits.AD = traits.DG, traits.AG
+
+local function identity(club, id, style, venue, rep, ground)
+	local t = data.styles[style]
+	club.players, club.id, club.stadium, club.venue, club.reputation = {}, id, ground, venue, rep
+	club.budget = math.floor(1.6 + (rep / 100) ^ 6 * 186)
+	club.style, club.motto, club.talent = club.style or t[1], club.motto or t[2], club.talent or t[3]
+	club.shape = { width = t[4], tempo = t[5], press = t[6] }
+end
+local function kit(name, code, city, primary, trim, away, third)
+	local hex = Color3.fromHex
+	local color = hex(primary)
+	local function contrast(c)
+		return if c.R * 0.299 + c.G * 0.587 + c.B * 0.114 > 0.58 then hex("122032") else hex("F2F4EC")
+	end
+	return {
+		name = name,
+		code = code,
+		city = city,
+		roster = {},
+		color = color,
+		accent = hex(trim),
+		awayColor = hex(away),
+		awayAccent = contrast(hex(away)),
+		thirdColor = hex(third),
+		thirdAccent = contrast(hex(third)),
+	}
+end
+
+local function player(config, club, slot, role, nation, name, profiles, base, keys, skins, hairs)
+	local id = club.id * 100 + slot
+	local r = Random.new(id * 31337)
+	local youth = slot >= 22
+	local age = if youth then r:NextInteger(16, 20) else r:NextInteger(20, if role == "GB" then 36 else 33)
+	local form = r:NextInteger(56, 96)
+	local trait = traits[role][r:NextInteger(1, 2)]
+	local build = if trait[1] == "Pivot" or trait[1] == "Stoppeur"
+		then 3
+		elseif trait[1] == "Dribbleur" then 2
+		else r:NextInteger(1, 3)
+	local level = (club.reputation - 76) * 0.0042
+		+ r:NextNumber(-0.056, 0.061)
+		+ (form - 76) * 0.0015
+		- (if youth then 0.125 elseif slot > 16 then 0.083 elseif slot > 11 then 0.045 else 0)
+	local stats = {}
+	for _, key in keys do
+		local bonus = (profiles[role][key] or 0) + (club.talent[key] or 0) + (trait[2][key] or 0)
+		stats[key] = math.clamp(base[key] + bonus + level + r:NextNumber(-0.044, 0.044), 0.04, 0.98)
+	end
+	local function skill(v)
+		return math.clamp(v + r:NextNumber(-0.052, 0.052), 0.05, 0.99)
+	end
+	stats.shortPass = skill(stats.passing * 0.8 + stats.balance * 0.2)
+	stats.longPass = skill(stats.passing + (role == "MDC" and 0.05 or -0.035))
+	stats.crossing = skill(
+		stats.passing
+			+ (if role == "AG" or role == "AD" or role == "DG" or role == "DD" then 0.07 else -0.065)
+			+ (club.style == "Couloirs" and 0.065 or 0)
+	)
+	stats.control = skill(stats.dribble * 0.62 + stats.passing * 0.38)
+	stats.jump =
+		skill(stats.strength * 0.64 + stats.agility * 0.36 + (if role == "DC" or role == "GB" then 0.07 else 0))
+	stats.tackle = skill(stats.defense * 0.78 + stats.strength * 0.22)
+	stats.anticipation = skill(stats.positioning * 0.65 + stats.reactions * 0.35)
+	stats.interception = skill(stats.defense * 0.68 + stats.anticipation * 0.32)
+	stats.diving = skill(stats.keeping * 0.76 + stats.agility * 0.24)
+	stats.handling = skill(stats.keeping)
+	stats.distribution = skill(stats.passing)
+	local sum = 0
+	local weights = if role == "GB"
+		then { "diving", "handling", "keeping", "reactions", "positioning", "distribution" }
+		elseif role == "DC" or role == "MDC" then {
+			"tackle",
+			"interception",
+			"strength",
+			"positioning",
+			"anticipation",
+			"passing",
+		}
+		elseif role == "BU" then { "shooting", "power", "positioning", "control", "acceleration", "balance" }
+		elseif role == "DD" or role == "DG" then {
+			"tackle",
+			"speed",
+			"stamina",
+			"interception",
+			"crossing",
+			"positioning",
+		}
+		else { "speed", "agility", "control", "passing", "dribble", "stamina" }
+	for _, k in weights do
+		sum += stats[k]
+	end
+	local rating = math.round(sum * 100 / #weights)
+	local potential = math.min(99, rating + math.floor(math.max(0, 27 - age) * r:NextNumber(0.85, 2.1)))
+	local reputation = math.round(rating * 0.7 + club.reputation * 0.3)
+	local value = math.max(
+		1,
+		math.round(
+			10 ^ (1 + (rating - 55) / 22)
+				* (1 + (potential - rating) * 0.034)
+				* math.clamp(1 - (age - 27) * 0.081, 0.32, 1.14)
+		)
+	)
+	local p = {
+		playerId = id,
+		role = role,
+		name = name,
+		nation = nation,
+		nationality = data.countries[nation][2],
+		age = age,
+		form = form,
+		bodyBuild = build,
+		archetype = trait[1],
+		skin = skins[r:NextInteger(1, #skins)],
+		hair = hairs[r:NextInteger(1, #hairs)],
+		foot = if role == "DG" or r:NextNumber() < 0.27 then "G" else "D",
+		rating = rating,
+		potential = potential,
+		reputation = reputation,
+		value = value,
+		stats = table.freeze(stats),
+	}
+	config.Players[id] = table.freeze(p)
+	return p
+end
+function World.populate(config, bench, profiles, base, keys, skins, hairs)
+	local clubs = config.Clubs
+	config.Leagues, config.Players, config.LeagueSize, config.ClubCount = {}, {}, 4, #data.clubs
+	local pools, words, used = {}, {}, {}
+	for i, set in data.names do
+		words[i] = { string.split(set[1], " "), string.split(set[2], " ") }
+		pools[i] = {}
+	end
+	for _, club in clubs do
+		for _, name in club.roster do
+			used[name] = true
+		end
+	end
+	local function unique(nation, id)
+		local first, last = table.unpack(words[nation])
+		for step = 0, #first * #last - 1 do
+			local key = (id * 131 + step * 37) % (#first * #last)
+			local name = first[key % #first + 1] .. " " .. last[math.floor(key / #first) + 1]
+			if not used[name] then
+				used[name] = true
+				return name
+			end
+		end
+		error("Lexique épuisé")
+	end
+	for l, row in data.leagues do
+		local country, title, division, start = table.unpack(row)
+		local league = {
+			name = title,
+			country = data.countries[country][1],
+			nation = country,
+			division = division,
+			cup = data.countries[country][6],
+			members = {},
+		}
+		config.Leagues[l] = league
+		for i = start, start + config.LeagueSize - 1 do
+			local c = data.clubs[i]
+			local club = clubs[i] or kit(table.unpack(c, 1, 7))
+			identity(club, i, c[9], c[10], c[8], c[11])
+			club.league, club.country, club.groupName = l, league.country, league.country .. " · " .. title
+			clubs[i] = club
+			table.insert(league.members, i)
+			for slot = 1, config.SquadSize do
+				local role = if slot <= 11 then config.Formations["4-3-3"][slot].role else bench[slot - 11]
+				local nation = country
+				-- Rotate the guaranteed domestic place by role. Every nation can field
+				-- a full side without making a whole club exclusively domestic.
+				if
+					(i - start) ~= slot % config.LeagueSize
+					and (slot * 7 + i * 11) % 10 < (if club.reputation > 81 then 5 else 3)
+				then
+					nation = (country - 1 + 1 + (slot * 11 + i * 3) % 7) % 8 + 1
+				end
+				local name = club.roster[slot] or unique(nation, i * 100 + slot)
+				local p = player(config, club, slot, role, nation, name, profiles, base, keys, skins, hairs)
+				club.players[slot], club.roster[slot] = p, name
+				local pool = pools[nation]
+				pool[slot] = pool[slot] or {}
+				table.insert(pool[slot], p)
+			end
+		end
+	end
+	-- Same player record and squad number in both squads. Slots are never copied.
+	for n, row in data.countries do
+		local i = config.ClubCount + n
+		local c = kit(row[1], row[2], row[1], row[3], row[4], row[5], "20212F")
+		identity(c, i, row[8], 4, 90, row[7])
+		c.national, c.country, c.groupName, c.budget = true, row[1], "Sélections nationales", 0
+		local total = 0
+		for slot, pool in ipairs(pools[n]) do
+			local best = pool[1]
+			for _, p in pool do
+				if p.rating > best.rating then
+					best = p
+				end
+			end
+			c.players[slot], c.roster[slot] = best, best.name
+			if slot <= 11 then
+				total += best.rating
+			end
+		end
+		c.reputation = math.round(total / 11)
+		clubs[i] = c
+	end
+end
+return World

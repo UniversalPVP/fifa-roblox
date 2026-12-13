@@ -61,6 +61,31 @@ function MenuIcons.set(icon: ImageLabel, name: string, color: Color3)
 	end
 end
 
+local Crest = require(game:GetService("ReplicatedStorage").PleinAxe.ClubCrest)
+local emblems = {}
+function MenuIcons.club(icon, club)
+	local content = emblems[club.id]
+	if content == nil then
+		local ok, value = pcall(function()
+			local size = Vector2.new(64, 64)
+			local image = game:GetService("AssetService"):CreateEditableImage({ Size = size })
+			local pixels = buffer.create(64 * 64 * 4)
+			Crest.draw(pixels, 64, 5, 5, 54, club.id, club.color, club.accent)
+			image:WritePixelsBuffer(Vector2.zero, size, pixels)
+			return Content.fromObject(image)
+		end)
+		content = ok and value or false
+		emblems[club.id] = content
+	end
+	icon:SetAttribute("PleinAxeIcon", nil)
+	icon.Visible = content ~= false
+	if content then
+		icon.ImageRectSize, icon.ImageRectOffset = Vector2.zero, Vector2.zero
+		icon.ImageColor3 = Color3.new(1, 1, 1)
+		icon.ImageContent = content
+	end
+end
+
 function MenuIcons.mount(
 	parent: GuiObject,
 	name: string,

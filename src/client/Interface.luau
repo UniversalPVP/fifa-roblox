@@ -5,6 +5,7 @@ local TweenService = game:GetService("TweenService")
 local UIS = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage.PleinAxe
+local Cups = require(Shared.Cups)
 local BroadcastTune = require(Shared.Constants).Broadcast
 local Catalog = require(Shared.AcademyCatalog)
 local ControlStudio = require(script.Parent.ControlStudio)
@@ -605,13 +606,32 @@ function Interface:keyboardOverlay(key, page, fallback)
 	return true
 end
 
+function Interface:cupPreview()
+	local kind = self.cupKind
+	if not kind then
+		return nil
+	end
+	local active = self.currentCup
+	if active and active.home == self.config.home and active.kind == kind then
+		return active
+	end
+	local draw = Cups.new(self.config.home, kind)
+	if draw then
+		return Cups.view(draw)
+	end
+	return nil
+end
 function Interface:changeClub(field, other, step)
 	local config = self.config
 	local index = cycle(config[field], step, #self.clubs)
-	if index == config[other] then
+	if index == config[other] and not self.cupKind then
 		index = cycle(index, step, #self.clubs)
 	end
 	config[field] = index
+	if field == "home" and self.cupKind then
+		self.cupKind = if self.clubs[index].national then 3 elseif self.cupKind == 3 then 1 else self.cupKind
+	end
+	config.awayKit = self.sharedConfig.awayKit(config.home, config.homeKit, config.away, config.awayKit)
 	self:refreshConfig()
 	self:saveTeam()
 end
@@ -635,10 +655,47 @@ function Interface:makeClubCard(parent, side, caption, x, y)
 	local kitButton
 	kitButton = button(slot, "Tenue", "Tenue 01", 136, 76, 104, 32, false, function()
 		self.config[kitField] = cycle(self.config[kitField], 1, 3)
+		if indexField == "away" and self.cupKind then
+			local preview = self:cupPreview()
+			if preview and preview.opponent then
+				local old = self.sharedConfig.awayKit(
+					self.config.home,
+					self.config.homeKit,
+					preview.opponent,
+					cycle(self.config[kitField], -1, 3)
+				)
+				for _ = 1, 2 do
+					if
+						self.sharedConfig.awayKit(
+							self.config.home,
+							self.config.homeKit,
+							preview.opponent,
+							self.config[kitField]
+						) ~= old
+					then
+						break
+					end
+					self.config[kitField] = cycle(self.config[kitField], 1, 3)
+				end
+			end
+		end
 		self:refreshConfig()
 		self:saveTeam()
 	end)
 	kitButton.TextSize = 13
+	local group = button(slot, "Ligue", "", 248, 76, 124, 32, false, function()
+		local src = self.config[indexField]
+		local league = self.clubs[src].league
+		local nextGroup = if not league
+			then 1
+			elseif self.sharedConfig.Leagues[league + 1] then self.sharedConfig.Leagues[league + 1].members[1]
+			else self.sharedConfig.ClubCount + 1
+		if nextGroup == self.config[otherField] and not self.cupKind then
+			nextGroup += 1
+		end
+		self:changeClub(indexField, otherField, nextGroup - src)
+	end)
+	group.TextSize = 13
 	local previous = button(slot, "Precedent", "‹", 0, 36, 40, 48, false, function()
 		self:changeClub(indexField, otherField, -1)
 	end)
@@ -655,6 +712,8 @@ function Interface:makeClubCard(parent, side, caption, x, y)
 		detail = detail,
 		name = name,
 		kitButton = kitButton,
+		group = group,
+		arrows = { previous, following },
 		caption = caption,
 	}
 end
@@ -911,7 +970,23 @@ function Interface:buildMenu()
 	end)
 	label(options, "FormatLabel", "FORMAT", 603, 299, 482, 18, 12, gray, true)
 	self.format = button(options, "Format", "", 603, 321, 482, 40, false, function()
-		self.config.overtime = not self.config.overtime
+		if self.cupKind then
+			self.cupKind = if self.cupKind == 1 then 2 else nil
+			if not self.cupKind and self.config.home == self.config.away then
+				self.config.away = cycle(self.config.home, 1, #self.clubs)
+				self.config.awayKit = self.sharedConfig.awayKit(
+					self.config.home,
+					self.config.homeKit,
+					self.config.away,
+					self.config.awayKit
+				)
+			end
+		elseif self.config.overtime then
+			self.cupKind = if self.clubs[self.config.home].national then 3 else 1
+			self.config.overtime = false
+		else
+			self.config.overtime = true
+		end
 		self:refreshConfig()
 		self:saveTeam()
 	end)
@@ -944,6 +1019,11 @@ function Interface:buildMenu()
 	local career = frame(content, "Career", 0, 0, 1116, 580, ink, 1)
 	self.manager = ManagerCareerUI.new(career, self.sharedConfig, self.send, function()
 		return self.config.home
+	end, function(snapshot)
+		self.teamManagement.managerRoster = snapshot
+		self.teamManagement.rosterHome = nil
+		self.teamManagement:refresh()
+		self:selectPage("Tactics", "content")
 	end)
 	local playerCareer = frame(content, "PlayerCareer", 0, 0, 1116, 580, ink, 1)
 	self.playerCareer = PlayerCareerUI.new(playerCareer, self.sharedConfig, self.send, function()
@@ -1442,6 +1522,12 @@ function Interface:saveTeam()
 	for club, plan in self.teamManagement.plans do
 		team.plans[tostring(club)] = plan
 	end
+	local editor = self.teamManagement
+	if editor.managerRoster and editor.home ~= team.home then
+		team.plans[tostring(editor.home)] = { lineup = team.lineup, instructions = team.instructions }
+		local quick = editor.plans[team.home]
+		team.lineup, team.instructions = quick.lineup, quick.instructions
+	end
 	self.savePreferences({ team = team })
 end
 
@@ -1463,21 +1549,33 @@ function Interface:refreshSettings()
 end
 
 function Interface:refreshConfig()
+	local cup = self:cupPreview()
+	local draw = cup and (if cup.finished then Cups.view(Cups.new(cup.home, cup.kind)) else cup)
+	local away = if draw then draw.opponent else self.config.away
+	local awayKit = if draw
+		then self.sharedConfig.awayKit(self.config.home, self.config.homeKit, away, self.config.awayKit)
+		else self.config.awayKit
 	for index, spec in ipairs({
 		{ self.homeCard, self.config.home, self.config.homeKit },
-		{ self.awayCard, self.config.away, self.config.awayKit },
+		{ self.awayCard, away, awayKit },
 	}) do
 		local card = spec[1]
 		local club = self.clubs[spec[2]]
 		card.name.Text = club.name
-		card.detail.Text = card.caption
+		local fixed = index == 2 and draw ~= nil
+		card.detail.Text = club.groupName .. "   ·   " .. club.reputation
+		card.group.Text = if fixed then "Tirage" elseif club.national then "Nations   ›" else "Championnat   ›"
+		card.group.Visible = not fixed
+		for _, arrow in card.arrows do
+			arrow.Visible = not fixed
+		end
 		card.code.Text = club.code
-		local primary, accent = kit(club, spec[3])
+		local primary = kit(club, spec[3])
 		card.swatch.BackgroundColor3 = primary
 		local signature = club.code .. tostring(spec[3])
 		if card.signature ~= signature then
 			card.signature = signature
-			MenuIcons.set(card.mark, "Club" .. club.code, accent)
+			MenuIcons.club(card.mark, club)
 			card.code.TextColor3 = primary.R + primary.G + primary.B > 1.65 and ink or ice
 		end
 		local fixture = self.fixtureBadges[index]
@@ -1485,22 +1583,33 @@ function Interface:refreshConfig()
 			fixture.signature = signature
 			fixture.badge.BackgroundColor3 = primary
 			fixture.name.Text = club.name
-			MenuIcons.set(fixture.mark, "Club" .. club.code, accent)
+			MenuIcons.club(fixture.mark, club)
 		end
 		card.kitButton.Text = ({ "Domicile", "Extérieur", "Alternative" })[spec[3]]
 	end
 	self.difficulty.Text = difficultyNames[self.config.difficulty]
 	self.duration.Text = tostring(self.config.duration) .. " min"
-	self.format.Text = if self.config.overtime
-		then "Coupe  ·  Prolongation et tirs au but"
-		else "Match simple  ·  Match nul possible"
+	self.format.Text = if cup
+		then cup.name .. "   ·   " .. cup.stage .. "   ›"
+		elseif self.config.overtime then "Match à élimination directe   ›"
+		else "Match simple   ·   Choisir une coupe   ›"
 	local shirt, trim = kit(self.clubs[self.config.home], self.config.homeKit)
 	self.menuScene.player:setKit(shirt, trim)
 	self.matchFacts[1].Text = difficultyNames[self.config.difficulty]
 	self.matchFacts[2].Text = string.format("%d min", self.config.duration)
-	self.matchFacts[3].Text = if self.config.overtime then "Coupe" else "Match simple"
+	self.matchFacts[3].Text = if cup then cup.stage elseif self.config.overtime then "Coupe" else "Match simple"
 	local selected = self.venues[self.venueChoice]
-	self.venueButton.Text = (if selected then selected.name else "Stade automatique") .. "   ›"
+	self.venueButton.Text = (
+		if selected
+			then selected.name
+			elseif draw and draw.stage == "Finale" then self.venues[4].name
+			else self.clubs[self.config.home].stadium
+	) .. "   ›"
+	self.setupPlay.Libelle.Text = if cup and cup.finished
+		then "Rejouer la coupe"
+		elseif cup then "Jouer le tour"
+		else "Lancer le match"
+	self.play.Libelle.Text = self.setupPlay.Libelle.Text
 	self.teamManagement:refresh()
 	self:refreshSettings()
 end
@@ -1655,6 +1764,11 @@ function Interface:selectPage(page, focus, cue)
 		self.deferredMenuFocus = nil
 		self.lab.diagram:release()
 	end
+	if page ~= "Tactics" and self.teamManagement.managerRoster then
+		self.teamManagement.managerRoster = nil
+		self.teamManagement.rosterHome = nil
+		self.teamManagement:refresh()
+	end
 	self.menuPage = page
 	if changed and page == "Controls" then
 		local device = ControlGlyphs.activeDevice()
@@ -1709,6 +1823,9 @@ function Interface:start(mode, drill)
 	self.startPending = self.menu.Visible
 	local config = table.clone(self.config)
 	config.venue = self.venueChoice
+	if not mode or mode == "Match" then
+		config.cupKind = self.cupKind
+	end
 	config.mode = mode or "Match"
 	config.drill = drill
 	self.send("Start", config)
@@ -2308,6 +2425,12 @@ function Interface:updateState(state)
 	self.activeState = state
 	self.menu.Visible = phase == "Menu"
 	if menuHandoff then
+		if self.menu.Visible then
+			self.currentCup = state.cup
+			if self.cupKind then
+				self:refreshConfig()
+			end
+		end
 		self.menuScene:setVisible(self.menu.Visible)
 		self.pageMotion:finish()
 
@@ -2501,11 +2624,21 @@ function Interface:updateState(state)
 			else ""
 		self.overlayPrimaryCaption.Text = if not fulltime
 			then "Reprendre"
+			elseif state.cupOutcome then (if state.cupOutcome.finished
+				then "Rejouer la coupe"
+				else "Jouer le tour suivant")
 			elseif state.careerMatch or state.isPlayerCareer then "Reprendre la carrière"
 			else "Rejouer"
 		local progress = state.playerCareerResult
-		self.playerCareerSummary.Visible = fulltime and progress ~= nil
-		if progress then
+		self.playerCareerSummary.Visible = fulltime and (progress ~= nil or state.cupOutcome ~= nil)
+		if state.cupOutcome then
+			self.playerCareerSummary.Text = state.cupOutcome.stage
+				.. (
+					if state.cupOutcome.finished
+						then ""
+						else "    ·    " .. self.clubs[state.cupOutcome.opponent].code
+				)
+		elseif progress then
 			local rating = if progress.rating
 				then string.format("   ·   Note %.1f/10", progress.rating / 10)
 				else ""

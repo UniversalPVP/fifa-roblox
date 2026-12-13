@@ -1,7 +1,7 @@
 local Config = require(script.Parent.Config)
 
 local Rules = {}
-Rules.MatchesPerSeason = (#Config.Clubs - 1) * 2
+Rules.MatchesPerSeason = (Config.LeagueSize - 1) * 2
 Rules.XPPerLevel = 100
 Rules.MaxMatchXP = 270
 Rules.MaxMatchStat = 999

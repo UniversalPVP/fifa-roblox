@@ -327,7 +327,10 @@ function Kit.torso(model, driver, actor, shortColor, width, arms, legs, head)
 		"shirt",
 		{ Gauche = arms[1], Droite = arms[2], Ourlet = driver }
 	)
-	top:SetAttribute("PrintDesign", if actor.official then 0 elseif actor.keeper then 5 else actor.clubIndex or 1)
+	top:SetAttribute(
+		"PrintDesign",
+		if actor.official then 0 elseif actor.keeper then 5 else 100 + (actor.clubIndex or 1)
+	)
 	top:SetAttribute("PrintNumber", actor.number or 0)
 	top:SetAttribute("PrintName", Print.surname(actor.name))
 	top:SetAttribute("Cut", style)

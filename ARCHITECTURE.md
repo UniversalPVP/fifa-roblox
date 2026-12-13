@@ -1,5 +1,15 @@
 # Architecture
 
+## Monde footballistique · 2.47.0
+
+Config expose les clubs, divisions et joueurs. Les quatre clubs d’origine conservent leurs identifiants. WorldCatalog fixe les lignes de club, pays, noms, stades, couleurs et styles. FootballWorld construit le catalogue déterministe une fois par environnement Luau. Chaque profil est identifié par 100 × club d’origine + numéro. Les sélections choisissent les meilleurs profils éligibles numéro par numéro et réutilisent les fiches de club. Le numéro conserve la morphologie et la graine du visage. Ajouter un club exige de préserver les identifiants de sauvegarde et de compléter une division de quatre. Ne pas réordonner les pays et les clubs existants.
+
+Les acteurs reçoivent une copie des notes. Le moteur applique le profil collectif à la largeur, au pressing et à la progression. La qualité de passe dépend du type et de la distance. ClubCrest dessine le même blason en mémoire pour le menu et l’atlas textile. Quatre architectures sont partagées. Le nom du terrain du club receveur est transmis par son identifiant et réutilisé sur les panneaux et à la présentation. Le choix manuel d’enceinte en match rapide est prioritaire.
+
+ManagerCareer traduit les quatre places locales du calendrier vers les identifiants globaux de la division. Le format historique reste lisible. Le serveur valide le club, la révision, le poste, le budget et le numéro des échanges. Il rejoue au chargement un journal borné à 128 opérations et reconstruit les effectifs et les forces des clubs concernés. Une entrée absente signifie zéro transfert. Les anciennes journées conservent leurs scores. La simulation des rencontres utilise le onze de base avec ses recrues.
+
+Cups prépare un tirage déterministe commun à la prévisualisation et au serveur. Le serveur impose l’adversaire et la prolongation, avance une fois à la fin du match et utilise le vainqueur de la séance en cas de tirs au but. Une sortie avant la fin ne valide aucun tour. Le tournoi est propre à une session et distinct des sauvegardes des deux carrières.
+
 ## Équipement · 2.46.0
 
 - PlayerEquipment définit cinq indices dans un code indépendant de PlayerDesign. PlayerIdentity vérifie les bornes. Les anciens profils sans équipement restent acceptés. Config.kitColors traite les trois jeux de couleurs et la tenue du gardien. Seuls les choix de l’atelier sont personnels.

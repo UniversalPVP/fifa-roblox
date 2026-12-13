@@ -141,17 +141,23 @@ end
 function Match:createTeams(previewOnly: boolean?)
 	self.selectionPreview = nil
 	self.arena.footballers:ClearAllChildren()
-	self.home = Config.newTeam("H", self.homeClub, self.homeKit, self.formation)
-	self.away = Config.newTeam("A", self.awayClub, self.awayKit, "4-3-3")
-	local bench = Config.newBench("H", self.homeClub, self.homeKit)
+	local moves = self.options and self.options.moves
+	self.home = Config.newTeam("H", self.homeClub, self.homeKit, self.formation, moves)
+	self.away = Config.newTeam("A", self.awayClub, self.awayKit, "4-3-3", moves)
+	local bench = Config.newBench("H", self.homeClub, self.homeKit, moves)
 	if self.options and self.mode == "Match" then
 		self.home, bench =
 			Lineup.apply(self.home, bench, self.options.lineup, self.options.instructions, self.formation)
 	end
+	-- Reserve and academy players may start through the saved XI. Only five substitutes travel.
+	local awayBench = Config.newBench("A", self.awayClub, self.awayKit, moves)
+	for i = #bench, Config.SubstitutionLimit + 1, -1 do
+		bench[i], awayBench[i] = nil, nil
+	end
 	self.playerCareerActor = if self.playerCareer
 		then Config.customizeCareerPlayer(self.home, bench, self.playerCareer)
 		else nil
-	self.substitutions = Substitutions.new(bench, Config.newBench("A", self.awayClub, self.awayKit))
+	self.substitutions = Substitutions.new(bench, awayBench)
 	self.actors = table.clone(self.home)
 	for _, actor in self.away do
 		table.insert(self.actors, actor)
@@ -1499,7 +1505,9 @@ function Match:releaseKick(kick)
 			return false
 		end
 	end
-	local quality = if isShot then actor.stats.shooting else actor.stats.passing
+	local quality = if isShot
+		then actor.stats.shooting
+		else Config.passRating(actor, kind, if target then (target.pos - ball.pos).Magnitude else power * 76)
 	local error = (1 - quality)
 		* (
 			if plannedPass
@@ -1949,7 +1957,7 @@ function Match:stepKeeperSave(actor, plan, predictedContact: Vector3?)
 	then
 		self:markReplay("Save", ball.pos, actor, ball.lastTouch, actor.side)
 	end
-	if plan.grip and (speed < 48 + actor.stats.keeping * 13 or plan.smother) then
+	if plan.grip and (speed < 48 + (actor.stats.handling or actor.stats.keeping) * 13 or plan.smother) then
 		plan.caught = ball.pos
 		plan.gripAt = time
 		actor.keeperHoldPoint = ball.pos

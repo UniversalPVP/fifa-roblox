@@ -25,6 +25,8 @@ local host, budgets = nil, {}
 local pendingMove
 local Venues = require(Shared.Venues)
 local venueId, rotation = 2, 0
+local Cups = require(Shared.Cups)
+local cup, cupInPlay, cupOutcome, groundClub
 local careerMatch
 local playerCareerMatch
 local accumulator, snapshotTime, renderTime = 0, 0, 0
@@ -148,6 +150,12 @@ local function sendState(player)
 	data.motionEpoch = motion:sync(match)
 	debug.profileend()
 	data.venue = venueId
+	if data.phase ~= "Menu" then
+		data.groundClub = groundClub
+	end
+	if data.phase == "Fulltime" then
+		data.cupOutcome = cupOutcome
+	end
 	data.sentAt = workspace:GetServerTimeNow()
 	local function to(user)
 		local current = table.clone(data)
@@ -158,6 +166,9 @@ local function sendState(player)
 		end
 		local profile = Profiles.get(user.UserId)
 		if current.isHost and data.phase == "Menu" then
+			if cup then
+				current.cup = Cups.view(cup)
+			end
 			current.introPending = profile.introStep < #Catalog.Intro
 		end
 		if budget.profileLoaded and budget.persistence ~= profile.persistence then
@@ -223,6 +234,7 @@ Players.PlayerRemoving:Connect(function(player)
 	budgets[player] = nil
 	task.spawn(Profiles.release, player.UserId)
 	if player == host then
+		cup, cupInPlay, cupOutcome = nil, nil, nil
 		pendingMove = nil
 		careerMatch = nil
 		playerCareerMatch = nil
@@ -248,7 +260,12 @@ local function careerCommand(player, verb, data)
 	if verb == "CareerNew" and not career then
 		Profiles.updateCareer(player.UserId, ManagerCareer.new(data.club))
 	elseif career then
-		if verb == "CareerSim" then
+		if verb == "CareerTrade" then
+			local result = ManagerCareer.trade(career, data.target, data.slot, data.revision)
+			if result then
+				Profiles.updateCareer(player.UserId, result)
+			end
+		elseif verb == "CareerSim" then
 			Profiles.updateCareer(player.UserId, ManagerCareer.advance(career))
 		elseif verb == "CareerSeason" then
 			Profiles.updateCareer(player.UserId, ManagerCareer.newSeason(career))
@@ -263,8 +280,12 @@ local function careerCommand(player, verb, data)
 				if plan then plan.lineup else nil, if plan then plan.instructions else nil
 			team.home, team.away, team.overtime = career.club, fixture.opponent, false
 			careerMatch = { userId = player.UserId, fixture = fixture.id, career = career }
-			venueId = Venues.career(career.season, fixture.round, #Config.Clubs)
-			match:start(options(team, match), true)
+			groundClub = fixture.home
+			venueId = Config.Clubs[fixture.home].venue
+			local setup = options(team, match)
+			setup.moves = career.moves
+			setup.awayKit = Config.awayKit(setup.home, setup.homeKit, setup.away, setup.awayKit)
+			match:start(setup, true)
 		end
 	end
 end
@@ -334,7 +355,9 @@ local function playerCareerCommand(player, verb, data, budget)
 			local setup = options(team, match)
 			setup.playerCareer = PlayerCareer.startingPlayer(career, profile.playerCareerName)
 			playerCareerMatch = { userId = player.UserId, fixture = fixture.id, career = career }
-			venueId = Venues.career(career.schedule.season, fixture.round, #Config.Clubs)
+			groundClub = fixture.home
+			venueId = Config.Clubs[fixture.home].venue
+			setup.awayKit = Config.awayKit(setup.home, setup.homeKit, setup.away, setup.awayKit)
 			match:start(setup, true)
 		end
 	end
@@ -528,9 +551,32 @@ Command.OnServerEvent:Connect(function(player, verb, payload)
 		careerMatch = nil
 		playerCareerMatch = nil
 		local setup = options(data, match)
+		cupInPlay, cupOutcome, groundClub = nil, nil, nil
+		if setup.mode == "Match" and (data.cupKind == 1 or data.cupKind == 2 or data.cupKind == 3) then
+			if not cup or cup.result or cup.home ~= setup.home or cup.kind ~= data.cupKind then
+				cup = Cups.new(setup.home, data.cupKind)
+			end
+			if cup then
+				setup.away, setup.overtime = cup.entrants[2], true
+				setup.awayKit = Config.awayKit(setup.home, setup.homeKit, setup.away, setup.awayKit)
+				cupInPlay = cup
+			end
+		end
 		venueId, rotation = Venues.quick(setup.mode, setup.overtime, data.venue, rotation)
+		if setup.mode == "Match" and (not Math.finite(data.venue) or data.venue == 0) then
+			if not cupInPlay or #cup.entrants > 2 then
+				groundClub = setup.home
+			end
+			venueId = if cupInPlay and #cup.entrants == 2 then 4 else Config.Clubs[setup.home].venue
+		end
 		match:start(setup, true)
-	elseif verb == "CareerNew" or verb == "CareerPlay" or verb == "CareerSim" or verb == "CareerSeason" then
+	elseif
+		verb == "CareerNew"
+		or verb == "CareerPlay"
+		or verb == "CareerSim"
+		or verb == "CareerSeason"
+		or verb == "CareerTrade"
+	then
 		careerCommand(player, verb, data)
 	elseif
 		verb == "PlayerNew"
@@ -568,6 +614,7 @@ Command.OnServerEvent:Connect(function(player, verb, payload)
 	then
 		match:applyTactics(options(data, match))
 	elseif verb == "Menu" then
+		cupInPlay, cupOutcome = nil, nil
 		careerMatch = nil
 		playerCareerMatch = nil
 		match:menu()
@@ -649,6 +696,12 @@ RunService.Heartbeat:Connect(function(frameTime)
 			match:menu()
 			sendState()
 		end
+	end
+	if cupInPlay and match.phase == "Fulltime" then
+		local won = if match.shootout then match.shootout.winner == "H" else match.score[1] > match.score[2]
+		Cups.advance(cupInPlay, won, Random.new())
+		cupOutcome = Cups.view(cupInPlay)
+		cupInPlay = nil
 	end
 	if careerMatch and not careerMatch.recorded and match.phase == "Fulltime" then
 		careerMatch.recorded = true

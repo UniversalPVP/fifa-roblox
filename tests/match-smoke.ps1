@@ -36,7 +36,7 @@ param(
     [int] $SeedOffset = 0,
     [ValidatePattern('^[a-z_]+$')][string] $Drill,
     [int] $AcademySeed = 2026,
-    [ValidateRange(1, 4)][int] $AcademyClub = 1,
+    [ValidateRange(1, 48)][int] $AcademyClub = 1,
     [switch] $Keyboard
 )
 
@@ -103,8 +103,11 @@ local Vector3 = {
 	new = vec, zero = vec(0, 0, 0), xAxis = vec(1, 0, 0), yAxis = vec(0, 1, 0), zAxis = vec(0, 0, 1),
 }
 local Color3 = { fromRGB = function(r, g, b)
-	return table.freeze({ r, g, b })
+	return table.freeze({ r, g, b, R=r/255,G=g/255,B=b/255 })
 end }
+function Color3.fromHex(s)
+return Color3.fromRGB(tonumber(s:sub(1,2),16),tonumber(s:sub(3,4),16),tonumber(s:sub(5,6),16))
+end
 local Random = {}
 function Random.new(seed)
 	seed = seed or 7123
@@ -124,7 +127,14 @@ local function fakeTransform()
 end
 local CFrame = { identity = transform, new = fakeTransform, fromAxisAngle = fakeTransform }
 local orientation = {}
-orientation.__index = orientation
+orientation.__index = function(f,key)
+ if key=="Position" then return vec(f.X,f.Y,f.Z) end
+ if key=="LookVector" then return vec(-math.sin(f.ry)*math.cos(f.rx),math.sin(f.rx),-math.cos(f.ry)*math.cos(f.rx)) end
+ return orientation[key]
+end
+orientation.__eq = function(a,b)
+ return a.X==b.X and a.Y==b.Y and a.Z==b.Z and a.rx==b.rx and a.ry==b.ry and a.rz==b.rz
+end
 orientation.__add = function(frame, point)
 	return setmetatable({ X = frame.X + point.X, Y = frame.Y + point.Y, Z = frame.Z + point.Z,
 		rx = frame.rx, ry = frame.ry, rz = frame.rz }, orientation)
@@ -135,6 +145,7 @@ end
 function CFrame.fromOrientation(rx, ry, rz)
 	return setmetatable({ X = 0, Y = 0, Z = 0, rx = rx, ry = ry, rz = rz }, orientation)
 end
+CFrame.identity=CFrame.fromOrientation(0,0,0)
 local Instance = {}
 function Instance.new()
 	local object = { children = {}, attributes = {} }
@@ -266,6 +277,9 @@ $modules = [ordered]@{
     Net = 'src/shared/GoalNet.luau'
     Math = 'src/shared/FieldMath.luau'
     RefereeReactions = 'src/server/RefereeReactions.luau'
+    Design = 'src/shared/PlayerDesign.luau'
+    data = 'src/shared/WorldCatalog.luau'
+    World = 'src/shared/FootballWorld.luau'
     Config = 'src/shared/Config.luau'
     Catalog = 'src/shared/AcademyCatalog.luau'
     Ball = 'src/server/Ball.luau'
@@ -290,7 +304,7 @@ $program = [System.Text.StringBuilder]::new()
 [void] $program.AppendLine($standIns)
 foreach ($module in $modules.GetEnumerator()) {
     if ($Reference) {
-        if ($module.Key -in @('Passing','KeeperReading','RestartLayout') -and !(git -C $repoRoot ls-tree --name-only $Reference -- $module.Value)) {
+        if ($module.Key -in @('Passing','KeeperReading','RestartLayout','World','data','Design') -and !(git -C $repoRoot ls-tree --name-only $Reference -- $module.Value)) {
             continue
         }
         if ($module.Key -eq 'Net' -and !(git -C $repoRoot ls-tree --name-only $Reference -- $module.Value)) {

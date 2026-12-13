@@ -145,7 +145,11 @@ function Rules.tackleContact(challenger, carrier, ball: Vector3, sliding: boolea
 
 	local reach = if sliding then Player.SlidingReach else Player.StandingReach
 	local resistance = if carrier.protect then 1.8 + carrier.stats.strength * 1.5 else 0
-	return if playable and distance + resistance <= reach + challenger.stats.defense then "clean" else "miss",
+	return if playable
+			and distance + resistance
+				<= reach + (challenger.stats.defense + (challenger.stats.tackle or challenger.stats.defense)) * 0.5
+		then "clean"
+		else "miss",
 		playable
 end
 

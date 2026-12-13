@@ -1,4 +1,5 @@
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("PleinAxe")
+local Config = require(Shared.Config)
 local Constants = require(Shared.Constants)
 local Ball = require(script.Parent.Ball)
 local Footballers = require(script.Parent.Footballers)
@@ -396,16 +397,18 @@ local function createSide(ctx, id, team, opponents, selected)
 			end
 		end
 	end
+	local style = Config.Clubs[team[1].clubIndex or 1].shape
 	return {
 		id = id,
 		dir = dir,
+		tempo = style.tempo,
 		team = team,
 		opponents = opponents,
 		selected = selected,
 		tactic = tactical[id == "H" and ctx.homeTactic or ctx.awayTactic] or tactical.Balanced,
-		width = id == "H" and ((ctx.width or 2) - 2) * 0.17 or 0,
+		width = style.width + (if id == "H" then ((ctx.width or 2) - 2) * 0.17 else 0),
 		height = id == "H" and ((ctx.depth or 2) - 2) * 9 or 0,
-		press = id == "H" and ((ctx.press or 2) - 2) * 8 or 0,
+		press = style.press * 47 + (if id == "H" then ((ctx.press or 2) - 2) * 8 else 0),
 		temp = math.clamp(-differential * 0.87, -1, 1) * urgency,
 		leading = differential > 0 and urgency >= shapeTune.LateScoreUrgency,
 		trailing = differential < 0 and urgency >= shapeTune.LateScoreUrgency,
@@ -552,7 +555,7 @@ local function chooseRunners(ctx, side, level)
 				local bestCatch = math.huge
 				for _, candidate in candidates do
 					local time = travelTime(actor, candidate.point)
-					local delay = level.reaction * (1 - actor.stats.reactions * 0.46)
+					local delay = level.reaction * (1 - (actor.stats.anticipation or actor.stats.reactions) * 0.46)
 					local late = math.max(0, time + delay - candidate.time)
 					local score = candidate.time * 0.65 + late * 2.8
 					if candidate.height > ballTune.ControlHeight then
@@ -650,11 +653,11 @@ local function valuePass(actor, mate, side, level, ball, pressure, target, kind,
 	local lane = laneClearance(ball.pos, target, side.opponents, false, arrival)
 	local race = opponentTime - math.max(arrival, receiverTime)
 	local counter = side.counter or 0
-	local score = math.clamp(advance, -31, 39) * 0.049 * level.forwardPlay * side.tactic.support
+	local score = math.clamp(advance, -31, 39) * 0.049 * level.forwardPlay * side.tactic.support * (1 + side.tempo)
 	score += math.min(14, open) * 0.105 + math.min(12, lane) * (if airborne then 0.065 else 0.14)
 	score -= math.abs(distance - 22) * (if airborne then 0.018 else 0.035)
 	if kind == "through" then
-		local errorMargin = (1 - actor.stats.passing) * 0.55 + level.accuracy * 3.3
+		local errorMargin = (1 - Config.passRating(actor, kind, distance)) * 0.55 + level.accuracy * 3.3
 		if
 			lane < aiTune.ThroughLane + errorMargin
 			or receiverTime + react > arrival + 0.35
@@ -964,7 +967,9 @@ local function releasePass(self, ctx, side, actor, level, pass, request)
 	else
 		power, aimPoint = aerialDelivery(self.passProbe, actor, ball, pass)
 	end
-	local accuracy = level.accuracy * 0.48 * (1.13 - actor.stats.passing * 0.63)
+	local accuracy = level.accuracy
+		* 0.48
+		* (1.13 - Config.passRating(actor, pass.kind, (aimPoint - ball.pos).Magnitude) * 0.63)
 	local direction = aim(ball.pos, aimPoint, self.random, accuracy)
 	if ctx.kick(actor, pass.kind, power, direction, pass.player, nil, nil, pass.point) then
 		self.lastPass[side.id] = {
@@ -1503,7 +1508,7 @@ function AI:reactKeepers(ctx)
 	local lateral = (point - actor.pos):Dot(across)
 	local contested = claim and nearestDistance(point, opponents) < 3.15
 	local stretch = math.clamp((point.Y - keeperTune.JumpReach) / keeperTune.HighStretch, 0, 1)
-	local safeSpeed = 43 + actor.stats.keeping * 17 - stretch * 13
+	local safeSpeed = math.min(56, 43 + (actor.stats.handling or actor.stats.keeping) * 17) - stretch * 13
 	local catch = smother
 		or not contested and speed < safeSpeed and math.abs(lateral) < (if claim then 2.85 else 2.45)
 	local parry = KeeperReading.away(actor, point, -goalSide, opponents)

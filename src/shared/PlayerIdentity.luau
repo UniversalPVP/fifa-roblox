@@ -92,7 +92,7 @@ function Identity.validate(raw)
 	if
 		not Identity.roleLabel(raw.position)
 		or (raw.foot ~= "D" and raw.foot ~= "G")
-		or not integer(raw.club, #Config.Clubs)
+		or not integer(raw.club, Config.ClubCount)
 		or not integer(raw.number, 99)
 		or not integer(raw.skin, #Identity.Skins)
 		or not integer(raw.hair, #Identity.Hairs)
@@ -123,7 +123,7 @@ function Identity.defaults(club: number?)
 		name = "",
 		position = "MC",
 		foot = "D",
-		club = if integer(club, #Config.Clubs) then club else 1,
+		club = if integer(club, Config.ClubCount) then club else 1,
 		number = 18,
 		skin = 2,
 		hair = 2,

@@ -58,9 +58,9 @@ local function scoreLine(fixture): string
 		else "–"
 end
 
-function ManagerCareerUI.new(parent, config, send, getHomeClub)
+function ManagerCareerUI.new(parent, config, send, getHomeClub, openSquad)
 	local self = setmetatable(
-		{ clubs = config.Clubs, send = send, getHomeClub = getHomeClub, waiting = true },
+		{ config = config, clubs = config.Clubs, send = send, getHomeClub = getHomeClub, waiting = true },
 		ManagerCareerUI
 	)
 	local root = Instance.new("ScrollingFrame")
@@ -133,7 +133,7 @@ function ManagerCareerUI.new(parent, config, send, getHomeClub)
 		label(league, "Colonne" .. index, column[1], column[2], 52, column[3], 24, 13, marginInk, true, index ~= 2)
 	end
 	self.rankRows = {}
-	for index = 1, #self.clubs do
+	for index = 1, config.LeagueSize do
 		local rowY = 80 + (index - 1) * 32
 		local bg = surface(league, "Club" .. index, inset, rowY, 588, 32, Palette.signal, 1)
 		local mark = surface(bg, "ClubActif", 0, 0, 2, 31, Palette.signal, 0)
@@ -163,7 +163,7 @@ function ManagerCareerUI.new(parent, config, send, getHomeClub)
 		label(league, "TitreCalendrier", "Calendrier du club", inset, 216, 588, 32, 24, Palette.paper, true)
 	calendarTitle.FontFace = CareerStyle.headingFont
 	self.calendarRows = {}
-	for index = 1, (#self.clubs - 1) * 2 do
+	for index = 1, (config.LeagueSize - 1) * 2 do
 		self.calendarRows[index] =
 			label(league, "Journee" .. index, "", inset, 248 + (index - 1) * 24, 588, 24, 15, marginInk)
 		self.calendarRows[index].FontFace = Palette.readout
@@ -174,16 +174,82 @@ function ManagerCareerUI.new(parent, config, send, getHomeClub)
 	clubsTitle.FontFace = CareerStyle.headingFont
 	surface(self.clubList, "Filet", inset, 48, 588, 1, Palette.rule, 0.42)
 	self.clubListRows = {}
-	for index, club in self.clubs do
+	for index = 1, config.LeagueSize do
+		local club = self.clubs[index]
 		local y = 56 + (index - 1) * 56
 		local row = surface(self.clubList, club.code, inset, y, 588, 56, Palette.signal, 1)
 		surface(row, "Couleur", 0, 12, 4, 32, club.color, 0)
 		surface(row, "Filet", 0, 55, 588, 1, Palette.rule, 0.7)
 		label(row, "Code", club.code, gap, 0, 48, 56, 14, marginInk, true)
-		local name = label(row, "Nom", club.name, 72, 0, 492, 56, 24, Palette.paper, true)
+		label(row, "Niveau", "", 366, 0, 214, 56, 15, marginInk, true).TextXAlignment = Enum.TextXAlignment.Right
+		local name = label(row, "Nom", club.name, 72, 0, 292, 56, 23, Palette.paper, true)
 		name.FontFace = CareerStyle.headingFont
 		self.clubListRows[index] = row
 	end
+	self.group = button(control, "Division", "Championnat suivant  ›", gap + 112, 288, 256, 40, false, function()
+		local index = self.selectedClub or self.getHomeClub() or 1
+		local current = self.clubs[index].league or 1
+		self.selectedClub = config.Leagues[current % #config.Leagues + 1].members[1]
+		self:render()
+	end)
+	self.mercato = button(control, "Transferts", "Transferts", gap, 288, 176, 40, false, function()
+		self.trading = not self.trading
+		self:render()
+		if self.compact then
+			self.root.CanvasPosition = Vector2.new(0, if self.trading then compactSideY - 8 else 0)
+		end
+	end)
+	self.lineup = button(control, "Onze", "Composition", gap + 192, 288, 176, 40, false, function()
+		if self.career and self:canAct() then
+			openSquad(self.career)
+		end
+	end)
+	local market = surface(root, "Marche", 456, 104, leagueWidth, leagueHeight, Palette.slate, 0.04)
+	self.market = market
+	self.marketScale = Instance.new("UIScale")
+	self.marketScale.Parent = market
+	label(market, "Titre", "Échange de joueurs", inset, 6, 340, 46, 26, Palette.paper, true).FontFace =
+		CareerStyle.headingFont
+	self.funds = label(market, "Budget", "", 348, 6, 262, 46, 16, Palette.signal, true)
+	self.funds.TextXAlignment = Enum.TextXAlignment.Right
+	surface(market, "Filet", inset, 54, 588, 1, Palette.rule, 0.5)
+	self.tradeClub, self.slot = 1, 10
+	local function selector(key, y, limit)
+		for _, step in { -1, 1 } do
+			local side = button(
+				market,
+				key .. step,
+				"",
+				if step < 0 then inset else 564,
+				y,
+				48,
+				44,
+				false,
+				function()
+					repeat
+						self[key] = (self[key] - 1 + step) % limit + 1
+					until key ~= "tradeClub" or self[key] ~= self.career.club
+					self:render()
+				end
+			)
+			MenuIcons.center(side, if step < 0 then "ChevronLeft" else "ChevronRight", 18, Palette.paper)
+		end
+		return label(market, key, "", 84, y, 468, 44, 18, Palette.paper, true, true)
+	end
+	self.source = selector("tradeClub", 72, config.ClubCount)
+	self.candidate = selector("slot", 128, config.SquadSize)
+	self.acquisition = label(market, "Arrivee", "", inset, 190, 590, 32, 17, Palette.signal, true)
+	self.departure = label(market, "Depart", "", inset, 230, 590, 32, 17, Palette.paper, true)
+	self.quote = label(market, "Cout", "", inset, 274, 588, 40, 15, Palette.muted)
+	self.buy = button(market, "Signer", "", inset, 336, 588, 52, true, function()
+		if self.trading and self:canAct() and self.career and os.clock() > (self.lockTradeUntil or 0) then
+			self.lockTradeUntil = os.clock() + 0.85
+			self.send(
+				"CareerTrade",
+				{ target = self.tradeClub, slot = self.slot, revision = self.career.revision }
+			)
+		end
+	end)
 	self.leagueScale = Instance.new("UIScale")
 	self.leagueScale.Parent = self.league
 	self.clubListScale = Instance.new("UIScale")
@@ -230,10 +296,14 @@ function ManagerCareerUI:layout(compact: boolean, height: number?)
 	self.lastResult.Position = UDim2.fromOffset(gap, if compact then 192 else 240)
 	self.previous.Position = UDim2.fromOffset(gap, if compact then 224 else 288)
 	self.following.Position = UDim2.fromOffset(gap + 56, if compact then 224 else 288)
+	self.group.Position = UDim2.fromOffset(gap + 112, if compact then 224 else 288)
+	self.mercato.Position = self.previous.Position
+	self.lineup.Position = UDim2.fromOffset(gap + 192, if compact then 224 else 288)
 	self.entry.Position = UDim2.fromOffset(gap, if compact then 272 else 344)
 	self.simulate.Position = UDim2.fromOffset(gap + 216 + gap, if compact then 272 else 344)
 	local sidePosition = if compact then UDim2.fromOffset(inset, compactSideY) else UDim2.fromOffset(456, 104)
 	local scale = if compact then (width - 2 * inset) / leagueWidth else 1
+	self.market.Position, self.marketScale.Scale = sidePosition, scale
 	self.league.Position, self.clubList.Position = sidePosition, sidePosition
 	self.leagueScale.Scale, self.clubListScale.Scale = scale, scale
 	self:resizeCanvas()
@@ -244,7 +314,7 @@ function ManagerCareerUI:choose(direction: number)
 		return
 	end
 	local index = self.selectedClub or self.getHomeClub() or 1
-	self.selectedClub = (index - 1 + direction) % #self.clubs + 1
+	self.selectedClub = (index - 1 + direction) % self.config.ClubCount + 1
 	self:render()
 end
 
@@ -254,7 +324,7 @@ function ManagerCareerUI:advance()
 	end
 	local career = self.career
 	if not career then
-		self.send("CareerNew", { club = self.selectedClub or self.getHomeClub() or 1 })
+		self.send("CareerNew", { club = self.selectedClub })
 	elseif career.complete then
 		self.send("CareerSeason")
 	elseif career.next then
@@ -270,10 +340,56 @@ function ManagerCareerUI:render()
 	local career = self.career
 	local canAct = self:canAct()
 	local club = self.clubs[if career then career.club else self.selectedClub or self.getHomeClub() or 1]
-	club = club or self.clubs[1]
+	if not club or club.national then
+		club = self.clubs[1]
+	end
+	if not career then
+		self.selectedClub = club.id
+	end
+	local league = self.config.Leagues[club.league]
+	allow(self.group, not career, canAct and not career)
+	allow(self.mercato, career ~= nil, canAct and career ~= nil)
+	allow(self.lineup, career ~= nil, career ~= nil and canAct)
+	self.market.Visible = career ~= nil and self.trading == true
+	self.mercato.Text = if self.market.Visible then "Classement" else "Transferts"
+	if self.market.Visible then
+		if self.tradeClub == career.club then
+			self.tradeClub = career.club % self.config.ClubCount + 1
+		end
+		local other = self.clubs[self.tradeClub]
+		local a = self.config.player(career.club, self.slot, career.moves)
+		local b = self.config.player(self.tradeClub, self.slot, career.moves)
+		local fee = self.config.fee(a, b)
+		self.funds.Text = string.format("Budget    %.1f M€", career.budget / 10)
+		self.source.Text = other.country .. "   ·   " .. other.name
+		self.candidate.Text = string.format("N° %d    ·    %s    ·    %s", self.slot, b.role, b.archetype)
+		local function description(player)
+			return string.format(
+				"%s   ·   %s   ·   %d ans   ·   %d → %d   ·   %.1f M€",
+				player.name,
+				player.nationality,
+				player.age,
+				player.rating,
+				player.potential,
+				player.value / 10
+			)
+		end
+		self.acquisition.Text = "Arrivée     " .. description(b)
+		self.departure.Text = "Départ     " .. description(a)
+		self.quote.Text = string.format(
+			"Différence de valeur et indemnité   ·   %.1f M€    /    Note → potentiel",
+			fee / 10
+		)
+		local affordable = fee <= career.budget and career.revision < 128
+		self.buy.Text = if affordable
+			then string.format("Confirmer l’échange   ·   %.1f M€", fee / 10)
+			elseif career.revision >= 128 then "Limite des échanges atteinte"
+			else "Budget insuffisant"
+		allow(self.buy, true, canAct and affordable)
+	end
 	self.clubColor.BackgroundColor3 = club.color
 	self.clubCode.Text, self.clubName.Text = club.city, club.name
-	self.league.Visible, self.clubList.Visible = career ~= nil, career == nil
+	self.league.Visible, self.clubList.Visible = career ~= nil and not self.trading, career == nil
 	self:resizeCanvas()
 	allow(self.previous, not career, canAct and not career)
 	allow(self.following, not career, canAct and not career)
@@ -281,22 +397,26 @@ function ManagerCareerUI:render()
 	allow(self.simulate, career ~= nil and career.next ~= nil, canAct and career ~= nil and career.next ~= nil)
 	if not career then
 		for index, row in self.clubListRows do
-			local chosen = self.clubs[index] == club
+			local entry = self.clubs[league.members[index]]
+			row.Couleur.BackgroundColor3 = entry.color
+			row.Code.Text, row.Nom.Text = entry.code, entry.name
+			row.Niveau.Text = entry.style .. "   ·   " .. entry.reputation
+			local chosen = entry == club
 			row.BackgroundTransparency = if chosen then 0.86 else 1
 			row.Nom.TextColor3 = if chosen then Palette.signal else Palette.paper
 		end
-		self.subtitle.Text = "Championnat du Méridien   ·   Matchs aller et retour"
+		self.subtitle.Text = club.groupName .. "   ·   Matchs aller et retour"
 		self.actionTitle.Text, self.fixture.Text = "PRENDRE UN CLUB", "Choisir l’équipe"
 		self.info.Text = if self.waiting
 			then "Chargement de la sauvegarde…"
 			elseif self.unavailable then "Sauvegarde temporairement indisponible"
 			elseif canAct then "Objectif   ·   Terminer dans les deux premiers"
 			else "Gestion réservée à l’hôte"
-		self.lastResult.Text = ""
+		self.lastResult.Text = string.format("%s   ·   Budget %d M€", club.stadium, club.budget)
 		self.entry.Text = "Créer la carrière"
 		return
 	end
-	self.subtitle.Text = string.format("Championnat du Méridien   ·   Saison %d", career.season)
+	self.subtitle.Text = string.format("%s   ·   Saison %d", club.groupName, career.season)
 	local goal = string.format("Objectif   ·   Top %d", career.objectiveRank)
 	if career.complete then
 		self.entry.Text = "Saison suivante"

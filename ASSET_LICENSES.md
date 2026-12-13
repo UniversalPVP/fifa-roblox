@@ -2,6 +2,7 @@
 
 | Ressource | Provenance | Conditions et suivi |
 |---|---|---|
+| Clubs et sélections 2.47.0 | Création originale PLEIN AXE. Noms et profils de fiction, motifs textiles et écussons paramétriques sur les modèles du projet. Les pays sont des repères géographiques. | Aucun effectif, logo de fédération, marque, photographie ou maillot officiel importé. Captures et clips de Studio. |
 | Équipement 2.46.0 | Création originale PLEIN AXE. Coupes et accessoires paramétriques, motifs, alphabet de flocage et mouvements du tissu produits localement dans Roblox. | Aucune ressource externe ajoutée. Captures et clips enregistrés dans Studio. Le but de contrôle est préparé dans une copie locale. |
 | Atelier du joueur 2.45.1 | Six SVG du paquet local lucide-static 0.468.0, rotate-cw, zoom-in, zoom-out, shirt, shuffle et check. Compilation dans l’atlas original avec scripts/bake-menu-icons.mjs. | Licences [ISC](assets/menu-icons/lucide/LICENSE) et [Feather MIT](assets/menu-icons/lucide/LICENSE-FEATHER) conservées. Captures et vidéo de la session locale dans Studio. |
 | Atelier du joueur 2.45.0 | Création originale PLEIN AXE. Déformations des maillages, cartes de teint, pilosité et détails du visage générés dans le jeu. Réutilisation des icônes, de la police, des gestes et des tenues du projet. | Aucune ressource externe ajoutée. Captures et vidéos issues de Roblox Studio, caméra de contrôle signalée dans la galerie. |

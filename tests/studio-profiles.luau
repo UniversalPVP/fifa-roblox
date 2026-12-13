@@ -15,6 +15,7 @@ local rawPlayer = PlayerCareer.serialize(PlayerCareer.new(identity))
 rawPlayer.identity = table.clone(rawPlayer.identity)
 rawPlayer.identity.bodyBuild = nil
 local rawManager = ManagerCareer.serialize(ManagerCareer.new(2, 54321))
+rawManager.deals = nil
 rawManager.oldDisplayLabel = "Club"
 
 local stored = {
@@ -104,11 +105,14 @@ preferences.quality = 3
 preferences.hideControllerTip = true
 local team = table.clone(first.preferences.team)
 team.homeKit, team.awayKit = 3, 2
+team.plans = table.clone(team.plans)
+team.plans["39"] = { lineup = { 22, 2, 3, 4, 5, 6, 7, 8, 9, 26, 11 }, instructions = { ["26"] = "Run" } }
 assert(firstServer.updatePreferences(playerId, { settings = preferences, team = team }))
 local fixture = assert(PlayerCareer.nextFixture(first.playerCareer))
 local progressed =
 	assert(PlayerCareer.finish(first.playerCareer, fixture.id, { 2, 1 }, { goals = 1, minutes = 90 }))
-assert(firstServer.updateCareer(playerId, ManagerCareer.advance(first.career)))
+local market = assert(ManagerCareer.trade(first.career, 8, 10, 0), "Échange du buteur")
+assert(firstServer.updateCareer(playerId, ManagerCareer.advance(market)))
 assert(not first.playerCareer.identity.design, "Ancienne identité modifiée")
 local Design = require(shared.PlayerDesign)
 local edited = table.clone(identity)
@@ -163,6 +167,11 @@ assert(Controls.resolve(mobile, "gamepad", "Thumbstick1") == "aimStick", "Stick 
 assert(restored.preferences.settings.quality == 3, "Qualité élevée après reconnexion")
 assert(restored.preferences.settings.hideControllerTip == true, "Conseil masqué après reconnexion")
 assert(restored.preferences.settings.layout == "AZERTY", "Les réglages existants sont conservés")
+assert(
+	restored.career.budget == market.budget and restored.career.moves["210"] == 8,
+	"Échange et budget restaurés"
+)
+assert(restored.preferences.team.plans["39"].lineup[10] == 26, "Jeune titulaire restauré")
 assert(#restored.career.results == 1, "La saison issue d'une sauvegarde ancienne doit progresser")
 assert(
 	restored.playerCareer.matches == 1 and restored.playerCareer.xp > 0,
@@ -181,6 +190,8 @@ return {
 	designRestored = true,
 	equipmentRestored = true,
 	managerRound = 2,
+	transferRestored = true,
+	youthXI = true,
 	playerRound = 2,
 	xp = progressed.xp,
 	conflictProtected = true,

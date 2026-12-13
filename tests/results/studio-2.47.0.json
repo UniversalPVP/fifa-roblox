@@ -1,0 +1,1202 @@
+{
+  "version": "2.47.0",
+  "date": "2026-12-13",
+  "placeSHA256": "EFACD985CC21107BB8186258AE427B449EAC62582C706174697812B21CE8EB56",
+  "catalogue": {
+    "players": 1040,
+    "draws": 88,
+    "playerSeasons": 40,
+    "run": {
+      "1": 11.667427062988281,
+      "2": 14.368273735046387
+    },
+    "managerSeasons": 40,
+    "foreign": 319,
+    "rounds": 240,
+    "shot": {
+      "1": 96.27294921875,
+      "2": 108.36349487304688
+    },
+    "under21": 200,
+    "trades": 2,
+    "nationalSlots": 208
+  },
+  "diversity": {
+    "min": 65.5,
+    "styles": {
+      "Percussion": true,
+      "Pressing": true,
+      "Couloirs": true,
+      "Possession": true,
+      "Technique": true,
+      "Placement": true,
+      "Vitesse": true,
+      "Impact": true
+    },
+    "averages": {
+      "KIT": 81.6,
+      "NWV": 78.5,
+      "RED": 77.2,
+      "BRV": 72.3,
+      "SUR": 68.9,
+      "SAL": 77.1,
+      "SET": 86.3,
+      "VEL": 82.5,
+      "WAL": 80.3,
+      "VAL": 65.5,
+      "BRI": 75.9,
+      "ALT": 76.3,
+      "EIS": 86.5,
+      "ONY": 77.4,
+      "ALB": 73.7,
+      "MID": 71.4,
+      "MIN": 85.1,
+      "WES": 88,
+      "NIE": 81.8,
+      "CAN": 80.3,
+      "ENC": 87.5,
+      "BAR": 85,
+      "KRO": 81.1,
+      "HOS": 76.9,
+      "BRU": 82.7,
+      "LAG": 73.8,
+      "COR": 80.3,
+      "RAI": 75.2,
+      "EST": 82,
+      "SOL": 82.9,
+      "VES": 81.6,
+      "ALQ": 75.5,
+      "BLW": 74,
+      "MTL": 79.1,
+      "IRO": 84.1,
+      "RIV": 74.1,
+      "LOR": 73.3,
+      "COB": 74.1,
+      "BOR": 76.5,
+      "SOU": 67.2
+    },
+    "builds": [
+      257,
+      354,
+      429
+    ],
+    "max": 88,
+    "archetypes": {
+      "Ailier de ligne": true,
+      "Stoppeur": true,
+      "Créateur": true,
+      "Sentinelle": true,
+      "Libéro": true,
+      "Finisseur": true,
+      "Relanceur": true,
+      "Gardien de ligne": true,
+      "Latéral prudent": true,
+      "Piston": true,
+      "Organisateur": true,
+      "Relayeur": true,
+      "Pivot": true,
+      "Dribbleur": true
+    }
+  },
+  "market": {
+    "season": 2,
+    "approved": 318,
+    "champions": 48,
+    "rejected": 696
+  },
+  "profilesTestStore": {
+    "conflictProtected": true,
+    "touchRestored": true,
+    "equipmentRestored": true,
+    "controlsRestored": true,
+    "designRestored": true,
+    "bindingsRestored": true,
+    "transferRestored": true,
+    "xp": 154,
+    "playerRound": 2,
+    "youthXI": true,
+    "managerRound": 2
+  },
+  "serverScenarios": [
+    "22 joueurs au coup d’envoi",
+    "le coup d’envoi est réservé au tireur domicile",
+    "frappe avant autorisation refusée",
+    "le premier véritable contact ouvre le jeu",
+    "déplacement et endurance",
+    "passe validée",
+    "une seconde commande ne double pas la frappe",
+    "la passe conserve le ballon et la sélection pendant l’armement",
+    "passage du contrôle au destinataire",
+    "le son et la pose suivent le contact",
+    "changement manuel",
+    "le marqueur vise l’intercepteur plus rapide que le joueur proche du ballon",
+    "le changement neutre prend le joueur affiché",
+    "la direction choisit un joueur dans son secteur",
+    "une direction sans cible valide ne change pas de joueur",
+    "l’équipier qui a le ballon est prioritaire",
+    "la pause retire le repère et interdit le changement",
+    "ligne du hors-jeu au départ de la passe",
+    "limites latérales du penalty",
+    "ballon capté par le gardien",
+    "but et score",
+    "coup d’envoi après but",
+    "touche remise à l’adversaire du dernier contact",
+    "corner et six mètres",
+    "deux minutes additionnelles annoncées",
+    "le pas réel d’une touche ne traverse pas prématurément la limite",
+    "mi-temps pendant une touche à la fin du temps additionnel",
+    "pause sans avance de simulation",
+    "inversion des côtés en deuxième mi-temps",
+    "fin du match",
+    "relance sans redémarrage du serveur",
+    "passe assistée jouée vers un receveur",
+    "réception comptée après déplacement effectif du ballon",
+    "la réception amortie conserve le pied et le point réellement touchés",
+    "une glissade hors de portée laisse jouer sans faute",
+    "le tacle amorce son geste avant tout contact",
+    "tacle par derrière sanctionné d’un penalty et d’un jaune",
+    "banc de cinq et incompatibilité gardien / joueur de champ",
+    "demande de remplacement en pause",
+    "annulation et nouvelle demande",
+    "le remplaçant entre à la reprise et occupe le même poste",
+    "un joueur sorti ne peut pas revenir",
+    "égalité en coupe à 90 minutes",
+    "première période de prolongation",
+    "mi-temps des prolongations",
+    "seconde période de prolongation",
+    "égalité après prolongation déclenche les tirs au but",
+    "le tireur humain ouvre la séance",
+    "le ballon immobile attend le contact du tireur",
+    "frappe physique lancée pendant la séance",
+    "la tentative est comptabilisée séparément du score du match",
+    "la mort subite attend la réponse adverse",
+    "la mort subite livre un vainqueur et le résultat",
+    "un match de coupe gagné à 90 minutes se termine",
+    "Kickoff possède une phase et un tireur désigné",
+    "Kickoff reste fermé après autorisation",
+    "Kickoff interdit toute intervention adverse",
+    "Kickoff préserve les positions et le ballon pendant l’attente",
+    "Kickoff libère le ballon après la bonne action",
+    "GoalKick possède une phase et un tireur désigné",
+    "GoalKick reste fermé après autorisation",
+    "GoalKick interdit toute intervention adverse",
+    "GoalKick préserve les positions et le ballon pendant l’attente",
+    "GoalKick libère le ballon après la bonne action",
+    "Touch possède une phase et un tireur désigné",
+    "Touch reste fermé après autorisation",
+    "Touch interdit toute intervention adverse",
+    "Touch préserve les positions et le ballon pendant l’attente",
+    "Touch libère le ballon après la bonne action",
+    "Corner possède une phase et un tireur désigné",
+    "Corner reste fermé après autorisation",
+    "Corner interdit toute intervention adverse",
+    "Corner préserve les positions et le ballon pendant l’attente",
+    "Corner libère le ballon après la bonne action",
+    "FreeKick possède une phase et un tireur désigné",
+    "FreeKick reste fermé après autorisation",
+    "FreeKick interdit toute intervention adverse",
+    "FreeKick préserve les positions et le ballon pendant l’attente",
+    "FreeKick libère le ballon après la bonne action",
+    "Offside possède une phase et un tireur désigné",
+    "Offside reste fermé après autorisation",
+    "Offside interdit toute intervention adverse",
+    "Offside préserve les positions et le ballon pendant l’attente",
+    "Offside libère le ballon après la bonne action",
+    "Penalty possède une phase et un tireur désigné",
+    "Penalty reste fermé après autorisation",
+    "Penalty interdit toute intervention adverse",
+    "Penalty préserve les positions et le ballon pendant l’attente",
+    "Penalty libère le ballon après la bonne action",
+    "une passe ne remplace pas un penalty",
+    "la pause suspend le délai de reprise automatique",
+    "le délai expire sur un tir autorisé sans laisser intervenir l’adversaire",
+    "académie isolée du match et du chronomètre",
+    "parcours physique terminé avec une médaille et un record",
+    "relance d’exercice avec progression remise à zéro et record conservé",
+    "arène libre avec un seul élève et un gardien",
+    "arène libre sans limite de temps",
+    "retour au menu avec effectif complet",
+    "l’exercice de passe valide les réceptions réelles",
+    "un tir trop chargé ne valide pas l’exercice de dosage",
+    "jeu de tirs dosés et visés terminé",
+    "le défenseur poursuit le ballon libre à l’opposé du joueur",
+    "le défenseur reprend le ballon libre et la tentative se réinitialise",
+    "la protection compte trois secondes et se termine sans quitter le rond",
+    "deux tacles fautifs n’expulsent pas le seul joueur de l’exercice",
+    "le tacle glissé correct valide la tentative après deux fautes",
+    "une récupération avant la passe ne compte pas comme interception",
+    "le placement sur la trajectoire intercepte la passe réellement jouée",
+    "une passe en profondeur reçue avant le cercle est refusée",
+    "une passe en profondeur reçue dans le cercle avance l’exercice",
+    "un centre qui survole le cercle ne valide pas la cible",
+    "un centre qui retombe dans le cercle valide la cible",
+    "un plot du portique touché compte comme faute, sans progresser",
+    "le joueur et le ballon dans le portique valident le passage",
+    "un ballon détaché dans le slalom déclenche une consigne de récupération",
+    "un ballon immobilisé loin du parcours relance au portique déjà franchi",
+    "un changement sans direction ne valide pas l’exercice",
+    "le temps limite termine aussi une leçon en attente d’une reprise",
+    "composition appliquée avec gardien du banc et consignes individuelles",
+    "composition incohérente refusée sans perdre de joueur",
+    "la tête s’arme sur le ballon à bonne hauteur",
+    "une frappe sur un ballon à hauteur de tête produit une tête",
+    "une frappe peut être préparée balle au pied",
+    "la perte du ballon annule la frappe préparée",
+    "dosage de passe et ralentissement progressif",
+    "rebond amorti sur la pelouse",
+    "collision du poteau à grande vitesse",
+    "le poteau expose un impact distinct",
+    "réinitialiser le ballon ne déclenche aucun impact",
+    "ballon amorti dans le filet sans remise en jeu",
+    "conduite par touches espacées et ballon plus éloigné au sprint",
+    "un virage respecte un intervalle entre les touches",
+    "un virage serré déclenche une touche correctrice",
+    "la carrière installe le profil au poste et au pied choisis",
+    "les cinq améliorations de carrière s’appliquent aux caractéristiques",
+    "le numéro de carrière reste unique dans l’effectif",
+    "le joueur reste sélectionné hors du coup d’envoi",
+    "une commande du joueur ne détourne pas la reprise d’un coéquipier",
+    "l’IA donne le coup d’envoi à la place du joueur de carrière",
+    "le joueur de carrière ne peut pas être remplacé",
+    "le joueur conserve son déplacement tandis que ses coéquipiers jouent",
+    "le tacle qui récupère le ballon compte pour son auteur",
+    "la réception d’une passe ne déplace pas le contrôle et compte pour la carrière",
+    "la passe vers le buteur compte comme passe décisive",
+    "le tir d’un coéquipier reste exclu des tirs du joueur",
+    "le joueur tire lui-même sa propre remise en jeu",
+    "le tir et le but du joueur figurent dans son bilan",
+    "la carrière garde le même joueur et enregistre son bilan à la fin des deux périodes",
+    "le menu libère le contrôle fixe et efface le bilan courant",
+    "un tacle régulier récupère le ballon sans séquence ni sifflet",
+    "faute debout et coup franc capturent les joueurs concernés avant replacement",
+    "la présentation s’amorce avant le sifflet",
+    "un seul événement siffle à l’instant du geste",
+    "le carton et le délai de reprise ne sont pas rejoués",
+    "le coup franc reprend selon le délai serveur",
+    "les contestations occasionnelles sont liées à la faute",
+    "une décision ne peut pas être passée au début du signal",
+    "les joueurs contestent, puis achèvent la prise de distance en laissant l’arbitre intervenir",
+    "passer la scène raccourcit le placement sans avancer le chrono, la balle ou les sanctions",
+    "le coup franc passé et saisi reprend avec la même équipe",
+    "le joueur est exclu des règles immédiatement et son modèle réagit au carton",
+    "le modèle expulsé quitte le terrain une seule fois après la scène",
+    "l’avantage garde la possession et ne siffle pas",
+    "l’avantage perdu revient à la faute initiale sans compter une seconde faute",
+    "l’avantage obtenu se termine en laissant jouer",
+    "la ligne de hors-jeu provient de la passe réellement jouée",
+    "le hors-jeu indique l’équipe et le sens de la reprise",
+    "le hors-jeu siffle une seule fois après la levée du drapeau",
+    "la présentation d’ouverture ne consomme aucun temps de match",
+    "le premier coup d’envoi démarre au contact sans saut d’horloge",
+    "le premier pas actif cumule seulement le rythme habituel",
+    "Touch arrête au franchissement de la ligne",
+    "Touch conserve le chrono et le tireur pendant la pause",
+    "Touch fait avancer le chronomètre de dix secondes réelles",
+    "Touch garde un seul ballon et la même attribution",
+    "Touch interdit la frappe d’un joueur adverse",
+    "Touch refuse une commande en double pendant la préparation",
+    "Touch accélère seulement après le contact sans rattrapage",
+    "Touch reprend ensuite le rythme du jeu actif",
+    "Corner arrête au franchissement de la ligne",
+    "Corner conserve le chrono et le tireur pendant la pause",
+    "Corner fait avancer le chronomètre de dix secondes réelles",
+    "Corner garde un seul ballon et la même attribution",
+    "Corner interdit la frappe d’un joueur adverse",
+    "Corner refuse une commande en double pendant la préparation",
+    "Corner accélère seulement après le contact sans rattrapage",
+    "Corner reprend ensuite le rythme du jeu actif",
+    "la célébration avance aussi à la seconde réelle",
+    "la remise au centre après but conserve la seconde réelle",
+    "le passage d’un corner exige l’identifiant courant et un début réel",
+    "le passage refuse un identifiant périmé",
+    "passer la préparation raccourcit le délai sans avancer le chronomètre",
+    "le corner passé garde le ballon, le tireur et le placement de la reprise regardée",
+    "un passage périmé ne peut pas rejouer le corner",
+    "le gardien continue de regarder le terrain quand le ballon passe derrière lui",
+    "le gardien ne prend pas à la main hors de sa surface",
+    "le gardien observe un temps de réaction sur une frappe proche",
+    "un tir au ras du sol déclenche un arrêt bas et une seule déviation",
+    "le plongeon haut se fait à gauche",
+    "le plongeon haut se fait à droite",
+    "la demande de carrière est reçue avant le contact (pass)",
+    "le coéquipier prépare la bonne action dans une situation jouable (pass)",
+    "la demande est acceptée seulement quand le porteur frappe le ballon (pass)",
+    "la demande de carrière est reçue avant le contact (through)",
+    "le coéquipier prépare la bonne action dans une situation jouable (through)",
+    "la demande est acceptée seulement quand le porteur frappe le ballon (through)",
+    "la demande de carrière est reçue avant le contact (cross)",
+    "le coéquipier prépare la bonne action dans une situation jouable (cross)",
+    "la demande est acceptée seulement quand le porteur frappe le ballon (cross)",
+    "la demande de carrière est reçue avant le contact (shoot)",
+    "le coéquipier prépare la bonne action dans une situation jouable (shoot)",
+    "la demande est acceptée seulement quand le porteur frappe le ballon (shoot)",
+    "un appel mal placé est refusé avec un motif de jeu (pass)",
+    "un appel mal placé est refusé avec un motif de jeu (through)",
+    "un appel mal placé est refusé avec un motif de jeu (through)",
+    "un appel mal placé est refusé avec un motif de jeu (cross)",
+    "un appel mal placé est refusé avec un motif de jeu (shoot)",
+    "le porteur choisit un partenaire libre après un appel couvert",
+    "le serveur revoit le hors-jeu au moment du contact prévu",
+    "l’adversaire en possession ne peut pas répondre à l’appel",
+    "le gardien peut répondre à un appel court au pied",
+    "la transmission du gardien confirme l’appel au contact",
+    "aucun appel n’impose un geste au gardien qui tient le ballon",
+    "un deuxième appel immédiat ne remplace pas le premier",
+    "une perte de possession invalide la demande ouverte",
+    "une demande non traitée expire",
+    "le retour affiché expire après quelques secondes",
+    "un ballon sorti pendant la préparation annule le geste annoncé",
+    "le changement d’écran libère les demandes de carrière",
+    "une demande de carrière ne crée pas de statut en match rapide",
+    "le gardien de coin couvre son premier poteau et regarde le tireur",
+    "à portée directe le mur se forme et le gardien couvre le côté opposé",
+    "le mur axial aligne cinq joueurs à distance réglementaire",
+    "les attaquants laissent un espace réglementaire devant le mur",
+    "la visée du coup franc est réversible et bornée",
+    "le tireur avance avant le contact en conservant la balle immobile",
+    "la courbe du coup franc suit l’effet choisi indépendamment de la direction",
+    "le mur décolle seulement après la frappe puis retombe",
+    "le sens de rotation peut être inversé sans changer la visée",
+    "la frappe rasante est plus rapide et la frappe levée gagne en hauteur",
+    "le saut du mur laisse passer sous les pieds et peut intercepter plus haut",
+    "un contact glissé frontal peu appuyé donne un coup franc sans carton",
+    "le glissé rapide frontal qui heurte les jambes avant le ballon à portée est sanctionné",
+    "la trajectoire d’un ballon traversant le couloir est distinguée de sa seule position finale",
+    "le même geste n’est pas déclenché deux fois",
+    "une glissade manquée garde une courte fenêtre de contact",
+    "le glissé dévie une balle libre tardive une seule fois sans la coller au joueur",
+    "le même contact ne se répète pas à l’image suivante",
+    "un ballon que le gardien tient dans les mains est protégé",
+    "le glissé dans l’espace à côté du porteur ne constitue pas une faute",
+    "le glissé atteint d’abord le ballon malgré l’angle arrière",
+    "soleStop donne une seule impulsion au contact",
+    "dragBack donne une seule impulsion au contact",
+    "rollOver donne une seule impulsion au contact",
+    "stepOver donne une seule impulsion au contact",
+    "feint donne une seule impulsion au contact",
+    "perdre le ballon pendant la feinte annule le geste au contact",
+    "le rebond restitue le reste du pas après le point d’impact",
+    "le serveur évalue le tir dans la fenêtre verte d’après son heure de départ",
+    "le timing vert et la direction restent verrouillés pendant la course",
+    "un tir puissant mal synchronisé utilise la fenêtre de dispersion",
+    "le gardien local est sélectionné pour le penalty adverse",
+    "le gardien garde sa ligne pendant son déplacement latéral",
+    "la défense du penalty reste active jusqu'au premier contact",
+    "le premier rebond rend les commandes et la caméra au match",
+    "une faible inclinaison avec le sprint tenu conserve la marche et récupère l’endurance",
+    "le virage réduit l’élan latéral sans annuler le changement de direction",
+    "un demi-tour freine dès le premier pas avant la reprise de vitesse",
+    "une ancienne scène ne déclenche pas la célébration Arms",
+    "la célébration Arms anime le buteur une seule fois",
+    "une ancienne scène ne déclenche pas la célébration Fist",
+    "la célébration Fist anime le buteur une seule fois",
+    "une ancienne scène ne déclenche pas la célébration Jump",
+    "la célébration Jump anime le buteur une seule fois",
+    "une ancienne scène ne déclenche pas la célébration Salute",
+    "la célébration Salute anime le buteur une seule fois",
+    "le choix de l'emote est réservé à un buteur local",
+    "le menu de célébration expire avant la fin de la scène",
+    "le passage du but emprunte la même reprise",
+    "passer la célébration conserve le score et le coup d’envoi adverse",
+    "une frappe qui sort près du montant produit une réaction sans modifier la décision",
+    "passer une réaction ne change ni la remise en jeu ni le ballon",
+    "entrée des équipes en file depuis le tunnel avant la composition",
+    "présentation de la composition face aux tribunes",
+    "le dernier plan montre les joueurs à leur poste avant le coup d’envoi",
+    "passer l’entrée garde un seul coup d’envoi et le même tireur",
+    "le coup d’envoi après passage mène au jeu actif",
+    "la mi-temps ouvre une scène",
+    "le joueur se replie sans déplacer le placement du prochain engagement",
+    "passer la mi-temps n’avance pas le chrono",
+    "la seconde période garde le coup d’envoi adverse",
+    "remplacement présenté depuis la ligne avec les deux joueurs visibles",
+    "le remplacement ne libère ni la balle ni le sortant avant sa sortie",
+    "le coup de sifflet final ouvre la scène du vainqueur",
+    "vainqueur et perdant jouent deux poses distinctes",
+    "passer la fin de match laisse le résultat accessible",
+    "la fin ne rejoue ni le résultat ni le chrono",
+    "revenir au menu efface la scène et la reprise",
+    "le franchissement de ligne marque un replay de but avant la fin de la célébration",
+    "le replay de but est disponible après la célébration avec un identifiant stable",
+    "pendant le replay, l’horloge d’arrêt et la date du coup d’envoi ne changent pas de régime",
+    "la lecture disparaît au coup d’envoi adverse avec le même score",
+    "le retour au menu efface le replay et la reprise",
+    "le montant est rejoué en incrustation pendant le rebond sans bloquer le jeu",
+    "l’incrustation laisse le ballon poursuivre sa trajectoire et l’horloge avancer",
+    "un but qui suit le montant supplante le replay de l’impact",
+    "une frappe de peu à côté garde le six mètres adverse pendant le replay",
+    "le replay ne décale pas la prise du six mètres",
+    "le replay d’une occasion expire sans changer le score ni avancer la reprise",
+    "un tir largement dévissé ne déclenche pas de replay",
+    "le plongeon du gardien lance un replay du vrai contact et laisse le jeu actif",
+    "un arrêt bas de routine ne déclenche pas de replay",
+    "la faute avec carton montre l’auteur et la victime sans changer la décision",
+    "la fin de l’incrustation conserve le coup franc et la faute n’est comptée qu’une fois",
+    "un coup franc sans sanction importante ne lance pas de replay",
+    "les fiches de l’accueil ne répliquent aucun modèle de terrain",
+    "quitter pendant la préparation annule la file",
+    "aucun temps débité au chargement",
+    "la reprise attend les deux onze"
+  ],
+  "careerSpecs": [
+    "true",
+    "true"
+  ],
+  "intro": "Menu",
+  "careerGame": {
+    "teams": {
+      "H06": {
+        "club": 9,
+        "name": "Elias Wolbeck",
+        "num": 6
+      },
+      "A08": {
+        "club": 11,
+        "name": "Jude Garnell",
+        "num": 8
+      },
+      "A05": {
+        "club": 11,
+        "name": "Kian Newbery",
+        "num": 5
+      },
+      "A01": {
+        "club": 11,
+        "name": "Max Darnley",
+        "num": 1
+      },
+      "A11": {
+        "club": 11,
+        "name": "Jamie Ridley",
+        "num": 11
+      },
+      "H09": {
+        "club": 9,
+        "name": "Dani Alvarán",
+        "num": 9
+      },
+      "A09": {
+        "club": 11,
+        "name": "Ryan Winslade",
+        "num": 9
+      },
+      "A04": {
+        "club": 11,
+        "name": "Aaron Leythorpe",
+        "num": 4
+      },
+      "A10": {
+        "club": 11,
+        "name": "James Lintwick",
+        "num": 10
+      },
+      "H11": {
+        "club": 9,
+        "name": "Theo Harlock",
+        "num": 11
+      },
+      "H01": {
+        "club": 9,
+        "name": "Ryan Colebrook",
+        "num": 1
+      },
+      "A07": {
+        "club": 11,
+        "name": "Shun Yamakiri",
+        "num": 7
+      },
+      "H04": {
+        "club": 9,
+        "name": "Callum Tindell",
+        "num": 4
+      },
+      "A03": {
+        "club": 11,
+        "name": "André Neval",
+        "num": 3
+      },
+      "H10": {
+        "club": 9,
+        "name": "Joe Barlow",
+        "num": 10
+      },
+      "A06": {
+        "club": 11,
+        "name": "Ethan Greydon",
+        "num": 6
+      },
+      "H05": {
+        "club": 9,
+        "name": "Aki Kodaira",
+        "num": 5
+      },
+      "H02": {
+        "club": 9,
+        "name": "Martín Medrizo",
+        "num": 2
+      },
+      "H07": {
+        "club": 9,
+        "name": "Aymen Rocherac",
+        "num": 7
+      },
+      "H03": {
+        "club": 9,
+        "name": "Lautaro Herrerao",
+        "num": 3
+      },
+      "H08": {
+        "club": 9,
+        "name": "Mason Aldwick",
+        "num": 8
+      },
+      "A02": {
+        "club": 11,
+        "name": "Joe Lintwick",
+        "num": 2
+      }
+    },
+    "stadium": [
+      11,
+      "Vale Road",
+      true
+    ],
+    "phase": "Playing"
+  },
+  "interclubDevelopmentCopy": [
+    {
+      "away": 37,
+      "score": [
+        0,
+        1
+      ],
+      "restart": "Kickoff",
+      "phase": "Kickoff",
+      "club": 13,
+      "shootout": false,
+      "clock": 1208,
+      "venue": 2,
+      "half": 1
+    },
+    {
+      "away": 37,
+      "score": [
+        0,
+        1
+      ],
+      "phase": "Playing",
+      "owner": "A09",
+      "club": 13,
+      "shootout": false,
+      "clock": 1597,
+      "venue": 2,
+      "half": 1
+    },
+    {
+      "away": 37,
+      "score": [
+        0,
+        1
+      ],
+      "phase": "Playing",
+      "club": 13,
+      "shootout": false,
+      "clock": 1814,
+      "venue": 2,
+      "half": 1
+    },
+    {
+      "away": 37,
+      "score": [
+        0,
+        2
+      ],
+      "phase": "Goal",
+      "club": 13,
+      "shootout": false,
+      "clock": 2024,
+      "venue": 2,
+      "half": 1
+    },
+    {
+      "away": 37,
+      "score": [
+        0,
+        2
+      ],
+      "restart": "Kickoff",
+      "phase": "Kickoff",
+      "club": 13,
+      "shootout": false,
+      "clock": 2027,
+      "venue": 2,
+      "half": 1
+    },
+    {
+      "away": 37,
+      "score": [
+        0,
+        2
+      ],
+      "phase": "Playing",
+      "club": 13,
+      "shootout": false,
+      "clock": 2487,
+      "venue": 2,
+      "half": 1
+    },
+    {
+      "away": 37,
+      "score": [
+        0,
+        2
+      ],
+      "phase": "Halftime",
+      "club": 13,
+      "shootout": false,
+      "clock": 2700,
+      "venue": 2,
+      "half": 1
+    },
+    {
+      "away": 37,
+      "score": [
+        0,
+        2
+      ],
+      "phase": "Playing",
+      "owner": "A09",
+      "club": 13,
+      "shootout": false,
+      "clock": 2878,
+      "venue": 2,
+      "half": 2
+    },
+    {
+      "away": 37,
+      "score": [
+        0,
+        2
+      ],
+      "phase": "Playing",
+      "club": 13,
+      "shootout": false,
+      "clock": 3097,
+      "venue": 2,
+      "half": 2
+    },
+    {
+      "away": 37,
+      "score": [
+        0,
+        2
+      ],
+      "phase": "Playing",
+      "club": 13,
+      "shootout": false,
+      "clock": 3310,
+      "venue": 2,
+      "half": 2
+    },
+    {
+      "away": 37,
+      "score": [
+        0,
+        2
+      ],
+      "phase": "Playing",
+      "club": 13,
+      "shootout": false,
+      "clock": 3525,
+      "venue": 2,
+      "half": 2
+    },
+    {
+      "away": 37,
+      "score": [
+        0,
+        2
+      ],
+      "phase": "Playing",
+      "owner": "A08",
+      "club": 13,
+      "shootout": false,
+      "clock": 3742,
+      "venue": 2,
+      "half": 2
+    },
+    {
+      "away": 37,
+      "score": [
+        0,
+        2
+      ],
+      "phase": "Playing",
+      "club": 13,
+      "shootout": false,
+      "clock": 3955,
+      "venue": 2,
+      "half": 2
+    },
+    {
+      "away": 37,
+      "score": [
+        0,
+        2
+      ],
+      "phase": "Playing",
+      "owner": "A11",
+      "club": 13,
+      "shootout": false,
+      "clock": 4174,
+      "venue": 2,
+      "half": 2
+    },
+    {
+      "away": 37,
+      "score": [
+        0,
+        2
+      ],
+      "phase": "Playing",
+      "club": 13,
+      "shootout": false,
+      "clock": 4395,
+      "venue": 2,
+      "half": 2
+    },
+    {
+      "away": 37,
+      "score": [
+        0,
+        2
+      ],
+      "phase": "Playing",
+      "club": 13,
+      "shootout": false,
+      "clock": 4606,
+      "venue": 2,
+      "half": 2
+    },
+    {
+      "away": 37,
+      "score": [
+        0,
+        2
+      ],
+      "restart": "Touch",
+      "phase": "ThrowIn",
+      "club": 13,
+      "shootout": false,
+      "clock": 4665,
+      "venue": 2,
+      "half": 2
+    },
+    {
+      "away": 37,
+      "score": [
+        0,
+        3
+      ],
+      "phase": "Goal",
+      "club": 13,
+      "shootout": false,
+      "clock": 5064,
+      "venue": 2,
+      "half": 2
+    },
+    {
+      "away": 37,
+      "score": [
+        0,
+        3
+      ],
+      "restart": "Kickoff",
+      "phase": "Kickoff",
+      "club": 13,
+      "shootout": false,
+      "clock": 5067,
+      "venue": 2,
+      "half": 2
+    },
+    {
+      "away": 37,
+      "score": [
+        0,
+        3
+      ],
+      "phase": "Fulltime",
+      "club": 13,
+      "shootout": false,
+      "clock": 5400,
+      "venue": 2,
+      "half": 2
+    }
+  ],
+  "nations": {
+    "teams": {
+      "H06": {
+        "club": 41,
+        "name": "Dylan Laroque",
+        "num": 6
+      },
+      "A08": {
+        "club": 48,
+        "name": "Minato Togami",
+        "num": 8
+      },
+      "A05": {
+        "club": 48,
+        "name": "Aki Kodaira",
+        "num": 5
+      },
+      "A01": {
+        "club": 48,
+        "name": "Toma Toriyama",
+        "num": 1
+      },
+      "A11": {
+        "club": 48,
+        "name": "Kaito Toriyama",
+        "num": 11
+      },
+      "H09": {
+        "club": 41,
+        "name": "Alban Meyrial",
+        "num": 9
+      },
+      "A09": {
+        "club": 48,
+        "name": "Haru Fujimori",
+        "num": 9
+      },
+      "A04": {
+        "club": 48,
+        "name": "Takumi Kodaira",
+        "num": 4
+      },
+      "A10": {
+        "club": 48,
+        "name": "Riku Kawanobe",
+        "num": 10
+      },
+      "H11": {
+        "club": 41,
+        "name": "Ismaël Dorviel",
+        "num": 11
+      },
+      "H01": {
+        "club": 41,
+        "name": "Maël Ternoy",
+        "num": 1
+      },
+      "A07": {
+        "club": 48,
+        "name": "Yuki Harukawa",
+        "num": 7
+      },
+      "H04": {
+        "club": 41,
+        "name": "Eliott Sombreuil",
+        "num": 4
+      },
+      "A03": {
+        "club": 48,
+        "name": "Yuki Okitani",
+        "num": 3
+      },
+      "H10": {
+        "club": 41,
+        "name": "Sami Molvet",
+        "num": 10
+      },
+      "A06": {
+        "club": 48,
+        "name": "Shin Akihara",
+        "num": 6
+      },
+      "H05": {
+        "club": 41,
+        "name": "Milo Cordas",
+        "num": 5
+      },
+      "H02": {
+        "club": 41,
+        "name": "Noam Parvès",
+        "num": 2
+      },
+      "H07": {
+        "club": 41,
+        "name": "Marin Parelle",
+        "num": 7
+      },
+      "H03": {
+        "club": 41,
+        "name": "Émile Péran",
+        "num": 3
+      },
+      "H08": {
+        "club": 41,
+        "name": "Ilan Dumes",
+        "num": 8
+      },
+      "A02": {
+        "club": 48,
+        "name": "Shin Okitani",
+        "num": 2
+      }
+    },
+    "start": "Playing",
+    "samples": [
+      {
+        "away": 48,
+        "score": [
+          0,
+          1
+        ],
+        "restart": "Kickoff",
+        "phase": "Kickoff",
+        "club": 41,
+        "shootout": false,
+        "clock": 1320,
+        "venue": 4,
+        "half": 1
+      },
+      {
+        "away": 48,
+        "score": [
+          0,
+          1
+        ],
+        "phase": "Playing",
+        "club": 41,
+        "shootout": false,
+        "clock": 1684,
+        "venue": 4,
+        "half": 1
+      },
+      {
+        "away": 48,
+        "score": [
+          0,
+          1
+        ],
+        "phase": "Playing",
+        "owner": "H06",
+        "club": 41,
+        "shootout": false,
+        "clock": 2182,
+        "venue": 4,
+        "half": 1
+      },
+      {
+        "away": 48,
+        "score": [
+          0,
+          1
+        ],
+        "phase": "Playing",
+        "club": 41,
+        "shootout": false,
+        "clock": 3229,
+        "venue": 4,
+        "half": 2
+      },
+      {
+        "away": 48,
+        "score": [
+          0,
+          1
+        ],
+        "restart": "GoalKick",
+        "phase": "GoalKick",
+        "club": 41,
+        "shootout": false,
+        "clock": 3579,
+        "venue": 4,
+        "half": 2
+      },
+      {
+        "away": 48,
+        "score": [
+          0,
+          1
+        ],
+        "restart": "GoalKick",
+        "phase": "GoalKick",
+        "club": 41,
+        "shootout": false,
+        "clock": 3583,
+        "venue": 4,
+        "half": 2
+      },
+      {
+        "away": 48,
+        "score": [
+          0,
+          1
+        ],
+        "phase": "Playing",
+        "owner": "H06",
+        "club": 41,
+        "shootout": false,
+        "clock": 3948,
+        "venue": 4,
+        "half": 2
+      },
+      {
+        "away": 48,
+        "score": [
+          0,
+          2
+        ],
+        "phase": "Goal",
+        "club": 41,
+        "shootout": false,
+        "clock": 4029,
+        "venue": 4,
+        "half": 2
+      },
+      {
+        "away": 48,
+        "score": [
+          0,
+          2
+        ],
+        "restart": "Kickoff",
+        "phase": "Kickoff",
+        "club": 41,
+        "shootout": false,
+        "clock": 4031,
+        "venue": 4,
+        "half": 2
+      },
+      {
+        "away": 48,
+        "score": [
+          0,
+          2
+        ],
+        "phase": "Playing",
+        "owner": "A11",
+        "club": 41,
+        "shootout": false,
+        "clock": 4404,
+        "venue": 4,
+        "half": 2
+      },
+      {
+        "away": 48,
+        "score": [
+          0,
+          2
+        ],
+        "phase": "Playing",
+        "owner": "A09",
+        "club": 41,
+        "shootout": false,
+        "clock": 4618,
+        "venue": 4,
+        "half": 2
+      },
+      {
+        "away": 48,
+        "score": [
+          0,
+          2
+        ],
+        "phase": "Playing",
+        "club": 41,
+        "shootout": false,
+        "clock": 4872,
+        "venue": 4,
+        "half": 2
+      },
+      {
+        "away": 48,
+        "score": [
+          0,
+          2
+        ],
+        "phase": "Playing",
+        "club": 41,
+        "shootout": false,
+        "clock": 5089,
+        "venue": 4,
+        "half": 2
+      },
+      {
+        "away": 48,
+        "score": [
+          0,
+          2
+        ],
+        "phase": "Playing",
+        "club": 41,
+        "shootout": false,
+        "clock": 5367,
+        "venue": 4,
+        "half": 2
+      },
+      {
+        "away": 48,
+        "score": [
+          0,
+          2
+        ],
+        "phase": "Fulltime",
+        "club": 41,
+        "outcome": {
+          "finished": true,
+          "home": 41,
+          "kind": 3,
+          "name": "Coupe des nations",
+          "round": 2,
+          "stage": "Élimination",
+          "opponent": 43
+        },
+        "shootout": false,
+        "clock": 5400,
+        "venue": 4,
+        "half": 2
+      }
+    ],
+    "menu": {
+      "away": 48,
+      "score": [
+        0,
+        2
+      ],
+      "phase": "Menu",
+      "club": 41,
+      "shootout": false,
+      "clock": 5400,
+      "cup": {
+        "finished": true,
+        "home": 41,
+        "kind": 3,
+        "name": "Coupe des nations",
+        "round": 2,
+        "stage": "Élimination",
+        "opponent": 43
+      },
+      "venue": 4,
+      "half": 2
+    },
+    "kits": {
+      "actors": 25,
+      "woven": 25,
+      "meshes": 499,
+      "links": 527
+    },
+    "studio240frames": {
+      "p50": 16.73549972474575,
+      "peak": 33.82369875907898,
+      "p95": 24.28079955279827,
+      "fps": 56.804454140599944
+    }
+  },
+  "cli": "Difficulty 1 | 0-0 | 1-1 shots | 1-45 completed passes | 0-0 saves | 1 restarts\nDifficulty 2 | 0-0 | 5-0 shots | 1-25 completed passes | 0-4 saves | 0 restarts\nDifficulty 3 | 0-2 | 8-2 shots | 3-39 completed passes | 0-7 saves | 0 restarts\nThree complete matches verified, with halftime, saves, goals, restarts, pause and replay.\n319 targeted gameplay scenarios passed.\n16 replay buffer checks passed (194 frames, 1949312 bytes).\n6 shootout presentation checks passed.\n",
+  "ai": "profondeur vers le BU lancé et en jeu, période 1 (through → A10)\npasse en profondeur jouée devant le receveur\npasse dans la course réceptionnée par le BU\nprofondeur vers le BU lancé et en jeu, période 2 (through → A10)\npasse en profondeur jouée devant le receveur\nle passeur écarte le BU tant qu'il est hors-jeu (pass → A10)\nla fermeture du couloir empêche la profondeur forcée (pass → A08)\ncentre vers le BU dans la surface (cross → A10)\ncentre récupéré par le BU dans la surface\nrenversement vers l'ailier dégagé face à un bloc décalé (lob → A11)\nrenversement récupéré par l'ailier de l'autre côté du terrain\nle renversement attend que le couloir de départ soit dégagé (lob → A11)\nprise de tir sur une ouverture dans la surface (shoot → sans cible)\nle BU attaque l'espace devant une défense haute (axe 1.00)\nle DC conserve la couverture de la contre-attaque\ntransition offensive détectée à la récupération\nappel vertical dès la récupération (axe 0.94)\nla contre-attaque cherche rapidement le BU devant le ballon (through → A10)\néquipe menée en fin de match plus haute\npas d'urgence tardive dès la première période\nle joueur libre anticipe la trajectoire du ballon (axes 0.11, -0.38)\nle joueur placé sur la trajectoire intercepte en jeu\npremier défenseur au pressing sur le porteur\ndeuxième défenseur sur la ligne de passe\ndeux menaces couvertes par deux défenseurs\nmarquage attribué une seule fois à H10\nmarquage attribué une seule fois à H09\n27 focused AI scenarios passed.\n",
+  "keepers": "low\tsaveLow\tsaveLow\t1\tH01\tPlaying\t7\nwaist\tsave\tsave\t1\tH01\tPlaying\t7\nhigh\tsaveHigh\tsaveHigh\t1\tH01\tPlaying\t7\njump\tsaveJump\tsaveJump\t1\tH01\tPlaying\t7\nleft\tdiveLeft\tdiveLeft\t1\tnil\tPlaying\t7\nright\tdiveRight\tdiveRight\t1\tnil\tPlaying\t7\nhighLeft\tdiveHighLeft\tdiveHighLeft\t1\tnil\tPlaying\t7\nhighRight\tdiveHighRight\tdiveHighRight\t1\tnil\tPlaying\t7\nwide\tnil\tnil\t0\tnil\tGoal\tnil\nsmother\tsmother\tsmother\t1\tH01\tPlaying\t1\npausedDive\tdiveHighRight\tdiveHighRight\t1\tnil\tPlaying\t7\nkeeperThrow\tnil\tkeeperThrow\tnil\tnil\tnil\tnil\nkeeperPunt\tnil\tkeeperPunt\tnil\tnil\tnil\tnil\nkeeperClear\tnil\tkeeperClear\tnil\tnil\tnil\tnil\nshootout\tnil\tdiveRight\tnil\tnil\tnil\tnil\nshootout\tnil\tdiveLeft\tnil\tnil\tnil\tnil\npausedShootout\tnil\tdiveLeft\tnil\tnil\tnil\tnil\n17 goalkeeper scenarios passed.\n"
+}

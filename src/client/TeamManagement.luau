@@ -175,12 +175,42 @@ local function paintPitch(parent)
 end
 
 local function rating(actor)
-	local sum = 0
-	for _, trait in if actor.keeper then keeperTraits else fieldTraits do
-		sum += actor.stats[trait[1]]
-	end
-	return math.round(sum / 6 * 100)
+	return actor.rating
 end
+local details = {
+	{
+		{ "shortPass", "Passe courte" },
+		{ "longPass", "Passe longue" },
+		{ "crossing", "Centres" },
+		{ "control", "Contrôle" },
+		{ "shooting", "Finition" },
+		{ "power", "Frappe" },
+	},
+	{
+		{ "speed", "Vitesse" },
+		{ "acceleration", "Accélération" },
+		{ "agility", "Agilité" },
+		{ "balance", "Équilibre" },
+		{ "stamina", "Endurance" },
+		{ "strength", "Force" },
+	},
+	{
+		{ "positioning", "Placement" },
+		{ "anticipation", "Anticipation" },
+		{ "interception", "Interceptions" },
+		{ "tackle", "Tacles" },
+		{ "jump", "Détente" },
+		{ "reactions", "Réflexes" },
+	},
+}
+local goalkeeping = {
+	{ "diving", "Plongeons" },
+	{ "handling", "Prises" },
+	{ "distribution", "Relances" },
+	{ "jump", "Détente" },
+	{ "reactions", "Réflexes" },
+	{ "anticipation", "Lecture" },
+}
 
 function TeamManagement.new(parent, sharedConfig, matchOptions, changedCallback, present)
 	local self = setmetatable({
@@ -227,13 +257,23 @@ function TeamManagement:buildPitch()
 	end
 	self.help = label(board, "Conseil", "", 16, 308, FIELD_WIDTH, 28, gray, 14, false)
 	local bench = surface(self.parent, "Banc", 0, 352, BOARD_WIDTH, 80)
-	label(bench, "Titre", "Remplaçants", 16, 0, FIELD_WIDTH, 28, ice, 20, true).FontFace = CareerStyle.headingFont
+	self.benchPage = 1
+	self.tabButtons = {}
+	for i, title in { "Remplaçants", "Réserve", "Jeunes" } do
+		self.tabButtons[i] = action(bench, "Groupe" .. i, title, 16 + (i - 1) * 142, 0, 134, 28, function()
+			self.benchPage = i
+			self.focusNumber = self.numbers[STARTERS + (i - 1) * 5 + 1]
+			self:refresh()
+		end, "row")
+	end
+	self.extra = label(bench, "Profil", "", 445, 0, 274, 28, signal, 14, true)
+	self.extra.TextXAlignment = Enum.TextXAlignment.Right
 	local count = self.config.SquadSize - STARTERS
 	local gap = Grid.unit
-	local step = (FIELD_WIDTH + gap) / count
+	local step = (FIELD_WIDTH + gap) / 5
 	for index = 1, count do
 		local card = self:makeCard(bench, STARTERS + index, step - gap, 40)
-		card.gui.Position = UDim2.fromOffset(16 + (index - 1) * step, 32)
+		card.gui.Position = UDim2.fromOffset(16 + (index - 1) % 5 * step, 32)
 	end
 end
 
@@ -291,8 +331,11 @@ function TeamManagement:buildProfile()
 	self.profileRating = label(hero, "Note", "", 16, 80, 68, 56, signal, 46, true)
 	self.profileRating.FontFace = Palette.readout
 	self.profileFoot = label(hero, "Pied", "", 88, 80, 96, 56, ice, 13, true)
-	label(profile, "Attributs", "Attributs", profileInset, 176, profileContent, 24, ice, 21, true).FontFace =
-		CareerStyle.headingFont
+	self.page = 1
+	self.statsPage = action(profile, "Attributs", "", profileInset, 168, profileContent, 32, function()
+		self.page = self.page % 4 + 1
+		self:refresh()
+	end, "row")
 	for index = 1, 6 do
 		local x, y = profileInset + (index - 1) % 2 * 172, 208 + math.floor((index - 1) / 2) * 40
 		local name = label(profile, "Stat" .. index, "", x, y, 120, 20, ice, 13, false)
@@ -455,7 +498,13 @@ function TeamManagement:cardAt(point)
 	-- InputObject.Position and AbsolutePosition share the same GUI coordinates.
 	for slot, card in self.cards do
 		local p, s = card.gui.AbsolutePosition, card.gui.AbsoluteSize
-		if point.X >= p.X and point.X < p.X + s.X and point.Y >= p.Y and point.Y < p.Y + s.Y then
+		if
+			card.gui.Visible
+			and point.X >= p.X
+			and point.X < p.X + s.X
+			and point.Y >= p.Y
+			and point.Y < p.Y + s.Y
+		then
 			return slot
 		end
 	end
@@ -504,14 +553,17 @@ end
 
 function TeamManagement:refresh()
 	local options = self.options
-	if self.home ~= options.home then
+	local moves = self.managerRoster and self.managerRoster.moves
+	local home = if self.managerRoster then self.managerRoster.club else options.home
+	if self.home ~= home then
 		if self.home then
 			self.plans[self.home] = { lineup = options.lineup, instructions = options.instructions }
-			local nextPlan = self.plans[options.home]
+			local nextPlan = self.plans[home]
 			options.lineup, options.instructions =
 				if nextPlan then nextPlan.lineup else nil, if nextPlan then nextPlan.instructions else nil
 		end
-		self.home, self.pending, self.focusNumber = options.home, nil, nil
+		self.home, self.pending, self.focusNumber = home, nil, nil
+		self.benchPage = 1
 	end
 	if not options.lineup then
 		options.lineup = table.create(STARTERS)
@@ -520,18 +572,19 @@ function TeamManagement:refresh()
 		end
 	end
 	options.instructions = options.instructions or {}
-	if self.kit ~= options.homeKit or self.rosterHome ~= options.home then
-		local starters = self.config.newTeam("H", options.home, options.homeKit, options.formation)
-		local bench = self.config.newBench("H", options.home, options.homeKit)
+	if self.kit ~= options.homeKit or self.rosterHome ~= home or self.moves ~= moves then
+		self.moves = moves
+		local starters = self.config.newTeam("H", home, options.homeKit, options.formation, moves)
+		local bench = self.config.newBench("H", home, options.homeKit, moves)
 		for _, actor in starters do
 			self.roster[actor.number] = actor
 		end
 		for _, actor in bench do
 			self.roster[actor.number] = actor
 		end
-		self.kit, self.rosterHome = options.homeKit, options.home
+		self.kit, self.rosterHome = options.homeKit, home
 	end
-	self.clubHeading.Text = self.config.Clubs[options.home].name
+	self.clubHeading.Text = self.config.Clubs[home].name .. (if moves then "   /   Carrière" else "")
 	self.formationHeading.Text = options.formation
 	self.numbers = table.clone(options.lineup)
 	for number = 1, self.config.SquadSize do
@@ -540,8 +593,13 @@ function TeamManagement:refresh()
 		end
 	end
 	self.focusNumber = self.focusNumber or options.lineup[1]
+	for i, tab in self.tabButtons do
+		tab:SetAttribute("MenuButtonSelected", i == self.benchPage)
+		tab.TextColor3 = if i == self.benchPage then signal else ice
+	end
 	local lineup = self.config.Formations[options.formation]
 	for slot, card in self.cards do
+		card.gui.Visible = slot <= STARTERS or math.ceil((slot - STARTERS) / 5) == self.benchPage
 		local actor, position = self.roster[self.numbers[slot]], lineup[slot]
 		if position then
 			local depth = -63 + (position.x + 97) * 0.99 + (roleDepthAdjustment[position.role] or 0)
@@ -567,12 +625,30 @@ function TeamManagement:refresh()
 	local activeSlot = table.find(options.lineup, actor.number)
 	local role = if activeSlot then lineup[activeSlot].role else actor.preferredRole
 	self.profileName.Text = actor.name
-	self.profileRole.Text =
-		string.format("N° %d  ·  %s  ·  %s", actor.number, role, if activeSlot then "Titulaire" else "Banc")
+	self.profileRole.Text = string.format("%s  ·  %s  ·  %d ans", actor.nationality, role, actor.age)
+	self.extra.Text =
+		string.format("%s   ·   Pot. %d   ·   %.1f M€", actor.archetype, actor.potential, actor.value / 10)
 	self.profileRating.Text = tostring(rating(actor))
-	self.profileFoot.Text = if actor.foot == "G" then "Pied gauche" else "Pied droit"
+	self.profileFoot.Text = string.format(
+		"%s\nForme %d\nRép. %d",
+		if actor.foot == "G" then "Pied gauche" else "Pied droit",
+		actor.form,
+		actor.reputation
+	)
 	self.present(self.roster, self.numbers, actor.number, self.portrait)
-	for i, trait in if actor.keeper then keeperTraits else fieldTraits do
+	local page = self.page
+	local special = actor.keeper and page == 2
+	self.statsPage.Text = (
+		if special then "Gardien" else ({ "Synthèse", "Technique", "Physique", "Défense" })[page]
+	)
+		.. "     "
+		.. page
+		.. " / 4    ›"
+	local traits = if special
+		then goalkeeping
+		elseif page == 1 then (if actor.keeper then keeperTraits else fieldTraits)
+		else details[page - 1]
+	for i, trait in traits do
 		local row, value = self.stats[i], actor.stats[trait[1]]
 		row.name.Text, row.value.Text = trait[2], tostring(math.round(value * 100))
 		row.fill.Size = UDim2.fromScale(value, 1)

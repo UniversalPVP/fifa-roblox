@@ -30,7 +30,9 @@ local function laneRisk(start, offset, defenders, duration, aerial)
 		local future = rel + d.vel * math.min(0.43, duration * t)
 		local along = math.clamp(future:Dot(offset) / length2, 0.02, 1)
 		local gap = (future - offset * along).Magnitude
-		local reach = Constants.Ball.ControlRadius + math.min(3.2, duration * along * 4) * d.stats.reactions
+		local reach = Constants.Ball.ControlRadius
+			+ math.min(3.2, duration * along * 4)
+				* ((d.stats.interception or d.stats.reactions) * 0.6 + d.stats.reactions * 0.4)
 		risk = math.max(risk, math.clamp((reach + 1.6 - gap) / reach, 0, 1))
 	end
 	return risk

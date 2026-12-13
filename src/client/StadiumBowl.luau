@@ -141,7 +141,7 @@ local function terrace(parent, st, text, id)
 			text(mark, front, string.format("%02d", bay), paper, Enum.Font.GothamBold)
 			if bay % 2 == 0 then
 				local band = make("Secteur", x, 18.31, 24.63, st.width * 1.63, 1.36, 0.1, bandColor)
-				text(
+				local label = text(
 					band,
 					front,
 					if bay == 2
@@ -150,6 +150,9 @@ local function terrace(parent, st, text, id)
 						else "PLEIN  AXE     /     1928",
 					paper
 				)
+				if bay == 4 then
+					Identity.registerGround(parent, label)
+				end
 			end
 		end
 		if not Plan.isPortal(st, bay) then
@@ -350,7 +353,7 @@ local function touchline(parent, text, id)
 	make("Vestiaire", 0, 4.35, 23, 24, 9, 0.5, dark)
 
 	local lintel = make("Fronton", 0, 9.21, 6.45, 24, 2.4, 18, tone, metal)
-	text(lintel, front, Venues.list[id].title, paper, Enum.Font.GothamBlack)
+	Identity.registerGround(parent, text(lintel, front, Venues.list[id].title, paper, Enum.Font.GothamBlack))
 	make("Encadrement", 0, 7.94, -2.62, 24, 0.31, 0.3, limestone)
 	make("Balcon du tunnel", 0, 9.57, 15.76, 24, 1.9, 3.8, stone, concrete)
 	for i = 0, 4 do

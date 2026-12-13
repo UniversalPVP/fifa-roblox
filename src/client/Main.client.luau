@@ -181,7 +181,10 @@ incoming.OnClientEvent:Connect(function(update)
 		camera.replay.onSkip(event.id)
 	end
 	local venue = Venues.list[state.venue or 2]
-	state.venueVolume, state.venueEnergy, state.venueName = venue.volume, venue.energy, venue.title
+	state.venueVolume, state.venueEnergy, state.venueName =
+		venue.volume,
+		venue.energy,
+		if state.groundClub then config.Clubs[state.groundClub].stadium else venue.title
 	audio:observe(state)
 	cinematics:present(state)
 	setPiece:onState(update)

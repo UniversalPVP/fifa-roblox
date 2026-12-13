@@ -54,7 +54,12 @@ function Goalkeeper.plan(actor, point: Vector3, direction: number, smother: bool
 	local across = gap:Dot(right)
 	local ahead = gap:Dot(face)
 	local stretch = math.clamp((point.Y - Tune.JumpReach) / Tune.HighStretch, 0, 1)
-	local reach = if smother then Tune.SmotherReach else Tune.DiveReach * (modifier or 1) * (1 - stretch * 0.58)
+	local reach = if smother
+		then Tune.SmotherReach
+		else Tune.DiveReach
+			* (1 + ((actor.stats and actor.stats.diving or 0.8) - 0.8) * 0.21)
+			* (modifier or 1)
+			* (1 - stretch * 0.58)
 	if smother and (point.Y > 1.16 or ahead < 0.12) then
 		return nil
 	end

@@ -157,7 +157,7 @@ function PlayerCareerUI:changeChoice(field, options, delta)
 	if field == "number" then
 		self.draft.number = (self.draft.number - 1 + delta) % 99 + 1
 	elseif field == "club" then
-		self.draft.club = (self.draft.club - 1 + delta) % #self.clubs + 1
+		self.draft.club = (self.draft.club - 1 + delta) % self.clubCount + 1
 	elseif field == "position" or field == "foot" then
 		for index, entry in options do
 			if entry[1] == self.draft[field] then
@@ -354,6 +354,7 @@ end
 function PlayerCareerUI.new(parent, config, send, getHomeClub, onNavigate, present)
 	local self = setmetatable({
 		clubs = config.Clubs,
+		clubCount = config.ClubCount,
 		send = send,
 		getHomeClub = getHomeClub,
 		onNavigate = onNavigate,

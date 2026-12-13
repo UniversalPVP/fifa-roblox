@@ -1,6 +1,8 @@
 -- Original two-panel shirt atlas. The centre-front is seen along +Z and
 -- centre-back along -Z. Positive print X always points to the viewer's right.
 local AssetService = game:GetService("AssetService")
+local Crest = require(script.Parent.ClubCrest)
+local Config = require(script.Parent.Config)
 local Print = {}
 local W, H = 512, 256
 local paper = Color3.fromRGB(248, 250, 242)
@@ -418,6 +420,18 @@ local function master(shirt, accent, design)
 				if j % 3 == 0 then seam else rgba(bright)
 			)
 		end
+	elseif design > 100 and design % 5 == 1 then
+		polygon(buf, { { 0, 0, 20, 0, 142, 163, 120, 163 } }, 56, 58, 1, rgba(shirt:Lerp(accent, 0.72)))
+	elseif design > 100 and design % 5 == 2 then
+		for j = 0, 5 do
+			polygon(buf, { { 0, 0, 148, 0, 148, 12, 0, 12 } }, 54, 65 + j * 27, 1, rgba(shirt:Lerp(accent, 0.55)))
+		end
+	elseif design > 100 and design % 5 == 3 then
+		polygon(buf, { { 0, 0, 74, 0, 74, 177, 0, 177 } }, 128, 55, 1, rgba(shirt:Lerp(accent, 0.48)))
+	elseif design > 100 and design % 5 == 4 then
+		for j = -2, 2 do
+			polygon(buf, { { 0, 0, 12, 0, 12, 173, 0, 173 } }, 122 + j * 28, 55, 1, rgba(shirt:Lerp(accent, 0.60)))
+		end
 	elseif design == 2 or design == 4 then
 		for j = -2, 2 do
 			polygon(buf, { { 0, 0, 11, 0, 11, 176, 0, 176 } }, 123 + j * 24, 55, 1, rgba(shirt:Lerp(ink, 0.12)))
@@ -438,29 +452,34 @@ local function master(shirt, accent, design)
 	end
 	-- Shoulder piping, club shield and our split PA insignia.
 	if design ~= 0 then
-		local shield = {
-			{ 0, 1, 11, 0, 22, 1, 21, 15, 17, 20, 11, 24, 5, 20, 1, 15 },
-			{
-				2,
-				3,
-				11,
-				2,
-				20,
-				3,
-				19,
-				14,
-				16,
-				18,
-				11,
-				21,
-				6,
-				18,
-				3,
-				14,
-			},
-		}
-		polygon(buf, shield, 158, 66, 0.96, print)
-		polygon(buf, { { 0, 12, 6, 0, 10, 0, 4, 12 }, { 6, 12, 11, 3, 13, 12 } }, 162, 71, 1, secondary)
+		local club = Config.Clubs[design - 100]
+		if club then
+			Crest.draw(buf, W, 157, 65, 25, club.id, club.color, club.accent)
+		else
+			local shield = {
+				{ 0, 1, 11, 0, 22, 1, 21, 15, 17, 20, 11, 24, 5, 20, 1, 15 },
+				{
+					2,
+					3,
+					11,
+					2,
+					20,
+					3,
+					19,
+					14,
+					16,
+					18,
+					11,
+					21,
+					6,
+					18,
+					3,
+					14,
+				},
+			}
+			polygon(buf, shield, 158, 66, 0.96, print)
+			polygon(buf, { { 0, 12, 6, 0, 10, 0, 4, 12 }, { 6, 12, 11, 3, 13, 12 } }, 162, 71, 1, secondary)
+		end
 		polygon(
 			buf,
 			{ { 0, 10, 5, 1, 10, 1, 5, 10 }, { 8, 10, 13, 1, 18, 1, 13, 10 }, { 15, 10, 20, 2, 23, 10 } },

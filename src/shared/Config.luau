@@ -209,9 +209,9 @@ Config.Formations = {
 	},
 }
 
-local benchRoles = { "GB", "DC", "MC", "AD", "BU" }
+local benchRoles = { "GB", "DC", "MC", "AD", "BU", "DG", "DD", "MDC", "AG", "BU", "GB", "DC", "MC", "AD", "BU" }
 Config.SquadSize = #Config.Formations["4-3-3"] + #benchRoles
-Config.SubstitutionLimit = #benchRoles
+Config.SubstitutionLimit = 5
 
 local defaultStats = {
 	speed = 0.68,
@@ -276,6 +276,29 @@ local hairTones = {
 	rgb(61, 43, 41),
 }
 
+local World = require(script.Parent.FootballWorld)
+World.populate(Config, benchRoles, profiles, defaultStats, statKeys, skinTones, hairTones)
+
+function Config.player(club, number, moves)
+	local source = if moves then moves[tostring(club * 100 + number)] else nil
+	return Config.Clubs[source or club].players[number]
+end
+
+-- Market prices in tenths of a million. No cash farming by swapping twice.
+function Config.fee(a, b)
+	return math.max(0, b.value - a.value) + math.max(1, math.round(b.value * 0.035))
+end
+
+function Config.passRating(actor, kind, distance)
+	local stats = actor.stats
+	local skill = if actor.keeper
+		then stats.distribution
+		elseif kind == "cross" then stats.crossing
+		elseif kind == "lob" or distance > 42 then stats.longPass
+		else stats.shortPass
+	return (skill or stats.passing) * 0.75 + stats.passing * 0.25
+end
+
 function Config.applyFormation(team, formation: string, attackDirection: number?)
 	local positions = Config.Formations[formation] or Config.Formations["4-3-3"]
 	for index, actor in ipairs(team) do
@@ -304,49 +327,65 @@ function Config.kitColors(club, kit, keeper)
 	return club.color, club.accent
 end
 
-local function newFootballer(side: string, clubIndex: number, kit: number, index: number, role: string)
-	local club = Config.Clubs[clubIndex] or Config.Clubs[1]
-	local random = Random.new((clubIndex or 1) * 317 + index * 149)
-	local profile = profiles[role]
-	local stats = {}
-	for _, stat in ipairs(statKeys) do
-		stats[stat] = math.clamp(
-			defaultStats[stat] + (profile[stat] or 0) + (club.talent[stat] or 0) + random:NextNumber(-0.049, 0.049),
-			0.04,
-			0.98
-		)
+function Config.awayKit(home, kit, away, preferred)
+	local color = Config.kitColors(Config.Clubs[home], kit, false)
+	local best, score = preferred, -1
+	for i = 1, 3 do
+		local c = Config.kitColors(Config.Clubs[away], i, false)
+		local distance = (color.R - c.R) ^ 2 + (color.G - c.G) ^ 2 + (color.B - c.B) ^ 2
+		if i == preferred and distance > 0.32 then
+			return i
+		end
+		if distance > score then
+			best, score = i, distance
+		end
 	end
+	return best
+end
+
+local function newFootballer(side: string, clubIndex: number, kit: number, index: number, role: string, moves)
+	local club = Config.Clubs[clubIndex] or Config.Clubs[1]
+	local p = Config.player(club.id, index, moves)
 	local keeper = role == "GB"
 	local color, accent = Config.kitColors(club, kit, keeper)
-	local foot = random:NextNumber() < 0.27 and "G" or "D"
 	return {
 		id = string.format("%s%02d", side, index),
 		side = side,
 		index = index,
-		name = club.roster[index],
+		name = p.name,
+		playerId = p.playerId,
+		age = p.age,
+		nationality = p.nationality,
+		bodyBuild = p.bodyBuild,
+		archetype = p.archetype,
+		form = p.form,
+		rating = p.rating,
+		potential = p.potential,
+		reputation = p.reputation,
+		value = p.value,
 		number = index,
 		clubIndex = clubIndex,
 		keeper = keeper,
 		kit = kit,
 		color = color,
 		accent = accent,
-		skin = skinTones[random:NextInteger(1, #skinTones)],
-		hair = hairTones[random:NextInteger(1, #hairTones)],
+		skin = p.skin,
+		hair = p.hair,
 		role = role,
 		preferredRole = role,
-		foot = foot,
+		foot = p.foot,
 		vel = Vector3.zero,
 		face = Vector3.new(side == "H" and 1 or -1, 0, 0),
 		intent = Vector3.zero,
 		stamina = 1,
-		stats = stats,
+		stats = table.clone(p.stats),
 	}
 end
 
-function Config.newTeam(side: string, clubIndex: number, kit: number, formation: string)
+function Config.newTeam(side: string, clubIndex: number, kit: number, formation: string, moves)
 	local squad = {}
 	for index, entry in ipairs(Config.Formations["4-3-3"]) do
-		squad[index] = newFootballer(side, clubIndex, kit, index, entry.role)
+		squad[index] = newFootballer(side, clubIndex, kit, index, entry.role, moves)
 	end
 	Config.applyFormation(squad, formation)
 	for _, actor in ipairs(squad) do
@@ -355,11 +394,11 @@ function Config.newTeam(side: string, clubIndex: number, kit: number, formation:
 	return squad
 end
 
-function Config.newBench(side: string, clubIndex: number, kit: number)
+function Config.newBench(side: string, clubIndex: number, kit: number, moves)
 	local bench = {}
 	local startingSize = #Config.Formations["4-3-3"]
 	for index, role in ipairs(benchRoles) do
-		bench[index] = newFootballer(side, clubIndex, kit, index + startingSize, role)
+		bench[index] = newFootballer(side, clubIndex, kit, index + startingSize, role, moves)
 	end
 	return bench
 end
