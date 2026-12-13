@@ -4,8 +4,12 @@ local CrowdMotion = {}
 CrowdMotion.__index = CrowdMotion
 
 local SAMPLE_INTERVAL = 1 / 15
-local MAX_MOVING_GROUPS = 72
-local CAMERA_REACH = 315
+-- Each entry animates a row mesh, never its individual spectators.
+local budgets = {
+	{ normal = 22, cheer = 58, reach = 205, refresh = 0.36, near = 105 },
+	{ normal = 58, cheer = 150, reach = 275, refresh = 0.26, near = 145 },
+	{ normal = 72, cheer = 245, reach = 315, refresh = 0.20, near = 195 },
+}
 local REACTIONS = {
 	Goal = { duration = 4.1, energy = 0.96 },
 	Save = { duration = 1.65, energy = 0.64 },
@@ -24,6 +28,7 @@ function CrowdMotion.new(settings)
 		time = 0,
 		carry = 0,
 		groups = {},
+		active = {},
 		candidates = {},
 		parts = {},
 		poses = {},
@@ -72,6 +77,9 @@ function CrowdMotion:track(section)
 	self.section, self.dirty = section, false
 	table.clear(self.connections)
 	table.clear(self.groups)
+	table.clear(self.active)
+	table.clear(self.candidates)
+	self.view = nil
 	if not section then
 		return
 	end
@@ -93,6 +101,8 @@ function CrowdMotion:track(section)
 			end
 			local group = {
 				origin = origin,
+				point = origin.Position,
+				index = #self.groups + 1,
 				family = rig:GetAttribute("Motion"),
 				side = rig:GetAttribute("Side"),
 				phase = rig:GetAttribute("Phase") or 0,
@@ -248,6 +258,44 @@ function CrowdMotion:animateFlag(group, energy)
 	end
 end
 
+-- Only rebuild the visibility list when it can matter. A world-space margin
+-- covers the row width and modest camera movement between two scans.
+function CrowdMotion:selectRows(frame, size, fov, budget)
+	self.view, self.fov, self.size, self.budget = frame, fov, size, budget
+	self.lastReaction, self.scanAt = self.reaction, self.time + budget.refresh
+	local vertical = math.tan(math.rad(fov) * 0.5)
+	local horizontal = vertical * size.X / math.max(1, size.Y)
+	local eye = frame.Position
+	table.clear(self.candidates)
+	for _, group in self.groups do
+		local pos = frame:PointToObjectSpace(group.point)
+		local depth = -pos.Z
+		if depth > 0 and math.abs(pos.Y) < depth * vertical + 12 and math.abs(pos.X) < depth * horizontal + 18 then
+			local distance = (group.point - eye).Magnitude
+			if distance < budget.reach then
+				local flag = group.family == "Drapeau"
+				local kop = group.family == "Kop"
+				group.distance = distance - (if flag then 190 elseif kop then 72 else 0)
+				group.fast = flag or distance < budget.near or (kop and self.reaction ~= nil)
+				table.insert(self.candidates, group)
+			end
+		end
+	end
+	table.sort(self.candidates, closer)
+	local n = math.min(#self.candidates, if self.reaction then budget.cheer else budget.normal)
+	self.scan = (self.scan or 0) + 1
+	for i = 1, n do
+		self.candidates[i].visited = self.scan
+	end
+	for _, group in self.active do
+		if group.visited ~= self.scan then
+			self:resetGroup(group)
+		end
+	end
+	table.clear(self.active)
+	table.move(self.candidates, 1, n, 1, self.active)
+end
+
 function CrowdMotion:update(state, dt)
 	self.time += dt
 	if self.state ~= state then
@@ -266,48 +314,56 @@ function CrowdMotion:update(state, dt)
 	if self.dirty or section ~= self.section then
 		self:track(section)
 	end
-	local reducedQuality = self.settings.quality == 1
 	local camera = workspace.CurrentCamera
-	table.clear(self.candidates)
-	if camera and not reducedQuality and not GuiService.ReducedMotionEnabled and state.phase ~= "Menu" then
-		local margin = 96
-		local size = camera.ViewportSize
-		local eye = camera.CFrame.Position
-		for _, group in self.groups do
-			local origin = group.origin.Position
-			local distance = (origin - eye).Magnitude
-			if distance < CAMERA_REACH then
-				local view = camera:WorldToViewportPoint(origin)
-				if
-					view.Z > 0
-					and view.X > -margin
-					and view.X < size.X + margin
-					and view.Y > -margin
-					and view.Y < size.Y + margin
-				then
-					group.distance = distance
-						- (if group.family == "Drapeau" then 190 elseif group.family == "Kop" then 72 else 0)
-					table.insert(self.candidates, group)
-				end
+	if state.phase == "Paused" then
+		return
+	end
+	if not camera or state.phase == "Menu" or GuiService.ReducedMotionEnabled then
+		if self.view then
+			for _, group in self.active do
+				self:resetGroup(group)
 			end
+			table.clear(self.active)
+			self.view = nil
+			self:flush()
 		end
+		return
 	end
-
-	table.sort(self.candidates, closer)
+	if self.reaction and self.time - self.reactAt >= self.reaction.duration then
+		self.reaction, self.reactionKind = nil, nil
+	end
+	local budget = budgets[self.settings.quality] or budgets[2]
+	local frame = camera.CFrame
+	local size = camera.ViewportSize
+	local cut = not self.view
+		or (frame.Position - self.view.Position).Magnitude > 9
+		or frame.LookVector:Dot(self.view.LookVector) < 0.975
+	if
+		cut
+		or self.time >= self.scanAt
+		or self.budget ~= budget
+		or self.lastReaction ~= self.reaction
+		or math.abs(self.fov - camera.FieldOfView) > 4
+		or self.size ~= size
+	then
+		self:selectRows(frame, size, camera.FieldOfView, budget)
+	end
 	self.frame = (self.frame or 0) + 1
-	for index = 1, math.min(#self.candidates, if self.reaction then 245 else MAX_MOVING_GROUPS) do
-		local group = self.candidates[index]
-		group.visited, group.active = self.frame, true
-		local energy = if state.phase == "Paused" then 0 else self:energy(group) * (state.venueEnergy or 1)
-		if group.family == "Drapeau" then
-			self:animateFlag(group, energy)
-		else
-			self:animateFan(group, energy)
-		end
-	end
-	for _, group in self.groups do
-		if group.active and group.visited ~= self.frame then
-			self:resetGroup(group)
+	for _, group in self.active do
+		-- Distant spectators keep a lower refresh rate. Flags and waves at
+		-- the instant of a goal remain legible even in a wide shot.
+		if
+			not group.active
+			or group.fast
+			or (group.index + self.frame) % (if self.reaction then 2 else 3) == 0
+		then
+			group.active = true
+			local energy = self:energy(group) * (state.venueEnergy or 1)
+			if group.family == "Drapeau" then
+				self:animateFlag(group, energy)
+			else
+				self:animateFan(group, energy)
+			end
 		end
 	end
 	self:flush()

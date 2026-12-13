@@ -31,7 +31,6 @@ local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 playerGui.ScreenOrientation = Enum.ScreenOrientation.LandscapeSensor
 
-MatchKits.bind()
 -- MenuIdle, AthletePose and the match skeleton have been required by the view modules.
 -- Motion is procedural. There are no remote Animation tracks to fetch.
 Opening:mark("motion")
@@ -54,6 +53,9 @@ settings.uiCue = function(kind, source)
 	audio:ui(kind, source)
 end
 local camera = Camera.new()
+MatchKits.bind(settings, function()
+	return state, camera.replaying
+end)
 local replayView = ReplayView.new(playerGui, function()
 	camera.replay:skip()
 end)
@@ -96,7 +98,9 @@ local interface = Interface.new(playerGui, config, send, camera, settings, defau
 		profile:FireServer("Write", Preferences.patch(changes))
 	end
 end)
+debug.profilebegin("PleinAxe State")
 interface:updateState(state)
+debug.profileend()
 local input = Input.new(camera, send, function()
 	return state
 end, function()
@@ -215,7 +219,9 @@ end)
 
 -- Evaluate occlusion after broadcast, replay, and any cinematic corrections.
 RunService:BindToRenderStep("PleinAxeToitures", Enum.RenderPriority.Last.Value + 60, function()
+	debug.profilebegin("PleinAxe Roof")
 	StadiumScenery.update(workspace.CurrentCamera)
+	debug.profileend()
 end)
 RunService:BindToRenderStep("PleinAxe", Enum.RenderPriority.Camera.Value + 2, function(dt)
 	camera:update(
@@ -228,17 +234,29 @@ RunService:BindToRenderStep("PleinAxe", Enum.RenderPriority.Camera.Value + 2, fu
 		interface.decisions.currentPreparation,
 		replayView.world
 	)
+	debug.profilebegin("PleinAxe Selection")
 	indicators:update(state, camera)
+	debug.profileend()
 	audio:decision(interface.decisions.current, Constants.Match.DecisionWarningTime)
+	debug.profilebegin("PleinAxe Audio")
 	audio:update(state, camera, dt)
+	debug.profileend()
+	debug.profilebegin("PleinAxe Public")
 	crowd:update(state, dt)
+	debug.profileend()
+	debug.profilebegin("PleinAxe Pitch")
 	effects:update(state, camera, dt)
+	debug.profileend()
 	if not camera.replaying then
+		debug.profilebegin("PleinAxe Faces")
 		faces:update(state, camera, dt)
+		debug.profileend()
 	end
 	input:update(dt)
 	setPiece:update(camera:getBall(), input, camera.replaying or interface.decisions.current ~= nil)
+	debug.profilebegin("PleinAxe HUD")
 	interface:updateFrame(input:power(), dt)
+	debug.profileend()
 	launch:update(state)
 	local view = workspace.CurrentCamera
 	if view then

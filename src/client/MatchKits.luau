@@ -51,8 +51,93 @@ local function mount(model, rig, parts)
 	rig.model:Destroy()
 end
 
-function MatchKits.bind()
+-- Keep the contact shadow, silhouette and all close-up detail. Only small
+-- shadow casters are dropped at TV distances, with hysteresis at each cut.
+local function watch(model, seed)
+	local items = {}
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") and part.CastShadow and part.Transparency < 1 then
+			local core = (
+				part:GetAttribute("RelativeSocket")
+				and part.Name ~= "Sourcil"
+				and part.Name ~= "Cou sculpté"
+			)
+				or part.Name == "Coiffure"
+				or part.Name == "Visage sculpté"
+			table.insert(items, { part, core and 2 or 1 })
+			part:SetAttribute("MatchCaster", true)
+		end
+	end
+	return { root = model.PrimaryPart, casters = items, level = 0, offset = seed }
+end
+
+local function shadows(item, level)
+	if level == item.level then
+		return
+	end
+	item.level = level
+	for _, entry in item.casters do
+		local cast = entry[2] > level
+		if entry[1].CastShadow ~= cast then
+			entry[1].CastShadow = cast
+		end
+	end
+end
+
+local function skin(active, settings, state, sample)
+	local view = workspace.CurrentCamera
+	if not view then
+		return
+	end
+	local frame, size = view.CFrame, view.ViewportSize
+	local slope = math.tan(math.rad(view.FieldOfView) * 0.5)
+	local aspect = size.X / math.max(1, size.Y)
+	local quality = settings.quality
+	for model, item in active do
+		local root = item.root or model.PrimaryPart
+		if not root then
+			continue
+		end
+		item.root = root
+		local point = frame:PointToObjectSpace(root.Position)
+		local depth = -point.Z
+		local half = math.max(0, depth) * slope
+		local visible = depth > -6 and math.abs(point.Y) < half + 7 and math.abs(point.X) < half * aspect + 7
+		local protected = model.Name == state.selected or model.Name == state.ownerId
+		-- Use apparent size, so zooming, replays and a narrow field of view
+		-- still receive full deformation even at a long camera distance.
+		local far = half > (if quality == 1 then 23 else 34) + (if item.far then -2 else 2)
+		local level = 0
+		if not protected and quality < 3 then
+			-- At 1080p these cuts leave the authored contact shadow on
+			-- silhouettes below about 46 px (balanced) or 80 px (low).
+			local contactAt = if quality == 1 then 28 else 49
+			local trimAt = if quality == 1 then 14 else 21
+			if half > contactAt + (if item.level == 2 then -2 else 2) then
+				level = 2
+			elseif half > trimAt + (if item.level > 0 then -2 else 2) then
+				level = 1
+			end
+		end
+		shadows(item, level)
+		item.far = far
+		local stride = if protected or not far or quality == 3 then 2 elseif quality == 2 then 3 else 4
+		local due = math.floor((sample + item.offset) / stride)
+		if visible and (item.sample ~= due or item.stride ~= stride or not item.visible) then
+			item.sample, item.stride = due, stride
+			Skeleton.update(model)
+		end
+		item.visible = visible
+	end
+end
+
+function MatchKits.bind(settings, current)
 	local preparing, active, order = {}, {}, {}
+	local seed = 0
+	local function activate(model)
+		seed += 1
+		active[model] = watch(model, seed)
+	end
 	local function earlier(a, b)
 		return preparing[a].rank < preparing[b].rank
 	end
@@ -65,7 +150,7 @@ function MatchKits.bind()
 		if not model:GetAttribute("KitReady") then
 			preparing[model] = { rank = model:GetAttribute("Look_index") or 0 }
 		else
-			active[model] = true
+			activate(model)
 		end
 	end
 	local function retire(model)
@@ -81,15 +166,18 @@ function MatchKits.bind()
 		enqueue(model)
 	end
 
-	local elapsed = 0
+	local elapsed, sample = 0, 0
 	RunService.Heartbeat:Connect(function(dt)
-		-- The rig is animated at 30 Hz. Update the continuous skinned surfaces
-		-- locally so their bone transforms need no extra network traffic.
-		elapsed += dt
-		if elapsed >= 1 / 30 then
-			elapsed %= 1 / 30
-			for model in active do
-				Skeleton.update(model)
+		elapsed += dt * 60
+		local ticks = math.floor(elapsed)
+		if ticks > 0 then
+			elapsed -= ticks
+			sample += ticks
+			local state, replaying = current()
+			if next(active) and state.phase ~= "Paused" and state.phase ~= "Menu" and not replaying then
+				debug.profilebegin("PleinAxe Skin")
+				skin(active, settings, state, sample)
+				debug.profileend()
 			end
 		end
 		if not next(preparing) then
@@ -124,7 +212,8 @@ function MatchKits.bind()
 			if job.rig and placed < 2 and (job.rig.model:GetAttribute("SculptPending") or 0) == 0 then
 				debug.profilebegin("PleinAxe Kit Mount")
 				mount(model, job.rig, job.parts)
-				preparing[model], active[model] = nil, true
+				preparing[model] = nil
+				activate(model)
 				debug.profileend()
 				placed += 1
 			end

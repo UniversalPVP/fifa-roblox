@@ -43,7 +43,7 @@ local levelLimits = {
 	music = 3,
 	sound = 3,
 	ambience = 3,
-	quality = 2,
+	quality = 3,
 }
 local teamLimits = {
 	home = #Config.Clubs,

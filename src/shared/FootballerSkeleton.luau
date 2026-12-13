@@ -14,10 +14,25 @@ function Skeleton.update(model, poses)
 			for _, bone in part.Base:GetChildren() do
 				local child = model:FindFirstChild(bone:GetAttribute("RelativeLimb"))
 				if parent and child and child ~= parent then
-					table.insert(
-						links,
-						{ parent, child, bone, parent:GetAttribute("PoseIndex"), child:GetAttribute("PoseIndex") }
-					)
+					-- The match drivers have identity C1 rotations. Read the local
+					-- rotation once instead of fetching two world frames per bone.
+					local joint = child:FindFirstChildWhichIsA("Motor6D")
+					local inverse = not joint or joint.Part0 ~= parent
+					if inverse then
+						joint = parent:FindFirstChildWhichIsA("Motor6D")
+						if joint and joint.Part0 ~= child then
+							joint = nil
+						end
+					end
+					table.insert(links, {
+						parent,
+						child,
+						bone,
+						parent:GetAttribute("PoseIndex"),
+						child:GetAttribute("PoseIndex"),
+						joint,
+						inverse,
+					})
 				end
 			end
 		end
@@ -25,10 +40,20 @@ function Skeleton.update(model, poses)
 	end
 	for _, info in links do
 		local parent, child, bone = info[1], info[2], info[3]
-		local a = if poses then poses[info[4]] else parent.CFrame
-		local b = if poses then poses[info[5]] else child.CFrame
-		local delta = a.Rotation:ToObjectSpace(b.Rotation)
-		if not bone.Transform:FuzzyEq(delta, 0.0005) then
+		local delta
+		local joint = info[6]
+		if joint and not poses and joint.Parent then
+			delta = joint.C0.Rotation
+			if info[7] then
+				delta = delta:Inverse()
+			end
+		else
+			local a = if poses then poses[info[4]] else parent.CFrame
+			local b = if poses then poses[info[5]] else child.CFrame
+			delta = a.Rotation:ToObjectSpace(b.Rotation)
+		end
+		if not info[8] or not info[8]:FuzzyEq(delta, 0.0005) then
+			info[8] = delta
 			bone.Transform = delta
 		end
 	end
@@ -63,7 +88,8 @@ function Skeleton.rig(visual)
 		motor.C0 = parent.CFrame:ToObjectSpace(child.CFrame * motor.C1)
 		motor.Parent = child
 		child.Anchored, child.Massless = false, true
-		table.insert(links, { entry[1], entry[2], motor })
+		-- C1 is the immutable attachment. The rig owns C0 exclusively.
+		table.insert(links, { entry[1], entry[2], motor, motor.C1, motor.C0 })
 	end
 	visual.motors = links
 end
@@ -83,15 +109,22 @@ end
 function Skeleton.move(visual)
 	local frames = visual.frames
 	visual.root.CFrame = frames[1]
-	visual.parts[6].CFrame = frames[6]
+	if not visual.shadowFrame or not visual.shadowFrame:FuzzyEq(frames[6], 0.001) then
+		visual.parts[6].CFrame = frames[6]
+		visual.shadowFrame = frames[6]
+	end
 	for _, link in visual.motors do
 		local joint = link[3]
-		local frame = frames[link[1]]:ToObjectSpace(frames[link[2]] * joint.C1)
-		if not joint.C0:FuzzyEq(frame, 0.0015) then
+		local frame = frames[link[1]]:ToObjectSpace(frames[link[2]] * link[4])
+		if not link[5]:FuzzyEq(frame, 0.0015) then
+			link[5] = frame
 			joint.C0 = frame
 		end
 	end
-	Skeleton.update(visual.model, frames)
+	-- Server drivers have no local skinned surfaces.
+	if not visual.driversOnly then
+		Skeleton.update(visual.model, frames)
+	end
 end
 
 return table.freeze(Skeleton)

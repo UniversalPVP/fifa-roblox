@@ -63,7 +63,7 @@ function Fabric:reset()
 	end
 	table.clear(self.shirts)
 end
-function Fabric:step(dt, roster, ball)
+function Fabric:step(dt, roster, ball, quality)
 	self.elapsed += dt
 	if self.elapsed < 1 / 35 then
 		return
@@ -94,10 +94,12 @@ function Fabric:step(dt, roster, ball)
 		return
 	end
 	local eye = camera.CFrame.Position
+	-- A subpixel fold is redundant in a wide TV shot.
+	local reach = if quality == 3 then 155 else math.min(155, 32 / math.tan(math.rad(camera.FieldOfView) * 0.5))
 	for model in roster do
 		local root = model.PrimaryPart
 		local item = self.shirts[model]
-		if not root or (root.Position - eye).Magnitude > 155 then
+		if not root or (root.Position - eye).Magnitude > reach then
 			if item then
 				item.bone.Transform = CFrame.identity
 				self.shirts[model] = nil

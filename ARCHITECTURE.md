@@ -1,5 +1,13 @@
 # Architecture
 
+## Coût du match · 2.28.0
+
+- Serveur. Les six décalages de présentation couvrent les cadences 60/30/20 Hz. À plus de 59 studs du ballon et en dessous de 8 studs/s, seules les poses des acteurs secondaires passent à 20 Hz. La sélection, le porteur, la réception, les interventions et les actions sensibles restent prioritaires. Le pas de simulation demeure 1/60 s et l’IA décide toutes les 125 ms. Les états périodiques de menu et de pause passent à 750 ms. Les réponses aux commandes et aux changements de phase conservent leur priorité.
+- Articulations. `FootballerSkeleton.rig` crée des C1 sans rotation. Le serveur garde le dernier C0 émis et le C1 fixe. Le client lit C0 ou sa rotation inverse pour les liaisons directes. Les poses détachées utilisent les transformations spatiales. Un changement de convention d’attache impose de revoir ce raccourci et de rejouer `tests/studio-detail.luau`.
+- Niveaux de détail. `MatchKits` mesure la demi-hauteur du champ à la profondeur du joueur. Les seuils ont une marge de deux studs pour éviter les oscillations. Les détails hors cadre restent attachés et leur déformation est mise à jour dès la rentrée. Les doublures plein écran récupèrent les ombres des pièces marquées MatchCaster. La déformation fine des tissus suit la focale.
+- Public. Le groupe élémentaire est une rangée ou un drapeau. `CrowdMotion` renouvelle les candidats au changement de plan, de qualité, de réaction ou à intervalles de 200 à 360 ms. Les budgets au repos et en réaction sont de 22/58, 58/150 et 72/245 groupes. Les rangées lointaines alternent sur plusieurs cycles. La pause suspend leur animation. Les sections et les groupes sortants sont remis au repos.
+- Diagnostic. Dans Studio, relever les distributions client avec `tests/studio-performance.luau`. Lancer séparément `tests/studio-script-cost.luau` sur client puis serveur, et `tests/studio-microprofiler.luau` sur une session Studio MCP avec le profilage initialement arrêté. `tests/studio-scene-cost.luau` détaille la vue courante. Le relevé mémoire et la vérification des tenues s’effectuent hors chronométrage.
+
 ## Lancement du client · 2.27.0
 
 - **Premier affichage.** `src/first` est le lot client prioritaire monté sous ReplicatedFirst/PleinAxe dans `default.project.json`. Le script Boot et le client ordinaire utilisent la même instance de Opening. La fenêtre est montée avant le retrait de l’écran par défaut. Les sources du menu, du profil et des matchs gardent leurs emplacements habituels.

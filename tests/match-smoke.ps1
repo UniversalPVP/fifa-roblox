@@ -310,6 +310,10 @@ foreach ($module in $modules.GetEnumerator()) {
     # Bind the same modules above as locals in CLI Luau, where Studio's game and script objects are absent.
     $source = $source -replace '(?m)^local (Shared.*game:GetService|\w+ = require\().*\r?\n', ''
     [void] $program.AppendLine("local " + $module.Key + " = (function()")
+    if ($module.Key -eq 'Match') {
+        # The standalone Luau VM has no Studio MicroProfiler.
+        [void] $program.AppendLine('local debug = { profilebegin = function() end, profileend = function() end }')
+    }
     if ($module.Key -eq 'Net') {
         [void] $program.AppendLine('local constants = Constants')
     }

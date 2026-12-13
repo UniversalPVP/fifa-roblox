@@ -1055,7 +1055,7 @@ function Interface:buildSettings(parent)
 				{ "zoom", "Recul de caméra", { "Proche", "Standard", "Éloigné" } },
 				{ "height", "Hauteur de caméra", { "Basse", "Standard", "Haute" } },
 				{ "lens", "Zoom optique", { "Très large", "Large", "Standard", "Serré", "Très serré" } },
-				{ "quality", "Détails du stade", { "Réduits", "Complets" } },
+				{ "quality", "Qualité graphique", { "Performance", "Équilibrée", "Élevée" } },
 				{ "replay", "Replays de match", { "Désactivé", "Activé" } },
 			},
 		},

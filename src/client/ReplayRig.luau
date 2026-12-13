@@ -56,6 +56,10 @@ local function isolate(clone: Instance, hidden: boolean?, keepWelds: boolean?)
 			item.Anchored = not keepWelds or item:GetAttribute("PoseIndex") ~= nil
 			item.CanCollide, item.CanTouch, item.CanQuery = false, false, false
 			item.LocalTransparencyModifier = if hidden then 1 else 0
+			-- A close-up can be cloned from an actor outside the broadcast view.
+			if item:GetAttribute("MatchCaster") then
+				item.CastShadow = keepWelds == true
+			end
 		elseif
 			item:IsA("BillboardGui")
 			or item:IsA("BaseScript")

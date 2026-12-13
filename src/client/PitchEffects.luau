@@ -190,7 +190,7 @@ function PitchEffects:update(state, camera, dt)
 	local live = not quiet[state.phase] and not camera.replaying
 	self:impacts(ball, state.phase, live, camera.playback, dt)
 	if live and self.settings.quality ~= 1 and not GuiService.ReducedMotionEnabled then
-		self.fabric:step(dt, self.steps, ball)
+		self.fabric:step(dt, self.steps, ball, self.settings.quality)
 	elseif state.phase ~= "Paused" then
 		self.fabric:reset()
 	end

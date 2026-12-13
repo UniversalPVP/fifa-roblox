@@ -138,6 +138,7 @@ function FootballerModel.new(actor, driversOnly: boolean?)
 	model.PrimaryPart = torso
 	local rig = {
 		model = model,
+		driversOnly = driversOnly,
 		root = torso,
 		arms = arms,
 		forearms = forearms,

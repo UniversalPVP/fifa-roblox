@@ -63,6 +63,8 @@ assert(Controls.resolve(settings, "keyboard", "Z") == "pause", "La touche person
 assert(Controls.glyphs(settings, "keyboard", "moveUp") == "Up", "L’alias actif doit rester affiché")
 assert(settings.hideControllerTip == false, "Premier accueil sur un profil existant")
 local preferences = table.clone(settings)
+assert(settings.quality == 2, "Qualité équilibrée sur les profils historiques")
+preferences.quality = 3
 preferences.hideControllerTip = true
 assert(firstServer.updatePreferences(playerId, { settings = preferences }))
 local fixture = assert(PlayerCareer.nextFixture(first.playerCareer))
@@ -73,6 +75,7 @@ assert(firstServer.updatePlayerCareer(playerId, progressed, identity.name))
 assert(firstServer.release(playerId), "La sauvegarde doit se terminer")
 
 local restored = join(Profiles.new(store))
+assert(restored.preferences.settings.quality == 3, "Qualité élevée après reconnexion")
 assert(restored.preferences.settings.hideControllerTip == true, "Conseil masqué après reconnexion")
 assert(restored.preferences.settings.layout == "AZERTY", "Les réglages existants sont conservés")
 assert(#restored.career.results == 1, "La saison issue d'une sauvegarde ancienne doit progresser")

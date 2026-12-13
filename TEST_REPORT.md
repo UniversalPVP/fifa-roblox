@@ -1,5 +1,58 @@
 # Rapport de tests
 
+## Version 2.28.0 · Audit de fluidité · 13 décembre 2026
+
+**Résultat mitigé.** Le temps de script des tribunes, des articulations et de la présentation baisse, mais les séries de référence et de livraison ne démontrent aucun gain de FPS global. La machine a fini par avoir cinq instances de Studio ouvertes et environ 1 Go de RAM disponible. Une session concurrente a également fonctionné en Play. Ces facteurs rendent une comparaison stricte du débit d'images impossible. Le jeu reste à tester sur un client indépendant.
+
+### Environnement et protocole
+
+Ryzen 5 5500, 16 Go, GeForce RTX 5050, Studio Play Solo, HD 1080 (1 919 × 1 079), La Couronne, 22 joueurs et trois arbitres, niveau 2. Trois départs de 7 s après la première passe, sans enregistrement. Le deuxième essai de référence inclut neuf états de but en fin de fenêtre. FPS cumulés sur les trois fenêtres et moyenne de leurs percentiles. Les profils et les mesures Windows sont pris à part. Les premiers relevés exploratoires ont alterné entre environ 53 et 136 FPS. Ils restent consultables dans [les données de l’audit](tests/results/studio-2.28.0.json).
+
+| Trois engagements de 7 s | 2.27.0 | Première passe | 2.28.0 |
+|---|---:|---:|---:|
+| FPS cumulés | 59,05 | 56,80 | 53,50 |
+| Temps d’image P95 moyen (ms) | 19,21 | 23,06 | 31,05 |
+| P99 moyen (ms) | 24,61 | 27,77 | 37,85 |
+| Pire image (ms) | 41,70 | 69,44 | 60,40 |
+| Images au-delà de 20 ms | 33 | 103 | 182 |
+| Images au-delà de 33,33 ms | 3 | 8 | 49 |
+| Rendu CPU moyen (ms) | 5,60 | 6,42 | 7,69 |
+| Rendu GPU déclaré (ms) | 0,346 | 0,235 | 0,537 |
+| Heartbeat (ms) | 0,168 | 0,193 | 0,216 |
+| Pas physique (ms) | 0,050 | 0,055 | 0,067 |
+| Appels de dessin de scène | 140,4 | 141,1 | 140,4 |
+| Triangles de scène | 493051 | 499626 | 512764 |
+| Triangles de la passe des ombres | 1132392 | 1117732 | 993047 |
+| Réception (Ko/s) | 351,53 | 335,25 | 332,26 |
+| Envoi (Ko/s) | 25,83 | 24,11 | 23,61 |
+| Mémoire Stats en fin de fenêtre (Mo) | 2172,6 | 1925,2 | 3087,4 |
+| Textures (Mo) | 45,4 | 39,0 | 38,7 |
+| Maillages (Mo) | 8,2 | 9,8 | 8,2 |
+| CPU du processus Studio (%) | 13,74 | 13,03 | 12,98 |
+| Moteur 3D GPU du processus Studio (%) | 15,00 | 16,45 | 16,18 |
+
+| Coût inclusif Script Profiler sur 3 s (ms) | 2.27.0 | Première passe | 2.28.0 |
+|---|---:|---:|---:|
+| Animation des tribunes | 77,95 | 13,37 | 15,19 |
+| Déformation locale des tenues | 58,42 | 48,69 | 50,93 |
+| Enregistrement du replay | 36,01 | 26,99 | 29,19 |
+| Présentation serveur | 360,81 | 273,86 | 320,25 |
+| Écriture des articulations | 223,81 | 165,44 | 189,27 |
+| Simulation serveur | 32,15 | 29,85 | 37,49 |
+
+| Ouvertures individuelles · FPS / P95 / maximum (ms) | Essai 1 | Essai 2 | Essai 3 |
+|---|---:|---:|---:|
+| Référence | 59,58 / 19,02 / 26,98 | 58,17 / 19,77 / 41,70 | 59,39 / 18,84 / 22,56 |
+| Intermédiaire | 58,52 / 18,92 / 69,44 | 59,18 / 19,15 / 27,13 | 52,70 / 31,10 / 37,26 |
+| Livraison | 56,82 / 27,68 / 36,24 | 56,31 / 28,51 / 49,94 | 47,37 / 36,96 / 60,40 |
+
+### Interprétation et vérifications
+
+- Script Profiler Studio à 4 kHz sur le client et le serveur, via ScriptProfilerService. Les valeurs sont inclusives. La fenêtre Script Performance n’a pas été utilisée séparément. MicroProfiler via LibMP sur une copie de 2.27.0 instrumentée et sur les constructions suivantes. En 2.28.0, l’IA prend en moyenne 132 µs par appel sur quatre appels et le ballon 15 µs sur 31 segments. Échantillon court. Sur une fenêtre distincte de la version intermédiaire, le plus gros intervalle a atteint 62,93 ms et Present a atteint 19,85 ms. Les maxima peuvent concerner des images différentes.
+- Au menu, 36 instantanés en 3 s avant, 4 après. La simulation reste à 60 Hz en jeu. Les mesures de la carte 3D Windows et les temps GPU de Studio sont indépendants. La médiane GPU de Studio est souvent nulle. Aucune conclusion de saturation du GPU.
+- Scene Analysis a recensé 920 groupes de public et 980 pièces sans contacts dans les tribunes. Les 23 lumières de l’arène sont sans ombres locales. Retirer provisoirement la projection des corps dans une copie ramène la passe des ombres vers 235 423 triangles contre 1 011 268 initialement. Seuls les petits détails ou les silhouettes très lointaines perdent leurs ombres dynamiques dans le réglage équilibré. Le tas Luau attribué aux scripts du jeu passe de 10 676 134 à 10 864 563 octets. La mémoire totale Studio inclut bien plus que ce tas.
+- Contrôles effectués hors mesure avec les maillages chargés. Mesure des 282 liaisons de déformation, écart maximal de 0,00070 radian. Chargement d’un ancien profil et sauvegarde du niveau élevé dans un stockage simulé. La vérification Luau hors Studio couvre trois matchs, 319 situations, 14 contrôles de tampon de replay, six scénarios de séance de tirs et 27 cas d’IA. Les séances chronométrées de Studio n’étaient pas des matchs complets.
+
 ## Version 2.27.0 · Avant le coup d’envoi · 13 décembre 2026
 
 **Place livré** — `build/PleinAxe-v2.27.0.rbxl` par Rojo, SHA-256 `50E1E2C320286AECCF13F3199E745418807EE2A63D950A5146B4BDBEE278511C`. Point de départ 1e3008a. Le place distribué est la construction normale, sans service HTTP de test ni attente de capture.

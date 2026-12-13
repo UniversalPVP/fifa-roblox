@@ -2297,7 +2297,7 @@ function Match:render(cohort: number?)
 		displayBall, holder, holdWeight = ball.pos, ball.owner, 1
 	end
 	ball:render(self.arena.ball, displayBall)
-	if self.officials and cohort ~= 1 then
+	if self.officials and (not cohort or cohort % 2 == 0) then
 		self.officials:render(self)
 	end
 	local scene = if self.scene and self.scene.phase == self.phase then self.scene else nil
@@ -2306,20 +2306,24 @@ function Match:render(cohort: number?)
 	local goalCelebration = self.phase == "Goal" and self.goalCelebration
 	local missedShot = self.missReaction
 	for index, actor in self.actors do
-		-- Alternate distant players. Never skip a strike, a reception or a save.
+		-- Visual cadence only. Six ticks cover both the 30 and 20 Hz cycles.
+		-- Slow, distant off-ball actors can skip two poses. Moving back into
+		-- contention, a strike, reception or save restores full rate immediately.
 		if
 			cohort
-			and index % 2 ~= cohort
 			and actor ~= self.selected
 			and actor ~= ball.owner
 			and not actor.keeperPlay
 			and not (actor.actionEnd and actor.actionEnd > self.time)
-			and (actor.pos - ball.pos).Magnitude > Tune.CloseActionRange
 			and (not self.reception or self.reception.target ~= actor)
 			and not (goalCelebration and goalCelebration.leader == actor)
 			and not decision
 		then
-			continue
+			local distance = (actor.pos - ball.pos).Magnitude
+			local slow = distance > Tune.DistantPoseRange and actor.vel.Magnitude < Tune.DistantPoseSpeed
+			if distance > Tune.CloseActionRange and (index + cohort) % (if slow then 3 else 2) ~= 0 then
+				continue
+			end
 		end
 		if self.phase == "Menu" and not actor.visual then
 			continue
@@ -2613,7 +2617,9 @@ function Match:step(dt: number)
 	end
 	if self.time >= self.aiTime then
 		self.aiTime = self.time + Tune.AIInterval
+		debug.profilebegin("PleinAxe AI")
 		self.ai:think(self, Tune.AIInterval)
+		debug.profileend()
 		if self.phase ~= "Playing" then
 			return
 		end
@@ -2661,7 +2667,9 @@ function Match:step(dt: number)
 			Footballers.move(actor, dt, self.time)
 		end
 	end
+	debug.profilebegin("PleinAxe Separation")
 	Footballers.separate(self.actors)
+	debug.profileend()
 	for _, actor in { self.home[1], self.away[1] } do
 		if actor.keeperPlay then
 			local contact = if penalty and actor == penalty.keeper
@@ -2675,8 +2683,10 @@ function Match:step(dt: number)
 		self.ai:reactKeepers(self)
 	end
 	local contact = self.ball.contactSequence
+	debug.profilebegin("PleinAxe Ball")
 	local _, collected, kind, side, point =
 		self.ball:step(self.actors, self.time, dt, Rules.boundary, if self.attackDir("H") == 1 then "H" else "A")
+	debug.profileend()
 	if self.playerCareerAssist and self.ball.lastTouch and self.ball.lastTouch.side ~= "H" then
 		self.playerCareerAssist = nil
 	end

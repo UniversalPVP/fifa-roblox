@@ -136,7 +136,9 @@ local function options(data, existing)
 end
 
 local function sendState(player)
+	debug.profilebegin("PleinAxe Snapshot")
 	local data = match:snapshot()
+	debug.profileend()
 	data.venue = venueId
 	data.sentAt = workspace:GetServerTimeNow()
 	local function to(user)
@@ -487,6 +489,7 @@ end)
 
 local lastSelected, lastOwner, lastPhase
 local cohort = 0
+-- Menu and pause still receive profile changes. Commands and phase changes send immediately.
 RunService.Heartbeat:Connect(function(frameTime)
 	if match.nextVisual then
 		-- One rendered actor per heartbeat. Nothing enters the fixed-step
@@ -503,6 +506,7 @@ RunService.Heartbeat:Connect(function(frameTime)
 	applyPendingMove(os.clock())
 	accumulator = math.min(accumulator + frameTime, 0.14)
 	local step = MatchTune.Step
+	local idle = match.phase == "Menu" or match.phase == "Paused"
 	local ticks = math.max(0, math.floor(accumulator / step))
 	-- At 60 Hz a tiny variation around the deadline used to alternate duplicate
 	-- frames and double steps. Keep the fractional debt and repay genuine stalls.
@@ -514,9 +518,14 @@ RunService.Heartbeat:Connect(function(frameTime)
 	then
 		ticks = 1
 	end
+	if idle then
+		accumulator, ticks = 0, 0
+	end
 	for _ = 1, ticks do
 		accumulator -= MatchTune.Step
+		debug.profilebegin("PleinAxe Simulation")
 		match:step(MatchTune.Step)
+		debug.profileend()
 	end
 	if careerMatch and not careerMatch.recorded and match.phase == "Fulltime" then
 		careerMatch.recorded = true
@@ -552,7 +561,7 @@ RunService.Heartbeat:Connect(function(frameTime)
 	local live = match.phase == "Playing" or match.phase == "Shootout" or match.phase == "Goal"
 	if live and ticks > 0 then
 		debug.profilebegin("PleinAxe Active poses")
-		cohort = 1 - cohort
+		cohort = (cohort + 1) % 6
 		match:render(if ticks == 1 and lastPhase == match.phase then cohort else nil)
 		debug.profileend()
 		renderTime = 0
@@ -562,8 +571,9 @@ RunService.Heartbeat:Connect(function(frameTime)
 	end
 	snapshotTime += frameTime
 	local changed = lastSelected ~= match.selected or lastOwner ~= match.ball.owner or lastPhase ~= match.phase
-	if snapshotTime >= MatchTune.SnapshotInterval or (changed and snapshotTime >= MatchTune.Step) then
-		snapshotTime = if changed then 0 else snapshotTime % MatchTune.SnapshotInterval
+	local interval = if idle then MatchTune.IdleSnapshotInterval else MatchTune.SnapshotInterval
+	if snapshotTime >= interval or (changed and snapshotTime >= MatchTune.Step) then
+		snapshotTime = if changed then 0 else snapshotTime % interval
 		lastSelected, lastOwner, lastPhase = match.selected, match.ball.owner, match.phase
 		sendState()
 	end
