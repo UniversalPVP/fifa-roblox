@@ -2,6 +2,11 @@
   "name": "PLEIN AXE",
   "tree": {
     "$className": "DataModel",
+    "ReplicatedFirst": {
+      "$className": "ReplicatedFirst",
+      "$ignoreUnknownInstances": true,
+      "PleinAxe": { "$path": "src/first" }
+    },
     "Lighting": {
       "$className": "Lighting",
       "$ignoreUnknownInstances": true,

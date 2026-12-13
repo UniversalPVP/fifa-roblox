@@ -18,6 +18,7 @@ local settingsDefaults = table.freeze({
 	mouseAim = false,
 	coach = true,
 	replay = true,
+	hideControllerTip = false,
 })
 local teamDefaults = table.freeze({
 	home = 1,
@@ -110,7 +111,7 @@ local function sanitizeSettings(raw)
 			settings.ambience = raw.audio
 		end
 	end
-	for _, key in { "mouseAim", "coach", "replay" } do
+	for _, key in { "mouseAim", "coach", "replay", "hideControllerTip" } do
 		if type(raw[key]) == "boolean" then
 			settings[key] = raw[key]
 		end

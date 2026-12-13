@@ -40,6 +40,7 @@ const icons = {
   ClubONY: "club-ony.svg",
   ClubBOR: "club-bor.svg",
   ClubSOL: "club-sol.svg",
+  Keyboard: "keyboard.svg",
 };
 
 const entries = Object.entries(icons);

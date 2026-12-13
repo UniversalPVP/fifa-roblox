@@ -61,6 +61,10 @@ assert(
 )
 assert(Controls.resolve(settings, "keyboard", "Z") == "pause", "La touche personnalisée doit rester prioritaire")
 assert(Controls.glyphs(settings, "keyboard", "moveUp") == "Up", "L’alias actif doit rester affiché")
+assert(settings.hideControllerTip == false, "Premier accueil sur un profil existant")
+local preferences = table.clone(settings)
+preferences.hideControllerTip = true
+assert(firstServer.updatePreferences(playerId, { settings = preferences }))
 local fixture = assert(PlayerCareer.nextFixture(first.playerCareer))
 local progressed =
 	assert(PlayerCareer.finish(first.playerCareer, fixture.id, { 2, 1 }, { goals = 1, minutes = 90 }))
@@ -69,6 +73,8 @@ assert(firstServer.updatePlayerCareer(playerId, progressed, identity.name))
 assert(firstServer.release(playerId), "La sauvegarde doit se terminer")
 
 local restored = join(Profiles.new(store))
+assert(restored.preferences.settings.hideControllerTip == true, "Conseil masqué après reconnexion")
+assert(restored.preferences.settings.layout == "AZERTY", "Les réglages existants sont conservés")
 assert(#restored.career.results == 1, "La saison issue d'une sauvegarde ancienne doit progresser")
 assert(
 	restored.playerCareer.matches == 1 and restored.playerCareer.xp > 0,

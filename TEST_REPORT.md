@@ -1,5 +1,25 @@
 # Rapport de tests
 
+## Version 2.27.0 · Avant le coup d’envoi · 13 décembre 2026
+
+**Place livré** — `build/PleinAxe-v2.27.0.rbxl` par Rojo, SHA-256 `50E1E2C320286AECCF13F3199E745418807EE2A63D950A5146B4BDBEE278511C`. Point de départ 1e3008a. Le place distribué est la construction normale, sans service HTTP de test ni attente de capture.
+
+### Mesures et contrôles dans Roblox Studio
+
+- Deux démarrages Play Solo sans attente ajoutée ont résolu les 12 étapes sans repli. Temps entre le montage de la fenêtre et la recommandation de 3,20 s et 3,42 s. Mesures locales avec plusieurs fenêtres de Studio, incluant la réplication. Ce ne sont pas des mesures de connexion sur Internet.
+- Pour filmer la première seconde avec l’outil de Studio, une copie de travail a attendu le début de l’enregistrement avant d’exécuter Boot. Le client ordinaire a démarré 280 ms après, avec une demande de profil retardée de 3,55 s. Compteur observé à 3, 8, 10, 11 puis 12. Il a attendu à 11/12 de 0,93 s à 4,16 s, puis le conseil manette est apparu à 4,24 s. Deux conseils de jeu distincts. Aucune valeur de progression injectée. La console de l’outil a signalé sa réinitialisation de caméra après cette mesure. Les préfixes de test ont été retirés avant les essais et prises ordinaires.
+- Le texte de la recommandation tient dans son cadre. Les boutons ne se chevauchent pas. Essais de clic, validation, désactivation et réactivation de la case, flèches, Entrée, Espace, DPadRight et ButtonA virtuels. Le menu est resté bloqué pendant le message et la validation n’a pas lancé de match. Contrôle visuel sur fenêtre 2531 × 1124, simulateur HD 1080 (vue 1919 × 1079), iPhone 13 et iPad en paysage. Correction d’une coupure de dégradé en grand écran et agrandissement du panneau sur écran court.
+- Match rapide au Méridien par Configurer puis Jouer, entrée des équipes, engagement et retour. Départ des premiers appuis au centre des Rives, tutoriel guidé et arène libre, pause et retour depuis ces modes. Création des carrières joueur et manager, arrivée dans chaque espace, puis lancement de leur journée aux Saules. Les transitions ont déclenché leur fondu environ 0,45 à 0,82 s après le clic dans les séquences filmées. Un premier clic automatisé lors du déplacement vers le vestiaire a précédé l’activation du bouton. La tentative de retour a donc échoué dans le script de test. Nouvelle validation après présentation du vestiaire, match et retour réussis. Pas d’erreur du jeu dans la console des dernières sessions.
+- 319 scénarios serveur dans Studio. Le test studio-profiles vérifie le booléen absent d’un ancien profil, son enregistrement et sa relecture, les réglages existants et la conservation des deux carrières. Compilation Luau et analyse Selene des fichiers changés, y compris les trois modules de données. Aucune erreur ni alerte.
+
+### Reconnexion locale reproductible
+
+Créer une copie avec `tests/build-profile-studio.ps1`. Lancer `python tests/profile-studio-store.py --file build/lancement227/profil-vierge.json` avec un chemin de test neuf. Ouvrir la copie locale et exécuter `tests/studio-arrival.luau` côté client au premier message. Le test coche la case et valide. Fermer Play, puis le relancer sur la même copie avec le service local toujours ouvert. Ne pas publier cette copie.
+
+Résultat mesuré sur la copie Profil227, stockage persistant limité à la boucle locale. Première arrivée en 3,11 s, 12/12, conseil visible. Écriture vérifiée de hideControllerTip à true. Deuxième arrivée en 3,00 s, 12/12, fenêtre masquée, menu actif, commandes disponibles. Console sans erreur. Service de test arrêté après contrôle.
+
+**Limites** — aucune lecture ou écriture sur un DataStore de production. Pas de test sur une manette physique, un téléphone réel ou un compte avec les API Mesh / Image désactivées. Les profils Studio ordinaires restent temporaires. Cette vérification cible les lancements et les retours, pas des saisons ou des matchs entiers.
+
 ## Version 2.26.0 · Caméras et reprises · 13 décembre 2026
 
 **Version de référence** — commit 2db2837. Place local Rojo `build/PleinAxe-v2.26.0.rbxl` (SHA-256 `4F697ED00E00FA78DFCB65627A1E768A07F1585EA2F125332DFA8170E5516C67`). Match rapide, stade Méridien, Play Solo, simulateur HD 1080, fenêtre 1919 × 1079. Le dossier contient les prises de cette construction. Les situations préparées utilisent une copie du serveur avec un BindableEvent local exclu du place livré. Le banc replace les joueurs et le ballon, règle la période ou déclenche l’action, puis laisse le moteur de match et la caméra du jeu faire le reste.

@@ -106,7 +106,7 @@ local function makeRefereeVoice(folder: Folder): AudioTextToSpeech
 	return voice
 end
 
-function MatchAudio.new(settings, constants)
+function MatchAudio.new(settings, constants, milestone)
 	local folder = Instance.new("Folder")
 	folder.Name = "PleinAxeAudio"
 	folder.Parent = SoundService
@@ -173,30 +173,43 @@ function MatchAudio.new(settings, constants)
 		folder = folder,
 	}, MatchAudio)
 	self:levels()
-	task.spawn(function()
-		pcall(function()
-			ContentProvider:PreloadAsync({
-				sounds.hover,
-				sounds.pass,
-				sounds.shoot,
-				sounds.net,
-				sounds.post,
-				sounds.bounce,
-				sounds.tackle,
-				sounds.save,
-				sounds.goal,
-				sounds.applause,
-				sounds.gasp,
-				steps[1],
-				steps[2],
-				crowd,
-				chant,
-				trainingBed,
-				music,
-			})
+	-- Only these three distinct sounds are used on arrival. Resolve each
+	-- once so one unavailable optional sound cannot hold up the whole mix.
+	for name, track in { ui = sounds.hover, ambient = trainingBed, music = music } do
+		task.spawn(function()
+			local ok = pcall(function()
+				ContentProvider:PreloadAsync({ track })
+			end)
+			if milestone then
+				milestone(name, ok and track.IsLoaded)
+			end
 		end)
-	end)
+	end
 	return self
+end
+
+function MatchAudio:preparePitch()
+	if self.preparedPitch then
+		return
+	end
+	self.preparedPitch = true
+	task.defer(function()
+		local tracks = {}
+		local seen = { [interfaceCue] = true, [stadiumBed] = true, [stadiumMusic] = true }
+		for _, track in self.folder:GetChildren() do
+			if track:IsA("Sound") and not seen[track.SoundId] then
+				seen[track.SoundId] = true
+				if not track.IsLoaded then
+					table.insert(tracks, track)
+				end
+			end
+		end
+		if #tracks > 0 then
+			pcall(function()
+				ContentProvider:PreloadAsync(tracks)
+			end)
+		end
+	end)
 end
 
 -- Voice synthesis belongs to match preparation, not the first menu frame.

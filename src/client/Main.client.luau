@@ -3,6 +3,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
 
+local Opening = require(game:GetService("ReplicatedFirst"):WaitForChild("PleinAxe"):WaitForChild("Opening"))
+Opening:boot()
+local Launch = require(script.Parent.Launch)
 local Camera = require(script.Parent.Camera)
 local CrowdMotion = require(script.Parent.CrowdMotion)
 local Input = require(script.Parent.Input)
@@ -29,12 +32,17 @@ local playerGui = player:WaitForChild("PlayerGui")
 playerGui.ScreenOrientation = Enum.ScreenOrientation.LandscapeSensor
 
 MatchKits.bind()
+-- MenuIdle, AthletePose and the match skeleton have been required by the view modules.
+-- Motion is procedural. There are no remote Animation tracks to fetch.
+Opening:mark("motion")
 local StadiumScenery = require(script.Parent.StadiumScenery)
 local Venues = require(resources.Venues)
 StadiumScenery.start()
 local defaults = Preferences.defaults()
 local settings = defaults.settings
-local audio = MatchAudio.new(settings, Constants)
+local audio = MatchAudio.new(settings, Constants, function(name, ok)
+	Opening:mark(name, ok)
+end)
 local effects = PitchEffects.new(audio, settings, Constants)
 local faces = MatchFaces.new()
 local setPiece = SetPieceHUD.new(playerGui, settings)
@@ -49,8 +57,21 @@ local camera = Camera.new()
 local replayView = ReplayView.new(playerGui, function()
 	camera.replay:skip()
 end)
+local launch
 local function send(name, data)
-	command:FireServer(name, data)
+	if launch and not launch:request(name, data, state) then
+		return
+	end
+	-- Run the training title before the server starts timing the exercise.
+	if name == "Start" and data.mode ~= "Match" and not game:GetService("GuiService").ReducedMotionEnabled then
+		task.delay(0.38, function()
+			if launch.pending == name then
+				command:FireServer(name, data)
+			end
+		end)
+	else
+		command:FireServer(name, data)
+	end
 	if name == "Start" or name == "CareerPlay" or name == "PlayerPlay" then
 		audio:prepareReferee()
 	end
@@ -92,6 +113,7 @@ end, function(control, processed)
 		or interface:navigationInput(control, processed)
 end)
 interface:bindTouch(input)
+launch = Launch.new(interface, input, audio)
 
 profile.OnClientEvent:Connect(function(verb, status, snapshot)
 	if verb == "Load" and not profileLoaded then
@@ -100,9 +122,13 @@ profile.OnClientEvent:Connect(function(verb, status, snapshot)
 			profileLoaded = true
 		end
 		interface:setProfileStatus(status, profileLoaded)
+		launch:loaded(profileLoaded)
 	elseif verb == "Status" and profileLoaded then
 		interface:setProfileStatus(status, true)
 	elseif verb == "PlayerCareerNotice" and type(status) == "string" then
+		if launch.pending == "PlayerNew" then
+			launch:reveal()
+		end
 		interface.playerCareer:notify(status)
 	end
 end)
@@ -160,6 +186,7 @@ incoming.OnClientEvent:Connect(function(update)
 		lastEvent = update.event
 	end
 	interface:updateState(state)
+	launch:state(state)
 	StadiumScenery.select(if state.phase == "Menu" then nil else state.venue, state)
 end)
 
@@ -212,6 +239,7 @@ RunService:BindToRenderStep("PleinAxe", Enum.RenderPriority.Camera.Value + 2, fu
 	input:update(dt)
 	setPiece:update(camera:getBall(), input, camera.replaying or interface.decisions.current ~= nil)
 	interface:updateFrame(input:power(), dt)
+	launch:update(state)
 	local view = workspace.CurrentCamera
 	if view then
 		cinematics:update(view.ViewportSize, settings)

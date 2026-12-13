@@ -593,7 +593,7 @@ function Input:finish(identifier, pointer)
 end
 
 function Input:beginInput(input, processed)
-	if GuiService.MenuIsOpen then
+	if self.launchLocked or GuiService.MenuIsOpen then
 		return
 	end
 	local device = deviceFor(input)
@@ -760,6 +760,9 @@ function Input:aimGesture(source, direction: Vector2, magnitude: number)
 end
 
 function Input:changeInput(input, released: boolean?)
+	if self.launchLocked then
+		return
+	end
 	local code = input.KeyCode
 	if code ~= key.Thumbstick1 and code ~= key.Thumbstick2 then
 		return
@@ -869,6 +872,9 @@ function Input:updateMovement(immediate: boolean?)
 end
 
 function Input:update(dt: number)
+	if self.launchLocked then
+		return
+	end
 	self:updateSetPiece(math.min(dt or 0, 0.08))
 	self:updateMovement()
 end

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="912" height="452" viewBox="0 0 456 226">
+  <!-- Original PLEIN AXE lettering. The two rows are animated independently. -->
+  <g transform="translate(24 6) skewX(-11)" fill="#f4fbf6" fill-rule="evenodd">
+    <path d="M0 0H67Q90 0 90 23V45Q90 69 67 69H27V100H0ZM27 22V47H57Q63 47 63 41V28Q63 22 57 22Z"/>
+    <path d="M98 0H126V77H176V100H98Z"/>
+    <path d="M184 0H268V22H211V39H260V60H211V78H268V100H184Z"/>
+    <path d="M278 0H306V100H278Z"/>
+    <path d="M317 0H344L391 56V0H418V100H392L344 44V100H317Z"/>
+    <g transform="translate(21 112)" fill="#4dff7c">
+      <path d="M0 100L44 0H77L120 100H89L82 81H37L30 100ZM46 60H74L60 24Z"/>
+      <path d="M102 0H136L159 32L182 0H214L176 49L214 100H180L158 68L136 100H104L141 50Z"/>
+      <path d="M218 0H303V22H245V39H294V60H245V78H303V100H218Z"/>
+      <path d="M321 100L366 0H391L346 100Z" opacity=".96"/>
+      <path d="M357 100L402 0H414L369 100Z" opacity=".54"/>
+      <path d="M380 100L425 0H429L384 100Z" opacity=".39"/>
+    </g>
+  </g>
+</svg>

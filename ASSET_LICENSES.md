@@ -2,6 +2,7 @@
 
 | Ressource | Provenance | Conditions et suivi |
 |---|---|---|
+| Accueil 2.27.0 | Lettrage original assets/launch-wordmark.svg, ballon calculé par scripts/bake-kickoff.mjs et pictogramme original assets/menu-icons/keyboard.svg. | Créations PLEIN AXE, compilées localement. Icônes de manette et de navigation issues de l’atlas Lucide existant crédité ci-dessous. Captures et vidéos du jeu local dans Studio avec les sons du projet. Aucun nouvel actif distant. |
 | Caméras et reprises 2.26.0 | Plans, mouvements de caméra et captures originales de PLEIN AXE. | Enregistrements locaux dans Roblox Studio avec les modèles et sons déjà couverts ci-dessous. Aucun nouvel actif tiers. |
 | Appuis et enchaînements 2.25.0 | Animations procédurales, logique et captures de jeu originales PLEIN AXE. | Enregistrements locaux dans Roblox Studio, avec les modèles et sons du projet couverts par les entrées ci-dessous. Aucun nouvel actif tiers importé. |
 | Filets souples, fanions et ourlets 2.24.0 | Créations originales PLEIN AXE générées par Luau. Brins de pelouse à partir de la particule intégrée SquareParticle de Roblox. | Captures du place local. Les sons du filet et du cadre réutilisent les ressources Pro Sound Effects référencées plus bas, lues dans Roblox. Aucun nouvel enregistrement ni modèle tiers importé. |

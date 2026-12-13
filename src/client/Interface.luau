@@ -462,7 +462,7 @@ function Interface.new(parent, config, send, camera, settings, matchOptions, sav
 		end
 	end)
 	UIS.InputChanged:Connect(function(control)
-		if control.KeyCode ~= Enum.KeyCode.Thumbstick1 then
+		if self.launchLocked or control.KeyCode ~= Enum.KeyCode.Thumbstick1 then
 			return
 		end
 		local x, y = control.Position.X, control.Position.Y
@@ -496,6 +496,9 @@ function Interface:navigationContext()
 end
 
 function Interface:syncNavigationFocus()
+	if self.launchLocked then
+		return
+	end
 	if GuiService.MenuIsOpen or UIS:GetFocusedTextBox() or (self.input and self.input.capture) then
 		return
 	end
@@ -1664,6 +1667,9 @@ function Interface:queueMenuNavigation(preferred)
 		self.navigationQueued = false
 		local focus = self.menuFocus
 		self.menuFocus = nil
+		if self.launchLocked then
+			return
+		end
 		if not self.menu.Visible then
 			return
 		end
@@ -2535,7 +2541,7 @@ function Interface:updateState(state)
 		end
 		self.curtain.Visible = false
 		self.pendingGround = nil
-		if not GuiService.ReducedMotionEnabled then
+		if not GuiService.ReducedMotionEnabled and not self.launchLocked then
 			if not self.menu.Visible and state.venue then
 				self.pendingGround = state.venue
 				-- Reveal on the actual venue swap. This is only a safety limit
