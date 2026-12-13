@@ -45,7 +45,7 @@ local careerCalls = { call = "pass", askThrough = "through", askCross = "cross",
 local celebrations = { "Arms", "Fist", "Jump", "Salute" }
 local noOffside = { Touch = true, Corner = true, GoalKick = true }
 local replayPriority = { Chance = 1, Save = 2, Post = 3, Foul = 4, Goal = 5 }
-local kickoffPause = 1.15
+local kickoffPause = Tune.KickoffPause
 
 local function newStats()
 	return {
@@ -166,6 +166,7 @@ function Match:createTeams(previewOnly: boolean?)
 end
 
 function Match:clearInput()
+	self.nextKick = nil
 	self.input = Vector3.zero
 	self.inputAt = -1
 	self.sprint = false
@@ -285,9 +286,15 @@ function Match:select(actor, lock: number?)
 		if self.selected ~= actor then
 			if self.selected then
 				self.selected.protect, self.selected.jockey = false, false
+				self.selected.intent, self.selected.sprint = Vector3.zero, false
 			end
 			self.selected = actor
+			self.nextKick = nil
 			self.selectionPreview = nil
+			if self.phase == "Playing" and not self.academy then
+				actor.lookAt = nil
+				self:applyPlayerInput()
+			end
 		end
 		self.selectionLock = self.time + (lock or 0.62)
 	end
@@ -347,7 +354,13 @@ function Match:switchCandidate(direction: Vector3, preferred)
 	local ownArea = inOwnBox(target, attack)
 	local chosen, best, currentCost = nil, math.huge, math.huge
 	for _, actor in self.home do
-		if actor.sentOff then
+		if
+			actor.sentOff
+			or (
+				actor ~= current
+				and ((actor.stunUntil or 0) > self.time + 0.12 or (actor.slideUntil or 0) > self.time + 0.12)
+			)
+		then
 			continue
 		end
 		local offset = Math.planar(actor.pos - current.pos)
@@ -390,6 +403,8 @@ function Match:validSelectionPreview()
 		and self.time - preview.time <= Selection.PreviewAge
 		and self.ball.owner == preview.owner
 		and not preview.target.sentOff
+		and (preview.target.stunUntil or 0) <= self.time + 0.12
+		and (preview.target.slideUntil or 0) <= self.time + 0.12
 		and not (self.academy and not self.academy:canSwitch())
 	then
 		return preview.target
@@ -1195,6 +1210,7 @@ function Match:performKick(
 		if held or action == "keeperClear"
 			then 0.74
 			elseif self.pendingKick.freeKickRunUp then windup + Piece.FreeKick.FollowTime
+			elseif action == "pass" and not restart then Tune.PassDuration
 			else Tune.StrikeDuration,
 		windup,
 		actor.face
@@ -1291,6 +1307,18 @@ function Match:releaseKick(kick)
 			local fromBall = Math.unit(Math.planar(goal - ball.pos), direction)
 			direction = Math.unit(direction:Lerp(fromBall, assistance), direction)
 			power = math.clamp(power * 0.75 + (goal - actor.pos).Magnitude / 210, 0, 1)
+			-- Low-power assisted passes should roll to the receiver despite turf drag.
+			-- Leave free aim, drills and deliberate passes into space alone.
+			if
+				kind == "pass"
+				and not automatic
+				and (assist or 2) >= 2
+				and not self.academy
+				and (not restart or restart == "Kickoff")
+				and direction:Dot(fromBall) > 0.94
+			then
+				power = math.max(power, ball:groundPassCharge(actor, kind, goal, Tune.PassArrivalSpeed))
+			end
 		end
 	elseif shot[kind] then
 		local sign = self.attackDir(actor.side)
@@ -2237,7 +2265,7 @@ local function celebrationPose(celebration, actor, time: number)
 		elapsed - 0.81
 end
 
-function Match:render()
+function Match:render(cohort: number?)
 	local ball = self.ball
 	local restart = self.restart
 	local displayBall, holder, holdWeight
@@ -2247,7 +2275,7 @@ function Match:render()
 		displayBall, holder, holdWeight = ball.pos, ball.owner, 1
 	end
 	ball:render(self.arena.ball, displayBall)
-	if self.officials then
+	if self.officials and cohort ~= 1 then
 		self.officials:render(self)
 	end
 	local scene = if self.scene and self.scene.phase == self.phase then self.scene else nil
@@ -2255,7 +2283,22 @@ function Match:render()
 	local decision = self.decision
 	local goalCelebration = self.phase == "Goal" and self.goalCelebration
 	local missedShot = self.missReaction
-	for _, actor in self.actors do
+	for index, actor in self.actors do
+		-- Alternate distant players. Never skip a strike, a reception or a save.
+		if
+			cohort
+			and index % 2 ~= cohort
+			and actor ~= self.selected
+			and actor ~= ball.owner
+			and not actor.keeperPlay
+			and not (actor.actionEnd and actor.actionEnd > self.time)
+			and (actor.pos - ball.pos).Magnitude > Tune.CloseActionRange
+			and (not self.reception or self.reception.target ~= actor)
+			and not (goalCelebration and goalCelebration.leader == actor)
+			and not decision
+		then
+			continue
+		end
 		if self.phase == "Menu" and not actor.visual then
 			continue
 		end
@@ -2396,11 +2439,27 @@ function Match:render()
 				touchBall = dribbled and dribbled.position,
 				touchFoot = dribbled and dribbled.foot,
 				nextTouchTime = if ball.owner == actor then ball.touchAt else nil,
-				ballVelocity = if ball.owner == actor then ball.vel else nil,
+				predictedFoot = if ball.owner == actor then ball.touchLeg else nil,
+				approach = if self.reception
+						and self.reception.target == actor
+						and not ball.owner
+						and not performing
+					then ball.pos
+					else nil,
+				ballVelocity = if ball.owner == actor or (self.reception and self.reception.target == actor)
+					then ball.vel
+					else nil,
 				receiveTime = received and received.time,
 				receiveBall = received and received.position,
 				receiveFoot = received and received.foot,
 				footfalls = self.phase == "Playing",
+				oneTouch = performing
+					and not stagedAction
+					and self.pendingKick ~= nil
+					and self.pendingKick.actor == actor
+					and not self.pendingKick.wasOwner
+					and not self.pendingKick.heading
+					and not self.pendingKick.restart,
 				contactTime = if performing and not stagedAction then actor.actionContact else nil,
 				actionDuration = if performing and not stagedAction
 					then actor.actionEnd - actor.actionStart
@@ -2431,6 +2490,35 @@ function Match:applyPlayerInput()
 		local about = if possession and possession.side ~= selected.side then possession.pos else self.ball.pos
 		selected.lookAt = Math.unit(Math.planar(about - selected.pos), selected.face)
 		selected.sprint = false
+	end
+end
+
+-- A short first-time command is tied to one intended receiver and one ball flight.
+-- Authorisation is still checked here, at the beginning of the gesture, and at impact.
+function Match:stepFirstTouch()
+	local order = self.nextKick
+	if not order then
+		return
+	end
+	local actor, ball = order.actor, self.ball
+	if
+		self.phase ~= "Playing"
+		or self.restart
+		or self.time > order.expires
+		or actor ~= self.selected
+		or ball.resetCount ~= order.reset
+		or actor.sentOff
+		or self.pendingKick
+		or (ball.owner and ball.owner ~= actor)
+		or (not ball.owner and (self.reception ~= order.flight or ball.lastTouch ~= order.from))
+		or (actor.stunUntil or 0) > self.time
+		or (actor.slideUntil or 0) > self.time
+	then
+		self.nextKick = nil
+		return
+	end
+	if self:performKick(actor, order.kind, order.power, order.direction, nil, order.assist) then
+		self.nextKick = nil
 	end
 end
 
@@ -2468,6 +2556,7 @@ function Match:step(dt: number)
 		end
 		return
 	end
+	self:stepFirstTouch()
 	self:stepKick()
 	if self.phase == "Playing" then
 		self:stepTackles()
@@ -2589,7 +2678,7 @@ function Match:step(dt: number)
 		then
 			self:markReplay("Chance", crossing, miss.actor, self:team(side)[1], miss.actor.side)
 		end
-		self:queueRestart(kind, side, point, 1.1)
+		self:queueRestart(kind, side, point, Tune.KickoffPause)
 		self:presentMiss(miss)
 		self.cue = "whistle"
 	elseif collected then
@@ -2666,6 +2755,7 @@ function Match:action(
 		end
 		return
 	end
+	self.nextKick = nil
 	if name == "switch" then
 		self:changePlayer(direction)
 		if self.academy and self.selected ~= actor then
@@ -2693,7 +2783,35 @@ function Match:action(
 			self:performKick(actor, "clear", power, direction, nil, assist)
 		end
 	else
-		self:performKick(actor, name, power, direction, nil, assist)
+		if not self:performKick(actor, name, power, direction, nil, assist) then
+			local ball, flight = self.ball, self.reception
+			if
+				not self.academy
+				and not self.pendingKick
+				and not actor.keeper
+				and (shot[name] or name == "pass" or name == "through" or name == "cross")
+				and not ball.owner
+				and flight
+				and flight.target == actor
+				and flight.side == "H"
+				and flight.untilTime >= self.time
+				and ball.lastTouch == flight.from
+				and (actor.pos - ball.pos).Magnitude <= Tune.FirstTouchRange
+				and (actor.pos - ball.pos):Dot(ball.vel - actor.vel) > 0
+			then
+				self.nextKick = {
+					actor = actor,
+					flight = flight,
+					from = flight.from,
+					reset = ball.resetCount,
+					kind = name,
+					power = power,
+					direction = direction,
+					assist = assist,
+					expires = self.time + Tune.FirstTouchWindow,
+				}
+			end
+		end
 	end
 end
 

@@ -651,7 +651,19 @@ function Input:beginInput(input, processed)
 		self:updateMovement(true)
 	elseif device == "gamepad" and name == "switch" then
 		local state = self.getState()
-		self.switchTap = { source = source, start = os.clock(), phase = state.phase, selected = state.selected }
+		-- LB is a lob modifier only in attack. In defence use the press edge.
+		if
+			state.phase == "Playing"
+			and state.possession == "A"
+			and not state.academy
+			and self:canAct("switch")
+		then
+			self.switchTap = nil
+			self:action("switch", 0, nil, Vector3.zero)
+		else
+			self.switchTap =
+				{ source = source, start = os.clock(), phase = state.phase, selected = state.selected }
+		end
 	elseif device == "gamepad" and name == "modifier" then
 		local state = self.getState()
 		if
@@ -842,7 +854,10 @@ function Input:updateMovement(immediate: boolean?)
 	local stopped = wasMoving and not moving
 	local flagsChanged = sprint ~= self.lastSprint or protect ~= self.lastProtect
 	local changed = stopped or (movement - self.lastMove).Magnitude > 0.02 or flagsChanged
-	local edge = immediate or moving ~= wasMoving or flagsChanged
+	local edge = immediate
+		or moving ~= wasMoving
+		or flagsChanged
+		or (moving and wasMoving and movement:Dot(self.lastMove) < 0)
 	local now = os.clock()
 	local elapsed = now - self.moveSentAt
 	if

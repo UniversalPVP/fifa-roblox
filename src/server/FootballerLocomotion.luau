@@ -37,9 +37,9 @@ function Locomotion.sample(visual, position: Vector3, face: Vector3, speed: numb
 	local travel = if velocity.Magnitude > 0.4 then velocity.Unit else basis.LookVector
 	local lateral = travel:Dot(basis.RightVector)
 	local backward = smooth((-travel:Dot(basis.LookVector) - 0.1) / 0.75)
-	local targetMove = smooth((pace - 0.40) / 3.1)
+	local targetMove = smooth((pace - 0.15) / 2.85)
 	local targetRun = smooth((pace - 5) / 10)
-	local targetSprint = smooth((pace - 16) / (if motion and motion.sprint then 10 else 14))
+	local targetSprint = smooth((pace - 14.8) / (if motion and motion.sprint then 7.5 else 12))
 	local targetJockey = if motion and motion.jockey then 1 else 0
 	local targetCarry = if motion and motion.carrying then 1 else 0
 	local targetDefense = math.max(
@@ -75,10 +75,15 @@ function Locomotion.sample(visual, position: Vector3, face: Vector3, speed: numb
 	end
 
 	local run, sprint, defense = state.run, state.sprint, state.defense
-	local support = 0.58 - run * 0.19 - sprint * 0.11 + defense * 0.14
+	local support = 0.59 - run * 0.22 - sprint * 0.095 + defense * 0.11
 	local cycleLength = 2.5 + pace * 0.157 + run * 0.65 + sprint * 1.25 - defense * 0.76
-	local rate = math.min(pace / cycleLength, 4.45)
-	visual.gait = ((visual.gait or 0) + rate * elapsed) % 1
+	-- Count ground covered rather than integrating the last speed over a skipped sample.
+	local covered = if reset or elapsed < 0.001
+		then pace * elapsed
+		else math.min((position - visual.lastPosition).Magnitude / scale, (pace + 2.5) * elapsed)
+	local rate = math.min(pace / cycleLength, 3.8)
+	local step = math.min(covered / cycleLength, 3.8 * elapsed)
+	visual.gait = ((visual.gait or 0) + step) % 1
 	local wave = visual.gait * TAU
 	state.wave = wave
 	state.support, state.rate = support, rate
@@ -158,6 +163,13 @@ local function placeShoe(visual, state, index: number, brace: number, tap: numbe
 	local phase = (visual.gait + (index - 1) * 0.5) % 1
 	local neutral = neutralPoint(state, side)
 	local forced = supportHold > 0.22
+	-- Do not keep a supporting boot pinned through the whole follow-through.
+	if forced and foot.anchor and (foot.anchor - position).Magnitude > 1.10 * scale then
+		foot.liftOff = true
+	elseif not forced then
+		foot.liftOff = nil
+	end
+	forced = forced and not foot.liftOff
 	local pivot = state.pivotFoot == index
 	local strides = state.advancing and brace < 0.91
 	local shoe, lift, tilt, landing
@@ -181,7 +193,7 @@ local function placeShoe(visual, state, index: number, brace: number, tap: numbe
 		if not forced and strides and foot.anchor and phase < support then
 			local offset = foot.anchor - neutral
 			local crossed = basis.RightVector:Dot(foot.anchor - position) * side < -0.12 * scale
-			if offset.Magnitude > 1.21 * scale or (crossed and math.abs(state.lean) > 0.1) then
+			if offset.Magnitude > 1.08 * scale or (crossed and math.abs(state.lean) > 0.1) then
 				foot.releasePhase = phase
 			end
 		end
@@ -237,7 +249,7 @@ local function placeShoe(visual, state, index: number, brace: number, tap: numbe
 	end
 	if foot.planted and not pivot and not forced and foot.heelAt and state.time then
 		local fraction = math.clamp((state.time - foot.heelAt) / 0.064, 0, 1)
-		tilt = 0.052 * (1 - smooth(fraction)) * (1 - state.sprint)
+		tilt = 0.028 * (1 - smooth(fraction)) * (1 - state.sprint)
 	end
 	if foot.planted then
 		foot.facing = foot.facing or basis.Rotation

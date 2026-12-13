@@ -383,10 +383,21 @@ Command.OnServerEvent:Connect(function(player, verb, payload)
 		return
 	end
 	if verb == "Action" then
-		if now - budget.action < 0.085 or type(data.name) ~= "string" or not actionNames[data.name] then
+		if type(data.name) ~= "string" or not actionNames[data.name] then
 			return
 		end
-		budget.action = now
+		-- A change of player must not consume the next tackle or pass.
+		if data.name == "switch" then
+			if now - (budget.switch or -math.huge) < MatchTune.SwitchCooldown then
+				return
+			end
+			budget.switch = now
+		else
+			if now - budget.action < 0.085 then
+				return
+			end
+			budget.action = now
+		end
 		local direction = Math.point(number(data.x, 0, -1, 1), number(data.z, 0, -1, 1))
 		local shot = data.name == "shoot" or data.name == "finesse" or data.name == "lob"
 		local penalty = shot and (match.phase == "Penalty" or match.phase == "Shootout")
@@ -472,6 +483,8 @@ Command.OnServerEvent:Connect(function(player, verb, payload)
 	sendState()
 end)
 
+local lastSelected, lastOwner, lastPhase
+local cohort = 0
 RunService.Heartbeat:Connect(function(frameTime)
 	if match.nextVisual then
 		-- One rendered actor per heartbeat. Nothing enters the fixed-step
@@ -487,7 +500,19 @@ RunService.Heartbeat:Connect(function(frameTime)
 	end
 	applyPendingMove(os.clock())
 	accumulator = math.min(accumulator + frameTime, 0.14)
-	while accumulator >= MatchTune.Step do
+	local step = MatchTune.Step
+	local ticks = math.max(0, math.floor(accumulator / step))
+	-- At 60 Hz a tiny variation around the deadline used to alternate duplicate
+	-- frames and double steps. Keep the fractional debt and repay genuine stalls.
+	if
+		frameTime >= step * 0.55
+		and frameTime <= step * 1.50
+		and accumulator >= step * 0.38
+		and accumulator <= step * 1.90
+	then
+		ticks = 1
+	end
+	for _ = 1, ticks do
 		accumulator -= MatchTune.Step
 		match:step(MatchTune.Step)
 	end
@@ -522,13 +547,22 @@ RunService.Heartbeat:Connect(function(frameTime)
 		task.spawn(Profiles.save, host.UserId)
 	end
 	renderTime += frameTime
-	if renderTime >= 1 / 30 and match.phase ~= "Menu" and match.phase ~= "Paused" then
+	local live = match.phase == "Playing" or match.phase == "Shootout" or match.phase == "Goal"
+	if live and ticks > 0 then
+		debug.profilebegin("PleinAxe Active poses")
+		cohort = 1 - cohort
+		match:render(if ticks == 1 and lastPhase == match.phase then cohort else nil)
+		debug.profileend()
+		renderTime = 0
+	elseif not live and renderTime >= 1 / 30 and match.phase ~= "Menu" and match.phase ~= "Paused" then
 		renderTime %= 1 / 30
 		match:render()
 	end
 	snapshotTime += frameTime
-	if snapshotTime >= MatchTune.SnapshotInterval then
-		snapshotTime %= MatchTune.SnapshotInterval
+	local changed = lastSelected ~= match.selected or lastOwner ~= match.ball.owner or lastPhase ~= match.phase
+	if snapshotTime >= MatchTune.SnapshotInterval or (changed and snapshotTime >= MatchTune.Step) then
+		snapshotTime = if changed then 0 else snapshotTime % MatchTune.SnapshotInterval
+		lastSelected, lastOwner, lastPhase = match.selected, match.ball.owner, match.phase
 		sendState()
 	end
 end)

@@ -318,6 +318,22 @@ local function ballTouchPose(motion, time, position, basis, preferredSide)
 	if not motion then
 		return 0, nil, nil, false
 	end
+	-- Open the receiving foot as the pass arrives. This is only a target for IK,
+	-- never a claim on the ball or a prediction of which team owns it.
+	if motion.approach and motion.ballVelocity then
+		local delta = motion.approach - position
+		local drift = motion.ballVelocity - (motion.velocity or Vector3.zero)
+		local speed = drift.Magnitude
+		if speed > 5 and delta.Magnitude < 8 and delta.Y < 1.4 and delta:Dot(drift) < 0 then
+			local wait = (delta.Magnitude - Constants.Ball.ControlRadius) / speed
+			if wait >= 0 and wait < 0.125 then
+				local point = motion.approach + drift * wait
+				local lateral = basis.RightVector:Dot(point - position)
+				local side = if math.abs(lateral) < 0.23 then preferredSide else math.sign(lateral)
+				return 0.79 * smoothStep(1 - wait / 0.125), side, point, true
+			end
+		end
+	end
 	local receiving = motion.receiveTime
 		and time - motion.receiveTime <= 0.145
 		and (not motion.touchTime or motion.receiveTime > motion.touchTime)
@@ -326,16 +342,26 @@ local function ballTouchPose(motion, time, position, basis, preferredSide)
 		local age = time - contactAt
 		local atBall = if receiving then motion.receiveBall else motion.touchBall
 		local side = (if receiving then motion.receiveFoot else motion.touchFoot) or preferredSide
-		return 1 - smoothStep((age - 0.022) / 0.107), side, atBall, receiving == true
+		if motion.ballVelocity and motion.carrying and atBall then
+			-- Follow the outside of the ball briefly before returning to the swing.
+			atBall += motion.ballVelocity * math.min(age, 0.065) * (if receiving then 0.42 else 0.72)
+		end
+		return 1 - smoothStep((age - 0.014) / (if receiving then 0.124 else 0.094)),
+			side,
+			atBall,
+			receiving == true
 	end
 	if motion.carrying and motion.nextTouchTime and motion.ballPosition then
 		local wait = motion.nextTouchTime - time
 		local offset = motion.ballPosition - position
-		if wait > 0 and wait < 0.086 and offset.Magnitude < 2.36 then
+		if wait > 0 and wait < 0.108 and offset.Magnitude < 2.5 then
 			local lateral = basis.RightVector:Dot(offset)
-			local side = if math.abs(lateral) < 0.2 then preferredSide else math.sign(lateral)
-			local target = motion.ballPosition + (motion.ballVelocity or Vector3.zero) * wait
-			return 0.81 * smoothStep(1 - wait / 0.086), side, target, false
+			local side = if math.abs(lateral) < 0.18
+				then motion.predictedFoot or preferredSide
+				else math.sign(lateral)
+			local target = motion.ballPosition
+				+ ((motion.ballVelocity or Vector3.zero) - (motion.velocity or Vector3.zero)) * wait
+			return 0.91 * smoothStep(1 - wait / 0.108), side, target, false
 		end
 	end
 	return 0, nil, nil, false
@@ -378,13 +404,24 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 		motion and motion.contactTime,
 		gestureFoot
 	)
+	-- Do not pull back a foot already offered to an incoming pass. Meet it on
+	-- the instep and guide it through the strike as the ball slows in the trap.
+	if motion and motion.oneTouch and motion.ballPosition and (action == "pass" or action == "shoot") then
+		local gap = (motion.ballPosition - position).Magnitude
+		local cushion = smoothStep((3.0 - gap) / (3.0 - Constants.Ball.ControlRadius))
+		contact = math.max(contact, 0.96 * cushion)
+	end
 	local reach, diving = FootballGesture.keeperReach(action, actionTime or 0, motion and motion.contactTime)
 	local gloveBall = if reach > 0
 			and motion
 			and motion.ballPosition
 		then position + (motion.ballPosition - position) / scale
 		else nil
-	local ready = motion and motion.keeperReady and (1 - math.clamp(speed / 15, 0, 1)) or 0
+	local readyTarget = if motion and motion.keeperReady then 1 - smoothStep((speed - 2) / 13) else 0
+	local previousReady = if locomotion.reset then readyTarget else locomotion.ready or 0
+	local ready = previousReady + (readyTarget - previousReady) * (1 - math.exp(-locomotion.elapsed * 13))
+	locomotion.ready = ready
+	ready *= 1 - gesture.brace
 	local reaction = (motion and motion.reaction) or RefereeReactions.Neutral
 	local lookYaw = 0
 	if reaction.lookAt then
@@ -531,8 +568,17 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 			shoe = reachBall(shoe, touchBall, nil, position, basis, side, scale, tap, receiving)
 		end
 		local ankle = if preferred then gesture.ankle else 0
-		visual.frames[index + 3], visual.frames[index + 6], visual.frames[index + 8] =
-			AthletePose.leg(torso, basis, side, shoe, foot.tilt + ankle, -0.09, foot.facing)
+		local instep = if action == "pass" and preferred then gesture.brace * 0.28 else 0
+		local toe = -0.09 + instep + tap * (if receiving then 0.22 else 0.055)
+		visual.frames[index + 3], visual.frames[index + 6], visual.frames[index + 8] = AthletePose.leg(
+			torso,
+			basis,
+			side,
+			shoe,
+			foot.tilt * (1 - math.max(tap, gesture.brace)) + ankle,
+			toe,
+			foot.facing
+		)
 		local elbowFlex = math.clamp(
 			0.22
 				+ run * (0.22 + locomotion.run * 0.28 + sprint * 0.48)

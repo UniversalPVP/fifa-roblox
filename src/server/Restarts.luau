@@ -106,7 +106,10 @@ local function placeSupport(match, restart, attack)
 		end
 		return best
 	end
-	if kind == "Corner" then
+	if kind == "Kickoff" then
+		-- Leave an outlet behind the spot within a short, uncharged pass.
+		assign(restart.side, Math.point(-attack * Tune.KickoffSupportDepth, -attack * Tune.KickoffSupportWidth))
+	elseif kind == "Corner" then
 		local lateral = math.sign(point.Z)
 		for _, slot in cornerAttack do
 			assign(restart.side, Math.point(attack * slot[1], lateral * slot[2]))
@@ -260,7 +263,7 @@ function Restarts.arrange(match, restart)
 	local attack = match.attackDir(restart.side)
 	local forward = Vector3.xAxis * attack
 	local direction = restartFacing(kind, point, attack)
-	local support = restart.preparation and placeSupport(match, restart, attack)
+	local support = (restart.preparation or kind == "Kickoff") and placeSupport(match, restart, attack)
 	taker.pos, taker.face = takerSpot(kind, point, direction, restart.preparation ~= nil, taker), direction
 	if kind == "Penalty" then
 		taker.pos = Penalty.takerSpot(taker, point, attack)

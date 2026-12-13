@@ -49,10 +49,15 @@ local function steer(
 	local ahead = velocity:Dot(direction)
 	local lateral = velocity - direction * ahead
 	local lateralSpeed = lateral.Magnitude
-	local reversing = ahead < 0 or ahead > targetSpeed
+	local reversing = ahead < 0
 	local traction = math.clamp(lateralSpeed / 14, 0, 1)
 	local stride = math.clamp(ahead / math.max(targetSpeed, 5), 0, 1)
-	local forwardGrip = if reversing then 1.33 else 1 - 0.26 * traction - 0.18 * stride
+	-- Brake into the turn, push off the supporting leg, then ease towards top speed.
+	local push = Tune.FirstStepDrive * (1 - stride) ^ 2
+	local forwardGrip = if reversing
+		then Tune.ReverseGrip - 0.18 * traction
+		elseif ahead > targetSpeed then 1.42
+		else 1 + push - 0.23 * traction - 0.15 * stride
 	local alongStep = acceleration * forwardGrip * dt
 	local lateralStep = acceleration * (1 + Tune.TurnGrip * (0.55 + 0.45 * agility)) * dt
 	local along = math.clamp(targetSpeed - ahead, -alongStep, alongStep)
@@ -98,6 +103,7 @@ function Footballers.move(actor, dt: number, time: number)
 	elseif actor.jockey then
 		speed *= 0.63
 	end
+	local previous = actor.vel
 	local desired = intent * speed
 	local sliding = actor.slideUntil and actor.slideUntil > time
 	if sliding then
@@ -114,6 +120,21 @@ function Footballers.move(actor, dt: number, time: number)
 		end
 		actor.vel += Math.limit(desired - actor.vel, acceleration * dt)
 	end
+	-- Only a deliberate cut or a release creates a braking touch.
+	local braking = matchMovement
+		and not sliding
+		and not actor.pendingFeint
+		and not actor.pendingTackle
+		and previous.Magnitude > 3
+		and previous:Dot(desired) < previous.Magnitude ^ 2 * 0.68
+	actor.launch = if matchMovement
+			and not sliding
+			and desired.Magnitude > actor.vel.Magnitude + 1
+			and actor.vel:Dot(desired) > 0
+		then (actor.vel - previous) / math.max(0.001, dt)
+		else nil
+	actor.brakeTarget = if braking then desired else nil
+	actor.deceleration = if braking then (actor.vel - previous) / math.max(0.001, dt) else nil
 	local position = actor.pos + actor.vel * dt
 	actor.pos = Math.point(
 		math.clamp(position.X, -Field.HalfLength - 1, Field.HalfLength + 1),
@@ -123,16 +144,21 @@ function Footballers.move(actor, dt: number, time: number)
 		then actor.actionDirection
 		elseif actor.lookAt then actor.lookAt
 		else if intent.Magnitude > 0.12 then intent.Unit else actor.face
-	local face, blend = actor.face, 1 - math.exp(-dt * (11 + stats.agility * 5))
-	local alignment = face:Dot(facing)
-	if alignment < -0.86 then
-		-- Normalizing a linear blend can leave exact opposite inputs facing the old way.
+	local face = actor.face
+	local alignment = math.clamp(face:Dot(facing), -1, 1)
+	if alignment < 0.99999 and facing.Magnitude > 0.001 then
 		local cross = face.Z * facing.X - face.X * facing.Z
-		local turn = (if math.abs(cross) < 0.00001 then math.pi else math.atan2(cross, alignment)) * blend
+		local angle = if math.abs(cross) < 0.00001 and alignment < 0
+			then (actor.turnSide or 1) * math.pi
+			else math.atan2(cross, alignment)
+		if math.abs(angle) > 0.18 then
+			actor.turnSide = math.sign(angle)
+		end
+		local turnLoad = math.clamp(actor.vel.Magnitude / 21, 0, 1)
+		local rate = Tune.TurnSpeed + stats.agility * 3.2 - turnLoad * 2.7
+		local turn = math.clamp(angle * (1 - math.exp(-dt * (13 + stats.agility * 4))), -rate * dt, rate * dt)
 		local cosine, sine = math.cos(turn), math.sin(turn)
 		actor.face = Math.point(face.X * cosine + face.Z * sine, face.Z * cosine - face.X * sine)
-	else
-		actor.face = Math.unit(face:Lerp(facing, blend), facing)
 	end
 	actor.lookAt = nil
 end

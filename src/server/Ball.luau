@@ -286,12 +286,17 @@ function Ball:moveOwned(time: number, dt: number)
 	end
 	local direction = if speed >= 2.0 then Math.unit(owner.vel, owner.face) else owner.face
 	local rollingSpeed = rolling.Magnitude
-	local correcting = rollingSpeed > 4
-		and (
-			(speed > 3 and direction:Dot(rolling.Unit) < 0.52)
-			or (rollingSpeed > speed + 6 and offset:Dot(rolling) > 0)
-		)
-	if time < self.touchAt and (not correcting or time - self.touchTime < Tune.QuickTouchInterval) then
+	local braking = owner.brakeTarget ~= nil
+	local correcting = braking
+		or rollingSpeed > 4
+			and ((speed > 3 and direction:Dot(rolling.Unit) < 0.52) or (rollingSpeed > speed + 6 and offset:Dot(
+				rolling
+			) > 0))
+	local minTime = if braking and rollingSpeed > speed - 3
+		then Tune.BrakeTouchInterval
+		elseif braking then Tune.BrakeLookahead
+		else Tune.QuickTouchInterval
+	if time < self.touchAt and (not correcting or time - self.touchTime < minTime) then
 		return
 	end
 	local stride = math.clamp(speed / 25, 0, 1)
@@ -316,6 +321,24 @@ function Ball:moveOwned(time: number, dt: number)
 	local cross = if correcting then 0 else side * Tune.TouchOffset * math.min(speed / 7, 1)
 	local lead = math.min(reach, 1.52)
 	local target = owner.pos + owner.vel * (cadence * 0.98) + direction * lead + right * cross
+	if braking then
+		-- A sole touch leads the projected stopping point instead of the old sprint.
+		-- No correction is applied between contacts or outside normal boot range.
+		cadence = Tune.BrakeLookahead
+		local desired = owner.brakeTarget
+		local accel = owner.deceleration
+		local stopTime = math.min(cadence, (desired - owner.vel).Magnitude / math.max(1, accel.Magnitude))
+		local predicted = owner.vel + accel * stopTime
+		local advance = owner.vel * stopTime + accel * (0.5 * stopTime ^ 2) + predicted * (cadence - stopTime)
+		local guide = if desired.Magnitude < 0.3 then direction else Math.unit(desired, direction)
+		local reversing = direction:Dot(guide) < -0.7
+		local lateral = if reversing
+			then (if math.abs(offsetSide) > 0.1 then math.sign(offsetSide) else -(owner.turnSide or 1)) * 0.64
+			else foot * 0.24
+		target = owner.pos + advance + guide * 0.72 + right * lateral
+	elseif owner.launch then
+		target += Math.limit(owner.launch * (0.5 * math.min(cadence, 0.17) ^ 2), 0.84)
+	end
 	local delta = Math.planar(target - self.pos)
 	local travel = (1 - math.exp(-Tune.Friction * cadence)) / Tune.Friction
 	local targetVelocity = delta / travel

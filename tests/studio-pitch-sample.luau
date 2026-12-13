@@ -29,7 +29,44 @@ local function installDetails(match, constants)
 			other.face = Vector3.xAxis * match.attackDir(other.side)
 			other.keeperPlay, other.pendingTackle, other.actionEnd = nil, nil, nil
 		end
+		match.reception = nil
 		actor.kickAt, actor.tackleAt = 0, 0
+		if style == "Gloves" then
+			local keeper = match.away[1]
+			keeper.pos = Vector3.new(100, 0, 0)
+			keeper.face = -dir
+			keeper.saveAt, keeper.stunUntil = 0, 0
+			actor.pos = Vector3.new(77, 0, z)
+			ball:reset(actor.pos + dir * 0.88)
+			ball:take(actor, match.time)
+			match.selected = actor
+			task.wait(waitTime)
+			ball.pos = Vector3.new(80, y, z)
+			ball:release(actor, Vector3.new(speed, tangent, 0), match.time, 0)
+			ball:footContact(actor, "shoot", match.time, ball.pos)
+			return
+		elseif style == "Relay" then
+			local mate = match.home[10]
+			mate.pos, mate.face = Vector3.new(17, 0, 0), -dir
+			actor.pos, actor.face = Vector3.zero, dir
+			match.selected = actor
+			ball:reset(mate.pos - dir * 0.9)
+			ball:take(mate, match.time)
+			task.wait(waitTime)
+			ball:release(mate, -dir * speed, match.time, 0)
+			ball:footContact(mate, "pass", match.time, ball.pos)
+			match.reception = { from = mate, target = actor, side = "H", untilTime = match.time + 4 }
+			return
+		elseif style == "Defend" then
+			local mate, rival = match.home[10], match.away[9]
+			actor.pos, mate.pos, rival.pos = Vector3.new(-10, 0, 0), Vector3.zero, Vector3.new(3, 0, 0)
+			match.selected = actor
+			mate.face, rival.face = dir, -dir
+			mate.stunUntil, mate.tackleAt, mate.slideUntil = 0, 0, 0
+			ball:reset(rival.pos - dir * 0.88)
+			ball:take(rival, match.time)
+			return
+		end
 		match.selected = actor
 		local out = style == "Run" or style == "Slide" or style == "Pass"
 		actor.pos = Vector3.new(if out then 0 else side * 77, 0, z)

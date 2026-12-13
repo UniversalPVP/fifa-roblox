@@ -1268,11 +1268,15 @@ local function keeper(self, ctx, side, actor, memory, level)
 	local near = math.clamp(1 - depthFromLine / 41, 0, 1)
 	local stepOut = math.clamp(depthFromLine * 0.105 + 2.1, keeperTune.ReadyDepth, keeperTune.MaximumDepth)
 	local x = -pitch.HalfLength + stepOut
-	local farPost = if ball.pos.Z >= 0 then -pitch.GoalHalfWidth else pitch.GoalHalfWidth
+	-- Watch the lane the carrier is opening. A loose shot uses its actual
+	-- interception plane below, with no delay from the positioning filter.
+	local read = if ball.owner then ball.owner.vel.Z else ball.vel.Z
+	local sightZ = ball.pos.Z + math.clamp(read * keeperTune.ReadAhead * level.reads, -1.7, 1.7)
+	local farPost = if sightZ >= 0 then -pitch.GoalHalfWidth else pitch.GoalHalfWidth
 	local nearPost = -farPost
-	local nearAngle = math.atan2(nearPost - ball.pos.Z, math.max(depthFromLine, 1))
-	local farAngle = math.atan2(farPost - ball.pos.Z, math.max(depthFromLine, 1))
-	local z = ball.pos.Z + (depthFromLine - stepOut) * math.tan((nearAngle + farAngle) * 0.5)
+	local nearAngle = math.atan2(nearPost - sightZ, math.max(depthFromLine, 1))
+	local farAngle = math.atan2(farPost - sightZ, math.max(depthFromLine, 1))
+	local z = sightZ + (depthFromLine - math.min(depthFromLine, stepOut)) * math.tan((nearAngle + farAngle) * 0.5)
 	z = math.clamp(z, -pitch.GoalHalfWidth + 1, pitch.GoalHalfWidth - 1)
 	local unguarded = not ball.owner or ball.owner.side ~= side.id
 	local horizon = keeperTune.SweepLead * level.reads
@@ -1349,7 +1353,30 @@ local function keeper(self, ctx, side, actor, memory, level)
 		return
 	end
 	memory.possessionSince = nil
-	moveTo(actor, field(x * side.dir, z, 1), sweeping and actor.stamina > 0.2)
+	local target = field(x * side.dir, z, 1)
+	if sweeping or shot then
+		memory.setPoint = nil
+		moveTo(actor, target, sweeping and actor.stamina > 0.2)
+		if shot then
+			local delta = target - actor.pos
+			actor.intent = unit(delta)
+				* math.clamp((delta.Magnitude - 0.09) / math.max(1.9, math.min(4, flight * 11)), 0, 1)
+		end
+	else
+		local last = memory.setPoint
+		if last and (target - last).Magnitude < 6 then
+			target = last:Lerp(target, 0.64)
+		end
+		memory.setPoint = target
+		local delta = target - actor.pos
+		local distance = delta.Magnitude
+		-- Brake before reaching the bisector rather than oscillating across it.
+		local line = unit(delta)
+		local braking = math.max(0, actor.vel:Dot(line)) ^ 2 / 176
+		actor.intent = line
+			* math.clamp((distance - keeperTune.SettleRadius - braking * 0.52) / keeperTune.ShuffleRange, 0, 1)
+		actor.sprint = false
+	end
 end
 
 function AI.new(seed)

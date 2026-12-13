@@ -1,5 +1,57 @@
 # Rapport de tests
 
+## Version 2.25.0 · Appuis et enchaînements · 13 décembre 2026
+
+**Construction vérifiée** — `build/PleinAxe-v2.25.0.rbxl` par Rojo, `default.project.json`. SHA-256 `D852DA51D7BEC1D9722A7FA5CA164749CDB8366BC4F3BF2E341C375097784127`. La comparaison part du commit 73e4885. Essais locaux dans Studio en HD 1080, vue mesurée à 1919 × 1079, match rapide au stade Méridien. Les essais préparés utilisent une copie avec un BindableEvent dans ServerStorage, jamais intégré au place livré. Deux départs en match normal après retrait du banc, vérification de son absence, arrêt et relance du Play.
+
+### Diagnostic et résultats comparés
+
+| Mesure locale | 2.24.0 | 2.25.0 |
+|---|---:|---:|
+| Positions distinctes du joueur contrôlé par seconde en course | 30,3 | 56,8 |
+| Positions distinctes du ballon par seconde | 30,0 | 56,4 |
+| Pression de D au premier mouvement visible, moyenne | 59,9 ms | 42,1 ms |
+| Inversion après sprint, commande à la première position en sens inverse | 391 ms | 300 ms |
+| Distance de freinage après relâchement en retour de course | 2,21 studs | 1,93 stud |
+| Confirmation à l’écran de l’état du nouveau joueur, sans latence ajoutée | 73,2 ms | 21,7 ms |
+| Même changement avec 35 ms par sens | 148,1 ms | 90,8 ms |
+| Dérive maximale de l’appui en pivot à 60 Hz | 0,0067 stud | 0,0033 stud |
+| Hauteur maximale mesurée en appui à 60 Hz | 0,0296 stud | 0,0183 stud |
+
+Le compteur de positions utilise l’ancrage du joueur (PoseIndex 6) et le centre du ballon à chaque RenderStepped. Deux essais avant, quatre après, environ 1,58 s de course chacun. Séquence D, ajout de Maj, inversion vers A puis relâchement. Cette fréquence mesure les changements de transformée visibles dans Studio. Le rendu tournait déjà autour de 60 images/s. Le mouvement était auparavant publié une image sur deux. Les nouvelles séries vont de 54,1 à 59,9 mises à jour/s pour le joueur. Sur certaines images, le déplacement peut encore atteindre deux pas de simulation (0,74 stud à pleine vitesse). Les joueurs éloignés sans action alternent entre deux groupes.
+
+Le changement se mesure entre la pression de Tab et le premier état serveur reçu côté client avec un autre joueur sélectionné. Dix changements par version et par réglage. Sur la version finale, le joueur annoncé correspond 20 fois sur 20. Maximum 29 ms en local et 104 ms sous latence. Ping simulé mesuré à 73,6 ms, paramètres réseau rétablis à zéro. Un essai Tab puis V dès l’image suivante a déclenché le tacle de H10, suivi de sa récupération. LB en défense, tacle, combinaison de lob et changement court en attaque testés par injection des événements de boutons dans Input. Aucun test sur manette physique.
+
+### Physique et animation
+
+- Lors du réglage, les 18 freinages en sprint perdaient le ballon en terrain libre. Après correction, 18 arrêts, 18 virages à 90°, 18 à 135° et 18 à 180° conservent le ballon sur les parcours isolés. Écart maximal centre du joueur / ballon de 2,41 studs. Un adversaire peut toujours intercepter.
+- Le test de pivot Studio à allure de match a été joué pour 48 combinaisons à 30 Hz puis les mêmes 48 à 60 Hz. Les 96 passent. À 30 Hz, dérive maximale 0,0033 et hauteur 0,0126 stud. À 60 Hz, l’ancienne version dépassait 0,025 stud de hauteur sur certains cas. Les mesures couvrent les phases verrouillées du pied d’appui.
+- En réception, commande relâchée à 5,52 studs, passe à +204 ms ou tir à +230 ms. Au contrôle précédant ces gestes, distance du centre du crampon le plus proche au point de contact de 0,90 et 0,69 stud. Au départ du ballon, 0,62 et 0,55 stud. À 7,57 studs sur la même trajectoire, l’ordre trop précoce a expiré et le joueur a contrôlé sans frapper. Les 180 ms s’appliquent au début du geste, avant sa phase d’armé.
+- Le premier match ordinaire a montré un partenaire à 28,8 studs et une passe courte qui s’épuisait avant lui. Après correction, un soutien à dix studs reçoit la passe H10 vers H07. Vérifié ensuite sans banc, avec prise de balle, conduite et passe vers H06 sous pression.
+- Gardien A01 filmé sur trois trajectoires imposées au départ. Deux plongeons opposés avec déviation puis rebond et une prise basse. Le déplacement, la décision de parade et la résolution du contact sont ceux du jeu. Les trois tirs produisent chacun un événement d’arrêt.
+- En Studio, 22 joueurs, 286 moteurs et 22 maillots animés détectés. Pause, retour au menu et relance depuis Match rapide validés, console sans erreur relevée.
+
+### Temps de rendu hors enregistrement
+
+| Échantillon du client Studio, 22 joueurs | Images | Médiane | 95e centile | Pic |
+|---|---:|---:|---:|---:|
+| Séquence avec frappe et arrêt | 240 | 17,15 ms | 31,73 ms | 42,18 ms |
+| Jeu hors replay et fenêtre du filet, premier relevé | 601 | 16,77 ms | 20,08 ms | 31,97 ms |
+| 1,08 s après le filet hors replay | 59 | 17,02 ms | 35,48 ms | 37,44 ms |
+| Replay, premier relevé | 170 | 17,45 ms | 29,53 ms | 33,29 ms |
+| Deuxième engagement et échanges | 240 | 16,75 ms | 19,05 ms | 23,15 ms |
+| Jeu hors replay, deuxième relevé | 520 | 16,79 ms | 19,75 ms | 29,42 ms |
+| Replay, deuxième relevé | 160 | 20,11 ms | 26,92 ms | 34,81 ms |
+
+Un relevé MicroProfiler court sur 24 images en match ordinaire donne 0,49 ms par image en moyenne pour PleinAxe Active poses, maximum 2,53 ms. Ce relevé ne localise pas la cause du pic de 42 ms. Les transitions du but et le replay restent plus coûteux. L’essai local comporte plusieurs fenêtres Studio ouvertes. La régularité à 60 images/s, le comportement en ligne et les machines modestes restent à vérifier.
+
+### Contrôles de régression et preuves
+
+- Studio, 319 contrôles de studio-smoke et tests de trajectoires réussis. Les tests studio-quick-play vérifient l’engagement court, la passe et le tir anticipés, puis l’expiration, le changement de joueur, la remise à zéro et l’interception. Les autres scripts ajoutés couvrent le freinage, les entrées de manette simulées et les relevés de position.
+- Hors Studio, tests/match-smoke.ps1 a terminé trois matchs simulés, 319 cas ciblés, 14 tests du tampon de replay, six tests de séance de tirs au but, 17 cas de gardien, 27 situations IA, 23 exercices et huit étapes de tutoriel. Compilation Luau des fichiers touchés, StyLua, Selene et vérification Git sans anomalie.
+- Quatre vidéos Studio et douze captures dans `build/PLEIN-AXE-Captures`. La première vidéo vient du match normal. Les trois gros plans utilisent une caméra de contrôle et des situations reproductibles dans le même moteur de match. Les clips encodés autour de 30 images/s servent à observer les gestes. Les mesures de cadence viennent directement du client.
+- Aucun match entier joué manuellement dans Studio pendant cette passe. Les matchs complets sont des simulations automatisées. Les tests ne valident pas chaque morphologie, les échanges sur serveur publié ni le ressenti d’une manette physique. Pas de publication Roblox.
+
 ## Version 2.24.0 · Filets, ballon et appuis · 13 décembre 2026
 
 **Version contrôlée.** Place local `build/PleinAxe-v2.24.0.rbxl` construit depuis `default.project.json`. SHA-256 `935FF5127A6F3C7C7E8ADB1B79B29AF80BAA8DDF6285C3171B951CCD4665C350`. Copies de travail distinctes pour le réglage et les tests. Studio en simulation HD 1080, vue mesurée à 1919 × 1079. Le fichier livré a été conservé avant l’ajout du banc de tir dans la copie de travail.

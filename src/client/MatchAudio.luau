@@ -391,8 +391,16 @@ function MatchAudio:contact(kind: string, weight: number, speed: number)
 		self.lastBallCollision = now
 	elseif playerContact[kind] then
 		if now - self.lastContact < 0.038 then
-			return
+			-- A first-time strike can follow a soft trap in the same render frame.
+			if
+				(kind ~= "pass" and kind ~= "shoot")
+				or (self.lastTouchKind ~= "receive" and self.lastTouchKind ~= "dribble")
+			then
+				return
+			end
+			self.sounds[self.lastTouchKind]:Stop()
 		end
+		self.lastTouchKind = kind
 		self.lastContact, self.lastWorld = now, now
 	else
 		return

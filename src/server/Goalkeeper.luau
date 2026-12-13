@@ -70,6 +70,7 @@ end
 
 function Goalkeeper.begin(actor, plan, time: number, lead: number, ball)
 	plan.start, plan.contact, plan.origin = time, time + lead, actor.pos
+	plan.entry = Math.limit(actor.vel or Vector3.zero, 10)
 	plan.reset, plan.touch = ball.resetCount, ball.contactSequence
 	plan.owner = ball.owner
 	actor.keeperPlay = plan
@@ -85,9 +86,16 @@ function Goalkeeper.move(actor, plan, time: number, dt: number): boolean
 		return false
 	end
 	local lead = plan.contact - plan.start
-	local drive = smooth((elapsed - lead * 0.20) / math.max(0.01, lead * 0.80))
-	local skid = if plan.dive or plan.smother then 0.10 * smooth((elapsed - lead) / 0.23) else 0
-	local target = plan.origin + plan.shift * (drive + skid)
+	-- Hermite takeoff retains the last shuffle and reaches the exact planned
+	-- intercept. Carry a little speed through contact, then settle on the grass.
+	local u = math.clamp(elapsed / math.max(0.01, lead), 0, 1)
+	local airborne = plan.dive or plan.smother
+	local outgoing = if airborne then Math.limit(plan.shift * (0.39 / math.max(lead, 0.01)), 5) else Vector3.zero
+	local drive = plan.shift * smooth(u)
+		+ plan.entry * (lead * u * (1 - u) ^ 2)
+		- outgoing * (lead * u * u * (1 - u))
+	local coast = math.clamp((elapsed - lead) / 0.21, 0, 1)
+	local target = plan.origin + drive + outgoing * (0.21 * coast * (1 - 0.5 * coast))
 	target = Math.point(
 		math.clamp(target.X, -Field.HalfLength + 0.08, Field.HalfLength - 0.08),
 		math.clamp(target.Z, -Field.PenaltyHalfWidth - 1, Field.PenaltyHalfWidth + 1)

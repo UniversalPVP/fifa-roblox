@@ -26,15 +26,16 @@ local neutral = table.freeze({
 })
 
 local pass = {
-	length = 0.34,
+	length = 0.31,
+	recovery = 0.32,
 	peak = 0.05,
 	footContact = true,
-	prepare = { leg = -0.21, lift = 0.14, yaw = -0.14, brace = 0.52, support = 0.72, ankle = 0.17 },
+	prepare = { leg = -0.17, lift = 0.10, yaw = -0.10, brace = 0.52, support = 0.72, ankle = 0.17 },
 	impact = {
 		pitch = -0.10,
 		rise = -0.17,
 		yaw = 0.12,
-		advance = 0.22,
+		advance = 0.14,
 		leg = 0.69,
 		arm = 0.21,
 		brace = 0.72,
@@ -42,28 +43,29 @@ local pass = {
 	},
 	follow = {
 		pitch = -0.07,
-		yaw = 0.23,
-		leg = 0.52,
-		lift = 0.15,
-		across = -0.16,
+		yaw = 0.18,
+		leg = 0.86,
+		lift = 0.19,
+		across = -0.10,
 		ankle = 0.22,
 		arm = 0.18,
-		brace = 0.62,
-		support = 0.8,
+		brace = 0.49,
+		support = 0.45,
 	},
 }
 
 local shoot = {
 	length = 0.42,
+	recovery = 0.31,
 	peak = 0.083,
 	footContact = true,
 	prepare = {
 		pitch = 0.12,
 		rise = -0.13,
-		yaw = -0.36,
+		yaw = -0.27,
 		headYaw = 0.17,
 		roll = -0.11,
-		leg = -0.60,
+		leg = -0.51,
 		lift = 0.30,
 		ankle = -0.26,
 		arm = -0.38,
@@ -86,20 +88,20 @@ local shoot = {
 		support = 1,
 	},
 	follow = {
-		pitch = -0.37,
-		rise = -0.17,
-		yaw = 0.43,
+		pitch = -0.26,
+		rise = -0.14,
+		yaw = 0.34,
 		headYaw = -0.15,
 		roll = 0.15,
 		advance = 0.23,
-		leg = 0.70,
-		lift = 0.32,
+		leg = 1.03,
+		lift = 0.45,
 		across = -0.25,
 		ankle = 0.18,
 		arm = 0.36,
 		raise = 0.14,
-		brace = 0.82,
-		support = 0.74,
+		brace = 0.71,
+		support = 0.48,
 	},
 }
 
@@ -679,8 +681,9 @@ function FootballGesture.sample(
 	pose.headYaw *= side
 	pose.roll *= side
 	-- Keep the contact readable if the fixed step falls between two render samples.
+	local reachTime = if gesture == pass or gesture == shoot then impact - preload else 0.021
 	local contact = if gesture.footContact
-		then smooth((elapsed - impact + 0.021) / 0.021) * (1 - smooth((elapsed - impact - 0.024) / 0.049))
+		then smooth((elapsed - impact + reachTime) / reachTime) * (1 - smooth((elapsed - impact - 0.018) / 0.060))
 		else 0
 	return pose, contact
 end
