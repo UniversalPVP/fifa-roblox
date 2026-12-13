@@ -1,5 +1,12 @@
 # Architecture
 
+## Première partie · 2.42.0
+
+- AcademyCatalog.Intro définit les dix étapes. Server attend les signaux de démarrage et le chargement du profil de l’hôte avant de créer une séance Academy. Le client ne décide ni du statut obligatoire ni de l’index initial. Une demande FirstMatch après déblocage est une répétition libre. Une partie reste réservée à l’hôte du serveur.
+- Profiles réserve introStep aux points validés par la simulation. Une clé de profil absente commence à zéro. Un profil antérieur sans champ est dispensé. UpdateAsync conserve le maximum enregistré et fusionne les autres données selon les règles existantes. En cas d’indisponibilité du stockage, le serveur permet le parcours local et retente la lecture. Une progression hors ligne ne peut pas être garantie après déconnexion.
+- FirstMatch utilise les effectifs réduits de l’académie, les déplacements, les frappes et le ballon du moteur de match. Le pas est ralenti seulement dans les nouvelles situations guidées, avec retour progressif à la normale. Le réessai restaure la situation active. L’IA du quatre contre quatre attend une intention de jeu avant de presser. Le chronomètre seul ne débloque rien.
+- FirstCoach projette les repères dans le référentiel du HUD. Les touches reprennent les attributions et les couples attaque/défense de Controls. TouchActions conserve les emplacements du match. Le bandeau de pause réutilise la même consigne. Les tests studio-first-match et studio-first-hints exercent respectivement le serveur et le client.
+
 ## Atelier des commandes · 2.41.0
 
 Interface ouvre ControlStudio dans la zone sûre du menu et rétablit la navigation générale au retour. ControlDiagram charge la silhouette à la première visite et réutilise une image de 980 × 497 px. Les touches et leurs états restent accessibles indépendamment du décodage. La génération des quatre fonds se fait avec Node 24, la dépendance resvg déjà utilisée pour les icônes et la commande node scripts/bake-controls.mjs.

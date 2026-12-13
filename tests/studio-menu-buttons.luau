@@ -85,12 +85,12 @@ local function run()
 	-- A preceding navigation pass may have left the pointer on the active tab.
 	move(menu.Ecran.Entete)
 	task.wait(0.18)
-	local disabled = rail:FindFirstChild("Indisponible4")
+	local heading = rail:FindFirstChild("SecondeRubrique")
 	check(
-		disabled and not disabled.Interactable and not disabled.Selectable,
-		"Le multijoueur doit rester indisponible"
+		heading and heading:IsA("TextLabel") and not heading.Interactable and not heading.Selectable,
+		"L’intertitre ne prend pas le focus"
 	)
-	state(disabled, "disabled")
+	check(not rail:FindFirstChild("Indisponible4"), "Aucun faux bouton multijoueur")
 	state(quickMatch, "selected")
 	state(manager, "normal")
 

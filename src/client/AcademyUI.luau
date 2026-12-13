@@ -140,6 +140,9 @@ function AcademyUI.new(parent, freePage, statsPage, catalog, launch, settings, o
 	}, AcademyUI)
 	self.menuPage, self.freePage, self.statsPage = parent, freePage, statsPage
 	self.menuHeading = menuTitle(parent, "Titre", "Entraînement", 0, 0, 508, Grid.titleHeight, 42)
+	self.firstEntry = action(parent, "PremierePartie", "Rejouer l’intro", 324, 8, 194, 40, function()
+		launch("FirstMatch", catalog.IntroId)
+	end, "primary")
 	self.guideEntry = action(parent, "TutorielGuide", "Tutoriel guidé", 548, 8, 208, 40, function()
 		launch("Tutorial", catalog.TutorialId)
 	end, "secondary")
@@ -270,6 +273,8 @@ function AcademyUI:layout(compact: boolean, height: number?)
 		if compact then compactWidth - 2 * Grid.inset else 508,
 		Grid.titleHeight
 	)
+	place(self.firstEntry, if compact then 379 else 328, 8, if compact then 197 else 204, 40)
+	self.menuHeading.Size = UDim2.fromOffset(if compact then 337 else 288, Grid.titleHeight)
 	self.menuHeading.TextSize = if compact then 38 else Grid.titleSize
 	place(self.guideEntry, if compact then 0 else 548, if compact then 64 else 8, if compact then 184 else 208, 40)
 	local arena = self.menuPage:FindFirstChild("FreeArena")
@@ -477,6 +482,10 @@ function AcademyUI:buildMatch(hud, gui, send)
 end
 
 function AcademyUI:updateMatch(drill, phase, device, restart)
+	if drill and drill.intro then
+		self.guide.Visible, self.result.Visible = false, false
+		return
+	end
 	local completed = drill and (drill.phase == "Completed" or drill.phase == "Failed")
 	self.guide.Visible = drill ~= nil and not completed and phase ~= "Paused"
 	self.result.Visible = completed == true and phase ~= "Paused"

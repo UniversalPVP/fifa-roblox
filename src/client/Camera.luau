@@ -490,7 +490,12 @@ function Camera:update(dt, phase, selected, mode, state, decision, preparation, 
 		local drill = state and state.academy
 		-- The guided course reuses one id for every lesson. The ball can be parked out of play.
 		local exercise = drill and (drill.lesson or drill.id)
-		if focus and (exercise == "movement" or exercise == "sprint" or exercise == "switch") then
+		if focus and drill and drill.intro and drill.zone then
+			local attention = if drill.slow then 0.49 else 0.36
+			point = focus.Position
+				:Lerp(drill.zone, attention)
+				:Lerp(tracked, if drill.lesson == "switch" then 0.10 else 0.23)
+		elseif focus and (exercise == "movement" or exercise == "sprint" or exercise == "switch") then
 			point = if drill.zone then focus.Position:Lerp(drill.zone, 0.49) else focus.Position
 		end
 		local offset, spread =

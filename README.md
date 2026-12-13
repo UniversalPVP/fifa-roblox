@@ -2,6 +2,14 @@
 
 Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en passant d’un footballeur à l’autre depuis une caméra télévisée. L’ordinateur anime les autres joueurs. Quatre clubs fictifs, chacun avec deux tenues, jouent dans quatre stades. Le centre des Rives accueille les entraînements.
 
+## Première partie · 2.42.0
+
+Un nouveau profil commence sur le terrain. Suis le repère vert, accélère puis attends la passe de ton partenaire. Sur PC, le curseur permet de viser indépendamment de la course en modes hybride et souris. En défense, la commande de tir sert à tacler. La pause rappelle la commande et le geste en cours. Les premières situations sont guidées. La dernière laisse jouer quatre contre quatre pendant au moins 14 secondes de simulation. Il faut réussir une passe, cadrer ou gagner un duel pour conclure.
+
+Après cette introduction, le menu sépare les matchs et carrières de la préparation. Un repère dans l’en-tête explique la rubrique pointée ou sélectionnée. Sous Entraînement, **Rejouer l’intro** permet de refaire le parcours et de le quitter depuis la pause. **Tutoriel guidé** lance les onze exercices par commande. Les vingt-trois ateliers et l’arène restent accessibles.
+
+Les anciens profils gardent leur accès direct au menu. Avec le stockage Roblox actif, une interruption de la première partie conserve la dernière étape enregistrée. Un nouveau Play dans Studio utilise par défaut un profil local temporaire, il relance donc l’introduction. Pour tester plusieurs sessions avec les mêmes données, utiliser la construction jetable et le stockage local décrits dans TEST_REPORT.md.
+
 ## Commandes interactives · 2.41.0
 
 Dans **Paramètres → Configurer les commandes**, choisis **Clavier + souris**, **Xbox**, **PlayStation** ou **Tactile**. Bascule entre **Attaque** et **Défense**. Appuie sur une touche pour la repérer, puis sélectionne-la sur le schéma pour consulter son rôle. Sur PC, les trois clics figurent à côté du clavier. Les gâchettes hautes LB/RB ou L1/R1 changent de schéma.
@@ -154,7 +162,7 @@ Pour vérifier les joueurs au repos et en mouvement, exécuter `tests/studio-cha
 
 ## Jouer dans Studio
 
-Ouvrir `build/PleinAxe-v2.41.0.rbxl` dans Roblox Studio et appuyer sur **F5**. Le match rapide affiche les deux clubs, la difficulté, la durée et le format directement sur le terrain. Choisir **Configurer** pour changer les équipes et les règles, ou **Lancer le match** pour jouer. Le terrain, le tunnel, la coursive, le vestiaire, la salle tactique et la galerie partagent le même décor 3D. Valider une rubrique déplace la caméra dans le centre. Dans **Mon équipe**, un plan de groupe précède le portrait du joueur de la fiche. Dans **Carrière joueur**, le vestiaire présente le personnage en cours de personnalisation. Dans **Carrière manager**, les commandes apparaissent à l’arrivée en salle tactique. Une validation anticipée à la manette y transfère le focus à l’arrivée. On peut toujours rejoindre une autre rubrique en cours de trajet. Le réglage Roblox de réduction des animations affiche directement le cadrage d’arrivée.
+Ouvrir `build/PleinAxe-v2.42.0.rbxl` dans Roblox Studio et appuyer sur **F5**. Le match rapide affiche les deux clubs, la difficulté, la durée et le format directement sur le terrain. Choisir **Configurer** pour changer les équipes et les règles, ou **Lancer le match** pour jouer. Le terrain, le tunnel, la coursive, le vestiaire, la salle tactique et la galerie partagent le même décor 3D. Valider une rubrique déplace la caméra dans le centre. Dans **Mon équipe**, un plan de groupe précède le portrait du joueur de la fiche. Dans **Carrière joueur**, le vestiaire présente le personnage en cours de personnalisation. Dans **Carrière manager**, les commandes apparaissent à l’arrivée en salle tactique. Une validation anticipée à la manette y transfère le focus à l’arrivée. On peut toujours rejoindre une autre rubrique en cours de trajet. Le réglage Roblox de réduction des animations affiche directement le cadrage d’arrivée.
 
 En portrait, la composition et le banc précèdent la fiche du joueur et les réglages tactiques. Pour contrôler le cadrage après une modification, lancer `tests/studio-menu-layout.luau` côté client en paysage et en portrait. Vérifier aussi les deux actions de l’accueil et le visage dans chaque aperçu. Le test `tests/studio-menu-frame-times.luau` mesure les durées des images au repos puis pendant six changements de rubrique. Le lancer à l’accueil, sans enregistrement vidéo.
 
@@ -227,7 +235,7 @@ Le réglage **Replays de match** active le ralenti automatique, en plein écran 
 ## Développer
 
 ```powershell
-rojo build -o build/PleinAxe-v2.41.0.rbxl
+rojo build -o build/PleinAxe-v2.42.0.rbxl
 rojo serve default.project.json --port 34873
 pwsh -NoProfile -File tests/match-smoke.ps1
 pwsh -NoProfile -File tests/match-smoke.ps1 -AISituations

@@ -50,10 +50,29 @@ local function join(profiles)
 	return profile
 end
 
+local last = #require(shared.AcademyCatalog).Intro
+local legacy = stored
+stored = nil
+local trial = Profiles.new(store)
+local parallel = Profiles.new(store)
+assert(join(trial).introStep == 0 and join(parallel).introStep == 0, "Nouveau joueur")
+trial.checkpoint(playerId, 4)
+trial.checkpoint(playerId, 1)
+assert(trial.release(playerId) and stored.introStep == 4, "La progression résiste aux étapes en retard")
+local resume = Profiles.new(store)
+assert(join(resume).introStep == 4, "Reprise de la passe en profondeur")
+resume.checkpoint(playerId, last)
+assert(resume.release(playerId))
+parallel.checkpoint(playerId, 3)
+assert(parallel.release(playerId))
+assert(join(Profiles.new(store)).introStep == last, "Une écriture concurrente ne réactive pas le tutoriel")
+stored = legacy
+
 local firstServer = Profiles.new(store)
 local otherServer = Profiles.new(store)
 local first = join(firstServer)
 local stale = join(otherServer)
+assert(first.introStep == last, "Anciennes sauvegardes dispensées")
 assert(first.playerCareer.identity.bodyBuild == 1, "La carrure par défaut complète l'ancien profil")
 local settings = first.preferences.settings
 assert(Controls.resolve(settings, "gamepad", "ButtonSelect") == "pause", "La pause doit rester accessible")

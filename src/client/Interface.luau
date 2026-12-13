@@ -47,10 +47,21 @@ local railItems = {
 	{ "Match rapide", "Match", "Pitch" },
 	{ "Carrière manager", "Career", "Briefcase" },
 	{ "Carrière joueur", "PlayerCareer", "Player" },
-	{ "Multijoueur", false, "Gamepad" },
+	{ "PRÉPARATION", false },
 	{ "Mon équipe", "Tactics", "Shield" },
 	{ "Entraînement", "Academy", "Target" },
 	{ "Paramètres", "Settings", "Settings" },
+}
+local destinations = {
+	Match = "Joue un match à 11 contre l’IA.",
+	Career = "Dirige ton club sur une saison.",
+	PlayerCareer = "Crée et fais progresser ton joueur.",
+	Tactics = "Choisis tes titulaires et ta tactique.",
+	Academy = "Rejoue l’intro ou travaille un geste.",
+	Settings = "Règle les commandes, la caméra et le son.",
+	MatchSetup = "Choisis les clubs, le stade et la difficulté.",
+	FreeArena = "Essaie tes frappes face au gardien.",
+	Stats = "Consulte tes résultats et tes médailles.",
 }
 local pageOrder = {}
 for _, item in railItems do
@@ -372,6 +383,7 @@ function Interface.new(parent, config, send, camera, settings, matchOptions, sav
 	self:buildOverlay()
 	UIFeedback.watch(self.overlay, settings.uiCue)
 	self.academyView:buildMatch(self.hud, self.gui, send)
+	self.firstCoach = require(script.Parent.FirstCoach).new(self.hud, self.settings)
 	camera.academyGuide = self.academyView.guide
 	UIFeedback.watch(self.academyView.result, settings.uiCue)
 	for _, scope in { self.overlay, self.academyView.result } do
@@ -656,6 +668,33 @@ local function readingSurface(parent, name, width, height)
 	return box
 end
 
+function Interface:explainSection()
+	local page = self.menuPage or "Match"
+	for key, tab in self.tabs do
+		local state = tab:GetAttribute("PleinAxeButtonState")
+		if state == "focus" or state == "hover" then
+			if key ~= self.activeTab then
+				page = key
+			end
+			break
+		end
+	end
+	local copy = destinations[page] or destinations[self.activeTab]
+	if not copy or self.sectionHint.Text == copy then
+		return
+	end
+	if self.sectionFade then
+		self.sectionFade:Cancel()
+	end
+	self.sectionHint.Text = copy
+	self.sectionHint.TextTransparency = 0
+	if not GuiService.ReducedMotionEnabled then
+		self.sectionHint.TextTransparency = 0.56
+		self.sectionFade = TweenService:Create(self.sectionHint, TweenInfo.new(0.15), { TextTransparency = 0 })
+		self.sectionFade:Play()
+	end
+end
+
 function Interface:buildMenu()
 	local shade = self.menu
 
@@ -689,6 +728,13 @@ function Interface:buildMenu()
 	location.Position = UDim2.new(1, -256, 0, 0)
 	location.FontFace = menuReadout
 	self.menuLocation = location
+	self.sectionHint = label(masthead, "Destination", destinations.Match, 292, 0, 640, 48, 20, menuPaper, true)
+	self.sectionHint.FontFace = menuLabel
+	self.sectionHint.TextScaled = true
+	local maxSize = Instance.new("UITextSizeConstraint")
+	maxSize.MaxTextSize = 21
+	self.hintSize = maxSize
+	maxSize.Parent = self.sectionHint
 
 	local rail = frame(base, "Navigation", 0, 0, railWidth, 392, ink, 1)
 	self.menuRail = rail
@@ -699,34 +745,14 @@ function Interface:buildMenu()
 	for index, item in railItems do
 		local caption, key, icon = item[1], item[2], item[3]
 		if not key then
-			local unavailable =
-				label(rail, "Indisponible" .. index, caption, 0, 0, railWidth, 50, 21, MenuPalette.muted, true)
-			unavailable.FontFace = menuLabel
-			unavailable.TextTransparency = 0.23
-			unavailable.Interactable = false
-			unavailable:SetAttribute("PleinAxeButtonState", "disabled")
-			local padding = Instance.new("UIPadding")
-			padding.PaddingLeft, padding.Parent = UDim.new(0, railCaptionInset), unavailable
-			local glyph = MenuIcons.mount(unavailable, icon, 0, 0, 20, MenuPalette.muted)
-			glyph.AnchorPoint, glyph.Position =
-				Vector2.new(0, 0.5), UDim2.new(0, railIconInset - railCaptionInset, 0.5, 0)
-			local status = label(
-				unavailable,
-				"État",
-				"À VENIR",
-				0,
-				0,
-				64,
-				20,
-				11,
-				MenuPalette.muted,
-				true,
-				Enum.TextXAlignment.Right
-			)
-			status.FontFace = menuReadout
-			status.AnchorPoint = Vector2.new(1, 0.5)
-			status.Position = UDim2.new(1, -8, 0.5, 0)
-			self.railRows[index] = unavailable
+			local heading = label(rail, "SecondeRubrique", caption, 0, 0, railWidth, 50, 14, menuSignal, true)
+			heading.FontFace = menuReadout
+			heading.Interactable, heading.Selectable = false, false
+			local inset = Instance.new("UIPadding")
+			inset.PaddingLeft, inset.Parent = UDim.new(0, railIconInset), heading
+			local divider = frame(heading, "Filet", 135, 0, 100, 1, menuRule, 0.48)
+			divider.Position = UDim2.new(0, 148, 0.5, 0)
+			self.railRows[index] = heading
 			continue
 		end
 		local tab = button(rail, key, caption, 0, (index - 1) * 54, railWidth, 50, false, function()
@@ -754,6 +780,9 @@ function Interface:buildMenu()
 		marker.Position = UDim2.new(0, -13, 0.5, 0)
 		marker.Interactable = false
 		self.tabStyles[key] = MenuTextOption.attach(tab, self.settings.uiCue, railCaptionInset, marker)
+		tab:GetAttributeChangedSignal("PleinAxeButtonState"):Connect(function()
+			self:explainSection()
+		end)
 	end
 	local railHeader = label(
 		rail,
@@ -767,7 +796,7 @@ function Interface:buildMenu()
 		MenuPalette.muted,
 		true
 	)
-	railHeader.FontFace = menuReadout
+	railHeader.FontFace, railHeader.TextColor3 = menuReadout, menuSignal
 	self.menuRailHeader = railHeader
 	frame(rail, "Separation", 0, -8, railWidth, 1, menuRule, 0.40)
 	local footer = frame(base, "Pied", 0, 0, 0, 40, menuInk, 1)
@@ -1634,6 +1663,7 @@ function Interface:selectPage(page, focus, cue)
 	end
 	local tabKey = subpageParent[page] or page
 	self.activeTab = tabKey
+	self:explainSection()
 	for key, style in self.tabStyles do
 		style(key == tabKey)
 	end
@@ -1704,6 +1734,24 @@ function Interface:buildOverlay()
 	self.overlayTitle.TextTruncate = Enum.TextTruncate.AtEnd
 	local report = frame(box, "Rapport", 393, 24, 507, 489, Air.time, 0.08)
 	self.overlayReport = report
+	local practice = frame(box, "ProgressionIntro", 393, 24, 507, 489, Air.time, 0.08)
+	round(practice, 8)
+	practice.Visible = false
+	self.introReport = practice
+	self.introScale = Instance.new("UIScale")
+	self.introScale.Parent = practice
+	MenuIcons.mount(practice, "Target", 27, 29, 25, mint)
+	self.introStep = label(practice, "Etape", "", 67, 21, 400, 40, 17, mint, true)
+	self.introTitle = label(practice, "Consigne", "", 27, 103, 450, 54, 33, ice, true)
+	self.introTitle.FontFace = sportsFont
+	self.introTip = label(practice, "Conseil", "", 27, 162, 450, 87, 22, ice, false)
+	self.introTip.TextWrapped = true
+	self.introKey = label(practice, "Commande", "", 27, 260, 450, 50, 24, mint, true)
+	self.introKey.TextScaled = true
+	local cap = Instance.new("UITextSizeConstraint")
+	cap.MaxTextSize, cap.Parent = 25, self.introKey
+	self.introNote = label(practice, "Reprise", "", 27, 341, 450, 112, 18, gray, false)
+	self.introNote.TextWrapped = true
 	self.reportScale = Instance.new("UIScale")
 	self.reportScale.Parent = report
 	round(report, 8)
@@ -2144,6 +2192,8 @@ function Interface:layoutOverlay(viewport)
 		actions.Position = UDim2.fromOffset(30, 24)
 		report.Position = UDim2.fromOffset(393, 24)
 	end
+	self.introReport.Position = report.Position
+	self.introScale.Scale = self.reportScale.Scale
 	self.overlaySummary.Size = UDim2.fromOffset(width, height)
 	local safe = if UIS.TouchEnabled then GuiService:GetGuiInset().Y else 0
 	if self.overlayMotion then
@@ -2331,7 +2381,10 @@ function Interface:updateState(state)
 			self.startStatus.Text = ""
 			self:selectPage(
 				if prior and prior.academy
-					then (if prior.academy.free then "FreeArena" else "Academy")
+					then (if prior.academy.mandatory
+						then "Match"
+						elseif prior.academy.free then "FreeArena"
+						else "Academy")
 					elseif prior and prior.isPlayerCareer then "PlayerCareer"
 					elseif prior and prior.careerMatch then "Career"
 					else "Match"
@@ -2395,7 +2448,26 @@ function Interface:updateState(state)
 		and not sceneOwnsScreen
 	self.matchHud:showBanner(if showBanner then banner else nil, phase)
 	if self.overlay.Visible then
-		self.overlayMode.Text = if state.mode == "Training" then "ENTRAÎNEMENT" else self.matchHud.mode
+		local introActive = state.academy and state.academy.intro
+		self.introReport.Visible = introActive == true
+		self.overlayReport.Visible = not introActive
+		if introActive then
+			local d = state.academy
+			self.introStep.Text = string.format("ÉTAPE %02d / %02d", d.lessonIndex, d.target)
+			self.introTitle.Text, self.introTip.Text, self.introKey.Text = self.firstCoach.instruction(
+				d,
+				self.settings,
+				ControlGlyphs.activeDevice(),
+				(state.possession or state.lastSide) == "A"
+			)
+			self.introNote.Text = if d.mandatory
+				then "Termine cette première partie pour accéder au menu. Si tu rates un geste, tu peux le réessayer ici."
+				else "Tu peux retourner à l’entraînement ou reprendre cette action."
+		end
+		self.overlayMode.Text = if introActive
+			then "PREMIÈRE PARTIE"
+			elseif state.academy or state.mode == "Training" then "ENTRAÎNEMENT"
+			else self.matchHud.mode
 		self.overlayTitle.Text = if halftime
 			then state.message or "Mi-temps"
 			elseif fulltime then "Fin du match"
@@ -2404,7 +2476,8 @@ function Interface:updateState(state)
 		self.overlayBreak.Text = if halftime
 			then string.format("Reprise dans %d s", state.breakSeconds or 0)
 			else ""
-		self.overlayPrimary.Visible, self.overlayBack.Visible = not halftime, not halftime
+		self.overlayPrimary.Visible, self.overlayBack.Visible =
+			not halftime, not halftime and not (state.academy and state.academy.mandatory)
 		self.overlayColorHome.BackgroundColor3 = homeColor
 		self.overlayColorAway.BackgroundColor3 = awayColor
 		self.overlayHome.Text, self.overlayAway.Text = home.name, away.name
@@ -2609,8 +2682,11 @@ function Interface:layoutMenu(viewport)
 	self.menuMasthead.Position = UDim2.fromOffset(left, top)
 	self.menuMasthead.Size = UDim2.fromOffset(usableWidth, 64)
 	self.menuHeaderRule.Size = UDim2.fromOffset(usableWidth, 1)
-	self.menuLocation.Visible = not (portrait and home)
+	self.menuLocation.Visible = not portrait
+	self.sectionHint.Position = UDim2.fromOffset(if portrait then 241 else 284, 0)
+	self.sectionHint.Size = UDim2.fromOffset(usableWidth - (if portrait then 242 else 552), 48)
 	self.menuLocation.TextSize = if portrait then 13 else 16
+	self.hintSize.MaxTextSize = if portrait then 21 elseif viewport.Y < 525 then 25 else 21
 	local shallow = not portrait and viewport.Y < 525
 	local firstRow =
 		MenuGrid.snap(math.max(top + (if shallow then 88 else 112), height * (if portrait then 0.14 else 0.232)))
@@ -2625,6 +2701,9 @@ function Interface:layoutMenu(viewport)
 	self.menuRailHeader.Visible = not shallow
 	for index, option in self.railRows do
 		option.TextSize = math.clamp(math.ceil((if portrait or shallow then 13 else 12) / scale), 21, 26)
+		if option.Name == "SecondeRubrique" then
+			option.TextSize = if shallow then 18 else 14
+		end
 		option.Position = UDim2.fromOffset(0, (index - 1) * rowHeight)
 		option.Size = UDim2.fromOffset(railWidth, rowHeight - MenuGrid.unit)
 	end
@@ -2807,6 +2886,10 @@ function Interface:updateFrame(power, dt)
 		return
 	end
 	self:updateCoach(camera)
+	self.firstCoach:update(state, camera, ControlGlyphs.activeDevice(), power)
+	if state.academy and state.academy.intro then
+		self.matchHud.radar.Visible, self.matchHud.selectedCard.Visible = false, false
+	end
 	local touch = self.touch ~= nil
 		and UIS.PreferredInput == Enum.PreferredInput.Touch
 		and not self.overlay.Visible

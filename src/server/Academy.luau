@@ -123,6 +123,9 @@ local function keepRoster(match, home, away)
 end
 
 function Academy.new(match, id: string, records)
+	if id == Catalog.IntroId then
+		return require(script.Parent.FirstMatch).new(match, position, keepRoster)
+	end
 	local tutorial = id == Catalog.TutorialId
 	local definition = if tutorial
 		then Catalog.Tutorial

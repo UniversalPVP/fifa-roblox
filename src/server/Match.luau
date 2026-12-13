@@ -1416,7 +1416,7 @@ function Match:releaseKick(kick)
 	local curveSide
 	local profile, duration, distanceToGoal
 	local openPass = not deadBall
-		and (not self.academy or self.academy.expectedReceiver ~= nil)
+		and (not self.academy or self.academy.expectedReceiver ~= nil or (self.academy.intro and self.academy.freePlay))
 		and not heading
 		and not automatic
 		and actor == self.selected
@@ -1682,6 +1682,10 @@ function Match:resolveTackle(actor, slide: boolean, sweep)
 	end
 	local contact, playable, reckless = Rules.tackleContact(actor, victim, self.ball.pos, slide, sweep)
 	if contact == "miss" then
+		return false
+	end
+	if contact == "foul" and self.academy and self.academy.intro then
+		-- An illegal recovery cannot validate a duel or start a full-team restart.
 		return false
 	end
 	if contact == "foul" then
@@ -2715,6 +2719,9 @@ function Match:step(dt: number)
 	if self.phase == "Paused" or self.phase == "Menu" or (self.phase == "Fulltime" and not self.scene) then
 		return
 	end
+	if self.academy and self.academy.intro then
+		dt *= self.academy:tempo(self)
+	end
 	self.time += dt
 	self:updateScene()
 	if self.careerRequest then
@@ -2934,6 +2941,9 @@ function Match:action(
 			if freeKick then style else nil,
 			cursor
 		)
+		return
+	end
+	if self.academy and self.academy.intro and not self.academy:allows(name) then
 		return
 	end
 	if self.phase ~= "Playing" or (self.academy and not self.academy:isActive()) then

@@ -17,6 +17,9 @@ local function describe(verb, data, ui)
 		if data.mode == "Match" then
 			return "Pitch", "MATCH RAPIDE", "COUP D’ENVOI", fixture(data), 3
 		end
+		if data.mode == "FirstMatch" then
+			return "Target", "CENTRE DES RIVES", "PREMIÈRE PARTIE", "Rejoue les dix temps forts", 43
+		end
 		local item = if data.mode == "Tutorial" then Catalog.Tutorial else Catalog.ById[data.drill] or Catalog.Free
 		return "Target", "CENTRE DES RIVES", "ENTRAÎNEMENT", item.title, 43
 	end
@@ -176,6 +179,9 @@ function Launch:update(state)
 	end
 	local now = os.clock()
 	if Opening.stage == "Load" then
+		if state.phase == "Menu" and state.introPending then
+			return
+		end
 		local scene = self.interface.menuScene
 		if scene.lastFrame and scene.venue.Parent then
 			Opening:mark("scene")

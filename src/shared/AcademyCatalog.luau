@@ -335,6 +335,19 @@ local lessons = table.freeze({
 return table.freeze({
 	Drills = table.freeze(drills),
 	ById = table.freeze(byId),
+	IntroId = "first_match",
+	Intro = table.freeze({
+		"movement",
+		"sprint",
+		"receive",
+		"short_pass",
+		"through",
+		"shoot",
+		"switch",
+		"press",
+		"standing",
+		"freedom",
+	}),
 	TutorialId = tutorialId,
 	Tutorial = table.freeze({
 		id = tutorialId,

@@ -32,6 +32,7 @@ local drills = {
 	standing = { [2] = "tackle", [5] = "sprint" },
 	sliding = { [3] = "slide", [5] = "sprint" },
 }
+local guided = { receive = run, shoot = { [2] = "shoot" }, press = { [4] = "press" } }
 local lessons = {
 	short_pass = { "pass" },
 	through = { [4] = "through" },
@@ -99,7 +100,9 @@ function Actions.resolve(state, distance)
 		return calls
 	end
 	local drill = state.academy
-	if drill then
+	if drill and drill.intro and drill.lesson ~= "freedom" then
+		return guided[drill.lesson] or drills[drill.lesson] or lessons[drill.lesson] or idle
+	elseif drill then
 		local item = if drill.tutorial then Catalog.Tutorial.steps[drill.lessonIndex] else nil
 		local name = if item then item.id else drill.id
 		local set = drills[name] or (if item then lessons[name] else nil)

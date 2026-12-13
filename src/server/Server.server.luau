@@ -110,6 +110,8 @@ local function options(data, existing)
 	local mode, drill = "Match", nil
 	if data.mode == "FreeArena" or data.mode == "Training" then
 		mode, drill = "FreeArena", Catalog.FreeId
+	elseif data.mode == "FirstMatch" then
+		mode, drill = "Academy", Catalog.IntroId
 	elseif data.mode == "Tutorial" then
 		mode, drill = "Academy", Catalog.TutorialId
 	elseif data.mode == "Academy" and type(data.drill) == "string" and Catalog.ById[data.drill] then
@@ -155,6 +157,9 @@ local function sendState(player)
 			return
 		end
 		local profile = Profiles.get(user.UserId)
+		if current.isHost and data.phase == "Menu" then
+			current.introPending = profile.introStep < #Catalog.Intro
+		end
 		if budget.profileLoaded and budget.persistence ~= profile.persistence then
 			budget.persistence = profile.persistence
 			Profile:FireClient(user, "Status", profile.persistence)
@@ -381,6 +386,16 @@ Command.OnServerEvent:Connect(function(player, verb, payload)
 	if player ~= host or match.nextVisual then
 		return
 	end
+	if match.phase == "Menu" and Profiles.get(player.UserId).introStep < #Catalog.Intro then
+		return
+	end
+	if
+		match.academy
+		and match.academy.intro
+		and (verb == "RetryDrill" or (verb == "Menu" and match.academy.mandatory))
+	then
+		return
+	end
 	local data = if type(payload) == "table" then payload else {}
 	if verb == "Move" then
 		if data.epoch ~= motion.epoch or not canMove() then
@@ -565,6 +580,23 @@ local lastSelected, lastOwner, lastPhase
 local cohort = 0
 -- Menu and pause still receive profile changes. Commands and phase changes send immediately.
 RunService.Heartbeat:Connect(function(frameTime)
+	if host and match.phase == "Menu" and not match.nextVisual then
+		local budget = budgets[host]
+		if budget and budget.ready > -math.huge and budget.profileRead > -math.huge then
+			local profile = Profiles.get(host.UserId)
+			if
+				profile.introStep < #Catalog.Intro
+				and (budget.profileLoaded or profile.preferenceStatus == "unavailable")
+			then
+				local setup = options({ mode = "FirstMatch", difficulty = 1 }, match)
+				setup.introProgress, setup.mandatory = profile.introStep, true
+				venueId, rotation = Venues.quick(setup.mode, false, nil, rotation)
+				match:start(setup, true)
+				pendingMove = nil
+				sendState()
+			end
+		end
+	end
 	if match.nextVisual then
 		-- One rendered actor per heartbeat. Nothing enters the fixed-step
 		-- accumulator during staging, including the frame that ends it.
@@ -600,6 +632,18 @@ RunService.Heartbeat:Connect(function(frameTime)
 		debug.profilebegin("PleinAxe Simulation")
 		match:step(MatchTune.Step)
 		debug.profileend()
+	end
+	local intro = match.academy
+	if host and intro and intro.intro then
+		if intro.mandatory and intro.progress > intro.saved then
+			Profiles.checkpoint(host.UserId, intro.progress)
+			intro.saved = intro.progress
+		end
+		if intro.done then
+			pendingMove = nil
+			match:menu()
+			sendState()
+		end
 	end
 	if careerMatch and not careerMatch.recorded and match.phase == "Fulltime" then
 		careerMatch.recorded = true

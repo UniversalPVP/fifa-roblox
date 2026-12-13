@@ -154,14 +154,14 @@ else
 end
 local navRows = {}
 for _, row in rail:GetChildren() do
-	if row:IsA("GuiButton") or row.Name:match("^Indisponible") then
+	if row:IsA("GuiButton") or row.Name == "SecondeRubrique" then
 		table.insert(navRows, row)
 	end
 end
 table.sort(navRows, function(a, b)
 	return a.AbsolutePosition.Y < b.AbsolutePosition.Y
 end)
-check(#navRows == 7, "La colonne doit comporter sept entrées")
+check(#navRows == 7, "Six rubriques et un intertitre")
 local firstIcon = iconFor(navRows[1])
 local pitch = navRows[2].AbsolutePosition.Y - navRows[1].AbsolutePosition.Y
 for index, row in navRows do
@@ -289,6 +289,13 @@ do
 end
 
 local academy = pages.Academy
+action(academy.PremierePartie)
+separated(academy.Titre, academy.PremierePartie, "X")
+separated(
+	academy.PremierePartie,
+	academy.TutorielGuide,
+	if close(center(academy.PremierePartie).Y, center(academy.TutorielGuide).Y) then "X" else "Y"
+)
 local academyTop = { academy.TutorielGuide, academy.FreeArena, academy.Stats }
 for index, item in academyTop do
 	action(item)

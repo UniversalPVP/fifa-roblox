@@ -7,6 +7,20 @@ local Preferences = require(ReplicatedStorage.PleinAxe.Preferences)
 local ManagerCareer = require(script.Parent.ManagerCareer)
 local PlayerCareer = require(script.Parent.PlayerCareer)
 
+local function progress(stored)
+	-- A missing key on an existing save predates first-match onboarding.
+	if not stored then
+		return 0
+	end
+	local value = stored.introStep
+	if value == nil then
+		return #Catalog.Intro
+	end
+	return if type(value) == "number" and value == value
+		then math.clamp(math.floor(value), 0, #Catalog.Intro)
+		else 0
+end
+
 local grades = { bronze = 1, silver = 2, gold = 3 }
 local retryDelays = { 0, 0.6, 1.8 }
 local saveDelay, recoveryDelay = 1.2, 15
@@ -132,6 +146,8 @@ local function new(store, readOptions)
 				end
 				local ok, stored = pcall(store.GetAsync, store, tostring(userId), readOptions)
 				if ok and (stored == nil or type(stored) == "table") then
+					profile.savedIntro = progress(stored)
+					profile.introStep = math.max(profile.savedIntro, profile.introStep)
 					stored = stored or {}
 					local records = {}
 					mergeRecords(records, stored.drills)
@@ -151,7 +167,7 @@ local function new(store, readOptions)
 					profile.storedPlayerCareer = if playerCareer then stored.playerCareer else nil
 					profile.preferenceStatus, profile.preferenceRevision = "ready", 1
 					profile.persistence = "clean"
-					if not equal(profile.academy, records) then
+					if profile.introStep ~= profile.savedIntro or not equal(profile.academy, records) then
 						profile.persistence = "dirty"
 						queueSave(userId, profile, saveDelay)
 					end
@@ -176,6 +192,7 @@ local function new(store, readOptions)
 			return profile
 		end
 		profile = {
+			introStep = 0,
 			academy = {},
 			matches = { played = 0, wins = 0, draws = 0, losses = 0, goals = 0 },
 			preferenceStatus = if store then "loading" else "ready",
@@ -197,6 +214,18 @@ local function new(store, readOptions)
 			beginLoad(userId, profile)
 		end
 		return profile
+	end
+
+	function profiles.checkpoint(userId, completed)
+		local profile = profiles.get(userId)
+		if completed <= profile.introStep or completed > #Catalog.Intro then
+			return
+		end
+		profile.introStep = completed
+		if store and profile.preferenceStatus == "ready" then
+			profile.persistence = "dirty"
+			queueSave(userId, profile, saveDelay)
+		end
 	end
 
 	function profiles.updatePreferences(userId: number, candidate)
@@ -266,7 +295,8 @@ local function new(store, readOptions)
 		end
 
 		local function pending()
-			return not equal(profile.preferences, profile.savedPreferences)
+			return profile.introStep ~= profile.savedIntro
+				or not equal(profile.preferences, profile.savedPreferences)
 				or not equal(profile.academy, profile.savedAcademy)
 				or profile.career ~= profile.savedCareer
 				or profile.playerCareer ~= profile.savedPlayerCareer
@@ -283,6 +313,7 @@ local function new(store, readOptions)
 			if delay > 0 then
 				task.wait(delay)
 			end
+			local checkpoint = profile.introStep
 			local previous, current = profile.savedPreferences, profile.preferences
 			local records = {}
 			mergeRecords(records, profile.academy)
@@ -304,6 +335,7 @@ local function new(store, readOptions)
 					return nil
 				end
 				local updated = table.clone(stored or {})
+				updated.introStep = math.max(progress(stored), checkpoint)
 				if recordChanged then
 					updated.drills = table.clone(asTable(updated.drills))
 					mergeRecords(updated.drills, records)
@@ -331,6 +363,7 @@ local function new(store, readOptions)
 				return updated
 			end)
 			if ok then
+				profile.savedIntro = checkpoint
 				if type(committed) == "table" then
 					if careerChanged then
 						if not equal(committed.manager, nextManager) then

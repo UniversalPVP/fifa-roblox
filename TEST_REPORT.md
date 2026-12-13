@@ -1,5 +1,29 @@
 # Rapport de tests
 
+## Version 2.42.0 · Première partie et lisibilité des menus · 13 décembre 2026
+
+**Construction testée** — PleinAxe-v2.42.0.rbxl, SHA-256 A62F04EB4F2CAA47EF706EEF32CA4786280ED8D3BB4D52E3CB4F2B0819143595. Les relevés du client, du serveur et des essais préparatoires sont dans tests/results/studio-2.42.0.json. Galerie locale dans build/PLEIN-AXE-Captures/A-LIRE.html.
+
+### Parcours observé dans Studio
+
+- Démarrage normal par Play Solo, profil vierge. Entrée directe sur le terrain, pause et reprise. Les demandes Menu, RetryDrill, Start et Resume avec un index fourni par le client laissent l’étape 1 obligatoire. Le serveur pilote le déblocage.
+- Construction finale, clavier et souris virtuels. D pour rejoindre la cible, Maj + D pour la franchir au sprint, réception de la passe IA puis conduite jusqu’au cercle, clic droit vers le joueur, E vers l’espace libre, clic gauche dosé vers le but. Passage en défense après le but. Les coordonnées relevées dans le JSON sont des échantillons, pas une trace par image.
+- Bascule en cours de jeu sur le simulateur iPhone 13. Appuis sur Changer, Pressing et Tacle. Début du 4 contre 4 avec les cinq boutons du match, passe et tir, contribution validée avec six secondes encore à jouer, retour automatique au menu. Les trois clips montrent des extraits de cette partie. Les 14 images incluent une pause et une vue portrait forcée dans le simulateur.
+- Rejouer l’intro depuis Entraînement lance une séance facultative avec retour au menu. L’ancien Tutoriel guidé démarre encore à son premier atelier. Lancement par Match rapide puis Configurer puis Jouer, effectif de 22, engagement, commande de passe et retour au menu via la pause. La console du client est restée sans erreur lors du parcours final. Aucun match complet de championnat joué pour cette mise à jour.
+
+### Réessais et sauvegarde
+
+- Copie Essai242. Une passe à rebours laisse la progression à 3. Le ballon est replacé pour la passe et la bonne réception ouvre la profondeur. Un tacle lancé de trop loin n’a pas validé la récupération. Le serveur attend le contact réussi. La première passe mobile et le tir ont aussi été joués sur cette copie.
+- Copie Profil242.rbxlx générée par tests/build-profile-studio.ps1 et stockage local de tests/profile-studio-store.py, sans toucher aux données Roblox. Trois sessions Play. Arrêt après le troisième geste, lecture de la valeur 3 sur disque, nouvelle session à la passe courte. Deuxième arrêt après le mini-match, valeur 10 sur disque. Troisième session au menu avec la recommandation de manette habituelle, sans répétition du parcours. Les contrôles de défense de cet essai ont utilisé des événements manette simulés dans Input.beginInput et Input.endInput. L1 a changé de joueur, A a lancé le pressing et B a servi à la récupération au deuxième essai.
+- Le stockage de la construction normale est temporaire en Studio. Le DataStore de production, la déconnexion brutale pendant une écriture et la récupération après une panne réelle du service restent à confirmer en environnement privé autorisé. Une lecture indisponible peut temporairement présenter le parcours à un ancien joueur. Aucun déploiement public.
+
+### Contrôles de régression
+
+- Serveur Studio. studio-first-match a passé 67 contrôles sur dix points de reprise, dont ralenti, refus d’un geste hors contexte, attente sans progression, passe ratée, pression effective, jeu libre et restauration des équipes. studio-smoke a rendu 319 résultats positifs, dont engagements et reprises. studio-profiles vérifie aussi la migration, les préférences et la fusion de sauvegardes concurrentes. studio-pc-controls a été exécuté côté serveur.
+- Client Studio. studio-first-hints a passé 62 contrôles de libellés, dont Xbox, PlayStation et réattribution du tir. studio-menu-buttons a vérifié 150 points de navigation et de focus. studio-menu-layout a passé 1 577 contrôles cumulés en 1919 × 1079, 749 × 388, 374 × 666 et 1179 × 819. studio-mobile a rendu 8 311 contrôles sur 360 configurations. studio-input-edges a aussi passé les cas de relâchement et de changement de joueur.
+- Corrections après observation. Séparation de l’ancien bandeau chronométré qui interrompait le radar, activation des déplacements du nouveau scénario, placement de la consigne à distance de Pause en portrait, réduction de la largeur du titre Entraînement, pressing du mini-match déclenché après une première intention. Le test de navigation identifie maintenant le titre Préparation comme un intertitre non sélectionnable. La commande virtuelle brute ButtonL1 ne reproduit pas une manette connectée. Les tests de correspondance et d’événements simulés ne valident pas la détection sur matériel.
+- Compilation Luau, formatage StyLua, analyse Selene et vérification Git. Pas d’essai sur smartphone ou manette physique, pas de mesure de performance sur matériel mobile et pas de test utilisateur auprès de débutants. Le parcours concerne le joueur hôte, comme le reste de la simulation solo.
+
 ## Version 2.41.0 · Commandes interactives · 13 décembre 2026
 
 **Parcours vérifié dans Roblox Studio.** Plusieurs sessions Play Solo locales. Dans la construction Rojo finale, ouverture de Paramètres depuis le menu, 192 sélections sur les quatre schémas dans les deux contextes, contrôle de la place des textes, illumination puis extinction de E, réaffectation E vers U, permutation clic droit et molette, réglages indépendants et retour aux valeurs initiales. Le sélecteur d’une touche libre a également été essayé avec U en développement. Les captures montrent la touche personnalisée avant la remise à zéro.
