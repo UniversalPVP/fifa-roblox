@@ -5,6 +5,7 @@ local TweenService = game:GetService("TweenService")
 local UIS = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage.PleinAxe
+local BroadcastTune = require(Shared.Constants).Broadcast
 local Catalog = require(Shared.AcademyCatalog)
 local Inputs = require(Shared.Controls)
 local AcademyUI = require(script.Parent.AcademyUI)
@@ -1050,6 +1051,7 @@ function Interface:buildSettings(parent)
 				{ "view", "Angle de caméra", cameraNames },
 				{ "zoom", "Recul de caméra", { "Proche", "Standard", "Éloigné" } },
 				{ "height", "Hauteur de caméra", { "Basse", "Standard", "Haute" } },
+				{ "lens", "Zoom optique", { "Très large", "Large", "Standard", "Serré", "Très serré" } },
 				{ "quality", "Détails du stade", { "Réduits", "Complets" } },
 				{ "replay", "Replays de match", { "Désactivé", "Activé" } },
 			},
@@ -1076,7 +1078,7 @@ function Interface:buildSettings(parent)
 		table.insert(self.settingColumns, { column, category, #group[3] })
 		for order, entry in ipairs(group[3]) do
 			local field, caption, values = entry[1], entry[2], entry[3]
-			local y = 48 + (order - 1) * 72
+			local y = 48 + (order - 1) * (if #group[3] > 5 then 65 else 72)
 			local heading = label(column, field .. "Label", caption, 16, y, 304, 24, 13, gray, true)
 			heading.Size = UDim2.new(1, -32, 0, 24)
 			local choice = frame(column, field .. "Choix", 16, y + 24, 304, 40, menuInk, 0.72)
@@ -1279,7 +1281,7 @@ function Interface:layoutSettingsPages(compact, compactHeight)
 	local columnWidth = if compact then innerWidth - 8 else (innerWidth - 2 * gap) / 3
 	local y = 0
 	for index, descriptor in self.settingColumns do
-		local groupHeight = 48 + descriptor[3] * 72
+		local groupHeight = 48 + descriptor[3] * (if descriptor[3] > 5 then 65 else 72)
 		place(
 			descriptor[1],
 			if compact then 0 else (index - 1) * (columnWidth + gap),
@@ -1577,8 +1579,9 @@ function Interface:refreshSettings()
 	end
 	self:refreshOverlayHints()
 	self.camera.view = self.settings.view
-	self.camera.zoom = ({ 0.88, 1, 1.17 })[self.settings.zoom]
-	self.camera.height = ({ -12, 0, 15 })[self.settings.height] or 0
+	self.camera.setback = BroadcastTune.Setback[self.settings.zoom] or 0
+	self.camera.height = BroadcastTune.Height[self.settings.height] or 0
+	self.camera.lens = BroadcastTune.Lens[self.settings.lens] or 0
 	self.camera.replayEnabled = self.settings.replay
 end
 
@@ -3054,7 +3057,7 @@ function Interface:updateFrame(power, dt)
 		end
 		self.academyView:resize(resolution)
 	end
-	if not self.hud.Visible then
+	if self.menu.Visible then
 		self.menuScene:update(dt)
 		if self.menu.Visible then
 			self.revealContent = self.revealContent or usesMenuFocus()
@@ -3075,6 +3078,13 @@ function Interface:updateFrame(power, dt)
 	end
 	local state = self.activeState
 	if not state then
+		return
+	end
+	local hide = self.camera.replaying
+		or state.phase == "Goal"
+		or (state.scene and state.phase ~= "Playing" and state.phase ~= "Paused")
+	self.hud.Visible = not hide
+	if hide then
 		return
 	end
 	self:updateCoach(camera)

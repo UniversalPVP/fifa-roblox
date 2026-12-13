@@ -2,6 +2,7 @@
 
 | Ressource | Provenance | Conditions et suivi |
 |---|---|---|
+| Caméras et reprises 2.26.0 | Plans, mouvements de caméra et captures originales de PLEIN AXE. | Enregistrements locaux dans Roblox Studio avec les modèles et sons déjà couverts ci-dessous. Aucun nouvel actif tiers. |
 | Appuis et enchaînements 2.25.0 | Animations procédurales, logique et captures de jeu originales PLEIN AXE. | Enregistrements locaux dans Roblox Studio, avec les modèles et sons du projet couverts par les entrées ci-dessous. Aucun nouvel actif tiers importé. |
 | Filets souples, fanions et ourlets 2.24.0 | Créations originales PLEIN AXE générées par Luau. Brins de pelouse à partir de la particule intégrée SquareParticle de Roblox. | Captures du place local. Les sons du filet et du cadre réutilisent les ressources Pro Sound Effects référencées plus bas, lues dans Roblox. Aucun nouvel enregistrement ni modèle tiers importé. |
 | Finitions des enceintes et centre des Rives 2.23.0 | Création originale PLEIN AXE dans les modules Luau, matières et lumières Roblox. Captures et visites réalisées dans le place local. | Aucun modèle, calicot, logo ou fichier de texture tiers ajouté. Les couleurs, devises et abréviations proviennent des clubs fictifs du projet. |

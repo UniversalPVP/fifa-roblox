@@ -657,6 +657,9 @@ function Match:queueRestart(
 		self:select(taker, 1.65)
 	elseif kind == "Penalty" and self.home[1] and not self.home[1].sentOff then
 		self:select(self.home[1], 2.4)
+	elseif kind == "Kickoff" and not self.playerCareerActor then
+		-- A goalkeeper selected during the previous period may now be a full half away.
+		self:select(Footballers.nearest(self.home, point, nil, false), 0.46)
 	end
 end
 
@@ -738,6 +741,25 @@ function Match:skipScene(id): boolean
 		self.phaseAt = math.min(self.phaseAt, self.time)
 	end
 	self:clearScene()
+	return true
+end
+
+-- The host may shorten only the replay interval for the already awarded goal.
+function Match:skipReplay(id): boolean
+	local replay = self.replayIncident
+	if
+		self.phase ~= "Goal"
+		or self.scene
+		or not replay
+		or replay.kind ~= "Goal"
+		or replay.id ~= id
+		or self.time - replay.at < Celebration.SceneDuration
+		or self.time >= self.phaseAt
+	then
+		return false
+	end
+	self.phaseAt = self.time
+	self.replayIncident = nil
 	return true
 end
 

@@ -248,7 +248,7 @@ local time = match.time
 advance(5)
 check("pause sans avance de simulation", match.phase == "Paused" and match.time == time)
 match:resume()
-advance(272)
+advance(math.ceil(Constants.Cinematics.HalftimeTime / Constants.Match.Step) + 2)
 check(
 	"inversion des côtés en deuxième mi-temps",
 	match.half == 2
@@ -371,13 +371,13 @@ takeReady()
 match.clock, match.half = 5399.98, 2
 advance(1)
 check("égalité en coupe à 90 minutes", match.phase == "Halftime" and match.message == "Prolongations")
-advance(273)
+advance(math.ceil(Constants.Cinematics.HalftimeTime / Constants.Match.Step) + 3)
 check("première période de prolongation", match.half == 3 and match.clock == 5400 and match.attackDir("H") == 1)
 takeReady()
 match.clock = 6299.98
 advance(1)
 check("mi-temps des prolongations", match.phase == "Halftime" and match.clock == 6300)
-advance(273)
+advance(math.ceil(Constants.Cinematics.HalftimeTime / Constants.Match.Step) + 3)
 check("seconde période de prolongation", match.half == 4 and match.clock == 6300 and match.attackDir("H") == -1)
 takeReady()
 match.clock = 7199.98

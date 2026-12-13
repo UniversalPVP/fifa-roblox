@@ -10,6 +10,7 @@ local function installDetails(match, constants)
 		match:cancelKick()
 		match:finishDecision()
 		match.phase, match.restart, match.periodStarted = "Playing", nil, true
+		match.message = ""
 		match.half, match.clock, match.addedTime = 1, 0, nil
 		match.aiTime, match.selectionLock = match.time + 6, match.time + 6
 		match.replayIncident, match.advantage, match.offside = nil, nil, nil
@@ -18,6 +19,89 @@ local function installDetails(match, constants)
 		local actor = match.home[11]
 		local ball = match.ball
 		local dir = Vector3.new(side, 0, 0)
+		if style == "End" or style == "Break" then
+			match.half = if style == "Break" then 1 else 2
+			match.score = { 2, 1 }
+			match:resetPositions()
+			ball:reset(Vector3.zero)
+			ball:take(actor, match.time)
+			match.clock = match:nominalLimit() - 0.05
+			match.addedTime = 0
+			return
+		end
+		if style == "Foul" then
+			local contact = Vector3.new(22, 0, -6.5)
+			local tackler = match.away[5]
+			tackler.pos, tackler.face, tackler.actionDirection = contact, Vector3.xAxis, Vector3.xAxis
+			tackler.vel = Vector3.xAxis * (constants.Tackle.RecklessSpeed + 2)
+			actor.pos, actor.face = contact + dir * 1.15, -dir
+			ball:reset(contact + dir * 2.42)
+			ball:take(actor, match.time)
+			match.selected = actor
+			task.wait(waitTime)
+			assert(match:resolveTackle(tackler, true))
+			return
+		end
+		if style == "Sequence" then
+			match:resetPositions()
+			local keeper = match.away[1]
+			keeper.pos, keeper.face = Vector3.new(100, 0, -4), -dir
+			keeper.saveAt, keeper.stunUntil, keeper.keeperPlay = 0, 0, nil
+			for i, p in { match.home[10], match.away[3], match.away[4], match.home[9], match.away[5] } do
+				p.pos = Vector3.new(55 + i * 5, 0, (if i % 2 == 0 then -1 else 1) * (10 + i * 2))
+				p.face = if p.side == "A" then -dir else dir
+			end
+			actor.pos, actor.face, actor.vel = Vector3.new(speed, 0, z), dir, Vector3.zero
+			match.selected = actor
+			ball:reset(actor.pos + dir * 0.94)
+			ball:take(actor, match.time)
+			task.wait(waitTime)
+			assert(match:performKick(actor, "shoot", y, Vector3.new(1, 0, tangent).Unit, nil, 0, false), "Shot")
+			return
+		end
+		if style == "Side" then
+			actor.pos, actor.face, actor.vel = Vector3.new(speed * side, 0, z), dir, Vector3.zero
+			match.selected = actor
+			ball:reset(actor.pos + dir * 0.94)
+			ball:take(actor, match.time)
+			return
+		end
+		if
+			style == "Touch"
+			or style == "GoalKick"
+			or style == "Corner"
+			or style == "FreeKick"
+			or style == "Offside"
+		then
+			local p = Vector3.new(speed * side, 0, z)
+			match:resetPositions()
+			if style == "Touch" or style == "Corner" then
+				actor.pos = p - dir * 3
+			end
+			ball:reset(p - dir * 2)
+			if style == "Offside" or style == "FreeKick" then
+				local defender = match.away[6]
+				actor.pos = p
+				defender.pos = p + dir * 2
+				match:stopForDecision(
+					match:newDecision(
+						style,
+						"H",
+						p,
+						defender,
+						actor,
+						nil,
+						false,
+						if style == "Offside"
+							then constants.Match.OffsidePresentationTime
+							else constants.Match.FoulPresentationTime
+					)
+				)
+			else
+				match:queueRestart(style, "H", p, 0.46)
+			end
+			return
+		end
 		for index, other in match.actors do
 			local depth = (index - 1) % 11
 			other.pos = Vector3.new(

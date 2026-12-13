@@ -452,6 +452,8 @@ Command.OnServerEvent:Connect(function(player, verb, payload)
 		playerCareerCommand(player, verb, data, budget)
 	elseif verb == "RetryDrill" and match.academy then
 		match:start(match.options)
+	elseif verb == "SkipReplay" and sceneId(data.id) then
+		match:skipReplay(data.id)
 	elseif verb == "SkipScene" and sceneId(data.id) then
 		match:skipScene(data.id)
 	elseif verb == "SkipDecision" and sceneId(data.id) then

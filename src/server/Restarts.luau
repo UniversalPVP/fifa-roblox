@@ -383,14 +383,14 @@ function Restarts.prepare(match, restart, previousBall: Vector3)
 		toBall = (pickup - entry).Magnitude
 		toMark = (drop - pickup).Magnitude
 	end
-	local decisionHold = if kind == "FreeKick" or kind == "Offside" then 0.48 else 0
+	local decisionHold = if kind == "FreeKick" or kind == "Offside" then 0.37 else 0
 	local cut = if distant then decisionHold + Prep.CutTime / 2 else nil
 	local walkStart = math.max(Prep.InitialBeat, decisionHold, (cut or 0) + (if distant then 0.10 else 0))
-	local maxTravel = if recovery then Prep.MaxTravelTime else 1.18
+	local maxTravel = if recovery then Prep.MaxTravelTime else 0.98
 	local travel = math.clamp((toBall + toMark) / Prep.TravelSpeed, 0.28, maxTravel)
 	local split = math.clamp(toBall / math.max(0.1, toBall + toMark), 0.18, 0.82)
 	local grab = walkStart + travel * split
-	local carry = grab + Prep.PickupTime
+	local carry = grab + (if recovery then Prep.PickupTime else 0)
 	local place = carry + travel * (1 - split)
 	local settle = place + Prep.PlaceTime
 	local start = match.time

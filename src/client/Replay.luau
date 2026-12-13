@@ -2,6 +2,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("PleinAxe")
 local Tune = require(Shared.Constants).Replay
 local ReplayBuffer = require(script.Parent.ReplayBuffer)
 local ReplayRig = require(script.Parent.ReplayRig)
+local ReplayCamera = require(script.Parent.ReplayCamera)
 
 local Replay = {}
 Replay.__index = Replay
@@ -138,7 +139,11 @@ function Replay:skip(): boolean
 	if not self.render then
 		return false
 	end
+	local event = self.render.event
 	self:release()
+	if event.fullScreen and self.onSkip then
+		self.onSkip(event.id)
+	end
 	return true
 end
 
@@ -316,6 +321,9 @@ function Replay:plan(event, ball, players, officials, replayWorld)
 		officials = officials,
 		event = event,
 		candidates = shortlist(history, self.tracks, event, first, action, last),
+		side = if event.fullScreen and event.point
+			then ReplayCamera.chooseSide(history, event, self.tracks, self.eventAt)
+			else nil,
 		nextRig = 1,
 		actors = {},
 		maskGui = {},
@@ -405,6 +413,7 @@ function Replay:begin(event, duration, clock)
 	end
 	render.from, render.to = history.times[first], history.times[last]
 	render.start, render.duration = clock, duration
+	render.impact = history.times[action]
 	render.folder.Name = "PleinAxeReplay"
 	render.folder:SetAttribute("SampleCount", count)
 	render.folder:SetAttribute("SampleBytes", history.bytes)
@@ -435,6 +444,7 @@ function Replay:begin(event, duration, clock)
 		kind = event.kind,
 		fullScreen = event.fullScreen,
 		action = event.point or flight,
+		side = render.side,
 		aim = event.ballPoint or flight,
 		actorId = event.actorId,
 		otherId = event.otherId,
@@ -455,7 +465,11 @@ end
 function Replay:play(clock: number, dt: number)
 	local render, view, history = self.render, self.presentation, self.buffer
 	local progress = (clock - render.start) / render.duration
-	if progress >= 1 then
+	if progress >= 1 and view.fullScreen and progress < 1.10 then
+		-- Hold the final recorded pose through the last snapshot interval.
+		-- The server changes directly from Goal to Kickoff, with no live cutaway.
+		progress = 1
+	elseif progress >= 1 then
 		self:release()
 		return nil
 	end
@@ -471,7 +485,9 @@ function Replay:play(clock: number, dt: number)
 		render.lastDraw, render.tickIndex = clock, tickIndex
 		view.drawTime, view.drawStep = clock, dt
 	end
-	local ease = progress + 0.71 * progress * progress * (1 - progress)
+	-- Monotonic time warp: near real time on the run-up, slow through impact.
+	-- Only read recorded time, never advance live physics during interpolation.
+	local ease = progress + 0.59 * progress * (1 - progress) * (0.50 + progress)
 	local time = render.from + (render.to - render.from) * ease
 	local left, right, alpha = history:bracket(time)
 	if not left or not right then
@@ -515,6 +531,7 @@ function Replay:play(clock: number, dt: number)
 		return if transform and transform.Y > -100 then transform.Position else nil
 	end
 	view.progress, view.ball, view.sampleTime = progress, ball.Position, time
+	view.toImpact = render.impact - time
 	view.actor, view.target = position(view.actorId), position(view.otherId)
 	view.focus = view.actor or view.action
 
@@ -631,7 +648,9 @@ function Replay:update(
 	if self.pending and self.pending.prepared and event.ready and clock >= self.eventAt + Tune.PostRoll then
 		local maxDuration = event.duration or (if event.fullScreen then Tune.GoalWindow else Tune.LiveWindow)
 		local remaining = event.availableFor - math.max(0, clock - (state.sentAt or clock))
-		local duration = math.min(maxDuration - 0.12, remaining - 0.09)
+		local duration = if event.fullScreen
+			then math.min(maxDuration, remaining)
+			else math.min(maxDuration - 0.12, remaining - 0.09)
 		self.started = true
 		if duration > 0.6 then
 			self:begin(event, duration, clock)

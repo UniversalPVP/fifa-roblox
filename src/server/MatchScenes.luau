@@ -87,16 +87,33 @@ local function introduction(actor, elapsed)
 	local lane = if actor.side == "H" then -1 else 1
 	local index = actor.index or 1
 	if elapsed < Tune.WalkoutTime then
-		local speed = Tune.WalkoutSpeed + 0.28 * math.sin(index * 0.92)
-		local x = lane * (Tune.WalkoutLane + smooth((elapsed - 0.65) / 2.4) * 1.65)
+		local speed = Tune.WalkoutSpeed + 0.24 * math.sin(index * 0.92 + lane)
+		local f = math.clamp((elapsed - 0.35) / 2.05, 0, 1)
+		local drift = 0.95 * smooth(f)
+		local x = lane * (Tune.WalkoutLane + drift)
 		local z = Tune.TunnelStart - (index - 1) * Tune.WalkoutGap + elapsed * speed
+		local velocity = Math.point(lane * 0.95 * 6 * f * (1 - f) / 2.05, speed)
 		local position = Math.point(x, z)
-		local direction = Math.unit(Math.point(lane * 0.18, 1))
-		return position, direction, direction * speed
+		local glance = smooth((elapsed - index * 0.052 - 0.60) / 0.38)
+			* smooth((Tune.WalkoutTime - elapsed) / 0.43)
+		local pose = if index % 3 == 1
+			then gesture(lane, glance * 0.53, 0.22, 0.19, "focus", position + Math.point(lane * 11, 15))
+			else nil
+		return position, velocity.Unit, velocity, pose
 	elseif elapsed < Tune.LineupTime then
-		local wave = smooth((elapsed - Tune.WalkoutTime) / 0.36) * smooth((Tune.LineupTime - elapsed) / 0.30)
-		local pose = if index % 4 == 1 then gesture(lane, wave, 1.28, 0.10, "satisfied") else nil
-		return lineup(actor), -Vector3.zAxis, Vector3.zero, pose
+		local lag = ((index * 3 + lane) % 5) * 0.065
+		local wave = smooth((elapsed - Tune.WalkoutTime - lag) / 0.35) * smooth((Tune.LineupTime - elapsed) / 0.35)
+		local spot = lineup(actor)
+		local pose = gesture(
+			lane,
+			wave,
+			if index % 4 == 1 then 1.42 else 0.14,
+			0.11,
+			if index % 4 == 1 then "satisfied" else "focus",
+			spot + Math.point(lane * 7, -18)
+		)
+		pose.roll = wave * math.sin(index) * 0.04
+		return spot, -Vector3.zAxis, Vector3.zero, pose
 	end
 	return nil
 end
@@ -127,17 +144,17 @@ local function conclusion(scene, actor, elapsed)
 	local face = Math.unit(Math.planar(fan - actor.pos), actor.face)
 	local t = math.max(0, elapsed - delay)
 	local weight = smooth(t / 0.53)
-	local rhythmic = if victorious then 0.77 + math.sin(t * (6.2 + index * 0.16)) * 0.23 else 0.68
+	local rhythmic = if victorious
+		then 0.66 + 0.34 * math.sin(math.min(t * 2.45, math.pi))
+		else 0.64 + 0.18 * smooth(t / 1.6)
 	local intensity = weight * rhythmic
 	local mirror = if index % 2 == 0 then -1 else 1
 	if victorious then
 		local pose = gesture(mirror, intensity, if index % 3 == 0 then 1.35 else 1.88, 1.51, "satisfied", fan)
-		pose.rise = math.max(0, math.sin(t * 7.3)) * weight * (if index % 3 == 0 then 0.17 else 0.05)
-		pose.brace = math.max(0, math.sin(t * 7.3 + 0.51)) * weight * 0.26
-		return actor.pos + face * math.min(t * 1.6, 2.3),
-			Math.unit(actor.face:Lerp(face, weight), face),
-			face * (if t < 1.36 then weight * 1.6 else 0),
-			pose
+		pose.rise = weight * math.sin(math.min(math.pi, t * 2.25)) * 0.075
+		pose.brace = weight * 0.21
+		local spot, velocity = travel(actor.pos, actor.pos + face * (2.15 + index % 3 * 0.35), t, 1.6)
+		return spot, Math.unit(actor.face:Lerp(face, weight), face), velocity, pose
 	elseif disappointed then
 		local pose = gesture(
 			mirror,
@@ -150,9 +167,10 @@ local function conclusion(scene, actor, elapsed)
 		pose.brace = 0.45 * intensity
 		return actor.pos, actor.face, Vector3.zero, pose
 	end
-	return actor.pos + face * math.min(t * 3.2, 4.0),
+	local spot, velocity = travel(actor.pos, actor.pos + face * 4, t, 1.8)
+	return spot,
 		Math.unit(actor.face:Lerp(face, weight), face),
-		face * (if t < 1.25 then weight * 3.2 else 0),
+		velocity,
 		gesture(mirror, intensity, 0.77, 0.43, "focus", fan)
 end
 

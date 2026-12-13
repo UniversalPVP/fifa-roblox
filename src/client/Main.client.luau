@@ -55,6 +55,19 @@ local function send(name, data)
 		audio:prepareReferee()
 	end
 end
+local skippedGoal
+camera.replay.onSkip = function(id)
+	if
+		state.isHost ~= false
+		and state.phase == "Goal"
+		and state.replay
+		and state.replay.id == id
+		and skippedGoal ~= id
+	then
+		skippedGoal = id
+		send("SkipReplay", { id = id })
+	end
+end
 local cinematics = MatchSceneView.new(playerGui, config, send)
 local profileLoaded = false
 local interface = Interface.new(playerGui, config, send, camera, settings, defaults.team, function(changes)
@@ -111,6 +124,27 @@ incoming.OnClientEvent:Connect(function(update)
 		audio:prepareReferee()
 	end
 	state = update
+	if state.phase ~= "Goal" then
+		skippedGoal = nil
+	end
+	local event = state.replay
+	-- Do not leave an empty replay window after a disable, missed sample or pause.
+	if
+		event
+		and event.fullScreen
+		and event.ready
+		and (
+			not camera.replayEnabled
+			or (
+				not camera.replay.render
+				and not camera.replay.pending
+				and event.availableFor > 0.42
+				and event.duration - event.availableFor > 0.25
+			)
+		)
+	then
+		camera.replay.onSkip(event.id)
+	end
 	local venue = Venues.list[state.venue or 2]
 	state.venueVolume, state.venueEnergy, state.venueName = venue.volume, venue.energy, venue.title
 	audio:observe(state)

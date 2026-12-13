@@ -1,5 +1,44 @@
 # Rapport de tests
 
+## Version 2.26.0 · Caméras et reprises · 13 décembre 2026
+
+**Version de référence** — commit 2db2837. Place local Rojo `build/PleinAxe-v2.26.0.rbxl` (SHA-256 `4F697ED00E00FA78DFCB65627A1E768A07F1585EA2F125332DFA8170E5516C67`). Match rapide, stade Méridien, Play Solo, simulateur HD 1080, fenêtre 1919 × 1079. Le dossier contient les prises de cette construction. Les situations préparées utilisent une copie du serveur avec un BindableEvent local exclu du place livré. Le banc replace les joueurs et le ballon, règle la période ou déclenche l’action, puis laisse le moteur de match et la caméra du jeu faire le reste.
+
+### Lecture de l’action
+
+- **Même point au milieu** — segment vertical de 5,3 studs projeté à la position du joueur sélectionné, vue Télévision standard. Médiane de 39,30 px sur 36 images avant et 86,28 px sur 35 images après. Le champ passe de 46 à 38 degrés. L’écart de taille varie avec le côté du terrain et la vitesse.
+- **Bords et corners** — inspection des quatre coins, des deux corners à droite et du six mètres. Pas de vide aperçu sur ces plans. Joueur et ballon cadrés dans les quatre prélèvements en bord de terrain. Le bandeau de reprise a été décalé sous le score pour libérer le tireur. Un poteau sortait du cadre dans un cas portrait serré, corrigé pendant les essais.
+- **Projections mathématiques côté client** — 7 020 configurations (13 situations, 3 vues, 3 hauteurs, 3 reculs, 5 zooms, formats 16/9, 4/3, 21/9 et 9/16). Aucun ballon ni poteau testé hors cadre. Réponse au déplacement testée à 30, 60 et 120 Hz. Ces projections ne simulent ni les obstacles ni toutes les trajectoires. Validation du format de profil historique et du réglage de focale.
+- **Plans** — entrée 4,65 s, mi-temps 2,65 s et fin 2,98 s. L’habillage de jeu est effacé pour les plans rapprochés, en conservant les commandes de scène et le résultat.
+
+### But, ralentis et interruptions
+
+- **But filmé** — départ préparé avec conduite au clavier virtuel et tir via performKick. Sur les mises à jour reçues, entre la confirmation et la disponibilité du coup d’envoi, 7,85 s avant et 5,54 s après, célébration et replay inclus. Lors d’un autre essai, Entrée pendant le replay a donné la phase d’engagement en 70 ms et une reprise prête en 579 ms, score inchangé, adversaire au centre. Sur une construction intermédiaire avec replays désactivés dans les paramètres, reprise prête en 3,02 s. Valeurs locales, pas des garanties de latence réseau.
+- **Fidélité** — mouvement de l’acteur H11 et du ballon sur 52 échantillons, 2 416 comparaisons de poses à une interpolation des trames sources. Erreur maximale de position mesurée nulle et écart maximal sur les composantes d’orientation de 0,000078. Autre but, contrôle des doublures sur 129 images de replay, ballon cadré 129 fois, 821 liaisons, 24 os de vêtement animés, dérive inférieure à 0,000075 stud. Ces mesures concernent les poses échantillonnées. Au raccord du but filmé, le relevé de la scène réelle compte deux images avec la balle hors champ et trois avec le sélectionné hors champ sur 110 hors scène déclarée. Les événements répliqués et l’image rendue peuvent arriver sur des images différentes. La visibilité des copies pendant le ralenti est contrôlée séparément.
+- **Horloge** — touche tenue 10,006 s au chronomètre réel dans Studio, progression affichée de 1 à 11 s, même identifiant de reprise. Après la relance par E, jeu actif et horloge accélérée à 36 s à la fin du prélèvement. Banc serveur sur la construction finale, cinq types de reprises (touche, corner, six mètres, coup franc et hors-jeu), avec et sans passage. Dix réussites sur dix, +10 s en 600 pas de simulation hors pause, pause neutre, même tireur au contact et accélération rétablie. Test du passage de but avec identifiant périmé, anticipé ou répété. Aucun rattrapage artificiel de la durée passée.
+- **Mi-temps** — six mètres suivi de l’engagement adverse. Le gardien restait sélectionné à 97 studs du centre et sortait du cadre sur 172/172 images. Après correction, le joueur de champ et le ballon sont dans le cadre sur 171/171 images de la reprise, horloge à 45:00 jusqu’au départ. Le test de non-régression couvre aussi le maintien du joueur verrouillé en carrière.
+- **Fin et fautes** — score 2–1 et dernière seconde préparés, plan sur les deux réactions, écran de résultat et retour au menu. Lors d’un enchaînement forcé mi-temps puis fin, l’arbitre a brièvement traversé le premier plan. Ce passage n’a pas été reproduit lors du second essai isolé. Un montage de tacle différé de 2,1 s a manqué sa cible dans une copie intermédiaire. L’extrait du coup franc part donc d’une décision de faute préparée et valide le cadrage et la remise en jeu, pas le diagnostic du contact.
+
+### Match lancé sans banc de test
+
+Trois passages après retrait de PitchSample (absence contrôlée dans ServerStorage). Paramètres → Caméra et stade, Haute / Proche / Serré, puis rétablissement des trois valeurs Standard. Match rapide → Configurer → Jouer. Entrée complète et passage de l’entrée. Engagement, déplacements, changement de direction, passes, dribbles et tacle visibles dans les événements de contact. Pause → Caméra → Continuer, trois fois, champs mesurés à 44° en Tactique, 40° en Tribune et 38° en Télévision. Retour par Pause → Retour. Console sans message lors des dernières sessions.
+
+Temps par image relevés via RenderStepped, sans enregistrement vidéo pendant les mesures. Les séquences sans banc ont inclus deux tirs au filet avec replays automatiques.
+
+| Essai | Images | Médiane | 95e centile | Maximum |
+|---|---:|---:|---:|---:|
+| Direct, premier passage | 378 | 17,06 ms | 32,75 ms | 60,00 ms |
+| Replay, premier passage | 123 | 20,73 ms | 26,47 ms | 31,50 ms |
+| Direct, après changement des vues | 620 | 16,82 ms | 20,32 ms | 230,78 ms |
+| Direct, dernier passage | 847 | 16,70 ms | 19,04 ms | 33,52 ms |
+| Replay, dernier passage | 123 | 19,97 ms | 28,14 ms | 33,44 ms |
+
+Un pic de 231 ms est resté isolé en jeu direct, sans preuve de son origine. Sur les 1 030 dernières images (dont 60 autour du contact filet), aucune au-delà de 45 ms. La lecture du replay reste plus coûteuse que le jeu courant. Plusieurs fenêtres de projet Studio étaient ouvertes, une seule en Play. Ces mesures locales ne garantissent pas une cadence fixe.
+
+**Contrôles automatisés.** StyLua, Selene sans avertissement, compilation Luau et construction Rojo. 319 contrôles côté serveur Studio. Avec tests/match-smoke.ps1, trois matchs complets simulés en ligne de commande, 319 scénarios, 14 tests du tampon de 194 images (1 909 736 octets) et 6 de présentation des tirs au but. Trois seuils de mi-temps du test historique dérivent maintenant de la durée configurée.
+
+**Limites.** Séquences ciblées dans Studio et entrées virtuelles. Aucun match entier joué manuellement dans Studio, aucune manette physique, aucune vérification sur téléphone réel ou en session publiée. La couverture visuelle porte sur Méridien. Les autres enceintes, les changements extrêmes de direction sur petit écran et une reconnexion réelle avec le nouveau réglage restent à contrôler. Aucun média externe ajouté.
+
 ## Version 2.25.0 · Appuis et enchaînements · 13 décembre 2026
 
 **Construction vérifiée** — `build/PleinAxe-v2.25.0.rbxl` par Rojo, `default.project.json`. SHA-256 `D852DA51D7BEC1D9722A7FA5CA164749CDB8366BC4F3BF2E341C375097784127`. La comparaison part du commit 73e4885. Essais locaux dans Studio en HD 1080, vue mesurée à 1919 × 1079, match rapide au stade Méridien. Les essais préparés utilisent une copie avec un BindableEvent dans ServerStorage, jamais intégré au place livré. Deux départs en match normal après retrait du banc, vérification de son absence, arrêt et relance du Play.

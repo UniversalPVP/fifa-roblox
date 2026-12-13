@@ -71,7 +71,10 @@ end
 
 function PlayerIndicators:update(state, camera)
 	local view = workspace.CurrentCamera
-	local visible = view ~= nil and not camera.replaying and state.isHost ~= false
+	local visible = view ~= nil
+		and not camera.replaying
+		and state.isHost ~= false
+		and (not state.scene or state.phase == "Playing")
 	local live = visible and state.phase == "Playing" and not (state.academy and state.academy.phase ~= "Active")
 	local restart = state.restart
 	local takingRestart = visible

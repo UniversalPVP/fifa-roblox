@@ -373,8 +373,17 @@ function MatchHud:showLive(replaying, academy)
 		self.toast.Visible = false
 	end
 	local extra = if self.shootoutStrip.Visible then 36 else 0
-	self.toast.Position =
-		UDim2.new(0.5, 0, 0, self.top + math.ceil(71 * self.hudScale) + math.ceil(extra * self.hudScale))
+	local flank = self.bannerPhase == "Corner" or self.bannerPhase == "ThrowIn" or self.bannerPhase == "GoalKick"
+	local y = self.top + math.ceil((71 + extra) * self.hudScale)
+	-- Clear the far corner arc and the taker marker, including compact viewports.
+	if flank and self.root.AbsoluteSize.X < 990 * self.hudScale then
+		self.toast.Position =
+			UDim2.new(0.5, 0, 1, -self.bottom - self.radarClearance - math.ceil(145 * self.hudScale))
+	elseif flank then
+		self.toast.Position = UDim2.fromOffset(self.margin + math.ceil(201 * self.hudScale), y)
+	else
+		self.toast.Position = UDim2.new(0.5, 0, 0, y)
+	end
 end
 
 function MatchHud:resize(viewport)

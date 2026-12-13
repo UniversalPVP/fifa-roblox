@@ -10,16 +10,11 @@ local Field = Constants.Field
 local Camera = {}
 Camera.__index = Camera
 
-local views = {
-	{ height = 68, distance = 76, field = 41, offset = 0 },
-	{ height = 102, distance = 72, field = 48, offset = 0 },
-	{ height = 64, distance = 72, field = 44, offset = -28 },
-}
+local Broadcast = require(script.Parent.Broadcast)
 local movingPhases = { Playing = true, Shootout = true, Goal = true }
 local BALL_SAMPLE_INTERVAL = 1 / 20
 local BALL_JUMP_DISTANCE = 23
 local BALL_SPEED_LIMIT = 140
-local TV_PAN_SPEED = 120
 local FREE_KICK_FLIGHT = 0.72
 local PENALTY_FLIGHT = 0.84
 
@@ -30,7 +25,9 @@ end
 function Camera.new()
 	return setmetatable({
 		view = 1,
-		zoom = 1,
+		lens = 0,
+		setback = 0,
+		panVelocity = Vector3.zero,
 		height = 0,
 		elapsed = 0,
 		target = nil,
@@ -146,9 +143,9 @@ function Camera:frameDecision(decision, state, dt, preparation)
 		targetZoom = if decision.stage == "Card"
 				or decision.stage == "Appeal"
 				or decision.stage == "Settle"
-			then 0.86
-			elseif decision.stage == "Contact" then 0.76
-			else 0.68
+			then 0.79
+			elseif decision.stage == "Contact" then 0.69
+			else 0.60
 	elseif preparation and typeof(preparation.point) == "Vector3" then
 		local focus = self:preparationFocus(state.restart, preparation)
 		if self.decisionPoint and (focus - self.decisionPoint).Magnitude < 18 then
@@ -157,7 +154,7 @@ function Camera:frameDecision(decision, state, dt, preparation)
 			self.decisionPoint = focus
 		end
 		ageWeight = math.clamp((preparation.duration - preparation.elapsed - 0.06) / 0.38, 0, 1)
-		targetZoom = if state.restart.kind == "Corner" or state.restart.kind == "Touch" then 0.71 else 0.61
+		targetZoom = if state.restart.kind == "Corner" or state.restart.kind == "Touch" then 0.55 else 0.46
 	end
 	local previous = self.decisionWeight or 0
 	self.decisionWeight = previous
@@ -210,8 +207,15 @@ function Camera:followPlayer(ball: Vector3, player: Vector3?, dt: number, academ
 		spread = difference.Magnitude
 		local influence = if academy
 			then math.clamp(0.42 - spread * 0.004, 0.18, 0.42)
-			else math.clamp(0.25 - spread * 0.003, 0.075, 0.25)
+			else math.clamp(0.36 - math.max(0, spread - 20) * 0.007, 0.06, 0.36)
 		offset = difference * influence
+		if not academy then
+			-- A player on the near wing occupies more of the frame than one
+			-- equally far across the field. Reserve foreground space gradually.
+			local reach = math.clamp((68 - spread) / 15, 0, 1)
+			local depth = 0.36 + 0.27 * math.clamp((difference.Z - 10) / 29, 0, 1)
+			offset = Vector3.new(offset.X, 0, difference.Z * depth * reach)
+		end
 	end
 	if discontinuity then
 		self.focusOffset, self.focusSpread = offset, spread
@@ -221,67 +225,6 @@ function Camera:followPlayer(ball: Vector3, player: Vector3?, dt: number, academ
 		self.focusSpread += (spread - self.focusSpread) * rate
 	end
 	return self.focusOffset, self.focusSpread
-end
-
-function Camera:broadcast(ball: Vector3, focusOffset: Vector3, spread: number, aspect: number, academy: boolean)
-	local velocity = self.velocity
-	local anchor = ball
-		+ focusOffset
-		+ Vector3.new(math.clamp(velocity.X * 0.19, -10, 10), 0, math.clamp(velocity.Z * 0.16, -7, 7))
-	local target = Vector3.new(
-		math.clamp(anchor.X, -Field.HalfLength + 13, Field.HalfLength - 13),
-		if academy then 2.2 else 1.55 + math.clamp(anchor.Y * 0.13, 0, 1.6),
-		math.clamp(anchor.Z * (if academy then 0.87 else 0.70), -Field.HalfWidth + 26, Field.HalfWidth - 26)
-	)
-	local view = views[self.view] or views[1]
-	local verticalFactor = math.clamp(1.57 / math.max(aspect, 0.7), 1, 1.49)
-	local follow = math.clamp(spread * 0.09, 0, 8)
-	local zoom = (self.zoom or 1) * verticalFactor * (if academy then 0.72 else 1)
-	local height = math.clamp(view.height + (self.height or 0), 43, 124)
-	local eye = target + Vector3.new(view.offset * zoom, (height + follow) * zoom, (view.distance + follow) * zoom)
-	local fov = view.field + math.clamp(Vector3.new(velocity.X, 0, velocity.Z).Magnitude * 0.036, 0, 3.2)
-	return eye, target, fov
-end
-
-local function television(ball, selected, focusOffset, spread, velocity, aspect, zoom, height)
-	local anchor = ball + focusOffset
-	local lead = math.clamp(velocity.X * 0.24, -15, 15)
-	local target = Vector3.new(
-		math.clamp(anchor.X + lead, -Field.HalfLength + 16, Field.HalfLength - 16),
-		1.8 + math.clamp(ball.Y * 0.10, 0, 1.4),
-		22 + math.clamp((anchor.Z + velocity.Z * 0.10) * 0.17, -10, 10)
-	)
-	local scale = zoom * math.clamp(1.50 / math.max(aspect, 0.65), 1, 1.52)
-	local follow = math.clamp((spread - 12) * 0.10, 0, 6)
-	local eye = target + Vector3.new(0, (81 + height + follow) * scale, (98 + follow) * scale)
-	local fov = 46 + math.clamp(math.abs(velocity.X) * 0.018, 0, 2)
-
-	-- Leave room for the visible play when the ball and selected player separate.
-	local view = CFrame.lookAt(eye, target)
-	local slope = math.tan(math.rad(fov * 0.5))
-	local horizontal = slope * math.max(0.55, aspect) * 0.82
-	local function roomFor(point)
-		local localPoint = view:PointToObjectSpace(point)
-		local vertical = slope * (if localPoint.Y > 0 then 0.84 else 0.70)
-		return math.max(math.abs(localPoint.X) / horizontal, math.abs(localPoint.Y) / vertical) + localPoint.Z
-	end
-	local backing = roomFor(ball)
-	if selected and (selected - ball).Magnitude <= 54 then
-		backing = math.max(backing, roomFor(selected))
-	end
-	return eye - view.LookVector * math.clamp(backing, 0, 29), target, fov
-end
-
-function Camera:playerView(playerPosition: Vector3, ballPosition: Vector3, aspect: number)
-	local offset = Vector3.new(ballPosition.X - playerPosition.X, 0, ballPosition.Z - playerPosition.Z)
-	if offset.Magnitude > 38 then
-		offset = offset.Unit * 38
-	end
-	local target = Vector3.new(playerPosition.X, 1.65, playerPosition.Z) + offset * 0.34
-	local scale = self.zoom * math.clamp(1.48 / math.max(aspect, 0.65), 1, 1.66)
-	local view = views[self.view] or views[1]
-	local eye = target + Vector3.new(view.offset, view.height * 0.78 + self.height, view.distance * 0.85) * scale
-	return eye, target, 45
 end
 
 local function fitAcademy(eye, target, fov, ball, zone, aspect, strength)
@@ -465,7 +408,6 @@ function Camera:update(dt, phase, selected, mode, state, decision, preparation, 
 	end
 	local aspect = camera.ViewportSize.X / math.max(camera.ViewportSize.Y, 1)
 	local eye, target, fov
-	local wide = self.view == 1 and not academy and phase ~= "Penalty" and not (state and state.shootout)
 	local dedicated = false
 	local tracked = self:trackBall(
 		if active and ball then ball.Position else nil,
@@ -481,7 +423,8 @@ function Camera:update(dt, phase, selected, mode, state, decision, preparation, 
 	elseif tracked then
 		local restart = state and state.restart
 		local career = state and state.isPlayerCareer
-		local model = self:getModel(if restart and not career then restart.takerId else selected)
+		local framingTaker = restart and not career and (restart.side == "H" or restart.kind ~= "Kickoff")
+		local model = self:getModel(if framingTaker then restart.takerId else selected)
 		local focus = model and model.PrimaryPart
 		local point = tracked
 		local focusPosition = focus and focus.Position
@@ -494,13 +437,9 @@ function Camera:update(dt, phase, selected, mode, state, decision, preparation, 
 		eye, target, fov = self:setPieceView(state, tracked, aspect)
 		if eye then
 			dedicated = true
-		elseif career and focusPosition then
-			eye, target, fov = self:playerView(focusPosition, tracked, aspect)
-		elseif wide then
-			eye, target, fov =
-				television(point, focusPosition, offset, spread, self.velocity, aspect, self.zoom, self.height)
 		else
-			eye, target, fov = self:broadcast(point, offset, spread, aspect, academy)
+			eye, target, fov =
+				Broadcast.frame(self, point, focusPosition, offset, spread, aspect, academy, career, restart)
 		end
 		if drill and not drill.free and drill.zone and (drill.zone - point).Magnitude < 66 then
 			local compact = math.clamp((600 - camera.ViewportSize.Y) / 110, 0, 1)
@@ -517,57 +456,44 @@ function Camera:update(dt, phase, selected, mode, state, decision, preparation, 
 	if not replaying then
 		sceneEye, sceneTarget, sceneFov, sceneKey = MatchSceneCamera.frame(self, state, aspect)
 	end
-	local sceneCut = sceneKey ~= nil and self.sceneKey ~= sceneKey
+	local previousScene = self.sceneKey
+	local sceneCut = sceneKey ~= nil and previousScene ~= sceneKey
 	if sceneKey then
 		eye, target, fov = sceneEye, sceneTarget, sceneFov
 	end
 	self.sceneKey = sceneKey
-	-- Ease out of the replay close-up using elapsed time. The old one-frame
-	-- speed override produced a larger first step on an already busy frame.
-	if sceneKey or replaying or menuHandoff or dedicated or not active then
-		self.returnAt = nil
-	elseif leaveReplay and not GuiService.ReducedMotionEnabled then
-		self.returnAt = self.elapsed
-	end
-	local speed = if replaying or sceneKey
-		then 12
-		elseif dedicated then 8.8
-		elseif active then (if wide then 5.2 else 6.3)
-		else 3.5
-	if self.returnAt then
-		local t = (self.elapsed - self.returnAt) / 0.18
-		if t < 1 then
-			speed *= 0.28 + 0.72 * t + 0.95 * math.sin(t * math.pi)
-		else
-			self.returnAt = nil
-		end
-	end
-	local rate = blendRate(speed, dt)
-	if
-		not self.target
+	-- Cut between different camera positions, then track continuously within each shot.
+	-- Flying across the pitch from a goal close-up would obscure the next kick.
+	local cut = not self.target
 		or enterReplay
-		or (replaying and previousAngle ~= self.replayAngle)
 		or menuHandoff
 		or sceneCut
-	then
-		self.target = target
-		self.eye = eye
-		self.field = fov
+		or (replaying and previousAngle ~= self.replayAngle)
+		or (phaseChanged and phase == "Kickoff")
+		or (previousScene and not sceneKey and phase ~= "Goal")
+		or (leaveReplay and phase ~= "Goal")
+	local live = phase == "Playing" and not dedicated and not replaying and not sceneKey
+	if cut then
+		self.target, self.eye, self.field = target, eye, fov
+		self.panVelocity = Vector3.zero
 	else
-		local movement = (target - self.target) * rate
-		if
-			wide
-			and phase == "Playing"
-			and not dedicated
-			and not leaveReplay
-			and movement.Magnitude > TV_PAN_SPEED * dt
-		then
-			movement = movement.Unit * TV_PAN_SPEED * dt
+		local speed = if replaying
+			then 23
+			elseif sceneKey then 16
+			elseif dedicated then 10
+			elseif active then 8.5
+			else 3.5
+		local rate = blendRate(speed, dt)
+		local oldAngle = self.eye - self.target
+		if live then
+			self.target, self.panVelocity = Broadcast.pan(self.target, self.panVelocity, target, dt)
+		else
+			self.target = self.target:Lerp(target, rate)
+			self.panVelocity = Vector3.zero
 		end
-		local angle = (self.eye - self.target):Lerp(eye - target, rate)
-		self.target += movement
-		self.eye = self.target + angle
-		self.field += (fov - self.field) * rate
+		local lensRate = if live then blendRate(Constants.Broadcast.LensResponse, dt) else rate
+		self.eye = self.target + oldAngle:Lerp(eye - target, lensRate)
+		self.field += (fov - self.field) * lensRate
 	end
 	local visibleEye, visibleTarget, visibleField = self.eye, self.target, self.field
 	if not replaying and not sceneKey then
