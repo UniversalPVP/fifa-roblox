@@ -1,5 +1,31 @@
 # Rapport de tests
 
+## Version 2.34.0 · Gardiens · 13 décembre 2026
+
+**Comparaison dans Studio.** Le même protocole [studio-keeper-reading](tests/studio-keeper-reading.luau) tourne sur la 2.33.0 (c92310f, édition) et sur la 2.34.0 (serveur Play Solo). Il utilise un match indépendant, à 60 pas par seconde, avec les joueurs de champ maintenus en place entre les décisions de l’IA. Trente situations, puis trois séries de 21 tirs au sol, dans chaque version. Les distances sont en studs, les temps en secondes de simulation. Voir [les mesures](tests/results/studio-2.34.0.json) ou Mesures.json dans la galerie.
+
+| Situation | 2.33.0 | 2.34.0 |
+|---|---:|---:|
+| Face-à-face, distance à la ligne après 1,20 s | 4,26 | 9,27 |
+| Même attaque avec couverture | 4,26 | 4,26 |
+| Aile, position latérale sans / avec appel opposé | 9,87 / 9,87 | 7,87 / 6,03 |
+| Amplitude latérale sur cinq secondes loin du ballon | 0 | 0,99 |
+| Écart au porteur au dégagement après duel | 2,50 | 5,10 |
+| Temps avant ce dégagement | 2,38 | 2,25 |
+| Frappe avec rebond devant le gardien | Geste sans arrêt | Prise à 0,28 s |
+| Retour volontaire avec rebond | Prise des mains | Dégagement au pied |
+| Renvoi avec attaquant côté Z positif, vitesse latérale | +21,33 | −21,42 |
+
+**Parades.** Départ des deux plongeons bas à 0,12 s, un arrêt par tir et fin du geste dans les deux cas. Centre libre capté, centre trop profond laissé, centre sous pression repoussé. Sur le centre dévié par H08, le gardien déjà engagé ne récupère pas artificiellement le ballon et encaisse. Le ballon haut accessible est dévié alors que la frappe haute excentrée entre. Les 21 tirs par niveau partent à 24 studs, à trois vitesses et sur sept axes. La version livrée en arrête 7, 11 et 11 et encaisse 14, 10 et 10 buts. Ce sont des cas fixes, sans écran mobile. Les deux niveaux supérieurs font jeu égal sur cette grille. Ces chiffres ne prédisent pas un taux d’arrêt en partie libre.
+
+**Corrections pendant les essais.** Un dégagement vers la touche a conduit à borner l’angle du dégagement par la largeur disponible. La sortie au sol filmée a montré que le gardien repartait vers l’attaquant. Il s’écarte à présent pour dégager. Sur une version intermédiaire, deux relances à la main percutaient A02 à 1,51 et 2,01 studs. Les tests après saut et après centre ont été rejoués après correction de la trajectoire depuis la main. Le ballon rebondit puis A02 contrôle dans les deux cas, comme le confirment les traces vidéo d4 et d7.
+
+**Partie jouée.** Menu, configuration de La Couronne, lancement du match rapide, engagement, déplacement avec entrées virtuelles, pause, reprise et retour au menu. Retour du stade sur Automatique. Sur le client, 22 joueurs et trois officiels, 25 modèles habillés, aucun paquet de mouvement pendant la pause. Sur 52 échantillons de replay, 2 416 comparaisons, erreur de position maximale nulle. Aucune erreur affichée dans la console contrôlée. Sur le serveur Studio, 319 contrôles de jeu, engagement court, deux frappes en première intention, quatre annulations et réexécution des essais de passes.
+
+**Essais hors rendu.** En ligne de commande Luau, trois matchs complets simulés (0–1, 0–2 et 1–1), 319 scénarios de jeu, 17 de gardiens, 27 d’IA, 14 contrôles de tampon de replay, six de présentation de séance de tirs au but. Les 23 exercices sont terminés sur chacune des deux configurations simulées. Compilation Luau, formatage StyLua et analyse Selene des fichiers modifiés sans erreur ni avertissement.
+
+**Médias et limites.** Le troisième extrait de la galerie provient du match rapide lancé sur la construction livrée, avec une caméra de contrôle. Les deux premiers montages utilisent une copie de prise de vue avec les mêmes huit modules de jeu modifiés, des positions et impulsions initiales imposées et une caméra dédiée. Le gardien décide à vitesse normale. La copie de test et ses commandes sont exclues de la livraison. Le match visible dans Studio est une séquence, les trois matchs complets sont des simulations Luau. Aucun test avec manette physique, en ligne ou sur différentes machines, ni mesure comparative de FPS. L’équilibrage sur des centres en mouvement et des séries de secondes frappes reste à apprécier en parties libres.
+
 ## Version 2.33.0 · Passes et réceptions · 13 décembre 2026
 
 **Protocole.** Dans Roblox Studio, exécution de tests/studio-passing.luau sur la 2.32.0 (c008ff8) en édition puis sur le serveur Play Solo de la 2.33.0. Match indépendant à 60 pas par seconde, même joueur H11 du club 1, même position et même graine dans chaque paire d’essais. La prise de balle est déterminée par les collisions du match. Les temps commencent après la frappe. Voir [les relevés](tests/results/studio-2.33.0.json), aussi fournis sous Mesures.json dans la galerie.

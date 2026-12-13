@@ -2,6 +2,12 @@
 
 Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en passant d’un footballeur à l’autre depuis une caméra télévisée. L’ordinateur anime les autres joueurs. Quatre clubs fictifs, chacun avec deux tenues, jouent dans quatre stades. Le centre des Rives accueille les entraînements.
 
+## Les gardiens · 2.34.0
+
+En face-à-face, observez la distance entre le gardien et sa ligne. Il ferme l’angle plus vite si personne ne couvre l’axe. Sur une aile, un appel vers le second poteau peut le retenir. Une trajectoire accessible se joue à deux mains ou au poing selon la pression. Après une prise au sol, le gardien peut se décaler pour dégager sans heurter l’attaquant. Sur une passe en retrait volontaire au pied, il joue au pied même après un rebond.
+
+Voir [le bilan Studio](TEST_REPORT.md), [les résultats comparés](tests/results/studio-2.34.0.json) et la galerie locale build/PLEIN-AXE-Captures/A-LIRE.html.
+
 ## Le jeu de passes · 2.33.0
 
 Visez un partenaire. Un appui court privilégie le soutien proche, un appui plus long cherche le joueur suivant et accélère la passe. Avec la disposition par défaut, utilisez E ou A sur manette Xbox pour jouer au sol, R ou Y pour servir un appel et F ou X pour lever le ballon. Le clic droit joue au sol et le clic molette centre. Les commandes personnalisées restent disponibles.
@@ -91,7 +97,7 @@ Pour vérifier les joueurs au repos et en mouvement, exécuter `tests/studio-cha
 
 ## Jouer dans Studio
 
-Ouvrir `build/PleinAxe-v2.33.0.rbxl` dans Roblox Studio et appuyer sur **F5**. Le match rapide affiche les deux clubs, la difficulté, la durée et le format directement sur le terrain. Choisir **Configurer** pour changer les équipes et les règles, ou **Lancer le match** pour jouer. Le terrain, le tunnel, la coursive, le vestiaire, la salle tactique et la galerie partagent le même décor 3D. Valider une rubrique déplace la caméra dans le centre. Dans **Mon équipe**, un plan de groupe précède le portrait du joueur de la fiche. Dans **Carrière joueur**, le vestiaire présente le personnage en cours de personnalisation. Dans **Carrière manager**, les commandes apparaissent à l’arrivée en salle tactique. Une validation anticipée à la manette y transfère le focus à l’arrivée. On peut toujours rejoindre une autre rubrique en cours de trajet. Le réglage Roblox de réduction des animations affiche directement le cadrage d’arrivée.
+Ouvrir `build/PleinAxe-v2.34.0.rbxl` dans Roblox Studio et appuyer sur **F5**. Le match rapide affiche les deux clubs, la difficulté, la durée et le format directement sur le terrain. Choisir **Configurer** pour changer les équipes et les règles, ou **Lancer le match** pour jouer. Le terrain, le tunnel, la coursive, le vestiaire, la salle tactique et la galerie partagent le même décor 3D. Valider une rubrique déplace la caméra dans le centre. Dans **Mon équipe**, un plan de groupe précède le portrait du joueur de la fiche. Dans **Carrière joueur**, le vestiaire présente le personnage en cours de personnalisation. Dans **Carrière manager**, les commandes apparaissent à l’arrivée en salle tactique. Une validation anticipée à la manette y transfère le focus à l’arrivée. On peut toujours rejoindre une autre rubrique en cours de trajet. Le réglage Roblox de réduction des animations affiche directement le cadrage d’arrivée.
 
 En portrait, la composition et le banc précèdent la fiche du joueur et les réglages tactiques. Pour contrôler le cadrage après une modification, lancer `tests/studio-menu-layout.luau` côté client en paysage et en portrait. Vérifier aussi les deux actions de l’accueil et le visage dans chaque aperçu. Le test `tests/studio-menu-frame-times.luau` mesure les durées des images au repos puis pendant six changements de rubrique. Le lancer à l’accueil, sans enregistrement vidéo.
 
@@ -163,7 +169,7 @@ Le réglage **Replays de match** active le ralenti automatique, en plein écran 
 ## Développer
 
 ```powershell
-rojo build -o build/PleinAxe-v2.33.0.rbxl
+rojo build -o build/PleinAxe-v2.34.0.rbxl
 rojo serve default.project.json --port 34873
 pwsh -NoProfile -File tests/match-smoke.ps1
 pwsh -NoProfile -File tests/match-smoke.ps1 -AISituations

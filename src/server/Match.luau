@@ -1330,7 +1330,10 @@ function Match:releaseKick(kick)
 		and not target
 		and not plannedPass
 		and Constants.Passing.Range[kind] ~= nil
-	if openPass then
+	if kick.keeperRelease == "keeperThrow" and plannedPass and target and not target.sentOff then
+		local lead = math.clamp(Math.planar(target.pos - ball.pos).Magnitude / 38, 0.14, 0.56)
+		profile, direction = ball:keeperThrow(actor, target.pos + Math.limit(target.vel * lead, 6), direction)
+	elseif openPass then
 		target, direction, power, profile, duration, distanceToGoal = Passing.prepare(self, kick)
 	elseif pass[kind] or aerialPass then
 		target = target or self:getTarget(actor, kind, direction)
@@ -1784,6 +1787,7 @@ function Match:performSave(
 		or not actor.keeper
 		or actor.sentOff
 		or actor.keeperPlay
+		or Goalkeeper.backpass(actor, ball)
 		or (ball.owner and (not smother or ball.owner.side == actor.side))
 		or (actor.saveAt or 0) > self.time
 	then
@@ -1809,13 +1813,7 @@ end
 function Match:stepKeeperSave(actor, plan, predictedContact: Vector3?)
 	local ball, time = self.ball, self.time
 	local forward = Vector3.xAxis * self.attackDir(actor.side)
-	if
-		ball.lastTouch
-		and ball.lastTouch.side == actor.side
-		and ball.lastTouch ~= actor
-		and ball.contactKind == "pass"
-		and ball.lastTouch.action ~= "header"
-	then
+	if Goalkeeper.backpass(actor, ball) then
 		plan.attempted = true
 		return
 	end
@@ -1844,6 +1842,7 @@ function Match:stepKeeperSave(actor, plan, predictedContact: Vector3?)
 	end
 	if plan.grip and (speed < 48 + actor.stats.keeping * 13 or plan.smother) then
 		plan.caught = ball.pos
+		plan.gripAt = time
 		actor.keeperHoldPoint = ball.pos
 		if ball.owner then
 			ball.owner.stunUntil = time + 0.20
@@ -1854,7 +1853,10 @@ function Match:stepKeeperSave(actor, plan, predictedContact: Vector3?)
 	else
 		local away = Math.unit(plan.parry and Math.planar(plan.parry) or forward, forward)
 		local rebound = math.clamp(speed * 0.46, 14, keeperTune.ParrySpeed)
-		local lift = if ball.pos.Y > keeperTune.HighBall then 4.0 else 6.0
+		local lift = if plan.punch then 10 elseif ball.pos.Y > keeperTune.HighBall then 4.0 else 6.0
+		if plan.punch then
+			rebound = math.clamp(speed * 0.60 + 5, 20, keeperTune.ParrySpeed)
+		end
 		ball:release(actor, away * rebound + Vector3.yAxis * lift, time)
 		self.offside, self.reception = nil, nil
 	end
@@ -2485,6 +2487,9 @@ function Match:render(cohort: number?, stream: boolean?)
 				holdWeight = if holder == actor then holdWeight else nil,
 				carrying = ball.owner == actor,
 				keeperReady = actor.keeper and not performing and self.phase == "Playing" and ball.owner ~= actor,
+				keeperAlert = actor.keeperAlert,
+				keeperScan = actor.keeperScan,
+				keeperPunch = actor.keeperPlay and actor.keeperPlay.punch,
 				sprint = actor.sprint,
 				jockey = actor.jockey,
 				touchTime = dribbled and dribbled.time,

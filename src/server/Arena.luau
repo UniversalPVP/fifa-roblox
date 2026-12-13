@@ -421,13 +421,23 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 			and motion.ballPosition
 		then position + (motion.ballPosition - position) / scale
 		else nil
-	local readyTarget = if motion and motion.keeperReady then 1 - smoothStep((speed - 2) / 13) else 0
+	local alert = if motion and motion.keeperReady then motion.keeperAlert or 1 else 0
+	local readyTarget = if motion and motion.keeperReady
+		then (0.32 + alert * 0.68) * (1 - smoothStep((speed - 2) / 13))
+		else 0
+	local spring = if gloveBall and action == "saveJump"
+		then math.clamp((gloveBall.Y - position.Y - 4.32) * 0.45, 0, 0.54) * reach
+		else 0
+	local punch = if motion and motion.keeperPunch then reach else 0
 	local previousReady = if locomotion.reset then readyTarget else locomotion.ready or 0
 	local ready = previousReady + (readyTarget - previousReady) * (1 - math.exp(-locomotion.elapsed * 13))
 	locomotion.ready = ready
 	ready *= 1 - gesture.brace
 	local reaction = (motion and motion.reaction) or RefereeReactions.Neutral
-	local lookYaw = 0
+	local balance = if ready > 0.01
+		then math.sin((time + visual.idleOffset) * 3.1) * ready * (1 - smoothStep(speed / 4))
+		else 0
+	local lookYaw = if motion and motion.keeperReady then motion.keeperScan or 0 else 0
 	if reaction.lookAt then
 		local towards = reaction.lookAt - position
 		local lateral, ahead = basis.RightVector:Dot(towards), basis.LookVector:Dot(towards)
@@ -467,10 +477,10 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 		locomotion,
 		RIG_HEIGHT,
 		gesture.pitch + cushion * 0.09 + reaction.pitch - ready * 0.11,
-		gesture.rise - touchWeight * 0.06 - cushion * 0.095 + reaction.rise - ready * 0.19,
-		gesture.roll - cushion * sideOfBall * 0.06 + reaction.roll * mirror,
+		gesture.rise + spring - touchWeight * 0.06 - cushion * 0.095 + reaction.rise - ready * 0.19,
+		gesture.roll + balance * 0.031 - cushion * sideOfBall * 0.06 + reaction.roll * mirror,
 		gesture.yaw - cushion * sideOfBall * 0.16 + math.clamp(lookYaw * 0.55, -0.56, 0.56),
-		gesture.advance + reaction.advance,
+		gesture.advance + reaction.advance + punch * 0.14,
 		brace
 	)
 	local pivot = locomotion.pivotFoot
@@ -513,6 +523,7 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 		+ math.abs(locomotion.lean) * 0.13
 		+ reaction.spread
 		+ ready * 0.23
+		+ balance * 0.024
 	visual.frames[1] = torso
 	visual.frames[6] = CFrame.new(position.X, 0.023, position.Z)
 		* basis.Rotation
@@ -543,7 +554,7 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 		local kick = if preferred then gesture.leg else gesture.trailing
 		local foot = visual.feet[index]
 		local shoe = foot.target
-		local elevation = SHOE_HEIGHT + foot.lift + math.max(0, gesture.rise) * 0.75
+		local elevation = SHOE_HEIGHT + foot.lift + math.max(0, gesture.rise) * 0.75 + spring
 		elevation += (if preferred then gesture.lift else gesture.trailingLift) + tap * (if receiving
 			then 0.11
 			else 0.075)
@@ -592,7 +603,9 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 				+ gesture.flex
 				+ (if side == 1 then gesture.rightFlex else 0)
 				- raise * 0.21
-				+ ready * 0.20,
+				+ ready * 0.20
+				+ balance * side * 0.055
+				- punch * 0.11,
 			0.11,
 			1.27
 		)
@@ -605,6 +618,7 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 				+ (if side == 1 then gesture.rightArm else gesture.leftArm)
 				+ breath * 0.053
 				+ ready * 0.32
+				- side * balance * 0.056
 				- jockey * 0.14
 				+ (if side == mirror then reaction.arm else reaction.counterArm),
 			armSpread,

@@ -124,7 +124,7 @@ function Ball:reset(point: Vector3)
 	self.rotation = CFrame.identity
 	self.owner, self.lastTouch, self.blockedActor = nil, nil, nil
 	self.preparingHeader = nil
-	self.passFrom = nil
+	self.passFrom, self.noHandsSide = nil, nil
 	self.freeUntil, self.catchUntil, self.touchAt = 0, 0, 0
 	self.touchTime = -math.huge
 end
@@ -141,7 +141,7 @@ end
 
 function Ball:release(actor, velocity: Vector3, time: number, spin: number?)
 	self.owner = nil
-	self.passFrom = nil
+	self.passFrom, self.noHandsSide = nil, nil
 	self.lastTouch = actor
 	self.blockedActor = actor
 	self.freeUntil = time + 0.29
@@ -179,6 +179,25 @@ function Ball:kick(
 	self.touchTime = time
 	self:recordContact(contactKind or (if shotContact[kind] then "shoot" else "pass"), actor)
 	return true
+end
+
+-- A short keeper distribution should skip just before the receiver. Solve
+-- for the first bounce from the actual hand at release, using trajectory's
+-- horizontal drag. Keep all later contacts in the regular ball simulation.
+function Ball:keeperThrow(actor, target, fallback)
+	local offset = Math.planar(target - self.pos)
+	local heading = Math.unit(offset, fallback)
+	local length = offset.Magnitude
+	if length < 3 or length > Constants.Keeper.OutletRange + 6 or heading:Dot(fallback) < 0.80 then
+		return nil, fallback
+	end
+	local bounce = length - math.min(Constants.Keeper.ThrowShort, length * 0.29)
+	local flight = math.clamp(0.23 + bounce * 0.017, 0.28, 0.88)
+	local speed = math.clamp(bounce * Tune.Drag / (1 - math.exp(-Tune.Drag * flight)), 8, 43)
+	local lift = (Radius - self.pos.Y) / flight + 0.5 * Tune.Gravity * flight
+	local retained = math.clamp(self.vel:Dot(heading), 0, 32) * 0.09
+	local impulse = (speed - retained) * Tune.Mass / (0.84 + actor.stats.power * 0.25)
+	return { forward = impulse, charged = impulse, lift = lift * Tune.Mass, loft = lift * Tune.Mass }, heading
 end
 
 -- A driven pass has a lower launch angle than a free kick. Its first landing
@@ -272,6 +291,11 @@ function Ball:render(part: BasePart, displayPosition: Vector3?, stream: boolean?
 end
 
 function Ball:recordContact(kind: string, actor, position: Vector3?)
+	-- The turf and the frame are not new players. A deliberate return still
+	-- has to be played with the feet after a bounce.
+	if actor then
+		self.noHandsSide = if kind == "pass" and actor.action ~= "header" then actor.side else nil
+	end
 	self.contactKind = kind
 	self.contactPosition = position or self.pos
 	self.contactActor = actor and actor.id

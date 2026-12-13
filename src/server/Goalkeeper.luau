@@ -23,6 +23,24 @@ function Goalkeeper.facing(actor, direction: number): Vector3
 	return if actor.face:Dot(forward) >= 0.55 then actor.face else forward
 end
 
+function Goalkeeper.reaction(actor, level)
+	return level.reaction * (1.04 - actor.stats.reactions * 0.64)
+end
+
+function Goalkeeper.backpass(actor, ball)
+	return not ball.owner
+		and (
+			ball.noHandsSide == actor.side
+			or (
+				ball.lastTouch
+				and ball.lastTouch ~= actor
+				and ball.lastTouch.side == actor.side
+				and ball.contactKind == "pass"
+				and ball.lastTouch.action ~= "header"
+			)
+		)
+end
+
 function Goalkeeper.plan(actor, point: Vector3, direction: number, smother: boolean?, modifier: number?)
 	if not Goalkeeper.inArea(point, direction) or point.Y > Tune.MaximumBallHeight then
 		return nil
@@ -35,7 +53,11 @@ function Goalkeeper.plan(actor, point: Vector3, direction: number, smother: bool
 	local gap = point - actor.pos
 	local across = gap:Dot(right)
 	local ahead = gap:Dot(face)
-	local reach = if smother then Tune.SmotherReach else Tune.DiveReach * (modifier or 1)
+	local stretch = math.clamp((point.Y - Tune.JumpReach) / Tune.HighStretch, 0, 1)
+	local reach = if smother then Tune.SmotherReach else Tune.DiveReach * (modifier or 1) * (1 - stretch * 0.58)
+	if smother and (point.Y > 1.16 or ahead < 0.12) then
+		return nil
+	end
 	if
 		ahead < -0.57
 		or ahead > (if smother then reach else 2.65)
@@ -64,7 +86,12 @@ function Goalkeeper.plan(actor, point: Vector3, direction: number, smother: bool
 		shift = shift,
 		smother = smother,
 		dive = dive,
-		duration = if smother then 0.92 elseif dive then 0.90 elseif style == "saveJump" then 0.81 else 0.63,
+		duration = if smother
+			then 0.89
+			elseif dive then (if high then 0.94 else 0.86)
+			elseif style == "saveJump" then 0.76
+			elseif style == "saveLow" then 0.58
+			else 0.51,
 	}
 end
 
@@ -73,8 +100,9 @@ function Goalkeeper.begin(actor, plan, time: number, lead: number, ball)
 	plan.entry = Math.limit(actor.vel or Vector3.zero, 10)
 	plan.reset, plan.touch = ball.resetCount, ball.contactSequence
 	plan.owner = ball.owner
+	plan.from = ball.lastTouch
 	actor.keeperPlay = plan
-	actor.saveAt = time + math.max(Tune.Recovery, plan.duration)
+	actor.saveAt = time + math.max(plan.duration, if plan.dive or plan.smother then Tune.Recovery else lead + 0.41)
 	Footballers.action(actor, plan.style, time, plan.duration, lead, plan.face)
 	actor.actionFoot, actor.actionBall = plan.side, plan.point
 end
@@ -83,6 +111,9 @@ function Goalkeeper.move(actor, plan, time: number, dt: number): boolean
 	local elapsed = time - plan.start
 	if elapsed >= plan.duration or actor.actionStart ~= plan.start then
 		actor.keeperPlay = nil
+		if actor.actionStart == plan.start then
+			actor.vel = Vector3.zero
+		end
 		return false
 	end
 	local lead = plan.contact - plan.start
@@ -110,7 +141,7 @@ function Goalkeeper.contact(plan, actor, ball, time: number, direction: number):
 		plan.attempted
 		or time + Constants.Match.Step < plan.contact
 		or plan.reset ~= ball.resetCount
-		or plan.touch ~= ball.contactSequence
+		or (plan.touch ~= ball.contactSequence and not (plan.from == ball.lastTouch and (ball.contactKind == "bounce" or (plan.smother and plan.owner and ball.contactKind == "dribble"))))
 		or ball.owner ~= plan.owner
 	then
 		return false
@@ -137,11 +168,14 @@ function Goalkeeper.carryPoint(actor, time: number): Vector3
 	if not plan or not plan.caught then
 		return standing
 	end
-	local recoverAt = plan.contact + (if plan.dive or plan.smother then 0.28 else 0.085)
-	return plan.caught:Lerp(
-		standing,
-		smooth((time - recoverAt) / math.max(0.16, plan.start + plan.duration - recoverAt))
-	)
+	local grounded = plan.dive or plan.smother
+	local height = if grounded then 0.71 elseif plan.style == "saveLow" then 1.08 else 2.45
+	local cradle = actor.pos + plan.face * (if grounded then 1.02 else 0.69) + Vector3.yAxis * height
+	local grip = plan.gripAt or plan.contact
+	local gather = if plan.style == "saveJump" then 0.23 else Tune.HandReset
+	local recoverAt = plan.contact + (if grounded then 0.35 else 0.16)
+	local rise = smooth((time - recoverAt) / math.max(0.16, plan.start + plan.duration - recoverAt))
+	return plan.caught:Lerp(cradle:Lerp(standing, rise), smooth((time - grip) / gather))
 end
 
 return table.freeze(Goalkeeper)

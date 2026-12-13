@@ -1,5 +1,13 @@
 # Architecture
 
+## Gardiens · 2.34.0
+
+Le serveur sépare le placement collectif, la décision de parade et le contact. KeeperReading.position suit la bissectrice entre les poteaux, pondérée par la couverture dans l’axe, le porteur, l’appel opposé et le temps de course. Les coordonnées sont relatives à la ligne défendue. La mémoire est propre au gardien. Le dernier placement est conservé pendant le délai de lecture des frappes rapides. Pour une balle libre proche, dix points au plus sont comparés aux temps d’accès des adversaires. La décision ignore la direction de tir en préparation. Le placement se calcule à la cadence de l’IA, indépendamment du rendu.
+
+Au pas de simulation, FootballAI.reactKeepers examine le but menacé. Goalkeeper.plan borne la portée latérale selon la hauteur. Goalkeeper.move conserve une partie de l’élan à l’impulsion et à la réception. Le serveur valide de nouveau la position, le contact, le propriétaire et les droits de prise dans Match.stepKeeperSave. Un rebond peut conserver une parade prévue si le ballon reste accessible. Une déviation par un nouvel intervenant invalide le contact. Ball.noHandsSide mémorise une passe volontaire au pied malgré le rebond. Le choix du côté du renvoi privilégie un couloir libre. Le gardien peut se décaler avant la relance. Ball.keeperThrow vise un premier rebond court à partir de la main au lâcher pour une relance planifiée par l’IA. La trajectoire reste libre après le départ.
+
+Arena et FootballGesture pilotent la vigilance, les regards, l’extension et la poussée pour se relever. Les paramètres se trouvent dans Constants.Keeper. La commande de sortie, les gardiens contrôlés manuellement et le traitement des penalties conservent leurs entrées. Aucun nouveau message réseau ni changement de profil. Pour reproduire les essais, exécuter tests/studio-keeper-reading.luau sur le serveur Play Solo de la place construite avec Rojo. Les situations se déroulent dans un Match séparé.
+
 ## Passes dans le jeu courant · 2.33.0
 
 Input mesure la durée de charge et conserve le format Action. Le serveur borne l’intention. Match contrôle la phase, le joueur, la portée et la disponibilité au début du geste puis à l’impact. Sur une passe commandée en jeu ouvert, Passing classe les partenaires à l’impact selon l’axe, le dosage, le mouvement, les couloirs et la ligne de hors-jeu. Le hors-jeu reste jugé par Rules. Une visée sans candidat conserve son axe. Les exercices avec partenaire désigné utilisent cette préparation. Les phases arrêtées, têtes, dégagements et passes déjà calculées par l’IA gardent leurs préparations.
