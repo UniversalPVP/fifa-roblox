@@ -124,12 +124,14 @@ function Ball:reset(point: Vector3)
 	self.rotation = CFrame.identity
 	self.owner, self.lastTouch, self.blockedActor = nil, nil, nil
 	self.preparingHeader = nil
+	self.passFrom = nil
 	self.freeUntil, self.catchUntil, self.touchAt = 0, 0, 0
 	self.touchTime = -math.huge
 end
 
 function Ball:take(actor, time: number, caught: boolean?)
 	self.owner = actor
+	self.passFrom = nil
 	self.touchLeg = nil
 	self.lastTouch = actor
 	self.catchUntil = if caught then time + Constants.Keeper.ControlTime else 0
@@ -139,6 +141,7 @@ end
 
 function Ball:release(actor, velocity: Vector3, time: number, spin: number?)
 	self.owner = nil
+	self.passFrom = nil
 	self.lastTouch = actor
 	self.blockedActor = actor
 	self.freeUntil = time + 0.29
@@ -178,14 +181,47 @@ function Ball:kick(
 	return true
 end
 
-function Ball:groundPassCharge(actor, kind: string, target: Vector3, arrivalSpeed: number): number
-	local profile = kicks[kind]
+-- A driven pass has a lower launch angle than a free kick. Its first landing
+-- stays below the bounce threshold, so the rolling distance is predictable.
+local driven = { forward = 6.9, charged = 37, lift = 0.16, loft = 0.53 }
+function Ball:groundPassCharge(actor, kind: string, target: Vector3, arrivalSpeed: number, profileOverride): number
+	local profile = profileOverride or kicks[kind]
 	local offset = Math.planar(target - self.pos)
 	local technique = 0.84 + actor.stats.power * 0.25
 	local retained = math.clamp(self.vel:Dot(Math.unit(offset)), 0, 32) * 0.09
 	-- Rolling resistance removes friction × distance from the initial speed.
 	local impulse = (arrivalSpeed + Tune.Friction * offset.Magnitude - retained) * Tune.Mass / technique
 	return math.clamp((impulse - profile.forward) / (profile.charged - profile.forward), 0.06, 1)
+end
+
+function Ball:drivenPass(actor, kind, target, strength)
+	local spec = Constants.Passing
+	local extra = if kind == "through" then spec.ThroughArrival else 0
+	local distance = Math.planar(target - self.pos).Magnitude
+	local touch = spec.ArrivalSpeed + extra + strength * spec.ChargedArrival + math.min(distance * 0.085, 3.8)
+	local ceiling = (
+		spec.MaxSpeed
+		+ (if kind == "through" then spec.ThroughBoost else 0)
+		+ strength * spec.ExtraSpeed
+	) * (0.91 + 0.12 * actor.stats.power)
+	-- The first few centimetres of flight lose less speed than rolling.
+	local arrival = math.min(touch, ceiling - Tune.Friction * distance)
+	local charge = self:groundPassCharge(actor, kind, target, arrival, driven)
+	local airborne = 2 * (driven.lift + (driven.loft - driven.lift) * charge) / (Tune.Mass * Tune.Gravity)
+	local launch = arrival + Tune.Friction * distance
+	local gain = launch * airborne * (Tune.Friction - Tune.Drag)
+	return self:groundPassCharge(actor, kind, target, arrival - gain, driven), driven
+end
+
+-- A full crossing impulse would fly past a nearby player even at minimum charge.
+function Ball:shortChip(actor, point, strength)
+	local delta = Math.planar(point - self.pos)
+	local duration = math.clamp(math.sqrt(delta.Magnitude) * (0.14 - 0.027 * strength), 0.27, 0.58)
+	local retained = math.clamp(self.vel:Dot(Math.unit(delta)), 0, 32) * 0.09
+	local speed = delta.Magnitude * Tune.Drag / (1 - math.exp(-Tune.Drag * duration))
+	local impulse = math.max(0, speed - retained) * Tune.Mass / (0.84 + actor.stats.power * 0.25)
+	local lift = math.max(0, 0.5 * Tune.Gravity * duration + (Radius - self.pos.Y) / duration) * Tune.Mass
+	return { forward = impulse, charged = impulse, lift = lift, loft = lift }, duration
 end
 
 function Ball:render(part: BasePart, displayPosition: Vector3?, stream: boolean?)
@@ -568,7 +604,8 @@ function Ball:resolvePlayer(receiver, axis: Vector3, trapping: boolean, actorVel
 	local relativeVelocity = self.vel - actorVelocity
 	if trapping then
 		local technique = receiver.stats.dribble
-		local retained = 0.22 + (1 - technique) * 0.21
+		local cushioned = self.passFrom and self.passFrom.side == receiver.side and self.passFrom ~= receiver
+		local retained = if cushioned then 0.13 + (1 - technique) * 0.20 else 0.22 + (1 - technique) * 0.21
 		local carried = actorVelocity + Math.planar(relativeVelocity) * retained
 		-- Cushion across the incoming line toward the next stride. A runner
 		-- can open the instep on a pass from behind, never before contact.
@@ -589,7 +626,7 @@ function Ball:resolvePlayer(receiver, axis: Vector3, trapping: boolean, actorVel
 		end
 		self.vel = carried + Vector3.yAxis * math.min(relativeVelocity.Y * 0.18, 0)
 		self:take(receiver, time)
-		self.touchAt = time + Tune.ControlSettleTime
+		self.touchAt = time + (if cushioned then Constants.Passing.CushionTime else Tune.ControlSettleTime)
 		self:footContact(receiver, "receive", time, self.pos)
 		return receiver
 	end
@@ -737,6 +774,7 @@ function Ball:advanceFlight(actors, time: number, dt: number, boundary, rightAtt
 			self.spin *= 0.53
 			self.aerialRoll = self.aerialRoll * 0.49 + normal:Cross(incidence) * 0.12 / Radius
 			self.pos = frame + normal * (Radius + Tune.PostRadius + Tune.ImpactSkin)
+			self.passFrom = nil
 			self:recordContact("post", nil)
 			self.wood = { point = frame, speed = strength, id = self.contactSequence }
 		elseif normal and netSide then

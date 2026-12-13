@@ -274,6 +274,7 @@ $modules = [ordered]@{
     Penalty = 'src/server/Penalty.luau'
     Rules = 'src/server/Rules.luau'
     FootballAI = 'src/server/FootballAI.luau'
+    Passing = 'src/server/Passing.luau'
     Restarts = 'src/server/Restarts.luau'
     Lineup = 'src/server/Lineup.luau'
     Academy = 'src/server/Academy.luau'
@@ -287,6 +288,9 @@ $program = [System.Text.StringBuilder]::new()
 [void] $program.AppendLine($standIns)
 foreach ($module in $modules.GetEnumerator()) {
     if ($Reference) {
+        if ($module.Key -eq 'Passing' -and !(git -C $repoRoot ls-tree --name-only $Reference -- $module.Value)) {
+            continue
+        }
         if ($module.Key -eq 'Net' -and !(git -C $repoRoot ls-tree --name-only $Reference -- $module.Value)) {
             # Old versions of Ball had no shared net surface.
             continue

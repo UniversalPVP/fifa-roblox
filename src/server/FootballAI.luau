@@ -154,9 +154,10 @@ local function projectBall(ball, time)
 	if time > landing then
 		local remainder = time - airborne
 		local bounceVelocity = (gravity * landing - ball.vel.Y) * ballTune.Bounce
-		local bouncing = math.min(remainder, math.max(0, bounceVelocity * 2 / gravity))
+		local rebound = gravity * landing - ball.vel.Y >= ballTune.MinimumBounceSpeed
+		local bouncing = if rebound then math.min(remainder, math.max(0, bounceVelocity * 2 / gravity)) else 0
 		local rolled = remainder - bouncing
-		local afterImpact = airRetention * (if bounceVelocity > 0.52 then ballTune.PitchImpactGrip else 1)
+		local afterImpact = airRetention * (if rebound then ballTune.PitchImpactGrip else 1)
 		local bounceRetention = math.exp(-bouncing * ballTune.Drag)
 		travel += afterImpact * ((1 - bounceRetention) / ballTune.Drag + bounceRetention * (1 - math.exp(
 			-rolled * ballTune.Friction
@@ -462,6 +463,30 @@ local function groundArrival(distance, arrivalSpeed)
 	return math.log(1 + ballTune.Friction * distance / arrivalSpeed) / ballTune.Friction
 end
 
+-- A defender must get a foot to the lane, not run the length of the
+-- remaining pass. Account for momentum and accelerate only as fast as the match allows.
+local function cutLane(actor, candidates, level)
+	local best, meet = math.huge, nil
+	local acceleration = (26 + 36 * actor.stats.acceleration) * Constants.Player.MatchAcceleration
+	local top = Footballers.runSpeed(actor)
+		* (1 + Constants.Player.MatchSprintBoost * math.clamp((actor.stamina - 0.06) / 0.17, 0, 1))
+	local delay = level.reaction * (1 - actor.stats.reactions * 0.5) * 0.45
+	for _, sample in candidates do
+		local offset = sample.point - actor.pos
+		local dir = unit(offset)
+		local speed = math.clamp(actor.vel:Dot(dir), -top, top)
+		local moving = math.max(0, sample.time - delay)
+		local push = math.min(moving, (top - speed) / acceleration)
+		local gain = speed * push + 0.5 * acceleration * push * push + top * (moving - push)
+		local need = offset.Magnitude - ballTune.ControlRadius - gain
+		local score = sample.time + math.max(0, need) * 0.23
+		if score < best then
+			best, meet = score, sample.point
+		end
+	end
+	return best, meet
+end
+
 local function chooseRunners(ctx, side, level)
 	local ball = ctx.ball
 	local possession = ball.owner and ball.owner.side == side.id
@@ -471,6 +496,12 @@ local function chooseRunners(ctx, side, level)
 	local lead = not ball.owner and ball.vel.Magnitude > 10
 	local candidates = table.create(7)
 	local reception = ctx.reception
+	local flight = lead
+		and reception
+		and reception.untilTime > ctx.time
+		and ball.lastTouch == reception.from
+		and ball.passFrom == reception.from
+	local defending = flight and reception.side ~= side.id
 	local intended = if lead
 			and reception
 			and reception.side == side.id
@@ -486,8 +517,18 @@ local function chooseRunners(ctx, side, level)
 		then previous.point
 		else nil
 	if lead then
-		for i = 1, 7 do
-			local horizon = i * (0.10 + level.reads * 0.10)
+		for i = 1, if defending then 10 else 7 do
+			local horizon = if defending
+				then Constants.Passing.InterceptStep * i + math.max(0, i - 6) * 0.072
+				else i * (0.10 + level.reads * 0.10)
+			if
+				defending
+				and reception.arrive
+				and horizon > reception.arrive - ctx.time + 0.09
+				and #candidates > 0
+			then
+				break
+			end
 			local point = projectBall(ball, horizon)
 			if
 				point.Y <= ballTune.ControlHeight + ballTune.ThighReceptionMargin * 0.6
@@ -505,7 +546,12 @@ local function chooseRunners(ctx, side, level)
 			local energy = actor.stamina
 			local ranking = distance * (1.19 - actor.stats.acceleration * 0.25)
 			ranking += (1 - energy) * 13 + math.max(0, (ball.pos.X - actor.pos.X) * side.dir) * 0.028
-			if lead then
+			if defending and #candidates > 0 and distance < 32 then
+				local score, point = cutLane(actor, candidates, level)
+				if point then
+					pursuit, ranking = point, score * 17 + (1 - energy) * 4
+				end
+			elseif lead then
 				local bestCatch = math.huge
 				for _, candidate in candidates do
 					local time = travelTime(actor, candidate.point)
@@ -567,7 +613,22 @@ local function chooseRunners(ctx, side, level)
 	then
 		side.first = nil
 	end
-	if intended == side.selected and intended and #candidates > 0 then
+	if
+		intended
+		and flight
+		and reception.point
+		and ctx.time <= reception.arrive
+		and active(intended)
+		and not intended.keeper
+	then
+		if intended == side.selected then
+			if not reception.override then
+				side.first = nil
+			end
+		else
+			side.first, side.firstTarget = intended, reception.point
+		end
+	elseif intended == side.selected and intended and #candidates > 0 then
 		local firstTouch = candidates[1]
 		if travelTime(intended, firstTouch.point) <= firstTouch.time + 0.30 then
 			side.first = nil
@@ -880,7 +941,7 @@ local function aerialDelivery(probe, actor, ball, pass)
 			-- A long switch reaches its target after the first bounce takes pace off the ball.
 			time += math.clamp(0.11 + (fall - 20) * 0.013, 0.12, 0.34)
 		end
-		return flat(projectBall(probe, time) - ball.pos)
+		return flat(projectBall(probe, time) - ball.pos), time
 	end
 	local low, high = 0.04, 0.99
 	for _ = 1, 7 do
@@ -892,9 +953,9 @@ local function aerialDelivery(probe, actor, ball, pass)
 		end
 	end
 	local power = (low + high) * 0.5
-	local projected = delivery(power)
+	local projected, flightTime = delivery(power)
 	local curve = math.atan2(projected:Dot(across), projected:Dot(axis))
-	return power, ball.pos + (axis * math.cos(curve) - across * math.sin(curve)) * targetDistance
+	return power, ball.pos + (axis * math.cos(curve) - across * math.sin(curve)) * targetDistance, flightTime
 end
 
 local function releasePass(self, ctx, side, actor, level, pass, request)
@@ -1599,6 +1660,30 @@ function AI:think(ctx, _dt)
 							or (target - actor.pos).Magnitude > 23 + actor.stats.positioning * 5
 						)
 					moveTo(actor, target, sprint)
+					local flight = ctx.reception
+					if
+						not ball.owner
+						and actor == side.first
+						and flight
+						and ball.passFrom == flight.from
+						and ball.lastTouch == flight.from
+					then
+						local delta = flat(target - actor.pos)
+						if flight.side ~= side.id then
+							-- Do not slow to a walk as a fast pass is about to cross the lane.
+							actor.intent = unit(delta) * math.clamp((delta.Magnitude - 0.2) / 1.5, 0, 1)
+							actor.sprint = sprint and delta.Magnitude > 2
+							actor.lookAt = unit(flat(ball.pos - actor.pos))
+						elseif flight.target == actor and flight.arrive then
+							local urgency = math.clamp(
+								(delta.Magnitude - 0.35) / math.max(1.6, (flight.arrive - ctx.time) * 12),
+								0,
+								1
+							)
+							actor.intent = unit(delta) * urgency
+							actor.sprint = sprint and urgency > 0.86 and delta.Magnitude > 3
+						end
+					end
 					if mark and (target - actor.pos).Magnitude < 8 then
 						local toward = unit(flat(side.focus - actor.pos))
 						if toward.Magnitude > 0 then
@@ -1611,6 +1696,7 @@ function AI:think(ctx, _dt)
 	end
 end
 
+AI.aerialDelivery = aerialDelivery
 AI.projectBall = projectBall
 AI.travelTime = travelTime
 

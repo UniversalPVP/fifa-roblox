@@ -75,22 +75,22 @@ add(
 	all,
 	attack,
 	"pass",
-	"Passe courte / pressing",
-	"Dose la passe au relâchement. Contre le porteur adverse, sollicite le pressing."
+	"Passe au sol / pressing",
+	"Appuie brièvement pour jouer près, maintiens pour viser plus loin. En défense, demande le pressing."
 )
 add(
 	all,
 	attack,
 	"through",
 	"Profondeur / sortie du gardien",
-	"Joue dans la course du partenaire. En défense, demande au gardien de fermer l’angle."
+	"Vise devant le partenaire qui démarre. En défense, fais sortir ton gardien."
 )
 add(
 	all,
 	attack,
 	"cross",
 	"Centre / tacle glissé",
-	"Dose une passe aérienne. En défense, déclenche un tacle glissé."
+	"Vise un partenaire et maintiens pour allonger la passe aérienne. En défense, tacle glissé."
 )
 add(
 	all,

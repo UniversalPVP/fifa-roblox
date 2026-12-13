@@ -548,6 +548,10 @@ function Input:begin(name: string, identifier, pointer, device: string?, source)
 	end
 	local duration = chargeTime[name]
 	if duration then
+		local state = self.getState()
+		if state.phase == "Playing" then
+			duration = Constants.Passing.ChargeTime[name] or duration
+		end
 		local piece = self:aimingPiece()
 		if piece and next(self.charging) then
 			return

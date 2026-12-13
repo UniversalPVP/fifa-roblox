@@ -6,6 +6,7 @@ local Academy = require(script.Parent.Academy)
 local Arena = require(script.Parent.Arena)
 local Ball = require(script.Parent.Ball)
 local FootballAI = require(script.Parent.FootballAI)
+local Passing = require(script.Parent.Passing)
 local Footballers = require(script.Parent.Footballers)
 local Goalkeeper = require(script.Parent.Goalkeeper)
 local Lineup = require(script.Parent.Lineup)
@@ -1214,6 +1215,12 @@ function Match:performKick(
 		restart = self.restart,
 		resetCount = self.ball.resetCount,
 		wasOwner = self.ball.owner == actor,
+		-- A first-time gesture must not survive a deflection during its wind-up.
+		incomingFrom = if not self.ball.owner
+				and self.reception
+				and self.reception.target == actor
+			then self.reception.from
+			else nil,
 		start = self.time,
 		at = self.time + windup,
 		keeperRelease = held and action or nil,
@@ -1279,6 +1286,7 @@ function Match:stepKick()
 		kick.restart ~= self.restart
 		or kick.resetCount ~= self.ball.resetCount
 		or (kick.wasOwner and self.ball.owner ~= actor)
+		or (kick.incomingFrom and self.ball.owner ~= actor and self.ball.lastTouch ~= kick.incomingFrom)
 		or actor.actionStart ~= kick.start
 		or not actor.actionContact
 	then
@@ -1313,7 +1321,18 @@ function Match:releaseKick(kick)
 	local help = (assist or 2) / 3
 	local aerialPass = kind == "lob" and target ~= nil
 	local curveSide
-	if pass[kind] or aerialPass then
+	local profile, duration, distanceToGoal
+	local openPass = not deadBall
+		and (not self.academy or self.academy.expectedReceiver ~= nil)
+		and not heading
+		and not automatic
+		and actor == self.selected
+		and not target
+		and not plannedPass
+		and Constants.Passing.Range[kind] ~= nil
+	if openPass then
+		target, direction, power, profile, duration, distanceToGoal = Passing.prepare(self, kick)
+	elseif pass[kind] or aerialPass then
 		target = target or self:getTarget(actor, kind, direction)
 		local kickoffSupport = kind == "pass" and restart == "Kickoff" and not target
 		if kickoffSupport then
@@ -1415,7 +1434,7 @@ function Match:releaseKick(kick)
 			self.time,
 			if isShot then "shoot" else "pass",
 			curveSide,
-			kick.freeKickProfile
+			profile or kick.freeKickProfile
 		)
 	then
 		self:resolveCareerRequest(request, "Declined", "Interrupted")
@@ -1477,6 +1496,12 @@ function Match:releaseKick(kick)
 	self.reception = if pass[kind] or aerialPass
 		then { side = actor.side, from = actor, target = target, untilTime = self.time + 4 }
 		else nil
+	if self.reception and not restart and not heading and Constants.Passing.Range[kind] then
+		ball.passFrom = actor
+		if openPass then
+			Passing.track(self, self.reception, duration, kind, assist or 2, distanceToGoal)
+		end
+	end
 	self.offside = nil
 	if not self.academy and not noOffside[restart] then
 		local marked, line = Rules.offsideList(
@@ -2513,6 +2538,9 @@ function Match:applyPlayerInput()
 	selected.sprint = active and self.sprint
 	selected.protect = active and self.protect and possession == selected
 	selected.jockey = active and self.protect and possession ~= selected
+	if not possession and not self.academy and not self.playerCareerActor then
+		Passing.approach(self, selected)
+	end
 	if selected.jockey then
 		local about = if possession and possession.side ~= selected.side then possession.pos else self.ball.pos
 		selected.lookAt = Math.unit(Math.planar(about - selected.pos), selected.face)
@@ -2818,6 +2846,9 @@ function Match:action(
 	else
 		if not self:performKick(actor, name, power, direction, nil, assist) then
 			local ball, flight = self.ball, self.reception
+			local relay = name == "pass" or name == "through" or name == "cross"
+			local window = if relay then Constants.Passing.BufferTime else Tune.FirstTouchWindow
+			local range = if relay then Constants.Passing.BufferRange else Tune.FirstTouchRange
 			if
 				not self.academy
 				and not self.pendingKick
@@ -2829,7 +2860,7 @@ function Match:action(
 				and flight.side == "H"
 				and flight.untilTime >= self.time
 				and ball.lastTouch == flight.from
-				and (actor.pos - ball.pos).Magnitude <= Tune.FirstTouchRange
+				and (actor.pos - ball.pos).Magnitude <= range
 				and (actor.pos - ball.pos):Dot(ball.vel - actor.vel) > 0
 			then
 				self.nextKick = {
@@ -2841,7 +2872,7 @@ function Match:action(
 					power = power,
 					direction = direction,
 					assist = assist,
-					expires = self.time + Tune.FirstTouchWindow,
+					expires = self.time + window,
 				}
 			end
 		end

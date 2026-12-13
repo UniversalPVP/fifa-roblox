@@ -1,5 +1,13 @@
 # Architecture
 
+## Passes dans le jeu courant · 2.33.0
+
+Input mesure la durée de charge et conserve le format Action. Le serveur borne l’intention. Match contrôle la phase, le joueur, la portée et la disponibilité au début du geste puis à l’impact. Sur une passe commandée en jeu ouvert, Passing classe les partenaires à l’impact selon l’axe, le dosage, le mouvement, les couloirs et la ligne de hors-jeu. Le hors-jeu reste jugé par Rules. Une visée sans candidat conserve son axe. Les exercices avec partenaire désigné utilisent cette préparation. Les phases arrêtées, têtes, dégagements et passes déjà calculées par l’IA gardent leurs préparations.
+
+Ball.drivenPass déduit l’impulsion de la distance, du frottement et de la vitesse de réception souhaitée sous plafond de puissance. Les passes levées combinent une trajectoire courte et la recherche d’angle de FootballAI.aerialDelivery pour les centres. Ball reste la seule simulation. Passing.track évalue le point de rencontre à partir de la vitesse réellement donnée au ballon. La trajectoire reste indépendante du receveur. Une commande différente rend la direction au joueur. Les coéquipiers non sélectionnés conservent leurs décisions à la fréquence de l’IA. Le premier défenseur évalue les points accessibles sur la trajectoire selon l’élan, les appuis, le temps et la hauteur. Ball.resolvePlayer amortit le contrôle après collision, sans étendre la portée.
+
+Le tampon de remise vaut au plus 290 ms et 13 studs pour les passes, avec vérification du trajet, du destinataire et du dernier contact. La fenêtre des tirs est inchangée. Paramètres dans Constants.Passing. Pour reproduire les essais, exécuter tests/studio-passing.luau sur le serveur Play Solo et tests/studio-input-edges.luau sur le client. Les résultats distinguent les passes ciblées des ballons libres.
+
 ## Changements d’allure · 2.32.0
 
 Dans Footballers.move, l’amplitude de la direction module progressivement l’effort demandé quand le sprint est tenu. Le pas serveur oriente la vitesse selon deux composantes, longitudinale et latérale. Une réponse exponentielle adoucit l’approche de la cible. Les limites d’accélération, d’adhérence et le budget commun des deux composantes s’appliquent aux fortes demandes. Quand la direction est assez proche de l’axe de déplacement, une partie de l’élan est reconduite le long de la courbe. Cette correction s’éteint avant les virages à angle droit. Le demi-tour conserve un freinage spécifique. Le marquage tient compte de l’angle par rapport au regard.

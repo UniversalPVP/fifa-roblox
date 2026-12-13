@@ -1,5 +1,29 @@
 # Rapport de tests
 
+## Version 2.33.0 · Passes et réceptions · 13 décembre 2026
+
+**Protocole.** Dans Roblox Studio, exécution de tests/studio-passing.luau sur la 2.32.0 (c008ff8) en édition puis sur le serveur Play Solo de la 2.33.0. Match indépendant à 60 pas par seconde, même joueur H11 du club 1, même position et même graine dans chaque paire d’essais. La prise de balle est déterminée par les collisions du match. Les temps commencent après la frappe. Voir [les relevés](tests/results/studio-2.33.0.json), aussi fournis sous Mesures.json dans la galerie.
+
+| Situation | 2.32.0 | 2.33.0 |
+|---|---:|---:|
+| Même direction, appui à 16 % puis 84 %, deux solutions | H10 puis H10 | H10 puis H09 |
+| Temps de passe à 21 studs, appui à 16 % | 0,72 s | 0,57 s |
+| Vitesse initiale à 36 studs, appuis à 16 % puis 86 %, studs/s | 50,09 puis 50,09 | 53,71 puis 68,33 |
+| Temps à 36 studs, mêmes appuis | 1,27 s puis 1,27 s | 0,97 s puis 0,65 s |
+| Passe à 49 studs, appui à 86 % | Trop courte | Contrôle en 1,07 s |
+| Ballon dans l’espace, seul partenaire très décalé | Correction de 70,98° | Écart de 0,19° |
+| Remise rapide vers le troisième joueur | Ordre expiré | Passe réussie |
+
+**Portée.** 81 situations sans opposition croisent trois commandes, neuf distances de 10 à 70 studs et trois charges. Sur la 2.32.0, 51 passes avaient un destinataire et 30 restaient à ce joueur huit pas après le contrôle. Sur la 2.33.0, 59 avaient un destinataire et les 59 lui restaient. Les 22 autres frappes ne trouvaient personne à portée du dosage choisi. Ce chiffre ne représente pas un taux de réussite en match. Les tests ciblés couvrent aussi deux joueurs alignés, une ligne masquée, une solution hors-jeu, les trois niveaux d’assistance, des courses latérales et des appels symétriques, une balle piquée et un centre.
+
+**Opposition.** Un seul défenseur actif dans 65 positions de départ face à la même passe au sol de 32 studs. L’IA a intercepté 41 ballons contre 46 auparavant. La passe accélérée réduit aussi son temps d’intervention. Le défenseur placé à 16 studs du passeur et 3 de la ligne coupe la trajectoire, celui à 11 de la ligne arrive trop tard. Dans un autre essai, une interception annule bien la remise anticipée. Ces résultats ne démontrent pas à eux seuls une hausse du nombre d’interceptions en match. Dans un essai séparé, le receveur s’est déporté de 9,33 studs à la commande. Sur 52 pas, écart maximal nul entre la balle et un témoin lancé avec la même vitesse sans aucun joueur.
+
+**Corrections pendant les essais.** La première préparation des centres survolait la cible proche et certains appels en diagonale sortaient de la trajectoire. Correction de l’angle de la balle piquée et du point de chute. L’exercice de profondeur au clavier du club 3 a révélé une dérive latérale lorsque le receveur était déjà lancé. Sa course prime désormais davantage sur la diagonale du clavier. Aucun agrandissement du rayon de contrôle ni de la zone d’exercice.
+
+**Play Solo.** Depuis le menu, match rapide à La Couronne avec 22 joueurs, engagement, passes en chaîne, passe dans la course, centre, tacle, interception, pause, reprise et retour au menu. Trois extraits distincts enregistrés au clavier virtuel. Une autre séquence, avec 115/90 ms de délai, 35/25 ms de variation et 0,5 % de pertes simulées par sens, a donné six passes reçues, engagement compris. Ping observé de 232 ms. Le rythme des commandes a été espacé pour ce test. Il ne prouve pas une absence de latence. Contrôle de 25 modèles et de 2 416 comparaisons de replay. Flux de mouvement interrompu en pause et 286 articulations retrouvées à la reprise. Réseau réinitialisé à zéro, stade automatique rétabli, aucun message à la dernière lecture de console.
+
+**Régression.** Dans Studio, 319 contrôles de jeu, engagement court, deux reprises en première intention et quatre annulations. Tests isolés du module Input avec 16 pressions simulées clavier, souris et manette, plus l’annulation sur changement de joueur. Aucune manette physique testée. En dehors de Studio, tests/match-smoke.ps1 a terminé trois matchs simulés, 319 scénarios, 14 contrôles de replay, 6 de présentation des tirs au but, 27 scénarios IA et 17 gardiens. Les 23 exercices et les 8 étapes du tutoriel passent en visée continue avec le club par défaut et au clavier avec chacun des quatre clubs. Compilation Luau et analyse Selene sans erreur. Les extraits dans Studio ne couvrent pas un match intégral joué à la main.
+
 ## Version 2.32.0 · Conserver l’élan en conduite · 13 décembre 2026
 
 **Comparaison.** Même H11 du premier club, 4-3-3, à pleine endurance au départ. Le serveur du place local 2.32.0 en Play Solo est comparé aux modules du place 2.31.0 (b697927) en mode édition. Pas de simulation de 1/60 s, sans opposition. Utiliser tests/studio-pace.luau et tests/studio-stride.luau. [Données et scénarios](tests/results/studio-2.32.0.json) également fournis sous Mesures.json dans le ZIP.

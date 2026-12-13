@@ -55,4 +55,44 @@ assert(#log == 3 and log[3] == "lob", "Préserver le lob en attaque")
 key("ButtonL1", true)
 key("ButtonL1", false)
 assert(#log == 4 and log[4] == "switch", "Appui bref en attaque")
-return table.concat(log, ", ")
+-- Exercise the device bindings without hardware. Simulate elapsed charge time
+-- to avoid the client frame rate affecting the comparison.
+local inputTypes = Enum.UserInputType
+local tested = 0
+local last
+input.send = function(name, data)
+	if name == "Action" then
+		tested += 1
+		last = data
+	end
+end
+local function press(device, button, action)
+	local data = { UserInputType = inputTypes[device], KeyCode = Enum.KeyCode[button] }
+	for _, duration in { 0.055, 0.37 } do
+		local before = tested
+		input:beginInput(data, false)
+		local _, charge = next(input.charging)
+		assert(charge and charge.name == action, button)
+		charge.start = os.clock() - duration
+		input:endInput(data)
+		assert(tested == before + 1 and last.name == action and not next(input.charging), device .. " " .. button)
+		if duration < 0.1 then
+			assert(last.power < 0.2, "Appui court")
+		else
+			assert(last.power > 0.43 and last.power < 0.78, "Appui long")
+		end
+	end
+end
+for _, pair in { { "ButtonA", "pass" }, { "ButtonY", "through" }, { "ButtonX", "cross" } } do
+	press("Gamepad1", pair[1], pair[2])
+end
+for _, pair in { { "E", "pass" }, { "R", "through" }, { "F", "cross" } } do
+	press("Keyboard", pair[1], pair[2])
+end
+press("MouseButton2", "Unknown", "pass")
+press("MouseButton3", "Unknown", "cross")
+key("ButtonA", true)
+state.selected = "H09"
+key("ButtonA", false)
+assert(tested == 16 and not next(input.charging), "Une charge ne doit pas suivre un changement de joueur")
+return table.concat(log, ", ") .. " + " .. tested .. " commandes de passe et annulation au changement de joueur"
