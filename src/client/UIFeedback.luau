@@ -68,7 +68,10 @@ local function attach(button: GuiButton, cue)
 	local role = button:GetAttribute("MenuButtonRole") or "secondary"
 	local onPaper = button:GetAttribute("MenuButtonPaper") == true
 	local shape = button:FindFirstChildOfClass("UICorner") or Instance.new("UICorner")
-	shape.CornerRadius = UDim.new(0, if role == "icon" then 8 elseif role == "row" then 4 else 6)
+	shape.CornerRadius = UDim.new(
+		0,
+		button:GetAttribute("MenuButtonRadius") or (if role == "icon" then 8 elseif role == "row" then 4 else 6)
+	)
 	shape.Parent = button
 	local tint = Instance.new("Frame")
 	tint.Name = "Interaction"

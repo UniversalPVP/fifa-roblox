@@ -85,7 +85,8 @@ end
 
 function Cast:identity(actor)
 	local lead = self.career
-	if lead.pending then
+	-- Retain the single in-flight sculpt during drags. A new request replaces only the queued target.
+	if lead.pending and (not actor.fitting or actor.fitting ~= lead.actor.fitting) then
 		lead.pending.model:Destroy()
 		lead.pending = nil
 	end
@@ -129,6 +130,10 @@ end
 local function prepare(marking)
 	if not marking.actor or (marking.rig and not marking.refresh) then
 		return false
+	end
+	-- Let update present an intermediate mesh while subsequent slider values coalesce.
+	if marking.pending then
+		return true
 	end
 	local rig = FootballerModel.new(marking.actor)
 	rig.model.Name = marking.name

@@ -1,0 +1,178 @@
+{
+  "version": "2.45.1",
+  "sha256": "CEA3BFC9B3BD9373BE5E53249E66CC8900A6E476CBE27748EF4BC82B3C0785F3",
+  "mesure": "16 déplacements espacés de 37 ms par réglage. Groupes 1, 7, 2 pour largeur du crâne, taille et taille des yeux. mounted = nouveaux modèles dans la scène. blank = trames sans joueur. tailMs = délai avant le dernier montage après relâchement. peakMs = durée maximale de trame sur le passage.",
+  "before246": [
+    {
+      "mounted": 1,
+      "scale": 1,
+      "value": "90",
+      "peakMs": 51,
+      "group": 1,
+      "blank": 0,
+      "frames": 103,
+      "tailMs": 226
+    },
+    {
+      "mounted": 8,
+      "scale": 1.0879120826721191,
+      "value": "198 cm",
+      "peakMs": 25,
+      "group": 7,
+      "blank": 0,
+      "frames": 112,
+      "tailMs": 6
+    },
+    {
+      "mounted": 7,
+      "scale": 1.0879120826721191,
+      "value": "90",
+      "peakMs": 37,
+      "group": 2,
+      "blank": 0,
+      "frames": 110,
+      "tailMs": 39
+    }
+  ],
+  "after246": [
+    {
+      "mounted": 7,
+      "scale": 1,
+      "value": "90",
+      "peakMs": 55,
+      "group": 1,
+      "blank": 0,
+      "frames": 101,
+      "tailMs": 210
+    },
+    {
+      "mounted": 14,
+      "scale": 1.0879120826721191,
+      "value": "198 cm",
+      "peakMs": 19,
+      "group": 7,
+      "blank": 0,
+      "frames": 113,
+      "tailMs": 5
+    },
+    {
+      "mounted": 10,
+      "scale": 1.0879120826721191,
+      "value": "90",
+      "peakMs": 45,
+      "group": 2,
+      "blank": 0,
+      "frames": 108,
+      "tailMs": 44
+    }
+  ],
+  "warm246": [
+    {
+      "mounted": 6,
+      "scale": 1.0879120826721191,
+      "value": "90",
+      "peakMs": 72,
+      "group": 1,
+      "blank": 0,
+      "frames": 103,
+      "tailMs": 111
+    },
+    {
+      "mounted": 14,
+      "scale": 1.0879120826721191,
+      "value": "198 cm",
+      "peakMs": 20,
+      "group": 7,
+      "blank": 0,
+      "frames": 113,
+      "tailMs": 0
+    },
+    {
+      "mounted": 10,
+      "scale": 1.0879120826721191,
+      "value": "90",
+      "peakMs": 38,
+      "group": 2,
+      "blank": 0,
+      "frames": 105,
+      "tailMs": 93
+    }
+  ],
+  "icons246a": {
+    "minimumInset": 3,
+    "samples": 144,
+    "glyphs": 36,
+    "scale": 1
+  },
+  "layout246": {
+    "controls": 7,
+    "viewport": "1919, 1079",
+    "category": "Structure",
+    "framing": "Visage",
+    "icons": 8,
+    "pose": "Au repos",
+    "outfit": "Domicile"
+  },
+  "home246": {
+    "controls": 7,
+    "viewport": "1919, 1079",
+    "category": "Structure",
+    "framing": "Visage",
+    "icons": 8,
+    "pose": "Au repos",
+    "outfit": "Domicile"
+  },
+  "eye246": {
+    "controls": 7,
+    "viewport": "1919, 1079",
+    "category": "Taille des yeux",
+    "framing": "En pied",
+    "icons": 8,
+    "pose": "Regard",
+    "outfit": "Extérieur"
+  },
+  "kit246": {
+    "controls": 7,
+    "viewport": "1919, 1079",
+    "category": "Taille des yeux",
+    "framing": "Buste",
+    "icons": 8,
+    "pose": "Au repos",
+    "outfit": "Entraînement"
+  },
+  "poseLayout246": {
+    "controls": 7,
+    "viewport": "1919, 1079",
+    "category": "Largeur des épaules",
+    "framing": "En pied",
+    "icons": 8,
+    "pose": "Étirement",
+    "outfit": "Domicile"
+  },
+  "phoneLayout246": {
+    "controls": 7,
+    "viewport": "749, 388",
+    "category": "Teint",
+    "framing": "Buste",
+    "icons": 8,
+    "pose": "Étirement",
+    "outfit": "Extérieur"
+  },
+  "uitest246": {
+    "applied": true,
+    "zoom": "Buste",
+    "tabs": [
+      "Structure",
+      "Taille des yeux",
+      "Arête du nez",
+      "Mâchoire",
+      "Teint",
+      "Coupe",
+      "Taille",
+      "Largeur des épaules"
+    ],
+    "keyboard": "Taille des yeux",
+    "clipped": [],
+    "restored": true
+  }
+}

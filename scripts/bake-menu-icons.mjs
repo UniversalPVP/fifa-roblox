@@ -41,6 +41,12 @@ const icons = {
   ClubBOR: "club-bor.svg",
   ClubSOL: "club-sol.svg",
   Keyboard: "keyboard.svg",
+  RotateRight: "lucide/rotate-cw.svg",
+  ZoomIn: "lucide/zoom-in.svg",
+  ZoomOut: "lucide/zoom-out.svg",
+  Shirt: "lucide/shirt.svg",
+  Shuffle: "lucide/shuffle.svg",
+  Check: "lucide/check.svg",
 };
 
 const entries = Object.entries(icons);

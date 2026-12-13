@@ -3,6 +3,7 @@ local D = require(Shared.PlayerDesign)
 local I = require(Shared.PlayerIdentity)
 local Model = require(Shared.FootballerModel)
 local P = require(script.Parent.MenuPalette)
+local Look = require(script.Parent.PlayerStudioStyle)
 local Style = require(script.Parent.CareerStyle)
 local Icons = require(script.Parent.MenuIcons)
 local UIS = game:GetService("UserInputService")
@@ -57,6 +58,8 @@ function Studio:refresh()
 	local width = self.width
 	for i, tab in self.tabs do
 		tab:SetAttribute("MenuButtonSelected", i == self.group)
+		tab.BackgroundTransparency = if i == self.group then 0 else 1
+		tab.BackgroundColor3 = P.turf
 		tab.TextColor3 = if i == self.group then P.signal else P.muted
 	end
 	for i, row in self.rows do
@@ -66,6 +69,7 @@ function Studio:refresh()
 		local t = (n - 1) / (field.max - 1)
 		row.label.Text = field[2]
 		row.value.Text = readable(d, field, n)
+		row.value.TextSize = if #row.value.Text > 15 then 13 else 15
 		row.fill.Size = UDim2.fromScale(t, 1)
 		row.dot.Position = UDim2.fromScale(t, 0.5)
 		row.swatch.Visible = key == "hair" or key == "iris" or key == "skin"
@@ -74,8 +78,6 @@ function Studio:refresh()
 				then Color3.fromHex(string.format("%06x", iris[n]))
 				else external[key][n][2]
 		end
-		row.minus.Active = true
-		row.plus.Active = true
 	end
 	local a, b = D.trade(d, self.ui.draft.bodyBuild)
 	local function signed(n)
@@ -89,7 +91,7 @@ function Studio:refresh()
 			signed(b),
 			signed(-b)
 		)
-		else "Glisse pour tourner ou incliner le joueur. Zoom avec + et −."
+		else "Glisse pour tourner ou incliner le joueur. Les flèches pivotent de 45°."
 	self.kit.Text = outfits[self.outfit]
 	self.action.Text = gestures[self.gesture][1]
 	self.preset.Text = self.template and templates[self.template][1] .. "  ›" or "Modèles  ›"
@@ -114,7 +116,7 @@ function Studio:request(force)
 		task.cancel(self.nextFrame)
 		self.nextFrame = nil
 	end
-	local delayTime = math.max(0, 0.085 - (os.clock() - (self.rendered or 0)))
+	local delayTime = math.max(0, 0.045 - (os.clock() - (self.rendered or 0)))
 	local function draw()
 		self.nextFrame = nil
 		if self.open and self.ui.active then
@@ -214,6 +216,9 @@ function Studio:start()
 end
 
 function Studio:releasePointer()
+	if self.open and self.nextFrame and self.drag and self.drag.row then
+		self:request(true)
+	end
 	self.drag = nil
 	self.panel.ScrollingEnabled = self.panel.Size.Y.Offset < 488
 end
@@ -255,6 +260,7 @@ function Studio:layout(compact, column, y, height)
 	self.width, self.compact = column, compact
 	local place = self.place
 	place(self.panel, 0, y, column, height)
+	place(self.backdrop, 0, y, column, height)
 	self.panel.CanvasSize = UDim2.fromOffset(column, 488)
 	self.panel.ScrollingEnabled = height < 488
 	self.panel.ScrollBarThickness = if height < 488 then 4 else 0
@@ -270,8 +276,8 @@ function Studio:layout(compact, column, y, height)
 		place(r.minus, 184, top + 3, 34, 36)
 		place(r.track, 226, top + 1, inner - 376, 40)
 		place(r.plus, column - 190, top + 3, 34, 36)
-		place(r.swatch, column - 146, top + 13, 16, 16)
-		place(r.value, column - 143, top, 119, 42)
+		place(r.swatch, column - 147, top + 13, 16, 16)
+		place(r.value, column - 152, top, 128, 42)
 		place(r.line, 24, top + 46, inner, 1)
 	end
 	place(self.info, 24, 344, inner, 26)
@@ -281,17 +287,8 @@ function Studio:layout(compact, column, y, height)
 	end
 	place(self.cancel, 24, 430, inner * 0.34, 42)
 	place(self.done, 32 + inner * 0.34, 430, inner * 0.66 - 8, 42)
-	local width = self.ui.previewPanel.Size.X.Offset
-	local x = 8
-	local space = if compact then width - 229 else width - x - 8
-	place(self.tools, x, if compact then 38 else 398, space, 84)
+	Look.layout(self, compact, self.ui.previewPanel.Size.X.Offset)
 	self:placePreview(self.open)
-	local w = (space - 24) / 5
-	for i, b in { self.left, self.out, self.zoom, self.into, self.right } do
-		place(b, (i - 1) * (w + 6), 0, w, 36)
-	end
-	place(self.kit, 0, 43, (space - 6) * 0.5, 36)
-	place(self.action, (space + 6) * 0.5, 43, (space - 6) * 0.5, 36)
 	if self.open then
 		self:refresh()
 	end
@@ -310,21 +307,28 @@ end
 function Studio:toggle(visible)
 	self:placePreview(visible)
 	self.panel.Visible, self.tools.Visible = visible, visible
+	self.backdrop.Visible = visible
+	self.ui.previewPanel.FiletSuperieur.Visible = not visible
+	self.ui.previewPanel.Repere.Visible = not visible
 	self.ui.previewInfo.Visible = not visible
 	self.ui.previewStage.Active = visible
 end
 
 function Studio.new(ui, parent, widgets)
 	local button, frame, label, place = widgets.button, widgets.frame, widgets.label, widgets.place
+	local backdrop = frame(parent, "FondAtelier", P.pine, 0.065)
 	local panel = widgets.page(parent, "Atelier")
-	local self =
-		setmetatable({ panel = panel, ui = ui, place = place, rows = {}, tabs = {}, rng = Random.new() }, Studio)
+	local self = setmetatable(
+		{ panel = panel, backdrop = backdrop, ui = ui, place = place, rows = {}, tabs = {}, rng = Random.new() },
+		Studio
+	)
 	self.list = frame(panel, "Reglages", P.pine, 1)
-	self.tools = frame(ui.previewPanel, "Cadrage", P.pine, 0.07)
+	self.tools = frame(ui.previewPanel, "Cadrage", P.pine, 1)
+	self.bar = frame(self.tools, "Optique", P.pine, 0.08)
 	for i, group in D.groups do
 		self.tabs[i] = button(panel, "Categorie" .. i, group[1], function()
 			self:section(i)
-		end, false, "tab")
+		end, false, "row")
 	end
 	local function move(point)
 		local drag = self.drag
@@ -433,6 +437,9 @@ function Studio.new(ui, parent, widgets)
 	end)
 	self.kit = button(tools, "Tenue", "Domicile", function()
 		self.outfit = self.outfit % #outfits + 1
+		if self.view.zoom > 0.84 then
+			self.view.zoom = 0.67
+		end
 		self:refresh()
 		self.ui:renderPreview()
 	end)
@@ -442,6 +449,7 @@ function Studio.new(ui, parent, widgets)
 		self.view.zoom = 0
 		self:refresh()
 	end)
+	Look.build(self, frame)
 	capture(ui.previewStage, nil)
 	ui.previewStage.InputChanged:Connect(function(input)
 		if self.open and input.UserInputType == Enum.UserInputType.MouseWheel then
@@ -474,6 +482,10 @@ function Studio.new(ui, parent, widgets)
 				)
 			)
 		then
+			-- A last mouse move and release can share one render frame.
+			if input.UserInputState == Enum.UserInputState.End and self.drag.row then
+				move(input.Position)
+			end
 			self:releasePointer()
 		end
 	end)
@@ -482,4 +494,4 @@ function Studio.new(ui, parent, widgets)
 	end)
 	return self
 end
-return Studio
+return table.freeze(Studio)

@@ -1,5 +1,23 @@
 # Rapport de tests
 
+## Version 2.45.1 · Commandes de l’atelier · 13 décembre 2026
+
+**Livraison.** Construction Rojo CEA3BFC9B3BD9373BE5E53249E66CC8900A6E476CBE27748EF4BC82B3C0785F3. Six images et une vidéo de 15 secondes prises dans cette construction. Accès par Carrière joueur puis Personnaliser le joueur après le parcours d’introduction. Vérifications sur une copie de travail, puis sur la version livrée. [Relevés locaux](tests/results/studio-2.45.1.json).
+
+**Vérifications Studio.** Écran PC simulé 1919 × 1079 et iPhone 13 en paysage 749 × 388. Les tests studio-workshop et studio-menu-icons ont vérifié le chargement des 36 pictogrammes à quatre tailles, les limites des sept commandes de prévisualisation, leurs huit icônes et les espacements. Aucune superposition des cibles mesurées. Huit catégories parcourues sur PC, sans libellé tronqué sur les valeurs observées. Rotation par pas et glissement, deux loupes, changement de cadrage, tenues, gestes, application à la fiche, réouverture, flèches du clavier, validation et retour arrière essayés. Contrôle du recadrage sur le maillot après changement de tenue en portrait. Pointeur virtuel dans le simulateur. Pas de test sur téléphone ou manette physiques.
+
+**Réactivité.** Sur chaque version, le pointeur a traversé chaque curseur de 10 à 90 % en 16 déplacements espacés d’environ 37 ms. Nombre de modèles montés sur la fenêtre du geste et les 1,2 s suivantes, puis délai du relâchement au dernier montage, borné à zéro si déjà visible.
+
+| Réglage | 2.45.0 | 2.45.1 | Délai avant | Délai après |
+|---|---:|---:|---:|---:|
+| Largeur du crâne | 1 | 7 | 226 ms | 210 ms |
+| Taille | 8 | 14 | 6 ms | 5 ms |
+| Taille des yeux | 7 | 10 | 39 ms | 44 ms |
+
+Aucune image sans joueur pendant ces essais. Le gain porte sur le nombre de mises à jour visibles pendant le glissement. La dernière sculpture du visage peut encore prendre du temps. Au deuxième passage, les délais ont été 111, 0 et 93 ms, avec un pic de trame de 72 ms sur le crâne. Ces essais locaux courts ne prouvent pas de gain global de FPS.
+
+**Console.** Deux erreurs de la procédure de test ont été provoquées en sollicitant l’atelier avant la sortie de l’introduction. Tests relancés une fois le menu réellement présent. Aucun nouveau message d’erreur lors du parcours de l’atelier. Compilation Luau et Selene sans diagnostic. Les systèmes de match et de sauvegarde sont inchangés et n’ont pas été réaudités ici.
+
 ## Version 2.45.0 · Atelier du joueur · 13 décembre 2026
 
 **Construction.** Rojo depuis default.project.json. SHA-256 2DCF16034B0A828C3B96D1E76E70EBA05B6AE3FE1F3577089131E70B28EBB2B0. Compilation Luau des sources touchées et des tests, Selene sans diagnostic, vérification des différences Git. Relevés et résultats de session dans [studio-2.45.0.json](tests/results/studio-2.45.0.json). La galerie locale comprend 14 captures et trois extraits vidéo de cette construction.

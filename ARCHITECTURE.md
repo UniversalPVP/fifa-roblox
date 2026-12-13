@@ -1,5 +1,11 @@
 # Architecture
 
+## Commandes de l’atelier · 2.45.1
+
+PlayerStudioStyle habille uniquement les commandes de PlayerStudio. Le rayon facultatif MenuButtonRadius maintient le survol et le focus dans le contour des commandes. Le code de navigation et les identifiants des boutons restent partagés avec le menu. L’atlas reçoit six cases supplémentaires en fin de table.
+
+Pendant un glissement, les valeurs et le curseur sont mis à jour immédiatement. La demande 3D est regroupée sur 45 ms au lieu de 85 et la dernière valeur est transmise au relâchement. MenuClubCast garde une sculpture en cours pour la même séance et remplace la cible en attente par la plus récente. Le précédent joueur reste monté jusqu’à disponibilité du suivant. La sortie de l’atelier invalide la demande intermédiaire.
+
 ## Atelier du joueur · 2.45.0
 
 - PlayerDesign décrit les 40 réglages. Quatre réutilisent les champs de PlayerIdentity. Les 36 autres sont des entiers bornés, sérialisés dans un code de 37 octets, version comprise. L’ordre est contractuel. Pour ajouter un champ, introduire une nouvelle version et garder le décodeur précédent. Un ancien profil sans code conserve sa géométrie historique. En entrant dans l’atelier, le profil existant est approché par le gabarit et les traits éditables les plus proches. Une simple consultation ou annulation préserve sa valeur d’origine.

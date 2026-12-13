@@ -48,13 +48,14 @@ local screen = Instance.new("ScreenGui")
 screen.Name, screen.DisplayOrder = "MenuIconsQA", 60
 screen.IgnoreGuiInset = true
 screen.Parent = player.PlayerGui
+local sheetHeight = 62 + math.ceil(#names / 6) * 101
 local root = Instance.new("Frame")
 root.AnchorPoint, root.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
-root.Size, root.BackgroundColor3, root.BorderSizePixel = UDim2.fromOffset(1116, 573), Palette.pine, 0
+root.Size, root.BackgroundColor3, root.BorderSizePixel = UDim2.fromOffset(1116, sheetHeight), Palette.pine, 0
 root.Parent = screen
 local sizes = Instance.new("UIScale")
 local viewport = workspace.CurrentCamera.ViewportSize
-sizes.Scale = math.min(1, (viewport.X - 30) / 1116, (viewport.Y - 36) / 573)
+sizes.Scale = math.min(1, (viewport.X - 30) / 1116, (viewport.Y - 36) / sheetHeight)
 sizes.Parent = root
 
 local function label(parent, text, y, height, size, color, alignedLeft)
