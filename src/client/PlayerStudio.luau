@@ -337,11 +337,11 @@ function Studio:section(i, detail)
 		self.fade:Cancel()
 	end
 	if not Gui.ReducedMotionEnabled then
-		self.list.Position = UDim2.fromOffset(0, 104)
+		self.list.Position = UDim2.fromOffset(0, self.listY + 8)
 		self.fade = Tween:Create(
 			self.list,
 			TweenInfo.new(0.145, Enum.EasingStyle.Quad),
-			{ Position = UDim2.fromOffset(0, 96) }
+			{ Position = UDim2.fromOffset(0, self.listY) }
 		)
 		self.fade:Play()
 	end
@@ -455,16 +455,26 @@ function Studio:layout(compact, column, y, height)
 	local place = self.place
 	place(self.panel, 0, y, column, height)
 	place(self.backdrop, 0, y, column, height)
-	self.panel.CanvasSize = UDim2.fromOffset(column, 488)
-	self.panel.ScrollingEnabled = height < 488
-	self.panel.ScrollBarThickness = if height < 488 then 4 else 0
+	local phone = UIS.TouchEnabled and (compact or height < 488)
+	local cols, pitch = if phone then 4 else 6, if phone then 51 else 40
+	self.listY = 16 + math.ceil(#self.tabs / cols) * pitch
+	local extra = self.listY - 96
+	local footer = extra + (if phone then 68 else 0)
+	local canvas = 488 + footer
+	self.panel.CanvasSize = UDim2.fromOffset(column, canvas)
+	self.panel.ScrollingEnabled = height < canvas
+	self.panel.ScrollBarThickness = if height < canvas then 4 else 0
 	local inner = column - 48
+	self.tabRule.Position = UDim2.fromOffset(24, self.listY - 6)
 	for i, tab in self.tabs do
-		local slot = (inner + 6) / 6
-		place(tab, 24 + (if i <= 6 then i - 1 else i - 7) * slot, if i <= 6 then 12 else 52, slot - 6, 34)
-		tab.TextSize = if slot < 90 or (slot < 125 and i == 9) then 12 else 15
+		local slot = (inner + 6) / cols
+		place(tab, 24 + (i - 1) % cols * slot, 12 + ((i - 1) // cols) * pitch, slot - 6, pitch - 6)
+		tab.TextSize = if phone then 17 elseif slot < 90 or (slot < 125 and i == 9) then 12 else 15
 	end
-	place(self.list, 0, 96, column, 253)
+	if self.fade then
+		self.fade:Cancel()
+	end
+	place(self.list, 0, self.listY, column, 253)
 	for i, r in self.rows do
 		local top = (i - 1) * 48
 		place(r.label, 24, top, 168, 42)
@@ -475,27 +485,34 @@ function Studio:layout(compact, column, y, height)
 		place(r.value, column - 152, top, 128, 42)
 		place(r.line, 24, top + 46, inner, 1)
 	end
-	place(self.filter, 24, 252, 118, 65)
+	place(self.filter, 24, extra + 252, 118, 65)
 	local w = (inner - 124) / 5
 	for i, item in self.samples do
-		place(item.button, 148 + (i - 1) * w, 245, w - 5, 81)
+		place(item.button, 148 + (i - 1) * w, extra + 245, w - 5, 81)
 	end
-	place(self.info, 24, 334, inner, 20)
+	place(self.info, 24, extra + 334, inner, 20)
 	-- The detail switch stays next to the heading when the five sliders scroll.
 	place(self.details, column - 204, 7, 180, 42)
 	self.details.TextSize = if compact then 16 else 15
 	self.ui.heading.TextSize = if compact then 32 else Grid.titleSize
-	local step = (inner + 6) / #self.actions
+	local count = if phone then 4 else #self.actions
+	local step = (inner + 6) / count
 	for i, b in self.actions do
-		place(b, 24 + (i - 1) * step, 358, step - 6, 31)
-		b.TextSize = if step < 72 then 11 else 13
+		place(
+			b,
+			24 + (i - 1) % count * step,
+			extra + 358 + ((i - 1) // count) * 50,
+			step - 6,
+			if phone then 44 else 31
+		)
+		b.TextSize = if phone then 17 elseif step < 72 then 11 else 13
 	end
 	local small = (inner - 16) / 3
 	for i, b in { self.preset, self.dice, self.default } do
-		place(b, 24 + (i - 1) * (small + 8), 395, small, 34)
+		place(b, 24 + (i - 1) * (small + 8), footer + 395, small, 34)
 	end
-	place(self.cancel, 24, 435, inner * 0.34, 42)
-	place(self.done, 32 + inner * 0.34, 435, inner * 0.66 - 8, 42)
+	place(self.cancel, 24, footer + 435, inner * 0.34, 42)
+	place(self.done, 32 + inner * 0.34, footer + 435, inner * 0.66 - 8, 42)
 	Look.layout(self, compact, self.ui.previewPanel.Size.X.Offset)
 	self:placePreview(self.open)
 	if self.open then
@@ -645,7 +662,7 @@ function Studio.new(ui, parent, widgets)
 	local function control(title, fn)
 		table.insert(self.actions, button(panel, "Outil" .. (#self.actions + 1), title, fn, false, "row"))
 	end
-	control("Annuler", function()
+	control("Défaire", function()
 		self:restore(true)
 	end)
 	control("Refaire", function()
@@ -678,7 +695,7 @@ function Studio.new(ui, parent, widgets)
 	self.default = button(panel, "Defaut", "Réinitialiser", function()
 		self:reset()
 	end)
-	self.cancel = button(panel, "Annuler", "Annuler", function()
+	self.cancel = button(panel, "Annuler", "Retour", function()
 		self:stop(false)
 	end)
 	self.done = button(panel, "Appliquer", "Appliquer à ma fiche", function()

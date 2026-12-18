@@ -223,8 +223,9 @@ function MenuScene:setCareer(actor, aperture)
 end
 
 -- Keep the dark end of the gradient behind the rail, clear of the 3D preview.
-function MenuScene:layout(portrait, home, compactCareer, contentTop)
+function MenuScene:layout(portrait, home, compactCareer, contentTop, fieldBottom)
 	self.compactCareer = compactCareer
+	self.fieldBottom = fieldBottom
 	self.lower.BackgroundTransparency = if home and portrait then 0 else 1
 	local gradient = self.surround
 	gradient.Rotation = 0
@@ -323,7 +324,7 @@ function MenuScene:frame(viewport, drift, breath)
 			if team then (2 - (table.find(self.cast.group, marking) or 2)) * 2.08 else 0
 		)
 	end
-	return Cameras.frame(self.shot, Venue.origin, ground, aspect, drift, breath, self.pointer)
+	return Cameras.frame(self.shot, Venue.origin, ground, aspect, drift, breath, self.pointer, self.fieldBottom)
 end
 
 function MenuScene:suspendStadiumEffect(effect: Instance)

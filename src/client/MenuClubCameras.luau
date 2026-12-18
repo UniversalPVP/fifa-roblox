@@ -125,12 +125,16 @@ function Cameras.portrait(ground, scale, aperture, screen, isTeam, drift, latera
 	return CFrame.new(eye) * CFrame.fromOrientation(pitch, yaw, 0), fov, subject
 end
 
-function Cameras.frame(shot, origin, ground, aspect, drift, breath, pointer)
+function Cameras.frame(shot, origin, ground, aspect, drift, breath, pointer, fieldBottom)
 	local compact = math.clamp((1.07 - aspect) / 0.28, 0, 1)
 	compact = compact * compact * (3 - 2 * compact)
 	if shot == "Pitch" then
 		local fov = 42 + compact * 3
 		local distance = 7.7 + math.clamp((1.55 - aspect) * 3.2, 0, 1.42) + compact * 3.80
+		-- Keep the boots and the ball above the touch rail. Moving back alone
+		-- would put the head too low, so reframe around the free vertical span.
+		local crop = math.clamp(0.864 - (fieldBottom or 1), 0, 0.22)
+		distance *= 1 + 0.99 * crop
 		local wideOffset = math.clamp(0.12 + aspect * 0.015, 0.135, 0.155)
 		local offset = wideOffset + (0.225 - wideOffset) * compact
 		local span = math.tan(math.rad(fov / 2)) * distance * math.min(aspect, 3.2) * 2
@@ -140,7 +144,7 @@ function Cameras.frame(shot, origin, ground, aspect, drift, breath, pointer)
 			Vector3.new(x + pointer.X * 0.21, eyeHeight + breath * 0.072, ground.Z - distance - drift * 0.16)
 		local target = Vector3.new(
 			x + drift * 0.065 - pointer.X * 0.22,
-			1.84 - compact * 1.98 + pointer.Y * 0.18,
+			1.84 - compact * 1.98 + pointer.Y * 0.18 - crop * 4.55,
 			ground.Z + 0.45
 		)
 		return CFrame.lookAt(eye, target), fov, ground + Vector3.yAxis * 2.10

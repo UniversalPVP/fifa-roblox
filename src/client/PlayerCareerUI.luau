@@ -386,8 +386,8 @@ function PlayerCareerUI.new(parent, config, send, getHomeClub, onNavigate, prese
 	return self
 end
 
-local function layoutPreview(self, compact, width)
-	local w, h = if compact then width else width - 728, if compact then 160 else panelHeight
+local function layoutPreview(self, compact, width, available)
+	local w, h = if compact then width else width - 728, if compact then 160 else available
 	place(self.previewPanel, if compact then 0 else 728, 72, w, h)
 	if compact then
 		place(self.previewStage, inset, 0, 172, h)
@@ -482,27 +482,32 @@ local function layoutProgressTab(self, width)
 	end
 end
 
-function PlayerCareerUI:layout(compact: boolean, height: number?)
+function PlayerCareerUI:layout(compact: boolean, height: number?, wideTouch: boolean?)
 	local width = if compact then Grid.compactWidth else Grid.pageWidth
-	local viewportHeight = if compact then math.max(432, height or 520) else Grid.pageHeight
+	local viewportHeight = if wideTouch
+		then height or Grid.pageHeight
+		elseif compact then math.max(432, height or 520)
+		else Grid.pageHeight
 	if self.layoutWidth == width and self.layoutHeight == viewportHeight then
 		return
 	end
 	self.layoutWidth, self.layoutHeight = width, viewportHeight
 	local column = if compact then width else 704
 	local y = if compact then 248 else 72
-	local available = if compact then viewportHeight - y else panelHeight
+	local available = if compact or wideTouch then math.min(panelHeight, viewportHeight - y) else panelHeight
 	place(self.heading, inset, 0, width - 2 * inset, Grid.titleHeight)
 	place(self.headingLine, inset, Grid.headerRule, width - 2 * inset, 1)
-	layoutPreview(self, compact, width)
+	layoutPreview(self, compact, width, available)
 	for _, scroller in { self.editor, self.hub } do
 		place(scroller, 0, y, column, available)
 		scroller.CanvasSize = UDim2.fromOffset(column, panelHeight)
-		scroller.ScrollingEnabled = compact
-		scroller.ScrollBarThickness = if compact then 4 else 0
+		scroller.ScrollingEnabled = available < panelHeight
+		scroller.ScrollBarThickness = if available < panelHeight then 4 else 0
 	end
 	layoutEditor(self, column)
-	self.studio:layout(compact, column, y, available)
+	-- The workshop has an extra row of categories and two rows of tools on touch.
+	-- Let it use the remaining portrait space instead of the shorter identity form.
+	self.studio:layout(compact, column, y, if compact then math.min(629, viewportHeight - y) else available)
 	place(self.matchTab, inset, 16, tabWidth, 40)
 	place(self.progressTab, inset + tabSpacing, 16, tabWidth, 40)
 	place(self.tabRule, inset, tabBottom, column - 2 * inset, 1)

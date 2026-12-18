@@ -242,6 +242,15 @@ function Interaction.tint(
 end
 
 GuiService:GetPropertyChangedSignal("SelectedObject"):Connect(queueRefresh)
+-- The preferred device can change before the first touch (including while
+-- switching screens). Retire the keyboard focus before the next layout pass.
+UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
+	if UserInputService.PreferredInput == Enum.PreferredInput.Touch then
+		setDevice("touch")
+	elseif prefersGamepad() then
+		setDevice("gamepad")
+	end
+end)
 UserInputService.InputBegan:Connect(Interaction.useInput)
 UserInputService.InputChanged:Connect(function(input)
 	if input.UserInputType == Enum.UserInputType.MouseMovement then

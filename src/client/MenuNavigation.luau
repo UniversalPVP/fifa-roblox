@@ -113,7 +113,8 @@ end
 function Navigation.linkRail(
 	buttons: { GuiButton },
 	focusForPage: (GuiButton, number) -> GuiButton?,
-	railOnRight: boolean?
+	railOnRight: boolean?,
+	dock: boolean?
 )
 	local available = {}
 	for index, button in buttons do
@@ -132,6 +133,10 @@ function Navigation.linkRail(
 		local primary = focusForPage(button, entry.index)
 		button.NextSelectionRight = if Navigation.canFocus(primary) then primary else button
 		button.NextSelectionLeft = if railOnRight then button.NextSelectionRight else button
+		if dock then
+			button.NextSelectionLeft, button.NextSelectionRight, button.NextSelectionUp, button.NextSelectionDown =
+				button.NextSelectionUp, button.NextSelectionDown, button.NextSelectionRight, button
+		end
 	end
 end
 

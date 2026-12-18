@@ -31,7 +31,7 @@ local function iconAt(button, name, size, offset, color)
 end
 
 local function surface(gui)
-	Style.round(gui, 19)
+	Style.round(gui, 9)
 	rim(gui, P.muted, 0.78)
 end
 
@@ -39,7 +39,7 @@ function Look.build(s, frame)
 	local bg = s.backdrop
 	bg.BackgroundColor3 = glass
 	bg.Interactable = false
-	Style.round(bg, 18)
+	Style.round(bg, 10)
 	local shade = Instance.new("UIGradient")
 	shade.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(137, 175, 161))
 	shade.Rotation = 96
@@ -49,7 +49,7 @@ function Look.build(s, frame)
 	s.panel.FiletSuperieur.Visible = false
 	s.panel.Repere.Visible = false
 	for _, tab in s.tabs do
-		control(tab, 16)
+		control(tab, 5)
 	end
 	for i, r in s.rows do
 		control(r.plus, 17)
@@ -68,19 +68,23 @@ function Look.build(s, frame)
 			r.line.Visible = false
 		end
 	end
+	for _, b in s.actions do
+		control(b, 4, P.slate, 0.5)
+	end
 	local rule = frame(s.panel, "Separation", P.rule, 0.72)
 	rule.Interactable = false
+	s.tabRule = rule
 	rule.Position = UDim2.fromOffset(24, 90)
 	rule.Size = UDim2.new(1, -48, 0, 1)
 	for _, entry in { { s.preset, "Player" }, { s.dice, "Shuffle" }, { s.default, "Refresh" } } do
 		local b = entry[1]
-		control(b, 13, P.slate, 0.28)
+		control(b, 6, P.slate, 0.28)
 		iconAt(b, entry[2], 17, 14, P.muted)
 		b.TextSize = 15
 	end
-	control(s.done, 14, P.signal, 0)
+	control(s.done, 6, P.signal, 0)
 	iconAt(s.done, "Check", 20, -17, P.pine)
-	control(s.cancel, 14, P.slate, 0.6)
+	control(s.cancel, 6, P.slate, 0.6)
 	s.cancel.TextColor3 = P.muted
 	s.tools.BackgroundTransparency = 1
 	s.bar.BackgroundColor3 = glass
@@ -109,7 +113,7 @@ function Look.build(s, frame)
 	s.zoom.TextSize = 15
 	for _, pair in { { s.kit, "Shirt" }, { s.action, "Play" } } do
 		local b = pair[1]
-		control(b, 19, glass, 0.08)
+		control(b, 8, glass, 0.08)
 		rim(b, P.muted, 0.78)
 		iconAt(b, pair[2], 19, 14, P.signal)
 		iconAt(b, "ChevronRight", 15, -10, P.muted)
@@ -122,7 +126,7 @@ function Look.layout(s, compact, w)
 	local space = if compact then w - 230 else w - 18
 	local barWidth = math.min(294, space)
 	local x = math.round((space - barWidth) / 2)
-	place(s.tools, 9, if compact then 37 else 397, space, 86)
+	place(s.tools, 9, if compact then 37 else s.ui.previewPanel.Size.Y.Offset - 91, space, 86)
 	place(s.bar, x, 0, barWidth, 39)
 	for i, b in { s.left, s.out, s.zoom, s.into, s.right } do
 		local margin = ({ 4, 55, 96, barWidth - 94, barWidth - 46 })[i]

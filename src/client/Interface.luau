@@ -24,6 +24,7 @@ local MenuNavigation = require(script.Parent.MenuNavigation)
 local MenuPageMotion = require(script.Parent.MenuPageMotion)
 local MenuPalette = require(script.Parent.MenuPalette)
 local MenuScene = require(script.Parent.MenuScene)
+local MenuRail = require(script.Parent.MenuRail)
 local MenuTextOption = require(script.Parent.MenuTextOption)
 local TeamManagement = require(script.Parent.TeamManagement)
 local Theme = require(script.Parent.Theme)
@@ -207,7 +208,7 @@ end
 local function menuAction(control: TextButton, primary: boolean, onPaper: boolean?)
 	control:SetAttribute("MenuButtonPaper", onPaper == true)
 	control.BackgroundColor3 = if primary and not onPaper then menuSignal else menuInk
-	control.BackgroundTransparency = if primary then 0 elseif onPaper then 0.95 else 0.32
+	control.BackgroundTransparency = if primary then 0 elseif onPaper then 0.95 else 0.48
 	control.TextColor3 = if primary == not onPaper then menuInk else menuPaper
 	control.FontFace = menuLabel
 	local corner = control:FindFirstChildOfClass("UICorner")
@@ -216,7 +217,8 @@ local function menuAction(control: TextButton, primary: boolean, onPaper: boolea
 	end
 	local edge = control:FindFirstChildOfClass("UIStroke")
 	if edge then
-		edge.Color, edge.Transparency = if onPaper then menuInk else menuRule, if onPaper then 0.66 else 0.70
+		edge.Color, edge.Transparency =
+			if onPaper then menuInk else menuRule, if primary then 1 elseif onPaper then 0.66 else 0.82
 	end
 end
 
@@ -1130,7 +1132,11 @@ local function actionRow(parent, name, title, x, y, width, height, icon, primary
 	local control = button(parent, name, title, x, y, width, height, primary, handler)
 	control.TextTransparency = 1
 	if primary then
-		control.BackgroundColor3 = mint
+		control.BackgroundColor3 = menuSignal
+	else
+		menuAction(control, false)
+		control.BackgroundTransparency = 0.67
+		control:SetAttribute("PleinAxeIdleTransparency", 0.67)
 	end
 	local hue = if primary then ink else ice
 	local glyph = MenuIcons.mount(control, icon, 13, 0, 20, hue)
@@ -1702,7 +1708,7 @@ function Interface:queueMenuNavigation(preferred)
 		end
 		MenuNavigation.linkRail(self.railButtons, function(entry)
 			return if entry == tab then primary else nil
-		end, railOnRight)
+		end, railOnRight, self.menuDock)
 		if GuiService.MenuIsOpen or UIS:GetFocusedTextBox() or (self.input and self.input.capture) then
 			return
 		elseif focus and usesMenuFocus() then
@@ -1761,13 +1767,21 @@ function Interface:menuInput(input, processed)
 			end
 			self:queueMenuNavigation("rail")
 		end
-	elseif key == Enum.KeyCode.DPadRight or (not self.menuPortrait and key == Enum.KeyCode.DPadLeft) then
+	elseif
+		(self.menuDock and key == Enum.KeyCode.DPadUp)
+		or (
+			not self.menuDock
+			and (key == Enum.KeyCode.DPadRight or (not self.menuPortrait and key == Enum.KeyCode.DPadLeft))
+		)
+	then
 		self:openRailContent(current, true)
 	elseif input.UserInputType == Enum.UserInputType.Keyboard then
 		if keyboardDirections[key] and not processed then
 			current = current
 				or (if self.menuPage == "Controls" then self.pageEntry.Controls else self.tabs[self.activeTab])
-			local towardContent = key == Enum.KeyCode.Right or (not self.menuPortrait and key == Enum.KeyCode.Left)
+			local towardContent = if self.menuDock
+				then key == Enum.KeyCode.Up
+				else key == Enum.KeyCode.Right or (not self.menuPortrait and key == Enum.KeyCode.Left)
 			if not towardContent or not self:openRailContent(current, false) then
 				if not MenuNavigation.focus(current[keyboardDirections[key]], self.menu) then
 					MenuNavigation.focus(current, self.menu)
@@ -2847,6 +2861,8 @@ function Interface:layoutMenu(viewport)
 	local portrait = viewport.X < viewport.Y
 	local home = self.menuPage == "Match"
 	self.menuPortrait = portrait
+	local dock = UIS.TouchEnabled and (portrait or viewport.Y < 650 or viewport.X < 1020)
+	self.menuDock = dock
 	local referenceWidth = if portrait then 680 else menuSize.X
 	local scale = math.max(0.18, math.min(viewport.X / referenceWidth, viewport.Y / menuSize.Y))
 	self.menuScale.Scale = scale
@@ -2860,7 +2876,8 @@ function Interface:layoutMenu(viewport)
 	self.menuMasthead.Position = UDim2.fromOffset(left, top)
 	self.menuMasthead.Size = UDim2.fromOffset(usableWidth, 64)
 	self.menuHeaderRule.Size = UDim2.fromOffset(usableWidth, 1)
-	self.menuLocation.Visible = not portrait
+	self.menuLocation.Visible = not portrait and not dock
+	self.sectionHint.Visible = not dock
 	self.sectionHint.Position = UDim2.fromOffset(if portrait then 241 else 284, 0)
 	self.sectionHint.Size = UDim2.fromOffset(usableWidth - (if portrait then 242 else 552), 48)
 	self.menuLocation.TextSize = if portrait then 13 else 16
@@ -2874,25 +2891,29 @@ function Interface:layoutMenu(viewport)
 			else math.clamp(height * 0.065, 48, 64)
 	)
 	local railLeft = if portrait then left else width - left - railWidth
-	self.menuRail.Position = UDim2.fromOffset(railLeft, firstRow)
-	self.menuRail.Size = UDim2.fromOffset(railWidth, #railItems * rowHeight - MenuGrid.unit)
-	self.menuRailHeader.Visible = not shallow
-	for index, option in self.railRows do
-		option.TextSize = math.clamp(math.ceil((if portrait or shallow then 13 else 12) / scale), 21, 26)
-		if option.Name == "SecondeRubrique" then
-			option.TextSize = if shallow then 18 else 14
-		end
-		option.Position = UDim2.fromOffset(0, (index - 1) * rowHeight)
-		option.Size = UDim2.fromOffset(railWidth, rowHeight - MenuGrid.unit)
-	end
+	self.menuRailHeader.Visible = not dock and not shallow
+	local floorY = MenuRail.layout(
+		self,
+		dock,
+		scale,
+		usableWidth,
+		if dock then left else railLeft,
+		height,
+		firstRow,
+		rowHeight,
+		railWidth,
+		math.clamp(math.ceil((if portrait or shallow then 13 else 12) / scale), 21, 26)
+	)
 	local x = left
-	local y = if portrait
-		then firstRow + #railItems * rowHeight + MenuGrid.inset
+	local y = if dock
+		then top + (if home and not shallow then 74 else 0)
+		elseif portrait then firstRow + #railItems * rowHeight + MenuGrid.inset
 		else MenuGrid.snap(math.max(top + 96, height * 0.195))
-	local contentSpace = if portrait then usableWidth else railLeft - x - 3 * MenuGrid.gap
+	local contentSpace = if portrait or dock then usableWidth else railLeft - x - 3 * MenuGrid.gap
 	local settingsPage = self.menuPage == "Settings" or self.menuPage == "Controls"
 	local compactSettings = portrait or viewport.Y < 525 or viewport.X < 980
-	local compactCareer = compactSettings and self.menuPage == "PlayerCareer"
+	local wideTouch = dock and not portrait and self.menuPage == "PlayerCareer"
+	local compactCareer = compactSettings and not wideTouch and self.menuPage == "PlayerCareer"
 	local compactManager = compactSettings and self.menuPage == "Career"
 	local setup = self.menuPage == "MatchSetup"
 	local compactSetup = portrait and setup
@@ -2912,25 +2933,34 @@ function Interface:layoutMenu(viewport)
 	local compactTarget = math.clamp(contentSpace / MenuGrid.compactWidth, 0.16, 1.27)
 	local phoneSettings = UIS.TouchEnabled and self.menuPage == "Settings" and compactSettings
 	local compactHeight = if compactSettings
-		then math.clamp(math.floor((height * 0.9 - y) / compactTarget), if phoneSettings then 339 else 459, 730)
+		then math.clamp(
+			math.floor(((if dock then floorY else height * 0.9) - y) / compactTarget),
+			if phoneSettings then 339 else 459,
+			if compactCareer and dock then 962 else 730
+		)
 		else nil
 	local contentHeight = if stackedTeam
 		then TeamManagement.stackedSize.Y + 8
+		elseif wideTouch then math.clamp(math.floor((floorY - y) * contentWidth / contentSpace), 328, 580)
 		elseif compactSetup then 656
 		elseif compactPage then compactHeight + 8
 		elseif setup then setupSize.Y
 		else MenuGrid.pageHeight
 	local contentScale = math.clamp(
-		math.min(contentSpace / contentWidth, (height * 0.92 - y) / contentHeight),
+		math.min(contentSpace / contentWidth, (floorY - y) / contentHeight),
 		0.16,
 		if phoneSettings then 1.68 elseif compactPage then 1.27 elseif setup then 0.90 else 1.03
 	)
-	local shift = if setup and not portrait
+	local shift = if setup
+			and not portrait
+			and not dock
 		then math.max(0, MenuGrid.snap((height * 0.94 - y - contentHeight * contentScale) * 0.4))
 		else 0
 	local studio = self.menuPage == "Controls"
 	self.menuRail.Visible = not studio
-	self.menuMasthead.Visible = not studio
+	self.menuMasthead.Visible = not studio and (not dock or (home and not shallow))
+	self.menuHint.Visible = not dock
+	self.menuFooterRule.Visible = not dock
 	self.menuFooter.Visible = not studio
 	if studio then
 		local cw, ch = self.lab:layout(portrait)
@@ -2947,27 +2977,37 @@ function Interface:layoutMenu(viewport)
 		local featureScale = math.max(
 			0.24,
 			math.min(
-				(if portrait then usableWidth else width * 0.31) / fixtureSize.X,
-				(height * 0.87 - y) / fixtureSize.Y,
-				if portrait then 1.48 elseif shallow then 1.26 else 1.14
+				(if portrait then usableWidth elseif dock then usableWidth * 0.51 else width * 0.31)
+					/ fixtureSize.X,
+				((if dock then floorY else height * 0.87) - y) / (if dock then 384 else fixtureSize.Y),
+				if dock then 1.55 elseif portrait then 1.48 elseif shallow then 1.26 else 1.14
 			)
 		)
-		local offset = if portrait
-			then math.max(0, MenuGrid.snap((height * 0.87 - y - fixtureSize.Y * featureScale) * 0.91))
+		local offset = if dock
+			then math.max(0, (floorY - y - 384 * featureScale) * (if portrait then 0.96 else 0.4))
+			elseif portrait then math.max(
+				0,
+				MenuGrid.snap((height * 0.87 - y - fixtureSize.Y * featureScale) * 0.91)
+			)
 			else math.max(0, MenuGrid.snap((height * 0.94 - y - fixtureSize.Y * featureScale) * 0.4))
 		-- Bound the offscreen CanvasGroup to the fixture, including the focus rings.
-		self.menuContent.Size = UDim2.fromOffset(fixtureSize.X + 12, fixtureSize.Y + 12)
+		self.menuContent.Size = UDim2.fromOffset(fixtureSize.X + 12, (if dock then 384 else fixtureSize.Y) + 12)
 		self.menuContent.Position = UDim2.fromOffset(x - 6 * featureScale, y + offset - 6 * featureScale)
 		self.menuContentScale.Scale = featureScale
 		self.menuFeature.Position = UDim2.fromOffset(6, 6)
 	end
-	self.play.Size = UDim2.fromOffset(218, if shallow then 64 else 52)
-	self.configure.Size = UDim2.fromOffset(184, if shallow then 64 else 52)
-	self.menuFooter.Position = UDim2.fromOffset(left, height - 64)
+	local actionH = if dock then 76 elseif shallow then 60 else 44
+	place(self.play, 0, 300, if dock then 218 else 202, actionH)
+	place(self.configure, if dock then 232 else 214, 300, if dock then 184 else 158, actionH)
+	for _, b in { self.play, self.configure } do
+		b.Libelle.TextSize = if dock then 20 else 17
+	end
+	self.menuFooter.Position = UDim2.fromOffset(left, if dock then top - 8 else height - 64)
 	self.menuFooter.Size = UDim2.fromOffset(usableWidth, 40)
 	self.menuFooterRule.Size = UDim2.fromOffset(usableWidth, 1)
 	self.menuHint.Size = UDim2.fromOffset(usableWidth * (if portrait then 1 else 0.58), 36)
 	self.profileStatus.TextSize = if portrait then 16 else 14
+	self.startStatus.TextSize = 15
 	self.menuHint.TextSize = math.clamp(math.ceil(12 / scale), 15, 24)
 	for _, status in { self.startStatus, self.profileStatus } do
 		local statusWidth = usableWidth * (if portrait then 1 else 0.39)
@@ -2978,9 +3018,18 @@ function Interface:layoutMenu(viewport)
 				elseif status == self.startStatus then -43
 				else -23
 		)
-		status.Size = UDim2.fromOffset(statusWidth, if portrait then 22 else status.Size.Y.Offset)
+		status.Size = UDim2.fromOffset(statusWidth, if portrait or status == self.profileStatus then 22 else 36)
 	end
-	self.menuScene:layout(portrait, home, compactCareer, y / height)
+	if dock then
+		-- Status lives in the safe strip above the page, never over the dock or actions.
+		for i, status in { self.profileStatus, self.startStatus } do
+			status.Position = UDim2.fromOffset(0, -i * math.ceil(15 / scale))
+			status.Size = UDim2.fromOffset(usableWidth, math.ceil(15 / scale))
+			status.TextSize = math.ceil(10 / scale)
+		end
+	end
+	local bottom = if dock and not portrait then (floorY * scale - bleed.Y) / math.max(1, full.Height) else nil
+	self.menuScene:layout(portrait, home, compactCareer, y / height, bottom)
 	if settingsPage and not studio then
 		self:layoutSettingsPages(compactSettings, compactHeight)
 	elseif setup then
@@ -2994,7 +3043,7 @@ function Interface:layoutMenu(viewport)
 	elseif self.activeTab == "Academy" then
 		self.academyView:layout(compactAcademy, compactHeight)
 	elseif self.menuPage == "PlayerCareer" then
-		self.playerCareer:layout(compactCareer, compactHeight)
+		self.playerCareer:layout(compactCareer, if wideTouch then contentHeight else compactHeight, wideTouch)
 		self.pageEntry.PlayerCareer = self.playerCareer.entry
 	end
 	if self.menu.Visible then

@@ -38,12 +38,15 @@ function Style.action(control: TextButton, primary: boolean, role: string?)
 	Style.round(control, if buttonRole == "row" or buttonRole == "tab" then 4 else 5)
 	control.AutoButtonColor = false
 	control.BackgroundColor3 = if primary then Palette.signal else Palette.pine
-	control.BackgroundTransparency = if primary then 0 else 0.43
+	control.BackgroundTransparency = if primary
+		then 0
+		elseif buttonRole == "row" or buttonRole == "tab" then 0.9
+		else 0.52
 	control:SetAttribute("PleinAxeIdleTransparency", control.BackgroundTransparency)
-	if not primary then
+	if not primary and buttonRole == "secondary" then
 		local keyline = Instance.new("UIStroke")
 		keyline.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		keyline.Color, keyline.Transparency = Palette.rule, 0.7
+		keyline.Color, keyline.Transparency = Palette.rule, 0.83
 		keyline.Parent = control
 	end
 end
