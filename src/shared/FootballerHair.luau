@@ -8,14 +8,22 @@ local function gauss(x)
 end
 local function strand(g, scale, steps, path)
 	local prev
+	-- Transport the cross-section down the lock. A fixed world reference
+	-- flips when a bend crosses the axis and creates shiny broken facets.
+	local previousNormal
+	local p, d, flat = path(0)
+	local last = p
 	for k = 0, steps do
 		local t = k / steps
-		local p, d, flat = path(t)
-		local axis = (path(math.min(1, t + 0.015)) - path(math.max(0, t - 0.015))).Unit
+		local following, radius, aspect = path(math.min(1, (k + 1) / steps))
+		local diff = following - last
+		local axis = if diff.Magnitude > 1e-6 then diff.Unit else Vector3.yAxis
 		local reference = if abs(axis.X) < 0.93 then Vector3.xAxis else Vector3.zAxis
-		local normal = reference:Cross(axis).Unit
-		local across = axis:Cross(normal)
-		local ring = g:ring(if g.fibers then 5 else 6, function(a)
+		local tangent = if previousNormal then axis:Cross(previousNormal) else Vector3.zero
+		local across = if tangent.Magnitude > 0.01 then tangent.Unit else axis:Cross(reference:Cross(axis)).Unit
+		local normal = across:Cross(axis)
+		previousNormal = normal
+		local ring = g:ring(if g.fibers then 5 else 4, function(a)
 			local width = d * (1 + 0.07 * sin(3 * a + 17 * t))
 			return (p + (across * cos(a) + normal * sin(a) * flat) * width) * scale,
 				0.68 + 0.13 * sin(3 * a + 9 * t) + 0.12 * sin(t * math.pi)
@@ -26,6 +34,7 @@ local function strand(g, scale, steps, path)
 			g:cap(ring, false)
 		end
 		prev = ring
+		last, p, d, flat = p, following, radius, aspect
 	end
 	g:cap(prev, true)
 end
@@ -97,13 +106,13 @@ end
 -- Taper the boundary into short locks and break up the reflective crown.
 -- These are strips on the existing mesh, no extra parts or moving objects.
 local function feather(g, scale, cut, surface, sweep, length)
-	local count = if length < 0.5 then 23 else 36
+	local count = if length < 0.5 then 34 else 46
 	for i = 1, count do
 		local a = (i - 0.5) * 2.71 / count - 1.355 + 0.014 * sin(i * 83 + cut)
 		local lean = sweep + 0.078 * sin(i * 7.9 + cut) - 0.087 * a
 		local top = (0.18 + 0.073 * sin(i * 43.1) + 0.032 * cos(a * 14)) * length
-		local width = (0.016 + 0.004 * sin(57 * i)) * math.min(1, length + 0.34)
-		local fall = (0.0025 + 0.0024 * sin(i * 17 + cut) + 0.003 * cos(a * 4) ^ 2) * length
+		local width = (0.009 + 0.003 * sin(57 * i)) * math.min(1, length + 0.34)
+		local fall = (0.003 + 0.0034 * sin(i * 17 + cut) + 0.006 * cos(a * 4) ^ 2) * length
 		local prev
 		for k = 0, 3 do
 			local t = k / 3
@@ -111,12 +120,12 @@ local function feather(g, scale, cut, surface, sweep, length)
 			local p = surface(q, t * top)
 			local tangent = v(cos(q), 0, sin(q))
 			local normal = v(sin(q), 0.29 + t * 0.58, -cos(q)).Unit
-			local lift = (0.001 + 0.007 * sin(t * math.pi) - 0.004 * t) * length
+			local lift = (0.001 + 0.004 * sin(t * math.pi) - 0.003 * t) * length
 			local radius = width * (0.10 + sin(t * math.pi) * 0.9)
 			local row = {}
 			for j = -1, 1 do
 				local point = p + normal * (lift - abs(j) * radius * 0.34) + tangent * radius * j
-				point -= v(0, fall * (1 - t) ^ 3, 0)
+				point -= v(fall * 0.35 * sin(i * 2.3 + cut), fall, 0) * (1 - t) ^ 3
 				row[j + 2] = g:point(point * scale, 0.76 + 0.14 * cos(i + j))
 			end
 			if prev then
@@ -308,6 +317,15 @@ local function catalogue(g, scale, style, distant)
 		end
 		line -= math.max(-c, 0) ^ 1.18 * math.clamp(0.216 + line, 0, 0.174) + 0.024 * gauss((c + 0.50) / 0.23)
 		line += 0.003 * sin(31 * a + k) + hairline(a, style)
+		if style == 106 or style == 34 then
+			-- Expose the forehead and comb away from the temple.
+			line += front * ((if style == 106 then 0.052 else 0.024) - edge * 0.8 - 0.6 * hairline(a, style))
+		elseif style == 99 then
+			line += 0.038 * (1 - front)
+		end
+		if style == 106 then
+			line += 0.011 * front * gauss((s + 0.35) / 0.29) - 0.009 * gauss((s - 0.42) / 0.23)
+		end
 		local y = line + (0.410 - line) * sin(t * math.pi * 0.5)
 		local p = Geometry.skull(skull, y, a)
 		local loft = math.max(0, sin(math.pi * t))
@@ -315,8 +333,9 @@ local function catalogue(g, scale, style, distant)
 		local swept = if family == 3 or family == 5 then (s - center) * 0.053 * t else 0
 		local ridgeLine = if family == 5 then -0.034 * gauss((s - center - 0.3 * t) / 0.095) * front else 0
 		local wave = if family == 3 then 0.017 * sin(17 * t + a * 2 + k) else 0
-		local broad = if family == 8
-			then 0.112
+		local broad = if style == 57
+			then 0.008
+			elseif family == 8 then 0.112
 			elseif family == 7 then 0.048
 			elseif family == 6 then 0.032
 			else 0.007
@@ -332,15 +351,35 @@ local function catalogue(g, scale, style, distant)
 		if family == 8 then
 			rise += 0.023 * sin(5 * a + 2 * k) * loft
 		end
-		if family >= 6 and family <= 8 then
+		if style == 99 then
+			-- Lift the dense underlayer into the roots without hollowing
+			-- out the temples between individual twists.
+			rim += (0.011 + 0.012 * loft) * loft
+			rise += 0.029 * loft
+		elseif style == 57 then
+			-- A close fade with a raised, tightly coiled crown.
+			local band = math.clamp((y - 0.09 + 0.07 * front) * 6, 0, 1)
+			local ripple = sin(21 * a + 19 * t) * cos(16 * a - 27 * t)
+			rim = (0.007 + band * (0.012 + 0.005 * ripple)) * (1 - t * t)
+			rise = (0.026 * t + 0.012 * loft + 0.006 * ripple * loft) * band
+		elseif family >= 6 and family <= 8 then
 			local ripple = sin(17 * a + 19 * t + k) * cos(8 * a - 25 * t)
 			local texture = (0.014 * ripple + 0.008 * sin(33 * a + 5 * t)) * (1 - t)
 			rim += texture
 			rise += ripple * loft * 0.022
 		end
 		local shade = 0.74 + 0.22 * math.max(0, 1 - t * 7) + 0.16 * comb + 0.054 * sin(43 * a + 5 * t)
-		if family <= 2 then
+		if family <= 2 or style == 57 then
 			shade += 0.17 * (1 - math.min(1, t * 3.1))
+		end
+		if style == 106 or style == 34 then
+			-- Vary root density and flatten the temple edge on the swept styles.
+			local edgeWeight = math.max(0, 1 - t * 6)
+			rim *= 1 - 0.56 * edgeWeight
+			shade *= 0.92 - 0.22 * edgeWeight + 0.045 * sin(33 * a - 8 * t)
+			if style == 34 then
+				rise *= 0.79
+			end
 		end
 		local crown = math.clamp((y + 0.036) / 0.29, 0, 1)
 		rise *= 1 - (1 - crown) * (1 - front) * 0.91
@@ -362,17 +401,42 @@ local function catalogue(g, scale, style, distant)
 		prev = ring
 	end
 	g:cap(prev, true)
-	if not distant and family <= 5 then
+	if not distant and (family <= 5 or family == 12 or style == 106) then
 		feather(
 			g,
 			scale,
 			style,
 			envelope,
-			if family == 5 then -0.26 else center - 0.06,
+			if family == 5 then -0.26 elseif family == 12 then 0.10 else center - 0.06,
 			if family <= 2 then 0.45 else 1
 		)
 	end
-	if family <= 2 then
+	if style == 99 then
+		-- Short twists grow upwards and then drop, with staggered tips.
+		-- Both levels share the perimeter. The distant level omits inner rows.
+		for i = 1, (if distant then 15 else 52) do
+			local a = i * 2.399963
+			local outer = i <= 15
+			local h = if outer then 0.22 + 0.07 * cos(i * 7) else 0.32 + 0.54 * (i - 16) / 36
+			local fall = 0.053 + 0.019 * sin(i * 31.7) + 0.014 * cos(i * 3)
+			local front = math.max(cos(a), 0)
+			strand(g, scale, if distant then 5 else 10, function(t)
+				local q = a + 0.24 * t * sin(i * 6.1) + 0.039 * sin(11 * t + i)
+				local u = math.max(0.055, h - t * t * (if outer then 0.20 else 0.28))
+				local p = envelope(q, u)
+				local f = sin(t * math.pi)
+				local out = -0.010 + 0.023 * f + 0.035 * t + 0.004 * sin(18 * t + i * 3)
+				local r = (if distant then 0.031 else 0.018 + 0.003 * cos(i * 73)) * (1 + 0.13 * sin(23 * t + i))
+				return p + v(
+					sin(q) * out,
+					0.021 * f - fall * t ^ 3 * (if outer then 0.33 + 0.67 * front else 0.14),
+					-cos(q) * out
+				),
+					r * (1 - 0.55 * t ^ 7),
+					0.92
+			end)
+		end
+	elseif family <= 2 then
 		if distant then
 			return
 		end
@@ -407,8 +471,8 @@ local function catalogue(g, scale, style, distant)
 					then (0.018 + 0.019 * cos(a * 7 + k) + 0.027 * math.abs(a)) * t ^ 4
 					else 0
 				return p + v(sin(q) * 0.012 * lift, 0.010 * lift - tip, -cos(q) * (0.002 + 0.009 * lift)),
-					0.001 + (0.028 + 0.008 * sin(j)) * lift ^ 0.86,
-					0.43
+					0.001 + (0.022 + 0.006 * sin(j)) * lift ^ 0.86,
+					0.31
 			end)
 		end
 	elseif family <= 8 then
@@ -418,16 +482,19 @@ local function catalogue(g, scale, style, distant)
 		local n = if family == 6 then 66 + 3 * k else 93 + 4 * k
 		for j = 1, n do
 			local a = j * 2.39996
-			local u = 0.107 + 0.86 * (1 - math.sqrt(j / (n + 1)))
+			local u = if style == 57
+				then 0.21 + 0.72 * (1 - math.sqrt(j / (n + 1)))
+				else 0.107 + 0.86 * (1 - math.sqrt(j / (n + 1)))
 			local p = envelope(a, u)
 			local normal = v(sin(a), u * 2, -cos(a)).Unit
 			local tangent = v(cos(a), 0, sin(a))
-			local r = (if family == 7 then 0.034 else 0.045) * (0.94 + 0.18 * sin(j + k))
+			local r = (if style == 57 then 0.021 elseif family == 7 then 0.034 else 0.045)
+				* (0.94 + 0.18 * sin(j + k))
 			strand(g, scale, 7, function(t)
 				local phase = a + t * (4.4 + 0.46 * k)
 				local curl = tangent * cos(phase) + normal:Cross(tangent) * sin(phase)
-				return p + (curl * 0.83 + normal * (0.78 * sin(t * math.pi) - 0.85)) * r,
-					r * (0.14 + 0.34 * sin(t * math.pi)),
+				return p + (curl * 0.83 + normal * (0.72 * sin(t * math.pi) - 0.66)) * r,
+					r * (0.10 + 0.27 * sin(t * math.pi)),
 					0.74
 			end)
 		end
@@ -475,12 +542,12 @@ local function catalogue(g, scale, style, distant)
 		for j = 0, n - 1 do
 			local a = 2 * math.pi * j / n
 			local origin = envelope(a, 0.34)
-			local b = v(0.156 * sin(a), 0.521 - 0.096 * math.abs(sin(a)), 0.221)
+			local b = v(0.156 * sin(a), 0.485 - 0.096 * math.abs(sin(a)), 0.221)
 			if not distant then
 				strand(g, scale, 11, function(t)
 					return origin * (1 - t) ^ 2 + b * (2 * (1 - t) * t) + bind * t * t,
-						0.009 + 0.026 * sin(math.pi * t),
-						0.73
+						0.006 + 0.017 * sin(math.pi * t),
+						0.48
 				end)
 			end
 			strand(g, scale, if distant then 7 else 14, function(t)

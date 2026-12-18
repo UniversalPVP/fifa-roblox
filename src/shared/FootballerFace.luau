@@ -8,9 +8,9 @@ local v = Vector3.new
 local poses = {
 	-- lid, arch, brow head, jaw, smile
 	focus = { 0, 0, -0.002, 0, 0 },
-	effort = { 0.29, -0.005, -0.009, -0.010, -0.002 },
+	effort = { 0.21, -0.003, -0.008, -0.014, -0.002 },
 	disappointed = { 0.16, 0.002, 0.013, -0.004, -0.009 },
-	satisfied = { 0.12, 0.004, 0.002, -0.005, 0.014 },
+	satisfied = { 0.14, 0.003, 0.001, -0.012, 0.010 },
 	protest = { -0.06, 0.015, 0.011, -0.017, -0.003 },
 }
 
@@ -37,13 +37,14 @@ local function skinMask(size)
 			local crease = math.clamp(1 - math.abs(x - 0.075 + 0.44 * (y + 0.16)) * 54, 0, 1)
 				* math.clamp(1 - math.abs(y + 0.197) * 18, 0, 1)
 			local warmth = nose * math.max(0, 1 - x * 10) + 0.56 * orbit * under
-			local shade = orbit * (18 * arch + 14 * under)
+			local shade = orbit * (22 * arch + 19 * under)
 				+ 10 * crease
 				+ 13 * chin * math.max(0, 1 - x * 11)
 				+ 14 * math.clamp((x - 0.205) * 8, 0, 1)
 			local offset = (j * size + i) * 2
-			buffer.writeu8(mask, offset, shade)
-			buffer.writeu8(mask, offset + 1, 19 * warmth)
+			local mottling = math.noise(41 * x, 32 * y, 1.67)
+			buffer.writeu8(mask, offset, shade + 5 + 6 * mottling)
+			buffer.writeu8(mask, offset + 1, math.max(0, 20 * warmth + 6 * mottling))
 		end
 	end
 	pigment = mask
@@ -87,7 +88,7 @@ local function makePlate(style)
 				-- coiled hair. One shared chart regardless of haircut or tint.
 				local arc = math.noise(i * 0.115, j * 0.18, 7.83)
 				local bend = math.noise(i * 0.043, j * 0.061, 4.35)
-				shade = 164 + 39 * grain + 26 * math.cos(arc * 11 + bend * 8) + 52 * bend + 37 * arc
+				shade = 173 + 35 * grain + 38 * math.cos(arc * 11 + bend * 8) + 50 * bend + 44 * arc
 			elseif style == -1 then
 				-- Fine fibres and wider, slightly wavy locks share one atlas.
 				local u = i + 2.8 * math.sin(j * 0.047 + i * 0.063) + 0.7 * math.sin(0.13 * j)
@@ -153,25 +154,40 @@ local function makePlate(style)
 	sheet:WritePixelsBuffer(Vector2.zero, size, data)
 	return sheet
 end
-local roughness
-local function portraitMaterial(sheet)
-	if not roughness then
-		local size = Vector2.new(8, 8)
+local roughness = {}
+local function portraitMaterial(sheet, style)
+	local group = if style == -2 then "fabric" elseif style < 0 then "hair" else "face"
+	if not roughness[group] then
+		local side = if group == "face" then 64 else 8
+		local size = Vector2.new(side, side)
 		local map = Assets:CreateEditableImage({ Size = size })
 		if map then
-			map:DrawRectangle(
-				Vector2.zero,
-				size,
-				Color3.fromRGB(244, 244, 244),
-				0,
-				Enum.ImageCombineType.Overwrite
-			)
-			roughness = map
+			-- Neutral roughness maps shared by every complexion. Let the
+			-- floodlights pick out the bridge and cheekbones as the head turns.
+			local pixels = buffer.create(side * side * 4)
+			for j = 0, side - 1 do
+				local y = (0.5 - (j + 0.5) / side) * 0.86
+				for i = 0, side - 1 do
+					local x = math.abs((i + 0.5) / side - 0.5) * 0.8
+					local value = if group == "hair" then 192 elseif group == "fabric" then 244 else 199
+					if group == "face" then
+						local bridge = math.exp(-(x / 0.048) ^ 2 - ((y + 0.092) / 0.101) ^ 2)
+						local cheek = math.exp(-((x - 0.168) / 0.065) ^ 2 - ((y + 0.081) / 0.036) ^ 2)
+						local brow = math.exp(-(x / 0.18) ^ 2 - ((y - 0.086) / 0.06) ^ 2)
+						value -= math.floor(
+							53 * bridge + 44 * cheek + 36 * brow + math.noise(i * 0.7, j * 0.65, 7.2) * 12
+						)
+					end
+					buffer.writeu32(pixels, 4 * (j * side + i), 0xff000000 + value * 65793)
+				end
+			end
+			map:WritePixelsBuffer(Vector2.zero, size, pixels)
+			roughness[group] = map
 		end
 	end
 	return Assets:CreateSurfaceAppearanceAsync({
 		ColorMap = Content.fromObject(sheet),
-		RoughnessMap = if roughness then Content.fromObject(roughness) else nil,
+		RoughnessMap = if roughness[group] then Content.fromObject(roughness[group]) else nil,
 	})
 end
 local function dress(part, style)
@@ -190,7 +206,7 @@ local function dress(part, style)
 				local sheet = makePlate(style)
 				if sheet then
 					record.sheet = sheet
-					return portraitMaterial(sheet)
+					return portraitMaterial(sheet, style)
 				end
 				return nil
 			end)
@@ -324,7 +340,8 @@ function Face.step(head, clock, dt, worldTarget, still)
 	end
 	face.gaze = if still then gaze else face.gaze:Lerp(gaze, 1 - math.exp(-24 * dt))
 	-- Put the catchlight behind both lids for the closed part of a blink.
-	move(face, "Regard", face.gaze + v(0, 0, 0.016 * smooth((shut - 0.42) / 0.44)))
+	local closed = smooth((shut - 0.32) / 0.50)
+	move(face, "Regard", face.gaze * (1 - closed) + v(0, 0, 0.016 * closed))
 end
 
 local function animated(head, t, label, key, draw, tint)
@@ -461,7 +478,7 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 	end
 	local cut = Hair.make(head, hue, style, dir, factor, false, traits)
 	cut:SetAttribute("PortraitLayer", true)
-	local curled = style == 4 or style == 10 or style == 11 or (style >= 57 and style <= 80)
+	local curled = style == 4 or style == 10 or style == 11 or style == 99 or (style >= 57 and style <= 80)
 	dress(cut, if curled then -3 else -1)
 	if actor.matchKit then
 		local remote = Tailor.fit(head, head, "distant/" .. (traits.key or variant), "Visage distant", function(g)

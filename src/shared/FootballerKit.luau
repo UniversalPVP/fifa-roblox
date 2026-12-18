@@ -163,6 +163,9 @@ local function jersey(g, waist, style, armEase, gear)
 		g:sew(previous, inner, 3)
 		previous = inner
 	end
+	-- A high collar can expose the inside of the shirt on a slim neck.
+	-- Close the lower inner ring, below the visible collar and the throat.
+	g:cap(previous, true, 3)
 	-- Each sleeve shares its 24 armhole vertices with the bodice.
 	-- No overlapping shoulder pads when the arm swings across the chest.
 	for _, side in { -1, 1 } do
@@ -359,7 +362,7 @@ local function neck(g)
 	g:loft(24, {
 		{ 0.448, 0.168, 0.133, 0, -0.004 },
 		{ 0.506, 0.154, 0.121, 0, 0 },
-		{ 0.57, 0.148, 0.132, 0, 0.003 },
+		{ 0.57, 0.149, 0.143, 0, -0.002 },
 		{ 0.627, 0.129, 0.115, 0.10, -0.003 },
 		{ 0.663, 0.116, 0.104, 0.27, -0.009 },
 		{ 0.708, 0.109, 0.108, 0.55, -0.017 },
@@ -486,11 +489,13 @@ local function armShape(g, seam, reach, side)
 			1 - r[4]
 	end, false, seam)
 end
-local function legShape(g, delta, low, side, ratio)
+local function legShape(g, delta, low, side, ratio, match)
 	local y = -Pose.UpperLeg / 2 - delta
 	g:axis("Genou", v(0, y, 0))
 	g:axis("GenouFlex", v(0, y, 0))
-	g:loft(18, {
+	-- Preserve every longitudinal knee weight. In the pitch version only
+	-- reduce circumferential sampling, keeping the kneecap profile.
+	g:loft(if match then 12 else 18, {
 		{ if low then -0.415 else -0.251, 0.103, 0.119, 1 },
 		{ if low then -0.298 else -0.221, if low then 0.116 else 0.104, 0.123, 1 },
 		{ -0.19, 0.108, 0.122, 1 },
@@ -534,9 +539,9 @@ local function legShape(g, delta, low, side, ratio)
 	end)
 end
 
-local function sock(g, delta, guard, rise, side)
+local function sock(g, delta, guard, rise, side, match)
 	g:axis("Cheville", v(0, -Pose.LowerLeg / 2 + delta, 0))
-	g:loft(16, {
+	g:loft(if match then 12 else 16, {
 		{ -0.55, 0.067, 0.075, 1 },
 		{ -0.47, 0.073, 0.08, 0.61 },
 		{ -0.394, 0.073, 0.077, 0.04 },
@@ -975,10 +980,15 @@ function Kit.leg(model, thigh, shin, boot, actor, s, width)
 		actor,
 		model,
 		thigh,
-		(if height == 2 then "kneeLow" else "knee") .. s .. "/@" .. math.round(ratio * 20) .. key,
+		(if actor.matchKit then "pitch/" else "")
+			.. (if height == 2 then "kneeLow" else "knee")
+			.. s
+			.. "/@"
+			.. math.round(ratio * 20)
+			.. key,
 		"Jambe continue",
 		function(g)
-			legShape(g, delta, height == 2, s, ratio)
+			legShape(g, delta, height == 2, s, ratio, actor.matchKit)
 		end,
 		actor.skin,
 		skin,
@@ -989,10 +999,10 @@ function Kit.leg(model, thigh, shin, boot, actor, s, width)
 	Tailor.fit(
 		model,
 		shin,
-		"sock" .. s .. "/" .. height .. actor.gear.guard .. key,
+		(if actor.matchKit then "pitch/sock" else "sock") .. s .. "/" .. height .. actor.gear.guard .. key,
 		"Chaussette côtelée",
 		function(g)
-			sock(g, delta, actor.gear.guard, rise, s)
+			sock(g, delta, actor.gear.guard, rise, s, actor.matchKit)
 		end,
 		actor.color,
 		cloth,

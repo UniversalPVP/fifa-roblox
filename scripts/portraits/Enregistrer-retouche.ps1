@@ -38,6 +38,11 @@ try {
         foreach ($entry in ($edits[$id].PSObject.Properties | Sort-Object Name)) {
             $k = $entry.Name
             $val = $entry.Value
+            if ($k -cin @('skin', 'hair')) {
+                if ($val -isnot [string] -or $val -cnotmatch '^[0-9A-Fa-f]{6}$') { throw 'Couleur hexadecimale requise' }
+                $lines += ('        ' + $k + ' = "' + $val + '",')
+                continue
+            }
             if ($k -cnotmatch '^[A-Za-z]+$' -or ($k -cnotin $caps.Keys -and -not $keys.Contains('"'+$k+'"'))) { throw 'Reglage inconnu' }
             $max = if ($caps.ContainsKey($k)) { $caps[$k] } else { 21 }
             if ($val -isnot [int] -and $val -isnot [long]) { throw 'Entier requis' }
