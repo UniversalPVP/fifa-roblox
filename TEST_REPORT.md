@@ -1,5 +1,41 @@
 # Rapport de tests
 
+## Version 2.52.0 · Continuité des joueurs, portraits et commandes · 18 décembre 2026
+
+### Ce que j’ai testé dans Roblox Studio
+
+Essais locaux de Match rapide dans des copies Rojo. Profil de test déjà initié, entrée par Continuer puis Lancer le match. La copie de contrôle utilise `studio-replay-shot` pour reproduire des tirs sur le poteau et dans le but. Le moteur traite les contacts et les décisions. La trajectoire est imposée après la frappe, les buts ne sont donc pas des buts obtenus en jouant librement. Le jeu et la galerie livrés sont reconstruits sans ce dispositif.
+
+- **Tête isolée.** Sur le témoin 5120af3, 715 observations sur 2 159 dans le champ avaient une couche de tête active sur un acteur masqué. Après correction, quatre ralentis complets totalisent 1 663 images, dont un essai au format iPhone. Sur 9 607 observations dans le champ, aucune fuite de couche et aucun masque résiduel. Une observation correspond à un personnage sur une image, arbitres inclus. Le test vérifie les transparences et la projection, sans reconnaissance d’image.
+- **Raccords.** Avant correction, 89 écarts supérieurs à 0,15 stud entre la nuque et le torse, tous hors champ, maximum 0,958. Après correction, deux fenêtres de dix secondes à 22 joueurs donnent 27 412 et 40 920 observations, dont des phases de jeu, de but et de six mètres. Aucun écart au-dessus du seuil, maximum 0,000113 stud. Sur un autre ralenti, 407 raccords contrôlés sur 310 images, dérive maximale 0,000070 stud. Le ballon est dans le champ sur les 310 images. 163 os ont changé de pose, dont neuf ourlets.
+- **Lecture et retour.** Ralenti plein écran de but, incrustation après poteau, passage de célébration et passage du ralenti en cliquant sur Passer. Dans ce dernier cas, après 420 ms, plein écran fermé, pause disponible et zéro pièce des footballeurs masquée localement. Retour par Pause puis Retour au menu. Le test de l’accueil a d’abord accepté une page dont le parent était masqué. Il exige désormais le menu visible. Essai négatif volontaire en match avec le message « Accueil requis », puis réussite après retour.
+- **Portraits.** Les quatre modèles se chargent par la composition ordinaire en 4-3-3 sans surcharge d’aperçu. Vérification des codes ENC 11 et 10, POR 9 et WES 10, des identifiants et des coupes 99, 57, 34 et 106. Vues de contrôle de face et de trois quarts, caméra et éclairage temporaires, mêmes réglages pour le témoin et le comparatif. Le contrôle numérique des 120 coupes vérifie la génération des deux résolutions et la liaison des matériaux. Il ne valide pas visuellement chaque coupe. Test de 22 doublures de chaque type, 110 expressions et 22 clignements. Sur une copie de travail, la réédition de la mâchoire a conservé les teintes hexadécimales.
+- **Atelier.** 20 paramètres de relief, 420 valeurs, 200 entrées incorrectes refusées, 3 566 fiches parcourues. 12 configurations avec tenue, 600 poses et 3 600 raccords de coudes, genoux et chevilles, erreur maximale inférieure à 0,000001 stud. En interface, modification de la forme du visage, vue de profil et application au brouillon de carrière.
+- **Navigation.** Souris, flèches, Entrée et retour au clavier. Au basculement clavier vers tactile, un ancien focus recréait l’avertissement de sélection invalide. Après correction, répétition sur deux téléphones simulés puis retour au PC sans cet avertissement. Accueil testé à 2 531 × 1 124, 749 × 388, 388 × 762, 705 × 338 et 359 × 718. Six rubriques, une seule sélection, libellés ajustés, aucun chevauchement détecté entre rubriques, lancement et configuration. Clics de contrôle sur les six rubriques en simulation, changement d’orientation dans l’atelier, reprise, passe et pause.
+
+### Performances mesurées
+
+Mesures client sans enregistrement vidéo pendant les chronométrages. Les séries « retouch » et « finalB » ont le même code de match, avec des retouches de cadrage et de focus du menu. Les scènes du match continuent à évoluer après la reprise. Ces mesures locales ne sont pas un benchmark reproductible sur d’autres PC.
+
+| Mesure | 2.51 | 2.52 |
+|---|---:|---:|
+| Triangles visibles en plan large, deux onze fixes | 214 242 | 201 294 (−6,0 %) |
+| Triangles des deux niveaux de détail réunis | 501 155 | 491 720 |
+| Médiane des triangles d’ombres en match, première série comparable | 1 041 549 | 817 169 |
+| CPU / GPU médians, même série (ms) | 4,75 / 5,44 | 4,86 / 5,06 |
+| Images/s sur six secondes en jeu actif | 132,7 | 133,2 puis 154,5 |
+| Temps d’image au 95e centile en jeu actif (ms) | 8,99 | 8,76 puis 7,91 |
+| But, 95e centile en plan large (ms) | 15,18 et 14,91 | 14,88, 15,71, 12,98 et 13,93 |
+| But, maximum des dix premières images de retour (ms) | 19,10 et 22,80 | 18,26, 20,32, 17,47 et 20,19 |
+
+Les quatre mesures finales de lecture de but n’ont aucune image au-dessus de 33 ms. Poteau en incrustation, 158 images, 95e centile de 21,28 ms. Les essais intermédiaires en charge ont atteint 72,3 ms pendant la lecture et 52,4 ms au retour. La fermeture d’instances de Studio et les variations de mémoire influencent les comparaisons. Les échantillons MicroProfiler sont courts et le coût cumulé des marqueurs de mouvement client et serveur est passé de 1,38 à 1,65 ms par image sur la première comparaison. Pas de conclusion de gain CPU général, de baisse garantie de mémoire ou de stabilité permanente à 60 images/s. La dernière mesure « finalB » inclut un six mètres.
+
+### Limites
+
+Les portraits restent stylisés. Seules quatre fiches ont reçu une direction individuelle sur cette passe. Les autres profitent de la géométrie commune. Les mèches, les expressions et les marquages des tenues gardent des limites de détail en très gros plan. Les contrôles géométriques ne prouvent pas l’absence de toute intersection. Aucun téléphone physique, manette réelle, match entier, test de persistance en ligne ou parcours multijoueur pendant cette passe. Les simulateurs tournent sur le PC. Pas d’ouverture de packs ni de publication publique.
+
+Les quatre clips muets et les captures de contrôle sont dans le dossier local d’envoi. Mesures complètes dans `tests/results/studio-2.52.0.json`. Les scripts `studio-neck-live`, `studio-replay-layers`, `studio-portrait-bindings` et `studio-menu-dock` sont destinés au client de Studio. Compilation Luau, Selene et formatage contrôlés sur les fichiers Luau modifiés.
+
 ## Version 2.51.0 · Relief des visages, silhouettes et tenues · 18 décembre 2026
 
 ### Ce qui change

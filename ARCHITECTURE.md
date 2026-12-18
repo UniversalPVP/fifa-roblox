@@ -1,5 +1,12 @@
 # Architecture
 
+## Continuité du personnage et interfaces · 2.52.0
+
+- En jeu, `MotionPlayback` garde la pose complète pour le radar et l’enregistreur. Hors champ, la mise à jour des pièces peut attendre trois intervalles de pose. Une racine déplacée entre deux rendus par la réplication force le recalage immédiat de toute la chaîne. Le joueur contrôlé en est toujours exempté. La simulation, le débit des messages et le chronomètre restent inchangés.
+- Le masque de `Replay` mémorise les deux versions de la tête, y compris les éléments invisibles en préparation. La visibilité locale appartient au ralenti, la transparence des détails à `MatchKits`. Le rendu conserve les deux échantillons voisins, décode d’abord les racines et la balle, puis les articulations des acteurs visibles après calcul de la caméra. Le cache des articulations est propre à chaque échantillon et invalidé à chaque décodage. La pose interpolée sert aussi au squelette des vêtements. Pour contrôler le passage en plein écran, utiliser `studio-replay-layers`, `studio-replay-joints` et `studio-replay-sample` séparément.
+- `MenuRail` réemploie les six contrôles et les abonnements existants. La surface utile est celle du GUI dans la zone sûre. La limite inférieure transmise à `MenuClubCameras` est ramenée au plein écran, y compris les marges. La carrière garde le formulaire et le joueur côte à côte en paysage, puis les superpose verticalement en portrait. Vérifier `studio-menu-dock` après changement d’orientation et retour au PC.
+- Les corrections par joueur passent par `scripts/portraits/edits.json` et `PortraitEdits`. Lors de la régénération, le script conserve les couleurs hexadécimales. Le format des apparences et les profils sauvegardés ne changent pas.
+
 ## Silhouettes et tenues · 2.51.0
 
 Le format 4 de `PlayerDesign` prolonge le format 3 avec les vingt valeurs de `Design.relief` dans l’ordre des quatre pages. Une valeur neutre correspond à 11. Les anciennes fiches gardent leur représentation lorsqu’elles sont relues et réencodées sans changement. Ne pas réordonner les champs existants. `ClubPortraits` dérive les quinze valeurs absentes du format de portrait initial avant de lire les corrections individuelles. `PortraitData.Fields` décrit les données générées et conserve son ordre et sa taille.
