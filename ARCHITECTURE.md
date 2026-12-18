@@ -1,5 +1,13 @@
 # Architecture
 
+## Étude des profils · 2.54.0
+
+`PortraitContours` identifie uniquement les quatre fiches pilotes par leur identifiant. La clef de cache comprend cet identifiant. `FootballerFaceGeometry` relie col, nuque, dessous du menton et voûte sur une seule peau. La face antérieure rejoint la surface qui porte le bord des lèvres. Les côtés utilisent une interpolation cubique jusqu'au crâne. Pour ces fiches, `FootballerKit` omet le deuxième cou. Les deux niveaux de détail du visage portent `BaseCou` autour de l'attache inverse de la tête. Le niveau proche ajoute `BaseCouFlex` à mi-angle. `FootballerSkeleton` recherche ces surfaces sous la tête pendant la création du cache seulement.
+
+`PortraitHair` réserve le volume des cheveux au-dessus du dégradé. Les cartes de peau -5 et -6 sont produites localement sur la même projection angulaire que `fadeUV`. Le modèle distant reste simplifié. La coiffure seule ne sélectionne aucun des quatre visages. Le serveur, les données de carrière et les formats de sauvegarde sont inchangés.
+
+Pour reproduire les contrôles, exécuter `tests/studio-profile-seams.luau` côté client. Le comparatif `tests/studio-profile-comparison.luau` attend une copie locale 2.53 avec `ReplicatedStorage.Essai` contenant les modules 2.54. Les attributs `Index`, `Angle`, `Turn` et `Tilt` de `workspace.Etude` pilotent le sujet, la rotation du corps et les deux rotations de tête en radians. La caméra de diagnostic en match doit précéder la sélection du niveau de détail de `PleinAxeFit`.
+
 ## Visages et tenues · 2.53.0
 
 Le relief et les traits colorés utilisent la même ouverture de paupière et les mêmes bords de lèvres dans `FootballerFaceGeometry`. L’ouverture est aussi un poids de peau et doit rester comprise entre 0 et 1. `FootballerFace.step` reste le seul pilote de ces expressions. La moustache suit les commissures. Les textures et le nombre de couches du visage sont inchangés.

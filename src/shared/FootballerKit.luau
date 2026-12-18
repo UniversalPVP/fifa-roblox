@@ -1,6 +1,7 @@
 local Pose = require(script.Parent.AthletePose)
 local Tailor = require(script.Parent.GarmentMesh)
 local Print = require(script.Parent.ShirtPrint)
+local Contours = require(script.Parent.PortraitContours)
 local Kit = {}
 -- Unprinted knits use vertex ribbing. The stock Fabric map stretches on uncharted cuffs.
 local skin, cloth = Enum.Material.SmoothPlastic, Enum.Material.Plastic
@@ -390,7 +391,21 @@ end
 
 function Kit.torso(model, driver, actor, shortColor, width, arms, legs, head)
 	local neckWidth = actor.shape.neck
-	fitSkin(actor, model, driver, "neck", "Cou sculpté", neck, actor.skin, skin, neckWidth, nil, { Nuque = head })
+	if not Contours.get(model:GetAttribute("PortraitKey")) then
+		fitSkin(
+			actor,
+			model,
+			driver,
+			"neck",
+			"Cou sculpté",
+			neck,
+			actor.skin,
+			skin,
+			neckWidth,
+			nil,
+			{ Nuque = head }
+		)
+	end
 	local grade = math.round((width / actor.shape.trunk - 1) * 50) * 2
 	local gear = actor.gear
 	local style = if gear.collar > 1

@@ -1,5 +1,24 @@
 # Rapport de tests
 
+## Version 2.54.0 · Profils, nuques et dégradés · 19 décembre 2026
+
+### Observations et corrections
+
+Le premier essai amincissait excessivement le menton. La tête et le cou continuaient à se couper sous l'oreille. Cet essai a été rejeté. Une surface unique descend maintenant jusqu'au col. Les essais suivants ont révélé un pli horizontal, des tempes en relief et une démarcation dans les cheveux courts. Les côtés de la mâchoire et l'arrière du crâne suivent maintenant des courbes distinctes. Le dégradé est dessiné sur la peau. Les petites boucles en volume de Montel sont limitées au sommet. Le mode Visage nu masque aussi le dégradé.
+
+### Vérifications locales dans Roblox Studio sur PC
+
+- Témoin c5f4a02 et nouveaux modèles côte à côte dans les mêmes poses. Inspection des quatre profils de face, de côté et de trois quarts arrière. Clip en rotation avec inclinaison de la tête, posture d'attente et expression d'effort. Les vues rapprochées de contrôle utilisent une caméra temporaire. Une première caméra d'essai placée après le choix du niveau de détail montrait la tête distante. L'ordre a été corrigé pour les prises livrées.
+- `studio-profile-seams` vérifie les arêtes des anneaux du col au crâne, les normales et l'ordre des sections. Pour chaque joueur, 61 poses avec rotation et inclinaison, deux niveaux de détail, modèle et copie. Aucun écart supérieur à 0,001 radian sur les 976 contrôles d'orientation du raccord. Le joueur témoin hors sélection conserve son cou habituel.
+- Galerie séparée, recherche des quatre fiches, visage nu, restauration, coupe suivante, modification de la mâchoire et réinitialisation. Les quatre joueurs retrouvent leur état initial. Au minimum, au réglage de départ et au maximum, la largeur mesurée sur les sommets de chaque mâchoire augmente dans cet ordre. Après correction de l'éditeur, comparaison des 36 496 sommets des surfaces peau et cheveux par défaut entre les deux constructions d'essai, sur les deux niveaux de détail. Positions, normales, couleurs, articulations et poids identiques.
+- `studio-portrait-bindings` retrouve les quatre titulaires attendus. `studio-relief` contrôle 420 pas sur 20 paires et rejette 200 entrées incorrectes. Les clefs de 3 566 fiches se construisent. Le test de construction des deux onze par défaut relève 440 maillages sans secours. Les nombres de triangles des cheveux détaillés vont de 2 340 à 17 058 sur les quatre cas. La coupe torsadée est la plus coûteuse, avec 1 342 triangles en plan large.
+- Match rapide dans deux copies locales avec introduction déjà validée et équipes présélectionnées. Continuer, lancement, engagement, suivi des joueurs, pause et retour au menu. Les trois profils de Real Encinar contre Westmere City, puis celui de Torreira contre Encinar, ont été observés en match. Sur 8 secondes de suivi de Montel, 820 images sur 820 utilisent le visage détaillé. Un adversaire passe brièvement au premier plan.
+- `studio-neck-live`, deux périodes de 10 secondes. ENC–WES, 995 images et 21 890 contrôles, dont une phase de but. ENC–POR, 504 images et 11 088 contrôles, dont une remise en jeu. Aucune séparation au-delà du seuil de 0,15 stud entre les attaches de tête et de torse. Maximum mesuré inférieur à 0,000117 stud. Aucun décalage entre les états de visibilité de la tête et du maillot. Aucun avertissement ou erreur dans les relevés client finaux. Données dans `tests/results/studio-2.54.0.json`.
+
+### Limites
+
+Ces relevés portent sur des séquences de jeu et des poses préparées, sans match entier, validation sur téléphone, partie publiée ou essai de toutes les retouches combinées. Le contrôle de l'attache ne mesure pas tous les contacts entre la peau et les vêtements. Les tresses présentent encore des reflets marqués en gros plan. Les quatre visages restent des interprétations stylisées avec leurs noms fictifs. Aucun déploiement sur les autres fiches.
+
 ## Version 2.53.0 · Portraits et maillots · 19 décembre 2026
 
 ### Contrôles dans Roblox Studio sur PC

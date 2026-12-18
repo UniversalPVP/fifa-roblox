@@ -5,7 +5,18 @@ function Skeleton.update(model, poses)
 	local links = handles[model]
 	if not links then
 		links = {}
-		for _, part in model:GetChildren() do
+		local surfaces = model:GetChildren()
+		-- Portraits travel with the head for LOD swaps and replays.
+		-- Include both skinned collars once when binding this rig.
+		local head = model:FindFirstChild("Tête")
+		if head then
+			for _, layer in head:GetChildren() do
+				if layer:GetAttribute("RelativeSocket") then
+					table.insert(surfaces, layer)
+				end
+			end
+		end
+		for _, part in surfaces do
 			local socket = part:GetAttribute("RelativeSocket")
 			if not socket then
 				continue

@@ -1,0 +1,343 @@
+{
+  "version": "2.54.0",
+  "baseline": "c5f4a02",
+  "date": "2026-12-19",
+  "studio": "Windows, Local Play, Studio. Profiles completed intro in QA copies only. Team default 17 vs 9 / 17 vs 137.",
+  "sha256": "2CCE104D6A8CA66927E8ECB2D802E5CE2D8374B500A9DEFB8F14A91ACAD06278",
+  "seams": {
+    "players": [
+      {
+        "player": "Kaito Toriyama",
+        "key": "J1390649",
+        "far": 288,
+        "hair": 17058,
+        "near": 2392
+      },
+      {
+        "player": "Mario Montel",
+        "key": "J342229",
+        "far": 288,
+        "hair": 2340,
+        "near": 2392
+      },
+      {
+        "player": "Vasco Torreira",
+        "key": "S137-07",
+        "far": 288,
+        "hair": 5168,
+        "near": 2340
+      },
+      {
+        "player": "Joe Barlow",
+        "key": "J418560",
+        "far": 288,
+        "hair": 7513,
+        "near": 2340
+      }
+    ],
+    "control": "Ryan Harlock",
+    "broken": 0,
+    "samples": 976,
+    "maximumAngleError": 0
+  },
+  "bindings": [
+    {
+      "number": 11,
+      "player": "Kaito Toriyama",
+      "key": "J1390649",
+      "slot": 11,
+      "loaded": true,
+      "match": true,
+      "club": "ENC",
+      "cut": 99
+    },
+    {
+      "number": 10,
+      "player": "Mario Montel",
+      "key": "J342229",
+      "slot": 10,
+      "loaded": true,
+      "match": true,
+      "club": "ENC",
+      "cut": 57
+    },
+    {
+      "number": 9,
+      "player": "Vasco Torreira",
+      "key": "S137-07",
+      "slot": 9,
+      "loaded": true,
+      "match": true,
+      "club": "POR",
+      "cut": 34
+    },
+    {
+      "number": 10,
+      "player": "Joe Barlow",
+      "key": "J418560",
+      "slot": 10,
+      "loaded": true,
+      "match": true,
+      "club": "WES",
+      "cut": 106
+    }
+  ],
+  "regression": {
+    "minDelta": 0.0013699978590011597,
+    "pairs": 20,
+    "steps": 420,
+    "rejected": 200,
+    "recipes": 3566
+  },
+  "gallery": {
+    "J342229": {
+      "orig": [
+        "J342229",
+        57,
+        -5,
+        true
+      ],
+      "bare": [
+        57,
+        4,
+        false
+      ],
+      "change": [
+        58,
+        4,
+        true
+      ],
+      "jawKey": true,
+      "restore": true
+    },
+    "J1390649": {
+      "orig": [
+        "J1390649",
+        99,
+        -6,
+        true
+      ],
+      "bare": [
+        99,
+        4,
+        false
+      ],
+      "change": [
+        100,
+        4,
+        true
+      ],
+      "jawKey": true,
+      "restore": true
+    },
+    "S137-07": {
+      "orig": [
+        "S137-07",
+        34,
+        -6,
+        true
+      ],
+      "bare": [
+        34,
+        4,
+        false
+      ],
+      "change": [
+        35,
+        4,
+        true
+      ],
+      "jawKey": true,
+      "restore": true
+    },
+    "J418560": {
+      "orig": [
+        "J418560",
+        106,
+        4,
+        true
+      ],
+      "bare": [
+        106,
+        4,
+        false
+      ],
+      "change": [
+        107,
+        4,
+        true
+      ],
+      "jawKey": true,
+      "restore": true
+    }
+  },
+  "galleryFields": [
+    "cut",
+    "complexion",
+    "hairPresent"
+  ],
+  "jawWidthMinDefaultMax": {
+    "S137-07": [
+      0.2637978792190552,
+      0.2817688286304474,
+      0.29434850811958313
+    ],
+    "J342229": [
+      0.2625073194503784,
+      0.2786811888217926,
+      0.2966521382331848
+    ],
+    "J418560": [
+      0.27269086241722107,
+      0.2906618118286133,
+      0.2996473014354706
+    ],
+    "J1390649": [
+      0.24549581110477448,
+      0.2580755054950714,
+      0.2760464549064636
+    ]
+  },
+  "releaseComparison": {
+    "vertices": 36496,
+    "shapes": 16,
+    "triangles": 60649
+  },
+  "neck": {
+    "seconds": 10,
+    "fixture": "ENC-WES",
+    "result": {
+      "actors": 22,
+      "neck": 0.00011277198791503906,
+      "wrong": 0,
+      "frames": 995,
+      "first": [],
+      "bad": [],
+      "seen": {
+        "Goal": 6380,
+        "?": 154,
+        "Playing": 15356
+      },
+      "broken": 0,
+      "calc": 21890,
+      "skull": 0.09298061579465866,
+      "hair": 0.16997362673282623
+    },
+    "layers": {
+      "A10": {
+        "close": 1,
+        "collar": "0, 0, 0, 0.999234319, 0.00372239947, 0.0389453173, -1.5437603e-05, 0.995500803, -0.0947532356, -0.0391227901, 0.0946800262, 0.994738817",
+        "hair": 7513,
+        "key": "J418560",
+        "far": 0,
+        "wideHead": 644,
+        "wideHair": 602,
+        "skin": 5808,
+        "texture": 4
+      },
+      "H11": {
+        "close": 1,
+        "collar": "0, 0, 0, 0.999987245, -0.00022276165, -0.00520575047, 1.7400831e-05, 0.999222636, -0.0394237638, 0.00521057844, 0.0394231081, 0.999209881",
+        "hair": 17058,
+        "key": "J1390649",
+        "far": 0,
+        "wideHead": 644,
+        "wideHair": 1342,
+        "skin": 5804,
+        "texture": -6
+      },
+      "H10": {
+        "close": 1,
+        "collar": "0, 0, 0, 0.996886253, -3.25962901e-09, -0.0788529515, -2.79396772e-09, 1, -9.31322575e-10, 0.0788529515, -9.31322575e-10, 0.996886253",
+        "hair": 2340,
+        "key": "J342229",
+        "far": 0,
+        "wideHead": 644,
+        "wideHair": 406,
+        "skin": 5820,
+        "texture": -5
+      }
+    }
+  },
+  "neck2": {
+    "seconds": 10,
+    "fixture": "ENC-POR",
+    "result": {
+      "actors": 22,
+      "neck": 0.00011641102901194245,
+      "wrong": 0,
+      "frames": 504,
+      "first": [],
+      "bad": [],
+      "seen": {
+        "Playing": 7370,
+        "?": 66,
+        "Kickoff": 3652
+      },
+      "broken": 0,
+      "calc": 11088,
+      "skull": 0.09119566529989243,
+      "hair": 0.14693427085876465
+    },
+    "layers": {
+      "A09": {
+        "close": 1,
+        "collar": "0, 0, 0, 0.999723256, 0.000786297023, 0.0235160068, 7.20471144e-06, 0.999431193, -0.0337244868, -0.0235292427, 0.0337153561, 0.999154568",
+        "hair": 5168,
+        "key": "S137-07",
+        "far": 0,
+        "wideHead": 644,
+        "wideHair": 404,
+        "skin": 5808,
+        "texture": -6
+      },
+      "H11": {
+        "close": 1,
+        "collar": "0, 0, 0, 0.996962965, -0.00308249518, -0.0778223276, 3.67723405e-05, 0.999234974, -0.0391082428, 0.0778834522, 0.0389865339, 0.996200323",
+        "hair": 17058,
+        "key": "J1390649",
+        "far": 0,
+        "wideHead": 644,
+        "wideHair": 1342,
+        "skin": 5804,
+        "texture": -6
+      },
+      "H10": {
+        "close": 1,
+        "collar": "0, 0, 0, 0.99711287, 0.00306559354, 0.0758828521, -2.81631947e-05, 0.999199808, -0.0399972349, -0.0759446025, 0.0398794711, 0.996315002",
+        "hair": 2340,
+        "key": "J342229",
+        "far": 0,
+        "wideHead": 644,
+        "wideHair": 406,
+        "skin": 5820,
+        "texture": -5
+      }
+    }
+  },
+  "h10": {
+    "near": 820,
+    "frames": 820,
+    "moved": 64.35036831186153
+  },
+  "defaultSquadConstruction": {
+    "elapsed": 7.45262559999901,
+    "total": 457391,
+    "n": 440,
+    "failed": 0,
+    "arms": 29920,
+    "boots": 20768,
+    "wide": 201294,
+    "hair": 7730
+  },
+  "warningsAndErrors": {
+    "comparison": [],
+    "firstPlay": [],
+    "secondPlay": [],
+    "gallery": []
+  },
+  "limits": [
+    "No full match, no phone or live deployment. Temporary diagnostic camera for close-ups.",
+    "Gallery changes after first fixture. Vertex comparison checks default skin and hair on all four portraits, both LODs."
+  ]
+}

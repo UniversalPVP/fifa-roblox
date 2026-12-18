@@ -1,5 +1,6 @@
 local Geometry = require(script.Parent.FootballerFaceGeometry)
 local Garment = require(script.Parent.GarmentMesh)
+local PortraitHair = require(script.Parent.PortraitHair)
 local Hair = {}
 local v = Vector3.new
 local sin, cos, abs = math.sin, math.cos, math.abs
@@ -775,6 +776,7 @@ function Hair.band(head, style, scale, traits, choice, accent)
 	end, color, Enum.Material.Plastic, 1, if choice == 4 then "accent" else nil)
 end
 function Hair.make(head, color, style, sweep, scale, distant, traits)
+	local custom = traits and traits.contour and traits.contour.cut == style
 	local dir = if style == 2 or style == 3 then sweep else 1
 	return Garment.fit(
 		head,
@@ -786,6 +788,10 @@ function Hair.make(head, color, style, sweep, scale, distant, traits)
 			.. (if traits then traits.hairKey or "" else ""),
 		if distant then "Coupe distante" else "Coiffure",
 		function(g)
+			if custom then
+				PortraitHair.build(g, scale, style, distant, traits, color)
+				return
+			end
 			Geometry.custom(g, traits, scale)
 			if traits and traits.profileLift then
 				local warp = g.warp
@@ -804,7 +810,7 @@ function Hair.make(head, color, style, sweep, scale, distant, traits)
 			end
 			hair(g, style, dir, scale, distant)
 		end,
-		color,
+		if custom then Color3.new(1, 1, 1) else color,
 		Enum.Material.SmoothPlastic,
 		1
 	)

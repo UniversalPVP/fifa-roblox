@@ -50,7 +50,60 @@ local function skinMask(size)
 	pigment = mask
 	return mask
 end
+-- A close fade is stubble in the skin chart. No separate rim around
+-- the ear, no radial displacement on the temples or the nape.
+local function closeFade(style)
+	local w, h = 344, 224
+	local size = Vector2.new(w, h)
+	local sheet = Assets:CreateEditableImage({ Size = size })
+	if not sheet then
+		return nil
+	end
+	local data = buffer.create(w * h * 4)
+	local mask = skinMask(208)
+	local rng = Random.new(573)
+	for i = 0, w - 1 do
+		local a = (i + 0.5) * math.pi / w
+		local side = math.clamp((a - 0.79) / 0.32, 0, 1)
+		local nape = math.clamp((a - 1.6) / 1.28, 0, 1)
+		local temple = math.clamp((a - 0.92) / 0.093, 0, 1)
+		local line = 0.170 + 0.007 * math.sin(5 * a) - 0.103 * temple - 0.013 * side - 0.208 * nape
+		local spread = 0.017 + 0.142 * side + 0.124 * nape
+		if style ~= -5 then
+			line = 0.197 + 0.012 * math.sin(5 * a) - 0.168 * temple - 0.197 * nape
+			spread = 0.033 + 0.111 * side + 0.078 * nape
+		end
+		local u = math.clamp(math.floor(104 + math.sin(math.min(a, 1.56)) * 76), 0, 207)
+		for j = 0, h - 1 do
+			local y = (0.5 - (j + 0.5) / h) * 0.86
+			local grain = rng:NextNumber()
+			local f = math.clamp((y - line + 0.007 * (grain - 0.5)) / spread, 0, 1)
+			local d = f * f * (3 - 2 * f)
+			local k = 2 * (208 * math.floor(j * 208 / h) + u)
+			local skin = 254 - buffer.readu8(mask, k) - 6 * grain
+			local warm = buffer.readu8(mask, k + 1)
+			local fine = math.noise(0.38 * i, 0.41 * j, 19)
+			local shade = math.clamp(
+				skin * (1 - d)
+					+ d * (if style == -5 then 32 + 46 * grain + 41 * fine else 29 + 21 * grain + 29 * fine)
+					- 250 * d * (1 - d) * (grain - 0.45),
+				12,
+				255
+			)
+			local o = 4 * (i + j * w)
+			buffer.writeu8(data, o, shade)
+			buffer.writeu8(data, o + 1, math.min(255, shade * (1 + 0.33 * d) - warm * (1 - d)))
+			buffer.writeu8(data, o + 2, math.min(255, shade * (1 + 0.59 * d) - 0.75 * warm * (1 - d)))
+			buffer.writeu8(data, o + 3, 255)
+		end
+	end
+	sheet:WritePixelsBuffer(Vector2.zero, size, data)
+	return sheet
+end
 local function makePlate(style)
+	if style <= -5 then
+		return closeFade(style)
+	end
 	if style == -2 then
 		local size = Vector2.new(8, 8)
 		local image = Assets:CreateEditableImage({ Size = size })
@@ -62,7 +115,7 @@ local function makePlate(style)
 	local facial = if style >= 4 then (style - 4) % 4 else style
 	local moustache = if style >= 4 then math.floor((style - 4) / 4) % 3 else (if style > 0 then 2 else 0)
 	local mark = if style >= 4 then math.floor((style - 4) / 12) else 0
-	local fibers = style == -1 or style == -3
+	local fibers = style == -1 or style == -3 or style == -4
 	local w, h = if fibers then 384 else 208, if fibers then 96 else 208
 	local size = Vector2.new(w, h)
 	local sheet = Assets:CreateEditableImage({ Size = size })
@@ -83,7 +136,9 @@ local function makePlate(style)
 			local grain = rng:NextNumber()
 			local shade = 249 + 6 * grain
 			local warm = 0
-			if style == -3 then
+			if style == -4 then
+				shade = 210 + 42 * grain + 15 * math.noise(i * 0.5, j * 0.4, 9)
+			elseif style == -3 then
 				-- Short irregular waves instead of long parallel fibres on
 				-- coiled hair. One shared chart regardless of haircut or tint.
 				local arc = math.noise(i * 0.115, j * 0.18, 7.83)
@@ -156,7 +211,7 @@ local function makePlate(style)
 end
 local roughness = {}
 local function portraitMaterial(sheet, style)
-	local group = if style == -2 then "fabric" elseif style < 0 then "hair" else "face"
+	local group = if style == -2 then "fabric" elseif style < 0 and style > -5 then "hair" else "face"
 	if not roughness[group] then
 		local side = if group == "face" then 64 else 8
 		local size = Vector2.new(side, side)
@@ -224,6 +279,12 @@ local function dress(part, style)
 	elseif record.waiting then
 		table.insert(record.waiting, part)
 	elseif record.material then
+		if part:GetAttribute("VertexPigment") then
+			-- A SurfaceAppearance colour map would erase the tint of the scalp fade.
+			part.TextureContent = Content.fromObject(record.sheet)
+			part:SetAttribute(if style < 0 and style > -5 then "HairFibers" else "Complexion", style)
+			return
+		end
 		local material = record.material:Clone()
 		material.Color = part.Color
 		local previous = part:FindFirstChildOfClass("SurfaceAppearance")
@@ -232,7 +293,7 @@ local function dress(part, style)
 		end
 		material.Parent = part
 		if style ~= -2 then
-			part:SetAttribute(if style < 0 then "HairFibers" else "Complexion", style)
+			part:SetAttribute(if style < 0 and style > -5 then "HairFibers" else "Complexion", style)
 		end
 	end
 end
@@ -449,6 +510,12 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 	if driversOnly then
 		return head
 	end
+	if traits.contour and (actor.hideHair or style ~= traits.contour.cut) then
+		traits.bare = true
+		traits.surfaceKey ..= "/bare"
+		traits.key ..= "/bare"
+	end
+	local collar = if traits.contour then { BaseCou = torso } else nil
 	local surface = Tailor.fit(
 		head,
 		head,
@@ -459,10 +526,21 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 		end,
 		skin,
 		Enum.Material.SmoothPlastic,
-		1
+		1,
+		nil,
+		collar
 	)
 	surface:SetAttribute("PortraitLayer", true)
-	dress(surface, if d then 4 + beard + 4 * (d.stache - 1) + 12 * (d.marks - 1) else beard)
+	dress(
+		surface,
+		if collar
+				and not traits.bare
+				and style == 57
+			then -5
+			elseif collar and not traits.bare and style ~= 106 then -6
+			elseif d then 4 + beard + 4 * (d.stache - 1) + 12 * (d.marks - 1)
+			else beard
+	)
 	animated(head, traits, "Paupières et lèvres", "skin", Geometry.relief, skin)
 	animated(head, traits, "Expression", "features", Geometry.features, Color3.new(1, 1, 1))
 	local hue = hair:Lerp(Color3.fromRGB(54, 39, 30), 0.08)
@@ -480,14 +558,26 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 	if actor.gear and actor.gear.band > 1 then
 		Hair.band(head, style, factor, traits, actor.gear.band, actor.accent)
 	end
+	local groom = traits.contour and traits.contour.cut == style
+	if groom and style ~= 106 then
+		hue = hair
+	end
 	local cut = Hair.make(head, hue, style, dir, factor, false, traits)
 	cut:SetAttribute("PortraitLayer", true)
 	local curled = style == 4 or style == 10 or style == 11 or style == 99 or (style >= 57 and style <= 80)
-	dress(cut, if curled then -3 else -1)
+	if groom then
+		local mat = cut:FindFirstChildOfClass("SurfaceAppearance")
+		if mat then
+			mat:Destroy()
+		end
+		cut.Material = Enum.Material.Plastic
+		cut:SetAttribute("VertexPigment", true)
+	end
+	dress(cut, if curled and groom then -4 elseif curled then -3 else -1)
 	if actor.matchKit then
 		local remote = Tailor.fit(head, head, "distant/" .. (traits.key or variant), "Visage distant", function(g)
 			Geometry.build(g, traits, factor, true)
-		end, skin, Enum.Material.SmoothPlastic, 1)
+		end, skin, Enum.Material.SmoothPlastic, 1, nil, collar)
 		local crop = Hair.make(head, hue:Lerp(Color3.new(), 0.14), style, dir, factor, true, traits)
 		remote:SetAttribute("BroadcastLayer", true)
 		crop:SetAttribute("BroadcastLayer", true)

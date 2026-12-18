@@ -404,6 +404,7 @@ while gui.Parent do
 		else Config.newBench("H", row.team, 1)[slot - 11]
 	local look = table.clone(ref)
 	look.morph = table.clone(ref.morph)
+	look.baseMorph = ref.morph
 	if not baseOnly then
 		for k, n in d.patch do
 			if k == "cut" then

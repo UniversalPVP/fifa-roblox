@@ -1,6 +1,7 @@
 -- Anatomical sections, in local head space. A section is height, half width,
 -- facial plane, occipital depth and centre. The mandible climbs towards the ear.
 local Design = require(script.Parent.PlayerDesign)
+local Contours = require(script.Parent.PortraitContours)
 local G = {}
 local v = Vector3.new
 local sin, cos, abs, exp = math.sin, math.cos, math.abs, math.exp
@@ -38,6 +39,7 @@ function G.custom(g, t, f)
 	if not t or not t.warp then
 		return
 	end
+	local origin = if t.offset then t.offset * f else Vector3.zero
 	g.warp = function(point)
 		local y = point.Y / f
 		local upper = smooth((y - 0.045) / 0.17)
@@ -45,11 +47,12 @@ function G.custom(g, t, f)
 		local side = point.X / f
 		local tilt = (t.asym or 0) * side * bell((y + 0.20) / 0.18)
 		local mandible = (t.lowerFace or 0) * smooth((-y - 0.14) / 0.28)
-		return v(
-			point.X * width * (1 + (t.temple or 0) * bell((y - 0.06) / 0.12)),
-			point.Y + math.max(0, y - 0.045) * t.warp.height * f + (t.warp.lift * upper + tilt - mandible) * f,
-			point.Z + (t.slope or 0) * f * upper * math.max(0, y - 0.06)
-		)
+		return origin
+			+ v(
+				point.X * width * (1 + (t.temple or 0) * bell((y - 0.06) / 0.12)),
+				point.Y + math.max(0, y - 0.045) * t.warp.height * f + (t.warp.lift * upper + tilt - mandible) * f,
+				point.Z + (t.slope or 0) * f * upper * math.max(0, y - 0.06)
+			)
 	end
 end
 
@@ -176,6 +179,7 @@ function G.portrait(t, d, portrait)
 	t.mouth *= 1.032
 	t.span *= 1.01
 	t.brow *= 0.93
+	Contours.apply(t, portrait.uid, d, portrait.baseMorph)
 end
 local skull = {
 	{ -0.422, 0.062, 0.079, 0.077, -0.192 },
@@ -216,7 +220,14 @@ local function section(t, y)
 	-- Separate the mandibular angle and the chin even on narrow faces.
 	width *= 1 + 0.016 * bell((y + 0.317) / 0.074)
 	local depth = l[3] + a * (r[3] - l[3]) + 0.009 * bell((y + 0.354) / 0.044)
-	if t.sculpt then
+	if t.contour then
+		-- Control the actual outline, not only the relief at the front. Pull
+		-- the lower incisors back gradually without moving the nasal bridge.
+		local profile = t.contour
+		local blend = 1 - smooth((y - 0.06) / 0.10)
+		width += (Contours.width(profile, y) - width) * blend
+		depth += 0.004 * bell((y + 0.165) / 0.101) - profile.retract * smooth((-y - 0.143) / 0.227)
+	elseif t.sculpt then
 		width *= 1 + (t.jawline or 0) * bell((y + 0.246) / 0.102) + (0.05 + (t.chinWidth or 0)) * smooth(
 			(-y - 0.294) / 0.119
 		)
@@ -282,7 +293,30 @@ function G.skull(t, y, a)
 	local sn, cs = sin(a), cos(a)
 	local x = width * sn
 	local z = if cs > 0 then center - depth * cs ^ 0.69 - relief(t, x, y) else center + rear * (-cs) ^ 0.92
+	if t.contour and not t.bare and t.contour.cut == 57 then
+		-- The short crop grows out of the scalp. Its silhouette belongs
+		-- to the same skin, including the first millimetres above the fade.
+		local rise = smooth((y - 0.185) / 0.172)
+		local tuft = math.noise(x * 66, y * 77, z * 66)
+		local lift = rise * (0.018 + 0.006 * tuft + (t.contour.crest or 0) * 0.30)
+		x += lift * sn * 0.49
+		z -= lift * cs * 0.49
+		y += lift
+	end
+	if t.contour and cs < 0 then
+		-- Occipital arc: carry the nape up behind the ear, then ease it
+		-- into the vault. The groom samples this same meridian.
+		local extension = 0.018 * smooth((0.011 - y) / 0.13)
+		z += extension * (-cs) ^ 1.55
+	end
 	local rise = smooth((-y - 0.13) * 3.45) * ((1 - cs) * 0.057) * smooth((y + 0.45) * 9)
+	if t.contour then
+		-- Ascending ramus behind the mouth. The chin stays level at the
+		-- front, while the sides roll into the upper neck below the ear.
+		local side = smooth((abs(x) - 0.042) / 0.188)
+		rise += t.contour.angle * side * smooth((-y - 0.132) / 0.21) * 0.66
+		rise += 0.029 * smooth((z + 0.226) / 0.143) * smooth((-y - 0.323) / 0.094)
+	end
 	return v(x, y + rise, z)
 end
 
@@ -376,17 +410,17 @@ local function ear(g, s, f, t)
 	do
 		local ring = g:ring(16, function(a)
 			local h, b = cos(a) * r[1] * (t.ear or 1), s * sin(a) * r[1] * (t.ear or 1)
-			local x = 0.277
+			local x = (if t.contour then Contours.width(t.contour, -0.063) + 0.002 else 0.277)
 				+ 0.020 * h
 				+ 0.033 * b
 				+ r[2]
 				+ (t.earTilt or 0) * (0.48 + h * 0.52)
-				+ (t.cheek - 1) * 0.12
+				+ (if t.contour then 0 else (t.cheek - 1) * 0.12)
 			return v(s * x, -0.072 + 0.093 * h, -0.004 + 0.047 * b - 0.84 * r[2] + 0.012 * h) * f,
 				Color3.new(r[3], r[3] * 0.87, r[3] * 0.83)
 		end)
 		if prev then
-			g:sew(prev, ring)
+			g:sew(prev, ring, if t.contour then "pinna" else nil)
 		else
 			g:cap(ring, false)
 		end
@@ -395,14 +429,156 @@ local function ear(g, s, f, t)
 	g:cap(prev, true)
 end
 
+function G.fadeUV(p)
+	return Vector2.new(
+		math.clamp(math.atan2(abs(p.X), 0.019 - p.Z) / math.pi, 0.002, 0.998),
+		math.clamp(0.5 - p.Y / 0.86, 0.003, 0.997)
+	)
+end
 local cropped =
 	{ -0.41, -0.36, -0.31, -0.235, -0.162, -0.129, -0.084, -0.024, 0.038, 0.12, 0.21, 0.31, 0.378, 0.405 }
+-- One skin, from the shirt opening through the floor of the mouth and
+-- the angle below each ear. All landmarks in head-local studs. The three
+-- meridians do not rise at the same rate under the chin.
+-- throat Y/Z, side Y/X/Z, nape Y/Z, torso influence, occlusion
+local throat = {
+	{ -0.461, -0.072, -0.461, 0.168, 0.061, -0.461, 0.194, 1, 0.97 },
+	{ -0.404, -0.058, -0.404, 0.155, 0.065, -0.404, 0.190, 1, 0.98 },
+	{ -0.345, -0.062, -0.345, 0.141, 0.064, -0.345, 0.200, 0.99, 0.96 },
+	{ -0.305, -0.060, -0.302, 0.122, 0.063, -0.301, 0.200, 0.93, 0.95 },
+	{ -0.278, -0.060, -0.265, 0.113, 0.061, -0.260, 0.199, 0.79, 0.93 },
+	{ -0.258, -0.067, -0.236, 0.107, 0.057, -0.224, 0.199, 0.60, 0.90 },
+	{ -0.245, -0.080, -0.216, 0.105, 0.052, -0.198, 0.200, 0.40, 0.86 },
+	{ -0.236, -0.108, -0.202, 0.106, 0.045, -0.178, 0.201, 0.24, 0.82 },
+	{ -0.231, -0.139, -0.188, 0.111, 0.038, -0.159, 0.202, 0.13, 0.84 },
+	{ -0.225, -0.16, -0.174, 0.118, 0.031, -0.145, 0.204, 0.06, 0.91 },
+	{ -0.215, -0.176, -0.157, 0.125, 0.025, -0.132, 0.206, 0.02, 0.95 },
+	{ -0.201, -0.183, -0.143, 0.129, 0.022, -0.121, 0.208, 0, 0.96 },
+	{ -0.185, -0.184, -0.133, 0.131, 0.020, -0.112, 0.210, 0, 0.96 },
+}
+local function mandible(g, t, f, distant)
+	local warp = g.warp
+	g.warp = nil
+	local pivot = -require(script.Parent.AthletePose).HeadOffset.Position
+	g:axis("BaseCou", pivot)
+	if not distant then
+		g:axis("BaseCouFlex", pivot)
+	end
+	local last
+	local function join(row)
+		if last then
+			g:sew(last, row, if distant then nil else "skin")
+		else
+			g:cap(row, false)
+		end
+		last = row
+	end
+	local profile = t.contour
+	local n = if distant then 18 else 52
+	local function lower(i, a)
+		local r = throat[i]
+		local s, c = sin(a), cos(a)
+		local front = math.max(c, 0)
+		local jaw = smooth((i - 6) / 5)
+		local rear = math.max(-c, 0)
+		local side = abs(s)
+		local tendon = 0.005 * bell((side - (0.29 + (i - 3) * 0.10)) / 0.17) * front * (1 - jaw)
+		local width = r[4] * (1 + (profile.neck - 1) * (1 - jaw)) + profile.gonion * jaw
+		local x = (width + tendon - 0.004 * bell((i - 8.6) / 2.2)) * s
+		local sidePlane = smooth((side - 0.35) / 0.60) * smooth((c + 0.48) / 0.58)
+		x += s * sidePlane * profile.masseter * bell((i - 11.6) / 2.85)
+		local y = r[3] + profile.corner * jaw + sidePlane * 0.008 * bell((i - 9.5) / 2.85)
+		local pad = smooth((i - 5) / 4)
+		local tipY = r[1] + profile.padY * pad - 0.010 * pad
+		local tipZ = r[2] + profile.padZ * pad
+		if c > 0 then
+			local sweep = c ^ (1.12 + (profile.sweep - 1.12) * pad)
+			y += (tipY - y) * sweep
+		else
+			y += (r[6] - y) * rear ^ 1.2
+		end
+		local z = r[5] + (tipZ - r[5]) * front ^ (1 - profile.flat * pad) + (r[7] - r[5]) * rear - tendon
+		local shade = r[9] + (1 - r[9]) * 0.5 * rear - 0.028 * side ^ 4
+		local w = r[8] * (1 - smooth((i - 4) / 5) * front ^ 2)
+		return v(x, y, z), shade, "BaseCou", w
+	end
+	for i in throat do
+		if distant and i % 2 == 0 then
+			continue
+		end
+		join(g:ring(n, function(a)
+			return lower(i, a - 0.61 * sin(a))
+		end))
+	end
+	-- Retain the exact mouth surface for the animated lip margins while
+	-- letting the ramus and the occiput continue above and behind them.
+	for _, y in
+		(if distant
+			then { -0.24, -0.16, -0.109, -0.061, -0.024, 0.028 }
+			else {
+				-0.315,
+				-0.294,
+				-0.273,
+				-0.255,
+				-0.242,
+				-0.229,
+				-0.212,
+				-0.196,
+				-0.177,
+				-0.16,
+				-0.15,
+				-0.139,
+				-0.128,
+				-0.115,
+				-0.095,
+				-0.081,
+				-0.064,
+				-0.048,
+				-0.033,
+				-0.017,
+				0,
+				0.017,
+				0.036,
+			})
+	do
+		join(g:ring(n, function(a)
+			a -= 0.61 * sin(a)
+			local p = G.skull(t, y, a)
+			local raw = warp(p * f)
+			local cheek = warp(G.skull(t, 0.055, a) * f)
+			local edge = lower(#throat, a)
+			local u = (y + 0.335) / 0.390
+			local mix = smooth((cos(a) - 0.30) / 0.44)
+			-- Match the skull tangents rather than averaging coincident
+			-- surfaces at the base of the ear (visible as a horizontal ridge).
+			local h = u * u * (3 - 2 * u)
+			local q = edge:Lerp(cheek, h)
+			local d = cheek - edge
+			local lead = v(d.X * 1.35, d.Y, d.Z * 0.85)
+			local trail = v(0, d.Y, d.Z * 0.21)
+			q += (lead * (1 - u) - trail * u) * (u * (1 - u))
+			local tone = skin(t, p)
+			local blend = mix + (1 - mix) * smooth((y + 0.03) / 0.085)
+			local pt = q:Lerp(raw, blend)
+			return pt, Color3.new(0.94, 0.93, 0.93):Lerp(tone, blend)
+		end))
+	end
+	g.warp = warp
+	return last
+end
+
 function G.build(g, t, f, distant)
 	G.custom(g, t, f)
 	-- Continue the chart in depth along the jaw. A flat projection
 	-- stretched a single column of stubble over the entire sideburn.
-	g.project = function(p)
-		local q = p / f
+	g.project = function(p, chart)
+		if chart == "pinna" then
+			return Vector2.new(0.28, 0.65)
+		end
+		local q = p / f - (t.offset or Vector3.zero)
+		if t.contour and not t.bare and t.contour.cut ~= 106 then
+			return G.fadeUV(q)
+		end
 		local side = smooth((q.Z + 0.29) * 4.3)
 		local arc = math.abs(q.X) + side * math.max(0, q.Z + 0.20) * 0.54
 		if q.Z > 0.08 then
@@ -413,8 +589,11 @@ function G.build(g, t, f, distant)
 			math.clamp(0.5 - (if q.Z > 0.08 then math.max(q.Y, -0.05) else q.Y) / 0.86, 0.003, 0.997)
 		)
 	end
-	local last
+	local last = if t.contour then mandible(g, t, f, distant) else nil
 	for _, y in (if distant then cropped else heights) do
+		if t.contour and y < 0.055 then
+			continue
+		end
 		local ring = g:ring(if distant then 18 else 52, function(a)
 			local p = G.skull(t, y, a - 0.61 * sin(a))
 			local c = skin(t, p)
