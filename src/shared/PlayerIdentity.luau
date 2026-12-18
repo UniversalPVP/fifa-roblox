@@ -30,16 +30,7 @@ Identity.Hairs = table.freeze({
 	{ "Roux", rgb(180, 95, 55) },
 	{ "Gris", rgb(106, 104, 108) },
 })
-Identity.Hairstyles = table.freeze({
-	"Court",
-	"Raie latérale",
-	"Houppette",
-	"Boucles",
-	"Dégradé",
-	"Coiffé en arrière",
-	"Tresses plaquées",
-	"Chignon",
-})
+Identity.Hairstyles = require(script.Parent.HairCatalogue)
 Identity.Builds = table.freeze({ "Équilibré", "Élancé", "Robuste" })
 Identity.Feet = table.freeze({ { "D", "Droit" }, { "G", "Gauche" } })
 Identity.FallbackName = "Joueur du Méridien"

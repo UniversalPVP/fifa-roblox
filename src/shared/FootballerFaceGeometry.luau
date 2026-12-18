@@ -42,10 +42,12 @@ function G.custom(g, t, f)
 		local y = point.Y / f
 		local upper = smooth((y - 0.045) / 0.17)
 		local width = 1 + t.warp.x + t.warp.front * bell((y - 0.166) / 0.099)
+		local side = point.X / f
+		local tilt = (t.asym or 0) * side * bell((y + 0.20) / 0.18)
 		return v(
-			point.X * width,
-			point.Y + math.max(0, y - 0.045) * t.warp.height * f + t.warp.lift * f * upper,
-			point.Z
+			point.X * width * (1 + (t.temple or 0) * bell((y - 0.06) / 0.12)),
+			point.Y + math.max(0, y - 0.045) * t.warp.height * f + (t.warp.lift * upper + tilt) * f,
+			point.Z + (t.slope or 0) * f * upper * math.max(0, y - 0.06)
 		)
 	end
 end
@@ -53,6 +55,9 @@ end
 function G.traits(identity, d)
 	local variant = if d then d.base else identity % #profiles + 1
 	local a = profiles[variant]
+	if d and d.photo then
+		a = { 1, 1, 1, 1, 1, 0.111, 0.106, 0.183, 1 }
+	end
 	local t = {
 		variant = variant,
 		jaw = a[1],
@@ -106,6 +111,23 @@ end
 -- Only squad players use these extra sculpt controls. Saved workshop heads
 -- keep their existing encoding and mesh keys.
 function G.portrait(t, d, portrait)
+	if d.photo then
+		t.slope = (d.slope - 11) * 0.016
+		t.asym = (d.asym - 11) * 0.0042
+		t.orbit = (d.orbit - 11) * 0.0019
+		t.temple = (d.temple - 11) * 0.005
+		t.jawline = (d.jawline - 11) * 0.0085
+		t.brow = 1 + (d.brows - 11) * 0.031
+		t.profileLift = (d.hairLift - 11) * 0.008
+		t.profilePart = (d.hairPart - 11) * 0.012
+		local top = Design.key(d, { "slope", "temple", "asym" })
+		t.hairKey ..= top .. Design.key(d, { "hairLift", "hairPart" })
+		local key = top .. Design.key(d, { "orbit", "jawline", "brows" })
+		t.key ..= key
+		t.surfaceKey ..= key
+		t.lidKey ..= key
+		t.lineKey ..= key
+	end
 	t.sculpt = true
 	t.fuzz, t.stache = d.beard, d.stache
 	t.whisker = portrait.beard
@@ -158,7 +180,7 @@ local function section(t, y)
 	local width = (l[2] + a * (r[2] - l[2])) * (1 + (t.jaw - 1) * jaw + (t.cheek - 1) * bell((y + 0.095) / 0.11))
 	local depth = l[3] + a * (r[3] - l[3])
 	if t.sculpt then
-		width *= 1 - 0.048 * bell((y + 0.315) / 0.083) + 0.028 * bell((y + 0.174) / 0.075)
+		width *= 1 + ((t.jawline or 0) - 0.048) * bell((y + 0.315) / 0.083) + 0.028 * bell((y + 0.174) / 0.075)
 		depth += 0.008 * bell((y + 0.18) / 0.115)
 	end
 	return width, depth, l[4] + a * (r[4] - l[4]), l[5] + a * (r[5] - l[5])
@@ -170,7 +192,7 @@ local function relief(t, x, y)
 	local wing = 0.036 * bell((a - 0.047 * t.ala) / 0.026) * bell((y + 0.145) / 0.024)
 	local columella = 0.024 * bell(a / 0.018) * bell((y + 0.162) / 0.026)
 	local orbit = bell((a - t.eye) / 0.069)
-	local socket = 0.028 * orbit * bell((y - t.y) / 0.040)
+	local socket = (0.028 + (t.orbit or 0)) * orbit * bell((y - t.y) / 0.040)
 	local arch = 0.024 * t.brow * bell((a - 0.107) / 0.086) * bell((y - 0.033 + 0.11 * (a - 0.107)) / 0.029)
 	local zygoma = 0.022 * t.cheek * bell((a - 0.164) / 0.073) * bell((y + 0.092) / 0.057)
 	local hollow = 0.012 * bell((a - 0.177) / 0.052) * bell((y + 0.208) / 0.065)

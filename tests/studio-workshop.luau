@@ -39,7 +39,7 @@ for i, b in keys do
 end
 assert(checked == 8, "Vérifier les icônes de l’aperçu")
 local chosen = 0
-for i = 1, 8 do
+for i = 1, 10 do
 	local tab = editor["Categorie" .. i]
 	assert(tab.TextFits, "Intitulé tronqué")
 	if tab:GetAttribute("MenuButtonSelected") then
@@ -47,9 +47,27 @@ for i = 1, 8 do
 	end
 end
 assert(chosen == 1, "Sélection de rubrique ambiguë")
+if editor.Size.Y.Offset >= 488 then
+	inside(editor.Appliquer, editor)
+	inside(editor.Annuler, editor)
+end
+if editor.Categorie10:GetAttribute("MenuButtonSelected") then
+	for i = 1, 5 do
+		local b = editor["Exemple" .. i]
+		assert(
+			b.Visible and b:FindFirstChildOfClass("ViewportFrame"):FindFirstChildOfClass("Model"),
+			"Coupe absente"
+		)
+		separate(b, editor.Outil1)
+		inside(b, editor)
+	end
+end
 for i = 1, 5 do
 	local row = editor.Reglages
 	local title, value = row["Nom" .. i], row["Valeur" .. i]
+	if not title.Visible then
+		continue
+	end
 	assert(title.TextFits and value.TextFits, title.Text .. " tronqué")
 	separate(row["Moins" .. i], row["Curseur" .. i])
 	separate(row["Plus" .. i], row["Curseur" .. i])

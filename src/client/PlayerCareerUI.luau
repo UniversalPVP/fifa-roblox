@@ -534,7 +534,10 @@ function PlayerCareerUI:selectTab(tab)
 end
 
 function PlayerCareerUI:renderPreview()
-	local data = if self.editor.Visible or self.studio.open then self.draft else self.career.identity
+	local data = if self.studio.open and self.studio.comparing
+		then self.studio.backup
+		elseif self.editor.Visible or self.studio.open then self.draft
+		else self.career.identity
 	local name = Identity.cleanName(data.name) or Identity.FallbackName
 	local club = self.clubs[data.club]
 	local number = string.format("%02d", data.number)
@@ -559,6 +562,9 @@ function PlayerCareerUI:renderPreview()
 	key ..= "/" .. (data.design or "classic") .. "/" .. (data.equipment or "11111") .. "/" .. (if self.studio.open
 		then self.studio.outfit
 		else 0)
+	if self.studio.open and self.studio.bare then
+		key ..= "/bare"
+	end
 	if self.active and key ~= self.previewKey then
 		self.previewKey = key
 		local appearance = table.clone(data)

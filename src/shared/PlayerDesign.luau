@@ -92,7 +92,7 @@ local groups = {
 	},
 }
 Design.groups = groups
-local external = { hair = 7, skin = 7, bodyBuild = 3, hairStyle = 8 }
+local external = { hair = 7, skin = 7, bodyBuild = 3, hairStyle = 120 }
 local fields = {}
 for _, group in groups do
 	for _, field in group[2] do
@@ -106,7 +106,11 @@ for _, group in groups do
 end
 
 function Design.encode(values)
-	local parts = { "1" }
+	local lift = if values.hairLift == nil then 11 else values.hairLift
+	if type(lift) ~= "number" or lift % 1 ~= 0 or lift < 1 or lift > 21 then
+		return nil
+	end
+	local parts = { if lift == 11 then "1" else "2" }
 	for _, f in fields do
 		local n = values[f[1]]
 		if type(n) ~= "number" or n % 1 ~= 0 or n < 1 or n > f.max then
@@ -114,14 +118,25 @@ function Design.encode(values)
 		end
 		table.insert(parts, string.char(64 + n))
 	end
+	if lift ~= 11 then
+		table.insert(parts, string.char(64 + lift))
+	end
 	return table.concat(parts)
 end
 
 function Design.decode(code)
-	if type(code) ~= "string" or #code ~= #fields + 1 or string.sub(code, 1, 1) ~= "1" then
+	if type(code) ~= "string" then
 		return nil
 	end
-	local result = {}
+	local v = code:sub(1, 1)
+	if not ((v == "1" and #code == #fields + 1) or (v == "2" and #code == #fields + 2)) then
+		return nil
+	end
+	local lift = if v == "1" then 11 else string.byte(code, -1) - 64
+	if lift < 1 or lift > 21 then
+		return nil
+	end
+	local result = { hairLift = lift }
 	for i, f in fields do
 		local n = string.byte(code, i + 1) - 64
 		if n < 1 or n > f.max then
@@ -133,7 +148,7 @@ function Design.decode(code)
 end
 
 function Design.defaults(seed)
-	local values = {}
+	local values = { hairLift = 11 }
 	for _, f in fields do
 		values[f[1]] = if f[3] then 1 else 11
 	end
@@ -143,7 +158,7 @@ function Design.defaults(seed)
 end
 
 function Design.roll(rng)
-	local values = {}
+	local values = { hairLift = 11 }
 	for _, f in fields do
 		values[f[1]] = if f[3] then rng:NextInteger(1, f.max) else rng:NextInteger(1, 11) + rng:NextInteger(0, 10)
 	end
@@ -211,7 +226,10 @@ end
 function Design.key(d, keys)
 	local parts = {}
 	for _, name in keys do
-		table.insert(parts, string.char(64 + d[name]))
+		table.insert(
+			parts,
+			if d.photo then string.format("%03d", math.round(d[name] * 10)) else string.char(64 + d[name])
+		)
 	end
 	return table.concat(parts)
 end

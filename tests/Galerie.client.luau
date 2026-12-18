@@ -6,28 +6,23 @@ local Lighting = game:GetService("Lighting")
 local root = game:GetService("ReplicatedStorage"):WaitForChild("PleinAxe")
 local Config = require(root.Config)
 local Portraits = require(root.ClubPortraits)
-local Design = require(root.PlayerDesign)
 local Model = require(root.FootballerModel)
 
-local actors = {}
-for club = 1, #Config.Clubs do
-	if Portraits.get(100 * club + 1) then
-		for _, group in { Config.newTeam("H", club, 1, "4-3-3"), Config.newBench("H", club, 1) } do
-			for _, actor in group do
-				if Portraits.get(actor.portraitId) then
-					table.insert(actors, actor)
-				end
-			end
-		end
-	end
+local json = game:GetService("HttpService")
+local actors, found, drafts = {}, {}, {}
+for line in require(root.Parent:WaitForChild("Directory")):gmatch("[^\n\r]+") do
+	local uid, c, n, role, num, exists = unpack(line:split("|"))
+	local team, slot = tonumber(c), tonumber(n)
+	local club = Config.Clubs[team]
+	local title = if slot > 0 then Config.player(team, slot).name else "Réserve " .. uid
+	local row =
+		{ uid = uid, team = team, slot = slot, title = title, number = num, role = role, exists = exists == "1" }
+	row.tags = string.lower(
+		table.concat({ uid, club.name, club.code, title, role, if row.exists then "modèle" else "absent" }, " ")
+	)
+	table.insert(actors, row)
 end
-local extras = Config.newTeam("H", 2, 1, "4-3-3")
-for k, slot in { 1, 3, 4 } do
-	local actor = extras[slot]
-	actor.name, actor.portraitId, actor.number = "Étude 0" .. k, -k, 26 + k
-	table.insert(actors, actor)
-end
-
+found = actors
 local rgb, v = Color3.fromRGB, Vector3.new
 local scene = Instance.new("Folder")
 scene.Parent = workspace
@@ -95,30 +90,247 @@ local function textRow(caption, x, y, width, h, color, callback)
 	end
 	return row
 end
-textRow("PLEIN AXE", 0.062, 0.137, 0.24, 0.046, white)
-local count = textRow("", 0.062, 0.315, 0.35, 0.025, mint)
-local name = textRow("", 0.060, 0.369, 0.41, 0.084, white)
-local club = textRow("", 0.062, 0.487, 0.38, 0.038, white)
-local detail = textRow("", 0.062, 0.551, 0.36, 0.029, muted)
 
-local rig, visible, angle, wanted, full = nil, 0, 0, 1, false
-local function change(step)
-	wanted = (wanted - 1 + step) % #actors + 1
-	gui:SetAttribute("Index", wanted)
+textRow("PLEIN AXE    /    ATELIER", 0.045, 0.093, 0.32, 0.034, white)
+local function entry(y, h)
+	local t = Instance.new("TextBox")
+	t.Position, t.Size = UDim2.fromScale(0.045, y), UDim2.fromScale(0.34, h)
+	t.BackgroundColor3, t.TextColor3, t.PlaceholderColor3 = rgb(19, 47, 50), white, muted
+	t.Font, t.BorderSizePixel = Enum.Font.GothamMedium, 0
+	local function fit()
+		t.TextSize = math.clamp(math.min(camera.ViewportSize.Y * 0.022, camera.ViewportSize.X * 0.014), 12, 25)
+	end
+	fit()
+	camera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
+	t.ClearTextOnFocus, t.Text = false, ""
+	t.Parent = gui
+	return t
 end
+local search = entry(0.149, 0.056)
+search.Name = "Recherche"
+search.PlaceholderText = "Nom du jeu, équipe ou identifiant  ·  Entrée"
+local count = textRow("", 0.045, 0.23, 0.365, 0.024, mint)
+local name = textRow("", 0.044, 0.267, 0.36, 0.065, white)
+local club = textRow("", 0.045, 0.344, 0.36, 0.031, muted)
+local status = textRow("", 0.045, 0.902, 0.38, 0.027, muted)
+local rig, angle, full, index, revision, shown, field, baseOnly, bare = nil, 0, false, 1, 0, 0, 1, false, false
+local fields = require(root.PortraitData.Fields)
+fields = table.clone(fields)
+table.insert(fields, 1, "cut")
+table.insert(fields, "beard")
+table.insert(fields, "stache")
+table.insert(fields, "iris")
+local labels = {
+	"Coupe",
+	"Crâne",
+	"Hauteur",
+	"Front",
+	"Arcades",
+	"Yeux",
+	"Écart",
+	"Ouverture",
+	"Inclinaison",
+	"Nez",
+	"Arête",
+	"Pointe",
+	"Oreilles",
+	"Angle",
+	"Mâchoire",
+	"Menton",
+	"Pommettes",
+	"Bouche",
+	"Lèvres",
+	"Arc",
+	"Sourcils",
+	"Orbites",
+	"Pente",
+	"Asymétrie",
+	"Mandibule",
+	"Tempes",
+	"Épaules",
+	"Muscles",
+	"Gabarit",
+	"Masse",
+	"Taille",
+	"Cou",
+	"Hauteur coupe",
+	"Raie",
+	"Barbe",
+	"Moustache",
+	"Iris",
+}
+local maxima = { cut = 120, beard = 4, stache = 3, iris = 6 }
+local function button(label, y, i, n, fn)
+	local w = 0.345 / n
+	local b = textRow(label, 0.045 + (i - 1) * w, y, w - 0.005, 0.053, white, fn)
+	b.Name = label
+	return b
+end
+local export = entry(0.835, 0.048)
+export.PlaceholderText = "Export de la retouche individuelle"
+export.TextEditable = false
+local parameter, compare, mask
+local function current()
+	local row = found[index]
+	if not row or not row.exists then
+		return
+	end
+	if not drafts[row.uid] then
+		drafts[row.uid] = { patch = {}, undo = {}, redo = {} }
+	end
+	return drafts[row.uid], Portraits.get(row.uid)
+end
+local function value(d, ref, k)
+	return d.patch[k] or (if k == "cut" then ref.cut else ref.morph[k])
+end
+local function refresh(editOnly)
+	local row = found[index]
+	local d, ref = current()
+	if editOnly ~= true then
+		revision += 1
+		gui:SetAttribute("Index", revision)
+	end
+	compare.Text = if baseOnly then "Après" else "Avant"
+	mask.Text = if bare then "Restaurer" else "Visage nu"
+	parameter.Text = if d then labels[field] .. "   ·   " .. value(d, ref, fields[field]) else "—"
+	count.Text = if row
+		then ("%d / %d    ·    %s    ·    %s"):format(index, #found, row.uid, row.role)
+		else "Aucun résultat"
+	name.Text = if row then row.title else "Recherche"
+	club.Text = if row
+		then Config.Clubs[row.team].name .. "   /   " .. (if row.slot > 0
+			then "N° " .. row.number
+			else "Hors des 26")
+		else "Efface le filtre pour tout afficher"
+	status.Text = if not d
+		then "Sans modèle de référence"
+		elseif baseOnly then "Comparaison   /   Original"
+		elseif next(d.patch) then "Retouche locale   ·   Exporter pour la conserver"
+		else "Glisse pour tourner   ·   Espace pour zoomer"
+	export.Text = ""
+end
+local function change(step)
+	index = (index - 1 + step) % math.max(#found, 1) + 1
+	baseOnly = false
+	refresh()
+end
+search.FocusLost:Connect(function()
+	local q = search.Text:lower():match("^%s*(.-)%s*$")
+	found = {}
+	for _, row in actors do
+		if row.tags:find(q, 1, true) then
+			table.insert(found, row)
+		end
+	end
+	index = 1
+	change(0)
+end)
+local function modify(step)
+	local d, ref = current()
+	if not d then
+		return
+	end
+	local k = fields[field]
+	local n = math.clamp(math.round(value(d, ref, k) + step), 1, maxima[k] or 21)
+	if step ~= 0 and value(d, ref, k) == n then
+		return
+	end
+	table.insert(d.undo, table.clone(d.patch))
+	table.clear(d.redo)
+	if step == 0 then
+		table.clear(d.patch)
+	else
+		d.patch[k] = n
+	end
+	baseOnly = false
+	refresh()
+end
+local function history(undo)
+	local d = current()
+	if not d then
+		return
+	end
+	local from, to = if undo then d.undo else d.redo, if undo then d.redo else d.undo
+	if #from == 0 then
+		return
+	end
+	table.insert(to, d.patch)
+	d.patch = table.remove(from)
+	baseOnly = false
+	refresh()
+end
+button("Précédent", 0.399, 1, 3, function()
+	change(-1)
+end)
+button("Suivant", 0.399, 2, 3, function()
+	change(1)
+end)
 local zoom
 local function toggle()
 	full = not full
 	zoom.Text = if full then "Visage" else "En pied"
 end
-textRow("Précédent", 0.062, 0.705, 0.109, 0.063, white, function()
-	change(-1)
+zoom = button("En pied", 0.399, 3, 3, toggle)
+for i, title in { "Face", "Profil", "Dos" } do
+	button(title, 0.465, i, 4, function()
+		angle = (i - 1) * math.pi / 2
+	end)
+end
+mask = button("Visage nu", 0.465, 4, 4, function()
+	bare = not bare
+	refresh()
 end)
-textRow("Suivant", 0.178, 0.705, 0.10, 0.063, mint, function()
-	change(1)
+for i, title in { "Coupe", "Yeux", "Nez", "Visage", "Corps" } do
+	button(title, 0.554, i, 5, function()
+		field = ({ 1, 6, 10, 15, 27 })[i]
+		refresh(true)
+	end)
+end
+button("‹", 0.619, 1, 5, function()
+	field = (field - 2) % #fields + 1
+	refresh(true)
 end)
-zoom = textRow("En pied", 0.285, 0.705, 0.095, 0.063, white, toggle)
-textRow("Glisse pour tourner le joueur", 0.062, 0.821, 0.33, 0.026, muted)
+parameter = button("Réglage", 0.619, 2, 5, function()
+	field = field % #fields + 1
+	refresh(true)
+end)
+parameter.Size = UDim2.fromScale(0.133, 0.053)
+parameter.TextColor3 = mint
+button("−", 0.619, 4, 5, function()
+	modify(-1)
+end)
+button("+", 0.619, 5, 5, function()
+	modify(1)
+end)
+button("Annuler", 0.684, 1, 4, function()
+	history(true)
+end)
+button("Rétablir", 0.684, 2, 4, function()
+	history(false)
+end)
+compare = button("Avant", 0.684, 3, 4, function()
+	baseOnly = not baseOnly
+	refresh()
+end)
+button("Effacer", 0.684, 4, 4, function()
+	modify(0)
+end)
+button("Réglage suivant   ›", 0.749, 1, 2, function()
+	field = field % #fields + 1
+	refresh(true)
+end)
+button("Exporter", 0.749, 2, 2, function()
+	local d = current()
+	if not d then
+		return
+	end
+	export.Text = json:JSONEncode({ id = found[index].uid, values = d.patch })
+	export:CaptureFocus()
+	export.CursorPosition = #export.Text + 1
+	export.SelectionStart = 1
+	status.Text = "Copie ce code dans Enregistrer-retouche.ps1"
+end).TextColor3 =
+	mint
 local pointer, lastX
 Input.InputBegan:Connect(function(i, used)
 	if used then
@@ -163,41 +375,59 @@ Run.RenderStepped:Connect(function(dt)
 	camera.Focus = CFrame.new(target)
 end)
 -- Finish one bake at a time. Never expose a partly loaded portrait on rapid navigation.
+
 change(0)
 while gui.Parent do
-	if visible == wanted then
+	if shown == revision then
 		gui:GetAttributeChangedSignal("Index"):Wait()
 	end
-	local index = wanted
-	local actor = actors[index]
+	local ticket = revision
+	local row = found[index]
+	local d, ref = current()
+	if not d then
+		if rig then
+			rig.model:Destroy()
+			rig = nil
+		end
+		shown = ticket
+		continue
+	end
+	local slot = if row.slot > 0 then row.slot elseif row.role == "GB" then 1 else 10
+	local actor = if slot <= 11
+		then Config.newTeam("H", row.team, 1, "4-3-3")[slot]
+		else Config.newBench("H", row.team, 1)[slot - 11]
+	local look = table.clone(ref)
+	look.morph = table.clone(ref.morph)
+	if not baseOnly then
+		for k, n in d.patch do
+			if k == "cut" then
+				look.cut = n
+			else
+				look.morph[k] = n
+			end
+		end
+	end
+	if bare then
+		look.morph.beard, look.morph.stache = 1, 1
+	end
+	actor.hideHair, actor.previewLook, actor.portraitId = bare, look, row.uid
+	actor.name, actor.number = row.title, tonumber(row.number) or actor.number
 	local nextRig = Model.new(actor)
 	Model.prepareDisplay(nextRig)
 	Model.stand(nextRig, CFrame.new(0, 140, 0), 0)
 	nextRig.model.Parent = scene
-	local untilTime = time() + 8
+	local deadline = time() + 5
 	repeat
 		task.wait()
-	until (
-			(nextRig.model:GetAttribute("SculptPending") or 0) == 0
-			and nextRig.head["Coiffure"]:GetAttribute("HairFibers")
-		) or time() > untilTime
-	if wanted ~= index then
+	until ticket ~= revision or (nextRig.model:GetAttribute("SculptPending") or 0) == 0 or time() > deadline
+	if ticket ~= revision then
 		nextRig.model:Destroy()
 	else
 		if rig then
 			rig.model:Destroy()
 		end
-		rig, visible = nextRig, index
+		rig, shown = nextRig, ticket
 		Model.stand(rig, base * CFrame.Angles(0, angle, 0), time())
-		count.Text = string.format("PORTRAITS    /    %03d   —   %03d", index, #actors)
-		name.Text = actor.name
-		club.Text = if actor.portraitId > 0 then Config.Clubs[actor.clubIndex].name else "Hors effectif"
-		detail.Text = string.format(
-			"N° %d     ·     %s     ·     %d cm",
-			actor.number,
-			actor.role,
-			Design.cm(Portraits.get(actor.portraitId).morph)
-		)
-		gui:SetAttribute("Ready", index)
+		gui:SetAttribute("Ready", row.uid)
 	end
 end

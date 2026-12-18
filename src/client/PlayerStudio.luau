@@ -4,6 +4,32 @@ local D = require(Shared.PlayerDesign)
 local Equipment = require(Shared.PlayerEquipment)
 local groups = table.clone(D.groups)
 table.insert(groups, { "Équipement", Equipment.fields })
+table.insert(groups, {
+	"Coupes",
+	{
+		{ "hairLift", "Hauteur coupe" },
+		groups[6][2][1],
+		groups[6][2][2],
+	},
+})
+groups[10][2][1].max = 21
+local filters = {
+	{ "Toutes", 1, 120 },
+	{ "Courtes", 17, 32, 1, 5, 13 },
+	{ "Ondulées", 33, 40, 14 },
+	{ "Franges", 41, 48, 12 },
+	{ "Raies", 49, 56, 2, 15 },
+	{ "Boucles", 57, 64, 4, 10 },
+	{ "Crépues", 65, 72 },
+	{ "Afros", 73, 80, 11 },
+	{ "Vanilles", 81, 88 },
+	{ "Nattes", 89, 96, 7 },
+	{ "Locks", 97, 104, 9, 16 },
+	{ "Attachées", 105, 120, 8 },
+	{ "Longues", 113, 120, 9 },
+}
+local Face = require(Shared.FootballerFace)
+local headOrigin = (CFrame.new(0, 0.64, 0) * require(Shared.AthletePose).HeadOffset):Inverse()
 local I = require(Shared.PlayerIdentity)
 local Model = require(Shared.FootballerModel)
 local P = require(script.Parent.MenuPalette)
@@ -56,10 +82,68 @@ local function isPointer(input)
 		or input.UserInputType == Enum.UserInputType.Touch
 end
 
+function Studio:filterCuts(index)
+	self.cutFilter = index
+	local range = filters[index]
+	self.cuts = {}
+	for i = range[2], range[3] do
+		table.insert(self.cuts, i)
+	end
+	for i = 4, #range do
+		table.insert(self.cuts, range[i])
+	end
+end
+
+function Studio:thumbnails()
+	local visible = self.open and self.group == 10
+	self.filter.Visible = visible
+	if visible then
+		local selected = self.ui.draft.hairStyle
+		if not table.find(self.cuts, selected) then
+			self:filterCuts(1)
+		end
+		self.filter.Text = filters[self.cutFilter][1] .. "  ›"
+	end
+	for i, item in self.samples do
+		item.button.Visible = visible
+		if not visible then
+			if item.model then
+				item.model:Destroy()
+				item.model = nil
+				item.key = nil
+			end
+			continue
+		end
+		local identity = self.ui.draft
+		local cut = self.cuts[(table.find(self.cuts, identity.hairStyle) - 1 + i - 3) % #self.cuts + 1]
+		local key = table.concat({ cut, identity.skin, identity.hair, identity.design or "" }, "/")
+		item.cut = cut
+		item.button:SetAttribute("MenuButtonSelected", cut == identity.hairStyle)
+		if key == item.key then
+			continue
+		end
+		if item.model then
+			item.model:Destroy()
+		end
+		item.key = key
+		local m = Instance.new("Model")
+		m.Parent = item.display
+		item.model = m
+		local actor = I.actor(identity)
+		actor.hairStyle = cut
+		actor.morph = table.clone(self.values)
+		Face.make(m, { CFrame = headOrigin }, actor, false)
+	end
+end
+
 function Studio:refresh()
 	local d = self.values
 	local page = groups[self.group]
 	local width = self.width
+	self.actions[4].Text = if self.comparing then "Après" else "Avant"
+	self.actions[5].Text = if self.bare then "Coiffure" else "Visage nu"
+	self.actions[1].TextColor3 = if #self.undo > 0 then P.paper else P.muted
+	self.actions[2].TextColor3 = if #self.redo > 0 then P.text or P.signal else P.muted
 	for i, tab in self.tabs do
 		tab:SetAttribute("MenuButtonSelected", i == self.group)
 		tab.BackgroundTransparency = if i == self.group then 0 else 1
@@ -68,9 +152,19 @@ function Studio:refresh()
 	end
 	for i, row in self.rows do
 		local field = page[2][i]
+		for _, widget in { row.label, row.value, row.minus, row.plus, row.track, row.line } do
+			widget.Visible = field ~= nil
+		end
+		if not field then
+			row.swatch.Visible = false
+			continue
+		end
 		local key = field[1]
 		local n = if field.external then self.ui.draft[key] elseif self.group == 9 then self.gear[key] else d[key]
 		local t = (n - 1) / (field.max - 1)
+		if self.group == 10 and i == 2 and table.find(self.cuts, n) then
+			t = (table.find(self.cuts, n) - 1) / math.max(1, #self.cuts - 1)
+		end
 		row.label.Text = field[2]
 		row.value.Text = readable(d, field, n)
 		row.value.TextSize = if #row.value.Text > 15 then 13 else 15
@@ -83,12 +177,14 @@ function Studio:refresh()
 				else external[key][n][2]
 		end
 	end
+	self:thumbnails()
 	local a, b = D.trade(d, self.ui.draft.bodyBuild)
 	local function signed(n)
 		return if n == 0 then "0" else string.format("%+.1f", n * 100)
 	end
 	self.info.Text = if self.group == 9
 		then "Ton équipement suit ton joueur. La tenue de club sert à l’aperçu."
+		elseif self.group == 10 then "Filtre à gauche   ·   Choisis une coupe ou fais défiler le curseur."
 		elseif self.group >= 7 then string.format(
 			"Force %s    Agilité %s    Vitesse %s    Accél. %s",
 			signed(a),
@@ -107,13 +203,53 @@ function Studio:refresh()
 	self.info.TextSize = if width < 600 then 13 else 14
 end
 
-function Studio:request(force)
+function Studio:snapshot()
+	return { draft = table.clone(self.ui.draft), values = table.clone(self.values), gear = table.clone(self.gear) }
+end
+function Studio:restore(undo)
+	local from = if undo then self.undo else self.redo
+	if #from == 0 then
+		return
+	end
+	self:releasePointer()
+	local state = table.remove(from)
+	table.insert(if undo then self.redo else self.undo, self:snapshot())
+	self.ui.draft, self.values, self.gear = state.draft, state.values, state.gear
+	self.template = nil
+	self:request(true, true)
+end
+function Studio:zone()
+	for _, f in groups[self.group][2] do
+		local k = f[1]
+		if f.external then
+			self.ui.draft[k] = self.initial.draft[k]
+		elseif self.group == 9 then
+			self.gear[k] = self.initial.gear[k]
+		else
+			self.values[k] = self.initial.values[k]
+		end
+	end
+	self:request(true)
+end
+function Studio:request(force, restoring)
 	if not self.open then
 		return
 	end
+	if not restoring and not (self.drag and self.drag.recorded) then
+		table.insert(self.undo, self.previous)
+		if #self.undo > 50 then
+			table.remove(self.undo, 1)
+		end
+		table.clear(self.redo)
+		if self.drag then
+			self.drag.recorded = true
+		end
+	end
+	self.comparing = false
 	self.changed = true
 	self.ui.draft.equipment = Equipment.encode(self.gear)
 	self.ui.draft.design = D.encode(self.values)
+	self.previous = self:snapshot()
 	self:refresh()
 	if self.nextFrame and not force then
 		return
@@ -148,6 +284,12 @@ function Studio:change(i, step, point)
 		then math.round(point * (f.max - 1)) + 1
 		elseif f[3] or f.external then (old - 1 + step) % f.max + 1
 		else math.clamp(old + step, 1, f.max)
+	if self.group == 10 and i == 2 then
+		local p = table.find(self.cuts, old) or 1
+		value = if point
+			then self.cuts[1 + math.round(point * (#self.cuts - 1))]
+			else self.cuts[(p - 1 + step) % #self.cuts + 1]
+	end
 	if value == old then
 		return
 	end
@@ -158,7 +300,7 @@ end
 
 function Studio:section(i)
 	self.group = i
-	self.view.zoom = if i >= 7 then 0 else 0.97
+	self.view.zoom = if i >= 7 and i <= 9 then 0 else 0.97
 	self:refresh()
 	if self.fade then
 		self.fade:Cancel()
@@ -212,6 +354,9 @@ function Studio:start()
 	self.backup = table.clone(ui.draft)
 	self.gear = Equipment.decode(ui.draft.equipment) or Equipment.decode("11111")
 	self.values = D.decode(ui.draft.design) or Model.startingDesign(ui.draft)
+	self.undo, self.redo, self.comparing, self.bare = {}, {}, false, false
+	self.initial = self:snapshot()
+	self.previous = self.initial
 	self.changed = false
 	self.gesture, self.outfit, self.template = 1, 1, nil
 	self.view = { angle = 0, rotation = 0, zoom = 0, distance = 0, elevation = 0, pitch = 0, motion = "Rest" }
@@ -237,6 +382,7 @@ function Studio:stop(commit)
 	end
 	local ui = self.ui
 	self.open = false
+	self:thumbnails()
 	self:releasePointer()
 	if self.nextFrame then
 		task.cancel(self.nextFrame)
@@ -256,6 +402,12 @@ end
 
 function Studio:decorate(actor)
 	actor.fitting = self.view
+	if self.bare then
+		local d = D.decode(actor.design) or Model.startingDesign(actor)
+		d.beard, d.stache = 1, 1
+		actor.hideHair = true
+		actor.design = D.encode(d)
+	end
 	actor.kit = if self.outfit == 4 then 3 elseif self.outfit == 2 then 2 else 1
 	actor.keeper = self.outfit == 5
 	actor.color, actor.accent = Config.kitColors(self.ui.clubs[actor.clubIndex], actor.kit, actor.keeper)
@@ -274,13 +426,13 @@ function Studio:layout(compact, column, y, height)
 	self.panel.ScrollBarThickness = if height < 488 then 4 else 0
 	local inner = column - 48
 	for i, tab in self.tabs do
-		local slot = (inner + 8) / (if i <= 4 then 4 else 5)
-		place(tab, 24 + (if i <= 4 then i - 1 else i - 5) * slot, if i <= 4 then 12 else 52, slot - 8, 34)
+		local slot = (inner + 8) / 5
+		place(tab, 24 + ((i - 1) % 5) * slot, if i <= 5 then 12 else 52, slot - 8, 34)
 		tab.TextSize = if slot < 125 and i == 9 then 13 else 15
 	end
 	place(self.list, 0, 96, column, 253)
 	for i, r in self.rows do
-		local top = (i - 1) * 50
+		local top = (i - 1) * 48
 		place(r.label, 24, top, 168, 42)
 		place(r.minus, 184, top + 3, 34, 36)
 		place(r.track, 226, top + 1, inner - 376, 40)
@@ -289,13 +441,23 @@ function Studio:layout(compact, column, y, height)
 		place(r.value, column - 152, top, 128, 42)
 		place(r.line, 24, top + 46, inner, 1)
 	end
-	place(self.info, 24, 344, inner, 26)
+	place(self.filter, 24, 252, 118, 65)
+	local w = (inner - 124) / 5
+	for i, item in self.samples do
+		place(item.button, 148 + (i - 1) * w, 245, w - 5, 81)
+	end
+	place(self.info, 24, 334, inner, 20)
+	local step = (inner + 6) / #self.actions
+	for i, b in self.actions do
+		place(b, 24 + (i - 1) * step, 358, step - 6, 31)
+		b.TextSize = if step < 72 then 11 else 13
+	end
 	local small = (inner - 16) / 3
 	for i, b in { self.preset, self.dice, self.default } do
-		place(b, 24 + (i - 1) * (small + 8), 380, small, 36)
+		place(b, 24 + (i - 1) * (small + 8), 395, small, 34)
 	end
-	place(self.cancel, 24, 430, inner * 0.34, 42)
-	place(self.done, 32 + inner * 0.34, 430, inner * 0.66 - 8, 42)
+	place(self.cancel, 24, 435, inner * 0.34, 42)
+	place(self.done, 32 + inner * 0.34, 435, inner * 0.66 - 8, 42)
 	Look.layout(self, compact, self.ui.previewPanel.Size.X.Offset)
 	self:placePreview(self.open)
 	if self.open then
@@ -406,7 +568,64 @@ function Studio.new(ui, parent, widgets)
 		row.line = frame(list, "Filet" .. i, P.rule, 0.79)
 		capture(row.track, i)
 	end
+	self.samples = {}
+	self:filterCuts(1)
+	self.filter = button(panel, "FiltreCoupe", "Toutes", function()
+		self:filterCuts(self.cutFilter % #filters + 1)
+		self.ui.draft.hairStyle = self.cuts[1]
+		self:request(true)
+	end, false, "row")
+	for i = 1, 5 do
+		local item = {}
+		item.button = button(panel, "Exemple" .. i, "", function()
+			if item.cut and self.ui.draft.hairStyle ~= item.cut then
+				self.ui.draft.hairStyle = item.cut
+				self:request(true)
+			end
+		end, false, "row")
+		local display = Instance.new("ViewportFrame")
+		item.display = display
+		display.Size = UDim2.fromScale(1, 1)
+		display.BackgroundTransparency = 1
+		display.LightDirection = Vector3.new(0.45, -0.75, 0.65)
+		display.Ambient = Color3.fromRGB(182, 182, 193)
+		display.Parent = item.button
+		local cam = Instance.new("Camera")
+		cam.FieldOfView = 22
+		cam.CFrame = CFrame.lookAt(Vector3.new(-0.6, 0.18, -2.16), Vector3.new(0, 0.05, 0))
+		cam.Parent = display
+		display.CurrentCamera = cam
+		self.samples[i] = item
+	end
 	self.info = label(panel, "Conseil", "", 14, P.muted, false)
+	self.actions = {}
+	local function control(title, fn)
+		table.insert(self.actions, button(panel, "Outil" .. (#self.actions + 1), title, fn, false, "row"))
+	end
+	control("Annuler", function()
+		self:restore(true)
+	end)
+	control("Refaire", function()
+		self:restore(false)
+	end)
+	control("Zone ↺", function()
+		self:zone()
+	end)
+	control("Avant", function()
+		self.comparing = not self.comparing
+		self:refresh()
+		self.ui:renderPreview()
+	end)
+	control("Masquer", function()
+		self.bare = not self.bare
+		self:refresh()
+		self.ui:renderPreview()
+	end)
+	for i, title in { "Face", "Profil", "Dos" } do
+		control(title, function()
+			self.view.angle = (i - 1) * math.pi * 0.5
+		end)
+	end
 	self.preset = button(panel, "Modele", "Modèles", function()
 		self:applyTemplate()
 	end)

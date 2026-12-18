@@ -1,0 +1,37 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PLEIN AXE · Références privées</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 "Segoe UI",sans-serif;background:#061714;color:#e4eeea}header,main{max-width:1450px;margin:auto;padding:2vw 4vw}header{border-bottom:1px solid #335248;background:linear-gradient(115deg,#11382e,#071f1a)}small,b,button.selected{color:#66f3ae}small{font-weight:bold;letter-spacing:2px}h1{font-size:clamp(28px,3vw,54px);margin:7px 0;letter-spacing:-1px}p{color:#bdcdc6;margin:6px 0}main{display:grid;grid-template-columns:30% 1fr;gap:4vw}a{color:#8ce4bb;overflow-wrap:anywhere}input,select,button{display:block;width:100%;padding:11px 14px;border:1px solid #405852;background:#0b211e;color:white;font:inherit;text-align:left;border-radius:6px;margin:6px 0}button{border:none;background:none;cursor:pointer}button.selected,button:hover{background:#193e35}.photos{display:flex;flex-wrap:wrap;gap:14px;margin:22px 0}.photos div{width:218px}.photos img{width:100%;height:265px;object-fit:contain;background:#112825}button span{display:block;font-size:13px;color:#99b0a7}#list{height:56vh;overflow:auto}#data{min-width:0}#data a{display:block;margin:10px 0}input:focus{outline-color:#62dca2}@media(max-width:700px){main{grid-template-columns:1fr}#list{height:16vh}}
+</style>
+<header><small>PLEIN AXE　 /　 DOCUMENT DE TRAVAIL PRIVÉ</small><h1>Références des joueurs</h1>
+<p>3 899 identités　 ·　 4 115 affectations　 ·　 4 056 photos locales　 ·　 333 fiches à compléter</p>
+<p><a href="Suivi.csv">Suivi</a>　 <a href="Images.csv">Analyse des images</a>　 <a href="Affectations.csv">Équipes</a>　 <a href="Manquants.csv">Recherches</a></p></header>
+<main><aside><input id="q" placeholder="Nom, identifiant, équipe…" type="search"><select id="filter"><option>Tous</option><option>Effectif</option><option>Galerie seule</option><option>Étude provisoire</option><option>Sans photo</option><option>Sans piste</option><option>Visages proches</option></select><p id="count"></p><section id="list"></section><button id="more">Afficher la suite ↓</button></aside>
+<section id="data"></section></main>
+<script>
+const db=/*DATA*/,el=id=>document.getElementById(id),flat=v=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+const keys=db.map(r=>flat(r.slice(0,4).join(' ')))
+let amount=80
+function text(parent,tag,s){let a=document.createElement(tag);a.textContent=s;parent.append(a);return a}
+function link(p,t,url){if(!/^https?:\/\//i.test(url))return;let a=text(p,'a',t);a.href=url;a.rel='noreferrer';a.target='_blank'}
+function show(r,b){
+ document.querySelectorAll('button.selected').forEach(v=>v.className='');b.className='selected'
+ let a=el('data');a.replaceChildren();if(!r)return
+ text(a,'small',r[0]+'　 /　 '+r[4].toUpperCase());text(a,'h1',r[1])
+ text(a,'b',r[2]);text(a,'p',(r[3]||'Hors effectif')+'　·　'+r[12].join(' / '))
+ if(r[8]){text(a,'p',r[8]+'　·　Coupe '+r[9]);text(a,'p','Voisin géométrique '+r[10]+'　·　écart moyen quadratique '+r[11]+' sur 20 degrés de réglage.')}
+ text(a,'p','À documenter ou vérifier　·　'+r[7])
+ let ph=text(a,'section','');ph.className='photos'
+ for(let [path,angle,tag,size,url] of r[5]){let box=text(ph,'div','');let im=text(box,'img','');im.src=path;im.alt=tag;text(box,'b',tag);text(box,'p',size.join(' × ')+' · '+angle);link(box,'Provenance ↗',url)}
+ if(!r[5].length)text(a,'p',r[6].length?'Résultats de recherche à vérifier. Un homonyme reste possible. Aucune photo importée.':'Aucune source associée avec assez de précision.')
+ for(let url of r[6])link(a,url,url)
+ text(a,'p','Angles estimés automatiquement. Les tailles documentées sont dans Suivi.csv. Les autres gabarits et les volumes cachés restent des choix artistiques. Ouvre Galerie.rbxl dans Studio, colle l’identifiant dans la recherche et valide avec Entrée.')
+}
+function filter(reset){if(reset)amount=80;let q=flat(el('q').value.trim()),f=el('filter').value
+let rows=db.filter((r,i)=>keys[i].includes(q)&&(f==='Tous'||r[4]===f||(f==='Sans piste'&&!r[5].length&&!r[6].length)||(f==='Visages proches'&&r[10]&&r[11]<.8)))
+el('count').textContent=rows.length+' résultat(s)';let list=el('list');list.replaceChildren()
+for(let r of rows.slice(0,amount)){let b=text(list,'button',r[1]);text(b,'span',r[0]+' · '+r[2]);b.onclick=()=>show(r,b)}
+el('more').hidden=rows.length<=amount;el('more').style.display=rows.length<=amount?'none':'block'
+if(rows.length)list.firstChild.click();else el('data').replaceChildren()
+}
+el('q').oninput=el('filter').onchange=()=>filter(true);el('more').onclick=()=>{amount+=80;filter(false)};filter(true)
+</script></html>

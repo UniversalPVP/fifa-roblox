@@ -321,7 +321,8 @@ local function neck(g)
 end
 
 function Kit.torso(model, driver, actor, shortColor, width, arms, legs, head)
-	fitSkin(actor, model, driver, "neck", "Cou sculpté", neck, actor.skin, skin, 1, nil, { Nuque = head })
+	local neckWidth = if actor.morph and actor.morph.neck then 1 + (actor.morph.neck - 11) * 0.012 else 1
+	fitSkin(actor, model, driver, "neck", "Cou sculpté", neck, actor.skin, skin, neckWidth, nil, { Nuque = head })
 	local grade = if actor.body then math.round((width / actor.body.chest - 1) * 100) else 0
 	local style = if actor.keeper
 		then 3

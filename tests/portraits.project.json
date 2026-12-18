@@ -12,6 +12,7 @@
     },
     "ReplicatedStorage": {
       "$className": "ReplicatedStorage",
+      "Directory": { "$path": "Directory.luau" },
       "PleinAxe": {
         "$path": "../src/shared"
       }

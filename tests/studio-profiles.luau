@@ -116,12 +116,26 @@ assert(firstServer.updateCareer(playerId, ManagerCareer.advance(market)))
 assert(not first.playerCareer.identity.design, "Ancienne identité modifiée")
 local Design = require(shared.PlayerDesign)
 local edited = table.clone(identity)
-edited.design = Design.encode(Design.roll(Random.new(245)))
+local appearance = Design.roll(Random.new(245))
+local legacyCode = Design.encode(appearance)
+assert(
+	legacyCode:sub(1, 1) == "1" and Design.encode(Design.decode(legacyCode)) == legacyCode,
+	"Validation du format de l’identité"
+)
+appearance.bridge, appearance.jaw, appearance.shoulder, appearance.hairLift = 16, 8, 15, 19
+edited.design = Design.encode(appearance)
+assert(
+	edited.design:sub(1, 1) == "2" and not Design.decode(edited.design .. "a"),
+	"Validation du format de l’identité"
+)
+assert(not Design.decode(edited.design:sub(1, -2) .. "V"), "Validation du format de l’identité")
 edited.equipment = "53425"
 local invalid = table.clone(edited)
 invalid.equipment = "93425"
 assert(not Identity.validate(invalid), "Équipement hors catalogue accepté")
-edited.hairStyle = 8
+edited.hairStyle = 121
+assert(not Identity.validate(edited), "Validation du format de l’identité")
+edited.hairStyle = 120
 edited.foot = "G"
 edited.position = "BU"
 progressed = assert(
@@ -140,7 +154,7 @@ local recovered = restored.playerCareer.identity
 assert(
 	recovered.design == edited.design
 		and recovered.equipment == edited.equipment
-		and recovered.hairStyle == 8
+		and recovered.hairStyle == 120
 		and recovered.foot == "G"
 		and recovered.position == "BU",
 	"Restauration de l’apparence"
@@ -188,6 +202,8 @@ assert(afterConflict.playerCareer.schedule.results[1].goals == 2, "Le premier r�
 assert(afterConflict.playerCareer.identity.design == edited.design, "Conflit de sauvegarde sur l’apparence")
 return {
 	designRestored = true,
+	lift = Design.decode(recovered.design).hairLift,
+	cut = recovered.hairStyle,
 	equipmentRestored = true,
 	managerRound = 2,
 	transferRestored = true,

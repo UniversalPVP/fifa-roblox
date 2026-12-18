@@ -1,0 +1,192 @@
+{
+  "version": "2.50.0",
+  "date": "2026-12-18",
+  "observations": "Roblox Studio Windows. Two 6 s samples per build. Other Studio activity during repeats. Total MB include Studio. Test stores are local, not live.",
+  "data": {
+    "players": 3899,
+    "assignments": 4115,
+    "files": 4056,
+    "faceDetected": 3963,
+    "unusable": 93,
+    "readyWithCaveats": 3508,
+    "studies": 58,
+    "missing": 333,
+    "missingWithLead": 314,
+    "activePlayers": 3225,
+    "galleryOnly": 341,
+    "assigned": 3435,
+    "standard": 241,
+    "unused": 439,
+    "heightSources": 1115
+  },
+  "studio": {
+    "firstSweep": {
+      "uniqueInSquads": 3225,
+      "last": 3566,
+      "first": 1,
+      "shapes": 3564,
+      "seconds": 713.6375412624329,
+      "assigned": 3435,
+      "maxTriangles": 33662,
+      "cuts": 80,
+      "failed": 0,
+      "total": 3566
+    },
+    "secondSweep": {
+      "uniqueInSquads": 3225,
+      "last": 3566,
+      "first": 1,
+      "shapes": 3566,
+      "seconds": 747.5958763407543,
+      "assigned": 3435,
+      "maxTriangles": 33662,
+      "cuts": 80,
+      "failed": 0,
+      "total": 3566
+    },
+    "retestChanges": {
+      "uniqueInSquads": 3225,
+      "last": 1168,
+      "first": 1,
+      "shapes": 1168,
+      "seconds": 197.8833441697061,
+      "assigned": 3435,
+      "maxTriangles": 33662,
+      "cuts": 74,
+      "failed": 0,
+      "total": 1168
+    },
+    "benchPre": {
+      "initial": 7976.22265625,
+      "seconds": 6.023165200000221,
+      "loaded": true,
+      "frames": 852,
+      "fps": 141.45386548586924,
+      "p95": 8.356699720025063,
+      "median": 7.060199975967407,
+      "viewport": "2531, 1124",
+      "launch": 4.529036699999779,
+      "finish": 8031.3515625
+    },
+    "benchPre2": {
+      "initial": 2517.00390625,
+      "seconds": 6.002805400001307,
+      "loaded": true,
+      "frames": 603,
+      "fps": 100.453031510878,
+      "p95": 13.372999615967274,
+      "median": 9.476600214838982,
+      "viewport": "2531, 1124",
+      "launch": 6.057737300001463,
+      "finish": 2787.84375
+    },
+    "benchPost": {
+      "initial": 9776.68359375,
+      "seconds": 6.003080899999986,
+      "loaded": true,
+      "frames": 841,
+      "fps": 140.09473035754056,
+      "p95": 8.94590001553297,
+      "median": 6.910800002515316,
+      "viewport": "2531, 1124",
+      "launch": 5.547723500001666,
+      "finish": 9842.08203125
+    },
+    "benchPost2": {
+      "initial": 4924.51953125,
+      "seconds": 6.0029529000003095,
+      "loaded": true,
+      "frames": 682,
+      "fps": 113.61075313450566,
+      "p95": 15.029899775981903,
+      "median": 8.128900080919266,
+      "viewport": "2531, 1124",
+      "launch": 5.760322400001314,
+      "finish": 5066.734375
+    },
+    "auditdata": {
+      "faceBones": 242,
+      "faceShapes": 22,
+      "correctives": 88,
+      "handwear": 4,
+      "hairStyles": 16,
+      "triangles": 574602,
+      "textures": 44,
+      "visibleTriangles": 263418,
+      "flexions": 370,
+      "maxJointGap": 0.02287525311112404,
+      "players": 22,
+      "hems": 22,
+      "meshParts": 440,
+      "portraits": 0,
+      "wide": 22,
+      "fabric": 22,
+      "motors": 286
+    },
+    "resultworkshop": {
+      "controls": 7,
+      "framing": "Visage",
+      "category": "Hauteur coupe",
+      "viewport": "2531, 1124",
+      "outfit": "Domicile",
+      "icons": 8,
+      "pose": "Au repos"
+    },
+    "resultportrait-replay": {
+      "expressions": 110,
+      "blink": 22,
+      "inset": 22,
+      "full": 22
+    },
+    "resultportrait-fit": {
+      "pivotMax": 0.06255725571100383,
+      "p95": 0.7922884434256977,
+      "pivotP95": 0.027976454840372228,
+      "max": 2.15594857118429,
+      "measures": 2065,
+      "frames": 413,
+      "moving": 116
+    },
+    "resultprofiles": {
+      "conflictProtected": true,
+      "lift": 19,
+      "touchRestored": true,
+      "equipmentRestored": true,
+      "cut": 120,
+      "designRestored": true,
+      "controlsRestored": true,
+      "bindingsRestored": true,
+      "transferRestored": true,
+      "xp": 154,
+      "playerRound": 2,
+      "managerRound": 2,
+      "youthXI": true
+    },
+    "resultportrait-identity": {
+      "redo": true,
+      "zone": true,
+      "hair1": 0.39998435974121094,
+      "slots": 3744,
+      "generic": 309,
+      "hair2": 0.42993634939193726,
+      "undo": true,
+      "appearance": true,
+      "isolated": true
+    },
+    "beforeCareer": {
+      "name": "Joueur carrière",
+      "head": "0.445201575756073, 0.3935035467147827, 0.5198588371276855",
+      "height": 1,
+      "face": "0.4080287516117096, 0.5191680192947388, 0.49553996324539185",
+      "style": 71
+    },
+    "afterCareer": {
+      "name": "H07",
+      "head": "0.445201575756073, 0.3935035467147827, 0.5198588371276855",
+      "height": 1,
+      "face": "0.4080287516117096, 0.5191680192947388, 0.49553996324539185",
+      "design": "2AKKKKKKKKBLKKKKLKKKKKAKKAAAKKKKLKKKKM",
+      "style": 71
+    }
+  }
+}

@@ -339,18 +339,26 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 	local identity = faceSeed(number, actor.name or "")
 	local style = if portrait
 		then portrait.cut
-		elseif type(plan) == "number" and plan >= 1 and plan <= 8 and plan % 1 == 0 then plan
+		elseif type(plan) == "number" and plan >= 1 and plan <= 120 and plan % 1 == 0 then plan
 		else (identity % 8) + 1
 	model:SetAttribute("HairStyle", style)
 	local d = actor.morph
 	local traits = Geometry.traits(identity, d)
 	if portrait then
 		Geometry.portrait(traits, d, portrait)
+	elseif d and d.hairLift and d.hairLift ~= 11 then
+		traits.profileLift = (d.hairLift - 11) * 0.006
+		traits.hairKey ..= "/lift" .. d.hairLift
 	end
 	local variant = traits.variant
+	if portrait then
+		model:SetAttribute("FaceShape", traits.surfaceKey)
+	end
 
 	local beard = if d then d.beard - 1 else facialHair(identity, variant)
-	model:SetAttribute("FaceShape", variant)
+	if not portrait then
+		model:SetAttribute("FaceShape", variant)
+	end
 	model:SetAttribute("BeardStyle", beard)
 	local head = Instance.new("Part")
 	head.Name = "Tête"
@@ -386,6 +394,9 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 		hue = skin:Lerp(hair, 0.24)
 	end
 	local dir = if (if d then d.base else identity) % 2 == 0 then 1 else -1
+	if actor.hideHair then
+		return head
+	end
 	if actor.gear and actor.gear.band > 1 then
 		Hair.band(head, style, factor, traits, actor.gear.band, actor.accent)
 	end

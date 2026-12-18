@@ -209,6 +209,208 @@ local function fringe(g, style, scale)
 	end
 end
 
+-- Each pattern has its own front, crown, sideburns and nape. The distant surface
+-- follows the same envelope as the close mesh, including tied and free lengths.
+local function catalogue(g, scale, style, distant)
+	local family = math.floor((style - 17) / 8) + 1
+	local k = (style - 17) % 8 + 1
+	local center = ({ 0, 0.07, -0.04, 0, 0.27, -0.16, 0.11, 0 })[k]
+	local back = ({ -0.063, -0.024, -0.089, -0.118, -0.048, -0.085, -0.127, -0.172 })[k]
+	local radius = ({ 0.012, 0.025, 0.048, 0.052, 0.04, 0.063, 0.071, 0.133, 0.049, 0.015, 0.037, 0.016, 0.024 })[family]
+	local function envelope(a, t)
+		local s, c = sin(a), cos(a)
+		local front = math.max(c, 0)
+		local peak = gauss((s - center) / 0.32)
+		local temple = gauss((math.abs(s) - 0.63) / 0.19)
+		local neckline = back + 0.019 * cos(2 * a + k) * math.max(0, -c)
+		local line = if c < 0 then neckline + (0.039 - neckline) * (1 + c) ^ 1.55 else 0.039 + 0.122 * c ^ 1.53
+		local edge = if k == 1
+			then 0.012 * (1 - peak)
+			elseif k == 2 then 0.068 * temple
+			elseif k == 3 then 0.041 * peak
+			elseif k == 4 then -0.042 * peak + 0.028 * temple
+			elseif k == 5 then 0.056 * s - 0.023 * peak
+			elseif k == 6 then 0.102 * temple - 0.018 * peak
+			elseif k == 7 then -0.024 * peak - 0.052 * s
+			else -0.059 * peak - 0.019 * temple
+		local fade = if family == 2 then 0.08 + 0.036 * sin(2 * a + k) elseif family == 1 then 0.047 else 0.015
+		line += edge * front + fade * (1 - front) - (0.057 + 0.006 * k) * gauss((c - 0.36) / 0.12)
+		if family == 4 then
+			line -= 0.048 * front
+		end
+		if family == 10 or family >= 12 then
+			line -= 0.027 * (1 - front)
+		end
+		local y = line + (0.410 - line) * sin(t * math.pi * 0.5)
+		local p = Geometry.skull(skull, y, a)
+		local loft = math.max(0, sin(math.pi * t))
+		local comb = sin((9 + k) * a + sin(7 * t) * 0.82 + k * t)
+		local swept = if family == 3 or family == 5 then (s - center) * 0.053 * t else 0
+		local ridgeLine = if family == 5 then -0.034 * gauss((s - center - 0.3 * t) / 0.095) * front else 0
+		local wave = if family == 3 then 0.017 * sin(17 * t + a * 2 + k) else 0
+		local broad = if family == 8
+			then 0.112
+			elseif family == 7 then 0.048
+			elseif family == 6 then 0.032
+			else 0.007
+		local rim = (0.007 + broad * (0.64 + 0.65 * loft) + radius * 0.20 * loft * (1 + 0.45 * comb)) * (1 - t * t)
+		local rise = radius * (t + loft * (0.31 + 0.46 * front + 0.23 * peak))
+			+ (wave + ridgeLine + 0.006 * comb) * loft
+		if family == 8 then
+			rise += 0.023 * sin(5 * a + 2 * k) * loft
+		end
+		local shade = 0.81 + 0.11 * comb + 0.054 * sin(43 * a + 5 * t)
+		if family <= 2 then
+			shade += 0.17 * (1 - math.min(1, t * 3.1))
+		end
+		return p + v(s * rim - swept, rise, -c * rim + 0.007 * t), shade
+	end
+	local prev
+	local rows = if distant then 6 else 15
+	for i = 0, rows do
+		local ring = g:ring(if distant then 24 else 60, function(a)
+			local pos, shade = envelope(a, i / rows)
+			return pos * scale, shade
+		end)
+		if prev then
+			g:sew(prev, ring)
+		else
+			g:cap(ring, false)
+		end
+		prev = ring
+	end
+	g:cap(prev, true)
+	if family <= 2 then
+		if distant then
+			return
+		end
+		-- Short sweeps above the fade. Change both parting and growth direction.
+		for i = 1, 38 + 3 * k do
+			local a = i * 2.399963
+			local h = 0.11 + 0.69 * (1 - math.sqrt(i / (40 + k * 3)))
+			strand(g, scale, 5, function(t)
+				local q = a + (0.15 + center - 0.18 * sin(a)) * t
+				local p = envelope(q, h + 0.082 - 0.15 * t)
+				return p + v(sin(q), h * 2, -cos(q)).Unit * (0.008 * sin(t * 3) - 0.008),
+					0.001 + (0.004 + 0.004 * family) * sin(t * math.pi) ^ 0.78,
+					0.57
+			end)
+		end
+	elseif family <= 5 then
+		if distant and family ~= 4 then
+			return
+		end
+		local n = if distant then 10 else 23 + k
+		for j = 0, n do
+			local a = (j / n - 0.5) * 2.65
+			local flow = if family == 5
+				then math.sign(a - center) * 0.66
+				elseif family == 3 then 0.57 + 0.23 * sin(a + k)
+				else 0.16 * sin(4 * a + k)
+			strand(g, scale, if distant then 5 else 13, function(t)
+				local q = a + flow * (1 - t) + 0.058 * sin(t * 7 + a * k)
+				local p = envelope(q, math.max(0, 0.82 - 0.89 * t))
+				local lift = math.sin(t * math.pi)
+				local tip = if family == 4
+					then (0.018 + 0.019 * cos(a * 7 + k) + 0.027 * math.abs(a)) * t ^ 4
+					else 0
+				return p + v(sin(q) * 0.016 * lift, 0.018 * lift - tip, -cos(q) * (0.013 + 0.016 * lift)),
+					0.003 + (0.048 + 0.007 * sin(j)) * lift ^ 0.86,
+					0.52
+			end)
+		end
+	elseif family <= 8 then
+		if distant then
+			return
+		end
+		local n = if family == 6 then 58 + 3 * k else 98 + 5 * k
+		for j = 1, n do
+			local a = j * 2.39996
+			local u = 0.042 + 0.9 * (1 - math.sqrt(j / (n + 1)))
+			local p = envelope(a, u)
+			local normal = v(sin(a), u * 2, -cos(a)).Unit
+			local tangent = v(cos(a), 0, sin(a))
+			local r = (if family == 7 then 0.026 else 0.045) * (0.92 + 0.21 * sin(j + k))
+			strand(g, scale, 7, function(t)
+				local phase = a + t * (4.4 + 0.46 * k)
+				local curl = tangent * cos(phase) + normal:Cross(tangent) * sin(phase)
+				return p + (curl * 0.62 + normal * (0.93 * sin(t * math.pi) - 0.83)) * r,
+					r * (0.27 + 0.54 * sin(t * math.pi)),
+					0.9
+			end)
+		end
+	elseif family == 10 then
+		-- Paired braids grow from parallel scalp paths to a tapered nape.
+		for j = 0, 4 + k do
+			local u = (j / (4 + k) - 0.5) * 1.71
+			local r = math.sqrt(1 - u * u)
+			for side = -1, 1, 2 do
+				strand(g, scale, if distant then 9 else 33, function(t)
+					local a = -1.12 + 2.96 * t
+					local turn = side * 0.008 * sin(76 * t + j)
+					local row = 0.030 * math.sin(math.pi * t) * math.sin(k * t * 3 + u)
+					local x = u * 0.276 + row * (1 - u * u) + turn
+					local rr = math.sqrt(math.max(0.1, 1 - (x / 0.295) ^ 2))
+					return v(
+						x,
+						0.042 + 0.398 * rr * cos(a) + turn,
+						0.037 + (if a < 0 then 0.351 else 0.408) * rr * sin(a)
+					),
+						0.018 * (0.66 + 0.34 * r) * math.min(1, 0.27 + 10 * t, 0.22 + 10 * (1 - t)),
+						0.86
+				end)
+			end
+		end
+	elseif family == 9 or family == 11 then
+		local n = if distant then 10 else 17 + 2 * k
+		for j = 0, n - 1 do
+			local a = 0.66 + j * (math.pi * 2 - 1.32) / (n - 1)
+			local length = 0.094 + 0.024 * k + 0.058 * sin(3 * j + 1)
+			strand(g, scale, if distant then 7 else 17, function(t)
+				local q = a + (0.18 + center) * sin(math.pi * t) + 0.06 * sin(j + 9 * t)
+				local p = envelope(q, math.max(0.042, 0.78 - 1.26 * t))
+				local drop = math.max(0, (t - 0.585) / 0.415)
+				local curl = if family == 9 then 0.009 * sin(53 * t + j) else 0.004 * sin(11 * t + j)
+				local offset = 0.004 + 0.037 * sin(math.pi * t) + drop * 0.044 + curl
+				return p + v(sin(q) * offset, math.max(-0.32 - p.Y, -drop * length), -cos(q) * offset),
+					(if distant then 0.04 else 0.026 + 0.003 * sin(61 * t)) * math.min(1, 0.27 + 10 * (1 - t)),
+					0.93
+			end)
+		end
+	else
+		local bind = v(center * 0.25, 0.105 + 0.034 * k, 0.407 - 0.013 * k)
+		local n = if distant then 6 else 17
+		for j = 0, n - 1 do
+			local a = 2 * math.pi * j / n
+			local origin = envelope(a, 0.34)
+			local b = v(0.156 * sin(a), 0.521 - 0.096 * math.abs(sin(a)), 0.221)
+			if not distant then
+				strand(g, scale, 11, function(t)
+					return origin * (1 - t) ^ 2 + b * (2 * (1 - t) * t) + bind * t * t,
+						0.009 + 0.026 * sin(math.pi * t),
+						0.73
+				end)
+			end
+			strand(g, scale, if distant then 7 else 14, function(t)
+				local q = a + t * (2 + 0.55 * k)
+				local radial = v(sin(q), cos(q), 0)
+				if family == 12 then
+					return bind + radial * (0.016 + 0.069 * sin(t * math.pi)) + v(0, 0.013, 0.03 + 0.185 * t),
+						0.025 + 0.042 * sin(t * math.pi),
+						0.89
+				end
+				return bind + v(
+					0.029 * sin(t * 7 + k),
+					0.08 * sin(math.pi * t) - (0.28 + 0.031 * k) * t * t,
+					0.055 + 0.19 * t + 0.04 * sin(t * 4)
+				) + v(sin(q), 0.42 * cos(q), cos(q)) * (0.016 + 0.062 * t),
+					0.042 * (1 - 0.79 * t * t),
+					0.86
+			end)
+		end
+	end
+end
+
 local function hair(g, style, dir, scale, distant)
 	local prev
 	local rows = if distant then 6 else 14
@@ -217,6 +419,10 @@ local function hair(g, style, dir, scale, distant)
 		local a = math.atan2(p.X, -p.Z + 0.04 * scale)
 		local flow = if style == 2 or style == 3 then 0.28 * dir else 0
 		return Vector2.new(0.5 + a * 0.132 + flow * h * 0.38, math.clamp(0.26 + h * 1.35, 0, 1))
+	end
+	if style >= 17 then
+		catalogue(g, scale, style, distant)
+		return
 	end
 	for i = 0, rows do
 		local ring = g:ring(if distant then 22 else 60, function(a)
@@ -346,7 +552,7 @@ function Hair.band(head, style, scale, traits, choice, accent)
 			local y = 0.075 + 0.052 * ca + row[1]
 			local p = Geometry.skull(skull, y, a)
 			local side = 1 - math.max(0, ca) ^ 5
-			local ease = 0.012 + row[2] + side * (0.012 + ridge[style])
+			local ease = 0.012 + row[2] + side * (0.012 + (ridge[style] or 0.021))
 			return (p + v(sa * ease, 0, -ca * ease)) * scale,
 				if i == 2 or i == 5 then 0.69 elseif j % 2 == 1 then 0.9 else 1
 		end, true)
@@ -365,6 +571,14 @@ function Hair.make(head, color, style, sweep, scale, distant, traits)
 		if distant then "Coupe distante" else "Coiffure",
 		function(g)
 			Geometry.custom(g, traits, scale)
+			if traits and traits.profileLift then
+				local warp = g.warp
+				g.warp = function(point)
+					local p = if warp then warp(point) else point
+					local u = math.clamp((p.Y / scale - 0.095) / 0.32, 0, 1)
+					return p + v((traits.profilePart or 0) * 0.24, traits.profileLift, 0) * u * u * scale
+				end
+			end
 			hair(g, style, dir, scale, distant)
 		end,
 		color,

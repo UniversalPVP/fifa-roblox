@@ -1,5 +1,51 @@
 # Rapport de tests
 
+## Version 2.50.0 · Portraits et atelier · 18 décembre 2026
+
+### Couverture
+
+Le lot local le plus récent contient 4 056 images distinctes. Les 3 899 identifiants sont conservés tels quels pour 144 équipes et 4 115 inscriptions, dont 216 doubles. Joueurs.json fait foi pour les images disponibles. J1281422 dispose désormais de deux fichiers. J370846 conserve son apparence en club et en sélection. J707447 et S047-23 restent deux personnes distinctes.
+
+| État exclusif des identités | Nombre |
+|---|---:|
+| Modèle issu des repères, en effectif | 3 173 |
+| Modèle issu des repères, uniquement en galerie | 335 |
+| Études provisoires, dont 52 en effectif et 6 en galerie seule | 58 |
+| Sans image locale, aucune reconstruction attribuée | 333 |
+| **Total** | **3 899** |
+
+Les 3 566 modèles sont des maillages générés dans Roblox à partir de paramètres individuels, avec une topologie commune. Cela représente 3 225 joueurs présents dans un effectif et 341 consultables uniquement dans la galerie. L’effectif jouable reste plafonné à 26 par équipe pour conserver les compositions et les sauvegardes. Une inscription du tableau est une correspondance proposée, sans renommer le joueur fictif. **3 435** inscriptions reçoivent le portrait, **241** correspondent à un joueur standard et **439** restent hors des 26. Total de 4 115. Les 3 744 emplacements du jeu comprennent aussi 68 places sans inscription correspondante, soit 309 apparences standard au total.
+
+### Sources et qualité visuelle
+
+- Contrôle par fichier de la somme SHA-256, du décodage, des dimensions et de l’identifiant. 3 963 images avec repères, dont 3 779 angles estimés de face, 181 trois-quarts et seulement 3 profils. Les 93 autres restent signalées. La détection ne garantit ni l’identité ni la précision anatomique. 3 132 joueurs ont une seule photo. Les hauteurs tirées de 1 115 correspondances univoques de Wikidata sont limitées à la plage du modèle. La collecte complémentaire a été interrompue par des réponses HTTP 429. Les autres hauteurs restent neutres ou artistiques, sans mensurations supposées exactes.
+- Inspection visuelle individuelle des 19 photos des six témoins et des 58 études difficiles. Les autres images ont été analysées par traitement automatisé. Les vues manquantes, les peaux, les coupes, les corps et les profils demandent encore un contrôle artistique par personne. Aucun total de ressemblances certifiées.
+- Recherche des 333 identifiants de Sans-photo.csv par correspondance Wikidata, puis par noms et clubs, d’abord par groupes, avec relances sur les absences. 23 entités Wikidata, une image P18 à vérifier. Au total, 314 fiches ont des liens candidats, 19 restent sans lien individuel. Aucune nouvelle photo validée ou intégrée. Pas de vidéo externe visionnée pour authentifier une personne. Les données privées restent dans build/Atelier250/Suivi.html, Suivi.csv, Manquants.csv, Images.csv et Affectations.csv.
+- 120 entrées de coiffure dont 80 utilisées par les profils. Contrôle des 15 planches de huit coupes de face, de profil et de dos dans Studio. Variantes proches, notamment les contours courts. Les 120 entrées ne valent pas 120 silhouettes démontrées différentes. La hauteur est réglable. Les racines, pointes et longueurs ne sont pas toutes réglables indépendamment.
+- Comparaison des mêmes trois coéquipiers dans deux constructions locales à cadrage et éclairage fixes. Tests supplémentaires avec le marquage retiré et les cheveux et la barbe masqués dans une scène de contrôle. Teintes trop saturées atténuées, volumes des études retravaillés et sept retouches individuelles conservées. Environnements de contrôle et caméra rapprochée réservés aux essais.
+
+### Contrôles dans Roblox Studio sur PC
+
+1. Première construction exhaustive de 3 566 modèles sans échec, mais deux paires partageaient leur forme principale. Après correction, seconde construction de 3 566 modèles en 747,6 s, sans échec, 3 566 clés de forme. Les 1 168 profils touchés par les dernières corrections et tailles ont été reconstruits à part, sans échec. Pas de volume de secours. Plafond observé de 33 662 triangles par modèle de galerie. Le contrôle automatique de proximité exclut pilosité et couleurs. Les différences de paramètres ne démontrent pas la qualité de chaque ressemblance.
+2. Galerie en mode Play, recherche par nom fictif, identifiant et équipe, double inscription, entrée sans modèle, réserve, rotation, masquage, correction, annulation et rétablissement. Code de retouche exporté. Écriture locale par le script de retouche, rejet d’une coupe 121. L’export demande encore un copier-coller local.
+3. En Carrière joueur, le bas des boutons était coupé. Espacements corrigés et nouveau test de la page Coupes réussi à 2 531 × 1 124. Cinq miniatures 3D visibles, filtres, masquage, face, profil, dos et comparaison. Nez, mâchoire, épaules et hauteur modifiés. Annulation de la dernière modification seule puis rétablissement. Test d’isolation sur deux personnages partageant la coupe 120. Le premier passe de 0,400 à 0,430 unité de hauteur de cheveux, sans modification du second.
+4. Création de Malo Arven et début de sa première journée. Mesures identiques dans le vestiaire et sur H07 pour la tête et la coiffure 71. Tests du serveur sur stockage en mémoire pour anciens profils, nouveau format, 154 XP, équipement, conflits et bornes. Aucun essai de reconnexion sur serveur publié, aucun test sur téléphone ou console.
+5. Match rapide lancé depuis le menu local avec tutoriel déjà validé uniquement dans la copie de test. 22 joueurs, 22 formes, 16 coupes, 440 MeshParts, 286 moteurs, 242 os faciaux, 44 textures de tête, 22 maillots, quatre gants. Écart maximal mesuré aux articulations de 0,023 unité. Le contrôle des raccords de H11 exige un gros plan, il a été repris avec une caméra de suivi temporaire. 413 images, 2 065 mesures, erreur au 95e centile de 0,028° sur les pivots des manches et du short. Vérification des copies de replay sur les 22 joueurs dans les deux formats et de 110 expressions. Aucun match entier ni toutes les interactions pied-ballon rejoués pour cette livraison.
+6. Compilation Luau et analyse Selene des modules modifiés et des tables générées. Consultation de la console. Trois vidéos locales contrôlées par échantillonnage, archives contrôlées avant remplacement.
+
+### Performances
+
+Ryzen 5 5500, RTX 5050, 16 Go, Roblox Studio local, Vesper Rive contre Forge d’Onyx. Temps entre la validation et les 22 tenues prêtes, puis six secondes d’attente et six secondes mesurées, sans capture vidéo pendant la mesure. Mémoire totale retournée par Studio en fin d’échantillon. Les répétitions ne sont pas isolées des autres activités de Studio.
+
+| Version | Chargement | Images/s | Médiane | 95e centile | Mémoire totale |
+|---|---:|---:|---:|---:|---:|
+| 2.49 essai 1 | 4,53 s | 141,5 | 7,06 ms | 8,36 ms | 8 031 Mo |
+| 2.50 essai 1 | 5,55 s | 140,1 | 6,91 ms | 8,95 ms | 9 842 Mo |
+| 2.49 essai 2 | 6,06 s | 100,5 | 9,48 ms | 13,37 ms | 2 788 Mo |
+| 2.50 essai 2 | 5,76 s | 113,6 | 8,13 ms | 15,03 ms | 5 067 Mo |
+
+Le premier chargement a pris environ une seconde de plus sur le premier essai. Les écarts de mémoire et du 95e centile justifient un profilage isolé. Ces essais ne démontrent aucun gain de performance. Mesures brutes dans [le relevé Studio](tests/results/studio-2.50.0.json).
+
 ## Version 2.49.0 · Portraits des effectifs · 18 décembre 2026
 
 **Périmètre** — 128 références documentaires et autant de combinaisons originales de paramètres anatomiques. Les 125 joueurs en effectif se répartissent entre Vesper Rive (26), Forge d’Onyx (26), Marée Boréale (26), Aube Solaire (25), AS Lormontel (12), Élan de Brivey (2) et Union Salines (8). Les trois études supplémentaires de la deuxième série sont consultables en galerie. Les noms de jeu et les effectifs restent inchangés.

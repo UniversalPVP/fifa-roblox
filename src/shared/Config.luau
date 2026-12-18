@@ -392,7 +392,8 @@ local function newFootballer(side: string, clubIndex: number, kit: number, index
 		index = index,
 		name = p.name,
 		playerId = p.playerId,
-		portraitId = p.playerId,
+		-- National squads borrow a club player's stats. The national roster has its own slots.
+		portraitId = if club.national then clubIndex * 100 + index else p.playerId,
 		age = p.age,
 		nationality = p.nationality,
 		bodyBuild = p.bodyBuild,

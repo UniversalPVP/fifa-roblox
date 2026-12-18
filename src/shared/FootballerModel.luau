@@ -105,16 +105,18 @@ function FootballerModel.new(actor, driversOnly: boolean?)
 	model:SetAttribute("Keeper", actor.keeper == true)
 	model:SetAttribute("PreferredFoot", actor.foot)
 	model:SetAttribute("FootfallSequence", 0)
-	local portrait = if not actor.design and not actor.hairStyle then Portraits.get(actor.portraitId) else nil
+	local portrait = actor.previewLook
+		or (if not actor.design and not actor.hairStyle then Portraits.get(actor.portraitId) else nil)
 	if portrait then
 		actor = table.clone(actor)
 		actor.skin = portrait.skin
 		actor.hair = portrait.hair
+		model:SetAttribute("PortraitKey", portrait.uid)
 	end
 	local scale, breadth, seed = proportions(actor)
 	local rawSkin = actor.skin
 	local morph = if portrait then portrait.morph else Design.decode(actor.design)
-	local body = if morph then Design.body(morph, actor.bodyBuild) else nil
+	local body = if morph then Design.body(morph, if portrait then 1 else actor.bodyBuild) else nil
 	if body then
 		actor = table.clone(actor)
 		actor.morph, actor.body = morph, body
@@ -134,6 +136,9 @@ function FootballerModel.new(actor, driversOnly: boolean?)
 	if not driversOnly then
 		actor = table.clone(actor)
 		actor.gear = Equipment.forPlayer(actor, seed)
+		if portrait and not actor.equipment then
+			actor.gear.band = 1
+		end
 		actor.finishSkin = if portrait then FootballerFace.finishSkin else nil
 		local tone = actor.skin
 		local hot = math.clamp((tone.R - 0.48) / 0.45, 0, 1)

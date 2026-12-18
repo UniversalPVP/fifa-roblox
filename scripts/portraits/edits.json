@@ -1,0 +1,49 @@
+{
+  "J1476009": {
+    "jaw": 14,
+    "browHeight": 10,
+    "forehead": 13,
+    "cheek": 13
+  },
+  "J530999": {
+    "ear": 13,
+    "temple": 13,
+    "tilt": 10,
+    "forehead": 14,
+    "jawline": 13
+  },
+  "J997070": {
+    "tip": 14,
+    "bridge": 15,
+    "earTilt": 9,
+    "jawline": 15,
+    "browHeight": 9,
+    "opening": 8
+  },
+  "J1377262": {
+    "chin": 14,
+    "bridge": 14,
+    "cut": 28,
+    "heightHead": 14,
+    "jaw": 10,
+    "skull": 8
+  },
+  "J721822": {
+    "temple": 13,
+    "cut": 51,
+    "skull": 9,
+    "jaw": 9,
+    "eyeSize": 13
+  },
+  "J993723": {
+    "chin": 13,
+    "jaw": 14,
+    "ear": 15,
+    "cheek": 14
+  },
+  "J1019485": {
+    "ear": 14,
+    "forehead": 9,
+    "jaw": 14
+  }
+}
