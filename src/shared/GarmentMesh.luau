@@ -5,18 +5,23 @@ local Garment = {}
 Garment.__index = Garment
 local cache = {}
 local edits = {}
+local portraits = {}
 local function trim(key)
 	if not string.find(key, "@", 1, true) then
 		return
 	end
-	table.insert(edits, key)
-	while #edits > 40 do
-		local oldest = edits[1]
+	-- Four unique facial meshes per player, shared hair and garments.
+	-- Cycling the editor must not invalidate both starting elevens.
+	local squad = string.find(key, "/club", 1, true) ~= nil
+	local pool = if squad then portraits else edits
+	table.insert(pool, key)
+	while #pool > (if squad then 104 else 40) do
+		local oldest = pool[1]
 		if not Mesh.release("tailor/" .. oldest) then
 			break
 		end
 		cache[oldest] = nil
-		table.remove(edits, 1)
+		table.remove(pool, 1)
 	end
 end
 local v = Vector3.new

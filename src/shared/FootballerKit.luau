@@ -7,6 +7,13 @@ local skin, cloth = Enum.Material.SmoothPlastic, Enum.Material.Plastic
 local ink = Color3.fromRGB(19, 31, 42)
 local chalk = Color3.fromRGB(240, 245, 236)
 local v = Vector3.new
+-- Match the material by construction. MeshPart.Color quantizes the source colour.
+local function fitSkin(actor, ...)
+	local part = Tailor.fit(...)
+	if actor.finishSkin then
+		actor.finishSkin(part)
+	end
+end
 local function signed(x, e)
 	return math.sign(x) * math.abs(x) ^ e
 end
@@ -119,6 +126,17 @@ local function jersey(g, waist, style, armEase)
 		end
 	end
 	g:cap(rings[1], false, 3)
+	-- Fold the visible rim back inside the shirt. The inside faces of the
+	-- collar are visible behind the neck in a front three-quarter portrait.
+	local previous = rings[#body]
+	for _, step in { 0.18, 1 } do
+		local inner = g:ring(32, function(a)
+			local p = cut(body[#body], a, #body, style)
+			return v(p.X * (1 - 0.36 * step), p.Y - 0.070 * step, p.Z * (1 - 0.33 * step)), 0.73 - 0.45 * step
+		end)
+		g:sew(previous, inner, 3)
+		previous = inner
+	end
 	-- Each sleeve shares its 24 armhole vertices with the bodice.
 	-- No overlapping shoulder pads when the arm swings across the chest.
 	for _, side in { -1, 1 } do
@@ -303,7 +321,7 @@ local function neck(g)
 end
 
 function Kit.torso(model, driver, actor, shortColor, width, arms, legs, head)
-	Tailor.fit(model, driver, "neck", "Cou sculpté", neck, actor.skin, skin, 1, nil, { Nuque = head })
+	fitSkin(actor, model, driver, "neck", "Cou sculpté", neck, actor.skin, skin, 1, nil, { Nuque = head })
 	local grade = if actor.body then math.round((width / actor.body.chest - 1) * 100) else 0
 	local style = if actor.keeper
 		then 3
@@ -727,7 +745,7 @@ function Kit.arm(model, arm, forearm, hand, actor, s, width)
 		Tailor.fit(
 			model,
 			forearm,
-			"underSleeve" .. (if actor.morph then "/@" .. actor.morph.arm else ""),
+			"underSleeve" .. (if actor.body and actor.body.arm ~= 0 then "/@" .. actor.morph.arm else ""),
 			"Manche longue",
 			function(g)
 				armShape(g, nil, if actor.body then actor.body.arm else 0)
@@ -754,17 +772,18 @@ function Kit.arm(model, arm, forearm, hand, actor, s, width)
 				if wrap then nil else "accent"
 			)
 		else
-			Tailor.fit(model, forearm, "palm/" .. s, "Main sous manche", function(g)
+			fitSkin(actor, model, forearm, "palm/" .. s, "Main sous manche", function(g)
 				g:axis("Poignet", v(0, -Pose.LowerArm * 0.5, 0))
 				local wrist = handShape(g, s, false)
 				g:cap(wrist, true)
 			end, actor.skin, skin, width, nil, { Poignet = hand })
 		end
 	else
-		Tailor.fit(
+		fitSkin(
+			actor,
 			model,
 			forearm,
-			"arm/" .. s .. (if actor.morph then "/@" .. actor.morph.arm else ""),
+			"arm/" .. s .. (if actor.body and actor.body.arm ~= 0 then "/@" .. actor.morph.arm else ""),
 			"Bras continu",
 			function(g)
 				g:axis("Poignet", v(0, -Pose.LowerArm * 0.5, 0))
@@ -781,8 +800,8 @@ function Kit.arm(model, arm, forearm, hand, actor, s, width)
 end
 function Kit.leg(model, thigh, shin, boot, actor, s, width)
 	local delta = if actor.body then actor.body.leg else 0
-	local key = if actor.morph then "/@" .. actor.morph.leg else ""
-	Tailor.fit(model, thigh, "knee" .. key, "Jambe continue", function(g)
+	local key = if delta ~= 0 then "/@" .. actor.morph.leg else ""
+	fitSkin(actor, model, thigh, "knee" .. key, "Jambe continue", function(g)
 		legShape(g, delta)
 	end, actor.skin, skin, width, nil, { Genou = shin })
 	Tailor.fit(model, shin, "sock" .. actor.gear.guard .. key, "Chaussette côtelée", function(g)

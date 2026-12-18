@@ -392,6 +392,7 @@ local function newFootballer(side: string, clubIndex: number, kit: number, index
 		index = index,
 		name = p.name,
 		playerId = p.playerId,
+		portraitId = p.playerId,
 		age = p.age,
 		nationality = p.nationality,
 		bodyBuild = p.bodyBuild,
@@ -476,6 +477,7 @@ function Config.customizeCareerPlayer(team, bench, profile)
 		actor.number = number
 	end
 	actor.name = profile.name or actor.name
+	actor.portraitId = nil
 	if profile.foot == "G" or profile.foot == "D" then
 		actor.foot = profile.foot
 	end

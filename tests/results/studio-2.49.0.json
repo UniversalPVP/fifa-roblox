@@ -1,0 +1,75 @@
+{
+  "version": "2.49.0",
+  "build": "E6591AB17FA4C83A9A46390CE241A4BDEB2B6591DB66D0D21FD63AACF7E5ADEE",
+  "galleryBuild": "1CF7D1F827B97C5AF1A7E38F94FC537600EADC156FA086E99BC5328D29C94963",
+  "studio": "Play local. Tutoriel marqué terminé dans la copie de test du match uniquement.",
+  "gallery": {
+    "clubs": [
+      26,
+      26,
+      26,
+      25,
+      12,
+      2,
+      8
+    ],
+    "cuts": 16,
+    "designs": 128,
+    "players": 125,
+    "extras": 3,
+    "maxTriangles": 29921
+  },
+  "match": {
+    "home": "Vesper Rive",
+    "away": "Forge d’Onyx",
+    "portraitIds": "101–111, 201–211",
+    "wide": {
+      "faceBones": 242,
+      "faceShapes": 8,
+      "correctives": 88,
+      "handwear": 4,
+      "hairStyles": 10,
+      "triangles": 561949,
+      "textures": 44,
+      "visibleTriangles": 264170,
+      "flexions": 370,
+      "maxJointGap": 0.03220351040363312,
+      "players": 22,
+      "hems": 22,
+      "meshParts": 443,
+      "portraits": 0,
+      "wide": 22,
+      "fabric": 22,
+      "motors": 286
+    },
+    "goal": {
+      "faceBones": 242,
+      "faceShapes": 8,
+      "correctives": 88,
+      "handwear": 4,
+      "hairStyles": 10,
+      "triangles": 561949,
+      "textures": 44,
+      "visibleTriangles": 322267,
+      "flexions": 370,
+      "maxJointGap": 0.000007864199687901419,
+      "players": 22,
+      "hems": 22,
+      "meshParts": 443,
+      "portraits": 5,
+      "wide": 17,
+      "fabric": 22,
+      "motors": 286
+    }
+  },
+  "videos": [
+    {
+      "file": "Galerie.mp4",
+      "seconds": 16.21
+    },
+    {
+      "file": "Match.mp4",
+      "seconds": 15.52
+    }
+  ]
+}

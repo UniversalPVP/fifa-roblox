@@ -18,6 +18,14 @@ local poses = {
 -- reusable sheets are independent of skin colour, shirt and replay.
 local sheets, personal = {}, {}
 local function makePlate(style)
+	if style == -2 then
+		local size = Vector2.new(8, 8)
+		local image = Assets:CreateEditableImage({ Size = size })
+		if image then
+			image:DrawRectangle(Vector2.zero, size, Color3.new(1, 1, 1), 0, Enum.ImageCombineType.Overwrite)
+		end
+		return image
+	end
 	local facial = if style >= 4 then (style - 4) % 4 else style
 	local moustache = if style >= 4 then math.floor((style - 4) / 4) % 3 else (if style > 0 then 2 else 0)
 	local mark = if style >= 4 then math.floor((style - 4) / 12) else 0
@@ -98,6 +106,27 @@ local function makePlate(style)
 	sheet:WritePixelsBuffer(Vector2.zero, size, data)
 	return sheet
 end
+local roughness
+local function portraitMaterial(sheet)
+	if not roughness then
+		local size = Vector2.new(8, 8)
+		local map = Assets:CreateEditableImage({ Size = size })
+		if map then
+			map:DrawRectangle(
+				Vector2.zero,
+				size,
+				Color3.fromRGB(228, 228, 228),
+				0,
+				Enum.ImageCombineType.Overwrite
+			)
+			roughness = map
+		end
+	end
+	return Assets:CreateSurfaceAppearanceAsync({
+		ColorMap = Content.fromObject(sheet),
+		RoughnessMap = if roughness then Content.fromObject(roughness) else nil,
+	})
+end
 local function dress(part, style)
 	local record = sheets[style]
 	if not record then
@@ -114,7 +143,7 @@ local function dress(part, style)
 				local sheet = makePlate(style)
 				if sheet then
 					record.sheet = sheet
-					return Assets:CreateSurfaceAppearanceAsync({ ColorMap = Content.fromObject(sheet) })
+					return portraitMaterial(sheet)
 				end
 				return nil
 			end)
@@ -139,8 +168,14 @@ local function dress(part, style)
 			previous:Destroy()
 		end
 		material.Parent = part
-		part:SetAttribute(if style == -1 then "HairFibers" else "Complexion", style)
+		if style ~= -2 then
+			part:SetAttribute(if style == -1 then "HairFibers" else "Complexion", style)
+		end
 	end
+end
+
+function Face.finishSkin(part)
+	dress(part, -2)
 end
 
 local faces = setmetatable({}, { __mode = "k" })
@@ -265,6 +300,11 @@ local function animated(head, t, label, key, draw, tint)
 		targets
 	)
 	part.CastShadow = false
+	-- Keep the vertex palette (pupils, brows, whiskers and lip contours).
+	-- A colour map here would replace those colours with a flat material.
+	if t.sculpt then
+		part.Material = Enum.Material.Plastic
+	end
 	part:SetAttribute("PortraitLayer", true)
 	return part
 end
@@ -292,20 +332,21 @@ function Face.startingDesign(profile)
 	d.iris = ({ 1, 2, 4, 5 })[(d.base - 1) % 4 + 1]
 	return d
 end
-function Face.make(model, torso, actor, driversOnly)
+function Face.make(model, torso, actor, driversOnly, portrait)
 	local skin, hair = actor.skin, actor.hair
 	local plan = actor.hairStyle
 	local number = if type(plan) == "number" then actor.number or 0 else actor.index or actor.number or 0
 	local identity = faceSeed(number, actor.name or "")
-	local style = if type(plan) == "number"
-			and plan >= 1
-			and plan <= 8
-			and plan % 1 == 0
-		then plan
+	local style = if portrait
+		then portrait.cut
+		elseif type(plan) == "number" and plan >= 1 and plan <= 8 and plan % 1 == 0 then plan
 		else (identity % 8) + 1
 	model:SetAttribute("HairStyle", style)
 	local d = actor.morph
 	local traits = Geometry.traits(identity, d)
+	if portrait then
+		Geometry.portrait(traits, d, portrait)
+	end
 	local variant = traits.variant
 
 	local beard = if d then d.beard - 1 else facialHair(identity, variant)
@@ -341,6 +382,9 @@ function Face.make(model, torso, actor, driversOnly)
 	animated(head, traits, "Paupières et lèvres", "skin", Geometry.relief, skin)
 	animated(head, traits, "Expression", "features", Geometry.features, Color3.new(1, 1, 1))
 	local hue = hair:Lerp(Color3.fromRGB(54, 39, 30), 0.08)
+	if portrait and style == 13 then
+		hue = skin:Lerp(hair, 0.24)
+	end
 	local dir = if (if d then d.base else identity) % 2 == 0 then 1 else -1
 	if actor.gear and actor.gear.band > 1 then
 		Hair.band(head, style, factor, traits, actor.gear.band, actor.accent)

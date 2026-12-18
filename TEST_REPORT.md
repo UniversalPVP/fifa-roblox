@@ -1,5 +1,24 @@
 # Rapport de tests
 
+## Version 2.49.0 · Portraits des effectifs · 18 décembre 2026
+
+**Périmètre** — 128 références documentaires et autant de combinaisons originales de paramètres anatomiques. Les 125 joueurs en effectif se répartissent entre Vesper Rive (26), Forge d’Onyx (26), Marée Boréale (26), Aube Solaire (25), AS Lormontel (12), Élan de Brivey (2) et Union Salines (8). Les trois études supplémentaires de la deuxième série sont consultables en galerie. Les noms de jeu et les effectifs restent inchangés.
+
+**Construction** — Rojo a produit les deux places locales. Compilation et analyse Selene des onze fichiers Luau modifiés ou ajoutés sans erreur ni avertissement. Les empreintes SHA-256 et relevés Studio sont dans `tests/results/studio-2.49.0.json`.
+
+**Observations et corrections**
+
+- Le cadrage identique de Sami Kerval, Aymen Rocherac et Ilan Dumes avant et après montre les changements de proportions, d’implantation, de mâchoire et de pilosité. Le col a reçu un revers intérieur. La barbe suit maintenant le dessous du menton. La coupe courte est travaillée en mèches.
+- Un premier essai de matériau masquait les couleurs des yeux. Le matériau mat est maintenant réservé à la peau et aux cheveux. La finition du cou et des membres est appliquée pendant leur construction pour éviter les erreurs de comparaison de couleur. Contrôle du visage, du profil, de plusieurs groupes et de la tenue du gardien dans Studio.
+
+**Essais dans Studio**
+
+- Galerie en Play, deux parcours automatisés des 128 modèles. Vérifications du chargement des maillages, de la présence des textures et des cartes de rugosité du cou, du visage et des cheveux, des variantes de barbe et de coiffure et de l’absence de volumes de secours. 128 combinaisons distinctes, 16 coupes, au maximum 29 921 triangles par joueur en galerie, aucun maillage au-delà de 20 000 triangles. Essais de rotation à la souris, zoom, navigation rapide et boucle du premier au dernier portrait.
+- Contrôle en mémoire d’un transfert du joueur 203 au club 1 et du remplacement d’un attaquant par une fiche personnalisée de carrière. Le premier conserve son portrait. La seconde garde son code de création et sa coiffure sans reprendre le portrait du titulaire.
+- Match rapide dans Studio via le menu, sur une copie de test où le tutoriel était marqué terminé. Le jeu livré conserve son introduction. Entrée, coup d’envoi, jeu courant puis présentation d’un but. Identifiants 101 à 111 et 201 à 211 reçus, bonnes coiffures et tenues chargées. Le contrôle des deux images compte 22 joueurs, 443 MeshParts, 286 articulations motorisées, 242 os du visage, 22 maillots imprimés, 44 textures de tête, quatre gants et zéro volume de secours. En plan large, 22 têtes simplifiées. Au but, cinq détaillées et 17 simplifiées. Écart maximal mesuré de 0,0323 stud en arrondissant au supérieur, sous le seuil du test de 0,15. Aucune erreur remontée par la console lors des contrôles.
+
+**Limites** — Le contrôle des 128 chargements est automatisé. Inspection visuelle d’un échantillon, sans comparaison manuelle de chaque angle pour chaque joueur. Pas de mesure comparative des FPS, de test sur téléphone ou de reconnexion aux sauvegardes publiées. Le match a servi à vérifier le rendu, sans validation d’une rencontre complète. Les modèles restent stylisés. Les captures, la comparaison et les deux extraits Studio sont dans `build/PLEIN-AXE-Captures`.
+
 ## Version 2.48.0 · Clubs et bureau du manager · 13 décembre 2026
 
 **Version locale**. Place Rojo construite depuis default.project.json. Empreinte SHA-256 EE75745603A6E2BAD817DAC41C30C4ECE5AF20F1F0AC31AC15B0B88037A070FB. Relevés dans tests/results/studio-2.48.0.json. Galerie, images et clips dans build/PLEIN-AXE-Captures.

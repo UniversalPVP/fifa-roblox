@@ -30,9 +30,60 @@ local function strand(g, scale, steps, path)
 	g:cap(prev, true)
 end
 
-local height = { 0.014, 0.042, 0.076, 0.058, 0.027, 0.049, 0.008, 0.024 }
-local nape = { -0.087, -0.121, -0.074, -0.105, -0.039, -0.125, -0.101, -0.176 }
-local ridge = { 0.006, 0.015, 0.023, 0.021, 0.008, 0.013, 0.004, 0.013 }
+local height = {
+	0.014,
+	0.042,
+	0.076,
+	0.058,
+	0.027,
+	0.049,
+	0.008,
+	0.024,
+	0.026,
+	0.039,
+	0.105,
+	0.051,
+	0.002,
+	0.07,
+	0.045,
+	0.035,
+}
+local nape = {
+	-0.087,
+	-0.121,
+	-0.074,
+	-0.105,
+	-0.039,
+	-0.125,
+	-0.101,
+	-0.176,
+	-0.129,
+	-0.060,
+	-0.131,
+	-0.089,
+	-0.031,
+	-0.128,
+	-0.15,
+	-0.111,
+}
+local ridge = {
+	0.006,
+	0.015,
+	0.023,
+	0.021,
+	0.008,
+	0.013,
+	0.004,
+	0.013,
+	0.021,
+	0.014,
+	0.063,
+	0.014,
+	0.001,
+	0.024,
+	0.019,
+	0.025,
+}
 local skull = Geometry.traits(0)
 local function scalp(a, t, style, direction)
 	local ca, sa = cos(a), sin(a)
@@ -52,8 +103,12 @@ local function scalp(a, t, style, direction)
 	if style == 4 then
 		edge -= 0.038 * front * (1 + 0.34 * sin(11 * a))
 	end
-	if style == 5 then
+	if style == 5 or style == 10 then
 		edge += 0.039 * (1 - front)
+	elseif style == 13 then
+		edge += 0.063 * (0.75 + 0.24 * sin(3 * a) ^ 2)
+	elseif style == 12 or style == 14 or style == 15 then
+		edge -= 0.037 * front * (1 + 0.47 * cos(7 * a))
 	end
 	local y = edge + (0.41 - edge) * sin(t * math.pi / 2)
 	local p = Geometry.skull(skull, y, a)
@@ -63,16 +118,97 @@ local function scalp(a, t, style, direction)
 	local volume = sin(t * math.pi) ^ 0.91
 	local root = math.min(1, t * 12)
 	local drape = 0.009 + ridge[style] * (1 + 0.75 * wave) * volume + 0.005 * root
+	if style == 13 then
+		drape = 0.004
+	elseif style == 11 then
+		drape += 0.055 * (1 - t)
+	end
 	local part = if style == 2
 		then 0.036 * gauss((sa - 0.50 * direction - 0.28 * t * direction) / 0.061) * front
 		else 0
 	local sweep = if style == 2 or style == 3 then 0.062 * t * direction else 0
 	local lift = high * (t + front * volume * (0.8 + 0.28 * wave)) + 0.008 * root - part * volume
+	if style == 5 then
+		lift = 0.012 * t + 0.012 * volume * (1 + wave)
+	elseif style == 10 or style == 11 then
+		lift = high * (t + 0.37 * volume) + 0.007 * wave
+	end
+	if style == 13 then
+		lift = 0.003 * root
+	end
 	local x = p.X + sa * drape * (1 - t) - sweep
 	local z = p.Z - ca * drape * (1 - t) + 0.014 * t
-	local shade = (0.53 + 0.33 * math.min(1, t * 3.4) + 0.097 * wave + 0.036 * sin(29 * a + flow))
+	local shade = if style == 13
+		then 0.98
+		else (0.61 + 0.30 * math.min(1, t * 3.4) + 0.097 * wave + 0.036 * sin(29 * a + flow))
 	return v(x, y + lift, z), shade
 end
+-- Locks are swept from the scalp, over the temple, then fall under their own weight.
+-- Leave the central brow open. Keep the hanging ends above the collar.
+local function locks(g, style, scale, distant)
+	local count = if distant then 12 else 29
+	for j = 0, count - 1 do
+		local a = 0.56 + (2 * math.pi - 1.12) * j / (count - 1)
+		local zig = sin(j * 3.73 + 0.9)
+		local long = if style == 9 then 0.243 + 0.066 * zig else 0.108 + 0.062 * zig
+		local root = 0.69 + 0.19 * cos(j * 7.12)
+		local edge = scalp(a, 0.04, style, 1)
+		local finish = math.max(-0.31, edge.Y - long)
+		strand(g, scale, if distant then 6 else 13, function(t)
+			local h = math.max(0, t * 1.75 - 0.75)
+			local w = 0.045 * sin(j + t * 8) + 0.08 * zig * t
+			local q = a + w
+			local curve = scalp(q, 0.04 + root * math.max(0, 1 - t * 1.75), style, 1)
+			local offset = 0.002 + 0.033 * sin(t * math.pi) + 0.015 * h * (1 + cos(t * 11 + j))
+			local flow = v(sin(q), 0, -cos(q))
+			local point = curve + flow * offset + v(0, 0.012 * sin(t * math.pi) + (finish - edge.Y) * h, 0)
+			local r = (if distant then 0.041 else 0.024 + 0.005 * zig) * (1 + 0.08 * sin(t * 37 + j))
+			return point, r * math.min(1, 0.3 + 9 * (1 - t)), 0.94
+		end)
+	end
+end
+
+local function curls(g, style, scale)
+	local large = style == 11
+	local count = if large then 115 else 82
+	for j = 1, count do
+		local a = j * 2.399963
+		local u = 0.02 + 0.93 * (1 - math.sqrt(j / (count + 1)))
+		if not large then
+			u = 0.12 + 0.85 * u
+		end
+		local p = scalp(a, u, style, 1)
+		local r = (if large then 0.048 else 0.029) * (1 + 0.16 * cos(15 * a))
+		local normal = v(sin(a), 1.7 * u, -cos(a)).Unit
+		local tangent = v(cos(a), 0, sin(a))
+		local bitangent = tangent:Cross(normal)
+		strand(g, scale, 6, function(t)
+			local phase = t * 4.7 + a
+			local bend = tangent * cos(phase) + bitangent * sin(phase)
+			return p + (bend * 0.76 + normal * (0.65 * sin(t * math.pi) - 0.62)) * r,
+				r * (0.31 + 0.63 * sin(t * math.pi)),
+				0.85
+		end)
+	end
+end
+
+local function fringe(g, style, scale)
+	for j = -11, 11 do
+		local a = j * 0.113
+		local dir = if style == 15 then math.sign(j + 0.5) else -0.3 + 0.48 * sin(j * 7)
+		local length = 0.028 + 0.024 * cos(17 * a) + (if style == 15 then 0.041 * math.abs(a) else 0)
+		strand(g, scale, 11, function(t)
+			local q = a + dir * (t * 0.39 + 0.08 * sin(t * 7))
+			local p = scalp(q, math.max(0, 0.76 - 0.93 * t), style, 1)
+			local lift = 0.022 * sin(t * math.pi) + (if style == 14 then 0.024 * sin(10 * t + j) else 0)
+			local depth = 0.002 + 0.023 * sin(t * 2.7)
+			return p + v(sin(q) * depth, lift - length * t ^ 4, -cos(q) * depth),
+				0.004 + 0.037 * sin(t * math.pi) ^ 0.72,
+				0.56
+		end)
+	end
+end
+
 local function hair(g, style, dir, scale, distant)
 	local prev
 	local rows = if distant then 6 else 14
@@ -95,10 +231,31 @@ local function hair(g, style, dir, scale, distant)
 		prev = ring
 	end
 	g:cap(prev, true)
+	if style == 9 or style == 16 then
+		locks(g, style, scale, distant)
+		return
+	end
 	if distant and style ~= 8 then
 		return
 	end
-	if style == 4 then
+	if style == 5 then
+		-- Taper the crop into the temples with short, overlapping forward sweeps.
+		for i = 1, 73 do
+			local a = i * 2.399963
+			local u = 0.105 + 0.81 * (1 - math.sqrt(i / 74))
+			local w = 0.015 + 0.007 * cos(a * 12)
+			strand(g, scale, 6, function(t)
+				local q = a + t * (0.18 - 0.31 * sin(a))
+				local p = scalp(q, u + 0.10 - 0.20 * t, style, dir)
+				local depth = 0.011 * sin(t * math.pi) - 0.006
+				return p + v(sin(q), 1.7 * u, -cos(q)).Unit * depth, 0.002 + w * sin(t * math.pi) ^ 0.85, 0.62
+			end)
+		end
+	elseif style == 10 or style == 11 then
+		curls(g, style, scale)
+	elseif style == 12 or style == 14 or style == 15 then
+		fringe(g, style, scale)
+	elseif style == 4 then
 		for i = 0, 37 do
 			local a = i * 2.39996
 			local p = scalp(a, 0.06 + 0.83 * (1 - math.sqrt(i / 39)), style, dir)

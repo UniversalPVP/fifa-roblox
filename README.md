@@ -2,6 +2,16 @@
 
 Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en passant d’un footballeur à l’autre depuis une caméra télévisée. L’ordinateur anime les autres joueurs. Les 128 clubs fictifs et 16 sélections partagent quatre architectures de stade et 3 328 joueurs. Le centre des Rives accueille les entraînements.
 
+## Portraits des joueurs · 2.49.0
+
+Les joueurs de Vesper Rive, Forge d’Onyx et Marée Boréale ont chacun leur portrait. Le lot couvre également 25 joueurs d’Aube Solaire, 12 de l’AS Lormontel, 2 de l’Élan de Brivey et 8 d’Union Salines. Les autres conservent leur apparence habituelle. Les portraits sont des créations originales.
+
+**En jeu** — Ouvrez le match rapide Vesper Rive contre Forge d’Onyx pour voir deux onze complets. La construction normale reste `rojo build -o build/PleinAxe-v2.49.0.rbxl`.
+
+**En galerie** — Construisez `rojo build tests/portraits.project.json -o build/Galerie.rbxl` et lancez Play dans Studio. Les flèches gauche et droite parcourent les 125 joueurs et trois études hors effectif. Espace change le cadrage. Faites glisser la souris pour pivoter. La galerie est locale, sans chargement de sauvegarde.
+
+**Maintenance** — `ClubPortraits.luau` associe des mesures à l’identifiant permanent de la fiche dans `Config`. Le rendu client partage les patrons des cheveux et tissus. Pour contrôler le lot, lancez `tests/studio-portraits.luau` côté client dans la galerie. En match, utilisez `tests/studio-characters.luau` après chargement des tenues.
+
 ## Clubs, sélections et compétitions · 2.48.0
 
 - Dans **Match rapide → Configurer**, utilisez **Pays** pour parcourir les 16 pays. **D1 / D2** change de division. Les flèches changent d’équipe. **Nations** ouvre la sélection du pays et **Clubs** ramène à sa première division. La barre sous le blason montre la couleur de la tenue.

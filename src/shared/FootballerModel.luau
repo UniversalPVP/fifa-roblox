@@ -2,6 +2,7 @@ local AthletePose = require(script.Parent.AthletePose)
 local FootballerFace = require(script.Parent.FootballerFace)
 local Equipment = require(script.Parent.PlayerEquipment)
 local Design = require(script.Parent.PlayerDesign)
+local Portraits = require(script.Parent.ClubPortraits)
 local Kit = require(script.Parent.FootballerKit)
 local Skeleton = require(script.Parent.FootballerSkeleton)
 
@@ -74,6 +75,7 @@ local appearance = {
 	"role",
 	"preferredRole",
 	"bodyRole",
+	"portraitId",
 	"bodyBuild",
 	"design",
 	"equipment",
@@ -103,9 +105,15 @@ function FootballerModel.new(actor, driversOnly: boolean?)
 	model:SetAttribute("Keeper", actor.keeper == true)
 	model:SetAttribute("PreferredFoot", actor.foot)
 	model:SetAttribute("FootfallSequence", 0)
+	local portrait = if not actor.design and not actor.hairStyle then Portraits.get(actor.portraitId) else nil
+	if portrait then
+		actor = table.clone(actor)
+		actor.skin = portrait.skin
+		actor.hair = portrait.hair
+	end
 	local scale, breadth, seed = proportions(actor)
 	local rawSkin = actor.skin
-	local morph = Design.decode(actor.design)
+	local morph = if portrait then portrait.morph else Design.decode(actor.design)
 	local body = if morph then Design.body(morph, actor.bodyBuild) else nil
 	if body then
 		actor = table.clone(actor)
@@ -126,6 +134,7 @@ function FootballerModel.new(actor, driversOnly: boolean?)
 	if not driversOnly then
 		actor = table.clone(actor)
 		actor.gear = Equipment.forPlayer(actor, seed)
+		actor.finishSkin = if portrait then FootballerFace.finishSkin else nil
 		local tone = actor.skin
 		local hot = math.clamp((tone.R - 0.48) / 0.45, 0, 1)
 		actor.skin = Color3.new(tone.R * (1 - 0.10 * hot), tone.G * (1 - 0.151 * hot), tone.B * (1 - 0.168 * hot))
@@ -133,7 +142,7 @@ function FootballerModel.new(actor, driversOnly: boolean?)
 	local rest = CFrame.new(UP * AthletePose.Height)
 	local shorts = actor.color:Lerp(INK, 0.72)
 	local torso = anchor(model, "Root", Vector3.new(1.13 * breadth, 1.16, 0.56), rest)
-	local head = FootballerFace.make(model, torso, actor, driversOnly)
+	local head = FootballerFace.make(model, torso, actor, driversOnly, portrait)
 	local arms, forearms, hands, legs, shins, boots = {}, {}, {}, {}, {}, {}
 	for index, side in { -1, 1 } do
 		local suffix = if side < 0 then " gauche" else " droit"

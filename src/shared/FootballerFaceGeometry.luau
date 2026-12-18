@@ -103,6 +103,24 @@ function G.traits(identity, d)
 	end
 	return t
 end
+-- Only squad players use these extra sculpt controls. Saved workshop heads
+-- keep their existing encoding and mesh keys.
+function G.portrait(t, d, portrait)
+	t.sculpt = true
+	t.fuzz, t.stache = d.beard, d.stache
+	t.whisker = portrait.beard
+	t.fade = portrait.beard:Lerp(portrait.skin, 0.39)
+	t.surfaceKey ..= "/club"
+	t.key ..= "/club"
+	t.lidKey ..= "/club"
+	t.lineKey ..= "/club" .. d.beard .. d.stache .. portrait.beard:ToHex() .. portrait.skin:ToHex()
+	t.y += 0.003 * (d.browHeight - 11) / 5
+	t.lip += 0.005 * (d.chin - 11) / 6
+	t.eye *= 0.955
+	t.mouth *= 1.075
+	t.span *= 0.94
+	t.brow *= 0.89
+end
 local skull = {
 	{ -0.422, 0.072, 0.086, 0.098, -0.193 },
 	{ -0.408, 0.115, 0.134, 0.163, -0.166 },
@@ -138,7 +156,12 @@ local function section(t, y)
 	local a = math.clamp((y - l[1]) / (r[1] - l[1]), 0, 1)
 	local jaw = smooth((-y - 0.135) * 6)
 	local width = (l[2] + a * (r[2] - l[2])) * (1 + (t.jaw - 1) * jaw + (t.cheek - 1) * bell((y + 0.095) / 0.11))
-	return width, l[3] + a * (r[3] - l[3]), l[4] + a * (r[4] - l[4]), l[5] + a * (r[5] - l[5])
+	local depth = l[3] + a * (r[3] - l[3])
+	if t.sculpt then
+		width *= 1 - 0.048 * bell((y + 0.315) / 0.083) + 0.028 * bell((y + 0.174) / 0.075)
+		depth += 0.008 * bell((y + 0.18) / 0.115)
+	end
+	return width, depth, l[4] + a * (r[4] - l[4]), l[5] + a * (r[5] - l[5])
 end
 local function relief(t, x, y)
 	local a = abs(x)
@@ -154,6 +177,24 @@ local function relief(t, x, y)
 	local muzzle = 0.022 * bell(a / 0.105) * bell((y - t.lip) / 0.072)
 	local sulcus = 0.009 * bell((a - 0.022) / 0.012) * bell((y + 0.206) / 0.029)
 	local chin = 0.020 * t.chin * bell(a / 0.085) * bell((y + 0.358) / 0.048)
+	if t.sculpt then
+		local fold = bell((a - 0.066 - 0.45 * (-y - 0.16)) / 0.019) * bell((y + 0.202) / 0.049)
+		local lower = bell((y + 0.291) / 0.020) * bell(a / 0.066)
+		local canthus = bell((a - 0.078) / 0.045) * bell((y + 0.053) / 0.026)
+		return (ridge * 1.15 + tip * 1.16) * t.bridge
+			+ wing * 1.08
+			+ columella
+			+ arch
+			+ zygoma * 0.72
+			+ muzzle
+			+ chin
+			+ sulcus * 0.53
+			- socket * 0.84
+			- hollow * 0.47
+			- 0.004 * fold
+			- 0.005 * lower
+			- 0.004 * canthus
+	end
 	return (ridge + tip) * t.bridge + wing + columella + arch + zygoma + muzzle + chin + sulcus - socket - hollow
 end
 function G.front(t, x, y)
@@ -350,6 +391,9 @@ end
 local function lips(t, u)
 	local x = u * t.mouth * 0.5
 	local y = t.lip + 0.0035 * bell(u / 0.20) - 0.002 * bell((abs(u) - 0.38) / 0.23) - 0.002 * u * u
+	if t.sculpt then
+		y += 0.005 * u * u + 0.0014 * u
+	end
 	local z = G.front(t, x, y) - 0.006 - 0.008 * (1 - u * u)
 	return x, y, z
 end
@@ -412,8 +456,47 @@ local eyes = {
 	Color3.fromRGB(65, 78, 66),
 	Color3.fromRGB(66, 86, 99),
 }
+-- Beard edge follows the mandible in angle space, including the sideburns.
+-- Reuse the expression mesh so far views still replace exactly four layers.
+local function whiskers(g, t, f)
+	local ink = t.whisker
+	if t.fuzz == 3 or t.fuzz == 4 then
+		local full = t.fuzz == 3
+		grid(g, 64, { 0, 0.12, 0.37, 0.64, 0.83, 0.96, 1 }, function(a, r)
+			local q = (a * 2 - 1) * (if full then 1.42 else 0.43)
+			local w = abs(q)
+			local top = -0.318 + 0.034 * bell(w / 0.15) + 0.050 * bell((w - 0.48) / 0.19)
+			if full then
+				top += 0.187 * smooth((w - 0.42) / 0.93) + 0.14 * smooth((w - 1.18) / 0.25)
+			end
+			local edge = math.min(1, (1 - abs(a * 2 - 1)) * 10)
+			-- Wrap the beard under the jaw rather than painting a band across it.
+			local bottom = -0.421 + (if full then 0.104 * (w / 1.42) ^ 3.2 else 0.046 * (w / 0.43) ^ 2)
+			local y = bottom + (top - bottom + 0.004 * sin(q * 43)) * r
+			local p = G.skull(t, y, q * (if full then 1 + 0.20 * (1 - r) ^ 2 else 1))
+			local drape = (0.004 + 0.011 * sin(math.pi * r) + 0.0015 * cos(q * 47 + r)) * edge
+			p += v(sin(q) * drape, -0.009 * sin(r * math.pi) * edge, -cos(q) * drape)
+			local fiber = ink:Lerp(Color3.fromRGB(126, 100, 79), 0.09 + 0.07 * cos(q * 58 + r))
+			return p * f, fiber:Lerp(t.fade, math.max(1 - edge, r ^ 5, 0.32 * (1 - r) ^ 8))
+		end)
+	end
+	if t.stache >= 2 then
+		grid(g, 32, { 0, 0.36, 0.72, 1 }, function(a, r)
+			local u = a * 2 - 1
+			local x = u * t.mouth * 0.485
+			local h = (if t.stache == 3 then 0.024 else 0.012) * (0.64 + 0.40 * sin(abs(u) * 3.9))
+			local y = t.lip + 0.029 - 0.018 * u ^ 2 + h * r - 0.003 * bell(u / 0.22)
+			return v(x, y, G.front(t, x, y) - 0.008 - 0.005 * sin(r * math.pi)) * f,
+				ink:Lerp(Color3.fromRGB(147, 108, 87), 0.12 + 0.10 * cos(56 * u + r))
+		end)
+	end
+end
+
 function G.features(g, t, f)
 	G.custom(g, t, f)
+	if t.sculpt then
+		whiskers(g, t, f)
+	end
 	for _, bone in { "Haut", "Bas", "Regard", "Arc", "Interne", "Levre", "Sourire" } do
 		g:axis(bone, Vector3.zero)
 	end
@@ -425,6 +508,9 @@ function G.features(g, t, f)
 			local x, y, z = eye(t, s, u)
 			local b = math.max(0, 1 - u * u) ^ 0.71
 			local c = 1 - 0.23 * abs(u) ^ 2 - 0.22 * math.max(h, 0)
+			if t.sculpt then
+				c *= 0.88
+			end
 			return v(x, y + b * h * (if h > 0 then 0.015 else 0.011) * (t.open or 1), z + 0.003 * h * h) * f,
 				Color3.new(0.76 * c, 0.735 * c, 0.69 * c),
 				if h > 0 then "Haut" else "Bas",
@@ -455,7 +541,7 @@ function G.features(g, t, f)
 			return v(
 				x + 0.004 + 0.004 * (a - 0.5) * (if r == 0 then 1 else 0.53),
 				y + 0.006 + 0.002 * r,
-				z - 0.006
+				z - 0.009
 			) * f,
 				Color3.new(0.88, 0.9, 0.86),
 				"Regard",
@@ -471,7 +557,7 @@ function G.features(g, t, f)
 			local u = if s == 1 then a else 1 - a
 			local px = s * (t.eye - 0.076 + 0.158 * u)
 			local py = t.y
-				+ 0.044
+				+ (if t.sculpt then 0.039 else 0.044)
 				+ (0.019 + (t.arch or 0)) * sin(math.pi * u * 0.9)
 				- 0.014 * u ^ 3
 				+ h * (t.weight or 1) * (0.005 + 0.019 * (1 - u ^ 2)) * math.min(1, 0.39 + u * 5)
