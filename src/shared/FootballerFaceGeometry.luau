@@ -184,8 +184,8 @@ local skull = {
 	{ -0.356, 0.173, 0.221, 0.206, -0.090 },
 	{ -0.309, 0.211, 0.268, 0.202, -0.041 },
 	{ -0.258, 0.232, 0.297, 0.233, -0.012 },
-	{ -0.202, 0.242, 0.309, 0.248, 0.007 },
-	{ -0.159, 0.250, 0.313, 0.266, 0.012 },
+	{ -0.202, 0.245, 0.309, 0.248, 0.007 },
+	{ -0.159, 0.255, 0.313, 0.266, 0.012 },
 	{ -0.110, 0.267, 0.312, 0.300, 0.019 },
 	{ -0.083, 0.277, 0.311, 0.329, 0.024 },
 	{ -0.051, 0.279, 0.306, 0.351, 0.026 },
@@ -259,13 +259,13 @@ local function relief(t, x, y)
 			- alarFold * 0.008
 			+ columella
 			+ arch
-			+ zygoma * 0.91
+			+ zygoma * 0.76
 			+ plane * (0.008 + 0.038 * (t.jaw - 1))
 			+ muzzle
 			+ chin
 			+ sulcus * 0.53
-			- socket * 0.93
-			- hollow * 0.93
+			- socket * 0.79
+			- hollow * 0.63
 			- 0.006 * fold
 			- 0.005 * lower
 			- 0.004 * canthus
@@ -348,7 +348,7 @@ local function skin(t, p)
 	local lip = bell(x / 0.09) * bell((y - t.lip + 0.049) / 0.019)
 	local cheek = bell((x - 0.185) / 0.064) * bell((y + 0.189) / 0.066)
 	local value = 0.985
-		- front * (0.243 * hollow + 0.101 * lower + 0.094 * side + 0.30 * nose + 0.17 * lip + 0.136 * cheek + 0.091 * fold + 0.114 * glabella)
+		- front * (0.185 * hollow + 0.101 * lower + 0.094 * side + 0.30 * nose + 0.17 * lip + 0.091 * cheek + 0.091 * fold + 0.114 * glabella)
 		- 0.12 * jaw
 		- 0.08 * smooth((x - 0.205) * 14)
 	return Color3.new(
@@ -461,26 +461,38 @@ local function grid(g, n, rows, fn)
 end
 
 local function eye(t, s, u)
-	local x = s * t.eye + u * t.span * 0.5
+	local x = s * t.eye + u * t.span * 0.534
 	local side = s * u
-	local y = t.y + side * (0.003 + (t.tilt or 0)) + 0.0025 * (1 - u * u) * (1 - 1.56 * side)
+	local y = t.y + side * (0.003 + (t.tilt or 0)) + 0.0012 * (1 - u * u) * (1 - 1.16 * side)
 	-- The medial corner follows the bridge, the outer corner recedes into
 	-- the temple. Keep the eyelid and the whites on the same curved surface.
 	local center = G.front(t, s * t.eye, t.y) - 0.013
-	local z = center + 0.013 * u * u + 0.005 * side
+	local z = center + 0.011 * u * u + 0.006 * side
 	z += (G.front(t, x, y) - 0.004 - z) * u ^ 4
 	return x, y, z
 end
+-- The openings of the lids and lips are shared by the skin and the
+-- moving interior. Keep the medial canthus lower and the commissures fixed.
+local function aperture(u, side)
+	return math.min(1, math.max(0, 1 - u * u) ^ 0.68 * (1 - 0.125 * side * u))
+end
 local function lips(t, u)
-	local x = u * t.mouth * 0.5
+	local x = u * t.mouth * 0.532
 	local y = t.lip
-		- 0.0020 * bell(u / 0.19)
-		+ 0.0021 * bell((abs(u) - 0.31) / 0.25)
-		+ 0.0009 * u
-		- 0.0022 * u * u
-		+ 0.0016 * u ^ 6
-	local z = G.front(t, x, y) - 0.004 - 0.008 * (1 - u * u)
-	return x, y, z
+		- 0.0024 * bell(u / 0.21)
+		+ 0.0018 * bell((abs(u) - 0.30) / 0.28)
+		+ 0.0007 * u
+		- 0.0040 * u * u
+		+ 0.0048 * u ^ 6
+	local z = G.front(t, x, y) - 0.004 - 0.012 * (1 - u * u)
+	local corner = math.clamp((abs(u) - 0.43) / 0.57, 0, 1)
+	return x, y, z, corner, math.max(0, 1 - u * u) ^ 0.85
+end
+local function mouthWeight(corner, full, opening)
+	if corner > 0.42 then
+		return "Sourire", corner
+	end
+	return "Levre", full * opening * (1 - corner)
 end
 function G.relief(g, t, f)
 	G.custom(g, t, f)
@@ -492,17 +504,17 @@ function G.relief(g, t, f)
 			grid(g, 14, { 0, 0.1, 0.36, 0.66, 1 }, function(a, r)
 				local u = a * 2 - 1
 				local x, y, z = eye(t, s, u)
-				local bellows = math.max(0.001, 1 - u * u) ^ 0.71
+				local bellows = aperture(u, s)
 				local w = if k == 1 then r else 1 - r
-				y += k * bellows * ((if k == 1 then 0.015 else 0.011) * (t.open or 1) + w * 0.025)
+				y += k * bellows * ((if k == 1 then 0.0185 else 0.0125) * (t.open or 1) + w * 0.030)
 				x += 0.013 * w * u
-				local crease = if k == 1 then 0.003 + 0.0027 * (t.fold or 0) else 0
+				local crease = if k == 1 then 0.0042 + 0.0027 * (t.fold or 0) else 0
 				local depth = z - 0.0065 - 0.002 * bellows + crease * bell((w - 0.66) / 0.19) * bellows
 				local outer = G.front(t, x, y) + 0.004
 				local c = if w < 0.02
-					then (if k == 1 then 0.34 else 0.58)
+					then (if k == 1 then 0.26 else 0.67)
 					elseif w < 0.2 then 0.72
-					elseif w < 0.56 then 0.81
+					elseif w < 0.56 then 0.93
 					elseif k == 1 then 0.53 - 0.09 * (t.fold or 0)
 					else 0.76
 				return v(x, y, depth + (outer - depth) * w ^ 1.22) * f,
@@ -515,26 +527,22 @@ function G.relief(g, t, f)
 	for _, s in { -1, 1 } do
 		grid(g, 18, { 0, 0.13, 0.37, 0.65, 1 }, function(a, r)
 			local u = 2 * a - 1
-			local x, y, z = lips(t, u)
+			local x, y, z, corner, full = lips(t, u)
 			local w = if s == 1 then r else 1 - r
-			local corner = math.abs(u) ^ 2
-			local full = math.max(0, 1 - corner ^ 1.35) ^ 1.12
+			local bone, weight = mouthWeight(corner, full, if s < 0 then 1 else 0)
 			local bow = if s == 1
-				then 0.014 + (0.0046 + (t.bow or 0)) * bell((abs(u) - 0.225) / 0.232) - 0.0022 * bell(u / 0.14)
-				else 0.020 - 0.002 * u ^ 2
-			y += s * (0.0012 + bow * w * (t.full or 1)) * full
-			local shade = if s == 1 then Color3.new(0.76, 0.64, 0.64) else Color3.new(0.94, 0.81, 0.80)
-			shade = shade:Lerp(Color3.new(0.36, 0.22, 0.22), 0.54 * (1 - w) ^ 7 + 0.13 * corner)
+				then 0.017 + (0.0032 + (t.bow or 0)) * bell((abs(u) - 0.225) / 0.232) - 0.0022 * bell(u / 0.14)
+				else 0.023 - 0.004 * u ^ 2
+			y += s * (0.00085 + bow * w * (t.full or 1)) * full
+			local shade = if s == 1 then Color3.new(0.80, 0.63, 0.66) else Color3.new(0.99, 0.82, 0.84)
+			shade = shade:Lerp(Color3.new(0.36, 0.22, 0.22), 0.41 * (1 - w) ^ 6 + 0.13 * corner)
 			if w > 0.45 then
-				shade = shade:Lerp(Color3.new(0.91, 0.86, 0.83), w ^ 3)
+				shade = shade:Lerp(Color3.new(0.98, 0.92, 0.89), w ^ 3)
 			end
 			local depth = z
 				+ (G.front(t, x, y) + 0.004 - z) * w ^ 1.24
-				- (if s == 1 then 0.004 else 0.006) * sin(w * math.pi) * full
-			return v(x, y, depth) * f,
-				shade,
-				if corner > 0.42 then "Sourire" elseif s == -1 then "Levre" else nil,
-				if corner > 0.42 then corner * (1 - w) else full * (1 - w)
+				- (if s == 1 then 0.003 else 0.004) * sin(w * math.pi) * full
+			return v(x, y, depth) * f, shade, bone, weight * (1 - w ^ 1.8)
 		end)
 	end
 end
@@ -554,7 +562,7 @@ local function whiskers(g, t, f)
 		grid(g, 64, { 0, 0.12, 0.37, 0.64, 0.83, 0.96, 1 }, function(a, r)
 			local q = (a * 2 - 1) * (if full then 1.42 else 0.43)
 			local w = abs(q)
-			local top = -0.321 + 0.041 * bell(w / 0.17) + 0.070 * bell((w - 0.48) / 0.22)
+			local top = -0.321 + 0.030 * bell(w / 0.17) + 0.052 * bell((w - 0.48) / 0.25)
 			if full then
 				top += 0.187 * smooth((w - 0.42) / 0.93) + 0.14 * smooth((w - 1.18) / 0.25)
 			end
@@ -573,11 +581,16 @@ local function whiskers(g, t, f)
 	if t.stache >= 2 then
 		grid(g, 32, { 0, 0.36, 0.72, 1 }, function(a, r)
 			local u = a * 2 - 1
-			local x = u * t.mouth * 0.485
-			local h = (if t.stache == 3 then 0.025 else 0.016) * (0.64 + 0.40 * sin(abs(u) * 3.9))
-			local y = t.lip + 0.025 - 0.018 * u ^ 2 + h * r - 0.003 * bell(u / 0.22)
-			return v(x, y, G.front(t, x, y) - 0.008 - 0.005 * sin(r * math.pi)) * f,
-				ink:Lerp(t.complexion, 0.16 + 0.16 * cos(56 * u + r) + 0.32 * r ^ 4 + 0.18 * abs(u) ^ 3)
+			local x = u * t.mouth * 0.55
+			local endFade = math.max(0, 1 - u * u) ^ 0.58
+			local h = (if t.stache == 3 then 0.026 else 0.015) * endFade * (0.6 + 0.58 * sin(abs(u) * 3.1))
+			local y = t.lip + 0.026 - 0.022 * u ^ 2 + h * r - 0.002 * bell(u / 0.18)
+			local density = math.clamp(0.68 + 0.11 * cos(62 * u + r) - 0.25 * bell(u / 0.14), 0, 1) * endFade
+			local edge = math.max((1 - r) ^ 4 * 0.48, r ^ 4 * 0.68)
+			return v(x, y, G.front(t, x, y) - 0.004 - 0.005 * endFade * sin(r * math.pi)) * f,
+				t.complexion:Lerp(ink, density * (1 - edge)),
+				"Sourire",
+				abs(u) ^ 3 * (1 - r) * 0.67
 		end)
 	end
 end
@@ -596,10 +609,10 @@ function G.features(g, t, f)
 		grid(g, 14, { -1, -0.63, 0, 0.64, 1 }, function(a, h)
 			local u = a * 2 - 1
 			local x, y, z = eye(t, s, u)
-			local b = math.max(0, 1 - u * u) ^ 0.71
-			local c = 0.77 - 0.26 * abs(u) ^ 2 - 0.34 * math.max(h, 0) - 0.06 * h ^ 2
+			local b = aperture(u, s)
+			local c = 0.88 - 0.30 * abs(u) ^ 2 - 0.37 * math.max(h, 0) - 0.06 * h ^ 2
 			local corner = math.max(0, -s * u) ^ 6
-			return v(x, y + b * h * (if h > 0 then 0.016 else 0.012) * (t.open or 1), z + 0.003 * h * h) * f,
+			return v(x, y + b * h * (if h > 0 then 0.0195 else 0.0135) * (t.open or 1), z + 0.003 * h * h) * f,
 				Color3.new(0.80 * c, (0.784 - 0.25 * corner) * c, (0.764 - 0.23 * corner) * c),
 				if h > 0 then "Haut" else "Bas",
 				math.abs(h) * b
@@ -609,14 +622,14 @@ function G.features(g, t, f)
 		local prev
 		for _, spec in { { 0.001, 0 }, { 0.007, 0 }, { 0.008, 1 }, { 0.014, 2 }, { 0.016, 0 } } do
 			local ring = g:ring(16, function(a)
-				local r = 1.095
+				local r = 1.055
 					* spec[1]
 					* (t.irisScale or 1)
 					* (if t.open then math.clamp(1.13 + 0.42 * (t.open - 1), 1.04, 1.22) else 1.08)
 				local c = if spec[2] == 0
 					then Color3.fromRGB(18, 19, 21)
 					else iris:Lerp(Color3.fromRGB(162, 124, 80), if spec[2] == 1 then 0.16 else 0.06)
-						:Lerp(dark, 0.28 + 0.23 * sin(a) + 0.049 * cos(7 * a))
+						:Lerp(dark, 0.25 + 0.27 * sin(a) + 0.078 * cos(7 * a))
 				return v(
 					x + r * cos(a),
 					y + 0.002 + r * sin(a),
@@ -636,35 +649,35 @@ function G.features(g, t, f)
 		grid(g, 3, { -1, 0, 1 }, function(a, r)
 			return v(
 				x + 0.005 + 0.0047 * (a - 0.5) * (if r == 0 then 1 else 0.53),
-				y + 0.005 + 0.0024 * r,
+				y + 0.005 + 0.0021 * r,
 				z - 0.007
 			) * f,
 				Color3.new(0.88, 0.9, 0.86),
 				"Regard",
 				1
 		end)
-		grid(g, 14, { -0.0011, 0.0021 }, function(a, h)
+		grid(g, 14, { -0.0009, 0.0025 }, function(a, h)
 			local u = a * 2 - 1
 			local px, py, pz = eye(t, s, u)
-			local b = math.max(0.001, 1 - u * u) ^ 0.71
-			return v(px, py + (0.014 * (t.open or 1) + h) * b, pz - 0.010) * f, dark, "Haut", b
+			local b = aperture(u, s)
+			return v(px, py + (0.018 * (t.open or 1) + h) * b, pz - 0.010) * f, dark, "Haut", b
 		end)
 		grid(g, 19, { -0.5, 0, 0.5 }, function(a, h)
 			local u = if s == 1 then a else 1 - a
 			local px = s * (t.eye - 0.071 + 0.156 * u)
 			local py = t.y
-				+ (if t.sculpt then 0.040 else 0.041)
+				+ (if t.sculpt then 0.045 else 0.046)
 				+ (t.browLevel or 0)
-				+ (0.012 + (t.arch or 0)) * sin(math.pi * u * 0.82)
-				- 0.014 * u ^ 3
-				+ h * (t.weight or 1) * (0.002 + 0.017 * (1 - u ^ 2)) * math.min(1, 0.39 + u * 5)
+				+ (0.015 + (t.arch or 0)) * sin(math.pi * u * 0.82)
+				- 0.016 * u ^ 3
+				+ h * (t.weight or 1) * (0.002 + 0.016 * (1 - u ^ 2.4)) * math.min(1, 0.39 + u * 5)
 				+ 0.00055 * cos(29 * u + s)
 				+ 0.0011 * h * sin(79 * u)
 			return v(px, py, G.front(t, px, py) - 0.008) * f,
 				if t.browColor
 					then t.browColor:Lerp(
 						t.complexion or rgb(181, 122, 89),
-						0.32 * abs(h) + 0.073 * (1 + sin(93 * u)) + 0.37 * (1 - u) ^ 8
+						0.52 * abs(h) + 0.073 * (1 + sin(93 * u)) + 0.37 * (1 - u) ^ 8
 					)
 					elseif h == 0.5 then Color3.fromRGB(98, 76, 57)
 					else Color3.fromRGB(52, 37, 30),
@@ -683,17 +696,21 @@ function G.features(g, t, f)
 				(t.complexion or rgb(181, 122, 89)):Lerp(rgb(44, 23, 22), 0.84 - 0.36 * abs(u) ^ 2 - 0.26 * abs(h))
 		end)
 	end
-	-- Keep the dark inner lip attached to the exact same corner and
-	-- lower-lip weights as the outer skin, even with an open jaw.
-	grid(g, 18, { -1, -0.5, 0.5, 1 }, function(a, h)
+	-- The muted dental edge emerges as the jaw opens. At rest it tucks
+	-- behind the lip instead of drawing a white line over the mouth.
+	local cavity = rgb(49, 24, 28)
+	grid(g, 18, { 0, 0.44, 0.63, 0.69, 0.88, 1 }, function(a, h)
 		local u = 2 * a - 1
-		local x, y, z = lips(t, u)
-		local corner = u * u
-		local b = math.max(0, 1 - corner ^ 1.35) ^ 1.12
-		return v(x, y + 0.0019 * b * h, z + 0.0003 + 0.0015 * (1 - h * h)) * f,
-			(t.complexion or rgb(181, 122, 89)):Lerp(rgb(40, 20, 23), 0.64 + 0.30 * b - 0.12 * h * h),
-			if corner > 0.42 then "Sourire" else "Levre",
-			if corner > 0.42 then corner else b * (1 - h) * 0.5
+		local x, y, z, corner, full = lips(t, u)
+		local bone, weight = mouthWeight(corner, full, 1 - h)
+		local shade = cavity:Lerp(rgb(107, 51, 48), 0.38 * (1 - h))
+		if h > 0.65 and h < 0.92 then
+			shade = shade:Lerp(rgb(217, 200, 177), 0.60 * math.max(0, 1 - (u / 0.76) ^ 4))
+		end
+		return v(x, y + (h * 2 - 1) * 0.0012 * full, z + 0.0006 + 0.0028 * full * sin(h * math.pi)) * f,
+			shade,
+			bone,
+			weight
 	end)
 end
 return table.freeze(G)

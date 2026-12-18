@@ -48,16 +48,18 @@ local function cut(row, a, i, style, fit)
 	-- Cloth gathers diagonally towards the hip, with tension from the opposite shoulder.
 	local length = row[1]
 	local waist = math.exp(-((length + 0.33) / 0.29) ^ 2)
-	local fullness = if fit == 3 then 1.36 elseif fit == 2 then 0.60 else 1
+	local fullness = if fit == 3 then 1.20 elseif fit == 2 then 0.69 else 1
 	local fold = (0.62 * math.sin(7 * a + length * 10) + 0.37 * math.cos(11 * a - length * 8)) * fullness
-	local slack = (if i < 8 then 0.012 elseif i < 12 then 0.008 elseif i < 18 then 0.004 else 0.001) * fold
+	local slack = (if i < 8 then 0.008 elseif i < 12 then 0.006 elseif i < 18 then 0.004 else 0.001) * fold
 		+ 0.007 * math.sin(5 * a + row[1] * 21) * math.abs(x) ^ 2 * math.exp(-((row[1] + 0.24) / 0.28) ^ 2)
-	slack += waist * (fullness - 1) * 0.065 + fullness * math.abs(z) ^ 2 * waist * (0.010 * math.sin(
+	slack += waist * (fullness - 1) * 0.041 + fullness * math.abs(z) ^ 2 * waist * (0.010 * math.sin(
 		31 * length + x * 4
 	) + 0.006 * math.sin(48 * length - x * 7))
-	local drop = math.clamp((i - 16) / 3, 0, 1) * math.max(0, -z) ^ 3
+	-- Spread the front drop down the sternum. Compressing a V into
+	-- rows 17..19 used to invert the last two bands across the print.
+	local drop = math.clamp((i - 13) / 6, 0, 1) * math.max(0, -z) ^ 4
 	local y = row[1]
-		- (if style == 2 then 0.125 * (1 - 0.87 * math.abs(x)) elseif style == 3 then 0.051 else 0.076) * drop
+		- (if style == 2 then 0.107 * (1 - 0.83 * math.abs(x)) elseif style == 3 then 0.046 else 0.067) * drop
 	if i >= 19 and style == 3 then
 		y += 0.011 * (i - 19)
 	end
@@ -67,8 +69,8 @@ local function cut(row, a, i, style, fit)
 	local front = math.max(-z, 0)
 	local depth = (row[3] + slack) * signed(z, 0.82) - 0.009 * front
 	-- Keep the trim proud of both the sternum and the front neck at the V.
-	if i >= 18 then
-		depth -= (if style == 2 then 0.059 else 0.031) * front ^ 2
+	if i >= 16 then
+		depth -= (if style == 2 then 0.042 else 0.026) * math.min(1, (i - 15) / 4) * front ^ 2
 	end
 	if i >= 13 and i <= 17 then
 		depth -= 0.007 * front * math.sin(4 * a) ^ 2
@@ -81,17 +83,23 @@ local function cut(row, a, i, style, fit)
 	local pec = math.exp(-((math.abs(x) - 0.413) / 0.355) ^ 2 - ((length - 0.306) / 0.142) ^ 2)
 	local scapula = math.exp(-((math.abs(x) - 0.596) / 0.25) ^ 2 - ((length - 0.347) / 0.193) ^ 2)
 	depth += 0.019 * back * scapula - 0.034 * front * pec - 0.017 * ribs + 0.020 * hollow - 0.012 * hollow * back
-	local taper = 0.987 + 0.046 * ribs - 0.075 * hollow
+	-- Take the excess fabric out along the side seams, with the original
+	-- neck circumference and enough allowance over the waistband.
+	local reduction = math.clamp((length + 0.69) / 0.42, 0, 1) * math.clamp((0.59 - length) / 0.16, 0, 1)
+	local taper = 0.987
+		+ 0.028 * ribs
+		- 0.06 * hollow
+		- reduction * (if fit == 3 then 0.058 elseif fit == 2 then 0.094 else 0.079)
 	if i < 10 then
 		local hem = math.clamp((-length - 0.2) / 0.39, 0, 1)
 		y -= hem * ((if fit == 3 then 0.066 elseif fit == 2 then -0.015 else 0.025) + 0.031 * math.max(z, 0))
 	end
 	-- Shoulder slope and a shallow sternum channel.
 	if i >= 13 and i <= 18 then
-		y -= 0.027 * math.abs(x) ^ 4 - 0.022 * math.exp(-((length - 0.562) / 0.058) ^ 2) * math.abs(z)
+		y -= 0.040 * math.abs(x) ^ 4 - 0.009 * math.exp(-((length - 0.562) / 0.058) ^ 2) * math.abs(z)
 		depth += 0.009 * front ^ 32
 	end
-	return v((row[2] * taper + slack) * signed(x, 0.87), y, depth * 0.936)
+	return v((row[2] * taper + slack) * signed(x, 0.87), y, depth * (0.936 - 0.027 * reduction))
 end
 function Kit.chestFrame(breadth, x, y)
 	local i = 2
@@ -146,7 +154,7 @@ local function jersey(g, waist, style, armEase, gear)
 				then 3
 				elseif i == 21 then 2
 				elseif i == 20 or i == 2 then 3
-				elseif i == 19 then 1
+				elseif i >= 18 then 1
 				else "body"
 			g:sew(rings[i - 1], ring, chart, if i > 11 and i <= 17 then opening else nil)
 		end
@@ -193,9 +201,9 @@ local function jersey(g, waist, style, armEase, gear)
 			{ 0.95, 0.86, 0.145, 0.155, 0.235, 1 },
 			{ 1, 0.97, 0.151, 0.159, 0.282, 1 },
 			{ 1, 1, 0.146, 0.151, 0.326, 1 },
-			{ 1, 1, 0.151, 0.155, 0.342, 3 },
+			{ 1, 1, 0.149, 0.154, 0.342, 1 },
 			{ 1, 1, 0.152, 0.156, 0.373, 2 },
-			{ 1, 1, 0.151, 0.155, 0.384, if style == 3 then 4 else 3 },
+			{ 1, 1, 0.151, 0.155, 0.384, 3 },
 			{ 1, 1, 0.132, 0.135, 0.38, 3 },
 		}
 		for _, r in rows do
@@ -203,31 +211,25 @@ local function jersey(g, waist, style, armEase, gear)
 				local t = (if side == 1 then math.pi * 1.25 else math.pi * 0.25) - a
 				local x, z = math.cos(t), math.sin(t)
 				local cap = math.max(0, x * side)
-				local ease = cap * (1 - r[1]) * 0.037
-				local gathering = math.sin(5 * t + 19 * r[5]) * (if r[5] < 0.32 then 0.008 else 0.002)
-				local length = if gear.sleeve == 3 then 1.43 elseif gear.sleeve == 2 then 0.81 else 1.07
+				local ease = cap * (1 - r[1]) * 0.019
+				local gathering = math.sin(5 * t + 19 * r[5]) * (if r[5] < 0.32 then 0.005 else 0.0015)
+				local length = if gear.sleeve == 3 then 1.43 elseif gear.sleeve == 2 then 0.80 else 1.01
 				local taper = 1
 					- math.clamp((r[5] - 0.11) / 0.20, 0, 1)
-						* (if gear.fit == 3 then 0.053 elseif gear.fit == 2 then 0.135 else 0.092)
-				local size = armEase * taper * (1 + 0.096 * math.exp(-((r[5] - 0.151) / 0.103) ^ 2))
+						* (if gear.fit == 3 then 0.041 elseif gear.fit == 2 then 0.081 else 0.065)
+				local size = armEase * taper * (0.982 + 0.038 * math.exp(-((r[5] - 0.151) / 0.103) ^ 2))
 				local p = pivot
 					+ v(
 						(r[3] + gathering) * x * size,
-						-r[5] * length + x * side * (if r[1] < 1 then 0.129 else 0.013),
-						z * (r[4] + gathering) * size
+						-r[5] * length + x * side * (if r[1] < 1 then 0.101 else 0.008),
+						z * (r[4] + gathering) * size - 0.007 * r[1]
 					)
 				local q = g.points[first[j + 1]].p:Lerp(p, r[1]) + v(side * ease, -ease * 0.24, 0)
 				return q, 0.83 + cap * 0.17 + gathering * 11, name, r[2]
 			end)
-			-- Sleeve stripe follows the shared seam through the shoulder rotation.
-			local function seamLine(j)
-				-- Both loops start in the underarm. Columns 14–15 cross the deltoid.
-				return (j == 14 or j == 15) and r[5] <= 0.326
-			end
-			g:sew(seam, nextRing, r[6], seamLine)
-			g:sew(seam, nextRing, if style == 1 then 3 else 2, function(j)
-				return not seamLine(j)
-			end)
+			-- Carry one knit material over the rounded cap, then a short
+			-- contrast cuff. No competing trim cutting across the armhole.
+			g:sew(seam, nextRing, r[6])
 			seam = nextRing
 		end
 		-- The sleeve path runs around the arm in reverse.
@@ -397,7 +399,8 @@ function Kit.torso(model, driver, actor, shortColor, width, arms, legs, head)
 		elseif actor.official then 1
 		else 1 + ((actor.clubIndex or 1) + (actor.kit or 1) - 1) % 3
 	-- Broad arms and narrow shoulders can occur independently in the editor.
-	local ease = math.max(0, math.ceil((actor.shape.upper / actor.shape.trunk - 1.022) * 20))
+	local layer = if actor.keeper or gear.layer > 1 then 1.065 else 1
+	local ease = math.max(0, math.ceil((actor.shape.upper * layer / actor.shape.trunk - 1.005) * 20))
 	local top = Tailor.fit(
 		model,
 		driver,

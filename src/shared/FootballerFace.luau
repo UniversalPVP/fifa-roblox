@@ -8,10 +8,10 @@ local v = Vector3.new
 local poses = {
 	-- lid, arch, brow head, jaw, smile
 	focus = { 0, 0, -0.002, 0, 0 },
-	effort = { 0.21, -0.003, -0.008, -0.014, -0.002 },
+	effort = { 0.145, -0.003, -0.007, -0.023, -0.002 },
 	disappointed = { 0.16, 0.002, 0.013, -0.004, -0.009 },
-	satisfied = { 0.14, 0.003, 0.001, -0.012, 0.010 },
-	protest = { -0.06, 0.015, 0.011, -0.017, -0.003 },
+	satisfied = { 0.115, 0.003, 0.001, -0.018, 0.014 },
+	protest = { -0.06, 0.015, 0.011, -0.029, -0.003 },
 }
 
 -- Neutral complexion sheets. UVs follow the face in head space and the
@@ -326,8 +326,8 @@ function Face.step(head, clock, dt, worldTarget, still)
 	local shut = if still then 0 else blink(clock, face.seed)
 	local lid = p[1] + (1 - p[1]) * shut
 	if face.lid ~= lid then
-		move(face, "Haut", v(0, -lid * 0.016 * face.opening, 0))
-		move(face, "Bas", v(0, lid * 0.011 * face.opening, 0))
+		move(face, "Haut", v(0, -lid * 0.0195 * face.opening, 0))
+		move(face, "Bas", v(0, lid * 0.0135 * face.opening, 0))
 		face.lid = lid
 	end
 	local glance = math.tanh(5 * math.sin(clock * 1.21 + face.seed))
@@ -466,7 +466,11 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 	animated(head, traits, "Paupières et lèvres", "skin", Geometry.relief, skin)
 	animated(head, traits, "Expression", "features", Geometry.features, Color3.new(1, 1, 1))
 	local hue = hair:Lerp(Color3.fromRGB(54, 39, 30), 0.08)
-	if portrait and style == 13 then
+	if style == 57 or style == 34 or (style >= 17 and style <= 32) or style == 99 then
+		hue = hair:Lerp(skin, if style == 57 then 0.245 else 0.123)
+	elseif style == 106 then
+		hue = hair:Lerp(Color3.fromRGB(105, 86, 71), 0.39)
+	elseif portrait and style == 13 then
 		hue = skin:Lerp(hair, 0.24)
 	end
 	local dir = if (if d then d.base else identity) % 2 == 0 then 1 else -1

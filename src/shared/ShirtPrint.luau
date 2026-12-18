@@ -357,7 +357,7 @@ end
 local function master(shirt, accent, design)
 	local buf = buffer.create(W * H * 4)
 	local dark = shirt:Lerp(ink, 0.31)
-	local bright = shirt:Lerp(accent, 0.24)
+	local bright = shirt:Lerp(accent, 0.15)
 	local high = shirt.R * 0.30 + shirt.G * 0.58 + shirt.B * 0.12 > 0.63
 	local print = rgba(if high then ink else paper)
 	local secondary = rgba(accent)
@@ -376,37 +376,18 @@ local function master(shirt, accent, design)
 	for y = 4, H - 1, 4 do
 		buffer.copy(buf, y * W * 4, buf, 0, W * 16)
 	end
+	-- One continuous side insert outside the name and number. Keep the
+	-- chest graphics inside this boundary and below the crest/kit mark.
 	for _, cx in { 128, 384 } do
 		for _, s in { -1, 1 } do
-			polygon(buf, { { 0, 0, 19, 0, 24, 115, 14, 211, 0, 211 } }, cx + s * 96 - 12, 31, 1, seam)
-			for i = 0, 12 do
-				local left = cx + s * (22 + i * 5)
-				local slope = if design % 2 == 0 then -15 else s * 12
-				polygon(
-					buf,
-					{ { 0, 0, 1.3, 0, 1.3 + slope, 57, slope, 57 } },
-					left,
-					137,
-					1,
-					rgba(shirt:Lerp(ink, 0.11))
-				)
-			end
-		end
-	end
-	-- Side insets follow the silhouette instead of disappearing beyond the UV chart.
-	for _, cx in { 128, 384 } do
-		for _, s in { -1, 1 } do
-			local panel = { { s * 66, 0, s * 92, 0, s * 92, 138, s * 65, 138, s * 58, 104 } }
-			polygon(buf, panel, cx, 94, 1, seam)
 			polygon(
 				buf,
-				{ { s * 66, 0, s * 68, 0, s * 60, 104, s * 67, 139, s * 65, 139, s * 58, 104 } },
+				{ { s * 63, 89, s * 91, 89, s * 91, 240, s * 73, 240, s * 59, 166 } },
 				cx,
-				94,
+				0,
 				1,
-				secondary
+				rgba(shirt:Lerp(ink, 0.17))
 			)
-			polygon(buf, { { s * 34, 0, s * 36, 0, s * 82, 15, s * 82, 19 } }, cx, 34, 1, secondary)
 		end
 	end
 	if design == 5 then
@@ -421,66 +402,40 @@ local function master(shirt, accent, design)
 			)
 		end
 	elseif design > 100 and design % 5 == 1 then
-		polygon(buf, { { 0, 0, 20, 0, 142, 163, 120, 163 } }, 56, 58, 1, rgba(shirt:Lerp(accent, 0.72)))
+		polygon(buf, { { 0, 0, 16, 0, 116, 138, 100, 138 } }, 70, 93, 1, rgba(shirt:Lerp(accent, 0.72)))
 	elseif design > 100 and design % 5 == 2 then
-		for j = 0, 5 do
-			polygon(buf, { { 0, 0, 148, 0, 148, 12, 0, 12 } }, 54, 65 + j * 27, 1, rgba(shirt:Lerp(accent, 0.55)))
+		for _, j in { 0, 2, 3, 4 } do
+			polygon(buf, { { 0, 0, 118, 0, 118, 11, 0, 11 } }, 69, 96 + j * 28, 1, rgba(shirt:Lerp(accent, 0.42)))
 		end
 	elseif design > 100 and design % 5 == 3 then
-		polygon(buf, { { 0, 0, 74, 0, 74, 177, 0, 177 } }, 128, 55, 1, rgba(shirt:Lerp(accent, 0.48)))
+		polygon(buf, { { 0, 0, 59, 0, 59, 138, 0, 138 } }, 128, 94, 1, rgba(shirt:Lerp(accent, 0.48)))
 	elseif design > 100 and design % 5 == 4 then
 		for j = -2, 2 do
-			polygon(buf, { { 0, 0, 12, 0, 12, 173, 0, 173 } }, 122 + j * 28, 55, 1, rgba(shirt:Lerp(accent, 0.60)))
+			polygon(buf, { { 0, 0, 11, 0, 11, 138, 0, 138 } }, 123 + j * 26, 94, 1, rgba(shirt:Lerp(accent, 0.46)))
 		end
 	elseif design == 2 or design == 4 then
 		for j = -2, 2 do
 			polygon(buf, { { 0, 0, 11, 0, 11, 176, 0, 176 } }, 123 + j * 24, 55, 1, rgba(shirt:Lerp(ink, 0.12)))
 		end
 	end
-	-- Keep the raised shoulder yoke, vent perforations and twin-needle seams on the team master.
-	-- The number and name are the only stamps reprinted per player.
-	local piping = rgba(shirt:Lerp(accent, 0.42))
-	local inset = rgba(shirt:Lerp(ink, 0.19))
-	local vent = rgba(shirt:Lerp(ink, 0.35))
+	-- Low-contrast raglan seams. The colour and the cuff identify the
+	-- club without a second graphic drawn through the numeral or badges.
+	local stitch = rgba(shirt:Lerp(ink, 0.14))
 	for _, cx in { 128, 384 } do
-		for _, side in { -1, 1 } do
+		for _, s in { -1, 1 } do
 			polygon(
 				buf,
-				{ { side * 26, 19, side * 86, 20, side * 86, 77, side * 63, 67, side * 38, 42 } },
+				{ { s * 35, 34, s * 38, 34, s * 57, 52, s * 67, 80, s * 65, 80, s * 55, 54 } },
 				cx,
 				0,
 				1,
-				inset
+				stitch
 			)
-			polygon(buf, { { side * 29, 23, side * 88, 42, side * 88, 47, side * 34, 30 } }, cx, 0, 1, secondary)
-			polygon(buf, { { side * 31, 31, side * 70, 71, side * 68, 71, side * 31, 34 } }, cx, 0, 1, piping)
-			for y = 111, 202, 4 do
-				local x = cx + side * (70 - math.floor((y - 111) / 15))
-				for i = 0, 3 do
-					buffer.writeu32(buf, (y * W + x + side * (i * 3 + y % 3)) * 4, vent)
-				end
-			end
 		end
-		for _, y in { 229, 232 } do
-			for x = cx - 65, cx + 65, 3 do
-				buffer.writeu32(buf, (y * W + x) * 4, inset)
-			end
+		for x = cx - 65, cx + 65, 3 do
+			buffer.writeu32(buf, (234 * W + x) * 4, stitch)
 		end
 	end
-	local mid = rgba(bright)
-	for _, s in { -1, 1 } do
-		local rise = if design % 3 == 0 then -s * 34 else 32
-		polygon(
-			buf,
-			{ { 0, 0, s * 78, -rise, s * 78, 17 - rise, 0, 17 } },
-			128,
-			119,
-			1,
-			rgba(shirt:Lerp(ink, 0.17))
-		)
-		polygon(buf, { { 0, 0, s * 78, -rise, s * 78, 2 - rise, 0, 2 } }, 128, 113, 1, mid)
-	end
-	-- Shoulder piping, club shield and our split PA insignia.
 	if design ~= 0 then
 		local club = Config.Clubs[design - 100]
 		if club then
@@ -519,9 +474,7 @@ local function master(shirt, accent, design)
 			print
 		)
 		polygon(buf, { { 0, 0, 12, 0, 10, 3, 0, 3 } }, 77, 87, 1, secondary)
-		for i = -2, 2 do
-			polygon(buf, { { 0, 4, 2, 0, 5, 0, 3, 4 } }, 382 + 7 * i, 48, 1, print)
-		end
+		polygon(buf, { { 0, 4, 3, 0, 6, 0, 3, 4 }, { 5, 4, 8, 0, 11, 0, 8, 4 } }, 378, 48, 1, print)
 		polygon(buf, { { 0, 0, 20, 0, 20, 8, 0, 8 } }, 169, 218, 1, seam)
 		polygon(buf, { { 0, 0, 9, 0, 9, 2, 0, 2 } }, 171, 221, 1, secondary)
 	end
@@ -549,7 +502,7 @@ local function master(shirt, accent, design)
 	-- Reserved texels for the sock-like knit bands of the sleeves and collar.
 	for i, c in { base, secondary, seam, print, rgba(shirt:Lerp(Color3.fromRGB(20, 34, 41), 0.66)) } do
 		for y = 248, 255 do
-			for x = i * 10 - 5, i * 10 + 5 do
+			for x = i * 16 - 7, i * 16 + 7 do
 				buffer.writeu32(buf, (y * W + x) * 4, c)
 			end
 		end
@@ -558,13 +511,14 @@ local function master(shirt, accent, design)
 end
 
 function Print.uv(p, chart)
-	if chart == "front" then
-		return Vector2.new((128 - p.X * 196) / W, (134 - p.Y * 170) / H)
+	if chart == "front" or chart == "back" then
+		-- Cap both panels before the shorts strip (237..275) and before
+		-- the constant-colour cuff swatches. Long hems can pass y=256.
+		local x = math.clamp(p.X * 196, -100, 100)
+		local y = math.clamp(134 - p.Y * 170, 6, 242)
+		return Vector2.new((if chart == "front" then 128 - x else 384 + x) / W, y / H)
 	end
-	if chart == "back" then
-		return Vector2.new((384 + p.X * 196) / W, (134 - p.Y * 170) / H)
-	end
-	return Vector2.new(10 * chart / W, 252 / H)
+	return Vector2.new(16 * chart / W, 252 / H)
 end
 
 function Print.pixels(shirt, accent, design, number, name)
@@ -595,8 +549,8 @@ function Print.pixels(shirt, accent, design, number, name)
 			end
 		end
 		lettering(out, Print.surname(name), plate)
-		stamp(128, 136, 1.58)
-		stamp(384, 139, 3.86)
+		stamp(128, 129, 1.24)
+		stamp(384, 139, 3.53)
 		stamp(256, 68, 0.82, rgba(paper))
 	end
 	return out

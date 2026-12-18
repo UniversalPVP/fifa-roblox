@@ -1,5 +1,25 @@
 # Rapport de tests
 
+## Version 2.53.0 · Portraits et maillots · 19 décembre 2026
+
+### Contrôles dans Roblox Studio sur PC
+
+- Les cinq modules visuels de la copie de comparaison correspondent aux sources de la construction. Le témoin local provient de la révision `a32c3e6`. Les données brutes sont dans `tests/results/studio-2.53.0.json`. Le jeu livré ne contient ni le témoin ni la caméra de contrôle.
+- Comparaison côte à côte de quatre titulaires, de joueurs supplémentaires, d’un gardien et d’une fiche personnalisée. Les deux côtés utilisent la même pose. Vérification du regard, de l’ouverture des lèvres, des boucles, des mèches, du col, des épaules, des bandes, du flocage et de la manche par-dessus la couche longue. Les animations du comparatif utilisent la posture d’attente et les expressions du jeu.
+- Corrections après observation des premiers essais. Une influence de paupière pouvait dépasser 1 et empêcher la création du visage. Le calcul est borné et `studio-relief` contrôle les influences des sommets. Le motif d’épaule crénelé et les bandes sur les écussons ont été retirés. Une sous-manche ressortait sur le gardien. Le patron tient désormais compte de la couche longue. Une caméra de contrôle placée après le choix du niveau de détail montrait le visage distant en gros plan. La prise a été refaite avant ce choix, sans changer la caméra du jeu.
+- `studio-portrait-bindings` retrouve les quatre titulaires et leurs coupes dans les compositions. `studio-relief` vérifie 420 valeurs, 20 paires de géométries, 200 entrées rejetées et la lecture de 3 566 fiches. `studio-hair-coverage` a construit les 120 coiffures avec leur variante lointaine et leur matériau, sans modèle de secours. Maximum de 10 958 triangles en gros plan et de 2 278 à distance pour la coiffure seule.
+- `studio-design` a vérifié 12 profils, 12 tenues, 600 poses et 3 600 raccords, y compris les morphologies extrêmes. `studio-jersey-charts` a contrôlé 33 222 positions de texture et 35 zones unies sur sept motifs. `studio-kit-wind` a testé le mouvement de l’ourlet et son retour au repos.
+- Copie de match séparée avec introduction déjà validée pour le profil de test. Continuer, Carrière joueur, personnalisation, génération aléatoire, modification du regard, rotation, étirement et annulation. Puis Match rapide, lancement, engagement, suivi en direct, pause et retour au menu. Les 22 joueurs et trois arbitres portaient leur tenue, avec 497 maillages et 25 impressions chargés. Aucun avertissement ou erreur dans les relevés de la console client du parcours final.
+- Sur 10 secondes de match, 878 images et 19 316 contrôles des 22 joueurs. Aucun décrochage au-delà du seuil de 0,15 stud ni différence de visibilité entre tête et maillot. Écart maximal du cou de 0,000113 stud arrondi vers le haut. En suivant H11 avec une caméra de contrôle, 409 images en mouvement sur 414, décalage d’orientation des quatre attaches de manches et de short au 95e centile de 0,040°. Sur les copies de replay hors scène, 22 modèles plein écran, 22 incrustés, 110 expressions et 22 clignements contrôlés.
+
+### Coût et limites
+
+Les deux onze fixes de `studio-squad-cost` totalisent 457 391 triangles toutes couches comprises contre 491 720 auparavant, soit environ 7 % de moins. En vue large les deux versions restent à 201 294. Le premier essai séquentiel avec témoin a pris 7,04 s pour la 2.52 et 8,78 s pour la 2.53. Ces durées incluent les attentes de création de chaque joueur. Le test neuf sans témoin a pris 7,09 s pour la 2.53. Sur trois passages avec caches chauds et ordre alterné par joueur, les cumuls avec attentes vont de 3,24 à 3,92 s pour la 2.52 et de 3,30 à 3,55 s pour la 2.53. Ce banc ne mesure pas la durée de lancement d’un match et ne prouve aucun gain au chargement.
+
+En jeu réel, échantillon de six secondes en caméra normale sans enregistrement, 113,5 images/s en moyenne et temps d’image de 11,0 ms au 95e centile, 20,7 ms au 99e. Pas de comparaison FPS à matériel constant avec une autre version. Pas d’essai sur téléphone physique, de partie entière, de reconnexion ni de lecture complète d’un replay dans cette passe. Les contrôles de géométrie ne certifient pas chaque pixel de chaque combinaison. Les portraits restent stylisés. Certaines mèches, les contours de barbe et les expressions restent perfectibles de très près.
+
+Le dossier local `build/PLEIN-AXE-Captures` contient 17 images et trois vidéos muettes de Studio. Ouvrir `A-LIRE.html` après extraction. La galerie indépendante est une construction de consultation.
+
 ## Version 2.52.0 · Continuité des joueurs, portraits et commandes · 18 décembre 2026
 
 ### Ce que j’ai testé dans Roblox Studio

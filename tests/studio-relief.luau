@@ -15,6 +15,12 @@ local function build(d)
 		draw(item, traits, 0.638)
 		for _, point in item.points do
 			local p = point.p
+			if point.axis then
+				assert(
+					item.axes[point.axis] and point.weight >= 0 and point.weight <= 1,
+					"Influence invalide sur " .. point.axis .. " : " .. tostring(point.weight)
+				)
+			end
 			assert(p.Magnitude < 0.54, "Sommet non fini ou hors de la tête")
 			table.insert(points, p)
 		end

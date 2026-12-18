@@ -1,0 +1,393 @@
+{
+  "version": "2.53.0",
+  "baseline": "a32c3e6",
+  "placeSHA256": "8080BE1496781E2CDD8C0ECCD9B66B7EDE0561B5FFEC31324459F96F761BAB1C",
+  "context": "Local PC Studio, QA copy with intro completed. Duo and cost comparison only use Temoin252. Quick match excerpt uses the game copy without Temoin252. Interleaved reports summed creation seconds and total seconds with waits for 22 rigs, warm cache, alternating order.",
+  "identical": {
+    "FootballerFaceGeometry": "true",
+    "FootballerHair": "true",
+    "FootballerFace": "true",
+    "FootballerKit": "true",
+    "ShirtPrint": "true"
+  },
+  "bindings": [
+    {
+      "number": 11,
+      "player": "Kaito Toriyama",
+      "key": "J1390649",
+      "slot": 11,
+      "loaded": true,
+      "match": true,
+      "club": "ENC",
+      "cut": 99
+    },
+    {
+      "number": 10,
+      "player": "Mario Montel",
+      "key": "J342229",
+      "slot": 10,
+      "loaded": true,
+      "match": true,
+      "club": "ENC",
+      "cut": 57
+    },
+    {
+      "number": 9,
+      "player": "Vasco Torreira",
+      "key": "S137-07",
+      "slot": 9,
+      "loaded": true,
+      "match": true,
+      "club": "POR",
+      "cut": 34
+    },
+    {
+      "number": 10,
+      "player": "Joe Barlow",
+      "key": "J418560",
+      "slot": 10,
+      "loaded": true,
+      "match": true,
+      "club": "WES",
+      "cut": 106
+    }
+  ],
+  "relief": {
+    "minDelta": 0.0013699978590011597,
+    "pairs": 20,
+    "steps": 420,
+    "rejected": 200,
+    "recipes": 3566
+  },
+  "hair253": {
+    "ok": true,
+    "result": {
+      "loaded": 120,
+      "wideMax": 2278,
+      "atlas": 28,
+      "max": 10958
+    }
+  },
+  "charts": {
+    "samples": 33222,
+    "styles": 7,
+    "swatches": 35
+  },
+  "design": {
+    "actors": 12,
+    "maxError": 5.093168056191644e-7,
+    "invalid": 7,
+    "maxWait": 0.7755403999981354,
+    "poses": 600,
+    "outfits": 12,
+    "joints": 3600
+  },
+  "wind": {
+    "wind": 0.00765197491273284,
+    "brake": 0.006200694013386965,
+    "reset": true,
+    "run": 0.013267628848552704,
+    "twist": 0.024558763951063156
+  },
+  "kits": {
+    "actors": 25,
+    "meshes": 497,
+    "woven": 25,
+    "links": 525
+  },
+  "fit": {
+    "pivotMax": 0.06852804166478502,
+    "p95": 1.9650315503909168,
+    "pivotP95": 0.03956468118525214,
+    "max": 3.685039882704558,
+    "measures": 2070,
+    "frames": 414,
+    "moving": 409
+  },
+  "neck": {
+    "ok": true,
+    "result": {
+      "actors": 22,
+      "neck": 0.00011236630962230265,
+      "wrong": 0,
+      "frames": 878,
+      "first": [],
+      "bad": [],
+      "seen": {
+        "?": 154,
+        "Playing": 19162
+      },
+      "broken": 0,
+      "calc": 19316,
+      "skull": 0.010198068805038929,
+      "hair": 0.12820546329021454
+    }
+  },
+  "replay": {
+    "expressions": 110,
+    "blink": 22,
+    "inset": 22,
+    "full": 22
+  },
+  "match253": {
+    "UI3DDrawcallCount": {
+      "mean": 0,
+      "median": 0,
+      "max": 0,
+      "p99": 0,
+      "p95": 0
+    },
+    "ShadowsDrawcallCount": {
+      "mean": 282.579,
+      "median": 279,
+      "max": 312,
+      "p99": 311,
+      "p95": 305
+    },
+    "elapsed": 6.002,
+    "phases": {
+      "Playing": 76
+    },
+    "frames": 681,
+    "memoryTags": {
+      "LuaHeap": 759.798,
+      "Gui": 34.183,
+      "PhysicsCollision": 0.003,
+      "Animation": 0.02,
+      "HttpCache": 0.097,
+      "Internal": 2078.307,
+      "Script": 278.212,
+      "Instances": 114.19,
+      "Sounds": 11.762,
+      "GraphicsSpatialHash": 0.927,
+      "GraphicsParts": 7.456,
+      "GraphicsParticles": 11.91,
+      "GraphicsMeshParts": 18.661,
+      "Signals": 13.885,
+      "BaseParts": 17.833,
+      "GraphicsTexture": 44.219
+    },
+    "DataSendKbps": {
+      "mean": 3.86,
+      "median": 3.748,
+      "max": 5.245,
+      "p99": 5.011,
+      "p95": 4.881
+    },
+    "DataReceiveKbps": {
+      "mean": 187.199,
+      "median": 181.98,
+      "max": 325.571,
+      "p99": 298.278,
+      "p95": 259.87
+    },
+    "memoryEnd": 4603.656,
+    "over20": 9,
+    "UI2DDrawcallCount": {
+      "mean": 82.009,
+      "median": 82,
+      "max": 83,
+      "p99": 83,
+      "p95": 83
+    },
+    "MovingPrimitivesCount": {
+      "mean": 1025.904,
+      "median": 1025,
+      "max": 1041,
+      "p99": 1041,
+      "p95": 1035
+    },
+    "PrimitivesCount": {
+      "mean": 4228,
+      "median": 4228,
+      "max": 4228,
+      "p99": 4228,
+      "p95": 4228
+    },
+    "ShadowsTriangleCount": {
+      "mean": 829655.298,
+      "median": 835655,
+      "max": 882609,
+      "p99": 882379,
+      "p95": 879119
+    },
+    "PhysicsStepTime": {
+      "mean": 0.112,
+      "median": 0.103,
+      "max": 0.268,
+      "p99": 0.262,
+      "p95": 0.239
+    },
+    "memoryStart": 4582.836,
+    "SceneDrawcallCount": {
+      "mean": 188.07,
+      "median": 194,
+      "max": 203,
+      "p99": 202,
+      "p95": 200
+    },
+    "RenderGPUFrameTime": {
+      "mean": 5.735,
+      "median": 5.699,
+      "max": 7.21,
+      "p99": 7.062,
+      "p95": 6.857
+    },
+    "InstanceCount": {
+      "mean": 74541.079,
+      "median": 74541,
+      "max": 74550,
+      "p99": 74541,
+      "p95": 74541
+    },
+    "fps": 113.459,
+    "SceneTriangleCount": {
+      "mean": 440196.535,
+      "median": 441562,
+      "max": 518391,
+      "p99": 515263,
+      "p95": 500103
+    },
+    "HeartbeatTime": {
+      "mean": 0.201,
+      "median": 0.202,
+      "max": 0.374,
+      "p99": 0.373,
+      "p95": 0.312
+    },
+    "ContactsCount": {
+      "mean": 0,
+      "median": 0,
+      "max": 0,
+      "p99": 0,
+      "p95": 0
+    },
+    "snapshots": 76,
+    "intervalMs": {
+      "mean": 8.814,
+      "median": 8.297,
+      "max": 24.471,
+      "p99": 20.741,
+      "p95": 10.999
+    },
+    "viewport": "2531, 1124",
+    "RenderCPUFrameTime": {
+      "mean": 6.165,
+      "median": 5.751,
+      "max": 19.429,
+      "p99": 16.91,
+      "p95": 8.724
+    },
+    "over33": 0
+  },
+  "cost252": {
+    "elapsed": 4.975743799997872,
+    "total": 491720,
+    "n": 440,
+    "failed": 0,
+    "arms": 29920,
+    "boots": 20768,
+    "wide": 201294,
+    "hair": 7730
+  },
+  "cost253": {
+    "elapsed": 6.981291500000225,
+    "total": 457391,
+    "n": 440,
+    "failed": 0,
+    "arms": 29920,
+    "boots": 20768,
+    "wide": 201294,
+    "hair": 7730
+  },
+  "costClean": {
+    "elapsed": 7.0902650999996695,
+    "total": 457391,
+    "n": 440,
+    "failed": 0,
+    "arms": 29920,
+    "boots": 20768,
+    "wide": 201294,
+    "hair": 7730
+  },
+  "Aold": {
+    "elapsed": 7.044142300001113,
+    "total": 491720,
+    "n": 440,
+    "failed": 0,
+    "arms": 29920,
+    "boots": 20768,
+    "wide": 201294,
+    "hair": 7730
+  },
+  "Anew": {
+    "elapsed": 8.778109299997595,
+    "total": 457391,
+    "n": 440,
+    "failed": 0,
+    "arms": 29920,
+    "boots": 20768,
+    "wide": 201294,
+    "hair": 7730
+  },
+  "Bnew": {
+    "elapsed": 4.21683430000121,
+    "total": 457391,
+    "n": 440,
+    "failed": 0,
+    "arms": 29920,
+    "boots": 20768,
+    "wide": 201294,
+    "hair": 7730
+  },
+  "Bold": {
+    "elapsed": 3.824550100001943,
+    "total": 491720,
+    "n": 440,
+    "failed": 0,
+    "arms": 29920,
+    "boots": 20768,
+    "wide": 201294,
+    "hair": 7730
+  },
+  "interleaved": [
+    {
+      "new": [
+        0.5384663999975601,
+        3.3674981000003754
+      ],
+      "old": [
+        0.4844340999952692,
+        3.4334477999909723
+      ]
+    },
+    {
+      "new": [
+        0.5120794999966165,
+        3.2980709000003117
+      ],
+      "old": [
+        0.4597081999927468,
+        3.2431906999954663
+      ]
+    },
+    {
+      "new": [
+        0.4953196999958891,
+        3.546319399996719
+      ],
+      "old": [
+        0.5689925999831758,
+        3.9193013999902178
+      ]
+    }
+  ],
+  "console": {
+    "finalDuo": [],
+    "matchOpen": [],
+    "duringMatch": [],
+    "matchFinal": [],
+    "retour": [],
+    "costLog": []
+  }
+}

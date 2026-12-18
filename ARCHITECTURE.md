@@ -1,5 +1,13 @@
 # Architecture
 
+## Visages et tenues · 2.53.0
+
+Le relief et les traits colorés utilisent la même ouverture de paupière et les mêmes bords de lèvres dans `FootballerFaceGeometry`. L’ouverture est aussi un poids de peau et doit rester comprise entre 0 et 1. `FootballerFace.step` reste le seul pilote de ces expressions. La moustache suit les commissures. Les textures et le nombre de couches du visage sont inchangés.
+
+`FootballerHair` génère les coupes courtes sur une surface continue. Les variations de relief sont calculées à la construction. Le modèle distant conserve son maillage simplifié. Aucun parcours des sommets pendant la lecture du match. `FootballerKit` intègre l’épaisseur du sous-maillot dans le patron de manche mis en cache et répartit l’ouverture du col sur six intervalles. Dans `ShirtPrint`, les deux moitiés du maillot restent séparées de la bande du short et des échantillons unis. Les changements de position des échantillons doivent être faits ensemble dans `master` et `Print.uv`.
+
+Pour refaire la comparaison, utiliser une copie locale du jeu. Avant Play, dupliquer `ReplicatedStorage.PleinAxe` sous le nom `Temoin252`. Dans le témoin uniquement, restaurer depuis `a32c3e6` les cinq modules partagés cités ci-dessus. Lancer `tests/studio-portrait-duo.luau` côté client au menu. Attendre l’attribut `Count = 9` sur `workspace.Etude`. Les attributs `Index` (1 à 9), `Angle` (radians), `Bust` (recul), `Mood` et `Live` pilotent les deux côtés. Arrêter Play. Ne jamais distribuer cette copie de contrôle.
+
 ## Continuité du personnage et interfaces · 2.52.0
 
 - En jeu, `MotionPlayback` garde la pose complète pour le radar et l’enregistreur. Hors champ, la mise à jour des pièces peut attendre trois intervalles de pose. Une racine déplacée entre deux rendus par la réplication force le recalage immédiat de toute la chaîne. Le joueur contrôlé en est toujours exempté. La simulation, le débit des messages et le chronomètre restent inchangés.
