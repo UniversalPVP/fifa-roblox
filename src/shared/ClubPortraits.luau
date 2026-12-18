@@ -28,6 +28,26 @@ function api.get(id)
 	for i, key in fields do
 		d[key] = tonumber(raw:sub(16 + i * 2, 17 + i * 2), 16) / 10
 	end
+	-- Infer conservative starting points from the existing recipe only.
+	-- These are art controls, not additional measurements from photographs.
+	local function related(a, gain, b, weight)
+		return math.clamp(math.round(11 + (a - 11) * gain + (b - 11) * weight), 3, 19)
+	end
+	d.lowerFace = related(d.heightHead, 0.53, d.chin, 0.32)
+	d.eyeLevel = related(d.browHeight, -0.42, d.heightHead, 0.18)
+	d.browLevel = related(d.arch, 0.47, d.opening, 0.24)
+	d.irisSize = related(d.eyeSize, 0.45, d.opening, 0.15)
+	d.lidFold = related(d.orbit, 0.55, d.opening, -0.34)
+	d.nasalRoot = related(d.nose, 0.53, d.spacing, 0.24)
+	d.noseLength = related(d.heightHead, 0.4, d.tip, 0.36)
+	d.projection = related(d.bridge, 0.24, d.tip, -0.41)
+	d.flare = related(d.nose, 0.54, d.bridge, -0.25)
+	d.convexity = related(d.bridge, 0.46, d.tip, 0.17)
+	d.chinWidth = related(d.jaw, 0.46, d.chin, 0.36)
+	d.cheekLevel = related(d.cheek, 0.48, d.heightHead, 0.26)
+	d.hollow = related(d.cheek, 0.42, d.girth, -0.54)
+	d.mouthLevel = related(d.chin, 0.36, d.tip, -0.16)
+	d.bow = related(d.lips, 0.54, d.mouth, -0.22)
 	d.beard, d.stache, d.iris = tonumber(raw:sub(15, 15)), tonumber(raw:sub(16, 16)), tonumber(raw:sub(17, 17))
 	local skin, hair = Color3.fromHex(raw:sub(1, 6)), Color3.fromHex(raw:sub(7, 12))
 	local cut = tonumber(raw:sub(13, 14), 16)

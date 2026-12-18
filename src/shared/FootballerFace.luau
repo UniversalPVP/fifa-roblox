@@ -3,7 +3,7 @@ local Geometry = require(script.Parent.FootballerFaceGeometry)
 local Tailor = require(script.Parent.GarmentMesh)
 local Hair = require(script.Parent.FootballerHair)
 local Face = {}
-local factor = 0.624
+local factor = 0.638
 local v = Vector3.new
 local poses = {
 	-- lid, arch, brow head, jaw, smile
@@ -17,6 +17,38 @@ local poses = {
 -- Neutral complexion sheets. UVs follow the face in head space and the
 -- reusable sheets are independent of skin colour, shirt and replay.
 local sheets, personal = {}, {}
+-- Generate a single neutral pigment mask per client. Keep these coordinates in
+-- sync with the curved facial UV chart. Highlights still come from the scene.
+local pigment
+local function skinMask(size)
+	if pigment then
+		return pigment
+	end
+	local mask = buffer.create(size * size * 2)
+	for j = 0, size - 1 do
+		local y = (0.5 - (j + 0.5) / size) * 0.86
+		local under = math.exp(-((y + 0.055) / 0.029) ^ 2)
+		local arch = math.exp(-((y - 0.017) / 0.040) ^ 2)
+		local nose = math.exp(-((y + 0.145) / 0.047) ^ 2)
+		local chin = math.exp(-((y + 0.29) / 0.021) ^ 2)
+		for i = 0, size - 1 do
+			local x = math.abs(((i + 0.5) / size - 0.5) * 0.8)
+			local orbit = math.exp(-((x - 0.108) / 0.077) ^ 2)
+			local crease = math.clamp(1 - math.abs(x - 0.075 + 0.44 * (y + 0.16)) * 54, 0, 1)
+				* math.clamp(1 - math.abs(y + 0.197) * 18, 0, 1)
+			local warmth = nose * math.max(0, 1 - x * 10) + 0.56 * orbit * under
+			local shade = orbit * (18 * arch + 14 * under)
+				+ 10 * crease
+				+ 13 * chin * math.max(0, 1 - x * 11)
+				+ 14 * math.clamp((x - 0.205) * 8, 0, 1)
+			local offset = (j * size + i) * 2
+			buffer.writeu8(mask, offset, shade)
+			buffer.writeu8(mask, offset + 1, 19 * warmth)
+		end
+	end
+	pigment = mask
+	return mask
+end
 local function makePlate(style)
 	if style == -2 then
 		local size = Vector2.new(8, 8)
@@ -29,13 +61,15 @@ local function makePlate(style)
 	local facial = if style >= 4 then (style - 4) % 4 else style
 	local moustache = if style >= 4 then math.floor((style - 4) / 4) % 3 else (if style > 0 then 2 else 0)
 	local mark = if style >= 4 then math.floor((style - 4) / 12) else 0
-	local w, h = if style == -1 then 384 else 208, if style == -1 then 96 else 208
+	local fibers = style == -1 or style == -3
+	local w, h = if fibers then 384 else 208, if fibers then 96 else 208
 	local size = Vector2.new(w, h)
 	local sheet = Assets:CreateEditableImage({ Size = size })
 	if not sheet then
 		return false
 	end
 	local data = buffer.create(w * h * 4)
+	local mask = if not fibers then skinMask(w) else nil
 	local rng = Random.new(1140 + style)
 	local function edge(q)
 		return math.clamp(q, 0, 1)
@@ -48,14 +82,23 @@ local function makePlate(style)
 			local grain = rng:NextNumber()
 			local shade = 249 + 6 * grain
 			local warm = 0
-			if style == -1 then
+			if style == -3 then
+				-- Short irregular waves instead of long parallel fibres on
+				-- coiled hair. One shared chart regardless of haircut or tint.
+				local arc = math.noise(i * 0.115, j * 0.18, 7.83)
+				local bend = math.noise(i * 0.043, j * 0.061, 4.35)
+				shade = 164 + 39 * grain + 26 * math.cos(arc * 11 + bend * 8) + 52 * bend + 37 * arc
+			elseif style == -1 then
 				-- Fine fibres and wider, slightly wavy locks share one atlas.
 				local u = i + 2.8 * math.sin(j * 0.047 + i * 0.063) + 0.7 * math.sin(0.13 * j)
-				shade = 206
-					+ 12 * math.sin(u * 0.46)
-					+ 14 * math.sin(u * 2.7)
-					+ 8 * math.sin(u * 1.41)
-					+ 14 * grain
+				local fiber = math.sin(u * 2.7 + 0.12 * math.sin(j * 0.22))
+				local lock = math.sin(u * 0.46 + 0.43 * math.sin(j * 0.093))
+				shade = 182
+					+ 22 * lock
+					+ 24 * fiber
+					+ 15 * math.sin(u * 1.41)
+					+ 24 * grain
+					+ 17 * math.cos(u * 0.173 + 0.04 * j)
 				if j == 0 then
 					shade = 249
 				end
@@ -96,7 +139,11 @@ local function makePlate(style)
 				end
 			end
 			local offset = (j * w + i) * 4
-			shade = math.max(warm + 1, shade)
+			if mask then
+				shade -= buffer.readu8(mask, offset / 2) + 5 * (1 - grain)
+				warm += buffer.readu8(mask, offset / 2 + 1)
+			end
+			shade = math.clamp(shade, warm + 1, 255)
 			buffer.writeu8(data, offset, shade)
 			buffer.writeu8(data, offset + 1, shade - warm)
 			buffer.writeu8(data, offset + 2, shade - warm * 0.82)
@@ -115,7 +162,7 @@ local function portraitMaterial(sheet)
 			map:DrawRectangle(
 				Vector2.zero,
 				size,
-				Color3.fromRGB(228, 228, 228),
+				Color3.fromRGB(244, 244, 244),
 				0,
 				Enum.ImageCombineType.Overwrite
 			)
@@ -169,7 +216,7 @@ local function dress(part, style)
 		end
 		material.Parent = part
 		if style ~= -2 then
-			part:SetAttribute(if style == -1 then "HairFibers" else "Complexion", style)
+			part:SetAttribute(if style < 0 then "HairFibers" else "Complexion", style)
 		end
 	end
 end
@@ -276,7 +323,8 @@ function Face.step(head, clock, dt, worldTarget, still)
 		end
 	end
 	face.gaze = if still then gaze else face.gaze:Lerp(gaze, 1 - math.exp(-24 * dt))
-	move(face, "Regard", face.gaze)
+	-- Put the catchlight behind both lids for the closed part of a blink.
+	move(face, "Regard", face.gaze + v(0, 0, 0.016 * smooth((shut - 0.42) / 0.44)))
 end
 
 local function animated(head, t, label, key, draw, tint)
@@ -346,10 +394,21 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 	local traits = Geometry.traits(identity, d)
 	if portrait then
 		Geometry.portrait(traits, d, portrait)
-	elseif d and d.hairLift and d.hairLift ~= 11 then
+	elseif d then
+		-- Career players use the same jaw, eyelid and beard geometry as the roster.
+		-- Include the palette in the key for vertex-coloured features only.
+		traits.sculpt = true
+		traits.fuzz, traits.stache = d.beard, d.stache
+		traits.whisker = hair:Lerp(Color3.fromRGB(28, 21, 21), 0.34)
+		traits.fade = traits.whisker:Lerp(skin, 0.42)
+		traits.lineKey ..= "/career/" .. d.beard .. d.stache .. hair:ToHex() .. skin:ToHex()
+	end
+	if not portrait and d and d.hairLift and d.hairLift ~= 11 then
 		traits.profileLift = (d.hairLift - 11) * 0.006
 		traits.hairKey ..= "/lift" .. d.hairLift
 	end
+	traits.complexion = skin
+	traits.lineKey = (traits.lineKey or tostring(traits.variant)) .. "/@" .. skin:ToHex()
 	local variant = traits.variant
 	if portrait then
 		model:SetAttribute("FaceShape", traits.surfaceKey)
@@ -402,7 +461,8 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 	end
 	local cut = Hair.make(head, hue, style, dir, factor, false, traits)
 	cut:SetAttribute("PortraitLayer", true)
-	dress(cut, -1)
+	local curled = style == 4 or style == 10 or style == 11 or (style >= 57 and style <= 80)
+	dress(cut, if curled then -3 else -1)
 	if actor.matchKit then
 		local remote = Tailor.fit(head, head, "distant/" .. (traits.key or variant), "Visage distant", function(g)
 			Geometry.build(g, traits, factor, true)

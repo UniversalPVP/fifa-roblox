@@ -55,6 +55,17 @@ s:zone()
 assert(ui.draft.design == oldShape, "Zone seule")
 s:restore(true)
 assert(ui.draft.design == target, "Annulation de la zone")
+s.detail = true
+move(2, 1, 5)
+local eyes = ui.draft.design
+move(4, 5, -4)
+local sculpted = ui.draft.design
+assert(sculpted:sub(1, 1) == "4" and s.values.bow == 7 and s.values.orbit == 16, "Superposition des réglages")
+s:zone()
+assert(ui.draft.design == eyes, "Réinitialiser la bouche a modifié les yeux")
+s:restore(true)
+assert(ui.draft.design == sculpted, "Rétablissement du relief")
+target = sculpted
 local draft = assert(I.validate(ui.draft), "Identité valide")
 local team = Config.newTeam("H", 1, 1, "4-3-3")
 local actor = Config.customizeCareerPlayer(team, Config.newBench("H", 1, 1), I.actor(draft))

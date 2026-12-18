@@ -30,9 +30,16 @@ local filters = {
 }
 local Face = require(Shared.FootballerFace)
 local headOrigin = (CFrame.new(0, 0.64, 0) * require(Shared.AthletePose).HeadOffset):Inverse()
+local tailoring = #groups + 1
+table.insert(groups, { "Tenue", Equipment.tailoring })
+table.insert(groups, { "Anatomie", D.anatomy })
+local function kitPage(i)
+	return i == 9 or i == tailoring
+end
 local I = require(Shared.PlayerIdentity)
 local Model = require(Shared.FootballerModel)
 local P = require(script.Parent.MenuPalette)
+local Grid = require(script.Parent.MenuGrid)
 local Look = require(script.Parent.PlayerStudioStyle)
 local Style = require(script.Parent.CareerStyle)
 local Icons = require(script.Parent.MenuIcons)
@@ -61,6 +68,15 @@ local templates = {
 	{ "Sentinelle", 5, 3, 3, 6, 3, 18, 16, 17, 18, 15, 4, 2, 4 },
 	{ "Meneur", 1, 2, 4, 2, 1, 10, 9, 10, 8, 10, 1, 1, 5 },
 }
+local sculpts = {
+	{ 6, 14, 17, 15, 13, 16, 8, 14, 10, 9, 14, 13, 15, 12, 14, 17, 14, 12, 10, 15 },
+	{ 12, 7, 5, 9, 8, 8, 14, 9, 13, 15, 8, 10, 9, 10, 7, 6, 15, 16, 14, 12 },
+	{ 17, 16, 18, 12, 7, 15, 9, 17, 10, 11, 16, 9, 11, 16, 13, 18, 10, 6, 11, 6 },
+	{ 9, 11, 8, 17, 14, 12, 11, 6, 11, 13, 6, 16, 13, 7, 16, 10, 8, 13, 8, 16 },
+}
+local function currentFields(self)
+	return if self.detail then D.detail[self.group] else groups[self.group][2]
+end
 local function readable(d, field, n)
 	local key = field[1]
 	if key == "height" then
@@ -138,7 +154,7 @@ end
 
 function Studio:refresh()
 	local d = self.values
-	local page = groups[self.group]
+	local page = currentFields(self)
 	local width = self.width
 	self.actions[4].Text = if self.comparing then "Après" else "Avant"
 	self.actions[5].Text = if self.bare then "Coiffure" else "Visage nu"
@@ -151,7 +167,7 @@ function Studio:refresh()
 		tab.TextColor3 = if i == self.group then P.signal else P.muted
 	end
 	for i, row in self.rows do
-		local field = page[2][i]
+		local field = page[i]
 		for _, widget in { row.label, row.value, row.minus, row.plus, row.track, row.line } do
 			widget.Visible = field ~= nil
 		end
@@ -160,7 +176,10 @@ function Studio:refresh()
 			continue
 		end
 		local key = field[1]
-		local n = if field.external then self.ui.draft[key] elseif self.group == 9 then self.gear[key] else d[key]
+		local n = if field.external
+			then self.ui.draft[key]
+			elseif kitPage(self.group) then self.gear[key]
+			else d[key]
 		local t = (n - 1) / (field.max - 1)
 		if self.group == 10 and i == 2 and table.find(self.cuts, n) then
 			t = (table.find(self.cuts, n) - 1) / math.max(1, #self.cuts - 1)
@@ -182,9 +201,18 @@ function Studio:refresh()
 	local function signed(n)
 		return if n == 0 then "0" else string.format("%+.1f", n * 100)
 	end
-	self.info.Text = if self.group == 9
-		then "Ton équipement suit ton joueur. La tenue de club sert à l’aperçu."
+	local extra = D.detail[self.group] ~= nil
+	self.details.Visible = extra
+	self.details.Text = if self.detail then "Réglages de base" else "Détails du visage  ›"
+	self.details:SetAttribute("MenuButtonSelected", self.detail)
+	self.info.Size = UDim2.fromOffset(width - 48, 20)
+	self.info.Text = if extra
+		then (if self.detail
+			then "Tourne le joueur pour vérifier le relief."
+			else "Glisse sur le joueur pour le tourner.")
+		elseif kitPage(self.group) then "Ces choix suivent ton joueur. Les couleurs dépendent du club."
 		elseif self.group == 10 then "Filtre à gauche   ·   Choisis une coupe ou fais défiler le curseur."
+		elseif self.group == 12 then "Ces proportions changent la silhouette sans modifier les statistiques."
 		elseif self.group >= 7 then string.format(
 			"Force %s    Agilité %s    Vitesse %s    Accél. %s",
 			signed(a),
@@ -219,11 +247,11 @@ function Studio:restore(undo)
 	self:request(true, true)
 end
 function Studio:zone()
-	for _, f in groups[self.group][2] do
+	for _, f in currentFields(self) do
 		local k = f[1]
 		if f.external then
 			self.ui.draft[k] = self.initial.draft[k]
-		elseif self.group == 9 then
+		elseif kitPage(self.group) then
 			self.gear[k] = self.initial.gear[k]
 		else
 			self.values[k] = self.initial.values[k]
@@ -277,8 +305,8 @@ function Studio:change(i, step, point)
 	if not self.open or not self.ui:canAct() then
 		return
 	end
-	local f = groups[self.group][2][i]
-	local dest = if f.external then self.ui.draft elseif self.group == 9 then self.gear else self.values
+	local f = currentFields(self)[i]
+	local dest = if f.external then self.ui.draft elseif kitPage(self.group) then self.gear else self.values
 	local old = dest[f[1]]
 	local value = if point
 		then math.round(point * (f.max - 1)) + 1
@@ -298,9 +326,12 @@ function Studio:change(i, step, point)
 	self:request()
 end
 
-function Studio:section(i)
+function Studio:section(i, detail)
+	self:releasePointer()
+	self.panel.CanvasPosition = Vector2.zero
+	self.detail = detail == true and D.detail[i] ~= nil
 	self.group = i
-	self.view.zoom = if i >= 7 and i <= 9 then 0 else 0.97
+	self.view.zoom = if (i >= 7 and i <= 9) or i >= tailoring then 0 else 0.97
 	self:refresh()
 	if self.fade then
 		self.fade:Cancel()
@@ -324,6 +355,9 @@ function Studio:applyTemplate()
 	local d = D.defaults(t[2] - 1)
 	d.height, d.mass, d.muscle, d.shoulder, d.jaw = t[7], t[8], t[9], t[10], t[11]
 	d.beard, d.stache, d.iris = t[12], t[13], t[14]
+	for i, field in D.relief do
+		d[field[1]] = sculpts[self.template][i]
+	end
 	self.values = d
 	self:request(true)
 end
@@ -426,9 +460,9 @@ function Studio:layout(compact, column, y, height)
 	self.panel.ScrollBarThickness = if height < 488 then 4 else 0
 	local inner = column - 48
 	for i, tab in self.tabs do
-		local slot = (inner + 8) / 5
-		place(tab, 24 + ((i - 1) % 5) * slot, if i <= 5 then 12 else 52, slot - 8, 34)
-		tab.TextSize = if slot < 125 and i == 9 then 13 else 15
+		local slot = (inner + 6) / 6
+		place(tab, 24 + (if i <= 6 then i - 1 else i - 7) * slot, if i <= 6 then 12 else 52, slot - 6, 34)
+		tab.TextSize = if slot < 90 or (slot < 125 and i == 9) then 12 else 15
 	end
 	place(self.list, 0, 96, column, 253)
 	for i, r in self.rows do
@@ -447,6 +481,10 @@ function Studio:layout(compact, column, y, height)
 		place(item.button, 148 + (i - 1) * w, 245, w - 5, 81)
 	end
 	place(self.info, 24, 334, inner, 20)
+	-- The detail switch stays next to the heading when the five sliders scroll.
+	place(self.details, column - 204, 7, 180, 42)
+	self.details.TextSize = if compact then 16 else 15
+	self.ui.heading.TextSize = if compact then 32 else Grid.titleSize
 	local step = (inner + 6) / #self.actions
 	for i, b in self.actions do
 		place(b, 24 + (i - 1) * step, 358, step - 6, 31)
@@ -477,6 +515,7 @@ end
 
 function Studio:toggle(visible)
 	self:placePreview(visible)
+	self.details.Visible = visible and D.detail[self.group] ~= nil
 	self.panel.Visible, self.tools.Visible = visible, visible
 	self.backdrop.Visible = visible
 	self.ui.previewPanel.FiletSuperieur.Visible = not visible
@@ -598,6 +637,10 @@ function Studio.new(ui, parent, widgets)
 		self.samples[i] = item
 	end
 	self.info = label(panel, "Conseil", "", 14, P.muted, false)
+	self.details = button(parent, "Relief", "Détails du visage  ›", function()
+		self:section(self.group, not self.detail)
+	end, false, "row")
+	self.details.Visible = false
 	self.actions = {}
 	local function control(title, fn)
 		table.insert(self.actions, button(panel, "Outil" .. (#self.actions + 1), title, fn, false, "row"))

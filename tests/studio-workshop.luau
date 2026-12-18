@@ -39,7 +39,7 @@ for i, b in keys do
 end
 assert(checked == 8, "Vérifier les icônes de l’aperçu")
 local chosen = 0
-for i = 1, 10 do
+for i = 1, 12 do
 	local tab = editor["Categorie" .. i]
 	assert(tab.TextFits, "Intitulé tronqué")
 	if tab:GetAttribute("MenuButtonSelected") then
@@ -47,6 +47,14 @@ for i = 1, 10 do
 	end
 end
 assert(chosen == 1, "Sélection de rubrique ambiguë")
+if page.Relief.Visible then
+	assert(page.Relief.TextFits and page.Relief.Selectable, "Accès au relief")
+	assert(
+		page.Titre.AbsolutePosition.X + page.Titre.TextBounds.X < page.Relief.AbsolutePosition.X,
+		"Titre trop large"
+	)
+	separate(page.Relief, editor)
+end
 if editor.Size.Y.Offset >= 488 then
 	inside(editor.Appliquer, editor)
 	inside(editor.Annuler, editor)

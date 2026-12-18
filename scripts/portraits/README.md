@@ -2,7 +2,9 @@
 
 ## Voir et retoucher un joueur
 
-Ouvrir `build/Atelier250/Galerie.rbxl` dans Roblox Studio et lancer **Play**. Le jeu reste dans `build/PleinAxe-v2.50.0.rbxl`. Les deux constructions emploient FootballerModel, FootballerFace, FootballerHair et FootballerKit. Le code de la galerie ne fait pas partie du jeu.
+Ouvrir `build/Galerie.rbxl` dans Roblox Studio et lancer **Play**. Le jeu reste dans `build/PleinAxe-v2.51.0.rbxl`. Les deux constructions emploient FootballerModel, FootballerFace, FootballerHair et FootballerKit. Le code de la galerie ne fait pas partie du jeu.
+
+La galerie propose les mêmes réglages fins que l’atelier de carrière. Les quinze nouveaux champs suivent la couleur de l’iris. Les cinq autres conservent leur place dans les données existantes. Depuis **Coupe**, la flèche précédente mène directement à **Arc des lèvres**.
 
 1. Rechercher un nom fictif, un code d’équipe ou un identifiant dans la galerie. Valider par Entrée. Pour un nom civil, chercher dans `build/Atelier250/Suivi.html`, puis reporter l’identifiant. Les doubles inscriptions partagent une seule apparence.
 2. Les flèches changent de fiche. Espace bascule entre visage et corps. Glisser sur le joueur pour pivoter. **Visage nu** masque les cheveux et la pilosité. Les boutons de zone amènent au premier réglage. Le libellé central fait avancer d’un champ. Les touches + et − ajustent le champ courant. Une fiche sans référence reste vide pour éviter une confusion.

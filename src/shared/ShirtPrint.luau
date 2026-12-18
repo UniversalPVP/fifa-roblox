@@ -437,6 +437,36 @@ local function master(shirt, accent, design)
 			polygon(buf, { { 0, 0, 11, 0, 11, 176, 0, 176 } }, 123 + j * 24, 55, 1, rgba(shirt:Lerp(ink, 0.12)))
 		end
 	end
+	-- Keep the raised shoulder yoke, vent perforations and twin-needle seams on the team master.
+	-- The number and name are the only stamps reprinted per player.
+	local piping = rgba(shirt:Lerp(accent, 0.42))
+	local inset = rgba(shirt:Lerp(ink, 0.19))
+	local vent = rgba(shirt:Lerp(ink, 0.35))
+	for _, cx in { 128, 384 } do
+		for _, side in { -1, 1 } do
+			polygon(
+				buf,
+				{ { side * 26, 19, side * 86, 20, side * 86, 77, side * 63, 67, side * 38, 42 } },
+				cx,
+				0,
+				1,
+				inset
+			)
+			polygon(buf, { { side * 29, 23, side * 88, 42, side * 88, 47, side * 34, 30 } }, cx, 0, 1, secondary)
+			polygon(buf, { { side * 31, 31, side * 70, 71, side * 68, 71, side * 31, 34 } }, cx, 0, 1, piping)
+			for y = 111, 202, 4 do
+				local x = cx + side * (70 - math.floor((y - 111) / 15))
+				for i = 0, 3 do
+					buffer.writeu32(buf, (y * W + x + side * (i * 3 + y % 3)) * 4, vent)
+				end
+			end
+		end
+		for _, y in { 229, 232 } do
+			for x = cx - 65, cx + 65, 3 do
+				buffer.writeu32(buf, (y * W + x) * 4, inset)
+			end
+		end
+	end
 	local mid = rgba(bright)
 	for _, s in { -1, 1 } do
 		local rise = if design % 3 == 0 then -s * 34 else 32
@@ -495,6 +525,27 @@ local function master(shirt, accent, design)
 		polygon(buf, { { 0, 0, 20, 0, 20, 8, 0, 8 } }, 169, 218, 1, seam)
 		polygon(buf, { { 0, 0, 9, 0, 9, 2, 0, 2 } }, 171, 221, 1, secondary)
 	end
+	-- The unused valley between torso charts holds both leg markings.
+	local bottom = shirt:Lerp(Color3.fromRGB(20, 34, 41), 0.66)
+	local fill = rgba(bottom)
+	for y = 8, 238 do
+		for x = 237, 275 do
+			buffer.writeu32(buf, (y * W + x) * 4, fill)
+		end
+	end
+	local club = Config.Clubs[design - 100]
+	if club then
+		Crest.draw(buf, W, 248, 157, 17, club.id)
+	elseif design == 5 then
+		polygon(
+			buf,
+			{ { 0, 1, 16, 1, 14, 13, 8, 17, 2, 13 }, { 2, 3, 14, 3, 12, 12, 8, 15, 4, 12 } },
+			248,
+			157,
+			1,
+			rgba(paper)
+		)
+	end
 	-- Reserved texels for the sock-like knit bands of the sleeves and collar.
 	for i, c in { base, secondary, seam, print, rgba(shirt:Lerp(Color3.fromRGB(20, 34, 41), 0.66)) } do
 		for y = 248, 255 do
@@ -531,7 +582,7 @@ function Print.pixels(shirt, accent, design, number, name)
 	buffer.copy(out, 0, plate.pixels)
 	if design ~= 0 then
 		local str = tostring(number)
-		local function stamp(cx, cy, unit)
+		local function stamp(cx, cy, unit, pigment)
 			for i = 1, #str do
 				local digit = figures[tonumber(str:sub(i, i))]
 				if not digit then
@@ -540,12 +591,13 @@ function Print.pixels(shirt, accent, design, number, name)
 				local x = cx + ((i - (#str + 1) * 0.5) * 15 - 6) * unit
 				local y = cy - 10 * unit
 				polygon(out, digit, x + 1, y + 1, unit, plate.border)
-				polygon(out, digit, x, y, unit, plate.print)
+				polygon(out, digit, x, y, unit, pigment or plate.print)
 			end
 		end
 		lettering(out, Print.surname(name), plate)
 		stamp(128, 136, 1.58)
 		stamp(384, 139, 3.86)
+		stamp(256, 68, 0.82, rgba(paper))
 	end
 	return out
 end

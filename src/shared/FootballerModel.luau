@@ -59,6 +59,44 @@ function FootballerModel.startingDesign(profile)
 	return d
 end
 
+-- Cosmetic dimensions only. A fixed sequence from the appearance seed gives even
+-- reserves without a portrait their own build. Career sliders replace that sequence.
+function FootballerModel.anatomy(actor, seed, breadth, body)
+	local d = actor.morph
+	local custom = actor.design ~= nil and d ~= nil
+	local rng = Random.new(seed)
+	local function shape(key)
+		if custom then
+			return ((d[key] or 11) - 11) / 10
+		end
+		return rng:NextNumber(-0.88, 0.88)
+	end
+	local strength = if d then (d.muscle - 11) / 10 else math.clamp((breadth - 1) * 7, -1, 1)
+	local core = if body then body.width else breadth
+	local frame = if body then body.chest else breadth
+	local neck = if d and d.neck then (d.neck - 11) / 10 else 0
+	local neckSize = shape("neckSize")
+	local rib = shape("ribcage")
+	local arm = shape("upper")
+	local thigh = shape("quads")
+	local calf = shape("calves")
+	local trunk = math.clamp(frame + 0.094 * rib + 0.041 * strength, 0.865, 1.205)
+	local upper = math.clamp(core + 0.134 * arm + 0.032 * strength, 0.85, 1.2)
+	local quad = math.clamp(
+		1.02 + 0.71 * (core - 1) + 0.128 * thigh + 0.041 * strength,
+		0.89,
+		math.min(1.2, breadth * 1.14)
+	)
+	return {
+		neck = math.clamp(1.01 + 0.082 * neck + 0.113 * neckSize + 0.042 * strength, 0.86, 1.17),
+		trunk = trunk,
+		upper = upper,
+		thigh = quad,
+		calf = math.clamp(0.99 + 0.59 * (core - 1) + 0.128 * calf + 0.037 * strength, 0.85, 1.18),
+		foot = math.clamp(1 + 0.24 * (breadth - 1) + 0.032 * calf, 0.94, 1.065),
+	}
+end
+
 FootballerModel.chestFrame = Kit.chestFrame
 
 -- The simulation replicates the same 15 drivers and 13 joints as before.
@@ -135,11 +173,12 @@ function FootballerModel.new(actor, driversOnly: boolean?)
 	-- Reserve highlight detail on skin under the stadium spotlights.
 	if not driversOnly then
 		actor = table.clone(actor)
+		actor.shape = FootballerModel.anatomy(actor, seed, breadth, body)
 		actor.gear = Equipment.forPlayer(actor, seed)
 		if portrait and not actor.equipment then
 			actor.gear.band = 1
 		end
-		actor.finishSkin = if portrait then FootballerFace.finishSkin else nil
+		actor.finishSkin = if morph then FootballerFace.finishSkin else nil
 		local tone = actor.skin
 		local hot = math.clamp((tone.R - 0.48) / 0.45, 0, 1)
 		actor.skin = Color3.new(tone.R * (1 - 0.10 * hot), tone.G * (1 - 0.151 * hot), tone.B * (1 - 0.168 * hot))
@@ -170,11 +209,8 @@ function FootballerModel.new(actor, driversOnly: boolean?)
 		if driversOnly then
 			continue
 		end
-		local muscle = if body
-			then body.width
-			else math.clamp(1 + (breadth - 1) * 1.24 + (seed % 11 - 5) * 0.005, 0.84, 1.16)
-		Kit.arm(model, arms[index], forearms[index], hands[index], actor, side, muscle)
-		Kit.leg(model, legs[index], shins[index], boots[index], actor, side, 1 + (muscle - 1) * 0.88)
+		Kit.arm(model, arms[index], forearms[index], hands[index], actor, side, actor.shape.upper)
+		Kit.leg(model, legs[index], shins[index], boots[index], actor, side, actor.shape.thigh)
 	end
 	if not driversOnly then
 		Kit.torso(model, torso, actor, shorts, breadth, arms, legs, head)
@@ -257,8 +293,22 @@ function FootballerModel.stand(rig, facing: CFrame?, time: number?)
 	local basis, elapsed = facing or CFrame.identity, time or 0
 	local breath = math.sin(elapsed * 1.8)
 	local shift = math.sin(elapsed * 0.83)
-	local root = CFrame.new(0.055 + shift * 0.057, AthletePose.Height + breath * 0.021, 0)
-		* CFrame.Angles(0.04 + breath * 0.022, 0.10 + 0.10 * shift, -0.024 + 0.033 * shift)
+	local sideBias = rig.preferredLeg
+	local body = rig.body
+	local lean = if body then body.lean else 0
+	local root = CFrame.new(sideBias * 0.047 + shift * 0.058, AthletePose.Height + 0.068 + breath * 0.008, 0.021)
+		* CFrame.Angles(
+			-0.039 + lean + breath * 0.013,
+			0.055 * sideBias + 0.053 * shift,
+			-0.015 * sideBias - 0.017 * shift
+		)
+	local function bootAt(side)
+		return Vector3.new(0.335 * side, AthletePose.BootHeight, -0.085 - 0.086 * side * sideBias)
+	end
+	root -= UP * math.max(
+		AthletePose.supportDrop(root, CFrame.identity, -1, bootAt(-1)),
+		AthletePose.supportDrop(root, CFrame.identity, 1, bootAt(1))
+	)
 	local function world(frame)
 		return basis * AthletePose.scaleFrame(frame, Vector3.zero, rig.scale)
 	end
@@ -266,21 +316,27 @@ function FootballerModel.stand(rig, facing: CFrame?, time: number?)
 	rig.head.CFrame = world(
 		root
 			* CFrame.new(0, 0.64, 0)
-			* CFrame.Angles(breath * 0.031, -0.14 + math.sin(elapsed * 0.66) * 0.095, -shift * 0.032)
+			* CFrame.Angles(
+				0.034 - lean * 0.61 + breath * 0.009,
+				-0.096 * sideBias + math.sin(elapsed * 0.66) * 0.064,
+				shift * 0.021
+			)
 			* AthletePose.HeadOffset
 	)
 	for index, side in { -1, 1 } do
 		local arm, forearm, hand = AthletePose.arm(
 			root,
 			side,
-			side * (0.12 + shift * 0.062) + breath * 0.03,
-			0.19 + side * 0.035,
-			0.42 + side * 0.10 + breath * 0.03
+			-0.067 + side * sideBias * 0.046 + shift * 0.017,
+			(if rig.model:GetAttribute("Keeper") then 0.205 else 0.161)
+				+ (if body then body.stance else 0)
+				+ side * shift * 0.016,
+			0.327 + side * 0.038 + breath * 0.017
 		)
 		arm, forearm, hand = AthletePose.fitArm(rig.body, root, side, arm, forearm, hand)
 		rig.arms[index].CFrame, rig.forearms[index].CFrame, rig.hands[index].CFrame =
 			world(arm), world(forearm), world(hand)
-		local shoe = Vector3.new(0.35 * side, AthletePose.BootHeight, -0.16 * side)
+		local shoe = bootAt(side)
 		local thigh, shin, boot = AthletePose.leg(root, CFrame.identity, side, shoe, 0, -0.15, nil, rig.body)
 		rig.legs[index].CFrame, rig.shins[index].CFrame, rig.boots[index].CFrame =
 			world(thigh), world(shin), world(boot)

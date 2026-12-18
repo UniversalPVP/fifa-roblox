@@ -37,35 +37,58 @@ local body = {
 	{ 0.436, 0.442, 0.228 },
 	{ 0.516, 0.429, 0.2 },
 	{ 0.558, 0.396, 0.177 },
-	{ 0.594, 0.296, 0.158 },
-	{ 0.615, 0.211, 0.154 },
-	{ 0.63, 0.204, 0.154 },
-	{ 0.673, 0.167, 0.143 },
-	{ 0.668, 0.145, 0.123 },
+	{ 0.589, 0.287, 0.161 },
+	{ 0.612, 0.195, 0.151 },
+	{ 0.615, 0.185, 0.150 },
+	{ 0.631, 0.153, 0.137 },
+	{ 0.634, 0.144, 0.128 },
 }
-local function cut(row, a, i, style)
+local function cut(row, a, i, style, fit)
 	local x, z = math.sin(a), -math.cos(a)
-	local fold = math.sin(9 * a + row[1] * 13) + 0.6 * math.cos(15 * a - row[1] * 14)
+	-- Cloth gathers diagonally towards the hip, with tension from the opposite shoulder.
+	local length = row[1]
+	local waist = math.exp(-((length + 0.33) / 0.29) ^ 2)
+	local fullness = if fit == 3 then 1.36 elseif fit == 2 then 0.60 else 1
+	local fold = (0.62 * math.sin(7 * a + length * 10) + 0.37 * math.cos(11 * a - length * 8)) * fullness
 	local slack = (if i < 8 then 0.012 elseif i < 12 then 0.008 elseif i < 18 then 0.004 else 0.001) * fold
 		+ 0.007 * math.sin(5 * a + row[1] * 21) * math.abs(x) ^ 2 * math.exp(-((row[1] + 0.24) / 0.28) ^ 2)
+	slack += waist * (fullness - 1) * 0.065 + fullness * math.abs(z) ^ 2 * waist * (0.010 * math.sin(
+		31 * length + x * 4
+	) + 0.006 * math.sin(48 * length - x * 7))
 	local drop = math.clamp((i - 16) / 3, 0, 1) * math.max(0, -z) ^ 3
 	local y = row[1]
-		- (if style == 2 then 0.154 * (1 - 0.44 * math.abs(x)) elseif style == 3 then 0.064 else 0.102) * drop
+		- (if style == 2 then 0.125 * (1 - 0.87 * math.abs(x)) elseif style == 3 then 0.051 else 0.076) * drop
 	if i >= 19 and style == 3 then
-		y += 0.012 * (i - 19)
+		y += 0.011 * (i - 19)
 	end
 	if i < 8 then
 		y += math.sin(4 * a + i * 0.55) * 0.017 + 0.012 * math.sin(2 * a - 0.7)
 	end
 	local front = math.max(-z, 0)
 	local depth = (row[3] + slack) * signed(z, 0.82) - 0.009 * front
+	-- Keep the trim proud of both the sternum and the front neck at the V.
+	if i >= 18 then
+		depth -= (if style == 2 then 0.059 else 0.031) * front ^ 2
+	end
 	if i >= 13 and i <= 17 then
 		depth -= 0.007 * front * math.sin(4 * a) ^ 2
 	end
-	local taper = 0.951 - 0.062 * math.clamp((row[1] - 0.12) / 0.35, 0, 1)
+	-- The lower ribs turn in at the waist. Two separate chest planes meet
+	-- over the sternum, and shoulder blades project behind the arm sockets.
+	local ribs = math.exp(-((length - 0.252) / 0.236) ^ 2)
+	local hollow = math.exp(-((length + 0.115) / 0.225) ^ 2)
+	local back = math.max(z, 0)
+	local pec = math.exp(-((math.abs(x) - 0.413) / 0.355) ^ 2 - ((length - 0.306) / 0.142) ^ 2)
+	local scapula = math.exp(-((math.abs(x) - 0.596) / 0.25) ^ 2 - ((length - 0.347) / 0.193) ^ 2)
+	depth += 0.019 * back * scapula - 0.034 * front * pec - 0.017 * ribs + 0.020 * hollow - 0.012 * hollow * back
+	local taper = 0.987 + 0.046 * ribs - 0.075 * hollow
+	if i < 10 then
+		local hem = math.clamp((-length - 0.2) / 0.39, 0, 1)
+		y -= hem * ((if fit == 3 then 0.066 elseif fit == 2 then -0.015 else 0.025) + 0.031 * math.max(z, 0))
+	end
 	-- Shoulder slope and a shallow sternum channel.
 	if i >= 13 and i <= 18 then
-		y -= 0.035 * math.abs(x) ^ 4
+		y -= 0.027 * math.abs(x) ^ 4 - 0.022 * math.exp(-((length - 0.562) / 0.058) ^ 2) * math.abs(z)
 		depth += 0.009 * front ^ 32
 	end
 	return v((row[2] * taper + slack) * signed(x, 0.87), y, depth * 0.936)
@@ -84,13 +107,13 @@ local function opening(j)
 	return (j >= 5 and j < 11) or (j >= 21 and j < 27)
 end
 
-local function jersey(g, waist, style, armEase)
+local function jersey(g, waist, style, armEase, gear)
 	g:axis("Ourlet", v(0, -0.23, 0))
 	g.project = Print.uv
 	local rings = {}
 	for i, r in body do
 		local ring = g:ring(32, function(a, j)
-			local p = cut(r, a, i, style)
+			local p = cut(r, a, i, style, gear.fit)
 			if waist then
 				-- Keep the hem on the shorts even with narrow shoulders and broad hips.
 				local ease = math.clamp((0.2 - r[1]) / 0.61, 0, 1)
@@ -104,8 +127,11 @@ local function jersey(g, waist, style, armEase)
 					and i <= 17
 				then 0.07 + 0.10 * math.clamp((i - 12) / 5, 0, 1)
 				else 0
+			local tension = math.sin(31 * r[1] + math.sin(a) * 4)
+			local shadow = math.max(0, -tension) * math.exp(-((r[1] + 0.33) / 0.28) ^ 2)
 			local shade = 1
-				- (if i == 1 or i == 6 or i == 19 then 0.16 elseif i == 4 or i == 8 then 0.075 else 0)
+				- shadow * (if gear.fit == 2 then 0.064 else 0.12)
+				- (if i == 1 or i == 6 or i == 19 then 0.115 elseif i == 4 or i == 8 then 0.065 else 0)
 				+ (p.Z - r[3] * math.sign(p.Z)) * math.sign(p.Z) * math.abs(math.cos(a)) ^ 4 * 1.35
 				- (if i >= 3 and i <= 10 then 0.12 * math.max(0, math.sin(9 * a + r[1] * 14)) ^ 3 else 0)
 				- math.max(0, math.abs(math.sin(a)) - 0.76) * 0.44
@@ -174,14 +200,18 @@ local function jersey(g, waist, style, armEase)
 				local t = (if side == 1 then math.pi * 1.25 else math.pi * 0.25) - a
 				local x, z = math.cos(t), math.sin(t)
 				local cap = math.max(0, x * side)
-				local ease = cap * (1 - r[1]) * 0.022
+				local ease = cap * (1 - r[1]) * 0.037
 				local gathering = math.sin(5 * t + 19 * r[5]) * (if r[5] < 0.32 then 0.008 else 0.002)
-				local length = if style == 3 then 1.15 elseif style == 2 then 0.91 else 1
+				local length = if gear.sleeve == 3 then 1.43 elseif gear.sleeve == 2 then 0.81 else 1.07
+				local taper = 1
+					- math.clamp((r[5] - 0.11) / 0.20, 0, 1)
+						* (if gear.fit == 3 then 0.053 elseif gear.fit == 2 then 0.135 else 0.092)
+				local size = armEase * taper * (1 + 0.096 * math.exp(-((r[5] - 0.151) / 0.103) ^ 2))
 				local p = pivot
 					+ v(
-						(r[3] + gathering) * x * armEase,
-						-r[5] * length + x * side * (if r[1] < 1 then 0.104 else 0.013),
-						z * (r[4] + gathering) * armEase
+						(r[3] + gathering) * x * size,
+						-r[5] * length + x * side * (if r[1] < 1 then 0.129 else 0.013),
+						z * (r[4] + gathering) * size
 					)
 				local q = g.points[first[j + 1]].p:Lerp(p, r[1]) + v(side * ease, -ease * 0.24, 0)
 				return q, 0.83 + cap * 0.17 + gathering * 11, name, r[2]
@@ -202,8 +232,20 @@ local function jersey(g, waist, style, armEase)
 	end
 end
 
-local function shorts(g)
-	g.project = Print.uv
+local function shorts(g, cutIndex)
+	local extension = if cutIndex == 2 then -0.088 elseif cutIndex == 3 then 0.092 else 0
+	g.project = function(p, chart)
+		if chart == "leftLeg" or chart == "rightLeg" then
+			local left = chart == "leftLeg"
+			local x = p.X - (if left then -Pose.HipX else Pose.HipX)
+			local y = p.Y - Pose.HipY + 0.390 + 0.59 * extension
+			return Vector2.new(
+				(256 - math.clamp(x * 102, -17, 17)) / 512,
+				((if left then 165 else 68) - y * 102) / 256
+			)
+		end
+		return Print.uv(p, chart)
+	end
 	local prev
 	for k, row in
 		{
@@ -223,7 +265,15 @@ local function shorts(g)
 			local side = if x < 0 then "Gauche" else "Droite"
 			local w = math.min(1, math.abs(x) * 2) * math.max(0, (k - 2.5) * 0.184)
 			local y = row[1] + (if k == 5 then 0.039 * (1 - math.abs(x)) ^ 4 else 0)
-			return v(row[2] * signed(x, 0.84), y, row[3] * signed(z, 0.79) + 0.017),
+			return v(
+				row[2] * signed(x, 0.84),
+				y,
+				row[3] * signed(z, 0.79)
+					+ 0.017
+					+ 0.026
+						* math.max(z, 0)
+						* math.exp(-((row[1] + 0.756) / 0.107) ^ 2 - ((math.abs(x) - 0.47) / 0.46) ^ 2)
+			),
 				if k == 2 then 0.78 else 0.97,
 				side,
 				w
@@ -270,11 +320,12 @@ local function shorts(g)
 				local x, z = math.sin(theta), -math.cos(theta)
 				local rumple = (math.sin(7 * theta + k * 0.46) + math.cos(5 * theta - k * 0.75))
 					* (if k < 5 then 0.009 else 0.004)
-				local air = math.max(0, s * x) * 0.043
+				local air = math.max(0, s * x) * 0.021
+				local drop = extension * math.clamp((row[1] - 0.22) / 0.33, 0, 1)
 				local p = pivot
 					+ v(
 						(row[2] + rumple + air) * signed(x, 0.88),
-						-row[1] + 0.028 * s * x + 0.008 * math.sin(3 * theta + k * 0.16),
+						-row[1] - drop + 0.025 * s * x + 0.008 * math.sin(3 * theta + k * 0.16),
 						(row[3] + rumple + 0.026) * signed(z, 0.92) + 0.006
 					)
 				local shade = if k == 9 then 0.45 elseif k == 5 then 0.76 else 0.95 + rumple * 7
@@ -283,7 +334,17 @@ local function shorts(g)
 			local function stripe(j)
 				return j == 6 or j == 7
 			end
-			g:sew(ring, seam, if k == 7 then 2 else 5, stripe)
+			-- The front quarter of each leg samples a reserved strip of the shirt atlas.
+			-- Leave the inside and hem on a constant swatch, avoiding a mirrored number on the back.
+			local function front(j)
+				return k >= 2 and k <= 6 and (if s < 0 then j >= 10 and j <= 15 else j <= 4 or j == 21)
+			end
+			g:sew(ring, seam, if k == 7 then 2 else 5, function(j)
+				return stripe(j) or front(j)
+			end)
+			g:sew(ring, seam, if s < 0 then "leftLeg" else "rightLeg", function(j)
+				return not front(j)
+			end)
 			g:sew(ring, seam, if k == 9 then 5 elseif k == 7 then 2 else 1, function(j)
 				return not stripe(j)
 			end)
@@ -296,53 +357,59 @@ end
 local function neck(g)
 	g:axis("Nuque", v(0, 0.64, 0))
 	g:loft(24, {
-		{ 0.49, 0.157, 0.128, 0, 0.002 },
+		{ 0.448, 0.168, 0.133, 0, -0.004 },
+		{ 0.506, 0.154, 0.121, 0, 0 },
 		{ 0.57, 0.148, 0.132, 0, 0.003 },
-		{ 0.631, 0.121, 0.113, 0.10, 0.003 },
-		{ 0.675, 0.107, 0.101, 0.26, 0.004 },
-		{ 0.74, 0.104, 0.101, 0.59, 0.010 },
-		{ 0.802, 0.113, 0.112, 0.87, 0.012 },
-		{ 0.862, 0.117, 0.127, 1, 0.013 },
-		{ 0.909, 0.119, 0.133, 1, 0.012 },
+		{ 0.627, 0.129, 0.115, 0.10, -0.003 },
+		{ 0.663, 0.116, 0.104, 0.27, -0.009 },
+		{ 0.708, 0.109, 0.108, 0.55, -0.017 },
+		{ 0.762, 0.113, 0.116, 0.81, -0.024 },
+		{ 0.809, 0.117, 0.122, 1, -0.031 },
+		{ 0.863, 0.121, 0.128, 1, -0.037 },
 	}, function(r, a)
 		local x, z = math.sin(a), -math.cos(a)
-		local tendon = 0.006
-			* math.exp(-((math.abs(x) - (0.41 + 1.6 * (r[1] - 0.58))) / 0.155) ^ 2)
-			* math.max(-z, 0)
-		return v(
-			(r[2] + tendon) * x,
-			r[1],
-			(r[3] + tendon) * z + r[5] - 0.010 * math.exp(-((r[1] - 0.728) / 0.028) ^ 2) * math.max(0, -z) ^ 20
-		),
-			0.96 - 0.19 * math.clamp((r[1] - 0.665) * 5, 0, 1) - 0.059 * math.abs(x) ^ 4,
+		local front = math.max(0, -z)
+		local tendon = 0.011 * math.exp(-((math.abs(x) - (0.29 + 2.55 * (r[1] - 0.58))) / 0.141) ^ 2) * front
+		local nape = 0.019 * math.exp(-((r[1] - 0.636) / 0.065) ^ 2) * math.max(z, 0)
+		local throat = math.exp(-((r[1] - 0.707) / 0.032) ^ 2) * front ^ 18
+		return v((r[2] + tendon + nape) * x, r[1], (r[3] + tendon + nape) * z + r[5] - 0.011 * throat),
+			0.92
+				- 0.27 * math.clamp((r[1] - 0.659) * 6, 0, 1)
+				- 0.076 * math.abs(x) ^ 4
+				+ 4.4 * tendon
+				- 0.05 * throat,
 			"Nuque",
 			r[4]
 	end)
 end
 
 function Kit.torso(model, driver, actor, shortColor, width, arms, legs, head)
-	local neckWidth = if actor.morph and actor.morph.neck then 1 + (actor.morph.neck - 11) * 0.012 else 1
+	local neckWidth = actor.shape.neck
 	fitSkin(actor, model, driver, "neck", "Cou sculpté", neck, actor.skin, skin, neckWidth, nil, { Nuque = head })
-	local grade = if actor.body then math.round((width / actor.body.chest - 1) * 100) else 0
-	local style = if actor.keeper
-		then 3
+	local grade = math.round((width / actor.shape.trunk - 1) * 50) * 2
+	local gear = actor.gear
+	local style = if gear.collar > 1
+		then gear.collar - 1
+		elseif actor.keeper then 3
 		elseif actor.official then 1
 		else 1 + ((actor.clubIndex or 1) + (actor.kit or 1) - 1) % 3
 	-- Broad arms and narrow shoulders can occur independently in the editor.
-	local ease = if actor.body
-		then math.max(0, math.ceil((actor.body.width / actor.body.chest - 1.025) * 20))
-		else 0
+	local ease = math.max(0, math.ceil((actor.shape.upper / actor.shape.trunk - 1.022) * 20))
 	local top = Tailor.fit(
 		model,
 		driver,
-		"jersey/" .. style .. (if grade == 0 and ease == 0 then "" else "/@" .. grade .. "/" .. ease),
+		"jersey/"
+			.. style
+			.. gear.fit
+			.. gear.sleeve
+			.. (if grade == 0 and ease == 0 then "" else "/@" .. grade .. "/" .. ease),
 		"Maillot sculpté",
 		function(g)
-			jersey(g, if grade ~= 0 then grade / 100 else nil, style, 1 + ease * 0.05)
+			jersey(g, if grade ~= 0 then grade / 100 else nil, style, 1 + ease * 0.05, gear)
 		end,
 		actor.color,
 		Enum.Material.Fabric,
-		if actor.body then actor.body.chest else width,
+		actor.shape.trunk,
 		"shirt",
 		{ Gauche = arms[1], Droite = arms[2], Ourlet = driver }
 	)
@@ -353,32 +420,28 @@ function Kit.torso(model, driver, actor, shortColor, width, arms, legs, head)
 	top:SetAttribute("PrintNumber", actor.number or 0)
 	top:SetAttribute("PrintName", Print.surname(actor.name))
 	top:SetAttribute("Cut", style)
-	top:SetAttribute("WovenDetail", true)
-	Tailor.fit(
-		model,
-		driver,
-		"short",
-		"Short à empiècements",
-		shorts,
-		shortColor,
-		Enum.Material.Fabric,
-		width,
-		"shorts",
-		{ Gauche = legs[1], Droite = legs[2] }
+	top:SetAttribute(
+		"Tailoring",
+		string.format("%d%d%d%d%d", gear.fit, gear.collar, gear.sleeve, gear.shorts, gear.socks)
 	)
+	top:SetAttribute("WovenDetail", true)
+	Tailor.fit(model, driver, "short/" .. gear.shorts, "Short à empiècements", function(g)
+		shorts(g, gear.shorts)
+	end, shortColor, Enum.Material.Fabric, width, "shorts", { Gauche = legs[1], Droite = legs[2] })
 	Print.apply(top, actor.color, actor.accent)
 end
 -- Y is measured from the elbow or patella. Section weights span the
 -- joint itself, including on the inside of a deeply bent knee.
-local function armShape(g, seam, reach)
+local function armShape(g, seam, reach, side)
 	local y = Pose.LowerArm / 2
 	g:axis("Coude", v(0, y, 0))
 	g:axis("CoudeFlex", v(0, y, 0))
 	g:loft(16, {
-		{ -0.448, 0.065, 0.069, 1 },
+		{ if seam then -0.448 else -0.57, 0.062, 0.068, 1 },
+		{ if seam then -0.416 else -0.501, 0.064, 0.074, 1 },
 		{ -0.388, 0.069, 0.077, 1 },
-		{ -0.316, 0.08, 0.092, 1 },
-		{ -0.213, 0.093, 0.106, 1 },
+		{ -0.343, 0.071, 0.084, 1 },
+		{ -0.239, 0.092, 0.103, 1 },
 		{ -0.144, 0.099, 0.107, 1 },
 		{ -0.07, 0.091, 0.097, 0.94 },
 		{ -0.034, 0.088, 0.09, 0.77 },
@@ -394,29 +457,42 @@ local function armShape(g, seam, reach)
 		local tip = math.exp(-(r[1] / 0.061) ^ 2)
 		local muscle = math.exp(-((r[1] - 0.17) / 0.11) ^ 2)
 		local tendon = math.exp(-((r[1] + 0.17) / 0.12) ^ 2)
-		local ulna = 0.006 * math.cos(3 * a + 0.7) * tendon
+		local radial = math.exp(-((r[1] + 0.194) / 0.123) ^ 2) * math.max(0, side * x - z * 0.57) ^ 3
+		local wrist = math.exp(-((r[1] + 0.383) / 0.038) ^ 2) * math.abs(x) ^ 5
+		local biceps = muscle * math.max(-z, 0) ^ 3
+		local triceps = math.exp(-((r[1] - 0.245) / 0.128) ^ 2) * math.max(z, 0) ^ 2
+		local ulna = 0.005 * math.cos(3 * a + side * 0.93) * tendon
+			+ 0.009 * radial
+			+ 0.007 * wrist
+			+ 0.014 * biceps
+			+ 0.015 * triceps
+		local elbow = tip * math.max(z, 0) ^ 5
 		if not seam then
 			ulna += 0.005 * math.sin(96 * r[1] + 1.5 * x) * math.exp(-(r[1] / 0.12) ^ 2)
 		end
 		return v(
-			(r[2] * 0.94 + ulna) * x,
+			(r[2] * 0.948 + ulna + 0.006 * muscle) * x + side * (0.006 * tendon - 0.004 * tip),
 			y + r[1] + (reach or 0) * math.clamp((r[1] - 0.095) / 0.27, 0, 1),
-			(r[3] * 0.948 + ulna) * z + tip * 0.018 - muscle * 0.011 - 0.008 * tendon
+			(r[3] * 0.976 + ulna) * z + tip * 0.013 + 0.011 * elbow - 0.009 * muscle - 0.006 * tendon
 		),
 			(if seam then 0.947 else 0.91 + math.sin(r[1] * 94 + 2 * x) * 0.1 * math.exp(-(r[1] / 0.12) ^ 2))
-				- 0.067 * tip
+				- 0.099 * tip
+				+ 0.042 * radial
+				+ 0.054 * biceps
+				- 0.054 * triceps
 				+ 0.04 * x * x
 				+ 0.030 * tendon * math.sin(4 * a),
 			"Coude",
 			1 - r[4]
 	end, false, seam)
 end
-local function legShape(g, delta)
+local function legShape(g, delta, low, side, ratio)
 	local y = -Pose.UpperLeg / 2 - delta
 	g:axis("Genou", v(0, y, 0))
 	g:axis("GenouFlex", v(0, y, 0))
 	g:loft(18, {
-		{ -0.251, 0.103, 0.119, 1 },
+		{ if low then -0.415 else -0.251, 0.103, 0.119, 1 },
+		{ if low then -0.298 else -0.221, if low then 0.116 else 0.104, 0.123, 1 },
 		{ -0.19, 0.108, 0.122, 1 },
 		{ -0.12, 0.105, 0.118, 1 },
 		{ -0.074, 0.105, 0.112, 0.96 },
@@ -424,36 +500,52 @@ local function legShape(g, delta)
 		{ 0.002, 0.115, 0.117, 0.49 },
 		{ 0.046, 0.117, 0.115, 0.21 },
 		{ 0.097, 0.12, 0.124, 0.05 },
-		{ 0.16, 0.139, 0.149, 0 },
+		{ 0.154, 0.133, 0.142, 0 },
 		{ 0.233, 0.141, 0.147, 0 },
-		{ 0.305, 0.146, 0.148, 0 },
-		{ 0.399, 0.126, 0.118, 0 },
+		{ 0.305, 0.151, 0.162, 0 },
+		{ 0.406, 0.145, 0.155, 0 },
+		{ 0.473, 0.135, 0.141, 0 },
 	}, function(r, a)
 		local x, z = math.sin(a), -math.cos(a)
-		local patella = math.exp(-(r[1] / 0.069) ^ 2) * math.max(0, -z) ^ 4
-		local tendon = math.exp(-((r[1] - 0.08) / 0.05) ^ 2) * x * x
-		local quad = math.exp(-((r[1] - 0.25) / 0.17) ^ 2)
-		local relief = quad * 0.006 * math.cos(3 * a + 0.43) - tendon * 0.004
+		-- The vastus medialis ends lower than the outside of the quad. Mirror
+		-- the two legs and taper into the tendon rather than a spherical knee.
+		local u, h = side * x, r[1]
+		local front = math.max(-z, 0)
+		local patella = math.exp(-((h - 0.004) / 0.052) ^ 2) * front ^ 6
+		local tendon = math.exp(-((h + 0.063) / 0.054) ^ 2) * front ^ 9
+		local outer = math.exp(-((h - 0.259) / 0.136) ^ 2 - ((u - 0.86) / 0.41) ^ 2)
+		local inner = math.exp(-((h - 0.128) / 0.064) ^ 2 - ((u + 0.762) / 0.398) ^ 2)
+		local rectus = math.exp(-((h - 0.267) / 0.159) ^ 2) * front ^ 8
+		local ham = math.exp(-((h - 0.257) / 0.14) ^ 2) * math.max(z, 0) ^ 3
+		local pit = math.exp(-((h - 0.026) / 0.063) ^ 2) * math.max(z, 0) ^ 3
+		local relief = 0.013 * outer + 0.016 * inner + 0.012 * rectus + 0.013 * ham - 0.009 * pit
+		local taper = 1 + (ratio - 1) * math.clamp((-h - 0.043) / 0.138, 0, 1)
+		local shin = math.exp(-((h + 0.303) / 0.121) ^ 2)
 		local leg = v(
-			(r[2] * 1.025 + relief) * x,
-			y + r[1] + delta * math.clamp((r[1] - 0.18) / 0.21, 0, 1),
-			z * (r[3] + relief) - 0.020 * patella + 0.008 - 0.006 * quad
+			((r[2] + relief) * x + side * (0.009 * outer - 0.004 * inner - 0.006 * shin)) * taper,
+			y + h + delta * math.clamp((h - 0.179) / 0.23, 0, 1),
+			((r[3] + relief) * z - 0.018 * patella - 0.008 * tendon + 0.009 + 0.016 * shin - 0.008 * rectus)
+				* (1 + 0.79 * (taper - 1))
 		)
-		return leg, 0.956 - 0.092 * tendon + relief * 5 - 0.05 * math.abs(z), "Genou", r[4]
+		return leg,
+			0.93 + relief * 4.9 + 0.068 * patella - 0.067 * tendon - 0.16 * pit - 0.048 * math.abs(x) ^ 4,
+			"Genou",
+			r[4]
 	end)
 end
 
-local function sock(g, delta, guard)
+local function sock(g, delta, guard, rise, side)
 	g:axis("Cheville", v(0, -Pose.LowerLeg / 2 + delta, 0))
 	g:loft(16, {
 		{ -0.55, 0.067, 0.075, 1 },
 		{ -0.47, 0.073, 0.08, 0.61 },
 		{ -0.394, 0.073, 0.077, 0.04 },
-		{ -0.31, 0.078, 0.084, 0 },
+		{ -0.331, 0.072, 0.082, 0 },
 		{ -0.292, 0.081, 0.089, 0 },
 		{ -0.235, 0.086, 0.091, 0 },
 		{ -0.11, 0.103, 0.116, 0 },
-		{ 0.038, 0.125, 0.139, 0 },
+		{ 0.012, 0.119, 0.132, 0 },
+		{ 0.079, 0.126, 0.141, 0 },
 		{ 0.136, 0.129, 0.135, 0 },
 		{ 0.206, 0.119, 0.13, 0 },
 		{ 0.216, 0.123, 0.134, 0 },
@@ -466,23 +558,35 @@ local function sock(g, delta, guard)
 		local plate = math.clamp((stretch - 0.67) * 5, 0, 1)
 			* math.clamp((0.215 - r[1]) * 13, 0, 1)
 			* math.clamp((r[1] + (if guard == 1 then 0.23 else 0.308)) * 22, 0, 1)
-		local relief = plate * (if guard == 2 then 0.025 else 0.013)
+		local relief = plate * (if guard == 2 then 0.022 else 0.011)
+		local u = side * math.sin(a)
+		local back = math.max(0, -math.cos(a))
+		local belly = math.exp(-((r[1] - 0.061 - 0.044 * u) / 0.104) ^ 2)
+		local bulge = belly * (0.009 - 0.004 * u) * back
+		local heel = math.exp(-((r[1] + 0.318) / 0.115) ^ 2)
+		local ankle = math.exp(-((r[1] + 0.388 - 0.017 * u) / 0.042) ^ 2) * math.abs(u) ^ 4
 		return v(
-			r[2] * math.sin(a),
-			r[1] + delta * math.clamp((0.205 - r[1]) / 0.60, 0, 1),
-			-r[3] * math.cos(a) + 0.012 - 0.012 * stretch - relief
+			(r[2] + bulge + 0.009 * ankle) * math.sin(a) - side * 0.005 * belly,
+			r[1] + delta * math.clamp((0.205 - r[1]) / 0.60, 0, 1) + rise * math.clamp((r[1] + 0.23) / 0.436, 0, 1),
+			-r[3] * math.cos(a)
+				+ 0.012
+				- 0.012 * stretch
+				- relief
+				+ bulge
+				+ 0.012 * heel * back ^ 6
+				+ 0.013 * belly * back
 		),
-			if i == 10
-					or i == 12
-					or i == 15
+			if i == 11
+					or i == 13
+					or i == 16
 				then 0.62
 				elseif guard == 3 and i == 7 then 0.49
-				else 0.86 + 0.13 * (j % 2) - plate * 0.06,
+				else 0.87 + 0.105 * (j % 2) - plate * 0.046 + bulge * 4 - heel * 0.079,
 			"Cheville",
 			r[4]
 	end)
 end
-local function band(g, guard, delta)
+local function band(g, guard, delta, rise)
 	if guard == 3 then
 		g:loft(16, {
 			{ -0.164, 0.102, 0.132 },
@@ -492,19 +596,23 @@ local function band(g, guard, delta)
 		}, function(r, a, _, i)
 			return v(
 				r[2] * math.sin(a),
-				r[1] + delta * (0.205 - r[1]) / 0.60 + 0.009 * math.sin(a),
+				r[1] + delta * (0.205 - r[1]) / 0.60 + rise * (r[1] + 0.23) / 0.436 + 0.009 * math.sin(a),
 				-r[3] * math.cos(a) + 0.003
 			),
 				if i == 1 or i == 4 then 0.58 else 1
 		end, true)
 	end
 	g:loft(16, { { 0.226, 0.126 }, { 0.25, 0.124 }, { 0.258, 0.122 } }, function(r, a)
-		return v(r[2] * math.sin(a), r[1], -(r[2] + 0.01) * math.cos(a) + 0.012 - 0.012 * math.max(0, math.cos(a))),
+		return v(
+			r[2] * math.sin(a),
+			r[1] + rise,
+			-(r[2] + 0.01) * math.cos(a) + 0.012 - 0.012 * math.max(0, math.cos(a))
+		),
 			0.96
 	end, true)
 end
 
-local function handShape(g, s, keeper, wrap)
+local function handShape(g, s, keeper, wrap, match)
 	local function loft(count, rows, point, open)
 		return g:loft(count, rows, function(...)
 			local p, shade = point(...)
@@ -533,9 +641,33 @@ local function handShape(g, s, keeper, wrap)
 		},
 	}, function(r, a)
 		local x = math.sin(a)
-		return v(r[2] * signed(x, 0.82), r[1], r[3] * signed(-math.cos(a), 0.77) + 0.013),
+		local arch = math.exp(-((r[1] + 0.015) / 0.056) ^ 2)
+		return v(
+			r[2] * signed(x, 0.88) - s * arch * (0.004 + 0.011 * math.cos(a) ^ 2),
+			r[1] + 0.007 * arch * math.cos(2 * a),
+			r[3] * signed(-math.cos(a), 0.83) + 0.011
+		),
 			if x * s < -0.25 then palm else 1
 	end, if not keeper then "join" else nil)
+	if match and not keeper then
+		-- Lower segment counts for live play, still four separate fingertips and a thumb.
+		for i, len in { 0.157, 0.168, 0.153, 0.127 } do
+			local z = (i - 2.5) * 0.041 + 0.015
+			loft(5, { { 1, 0.012 }, { 0.77, 0.018 }, { 0.41, 0.021 }, { 0.07, 0.022 } }, function(r, a)
+				local t = r[1]
+				return v(
+					r[2] * math.sin(a) - s * (0.045 + 0.014 * i) * t * t,
+					-0.014 - len * t,
+					z - r[2] * math.cos(a)
+				),
+					0.93
+			end)
+		end
+		loft(6, { { -0.096, 0.016 }, { -0.047, 0.026 }, { 0.035, 0.032 } }, function(r, a)
+			return v(s * (r[1] * 0.55 + r[2] * math.sin(a)), r[1], -0.077 - r[2] * math.cos(a)), 0.95
+		end)
+		return seam
+	end
 	for i, len in { 0.157, 0.168, 0.153, 0.127 } do
 		local z = (i - 2.5) * (if keeper then 0.047 else 0.041) + 0.015
 		loft(9, {
@@ -551,7 +683,7 @@ local function handShape(g, s, keeper, wrap)
 			},
 		}, function(r, a)
 			local t, d = r[1], r[2] * (if keeper then 1.15 else 1)
-			local curl = if keeper then 0.031 else 0.032 + 0.013 * i
+			local curl = if keeper then 0.031 else 0.048 + 0.016 * i
 			return v(
 				-s
 						* curl
@@ -560,8 +692,8 @@ local function handShape(g, s, keeper, wrap)
 							t - 0.8
 						))
 					+ math.sin(a) * d,
-				-0.014 - len * t + math.sin(a) * d * s * t * 0.46,
-				z * (1 + 0.09 * t) - math.cos(a) * d
+				-0.015 - len * t + 0.012 * t ^ 3 + math.sin(a) * d * s * t * 0.65,
+				z * (1 + 0.042 * t) - 0.011 * t ^ 2 - math.cos(a) * d
 			),
 				if keeper and t > 0.79
 					then palm
@@ -581,7 +713,7 @@ local function handShape(g, s, keeper, wrap)
 			0.028,
 		},
 	}, function(r, a)
-		return v(s * (-r[2] + r[3] * math.sin(a)), r[1], -0.077 - r[3] * math.cos(a) + r[1] * 0.25), 0.92
+		return v(s * (-r[2] * 0.88 + r[3] * math.sin(a)), r[1], -0.073 - r[3] * math.cos(a) + r[1] * 0.152), 0.92
 	end)
 	if keeper then
 		-- Flexible padded plates on the back of the glove.
@@ -609,7 +741,7 @@ end
 
 -- A curved last, asymmetric toe and heel, midsole, moulded studs, tongue
 -- and laces are one multicolour mesh rather than welded decorations.
-local function bootShape(g, s, palette)
+local function bootShape(g, s, palette, match)
 	local base = ({
 		ink,
 		Color3.fromRGB(204, 232, 95),
@@ -634,23 +766,35 @@ local function bootShape(g, s, palette)
 	}
 	local function contour(r, a)
 		local x = math.cos(a)
+		local arch = math.exp(-((r[1] - 0.012) / 0.083) ^ 2) * math.max(0, -x * s)
+		local toe = math.clamp((-r[1] - 0.19) / 0.131, 0, 1)
 		return v(
-			signed(x, 0.84) * r[2] * 0.937 - s * math.max(0, -r[1] - 0.19) * 0.14,
-			r[3] - signed(math.sin(a), 0.72) * r[4],
+			signed(x, 0.85) * r[2] * 0.91 + s * (0.011 * arch - 0.023 * toe),
+			r[3] - signed(math.sin(a), 0.77) * r[4] + 0.012 * arch + 0.008 * toe ^ 2,
 			r[1]
 		)
 	end
-	g:loft(20, rows, function(r, a, _, j)
+	g:loft(if match then 12 else 20, rows, function(r, a, _, j)
 		local p = contour(r, a)
 		local stripe = math.cos(a) * s > 0.53 and (j == 6 or j == 7 or j == 9) and p.Y > -0.05
-		local tone = if stripe then base:Lerp(trim, 0.62) elseif p.Y < -0.054 then base:Lerp(ink, 0.55) else base
+		local lace = match and j >= 5 and j <= 8 and p.Y > 0.055 and math.abs(p.X) < 0.061
+		local tone = if lace
+			then base:Lerp(trim, if j % 2 == 0 then 0.59 else 0.19)
+			elseif stripe then base:Lerp(trim, 0.62)
+			elseif p.Y < -0.054 then base:Lerp(ink, 0.55)
+			else base
 		return p, tone
 	end)
-	g:loft(16, rows, function(r, a)
+	g:loft(if match then 8 else 16, rows, function(r, a)
 		local p = contour(r, a)
 		return v(p.X * 1.026, -0.086 - 0.015 * signed(math.sin(a), 0.5) + math.max(0, -r[1] - 0.21) * 0.27, p.Z),
 			trim
 	end)
+	if match then
+		-- At broadcast scale each boot spans only a few pixels. Preserve outsole and instep,
+		-- paint the lacing into the upper and skip the hidden studs and individual cords.
+		return
+	end
 	for _, z in { -0.202, -0.116, 0.107, 0.177 } do
 		for _, side in { -1, 1 } do
 			local x = side * (if z > 0 then 0.054 else 0.079)
@@ -672,7 +816,14 @@ local function bootShape(g, s, palette)
 				0.073,
 			},
 		}, function(r, a)
-			return v(side * r[2] + 0.006 * math.cos(a), r[3] - 0.009 * math.sin(a), r[1]), trim
+			return v(
+				side * r[2] * 0.926
+					+ 0.006 * math.cos(a)
+					+ s * 0.009 * math.exp(-((r[1] - 0.012) / 0.083) ^ 2) * math.max(0, -side * s),
+				r[3] - 0.009 * math.sin(a),
+				r[1]
+			),
+				trim
 		end)
 	end
 	if palette == 5 or palette == 1 then
@@ -746,10 +897,10 @@ function Kit.arm(model, arm, forearm, hand, actor, s, width)
 		Tailor.fit(
 			model,
 			forearm,
-			"underSleeve" .. (if actor.body and actor.body.arm ~= 0 then "/@" .. actor.morph.arm else ""),
+			"underSleeve" .. s .. (if actor.body and actor.body.arm ~= 0 then "/@" .. actor.morph.arm else ""),
 			"Manche longue",
 			function(g)
-				armShape(g, nil, if actor.body then actor.body.arm else 0)
+				armShape(g, nil, if actor.body then actor.body.arm else 0, s)
 			end,
 			if team then actor.color elseif gear.layer == 3 then ink else chalk,
 			cloth,
@@ -773,23 +924,37 @@ function Kit.arm(model, arm, forearm, hand, actor, s, width)
 				if wrap then nil else "accent"
 			)
 		else
-			fitSkin(actor, model, forearm, "palm/" .. s, "Main sous manche", function(g)
-				g:axis("Poignet", v(0, -Pose.LowerArm * 0.5, 0))
-				local wrist = handShape(g, s, false)
-				g:cap(wrist, true)
-			end, actor.skin, skin, width, nil, { Poignet = hand })
+			fitSkin(
+				actor,
+				model,
+				forearm,
+				(if actor.matchKit then "pitchPalm/" else "palm/") .. s,
+				"Main sous manche",
+				function(g)
+					g:axis("Poignet", v(0, -Pose.LowerArm * 0.5, 0))
+					local wrist = handShape(g, s, false, nil, actor.matchKit)
+					g:cap(wrist, true)
+				end,
+				actor.skin,
+				skin,
+				width,
+				nil,
+				{ Poignet = hand }
+			)
 		end
 	else
 		fitSkin(
 			actor,
 			model,
 			forearm,
-			"arm/" .. s .. (if actor.body and actor.body.arm ~= 0 then "/@" .. actor.morph.arm else ""),
+			(if actor.matchKit then "pitchArm/" else "arm/")
+				.. s
+				.. (if actor.body and actor.body.arm ~= 0 then "/@" .. actor.morph.arm else ""),
 			"Bras continu",
 			function(g)
 				g:axis("Poignet", v(0, -Pose.LowerArm * 0.5, 0))
-				local wrist = handShape(g, s, false)
-				armShape(g, wrist, if actor.body then actor.body.arm else 0)
+				local wrist = handShape(g, s, false, nil, actor.matchKit)
+				armShape(g, wrist, if actor.body then actor.body.arm else 0, s)
 			end,
 			actor.skin,
 			skin,
@@ -802,28 +967,64 @@ end
 function Kit.leg(model, thigh, shin, boot, actor, s, width)
 	local delta = if actor.body then actor.body.leg else 0
 	local key = if delta ~= 0 then "/@" .. actor.morph.leg else ""
-	fitSkin(actor, model, thigh, "knee" .. key, "Jambe continue", function(g)
-		legShape(g, delta)
-	end, actor.skin, skin, width, nil, { Genou = shin })
-	Tailor.fit(model, shin, "sock" .. actor.gear.guard .. key, "Chaussette côtelée", function(g)
-		sock(g, delta, actor.gear.guard)
-	end, actor.color, cloth, width, "shirt", { Cheville = boot })
+	local calf = actor.shape.calf
+	local ratio = math.floor(calf / width * 20) / 20
+	local height = actor.gear.socks
+	local rise = if height == 2 then -0.120 elseif height == 3 then 0.092 else 0
+	fitSkin(
+		actor,
+		model,
+		thigh,
+		(if height == 2 then "kneeLow" else "knee") .. s .. "/@" .. math.round(ratio * 20) .. key,
+		"Jambe continue",
+		function(g)
+			legShape(g, delta, height == 2, s, ratio)
+		end,
+		actor.skin,
+		skin,
+		width,
+		nil,
+		{ Genou = shin }
+	)
 	Tailor.fit(
 		model,
 		shin,
-		"band" .. actor.gear.guard .. (if actor.gear.guard == 3 then key else ""),
+		"sock" .. s .. "/" .. height .. actor.gear.guard .. key,
+		"Chaussette côtelée",
+		function(g)
+			sock(g, delta, actor.gear.guard, rise, s)
+		end,
+		actor.color,
+		cloth,
+		calf,
+		"shirt",
+		{ Cheville = boot }
+	)
+	Tailor.fit(
+		model,
+		shin,
+		"band" .. height .. actor.gear.guard .. (if actor.gear.guard == 3 then key else ""),
 		"Parement",
 		function(g)
-			band(g, actor.gear.guard, delta)
+			band(g, actor.gear.guard, delta, rise)
 		end,
 		actor.accent,
 		cloth,
-		width,
+		calf,
 		"accent"
 	)
 	local palette = actor.gear.boots
-	Tailor.fit(model, boot, "boot" .. s .. "/" .. palette, "Chaussure à crampons", function(g)
-		bootShape(g, s, palette)
-	end, Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, 1)
+	Tailor.fit(
+		model,
+		boot,
+		(if actor.matchKit then "pitchBoot" else "boot") .. s .. "/" .. palette,
+		"Chaussure à crampons",
+		function(g)
+			bootShape(g, s, palette, actor.matchKit)
+		end,
+		Color3.new(1, 1, 1),
+		Enum.Material.SmoothPlastic,
+		actor.shape.foot
+	)
 end
 return table.freeze(Kit)

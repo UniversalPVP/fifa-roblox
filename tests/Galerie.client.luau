@@ -159,6 +159,12 @@ local labels = {
 	"Moustache",
 	"Iris",
 }
+for _, item in require(root.PlayerDesign).relief do
+	if not table.find(fields, item[1]) then
+		table.insert(fields, item[1])
+		table.insert(labels, item[2])
+	end
+end
 local maxima = { cut = 120, beard = 4, stache = 3, iris = 6 }
 local function button(label, y, i, n, fn)
 	local w = 0.345 / n

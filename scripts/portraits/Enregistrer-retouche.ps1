@@ -7,6 +7,11 @@ Push-Location -LiteralPath $root
 try {
     $owners = Get-Content -Raw -LiteralPath src/shared/PortraitData/Owner.luau
     $keys = Get-Content -Raw -LiteralPath src/shared/PortraitData/Fields.luau
+    $design = Get-Content -Raw -LiteralPath src/shared/PlayerDesign.luau
+    $detail = [regex]::Match($design, '(?s)Design\.detail = \{(.*?)\r?\n\}')
+    foreach ($match in [regex]::Matches($detail.Groups[1].Value, '\{\s*("[A-Za-z]+")\s*,')) {
+        $keys += $match.Groups[1].Value
+    }
     $file = 'scripts/portraits/edits.json'
     $edits = @{}
     if (Test-Path -LiteralPath $file) {

@@ -105,12 +105,80 @@ for _, group in groups do
 	end
 end
 
+-- Keep the original field order and the short v1/v2 forms for unchanged saves.
+Design.anatomy = {
+	{ "neckSize", "Épaisseur du cou" },
+	{ "ribcage", "Volume du torse" },
+	{ "upper", "Volume des bras" },
+	{ "quads", "Tour de cuisse" },
+	{ "calves", "Mollets" },
+}
+for _, f in Design.anatomy do
+	f.max = 21
+end
+-- Ordered independently of the original pages. Older profiles retain their
+-- short form until one of these relief controls is moved away from neutral.
+Design.detail = {
+	{
+		{ "slope", "Pente du front" },
+		{ "temple", "Tempes" },
+		{ "jawline", "Angle de mâchoire" },
+		{ "lowerFace", "Hauteur du bas" },
+		{ "asym", "Asymétrie" },
+	},
+	{
+		{ "orbit", "Profondeur" },
+		{ "eyeLevel", "Hauteur des yeux" },
+		{ "lidFold", "Pli de paupière" },
+		{ "irisSize", "Taille de l’iris" },
+		{ "browLevel", "Hauteur sourcils" },
+	},
+	{
+		{ "nasalRoot", "Largeur de l’arête" },
+		{ "noseLength", "Longueur du nez" },
+		{ "projection", "Relief de la pointe" },
+		{ "flare", "Narines" },
+		{ "convexity", "Courbe de l’arête" },
+	},
+	{
+		{ "chinWidth", "Largeur du menton" },
+		{ "cheekLevel", "Haut des joues" },
+		{ "hollow", "Creux des joues" },
+		{ "mouthLevel", "Hauteur de bouche" },
+		{ "bow", "Arc des lèvres" },
+	},
+}
+local relief = {}
+for _, page in Design.detail do
+	for _, field in page do
+		field.max = 21
+		table.insert(relief, field)
+	end
+end
+Design.relief = relief
+local function customized(values, list)
+	local changed = false
+	for _, f in list do
+		local n = values[f[1]]
+		if n ~= nil then
+			if type(n) ~= "number" or n % 1 ~= 0 or n < 1 or n > f.max then
+				return nil
+			end
+			changed = changed or n ~= 11
+		end
+	end
+	return changed
+end
 function Design.encode(values)
 	local lift = if values.hairLift == nil then 11 else values.hairLift
 	if type(lift) ~= "number" or lift % 1 ~= 0 or lift < 1 or lift > 21 then
 		return nil
 	end
-	local parts = { if lift == 11 then "1" else "2" }
+	local sculpt, facial = customized(values, Design.anatomy), customized(values, relief)
+	if sculpt == nil or facial == nil then
+		return nil
+	end
+	local parts = { if facial then "4" elseif sculpt then "3" elseif lift == 11 then "1" else "2" }
 	for _, f in fields do
 		local n = values[f[1]]
 		if type(n) ~= "number" or n % 1 ~= 0 or n < 1 or n > f.max then
@@ -118,8 +186,18 @@ function Design.encode(values)
 		end
 		table.insert(parts, string.char(64 + n))
 	end
-	if lift ~= 11 then
+	if facial or sculpt or lift ~= 11 then
 		table.insert(parts, string.char(64 + lift))
+	end
+	if facial or sculpt then
+		for _, f in Design.anatomy do
+			table.insert(parts, string.char(64 + (values[f[1]] or 11)))
+		end
+	end
+	if facial then
+		for _, f in relief do
+			table.insert(parts, string.char(64 + (values[f[1]] or 11)))
+		end
 	end
 	return table.concat(parts)
 end
@@ -129,14 +207,35 @@ function Design.decode(code)
 		return nil
 	end
 	local v = code:sub(1, 1)
-	if not ((v == "1" and #code == #fields + 1) or (v == "2" and #code == #fields + 2)) then
+	if
+		not (
+			(v == "1" and #code == #fields + 1)
+			or (v == "2" and #code == #fields + 2)
+			or (v == "3" and #code == #fields + 2 + #Design.anatomy)
+			or (v == "4" and #code == #fields + 2 + #Design.anatomy + #relief)
+		)
+	then
 		return nil
 	end
-	local lift = if v == "1" then 11 else string.byte(code, -1) - 64
+	local lift = if v == "1" then 11 else string.byte(code, #fields + 2) - 64
 	if lift < 1 or lift > 21 then
 		return nil
 	end
 	local result = { hairLift = lift }
+	for i, f in Design.anatomy do
+		local n = if v == "3" or v == "4" then string.byte(code, #fields + 2 + i) - 64 else 11
+		if n < 1 or n > f.max then
+			return nil
+		end
+		result[f[1]] = n
+	end
+	for i, f in relief do
+		local n = if v == "4" then string.byte(code, #fields + 2 + #Design.anatomy + i) - 64 else 11
+		if n < 1 or n > f.max then
+			return nil
+		end
+		result[f[1]] = n
+	end
 	for i, f in fields do
 		local n = string.byte(code, i + 1) - 64
 		if n < 1 or n > f.max then
@@ -149,6 +248,12 @@ end
 
 function Design.defaults(seed)
 	local values = { hairLift = 11 }
+	for _, f in relief do
+		values[f[1]] = 11
+	end
+	for _, f in Design.anatomy do
+		values[f[1]] = 11
+	end
 	for _, f in fields do
 		values[f[1]] = if f[3] then 1 else 11
 	end
@@ -159,6 +264,12 @@ end
 
 function Design.roll(rng)
 	local values = { hairLift = 11 }
+	for _, f in relief do
+		values[f[1]] = rng:NextInteger(1, 11) + rng:NextInteger(0, 10)
+	end
+	for _, f in Design.anatomy do
+		values[f[1]] = rng:NextInteger(1, 11) + rng:NextInteger(0, 10)
+	end
 	for _, f in fields do
 		values[f[1]] = if f[3] then rng:NextInteger(1, f.max) else rng:NextInteger(1, 11) + rng:NextInteger(0, 10)
 	end

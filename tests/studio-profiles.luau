@@ -117,6 +117,12 @@ assert(not first.playerCareer.identity.design, "Ancienne identité modifiée")
 local Design = require(shared.PlayerDesign)
 local edited = table.clone(identity)
 local appearance = Design.roll(Random.new(245))
+for _, field in Design.relief do
+	appearance[field[1]] = 11
+end
+for _, field in Design.anatomy do
+	appearance[field[1]] = 11
+end
 local legacyCode = Design.encode(appearance)
 assert(
 	legacyCode:sub(1, 1) == "1" and Design.encode(Design.decode(legacyCode)) == legacyCode,
@@ -129,7 +135,13 @@ assert(
 	"Validation du format de l’identité"
 )
 assert(not Design.decode(edited.design:sub(1, -2) .. "V"), "Validation du format de l’identité")
-edited.equipment = "53425"
+appearance.neckSize, appearance.ribcage, appearance.upper, appearance.quads, appearance.calves = 15, 7, 21, 5, 12
+edited.design = Design.encode(appearance)
+assert(edited.design:sub(1, 1) == "3" and Design.decode(edited.design).hairLift == 19, "Anatomie et hauteur")
+appearance.orbit, appearance.flare, appearance.bow, appearance.temple = 19, 3, 17, 7
+edited.design = Design.encode(appearance)
+assert(edited.design:sub(1, 1) == "4" and Design.decode(edited.design).bow == 17, "Relief du visage")
+edited.equipment = "5342523222"
 local invalid = table.clone(edited)
 invalid.equipment = "93425"
 assert(not Identity.validate(invalid), "Équipement hors catalogue accepté")
@@ -202,6 +214,9 @@ assert(afterConflict.playerCareer.schedule.results[1].goals == 2, "Le premier r�
 assert(afterConflict.playerCareer.identity.design == edited.design, "Conflit de sauvegarde sur l’apparence")
 return {
 	designRestored = true,
+	anatomy = Design.decode(recovered.design).upper,
+	orbit = Design.decode(recovered.design).orbit,
+	bow = Design.decode(recovered.design).bow,
 	lift = Design.decode(recovered.design).hairLift,
 	cut = recovered.hairStyle,
 	equipmentRestored = true,

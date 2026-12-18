@@ -1,5 +1,46 @@
 # Rapport de tests
 
+## Version 2.51.0 · Relief des visages, silhouettes et tenues · 18 décembre 2026
+
+### Ce qui change
+
+- Les pommettes, les tempes, l’angle de la mâchoire et le menton se règlent séparément. Les paupières suivent le relief du visage et recouvrent l’iris au clignement. La ligne des lèvres, les commissures, les sourcils et le nez ont été remodelés. Les coiffures ont des mèches en relief, deux matières partagées et un raccord de nuque revu.
+- Carrière joueur → Personnaliser le joueur → Visage, Regard, Profil ou Contours → Détails du visage. Ces quatre pages ajoutent vingt réglages. Le bouton reste accessible au-dessus du défilement sur petit écran. Anatomie et Tenue proposent chacune cinq réglages supplémentaires. Les nouveaux réglages visuels ne confèrent pas de bonus sportif.
+- Les portraits existants fournissent les paramètres initiaux. Les traits manquants sont déduits des réglages existants. Cette version ne repose sur aucune nouvelle numérisation de visages.
+
+### Parcours observé dans Roblox Studio sur PC
+
+- Parcours local avec l’introduction déjà validée dans la copie de contrôle, comme pour un joueur de retour. Création de Malo Arven, n° 18, depuis le menu. Modification des quatre pages de détails, de l’anatomie et de la tenue, puis de la largeur de l’arête du nez dans la vue iPhone. Les copies distribuées conservent l’introduction normale.
+- Match de carrière suivi du début à la fin, avec des phases jouées et d’autres observées. Défaite 0–3, gain de 105 XP, reprise en journée 2. Le réglage à 70 est revenu dans l’atelier. Les dimensions contrôlées du visage, de la couche d’expression, de la coiffure, du cou et du maillot sont restées identiques entre fiche, match et retour.
+- Sur le joueur H07, 720 mesures de raccords sur 120 images en déplacement, écart maximal de 0,000064 stud. Sur 501 images, 95 % des écarts aux pivots des manches et du short restent sous 0,049°. Les ourlets ont un mouvement propre. Une mesure de pivot ne permet pas de déceler toutes les traversées de tissu.
+- Retour au menu, puis lancement du match rapide et premières actions. Les 22 joueurs ont chargé avec 22 formes de visage, 16 coupes, 44 textures de tête et de cheveux, 22 maillots imprimés et quatre gants. Test séparé de l’engagement court, de deux frappes en première intention et de quatre annulations. Le match rapide n’a pas été joué intégralement.
+- Captures de plusieurs joueurs, de face, de profil et de dos. Les vues sur fond uni et les caméras rapprochées de suivi servent au contrôle. Les clips de match en plan large conservent la caméra du jeu. Contrôle du replay sur 22 copies en plein écran et 22 en incrustation, 110 états d’expression et 22 clignements.
+
+### Essais reproductibles
+
+- `studio-relief` a comparé les sommets aux extrêmes de chacun des vingt réglages. Les 420 valeurs ont passé l’aller-retour de sauvegarde. 200 chaînes invalides ont été rejetées. Les 3 566 fiches de portrait ont été parcourues. `studio-portraits` a construit les 144 premières en galerie sans échec, avec 144 géométries et 33 coupes. Retouche du dessin de la lèvre exportée sur une copie de contrôle.
+- `studio-hair-coverage` a construit les 120 coupes aux deux niveaux de détail et vérifié les textures de couleur et de rugosité. 27 utilisent la matière bouclée. Maximum de 11 166 triangles de cheveux de près et 3 318 en plan large.
+- `studio-anatomy`, `studio-tailoring` et `studio-design` ont couvert 3 744 places d’effectif dont 309 sans portrait attribué, 105 valeurs anatomiques, 324 combinaisons de tenue encodées, six vérifications de taille et 3 600 raccords sur 600 poses de douze modèles.
+- Annuler, rétablir et réinitialiser une zone vérifiés. `studio-profiles` a restauré en mémoire une fiche de format 4, sa tenue, ses réglages et sa progression sur un profil local distinct. Lecture des formats précédents et protection des conflits contrôlées. La persistance sur un serveur Roblox après déconnexion réelle reste à vérifier.
+- Compilation Luau, Selene et vérification StyLua des sources Luau modifiées réussies. Les essais ponctuels de coordonnées du simulateur ont nécessité de tenir compte des marges de l’écran dans le pilote de test. L’accès refusé à une API de diagnostic concernait ce pilote. Aucun contournement ajouté au jeu.
+
+### Charge et limites
+
+Deux onze fixes en 4-3-3, même tenue, même test `studio-squad-cost`, 440 pièces maillées et aucun volume de secours. La référence 2.50 est la révision `021f664`.
+
+| Géométrie des joueurs | 2.50 | 2.51 | Variation |
+|---|---:|---:|---:|
+| Triangles des deux niveaux réunis | 574 602 | 501 155 | −12,8 % |
+| Triangles des couches actives en plan large | 263 418 | 214 242 | −18,7 % |
+
+Deux échantillons de six secondes en carrière sur PC à 2 531 × 1 124 avec 22 joueurs ont donné 128,7 et 125,3 images/s. Le 95e centile du temps entre images est de 9,79 et 9,63 ms. Les pics atteignent 28,14 et 30,10 ms. Ces mesures brèves ne démontrent ni un gain de fréquence par rapport à la 2.50 ni une stabilité sur toute la rencontre.
+
+Les vues iPhone 13 (749 × 388) et Galaxy A06 (705 × 338) ont tourné dans le simulateur de Studio sur le même PC. Leurs temps au 95e centile de 14,72 et 7,53 ms correspondent à des scènes différentes, dont une séquence de but. L’ergonomie et la lisibilité ont été contrôlées à ces dimensions. Les performances thermiques, la mémoire et la fluidité sur téléphone physique restent à mesurer.
+
+La vérification visuelle porte sur un échantillon. Certaines racines, boucles et limites de barbe gardent des arêtes nettes en très gros plan. Les yeux et la bouche restent stylisés. Aucune validation individuelle des 3 566 portraits ni de toutes les associations de réglages.
+
+Résultats détaillés dans [les mesures Studio](tests/results/studio-2.51.0.json).
+
 ## Version 2.50.0 · Portraits et atelier · 18 décembre 2026
 
 ### Couverture

@@ -1,0 +1,438 @@
+{
+  "version": "2.51.0",
+  "returnAndQuickMatch": {
+    "matchDay": 2,
+    "xp": 105,
+    "score": [
+      0,
+      3
+    ],
+    "restoredInSession": true,
+    "quickMatch": {
+      "faceBones": 242,
+      "faceShapes": 22,
+      "correctives": 88,
+      "handwear": 4,
+      "hairStyles": 16,
+      "triangles": 501155,
+      "textures": 44,
+      "visibleTriangles": 214242,
+      "flexions": 370,
+      "maxJointGap": 0.000007867813110351562,
+      "players": 22,
+      "hems": 22,
+      "meshParts": 440,
+      "portraits": 0,
+      "wide": 22,
+      "fabric": 22,
+      "motors": 286
+    },
+    "quickPractice": "Engagement court, deux frappes en première intention et quatre annulations vérifiés",
+    "quickFit": {
+      "pivotMax": 0.06852804166478502,
+      "p95": 2.4584578629675664,
+      "pivotP95": 0.03956468118525214,
+      "max": 3.833591374510458,
+      "measures": 1570,
+      "frames": 314,
+      "moving": 202
+    }
+  },
+  "baseline": "021f664",
+  "tests": {
+    "relief": {
+      "minDelta": 0.0013700127601623535,
+      "pairs": 20,
+      "steps": 420,
+      "rejected": 200,
+      "recipes": 3566
+    },
+    "profiles": {
+      "controlsRestored": true,
+      "managerRound": 2,
+      "conflictProtected": true,
+      "lift": 19,
+      "touchRestored": true,
+      "xp": 154,
+      "equipmentRestored": true,
+      "cut": 120,
+      "designRestored": true,
+      "anatomy": 21,
+      "bindingsRestored": true,
+      "transferRestored": true,
+      "youthXI": true,
+      "playerRound": 2,
+      "bow": 17,
+      "orbit": 19
+    },
+    "tailoring": {
+      "invalid": 10,
+      "rigs": 6,
+      "sizes": [
+        [
+          1.3400894403457642,
+          0.7242804169654846,
+          0.8389999866485596
+        ],
+        [
+          1.3000894784927368,
+          0.6362804770469666,
+          0.718999981880188
+        ],
+        [
+          1.381089448928833,
+          0.8162804245948792,
+          0.9309999942779541
+        ],
+        [
+          1.3330894708633423,
+          0.8162804245948792,
+          0.718999981880188
+        ],
+        [
+          1.381089448928833,
+          0.6362804770469666,
+          0.9309999942779541
+        ],
+        [
+          1.3400894403457642,
+          0.7242804169654846,
+          0.8389999866485596
+        ]
+      ],
+      "combinations": 324
+    },
+    "hair-coverage": {
+      "loaded": 120,
+      "wideMax": 3318,
+      "atlas": 27,
+      "max": 11166
+    },
+    "anatomy": {
+      "actors": 3,
+      "roster": 3744,
+      "settings": 105,
+      "invalid": 25,
+      "reserves": 2160,
+      "generic": 309,
+      "variants": 3716,
+      "keepers": 432
+    },
+    "design": {
+      "actors": 12,
+      "maxError": 5.093168056191644e-7,
+      "invalid": 7,
+      "maxWait": 2.0365666999987297,
+      "poses": 600,
+      "outfits": 12,
+      "joints": 3600
+    },
+    "portrait-identity": {
+      "redo": true,
+      "zone": true,
+      "hair1": 0.41492176055908203,
+      "slots": 3744,
+      "generic": 309,
+      "hair2": 0.44809776544570923,
+      "undo": true,
+      "appearance": true,
+      "isolated": true
+    },
+    "portraits": {
+      "uniqueInSquads": 3225,
+      "last": 144,
+      "first": 1,
+      "shapes": 144,
+      "seconds": 36.36250211810693,
+      "assigned": 3435,
+      "maxTriangles": 29618,
+      "cuts": 33,
+      "failed": 0,
+      "total": 3566
+    },
+    "design-match": {
+      "meshes": 19,
+      "id": "H07",
+      "contacts": 720,
+      "frames": 120,
+      "design": {
+        "girth": 11,
+        "mouthLevel": 10,
+        "arch": 11,
+        "eyeLevel": 8,
+        "skull": 11,
+        "chinWidth": 17,
+        "heightHead": 11,
+        "stance": 11,
+        "forehead": 11,
+        "upper": 13,
+        "noseLength": 14,
+        "mouth": 11,
+        "base": 2,
+        "lean": 11,
+        "hairLift": 11,
+        "asym": 13,
+        "browColor": 1,
+        "leg": 11,
+        "brows": 11,
+        "stache": 3,
+        "convexity": 14,
+        "iris": 3,
+        "jaw": 12,
+        "arm": 11,
+        "calves": 11,
+        "cheekLevel": 14,
+        "neckSize": 11,
+        "shoulder": 14,
+        "temple": 15,
+        "eyeSize": 11,
+        "muscle": 15,
+        "projection": 15,
+        "chin": 11,
+        "height": 15,
+        "beard": 3,
+        "marks": 1,
+        "tone": 11,
+        "slope": 6,
+        "cheek": 11,
+        "mass": 14,
+        "earTilt": 11,
+        "hollow": 12,
+        "ear": 11,
+        "tip": 11,
+        "bow": 14,
+        "lowerFace": 15,
+        "nose": 11,
+        "bridge": 11,
+        "nasalRoot": 15,
+        "irisSize": 10,
+        "tilt": 11,
+        "spacing": 11,
+        "lidFold": 15,
+        "ribcage": 11,
+        "orbit": 16,
+        "quads": 12,
+        "flare": 12,
+        "browHeight": 11,
+        "browLevel": 9,
+        "jawline": 17,
+        "opening": 11,
+        "lips": 11
+      },
+      "weight": 92,
+      "height": 190,
+      "travel": 7.825486267218366,
+      "peak": 0.00006373886571964249,
+      "count": 22
+    },
+    "portrait-replay": {
+      "expressions": 110,
+      "blink": 22,
+      "inset": 22,
+      "full": 22
+    }
+  },
+  "workshop": {
+    "panel1": {
+      "controls": 7,
+      "framing": "Visage",
+      "category": "Pente du front",
+      "viewport": "2531, 1124",
+      "outfit": "Domicile",
+      "icons": 8,
+      "pose": "Au repos"
+    },
+    "panel2": {
+      "controls": 7,
+      "framing": "Visage",
+      "category": "Profondeur",
+      "viewport": "2531, 1124",
+      "outfit": "Domicile",
+      "icons": 8,
+      "pose": "Au repos"
+    },
+    "panel3": {
+      "controls": 7,
+      "framing": "Visage",
+      "category": "Largeur de l’arête",
+      "viewport": "2531, 1124",
+      "outfit": "Domicile",
+      "icons": 8,
+      "pose": "Au repos"
+    },
+    "panel4": {
+      "controls": 7,
+      "framing": "Visage",
+      "category": "Largeur du menton",
+      "viewport": "2531, 1124",
+      "outfit": "Domicile",
+      "icons": 8,
+      "pose": "Au repos"
+    },
+    "panel11": {
+      "controls": 7,
+      "framing": "En pied",
+      "category": "Coupe du maillot",
+      "viewport": "2531, 1124",
+      "outfit": "Domicile",
+      "icons": 8,
+      "pose": "Au repos"
+    },
+    "panel12": {
+      "controls": 7,
+      "framing": "En pied",
+      "category": "Épaisseur du cou",
+      "viewport": "2531, 1124",
+      "outfit": "Domicile",
+      "icons": 8,
+      "pose": "Au repos"
+    },
+    "panelMobile": {
+      "controls": 7,
+      "framing": "Visage",
+      "category": "Largeur du menton",
+      "viewport": "749, 388",
+      "outfit": "Domicile",
+      "icons": 8,
+      "pose": "Au repos"
+    },
+    "panelMobile3": {
+      "controls": 7,
+      "framing": "Visage",
+      "category": "Largeur de l’arête",
+      "viewport": "749, 388",
+      "outfit": "Domicile",
+      "icons": 8,
+      "pose": "Au repos"
+    }
+  },
+  "measurements": {
+    "desktop": {
+      "p50": 7.353300228714943,
+      "seconds": 6.0048747999990155,
+      "p95": 9.794900193810463,
+      "players": 22,
+      "viewport": "2531, 1124",
+      "max": 28.137000277638435,
+      "fps": 128.72848398314744,
+      "n": 773
+    },
+    "desktop2": {
+      "p50": 7.648500148206949,
+      "seconds": 6.0084062999994785,
+      "p95": 9.633500128984451,
+      "players": 22,
+      "viewport": "2531, 1124",
+      "max": 30.103599652647972,
+      "fps": 125.32413890212473,
+      "n": 753
+    },
+    "iphone": {
+      "p50": 6.615799851715565,
+      "seconds": 6.0061489999989135,
+      "p95": 14.715599827468395,
+      "players": 22,
+      "viewport": "749, 388",
+      "max": 27.213899418711662,
+      "fps": 131.69817149995325,
+      "n": 791
+    },
+    "a06": {
+      "p50": 4.604800138622522,
+      "seconds": 6.005626699999993,
+      "p95": 7.532599847763777,
+      "players": 22,
+      "viewport": "705, 338",
+      "max": 26.960300281643867,
+      "fps": 193.65142041656566,
+      "n": 1163
+    },
+    "cost250": {
+      "elapsed": 5.690373299999919,
+      "total": 574602,
+      "n": 440,
+      "failed": 0,
+      "arms": 44816,
+      "boots": 59216,
+      "wide": 263418,
+      "hair": 8930
+    },
+    "fiche": {
+      "Cou sculpté": "0.36016982793807983, 0.43324172496795654, 0.3270415663719177",
+      "Coiffure": "0.4034590721130371, 0.43916505575180054, 0.4905407130718231",
+      "Maillot sculpté": "1.2222105264663696, 1.3572362661361694, 0.5605078935623169",
+      "Visage sculpté": "0.441545695066452, 0.5637395977973938, 0.5325667858123779",
+      "Expression": "0.3716537058353424, 0.3136712610721588, 0.2425154149532318"
+    },
+    "matchModele": {
+      "equipment": "1111122211",
+      "design": "4BKKKKKKKKCKKKKKLKKKKKAKKCCAONKONKKKKKKKMLKFOQOMPHOJIONOLNQNLJN",
+      "Cou sculpté": "0.36016982793807983, 0.43324172496795654, 0.3270415663719177",
+      "Coiffure": "0.4034590721130371, 0.43916505575180054, 0.4905407130718231",
+      "Maillot sculpté": "1.2222105264663696, 1.3572362661361694, 0.5605078935623169",
+      "Visage sculpté": "0.441545695066452, 0.5637395977973938, 0.5325667858123779",
+      "Expression": "0.3716537058353424, 0.3136712610721588, 0.2425154149532318"
+    },
+    "Fitt": {
+      "pivotMax": 0.06852804166478502,
+      "p95": 1.9343153359197232,
+      "pivotP95": 0.048456643664523236,
+      "max": 3.734863124492039,
+      "measures": 2505,
+      "frames": 501,
+      "moving": 496
+    },
+    "charactersMobile": {
+      "faceBones": 242,
+      "faceShapes": 22,
+      "correctives": 88,
+      "handwear": 4,
+      "hairStyles": 14,
+      "triangles": 497406,
+      "textures": 44,
+      "visibleTriangles": 213486,
+      "flexions": 370,
+      "maxJointGap": 0.0352814681828022,
+      "players": 22,
+      "hems": 22,
+      "meshParts": 441,
+      "portraits": 0,
+      "wide": 22,
+      "fabric": 22,
+      "motors": 286
+    },
+    "charactersClose": {
+      "faceBones": 242,
+      "faceShapes": 22,
+      "correctives": 88,
+      "handwear": 4,
+      "hairStyles": 14,
+      "triangles": 497406,
+      "textures": 44,
+      "visibleTriangles": 272972,
+      "flexions": 370,
+      "maxJointGap": 0.02178477868437767,
+      "players": 22,
+      "hems": 22,
+      "meshParts": 441,
+      "portraits": 5,
+      "wide": 17,
+      "fabric": 22,
+      "motors": 286
+    },
+    "cost251": {
+      "elapsed": 5.532847099999344,
+      "total": 501155,
+      "n": 440,
+      "failed": 0,
+      "arms": 29920,
+      "boots": 20768,
+      "wide": 214242,
+      "hair": 8314
+    },
+    "sizesMatch": true
+  },
+  "localStudio": true,
+  "phoneHardware": false,
+  "cloudDataStore": false
+}

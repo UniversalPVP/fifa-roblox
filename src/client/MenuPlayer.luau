@@ -155,9 +155,10 @@ function MenuPlayer:pose(dt)
 	)
 	for i, side in { -1, 1 } do
 		local arm, forearm, hand = AthletePose.arm(torso, side, math.cos(stride) * side * 0.46, 0.16, 0.98)
+		arm, forearm, hand = AthletePose.fitArm(rig.body, torso, side, arm, forearm, hand)
 		rig.arms[i].CFrame, rig.forearms[i].CFrame, rig.hands[i].CFrame = world(arm), world(forearm), world(hand)
 		local shoe = runningFoot(route, time, side, rig.transform, rig.scale)
-		local thigh, shin, boot = AthletePose.leg(torso, CFrame.identity, side, shoe, 0, -0.15)
+		local thigh, shin, boot = AthletePose.leg(torso, CFrame.identity, side, shoe, 0, -0.15, nil, rig.body)
 		rig.legs[i].CFrame, rig.shins[i].CFrame, rig.boots[i].CFrame = world(thigh), world(shin), world(boot)
 	end
 	for _, link in rig.displayDetails do
@@ -284,7 +285,9 @@ function MenuPlayer:tryLoad(): boolean
 		return false
 	end
 	if not self.pending then
-		self.pending = FootballerModel.new(self.actor).model
+		local built = FootballerModel.new(self.actor)
+		self.pending = built.model
+		self.pendingBody = built.body
 		return true
 	end
 	local model = self.pending
@@ -299,6 +302,8 @@ function MenuPlayer:tryLoad(): boolean
 		model:Destroy()
 		return false
 	end
+	rig.body = self.pendingBody
+	self.pendingBody = nil
 	self.rig = rig
 	self:applyKit()
 	Face.expression(rig.head, "focus")

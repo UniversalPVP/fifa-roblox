@@ -132,10 +132,10 @@ function Idle:pose(rig, facing, dt, still, ball, partner, attention, speaking, n
 	local turn = -math.clamp(math.atan2(toward.X, -toward.Z), -limit, limit) * social
 	local torso = CFrame.new(
 		0.12 * shift + side * stretch * 0.025,
-		Pose.Height + breath * 0.026 - shirt * 0.047 - tracking * 0.10,
+		Pose.Height + 0.064 * (1 - tracking) + breath * 0.012 - shirt * 0.047 - tracking * 0.10,
 		-shirt * 0.035
 	) * CFrame.Angles(
-		0.022 + (if body then body.lean else 0) + breath * 0.022 - shirt * 0.10 - tracking * 0.08,
+		-0.037 + (if body then body.lean else 0) + breath * 0.022 - shirt * 0.10 - tracking * 0.08,
 		turn * 0.37 + shift * 0.054 + side * (look * 0.12 + stretch * 0.15),
 		-shift * 0.046 + side * stretch * 0.075
 	)
@@ -153,7 +153,12 @@ function Idle:pose(rig, facing, dt, still, ball, partner, attention, speaking, n
 		then 0
 		else math.tanh(2.4 * math.sin(time * 0.81 + self.phase)) * (1 - math.max(tracking, social, look))
 	local neck = CFrame.Angles(
-		-shirt * 0.34 - tracking * (0.50 - 0.16 * ballHeight) - agree * 0.15 + breath * 0.012 - 0.032 * scan * scan,
+		0.030
+			- shirt * 0.34
+			- tracking * (0.50 - 0.16 * ballHeight)
+			- agree * 0.15
+			+ breath * 0.012
+			- 0.032 * scan * scan,
 		turn * 0.59 + 0.094 * scan + side * look * 0.47 - shift * 0.075 - tracking * ballSide * 0.22,
 		side * stretch * 0.12 + shift * 0.028
 	)
@@ -163,9 +168,9 @@ function Idle:pose(rig, facing, dt, still, ball, partner, attention, speaking, n
 		local upper, lower, palm = Pose.arm(
 			torso,
 			sign,
-			0.05 + sign * shift * 0.095 + breath * 0.032 + balance * 0.11,
-			0.089 + (if body then body.stance else 0) + tracking * 0.085 + balance * 0.23 + settle * 0.05,
-			0.31 + sign * shift * 0.12 + balance * 0.32 + settle * 0.14
+			-0.088 + sign * shift * 0.069 + breath * 0.032 + balance * 0.11,
+			0.161 + (if body then body.stance else 0) + tracking * 0.085 + balance * 0.23 + settle * 0.05,
+			0.279 + sign * shift * 0.089 + balance * 0.32 + settle * 0.14
 		)
 		local target, weight
 		if shirt > 0 then

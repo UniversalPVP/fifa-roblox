@@ -1,5 +1,23 @@
 # Architecture
 
+## Silhouettes et tenues · 2.51.0
+
+Le format 4 de `PlayerDesign` prolonge le format 3 avec les vingt valeurs de `Design.relief` dans l’ordre des quatre pages. Une valeur neutre correspond à 11. Les anciennes fiches gardent leur représentation lorsqu’elles sont relues et réencodées sans changement. Ne pas réordonner les champs existants. `ClubPortraits` dérive les quinze valeurs absentes du format de portrait initial avant de lire les corrections individuelles. `PortraitData.Fields` décrit les données générées et conserve son ordre et sa taille.
+
+Les déformations partagées agissent dans le repère du crâne. Les courbes de la bouche, des yeux et des narines suivent le relief. Les variantes de matière des cheveux droits et bouclés partagent chacune une texture générée une fois sur le client. Les mèches texturées et les détails de l’expression cèdent la place aux formes à distance suivant la taille projetée par `MatchKits`. Le serveur ne reçoit pas les sommets.
+
+Lancer `tests/studio-relief.luau` pour contrôler les sommets, les clés des modèles et les codes sauvegardés. `tests/studio-hair-coverage.luau` vérifie les 120 doubles maillages capillaires dans le client du jeu. Lancer `studio-profiles` avec le profil de démarrage d’origine pour conserver le test du parcours initial.
+
+Le point d’entrée reste `FootballerModel.new`. Le serveur prépare les quinze pièces de contrôle et les attributs de présentation. Le client relit ces attributs par `appearance`, puis calcule les dimensions avec `anatomy`. La graine dépend du nom et du numéro. Hors carrière personnalisée, changer l’un de ces deux champs peut donc modifier les proportions. La galerie utilise la même recette sur ses acteurs locaux. Les variables de jeu et les calculs de `PlayerDesign.trade` restent inchangés.
+
+- `PlayerDesign` relit les codes 1 et 2 avec des valeurs anatomiques neutres. Le code 3 ajoute à la suite des anciens champs la hauteur de coupe puis cinq caractères dans l’ordre cou, torse, bras, cuisses, mollets. Chaque valeur occupe une lettre de A à U. Revenir aux proportions neutres permet à l’encodeur de produire à nouveau les formes courtes. Le décodeur utilisé par le serveur vérifie les tailles et les bornes.
+- `PlayerEquipment` accepte les cinq chiffres historiques et une forme de dix chiffres. Le suffixe code la coupe, le col, les manches, le short et les chaussettes. Les deux nouvelles pages de `PlayerStudio` sont placées après les coupes, sans renuméroter les anciens onglets.
+- `FootballerKit` construit les surfaces autour des pivots. Le rapport mollet/cuisse est discrétisé par pas de 0,05 pour raccorder le bas du genou. Le côté appartient aux clés des formes asymétriques. Les modèles variables utilisent les clés bornées du cache de `GarmentMesh`. Conserver les clés distinctes du match et du vestiaire, ainsi que l’atlas partagé entre maillot et short.
+- `AthletePose.HeadOffset` est commun aux vues. Le redressement au repos est limité à `MenuIdle` et à `FootballerModel.stand`. La pose en course de `MenuPlayer` utilise les dimensions du rig. Les règles de déplacement, de contact du ballon et de score restent côté serveur.
+- `FootballerFaceGeometry` partage le relief du crâne entre peau, pilosité et traits. Les clés des traits colorés tiennent compte de la carnation. Conserver la correspondance avec le masque de `FootballerFace` et le bord de nuque de `FootballerHair`.
+
+Pour reproduire les contrôles, exécuter `studio-anatomy`, `studio-tailoring`, `studio-design` et `studio-squad-cost` côté client. Ouvrir les pages dans l’atelier avant `studio-workshop`. Lancer `studio-characters` après apparition des 22 maillots en match, puis `studio-profiles` et `studio-quick-play` côté serveur dans une construction normale. `studio-portraits` vérifie les modèles de galerie. Les scènes de comparaison des captures sont temporaires.
+
 ## Catalogue et bureau du manager · 2.48.0
 
 Config.ClubIds, NationalIds et TeamIds définissent les parcours. Les clubs occupent les identifiants 1 à 40 et 49 à 136. Les sélections occupent 41 à 48 et 137 à 144. Ne jamais utiliser ClubCount comme borne d’un identifiant. Pour toute extension, conserver ces deux plages réservées, le calcul du joueur d’origine et les graines des noms existants. Adapter ensemble WorldCatalog, FootballWorld et le générateur graphique. Les ligues sont recherchées par pays et division avec Config.browseLeague.

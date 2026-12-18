@@ -2,9 +2,19 @@
 
 Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en passant d’un footballeur à l’autre depuis une caméra télévisée. L’ordinateur anime les autres joueurs. Les 128 clubs fictifs et 16 sélections partagent quatre architectures de stade et 3 328 joueurs. Le centre des Rives accueille les entraînements.
 
-## Portraits des joueurs · 2.50.0
+## Modèles des joueurs · 2.51.0
 
-Ouvrez `build/PleinAxe-v2.50.0.rbxl` dans Studio. Le match rapide Vesper Rive – Forge d’Onyx permet de voir deux onze complets. La construction normale reste `rojo build -o build/PleinAxe-v2.50.0.rbxl`.
+Dans **Carrière joueur → Personnaliser le joueur**, ouvrez **Visage**, **Regard**, **Profil** ou **Contours**. Le bouton **Détails du visage** reste à côté du titre, même sur téléphone. Il donne accès à cinq réglages supplémentaires par rubrique. **Réglages de base** revient aux premiers curseurs. **Zone ↺** rétablit uniquement les réglages de la page visible. Pour comparer deux visages sans l’influence des cheveux et de la barbe, choisissez **Visage nu**.
+
+Ouvrez `build/PleinAxe-v2.51.0.rbxl` dans Roblox Studio et lancez **Play**. Après le parcours d’introduction d’un nouveau profil, **Match rapide → Lancer le match** affiche les deux onze. La commande de construction est `rojo build -o build/PleinAxe-v2.51.0.rbxl`.
+
+Dans **Carrière joueur → Personnaliser le joueur**, choisissez **Anatomie**. Les cinq curseurs changent séparément le cou, le torse, les bras, les cuisses et les mollets. Utilisez **Face**, **Profil** et **Dos** pour juger la silhouette, puis **Appliquer à ma fiche**. Sur une carrière existante, passez par **Modifier le joueur** et enregistrez la fiche. Ces cinq réglages sont purement visuels. **Corps** et **Allure** conservent leurs effets habituels. **Tenue** règle la coupe, le col, les manches et les longueurs du short et des chaussettes. Les couleurs viennent du club.
+
+Les titulaires, remplaçants, gardiens et personnages sans portrait utilisent la même construction anatomique. La fiche du joueur et ses paramètres déterminent la silhouette sans travail manuel par club. Les mains et chaussures du match ont moins de subdivisions. L’atelier et la galerie gardent les détails des doigts, lacets et crampons.
+
+Ouvrez `build/PLEIN-AXE-Captures/A-LIRE.html` pour comparer les versions et lire les clips. `rojo build tests/portraits.project.json -o build/Galerie.rbxl` produit le banc de contrôle local.
+
+## Portraits individuels
 
 La bibliothèque contient 3 566 apparences individuelles. Les équipes disposent de 26 places chacune. 3 225 identités sont utilisées dans au moins un effectif et 341 restent consultables en galerie. Les noms fictifs et la progression des carrières sont conservés.
 
