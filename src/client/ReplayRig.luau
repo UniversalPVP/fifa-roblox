@@ -204,6 +204,7 @@ function ReplayRig.clone(source, scene, limit: number)
 		hem = ReplayRig.hem(model),
 		name = source.name,
 		indices = indices,
+		pose = table.create(15),
 		onScreen = false,
 		first = start,
 		last = #scene.parts,
@@ -224,7 +225,7 @@ function ReplayRig.applyDetails(scene, first, last)
 end
 
 function ReplayRig.animate(rig, state: number, time: number, dt: number, ball: Vector3, showFace: boolean)
-	Skeleton.update(rig.model)
+	Skeleton.update(rig.model, rig.pose)
 	if rig.currentState ~= state then
 		rig.currentState = state
 		if rig.head then

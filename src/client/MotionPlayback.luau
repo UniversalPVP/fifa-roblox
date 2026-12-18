@@ -90,7 +90,7 @@ local function release(t)
 			t.motors[j].Enabled = true
 		end
 	end
-	t.driven = false
+	t.driven, t.upload, t.sentRoot = false, nil, nil
 end
 
 function Playback:state(state)
@@ -287,14 +287,20 @@ function Playback:draw(dt)
 		-- The radar and the recorder read every decoded pose, even off camera.
 		-- Only skip the expensive physical upload of a whole off-screen assembly.
 		self.worlds[t.model] = world
-		if frame and id ~= self.focus and t.upload and now - t.upload < interval then
+		-- The full track stays at native rate for recording and selection.
+		-- Off-camera parts can wait 3 samples, except when replicated.
+		if frame and id ~= self.focus and t.upload and now - t.upload < 3 * interval then
 			local p = frame:PointToObjectSpace(world[1].Position)
 			local half = math.max(0, -p.Z) * slope
-			if p.Z > 7 or math.abs(p.Y) > half + 7 or math.abs(p.X) > half * aspect + 7 then
+			local outside = p.Z > 7 or math.abs(p.Y) > half + 7 or math.abs(p.X) > half * aspect + 7
+			-- A periodic server refresh can replace the root even when the
+			-- client has anchored the limbs. Never skip that repair, or a
+			-- camera cut can pick up the old head at the new torso position.
+			if outside and t.sentRoot:FuzzyEq(t.parts[1].CFrame, 0.0001) then
 				continue
 			end
 		end
-		t.upload = now
+		t.upload, t.sentRoot = now, world[1]
 		local start = #batch + 1
 		table.move(t.parts, 1, 15, start, batch)
 		table.move(world, 1, 15, start, targets)

@@ -31,7 +31,18 @@ local function collectMask(model, render, root)
 		render.ballMask = mask
 	end
 	local function collect(item)
-		if item:IsA("BasePart") and item.Transparency < 1 then
+		-- The close/wide face can change after prepareNext, during the
+		-- celebration. Mask both sets, including the inactive one. Never
+		-- overwrite Transparency, which belongs to the live LOD selector.
+		if
+			item:IsA("BasePart")
+			and (
+				item.Transparency < 1
+				or (root and item.Parent and item.Parent.Name == "Tête")
+				or item.Name == "Carton disciplinaire"
+				or item.Name == "Sifflet"
+			)
+		then
 			table.insert(mask.parts, item)
 		elseif item:IsA("BillboardGui") or item:IsA("SurfaceGui") then
 			table.insert(render.maskGui, item)
@@ -388,19 +399,31 @@ function Replay:prepareNext()
 		end
 		if event.fullScreen then
 			collectMask(render.ball, render)
-			for _, group in { render.players, render.officials } do
-				for _, actor in group:GetChildren() do
-					if actor:IsA("Model") and actor.PrimaryPart then
-						collectMask(actor, render, actor.PrimaryPart)
-					end
-				end
+			-- Spread the snapshot across preparation frames, keeping the
+			-- live bodies visible until the camera actually cuts.
+			render.toMask = render.players:GetChildren()
+			if render.officials then
+				local refs = render.officials:GetChildren()
+				table.move(refs, 1, #refs, #render.toMask + 1, render.toMask)
 			end
 		end
 		return
 	end
 	local limit = if event.fullScreen then Tune.MaxFullscreenRigs else Tune.MaxInsetRigs
 	local candidate = render.candidates[render.nextRig]
-	if candidate and render.nextRig <= limit then
+	local cloning = candidate and render.nextRig <= limit
+	if render.toMask then
+		for _ = 1, (if cloning and render.nextRig < math.min(limit, #render.candidates) then 2 else #render.toMask) do
+			local actor = table.remove(render.toMask)
+			if not actor then
+				break
+			end
+			if actor.Parent and actor:IsA("Model") and actor.PrimaryPart then
+				collectMask(actor, render, actor.PrimaryPart)
+			end
+		end
+	end
+	if cloning then
 		render.nextRig += 1
 		local rig = ReplayRig.clone(candidate.track, render, Tune.MaxPoseParts)
 		if rig then
@@ -459,13 +482,48 @@ function Replay:begin(event, duration, clock)
 	}
 end
 
+-- The camera needs the ball and every root. Only decode the rest of a
+-- recorded pose when that actor reaches the final camera frustum.
 local function decode(history, render, frame, poses)
 	poses[1] = history:readTransform(frame, 0, 0)
 	for _, rig in render.rigs do
-		local state = history:rigState(frame, rig.slot)
-		for pose, index in rig.indices do
-			poses[index] = if state > 0 then history:readTransform(frame, rig.slot, pose) else nowhere
+		poses[rig.indices[1]] = if history:rigState(frame, rig.slot) > 0
+			then history:readTransform(frame, rig.slot, 1)
+			else nowhere
+		poses[rig] = nil
+	end
+end
+
+local function limbs(history, rig, poses, frame)
+	if poses[rig] then
+		return
+	end
+	for joint, index in rig.indices do
+		if joint ~= 1 then
+			poses[index] = history:readTransform(frame, rig.slot, joint)
 		end
+	end
+	poses[rig] = true
+end
+
+local function drawPose(history, render, rig)
+	local a, b = render.left, render.right
+	local k = rig.blend
+	if k < 1 then
+		limbs(history, rig, a, render.lastLeft)
+	end
+	if k > 0 then
+		limbs(history, rig, b, render.lastRight)
+	end
+	local pose = rig.pose
+	for joint, index in rig.indices do
+		if joint ~= 1 then
+			render.transforms[index] = if k == 0
+				then a[index]
+				elseif k == 1 then b[index]
+				else a[index]:Lerp(b[index], k)
+		end
+		pose[joint] = render.transforms[index]
 	end
 end
 
@@ -502,6 +560,11 @@ function Replay:play(clock: number, dt: number)
 		return nil
 	end
 	debug.profilebegin("PleinAxe Replay Playback")
+	-- Most frame advances reuse the already decoded right-hand key.
+	if left == render.lastRight and left ~= render.lastLeft then
+		render.left, render.right = render.right, render.left
+		render.lastLeft, render.lastRight = render.lastRight, render.lastLeft
+	end
 	if left ~= render.lastLeft then
 		decode(history, render, left, render.left)
 		render.lastLeft = left
@@ -515,20 +578,14 @@ function Replay:play(clock: number, dt: number)
 	local middle = if alpha < 0.5 then left else right
 	for _, rig in render.rigs do
 		local state = history:rigState(middle, rig.slot)
-		if
-			history:rigState(left, rig.slot) ~= history:rigState(right, rig.slot)
-			and (history:rigState(left, rig.slot) == 0 or history:rigState(right, rig.slot) == 0)
-		then
-			local nearest = if middle == left then render.left else render.right
-			for _, index in rig.indices do
-				render.transforms[index] = nearest[index]
-			end
-		else
-			for _, index in rig.indices do
-				render.transforms[index] = render.left[index]:Lerp(render.right[index], alpha)
-			end
-		end
-		rig.state = state
+		local other = history:rigState(if middle == left then right else left, rig.slot)
+		-- Never interpolate to a parked rig on a substitution.
+		local k = if state ~= other and (state == 0 or other == 0)
+			then (if middle == left then 0 else 1)
+			else alpha
+		local root = rig.indices[1]
+		render.transforms[root] = render.left[root]:Lerp(render.right[root], k)
+		rig.state, rig.blend = state, k
 	end
 	render.hemLeft, render.hemRight, render.hemAlpha = left, right, alpha
 	render.drawTime, render.drawStep = time, dt
@@ -546,8 +603,8 @@ function Replay:play(clock: number, dt: number)
 	return ball.Position, self.goalSide, self.cameraSide, view
 end
 
--- Render after the final camera blend. Keep every recorded pose available
--- for angle changes, but only submit assemblies which can be seen this frame.
+-- Render after the final camera blend. Read both recorded frames for new
+-- entrants, even if the previous angle could not see them.
 function Replay:draw(camera, aspect)
 	local render, view = self.render, self.presentation
 	if not render or not render.drawTime then
@@ -587,6 +644,7 @@ function Replay:draw(camera, aspect)
 			end
 		end
 		if visible then
+			drawPose(self.buffer, render, rig)
 			ReplayRig.applyDetails(render, rig.firstLink, rig.lastLink)
 			append(rig.first, rig.last)
 		elseif view.fullScreen and rig.onScreen then

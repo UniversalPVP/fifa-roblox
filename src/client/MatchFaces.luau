@@ -7,7 +7,6 @@ local MatchFaces = {}
 MatchFaces.__index = MatchFaces
 
 local SAMPLE_INTERVAL = 1 / 30
-local FACE_DISTANCE = 48
 
 function MatchFaces.new()
 	return setmetatable({ clock = 0, accumulated = 0 }, MatchFaces)
@@ -34,10 +33,12 @@ function MatchFaces:update(state, camera, dt: number)
 	local active = replay ~= nil or state.phase == "Playing" or state.phase == "Shootout" or state.restart ~= nil
 	local target = if active and ball then ball.Position else nil
 	local paused = state.phase == "Paused" or GuiService.ReducedMotionEnabled
-	local viewer = view.CFrame.Position
 	for _, model in footballers:GetChildren() do
 		local head = model:FindFirstChild("Tête")
-		if head and head:IsA("BasePart") and (head.Position - viewer).Magnitude < FACE_DISTANCE then
+		-- MatchKits selects the portrait by projected size, not distance.
+		-- The wide proxy has no moving eyelids or jaw.
+		local expression = head and head:FindFirstChild("Expression")
+		if expression and expression.Transparency < 1 and expression.LocalTransparencyModifier < 1 then
 			Face.step(head, self.clock, elapsed, target, paused)
 		end
 	end

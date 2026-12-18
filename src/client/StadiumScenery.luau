@@ -70,12 +70,21 @@ local function showDistance(visible)
 	end
 end
 local roofs = {}
+local exteriorCasters = {}
+local streetShadows = true
 local roofNames = { Toiture = true, Suspension = true }
 local function indexRoof(root)
 	roofs = {}
 	table.clear(horizon)
+	table.clear(exteriorCasters)
+	streetShadows = true
 	local district = architecture:FindFirstChild("Quartier du stade")
 	for _, v in (if district then district:GetChildren() else {}) do
+		if v:IsA("BasePart") and (v.CastShadow or v:GetAttribute("StreetShadow")) then
+			v:SetAttribute("StreetShadow", true)
+			v.CastShadow = true
+			table.insert(exteriorCasters, v)
+		end
 		if v.Name == "Collines" or v.Name == "Lisière" then
 			table.insert(horizon, v)
 		end
@@ -101,6 +110,15 @@ function StadiumScenery.update(cam)
 	local p, target = cam.CFrame.Position, cam.Focus.Position
 	-- The street and the forecourt must show a complete roof, even at TV elevation.
 	local pitchView = math.abs(target.X) <= f.HalfLength + 7 and math.abs(target.Z) <= f.HalfWidth + 8
+	-- Facades beyond the outer road cannot cast onto the pitch. Preserve
+	-- them in the skyline and restore all shadows approaching the stands.
+	local showStreet = not pitchView or math.abs(p.X) > 128 or math.abs(p.Z) > 108 or p.Y > 110
+	if showStreet ~= streetShadows then
+		streetShadows = showStreet
+		for _, part in exteriorCasters do
+			part.CastShadow = showStreet
+		end
+	end
 	for i, list in roofs do
 		local d = if i == 1 then p.X elseif i == 2 then -p.X elseif i == 3 then p.Z else -p.Z
 		local nearSide = d > (if i < 3 then 112 else 73)
