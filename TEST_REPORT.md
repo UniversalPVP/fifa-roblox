@@ -1,5 +1,30 @@
 # Rapport de tests
 
+## Version 2.62.0 · Raccords, équipement et portraits · 19 décembre 2026
+
+[Mesures et empreintes des fichiers](tests/results/studio-2.62.0.json) · référence 2.61.0, commit 7af8824.
+
+### Ce qui change
+
+- Les dégradés suivent la surface du crâne. Les mèches s'affinent aux extrémités. Les oreilles prennent appui sur cinq sections du visage déformé et utilisent une zone de peau dédiée. Les paupières, les lèvres, la moustache, le nez et le menton tiennent compte de mesures supplémentaires. Onze fiches ont reçu une retouche individuelle, notamment pour la coupe, la barbe et une ombre confondue avec la carnation.
+- Dans Studio, les yeux et la bouche de deux portraits pilotes pouvaient disparaître en mouvement. Remplacer la soudure seule reproduisait le défaut. Les quatre couches des gros plans suivent désormais ensemble la pose du visage, y compris au retour de pause. Les modèles lointains gardent leurs attaches légères. Les copies de replay utilisent la pose de référence de chaque couche.
+- Les manches, le short et la taille suivent les volumes des bras, des cuisses et du bassin. Les ourlets ont une épaisseur et le corps sous le tissu est ajusté à la coupe.
+
+### Catalogue et comparaison
+
+- 3 967 portraits ont changé. Parmi les 4 056 photos locales, 3 944 ont fourni des mesures pour 3 508 identités. Les 58 fiches partielles et les 401 autres sans référence exploitable bénéficient des corrections communes. Les captures Studio couvrent 199 planches et 7 934 vues distinctes de face et de profil. Le contrôle automatique des découpes a relevé 64 cas de faible contraste aux yeux, examinés sur une mosaïque. Les gros plans détaillent 40 joueurs, dont 20 comparables à la version précédente.
+- Les 13 mesures normalisées se rapprochent de la photo pour 2 617 visages, s'en éloignent pour 886 et restent stables pour 5. Erreur moyenne de 0,032664 à 0,032275. La largeur de la bouche s'améliore de 0,012834 à 0,009607, la profondeur du nez se dégrade de 0,024438 à 0,025060. Sur 7 866 561 paires, 216 restent sous la distance 0,25 contre 250 auparavant. Aucune sous 0,20. Ces écarts mesurent des proportions. La reconnaissance des personnes n'a pas été validée individuellement sur tout l'effectif.
+- Studio a vérifié 11 321 818 sommets, 79 340 points d'attache sur 15 868 oreilles à deux niveaux de détail et 7 934 pupilles en pose neutre. Aucune erreur rapportée. Le contrôle des sections s'arrête à la vraie limite du crâne pour éviter de mesurer le début de l'oreille comme une déformation. Les retouches finales ont été réévaluées sur les fiches concernées. Les 4 dernières ont été reprises en galerie après le test du match.
+
+### Essais Studio sur PC
+
+- Sur une copie locale, l'introduction était déjà marquée comme terminée pour accéder au menu. Lancement de Match rapide à la souris, déplacement, sprint, clic droit, but observé, pause et retour au menu. Journaux du jeu client et serveur sans erreur sur le parcours final. Les essais de diagnostic intermédiaires ont été corrigés et relancés. La version livrée conserve l'introduction.
+- Les 22 joueurs utilisent les nouveaux maillots et visages, avec 15 coiffures sur le terrain. En 10 secondes, 24 882 observations sur 1 131 images, sans rupture de cou ni erreur de visibilité. Sur un joueur suivi, 1 568 vérifications des couches du visage sur 392 images, dont 71 en mouvement, sans écart de position. Aucun décalage sur les huit couches visibles en pause. Les quatre pilotes passent 976 contrôles de raccord. Ces contrôles ne constituent pas une mesure de fréquence d'images sur mobile.
+- Sur 72 variantes de tenue, aucune traversée mesurée aux 10 281 points de manches, 6 912 points de taille et 1 440 points du short. Contrôle en mouvement sur 1 960 mesures de tenue. Cela ne couvre pas toutes les poses possibles.
+- Contrôle isolé de 22 copies de replay plein écran et 22 en incrustation, 88 attaches, 110 expressions et 22 clignements. Vérification des identités, annulation et rétablissement dans l'éditeur, rejet de 25 valeurs invalides. Pas de relecture complète du match, de reconnexion ni d'essai sur téléphone.
+- Sur les deux fichiers Studio privés, 3 899 pseudonymes distincts et 68 noms d'origine conservés. Les 3 744 places des clubs et sélections utilisent 3 534 identités, 433 autres sont visibles dans la galerie. 3 676 places utilisent les pseudonymes. Essai sans module local, zéro substitution. Le projet standard conserve les noms originaux. Les variantes orthographiques ne constituent pas une autorisation de diffusion.
+- Deux extraits muets de Studio de 11,27 s et 7,10 s, décodés et examinés. Les modules modifiés ont été compilés, analysés et vérifiés au format du projet. Les photos sources restent sur le poste.
+
 ## Version 2.61.0 · Cheveux, pilosité et formes du visage · 19 décembre 2026
 
 Les [mesures de Studio](tests/results/studio-2.61.0.json) portent sur la galerie et le jeu local sous Windows. La comparaison part de la 2.60.0, commit `4ebdba7`. Les fichiers de jeu et de galerie livrés sont les constructions Rojo. Les essais utilisent des copies locales.

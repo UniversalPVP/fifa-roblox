@@ -17,7 +17,9 @@ for line in require(root.Parent:WaitForChild("Directory")):gmatch("[^\n\r]+") do
 	-- The directory describes the reference photo. For playable entries
 	-- the name, position and shirt must all come from the same game slot.
 	local player = if slot > 0 then Config.player(team, slot) else nil
-	local title = if player then player.name else "Réserve " .. uid
+	local title = if player
+		then player.name
+		else (Config.LocalPortraitNames and Config.LocalPortraitNames[uid]) or "Réserve " .. uid
 	if player then
 		role, num = player.role, tostring(slot)
 	end

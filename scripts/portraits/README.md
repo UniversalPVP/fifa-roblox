@@ -2,7 +2,7 @@
 
 ## Voir et retoucher un joueur
 
-Ouvrir `build/Galerie.rbxl` dans Roblox Studio et lancer **Play**. Le jeu reste dans `build/PleinAxe-v2.61.0.rbxl`. Les deux constructions emploient FootballerModel, FootballerFace, FootballerHair et FootballerKit. Le code de la galerie ne fait pas partie du jeu.
+Ouvrir `build/Galerie.rbxl` dans Roblox Studio et lancer **Play**. Le jeu reste dans `build/PleinAxe-v2.62.0.rbxl`. Les deux constructions emploient FootballerModel, FootballerFace, FootballerHair et FootballerKit. Le code de la galerie ne fait pas partie du jeu.
 
 La galerie propose les mêmes réglages fins que l’atelier de carrière. Les quinze nouveaux champs suivent la couleur de l’iris. Les cinq autres conservent leur place dans les données existantes. Depuis **Coupe**, la flèche précédente mène directement à **Arc des lèvres**.
 
@@ -26,8 +26,22 @@ python scripts/portraits/report.py
 python scripts/portraits/sample_surface.py
 python scripts/portraits/bake_surfaces.py
 rojo build tests/portraits.project.json -o build/Galerie.rbxl
-rojo build -o build/PleinAxe-v2.61.0.rbxl
+rojo build -o build/Standard.rbxl
 ```
+
+### Comparaison privée 2.62
+
+Le module `PortraitFeatures` est déjà fourni. Pour le reconstruire, `python scripts/portraits/expression_fit.py` relit les photos dont l’empreinte est retenue dans `build/QA260/photo_audit.json`. L’option `--cached` reprend le relevé déjà calculé dans `build/QA262/ratios.json`. Ne pas réutiliser ce cache après un changement de référence.
+
+Les copies de travail suivantes lisent les noms de l’index privé. Une variante diffère d’une lettre, sans doublon après normalisation dans cet index. La construction standard ci-dessus exclut le dictionnaire.
+
+```powershell
+python scripts/portraits/local_names.py
+rojo build build/QA262/Gallery.project.json -o build/Galerie.rbxl
+rojo build build/QA262/Game.project.json -o build/PleinAxe-v2.62.0.rbxl
+```
+
+Pour refaire la comparaison, prendre `final.csv` de la version 2.61 comme `before.csv`. Copier son audit photo dans `build/QA262`. Utiliser le protocole de mesure et de capture ci-dessous avec les nouveaux tests, le même ordre de vingt gros plans et `$env:PA_WORK = 'build/QA262'`. Terminer par `studio-local-names`, `studio-ear-fit`, `studio-kit-coverage` et les vérifications en match. Les planches doivent rester ancrées pendant la capture pour éviter une interpolation différente de la peau et de la bouche.
 
 `analyse.py` conserve un relevé par identifiant. Les paramètres numériques de début et fin permettent de reprendre une tranche, par exemple `python scripts/portraits/analyse.py 0 6`. La fin est exclue. Les lectures anciennes sans empreinte sont recalculées au prochain passage. Pour une nouvelle photo, mettre à jour le manifeste, son inventaire et la liste des références manquantes dans une copie de travail. Ne pas modifier le lot d’origine. La collection est verrouillée à 3 899 identifiants et 4 115 inscriptions. Une évolution de ces totaux nécessite une nouvelle vérification des effectifs.
 

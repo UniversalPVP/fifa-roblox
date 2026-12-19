@@ -113,20 +113,20 @@ local function twists(g, scale, ink, cap, far)
 			local radial = v(sin(a), 0, -cos(a))
 			local tangent = v(cos(a), 0, sin(a))
 			local fall = (0.115 - 0.016 * front + 0.041 * sin(n * 6.05)) * (1 - smooth((h - 0.19) / 0.58))
-			local direction = (0.064 + 0.041 * sin(n * 9.24))
+			local direction = (0.041 + 0.052 * sin(n * 9.24))
 			local length = layer[3] * (0.81 + 0.34 * cos(n * 4.9))
-			local radius = if far then 0.023 else 0.017 + 0.0035 * cos(n * 1.56)
+			local radius = if far then 0.018 else 0.0105 + 0.0029 * cos(n * 1.56)
 			strand(g, scale, ink, function(t)
 				local curl = 0.0025 * sin(10 * t + n) + 0.001 * sin(18 * t + 3 * n)
 				local drop = if row == 1 then 0.020 * front else 0
-				local distance = length * t * (0.21 + 0.47 * h) + 0.011 * sin(t * pi) + curl - 0.009
+				local distance = length * t * (0.21 + 0.47 * h) + 0.011 * sin(t * pi) + curl - 0.011
 				local lift = (0.004 + 0.020 * h) * sin(pi * t) + t * (0.027 * h - 0.010) - t * t * (drop + fall)
 				local p = root
 					+ radial * distance
 					+ tangent * (direction * t + curl + 0.005 * sin(8 * t + n))
 					+ v(0, lift + 0.005 * sin(9 * t + n), 0)
-				return p, radius * (0.94 + 0.10 * cos(19 * t + n)) * (1 - 0.83 * t ^ 5)
-			end, if far then 4 else 6, 0.81, 0.57 + 0.062 * sin(n))
+				return p, radius * (0.94 + 0.10 * cos(19 * t + n)) * (1 - 0.91 * t ^ 4)
+			end, if far then 4 else 6, 0.72, 0.57 + 0.062 * sin(n))
 		end
 	end
 end
@@ -138,7 +138,7 @@ local function sweep(g, scale, ink, cap, style)
 		local a = (i - 0.5) / count * 2 * pi
 		local seed = i * 67.32
 		local front = math.max(cos(a), 0)
-		local width = (0.036 + 0.017 * cos(seed)) * (1 + 0.28 * front)
+		local width = (0.024 + 0.011 * cos(seed)) * (1 + 0.28 * front)
 		local length = math.min(0.96, 0.42 + 0.45 * front + 0.13 * cos(seed * 4))
 		local previous
 		for k = 0, 9 do
@@ -146,7 +146,7 @@ local function sweep(g, scale, ink, cap, style)
 			local curve = if style == 34 then (0.57 - 0.16 * sin(a)) * t else 0.30 * sin(a) * t + 0.12 * t
 			local q = a + curve + 0.028 * sin(6 * t + seed)
 			local u = (if style == 34 then 0.031 + 0.13 * (1 - front) else 0) + t * length * 0.95
-			local lift = (0.0016 + 0.007 * front + 0.004 * cos(seed)) * sin(pi * t) ^ 0.74
+			local lift = (0.0016 + 0.005 * front + 0.002 * cos(seed)) * sin(pi * t) ^ 0.74
 			local row = {}
 			for j = -1, 1 do
 				local angle = q + width * j * (0.3 + 0.72 * sin(pi * t))
@@ -256,10 +256,10 @@ function Hair.build(g, scale, style, far, traits, color)
 			local normal = v(sin(a), 0.12 + smooth((y - 0.21) / 0.2) * 2.5, -cos(a)).Unit
 			local tangent = v(cos(a), 0, sin(a))
 			local tilt = normal:Cross(tangent)
-			local h = rng:NextNumber(0.001, 0.005)
+			local h = rng:NextNumber(0.0007, 0.0032)
 			local shade = rng:NextNumber(0.36, 0.66)
-			local r = rng:NextNumber(0.007, 0.013)
-			local base = p - normal * 0.007
+			local r = rng:NextNumber(0.006, 0.011)
+			local base = p - normal * 0.004
 			local tip = p + normal * h + tangent * 0.003
 			local x = g:point((base - tangent * r) * scale, ink(0.31))
 			local z = g:point((base + tangent * r) * scale, ink(0.29))
@@ -320,7 +320,9 @@ function Hair.build(g, scale, style, far, traits, color)
 			tint = 0.37 + 0.067 * jitter
 		end
 		local side = (1 - u * u)
-		local outer = v(s * rim * side + drift, rise, -c * rim * side)
+		local embed = smooth(u / 0.092)
+		local radius = (rim * embed - 0.006 * (1 - embed)) * side
+		local outer = v(s * radius + drift, rise * embed, -c * radius)
 		return p + outer,
 			ink(
 				tint,
@@ -349,7 +351,7 @@ function Hair.build(g, scale, style, far, traits, color)
 			-- with a fan that can emerge through the forehead or the temples.
 			local inside = g:ring(n, function(a)
 				local p = cap(a, 0)
-				return (p - v(sin(a), -0.3, -cos(a)) * 0.020) * scale, ink(0.32, 0.54)
+				return (p - v(sin(a), -0.3, -cos(a)) * 0.016) * scale, ink(0.33, 0.15)
 			end)
 			g:sew(inside, ring, if far then nil else "fiber")
 		end

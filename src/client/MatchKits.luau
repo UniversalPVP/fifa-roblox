@@ -32,6 +32,9 @@ local function mount(model, rig, parts)
 			if index then
 				local target = parts[index]
 				local offset = base.CFrame:ToObjectSpace(trim.CFrame)
+				if trim:GetAttribute("PortraitLayer") then
+					trim:SetAttribute("PortraitBind", offset)
+				end
 				link.Part0 = nil
 				trim.CFrame = target.CFrame * offset
 				local proxy = trim:FindFirstChild("Volume de secours")
@@ -94,7 +97,24 @@ local function watch(model, seed)
 		end
 	end
 	if item.canSwitch then
-		detail(item, true)
+		-- The layers have millimetre clearances. Their welded assemblies can
+		-- render at different interpolated offsets even when the underlying
+		-- CFrames agree. Reuse the display rig's rigid head-space binding.
+		-- Keep the two distant parts welded so the wide view has no extra work.
+		item.head = model:FindFirstChild("Tête")
+		item.bind = table.create(#close)
+		for i, layer in close do
+			local offset = layer:GetAttribute("PortraitBind") or item.head.CFrame:ToObjectSpace(layer.CFrame)
+			local link = layer:FindFirstChildOfClass("WeldConstraint")
+			if link then
+				link:Destroy()
+			end
+			layer.Anchored = true
+			layer.CFrame = item.head.CFrame * offset
+			item.bind[i] = offset
+		end
+		-- A kit can also arrive under a paused or replay camera.
+		detail(item, false)
 	else
 		for _, part in wide do
 			part:Destroy()
@@ -116,7 +136,20 @@ local function shadows(item, level)
 	end
 end
 
-local function skin(active, settings, state, sample, poses)
+local function alignPortrait(item, layers, transforms)
+	local pose = item.head.CFrame
+	if pose == item.lastPose then
+		return
+	end
+	item.lastPose = pose
+	for i, layer in item.close do
+		local j = #layers + 1
+		layers[j] = layer
+		transforms[j] = pose * item.bind[i]
+	end
+end
+
+local function skin(active, settings, state, sample, poses, layers, transforms)
 	local view = workspace.CurrentCamera
 	if not view then
 		return
@@ -155,6 +188,9 @@ local function skin(active, settings, state, sample, poses)
 			local pixels = size.Y * 0.27 / math.max(half, 0.01)
 			local threshold = if quality == 1 then 29 elseif quality == 2 then 23 else 19
 			detail(item, visible and pixels > threshold + (if item.portrait then -2 else 2))
+			if item.portrait then
+				alignPortrait(item, layers, transforms)
+			end
 		end
 		shadows(item, level)
 		item.far = far
@@ -256,17 +292,30 @@ function MatchKits.bind(settings, current, poses)
 	-- Invoked directly after the motion upload. A heartbeat-driven sleeve
 	-- can trail the shoulder by several frames on a high-refresh display.
 	local elapsed = 0
+	local layers, transforms = {}, {}
 	RunService:BindToRenderStep("PleinAxeFit", Enum.RenderPriority.Last.Value + 15, function(dt)
 		if not next(active) then
 			return
 		end
 		local state, replaying = current()
-		if state.phase == "Paused" or state.phase == "Menu" or replaying then
-			return
-		end
-		elapsed += dt * 60
 		debug.profilebegin("PleinAxe Skin")
-		skin(active, settings, state, math.floor(elapsed), poses)
+		if state.phase == "Paused" or state.phase == "Menu" or replaying then
+			-- The live pose buffer drains even behind a paused or replay
+			-- camera. Its last samples must carry any visible faces with it.
+			for _, item in active do
+				if item.portrait and item.head.Parent then
+					alignPortrait(item, layers, transforms)
+				end
+			end
+		else
+			elapsed += dt * 60
+			skin(active, settings, state, math.floor(elapsed), poses, layers, transforms)
+		end
+		if #layers > 0 then
+			workspace:BulkMoveTo(layers, transforms, Enum.BulkMoveMode.FireCFrameChanged)
+			table.clear(layers)
+			table.clear(transforms)
+		end
 		debug.profileend()
 	end)
 end

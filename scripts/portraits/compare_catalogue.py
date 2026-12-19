@@ -36,6 +36,11 @@ def directory():
         if slot == "0" and not cards[uid]:
             _, code, title, *_ = teams[int(num) - 1]
             cards[uid].append((f"Réserve {code} · {number} · {uid}", code, title, role))
+    alias_file = work / "aliases.json"
+    if alias_file.exists():
+        aliases = json.loads(alias_file.read_text("utf8"))
+        for uid, name in aliases.items():
+            cards[uid] = [(name, *card[1:]) for card in cards[uid]]
     return cards
 
 

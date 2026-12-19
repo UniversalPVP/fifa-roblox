@@ -179,10 +179,21 @@ function ReplayRig.clone(source, scene, limit: number)
 		scene.parts[index] = part
 		drivers[part], indices[pose] = index, index
 	end
-	-- Full-screen rigs live in Workspace. Keep their authored welds so that
-	-- moving the fifteen recorded bones carries the whole kit with them.
+	-- A hidden near mesh can be parked far from its driver. Read the rest
+	-- offset recorded at mount, never reconstruct it from a distant frame.
 	if not scene.event.fullScreen then
 		bindDetails(model, scene, drivers)
+	elseif face and drivers[face] then
+		for _, layer in face:GetChildren() do
+			local offset = layer:GetAttribute("PortraitBind")
+			if offset and not layer:FindFirstChildOfClass("WeldConstraint") then
+				layer.Anchored = true
+				layer.CFrame = face.CFrame * offset
+				local index = #scene.parts + 1
+				scene.parts[index] = layer
+				table.insert(scene.details, { index, drivers[face], offset })
+			end
+		end
 	end
 	-- Do not put twenty skinned assemblies into the same renderer cluster.
 	-- Returning a single actor there would invalidate all the neighbours.

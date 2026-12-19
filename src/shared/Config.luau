@@ -279,6 +279,32 @@ local hairTones = {
 local World = require(script.Parent.FootballWorld)
 World.populate(Config, benchRoles, profiles, defaultStats, statKeys, skinTones, hairTones)
 
+-- This module exists only in local comparison builds. Keep the standard
+-- roster, career data and licensed/public builds independent of that index.
+local localIndex = script.Parent:FindFirstChild("LocalNames")
+if localIndex and game.GameId == 0 and game:GetService("RunService"):IsStudio() then
+	local aliases = require(localIndex)
+	local portraits = require(script.Parent.ClubPortraits)
+	for _, id in Config.TeamIds do
+		local club = Config.Clubs[id]
+		for position, player in club.players do
+			local alias = aliases[portraits.key(id * 100 + position)]
+			-- A national selection borrows club stats for a distinct portrait.
+			-- Never mutate the shared frozen player or write over a club ID.
+			if alias then
+				local named = table.clone(player)
+				named.name = alias
+				club.players[position] = table.freeze(named)
+				club.roster[position] = alias
+				if not club.national then
+					Config.Players[named.playerId] = named
+				end
+			end
+		end
+	end
+	Config.LocalPortraitNames = aliases
+end
+
 Config.RoleNames = table.freeze({
 	GB = "Gardien",
 	DC = "Défenseur central",

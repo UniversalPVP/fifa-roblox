@@ -288,46 +288,170 @@ local function fringe(g, style, scale)
 	end
 end
 
--- Each pattern has its own front, crown, sideburns and nape. The distant surface
--- follows the same envelope as the close mesh, including tied and free lengths.
-local function catalogue(g, scale, style, distant)
-	local family = math.floor((style - 17) / 8) + 1
-	local k = (style - 17) % 8 + 1
+-- Fine, tapered blades share a comb direction and a raised central fibre.
+-- Their sides follow the local head tangent. A closed tube has the wrong
+-- highlight here and darkens the neighbouring locks even at grazing angles.
+local function sweepLayer(g, scale, surface, style, family, k, center, part)
+	local sculpt = g.scalp and g.scalp.contour
+	local curtain = sculpt and sculpt.curtains
+	local longFringe = sculpt and sculpt.fringe
+	local short = family < 3 or family > 5
+	local periphery = if short then 68 else 109
+	local n = if short then 96 else 156
+	local steps = if short then 4 else 8
+	for i = 1, n do
+		local seed = i * 19.713 + k
+		local a = if i <= periphery
+			then (i - 0.5) * 2 * math.pi / periphery - math.pi
+			else ((i - periphery - 0.5) / (n - periphery) - 0.5) * 2.12
+		a += 0.023 * sin(43.6 * i)
+		local front = math.max(0, cos(a))
+		local wave, lag = sin(6 * a + k + part), cos(15.7 * i + a * 16)
+		local length = if short then 0.19 + 0.20 * front else 0.46 + 0.30 * front
+		local fall = if family == 4
+			then 0.046
+			elseif style == 15 then 0.053 * (1 - gauss((a - center) / 0.28))
+			else 0.004
+		local tip = front * (fall + (if short then 0.003 else 0.009) * wave + 0.009 * lag)
+		local flow = if family == 5
+			then -math.clamp((a - center) * 6, -1, 1) * 0.43
+			elseif family == 3 then 0.46 + 0.22 * sin(a + k) + 0.20 * part
+			elseif family == 4 then 0.21 * sin(4 * a + k) + 0.11 * part
+			elseif family >= 12 then 0.32 * sin(a)
+			else 0.13 * cos(a + k) + 0.11 * part
+		local offset = if i > periphery then 0.049 * (1 + sin(seed * 3.04)) else 0.007 + 0.012 * abs(lag)
+		local width = (if short then 0.0047 else 0.0083) * (1 + 0.32 * lag)
+		-- Extend only the free ends. Lowering the entire scalp to form a
+		-- fringe painted a second hairline halfway down the forehead.
+		if longFringe or curtain then
+			local split = 1 - gauss((a + 0.035) / 0.23)
+			if longFringe then
+				tip = front * (0.089 + 0.019 * wave + 0.015 * lag)
+				flow = -0.23 * sin(2 * a) + 0.04 * wave
+			else
+				tip = split * (0.034 + 0.041 * abs(sin(a)) + 0.016 * wave + 0.012 * lag)
+				flow -= 0.19 * sin(a)
+			end
+			offset = 0.018 + 0.026 * (1 + lag)
+			width *= 1.23
+		end
+		local previous
+		for j = 0, steps do
+			local t = j / steps
+			local arc = sin(t * math.pi)
+			local u = offset + t * (length + 0.098 * lag)
+			local q = a + flow * t + (0.054 * sin(t * 7 + a * k) + 0.025 * sin(t * 11 + seed)) * arc
+			local p = surface(q, u)
+			local side = v(cos(q), 0, sin(q))
+			local up = v(sin(q) * (1 - u), 0.17 + u, -cos(q) * (1 - u)).Unit
+			local taper = 0.07 + 0.93 * arc ^ 0.67
+			local strandWidth = width * taper
+			local depth = width * (0.5 + 0.75 * arc + 0.28 * sin(t * 11 + seed)) - 0.006 * t ^ 4
+			local distance = tip * (1 - t) ^ 4
+			if longFringe or curtain then
+				local release = (1 - t) ^ 3
+				local waveOut = (0.018 + 0.006 * lag) * sin(t * 11 + 0.26 + 0.18 * wave)
+				-- Lay the tips over the convex forehead, rather than passing
+				-- through it. Leave the eyebrows and ear rims visible.
+				depth += release * (0.003 + front * (0.012 + 0.15 * tip) + waveOut)
+				distance = math.min(p.Y - 0.056, tip * release)
+				distance = math.max(0, distance)
+				p += side * (0.016 * sin(11 * t + 3 * a) * arc)
+			end
+			p += up * depth - v(0, distance, 0)
+			local row = {}
+			for edge = -1, 1 do
+				local pos = p + side * (edge * strandWidth) - up * (0.52 * strandWidth * abs(edge))
+				local tone = (0.81 - 0.22 * abs(edge) + 0.12 * sin(seed) + 0.08 * sin(9 * t + seed))
+					* (g.crownTint or 1)
+				row[edge + 2] = g:point(pos * scale, tone)
+			end
+			if previous then
+				for e = 1, 2 do
+					g:face(previous[e], row[e], previous[e + 1], "fiber")
+					g:face(previous[e + 1], row[e], row[e + 1], "fiber")
+				end
+			end
+			previous = row
+		end
+	end
+end
+
+-- Loops cut from the crown surface interrupt the smooth outline without
+-- raising the fade. Their near and far ends terminate inside the envelope.
+local function curlTips(g, scale, surface, family, k)
+	local count = if family == 6 then 330 else 273
+	for i = 1, count do
+		local seed = i * 12.945 + k
+		local a = i * 2.399963
+		local u = 0.083 + 0.855 * (1 - math.sqrt(i / (count + 1)))
+		local p = surface(a, u)
+		local up = v(sin(a) * (1 - u), 0.15 + u, -cos(a) * (1 - u)).Unit
+		local across = v(cos(a), 0, sin(a))
+		local side = across * cos(seed) + across:Cross(up) * sin(seed)
+		local orthogonal = side:Cross(up)
+		local radius = (if family == 6 then 0.0085 else 0.012) * (1 + 0.29 * sin(seed * 4.93))
+		local prev
+		for j = 0, 3 do
+			local t = j / 3
+			local phase = t * 3.94
+			local point = p
+				+ (side * cos(phase) + orthogonal * sin(phase)) * radius
+				+ up * (radius * (1.45 * sin(t * math.pi) - 0.65))
+			local width = (side * cos(phase) + orthogonal * sin(phase)) * (radius * 0.41)
+			local value = 0.76 + 0.17 * sin(seed) + 0.08 * cos(phase)
+			local first = g:point((point - width) * scale, value)
+			local last = g:point((point + width) * scale, value * 0.79)
+			if prev then
+				g:face(prev, first, prev + 1, "fiber")
+				g:face(prev + 1, first, last, "fiber")
+			end
+			prev = first
+		end
+	end
+end
+
+-- Keep recognisable older cuts on the same anatomical support as newer ones.
+-- These indices only choose a construction method. Player data stays unchanged.
+local patterns = { 33, 37, 39, 67, 25, 34, 91, 106, 83, 60, 75, 43, 17, 47, 49, 97 }
+
+local function stations(pattern, style, head)
+	local family = math.floor((pattern - 17) / 8) + 1
+	local k = (pattern - 17) % 8 + 1
 	local center = ({ 0, 0.07, -0.04, 0, 0.27, -0.16, 0.11, 0 })[k]
 	local back = ({ 0.006, 0.035, -0.009, -0.023, 0.022, -0.004, -0.027, -0.042 })[k]
-	local radius = ({ 0.012, 0.025, 0.048, 0.052, 0.04, 0.063, 0.071, 0.133, 0.049, 0.015, 0.037, 0.016, 0.024 })[family]
-	-- A gradual transition from visible skin at the ear to dense roots.
-	-- The tint is a vertex gradient on the same cap, including the distant mesh.
-	local taper = family <= 2 or style == 57 or style == 34 or style == 99
 	local curly = family >= 6 and family <= 8
-	local head = g.scalp or skull
 	local part = math.clamp((head.profilePart or 0) * 7.5, -1, 1)
 	local lift = math.clamp((head.profileLift or 0) * 12, -1, 1)
 	local landmark = if family <= 2 then 57 elseif family >= 12 then 106 elseif curly or family >= 9 then 99 else 34
-	local fadeHeight = if family == 2
-		then 0.125
-		elseif family == 1 then 0.105
-		elseif family == 8 then 0.055
-		elseif curly then 0.096
-		elseif taper then 0.074
-		else 0.043
-	local function hairRoot(a)
-		local side = smooth((0.93 - cos(a)) * 1.94)
-		return fadeHeight * side * (1 + 0.22 * sin(2 * a + k) + 0.15 * lift)
-	end
-	local function envelope(a, t)
+	local taper = family <= 2 or curly or style == 34 or style == 99
+	local band = if style == 13
+		then 0.147
+		elseif family <= 2 or style == 57 then 0.131
+		elseif family == 8 then 0.083
+		elseif curly then 0.108
+		elseif taper then 0.098
+		else 0.066
+
+	-- Identical meridians recur down every ring of the face and the cap.
+	-- Keep only those headings, not thousands of unique blade positions.
+	local lower, widths, stored = {}, {}, 0
+	return function(a)
+		if lower[a] then
+			return lower[a], widths[a]
+		end
 		local s, c = sin(a), cos(a)
-		local front = math.max(c, 0)
+		local front, rear = math.max(c, 0), math.max(-c, 0)
+		local side = smooth((0.91 - c) * 1.94)
 		local peak = gauss((s - center) / 0.32)
-		local temple = gauss((math.abs(s) - 0.63) / 0.19)
+		local temple = gauss((abs(s) - 0.63) / 0.19)
 		local line
 		if family <= 2 or curly then
-			local rear = math.max(-c, 0)
-			line = 0.041 + 0.124 * smooth((c - 0.22) / 0.59) + (back - 0.175) * rear ^ 1.49
-			line -= 0.014 * gauss((c - 0.26) / 0.13)
-			line += 0.007 * sin(7 * a + k + part)
+			line = 0.016 + 0.132 * smooth((c - 0.23) / 0.56) + (back - 0.195) * rear ^ 1.46
+			line += 0.014 * gauss((c + 0.11) / 0.26) - 0.026 * gauss((c - 0.26) / 0.13)
+			line += front * (0.014 * temple - 0.008 * peak) + 0.006 * sin(7 * a + k + part)
 		else
-			line = PortraitHair.hairline(landmark, a) + back * math.max(-c, 0)
+			line = PortraitHair.hairline(landmark, a) + back * rear - 0.023
 		end
 		local edge = if k == 1
 			then 0.012 * (1 - peak)
@@ -338,17 +462,57 @@ local function catalogue(g, scale, style, distant)
 			elseif k == 6 then 0.102 * temple - 0.018 * peak
 			elseif k == 7 then -0.024 * peak - 0.052 * s
 			else -0.059 * peak - 0.019 * temple
-		line += front * (0.48 * edge + 0.014 * s * part - 0.013 * lift + 0.006 * sin(8 * a + k))
+		line += front * (0.49 * edge + 0.014 * s * part - 0.013 * lift + 0.004 * sin(8 * a + k))
 		if family == 4 then
-			line -= (0.039 + 0.013 * sin(7 * a + k + part)) * front
+			line -= (0.020 + 0.011 * sin(7 * a + k + part)) * front
 		end
-		local fade = hairRoot(a)
-		if family <= 2 or curly then
-			-- Bring the roots down and around the pinna. Carve out the
-			-- temporal peaks separately from the edge of the fringe.
-			line += front * (0.013 * temple - 0.007 * peak + 0.005 * sin(13 * a + k))
+		if head.contour and head.contour.fringe then
+			line -= 0.049 * front
+		elseif head.contour and head.contour.curtains then
+			line += 0.028 * peak * front - 0.022 * rear
 		end
-		line += 0.003 * sin(21 * a + k + part) + 0.002 * sin(31 * a - 2 * part)
+		-- Extend the low-density region down toward the ear and up the
+		-- occiput. A thin rim there reads as a hard, level cap in profile.
+		local fade = 0.039 + (band - 0.034) * side * (1.19 + 0.15 * sin(2 * a + k) + 0.12 * lift)
+		line -= side * (if taper then 0.029 else 0.014)
+		line += 0.0015 * sin(19 * a + part)
+		if stored < 198 then
+			lower[a], widths[a] = line, fade
+			stored += 1
+		end
+		return line, fade
+	end
+end
+
+-- The head paints the sparse region on its own surface. The denser part
+-- of the groom only protrudes where the follicles already have coverage.
+function Hair.roots(style, traits)
+	if traits.sections then
+		return stations(patterns[style] or style, style, traits)
+	end
+	return nil
+end
+
+-- Each pattern has its own front, crown, sideburns and nape. The distant surface
+-- follows the same envelope as the close mesh, including tied and free lengths.
+local function catalogue(g, scale, style, distant)
+	local pattern = patterns[style] or style
+	local family = math.floor((pattern - 17) / 8) + 1
+	local k = (pattern - 17) % 8 + 1
+	local center = ({ 0, 0.07, -0.04, 0, 0.27, -0.16, 0.11, 0 })[k]
+	local radius = ({ 0.010, 0.021, 0.041, 0.046, 0.044, 0.050, 0.059, 0.097, 0.043, 0.013, 0.032, 0.016, 0.024 })[family]
+	local curly = family >= 6 and family <= 8
+	local head = g.scalp or skull
+	local part = math.clamp((head.profilePart or 0) * 7.5, -1, 1)
+	local lift = math.clamp((head.profileLift or 0) * 12, -1, 1)
+	local hairRoot = head.hairRoots or stations(pattern, style, head)
+	local function envelope(a, t)
+		local s, c = sin(a), cos(a)
+		local front = math.max(c, 0)
+		local peak = gauss((s - center) / 0.32)
+		local base, fade = hairRoot(a)
+		local fuzz = (0.0026 * sin(23 * a + k) + 0.0019 * sin(49 * a - 2 * part))
+		local line = base + (if head.hairRoots then (0.73 + 0.14 * (1 - front)) * fade else 0.42 * fade) + fuzz
 		local y = line + (0.410 - line) * sin(t * math.pi * 0.5)
 		local p = Geometry.skull(head, y, a)
 		local loft = math.max(0, sin(math.pi * t))
@@ -358,13 +522,13 @@ local function catalogue(g, scale, style, distant)
 		local wave = if family == 3 then 0.012 * sin(17 * t + a * 2 + k) else 0
 		local broad = if style == 57
 			then 0.008
-			elseif family == 8 then 0.112
-			elseif family == 7 then 0.048
-			elseif family == 6 then 0.032
+			elseif family == 8 then 0.060
+			elseif family == 7 then 0.030
+			elseif family == 6 then 0.018
 			else 0.007
 		local rim = (
-			0.016
-			- 0.010 * front
+			0.010
+			- 0.005 * front
 			+ broad * (0.64 + 0.65 * loft)
 			+ radius * 0.20 * loft * (1 + 0.45 * comb)
 		) * (1 - t * t)
@@ -387,7 +551,7 @@ local function catalogue(g, scale, style, distant)
 			rise = (0.021 * t + 0.016 * loft + 0.010 * ripple * loft) * band
 		elseif family >= 6 and family <= 8 then
 			local ripple = sin(17 * a + 19 * t + k) * cos(8 * a - 25 * t)
-			local texture = (0.014 * ripple + 0.008 * sin(33 * a + 5 * t)) * (1 - t)
+			local texture = (0.010 * ripple + 0.005 * sin(33 * a + 5 * t)) * (1 - t)
 			rim += texture
 			rise += ripple * loft * 0.016
 		end
@@ -408,31 +572,42 @@ local function catalogue(g, scale, style, distant)
 				rise += 0.008 * loft * front * sin(19 * a + 3 * t)
 			end
 		end
-		-- The root sits flush with the player's actual temple and occiput.
-		-- Let the silhouette expand only once there is enough hair to hold it.
-		local depth = math.clamp((y - line) / (0.035 + fade * 0.90), 0, 1)
-		local density = smooth(depth)
+		-- Before the painted scalp is dense enough the cap is buried.
+		-- Only dark fibres emerge. Skin-coloured geometry above the scalp
+		-- produced a second outline at the ear and along the nape.
+		local delta = y - line
+		local depth = math.clamp(delta / (0.020 + 0.34 * fade), 0, 1)
 		local crown = math.clamp((y + 0.036) / 0.29, 0, 1)
-		local weight = smooth((y - line) / ((if curly then 0.13 else 0.075) + fade))
-			* (0.24 + 0.76 * math.max(front, crown))
+		local weight = smooth(delta / (if curly then 0.116 else 0.105)) * (0.19 + 0.81 * math.max(front, crown))
 		if family <= 5 then
 			local flow = a + t * (0.37 * part - 0.25) + 0.092 * sin(8 * t + a * 2 + k)
 			local crest = cos(15 * flow + k) * 0.64 + 0.36 * sin(26 * flow + 5 * t)
-			rise += loft * front * (0.021 + 0.013 * crest + 0.021 * part * s + 0.009 * lift)
-			rim += loft * (0.006 * crest + 0.008 * front)
+			local combVolume = if family <= 2 then 0.25 else 1
+			rise += loft * front * (0.021 + 0.013 * crest + 0.021 * part * s + 0.009 * lift) * combVolume
+			rim += loft * (0.004 * crest + 0.006 * front) * combVolume
 			shade *= 1 + 0.22 * crest
+			if family == 5 then
+				local direction = s - center - 0.28 * t
+				local parting = gauss(direction / 0.11) * front
+				shade *= 1 - 0.36 * parting
+				rise += loft * front * (0.021 * gauss((abs(direction) - 0.25) / 0.31) - 0.011 * parting)
+			end
 		end
-		local root = if distant then 0.010 else 0.003
-		rim = math.max(root * (1 - t), root * (1 - t) + (rim - root * (1 - t)) * weight)
-		rise = math.max(0, rise * weight)
-		-- Sink the thin root margin under the scalp. A raised first
-		-- ring catches the key light like a second line across the brow.
-		if g.ink and not distant then
-			rim -= 0.007 * (1 - smooth((y - line) / 0.035))
+		local root = if distant then 0.009 else 0.003
+		local sheath = root * (1 - t)
+		local radial = math.max(sheath, sheath + (rim - sheath) * weight)
+		local crest = math.max(0, rise * weight)
+		local emergence = smooth(depth * (if distant then 1.55 else 1.1))
+		radial -= (root + 0.004) * (1 - emergence)
+		local grain = 0.07 * sin(25 * a + 37 * t + k) + 0.04 * sin(31 * a - 72 * t)
+		local blend = math.clamp((1 - emergence) * (1 + grain), 0, 1)
+		local point = p + v(s * radial - swept * weight, crest, -c * radial + 0.003 * t)
+		if head.contour and head.contour.curtains then
+			local split = gauss((s - 0.13 * t) / 0.19)
+			local ripple = sin(13 * a + t * 9) * 0.011
+			point += v(0.013 * s, 0.026 + ripple - 0.046 * split, -0.015 * c) * (loft * front)
+			shade *= 1 - 0.17 * split * front
 		end
-		local point = p + v(s * rim - swept * weight, rise, -c * rim + 0.003 * t)
-		local grain = 0.09 * sin(25 * a + 37 * t + k) + 0.06 * sin(31 * a - 72 * t)
-		local blend = math.clamp((1 - 0.47 * depth - 0.53 * density) * (1 + grain * density * 2), 0, 1)
 		return point, shade, blend
 	end
 	local prev
@@ -453,7 +628,7 @@ local function catalogue(g, scale, style, distant)
 				local grain = 0.57 * sin(29 * bent + k) + 0.43 * cos(19 * bent + 4 * u)
 				local w = math.min(1, u * 7, (1 - u) * 6) * math.clamp((pos.Y - 0.085) * 8, 0, 1) * (1 - blend)
 				local fibre = math.noise(pos.X * 40, pos.Y * 35, pos.Z * 42)
-				pos += v(sin(a) * (1 - u), u, -cos(a) * (1 - u)) * ((0.011 * grain + 0.013 * fibre) * w)
+				pos += v(sin(a) * (1 - u), u, -cos(a) * (1 - u)) * ((0.006 * grain + 0.008 * fibre) * w)
 				shade *= 1 + (0.23 * grain + 0.32 * fibre) * w
 			end
 			if tight then
@@ -461,14 +636,15 @@ local function catalogue(g, scale, style, distant)
 				local fibre = math.noise(pos.X * scaleNoise, pos.Y * scaleNoise, pos.Z * scaleNoise)
 				local gain = math.clamp((pos.Y - 0.12 + 0.052 * cos(a)) * 14, 0, 1) * (1 - blend)
 				local n = v(sin(a) * (1 - u), u, -cos(a) * (1 - u)).Unit
-				pos += n * (0.005 + (if family == 6 then 0.026 else 0.035) * fibre) * gain
+				pos += n * (0.003 + (if family == 6 then 0.017 else 0.022) * fibre) * gain
 				shade *= 1 + 0.59 * fibre * gain
 			end
 			if i == 0 then
 				-- Taper into the cranium, so the first row does not cast a hard shadow.
 				pos -= v(sin(a), 0.03, -cos(a)) * (if distant then 0.0105 else 0.0045)
 			end
-			return pos * scale, if g.ink then g.ink(0.23 + shade * 0.41, blend) else shade
+			return pos * scale,
+				if g.ink then g.ink(0.23 + shade * 0.41, if head.hairRoots then blend * 0.28 else blend) else shade
 		end)
 		if g.ink and not distant then
 			for j, idx in ring do
@@ -484,15 +660,12 @@ local function catalogue(g, scale, style, distant)
 		prev = ring
 	end
 	g:cap(prev, true)
-	if not distant and (family >= 3 and family <= 5 or family == 12 or style == 99) then
-		feather(
-			g,
-			scale,
-			style,
-			envelope,
-			if family == 5 then -0.26 elseif family == 12 then 0.19 else center - 0.06,
-			if family <= 2 then 0.66 elseif style == 99 then 1.32 else 1
-		)
+	if not distant and (family <= 5 or family == 12 or family == 13) then
+		sweepLayer(g, scale, envelope, style, family, k, center, part)
+	elseif tight then
+		curlTips(g, scale, envelope, family, k)
+	elseif style == 99 and not distant then
+		feather(g, scale, style, envelope, center - 0.06, 1.05)
 	end
 	if style == 99 then
 		-- Short twists grow upwards and then drop, with staggered tips.
@@ -513,44 +686,15 @@ local function catalogue(g, scale, style, distant)
 				local p = envelope(q, u)
 				local f = sin(t * math.pi)
 				local out = -0.009 + 0.017 * f + (0.042 + 0.009 * cos(i * 23)) * t + 0.003 * sin(23 * t + i * 3)
-				local r = (if distant then 0.024 else 0.011 + 0.0035 * cos(i * 73)) * (1 + 0.13 * sin(23 * t + i))
+				local r = (if distant then 0.024 else 0.0075 + 0.0026 * cos(i * 73)) * (1 + 0.13 * sin(23 * t + i))
 				return p + v(
 					sin(q) * out,
 					(0.030 + 0.018 * cos(i * 67)) * f
 						- fall * t ^ 2 * (if outer then 0.17 + 0.83 * front else 0.14),
 					-cos(q) * out
 				),
-					r * (1 - 0.69 * t ^ 6),
+					r * (1 - 0.85 * t ^ 4),
 					0.92
-			end)
-		end
-	elseif family <= 2 then
-		return
-	elseif family <= 5 then
-		if distant and family ~= 4 then
-			return
-		end
-		local n = if distant then 10 elseif style == 34 then 36 else 23 + k
-		for j = 0, n do
-			local a = (j / n - 0.5) * 2.40 + 0.036 * sin(17 * j + k)
-			local wave = sin(7 * a + k + part)
-			local lag = cos(15.7 * j + a * 16)
-			local flow = if family == 5
-				then -math.sign(a - center) * 0.38
-				elseif family == 3 then 0.52 + 0.24 * sin(a + k) + 0.22 * part
-				else 0.22 * sin(4 * a + k) + 0.11 * part
-			strand(g, scale, if distant then 5 else 13, function(t)
-				local q = a + flow * (1 - t) + 0.064 * sin(t * 7 + a * k) + 0.049 * lag * t
-				local u = (0.74 + 0.12 * lag) * (1 - t)
-				local p = envelope(q, u)
-				local arc = sin(t * math.pi)
-				local fall = if family == 4 then 0.023 else 0.003
-				local front = math.max(0, cos(a))
-				local tip = (fall + 0.016 * wave + 0.011 * lag) * front * t ^ 4
-				local span = (0.019 + 0.006 * lag) * arc + 0.006 * t - 0.008 * (1 - t) ^ 4
-				return p + v(sin(q) * span, (0.018 + 0.013 * wave) * arc - tip, -cos(q) * span),
-					0.001 + ((if style == 34 then 0.012 else 0.017) + 0.005 * sin(j)) * arc ^ 0.76,
-					0.43
 			end)
 		end
 	elseif family <= 8 then
@@ -559,44 +703,43 @@ local function catalogue(g, scale, style, distant)
 		-- Paired braids grow from parallel scalp paths to a tapered nape.
 		for j = 0, 4 + k do
 			local u = (j / (4 + k) - 0.5) * 1.71
-			local r = math.sqrt(1 - u * u)
 			for side = -1, 1, 2 do
-				strand(g, scale, if distant then 9 else 33, function(t)
-					local a = -1.12 + 2.96 * t
-					local turn = side * 0.008 * sin(76 * t + j)
-					local row = 0.030 * math.sin(math.pi * t) * math.sin(k * t * 3 + u)
-					local x = u * 0.276 + row * (1 - u * u) + turn
-					local rr = math.sqrt(math.max(0.1, 1 - (x / 0.295) ^ 2))
-					return v(
-						x,
-						0.042 + 0.398 * rr * cos(a) + turn,
-						0.037 + (if a < 0 then 0.351 else 0.408) * rr * sin(a)
-					),
-						0.018 * (0.66 + 0.34 * r) * math.min(1, 0.27 + 10 * t, 0.22 + 10 * (1 - t)),
-						0.86
+				strand(g, scale, if distant then 9 else 29, function(t)
+					local a = math.pi * t
+					local phase = t * 78 + j
+					local turn = side * 0.020 * sin(phase)
+					local lane = u + (1 - u * u) * (turn + 0.063 * sin(a) * sin(k * t * 3 + u))
+					local r = math.sqrt(1 - lane * lane)
+					local angle = math.atan2(lane, cos(a) * r)
+					local at = math.asin(math.min(0.999, r * sin(a))) * 2 / math.pi
+					local p = envelope(angle, at)
+					local axis = v(sin(angle) * (1 - at), at, -cos(angle) * (1 - at)).Unit
+					local gain = math.min(1, 10 * t, 10 * (1 - t))
+					local relief = gain * (0.008 + side * 0.004 * cos(phase)) - 0.007 * (1 - gain)
+					return p + axis * relief, 0.011 * (0.68 + 0.32 * r) * (0.24 + 0.76 * gain), 0.77
 				end)
 			end
 		end
 	elseif family == 9 or family == 11 then
-		local n = if distant then 10 else 17 + 2 * k
+		local n = if distant then 10 else 29 + 2 * k
 		for j = 0, n - 1 do
 			local a = 0.66 + j * (math.pi * 2 - 1.32) / (n - 1)
 			local length = 0.094 + 0.024 * k + 0.058 * sin(3 * j + 1)
-			strand(g, scale, if distant then 7 else 17, function(t)
+			strand(g, scale, if distant then 7 else 13, function(t)
 				local q = a + (0.18 + center) * sin(math.pi * t) + 0.06 * sin(j + 9 * t)
 				local p = envelope(q, math.max(0.042, 0.78 - 1.26 * t))
 				local drop = math.max(0, (t - 0.585) / 0.415)
 				local curl = if family == 9 then 0.009 * sin(53 * t + j) else 0.004 * sin(11 * t + j)
-				local offset = 0.004 + 0.037 * sin(math.pi * t) + drop * 0.044 + curl
+				local offset = 0.002 + 0.028 * sin(math.pi * t) + drop * 0.043 + curl - 0.019 * (1 - t) ^ 6
 				return p + v(sin(q) * offset, math.max(-0.32 - p.Y, -drop * length), -cos(q) * offset),
-					(if distant then 0.04 else 0.026 + 0.003 * sin(61 * t)) * math.min(1, 0.27 + 10 * (1 - t)),
-					0.93
+					(if distant then 0.04 else 0.014 + 0.003 * sin(61 * t)) * math.min(1, 0.27 + 10 * (1 - t)),
+					0.71
 			end)
 		end
 	else
 		-- A fixed knot used to float behind taller skulls, especially on the
 		-- upper tie. Use the same occipital surface for the knot and tail.
-		local bind = envelope(math.pi - center * 0.38, 0.301 + 0.034 * k) + v(0, 0.003, 0.006)
+		local bind = envelope(math.pi - center * 0.38, 0.286 + 0.028 * k) + v(0, 0.003, 0.006)
 		local n = if distant then 6 elseif style == 106 then 27 else 17
 		for j = 0, n - 1 do
 			local a = 2 * math.pi * j / n
@@ -605,7 +748,7 @@ local function catalogue(g, scale, style, distant)
 			if not distant then
 				strand(g, scale, 11, function(t)
 					return origin * (1 - t) ^ 2 + b * (2 * (1 - t) * t) + bind * t * t,
-						0.004 + (if style == 106 then 0.010 else 0.017) * sin(math.pi * t),
+						0.002 + (if style == 106 then 0.007 else 0.009) * sin(math.pi * t),
 						0.48
 				end)
 			end
@@ -617,9 +760,9 @@ local function catalogue(g, scale, style, distant)
 					return bind + radial * ((0.016 + 0.069 * sin(t * math.pi)) * spread) + v(
 						0,
 						0.013,
-						0.03 + 0.185 * t * spread
+						-0.032 + 0.187 * t * spread
 					),
-						(0.025 + 0.042 * sin(t * math.pi)) * spread,
+						(0.023 + 0.025 * sin(t * math.pi)) * spread,
 						0.89
 				end
 				local fall = 0.268 + 0.029 * k + 0.048 * sin(a * 3 + k) + 0.027 * cos(a * 7)
@@ -627,9 +770,9 @@ local function catalogue(g, scale, style, distant)
 				return bind + v(
 					0.022 * (sin(t * 7 + k) - sin(k)) + 0.018 * part * t,
 					0.051 * sin(math.pi * t) - fall * t ^ 1.65,
-					0.009 + 0.15 * t + 0.077 * sin(t * 2.84) + 0.009 * sin(7 * t + a) * t
+					-0.021 + 0.15 * t + 0.077 * sin(t * 2.84) + 0.009 * sin(7 * t + a) * t
 				) + v(sin(q), 0.42 * cos(q), cos(q)) * fan,
-					(if distant then 0.040 else 0.028 + 0.006 * cos(a * 5)) * (1 - 0.91 * t ^ 3),
+					(if distant then 0.040 else 0.018 + 0.005 * cos(a * 5)) * (1 - 0.91 * t ^ 3),
 					0.71
 			end)
 		end
@@ -660,18 +803,20 @@ local function hair(g, style, dir, scale, distant)
 		)
 	end
 	if style == 13 and g.ink then
+		local hairRoot = g.scalp.hairRoots or stations(17, 13, g.scalp)
 		-- Shaved stubble follows the skull, without a raised rim or a quiff.
 		for i = 0, rows do
 			local t = i / rows
 			local ring = g:ring(if distant then 22 else 64, function(a)
-				local root = PortraitHair.hairline(57, a) + 0.02 * cos(a)
+				local base, fade = hairRoot(a)
+				local root = base + 0.67 * fade
 				local y = root + (0.410 - root) * sin(t * math.pi * 0.5)
 				local p = Geometry.skull(g.scalp, y, a)
-				local density = smooth((y - root) / (0.105 - 0.055 * cos(a)))
+				local density = 0.51 + 0.28 * smooth((y - root) / (0.082 - 0.037 * cos(a)))
 				local n = v(sin(a) * (1 - t), t, -cos(a) * (1 - t)).Unit
-				local r = if distant then 0.009 else 0.004
+				local r = if distant then 0.0065 else 0.0015
 				local tone = 0.52 + 0.05 * math.noise(p.X * 77, p.Y * 63, p.Z * 55)
-				return (p + n * (if i == 0 then -0.002 else r)) * scale, g.ink(tone, 1 - density)
+				return (p + n * (if i == 0 then -0.008 else r)) * scale, g.ink(tone, 1 - density)
 			end)
 			if prev then
 				g:sew(prev, ring, if distant then nil else "fiber")
@@ -681,7 +826,7 @@ local function hair(g, style, dir, scale, distant)
 		g:cap(prev, true)
 		return
 	end
-	if style >= 17 then
+	if style >= 17 or g.ink then
 		catalogue(g, scale, style, distant)
 		return
 	end
@@ -844,7 +989,7 @@ function Hair.band(head, style, scale, traits, choice, accent)
 end
 function Hair.make(head, color, style, sweep, scale, distant, traits)
 	local custom = traits and traits.contour and traits.contour.cut == style
-	local sculpt = traits and traits.sections and (style >= 17 or style == 13) and traits.complexion
+	local sculpt = traits and traits.sections and traits.complexion
 	local dir = if style == 2 or style == 3 then sweep else 1
 	local part = Garment.fit(
 		head,
@@ -872,7 +1017,7 @@ function Hair.make(head, color, style, sweep, scale, distant, traits)
 					-- A low crown compresses only the excess hair. A downward translation
 					-- of the entire cap exposes the cranium on a short cut.
 					local y = point.Y / scale
-					local u = math.clamp((y - 0.095) / 0.32, 0, 1)
+					local u = if sculpt then smooth((y - 0.209) / 0.23) else math.clamp((y - 0.095) / 0.32, 0, 1)
 					local extra = math.max(0, y - 0.420)
 					local rise = math.max(-0.77 * extra, traits.profileLift * u * u * (if sculpt then 0.64 else 1))
 					local side = (traits.profilePart or 0) * math.min(0.24, 2 * extra)
@@ -900,7 +1045,7 @@ function Hair.make(head, color, style, sweep, scale, distant, traits)
 		if material then
 			material:Destroy()
 		end
-		part.Material = Enum.Material.Plastic
+		part.Material = Enum.Material.Fabric
 		part:SetAttribute("VertexPigment", true)
 	end
 	return part

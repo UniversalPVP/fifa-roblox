@@ -4,6 +4,7 @@
 -- Rake is the change in height per stud from the hinge toward the chin.
 local Contours = {}
 local Squad = require(script.Parent.SquadSculpt)
+local features = require(script.Parent.PortraitFeatures)
 local yNodes = { -0.422, -0.408, -0.386, -0.356, -0.309, -0.258, -0.202, -0.159, -0.110, -0.063, 0.011, 0.094 }
 -- Half widths from the keel of the chin to the temples. The angle of
 -- the mandible, chin pad and cheek are independently drawn in each row.
@@ -226,6 +227,19 @@ local function adjust(base, d, source)
 	p.part = 0.024 * delta("hairPart")
 	return p
 end
+-- Corrections after comparing the closest pairs front-on. Keep the nose
+-- wings independent of the tip, and the chin independent of the throat.
+-- No correction from a distant action shot without a usable face.
+local refinements = {
+	J302643 = { ala = 0.948, mouth = 0.958, length = 0.009 },
+	J315666 = { ala = 1.064, eye = 0.0040, cheek = 1.025 },
+	J370683 = { chin = 0.17, length = 0.013, corner = -0.003, span = 0.978, ala = 1.025 },
+	J441216 = { cheek = 1.018, eye = 0.0015, length = 0.004 },
+	J455661 = { chin = 0.09, eye = 0.0018, length = 0.014, curtains = true },
+	J936271 = { ala = 1.074, mouth = 0.981, cheek = 1.022, fringe = true },
+	J920013 = { chin = 0.12, mouth = 0.964, cheek = 1.018, length = 0.012 },
+}
+
 function Contours.apply(t, id, d, reference, section)
 	local p = rows[id]
 	if not p and section then
@@ -237,6 +251,40 @@ function Contours.apply(t, id, d, reference, section)
 	end
 	if reference then
 		p = adjust(p, d, reference)
+	end
+	-- The four authored heads share static parameter tables. Never mutate
+	-- those tables when fitting the features of the current identity.
+	local fit = features[id]
+	if fit then
+		p = table.clone(p)
+		local function sample(i)
+			return (fit:byte(i) - 77) / 12
+		end
+		p.upperLip = math.clamp(1 + 0.25 * sample(1) + 0.25 * (p.upperLip - 1), 0.67, 1.32)
+		p.lowerLip = 1 + 0.26 * sample(2)
+		p.lipArch = 0.70 + 0.38 * sample(3) + 0.18 * sample(1)
+		p.lipTilt = math.clamp(0.33 * p.lipTilt + 0.0044 * sample(4), -0.004, 0.005)
+		p.projectionLip = 0.002 + 0.006 * sample(5)
+		p.tilt = math.clamp(0.58 * p.tilt + 0.004 * sample(6), -0.006, 0.006)
+		p.brow += 0.0075 * sample(7)
+		p.tail = 0.008 * sample(8)
+		p.aperture = math.clamp(0.74 * p.aperture + 0.27 + 0.085 * sample(9), 0.82, 1.21)
+		p.archCurve += 0.004 * sample(10)
+		p.cornerWidth = 0.017 * sample(11)
+		p.septum += 0.0026 * sample(12)
+		local refine = refinements[id]
+		if refine then
+			p.alaScale *= refine.ala or 1
+			p.eye += refine.eye or 0
+			p.span *= refine.span or 1
+			p.mouth *= refine.mouth or 1
+			p.cheek *= refine.cheek or 1
+			p.chin += refine.chin or 0
+			p.length += refine.length or 0
+			p.lipTilt += refine.corner or 0
+			p.curtains = refine.curtains
+			p.fringe = refine.fringe
+		end
 	end
 	t.contour = p
 	if p.eyeLift then

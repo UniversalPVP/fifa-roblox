@@ -61,7 +61,7 @@ local function measure(uid)
 		2 * front(t.eye, t.y),
 		front(t.eye + a, t.y) - front(t.eye - a, t.y),
 		2 * front(wing, -0.145),
-		2 * front(t.mouth * 0.495, t.lip),
+		2 * front(t.mouth * (0.50 + (t.contour.cornerWidth or 0)), t.lip),
 		eye - tip.Y,
 		eye - mouth,
 		width(eye - 0.45 * h),

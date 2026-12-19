@@ -1,5 +1,15 @@
 # Architecture
 
+## Raccords du visage et des tenues · 2.62.0
+
+`PortraitFeatures` encode douze corrections par portrait mesurable, centrées sur la médiane de la collection. Les deux lèvres, leur arc et leurs commissures suivent des courbes distinctes. Les paupières, sourcils et ailes du nez gardent leurs propres repères. Les corrections explicites restent dans `PortraitContours` et `PortraitEdits`. Le profil créé en carrière n’utilise pas le dictionnaire des identités.
+
+La ligne d’implantation teinte directement le crâne. Les mèches démarrent dans cette surface et le dégradé suit la même ligne loin de la caméra. Le pavillon de l’oreille s’attache à cinq hauteurs du crâne déjà déformé. Il reste sur le crâne pendant le clignement. Les raccords de manches et de short tiennent compte de la section du membre sous la couture.
+
+En gros plan, `MatchKits` conserve le repère local des quatre couches du visage avant de les monter sur le joueur. Après la pose, un déplacement groupé les aligne sur la tête visible. Les couches masquées n’ont pas à être mises à jour. Pour un replay plein écran, `ReplayRig` reconstruit ces quatre positions depuis le repère enregistré, même si le dernier plan en direct était lointain. Le petit replay et la vue large gardent les deux couches légères. La galerie et les planches de contrôle emploient aussi des positions locales fixes.
+
+Les clés d’effectif, les caractéristiques et le format des sauvegardes restent inchangés. Les variantes des noms sont calculées hors ligne. Seules les configurations de travail dans `build/QA262` ajoutent `LocalNames`. Le chargement exige Studio et un univers local.
+
 ## Coiffures, pilosité et contours · 2.61.0
 
 La clé de portrait reste indépendante du numéro et du club. Pour 3 963 identités, `PortraitFit` conserve 21 caractères par clé. Les deux premiers codent la coupe en hexadécimal, les deux suivants la moustache et la barbe, les six suivants la teinte. Zéro conserve la valeur du catalogue. Onze corrections anatomiques signées terminent la ligne. Les quatre sculptures de référence gardent leurs propres proportions. `ClubPortraits` applique les retouches explicites de `PortraitEdits` en dernier. Les données de carrière et les sauvegardes ne sont pas migrées.

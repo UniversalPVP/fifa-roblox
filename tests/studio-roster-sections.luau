@@ -22,13 +22,10 @@ local function shape(t, n)
 	local mesh = W.new()
 	G.build(mesh, t, 0.638, n == 18)
 	local points = mesh.points
-	local bands = 0
-	for i = 1, #points, n do
-		bands += 1
-		if points[i].p.Y > 0.25 then
-			break
-		end
-	end
+	-- The last cranial ring can sit below 0.25 on a short head. Ears
+	-- follow it in the same mesh and have a separate topology.
+	local bands = (mesh.earStart - 1) / n
+	assert(bands % 1 == 0 and mesh.earStart + 2 * mesh.earStride == #points + 1, "ear boundary")
 	local stop = (bands - 1) * n
 	assert(bands > 10 and #mesh.faces < 20000, "rings")
 	local key = {}

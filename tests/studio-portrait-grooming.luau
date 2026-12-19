@@ -35,7 +35,8 @@ local function inspect(p)
 	G.build(shell, t, 0.638, false)
 	local edge = 0
 	local chin = 1
-	for _, pt in shell.points do
+	for i = 1, shell.earStart - 1 do
+		local pt = shell.points[i]
 		local c = pt.shade
 		if pt.p.Y < -0.175 and pt.p.Z < -0.135 and math.abs(pt.p.X) < 0.025 then
 			chin = math.min(chin, if type(c) == "number" then c else c.R)
@@ -51,7 +52,8 @@ local function inspect(p)
 	local relief = Mesh.new()
 	G.relief(relief, t, 0.638)
 	local low, high = 0, 0
-	for _, pt in relief.points do
+	for i = shell.earStart, #shell.points do
+		local pt = shell.points[i]
 		low, high = math.min(low, pt.p.X), math.max(high, pt.p.X)
 	end
 	local out = math.min(-low, high) - edge

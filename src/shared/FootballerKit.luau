@@ -18,6 +18,21 @@ local function signed(x, e)
 	return math.sign(x) * math.abs(x) ^ e
 end
 
+local function sleeveLength(index)
+	return if index == 3 then 1.43 elseif index == 2 then 0.80 else 1.01
+end
+
+local function shortExtension(index)
+	return if index == 2 then -0.088 elseif index == 3 then 0.092 else 0
+end
+
+-- Retire hidden limb volume behind a cuff, in the limb's own frame.
+-- Outside the seam the original elbow, knee and muscle contours remain intact.
+local function inset(distance, opening)
+	local u = math.clamp((opening + 0.073 - distance) / 0.12, 0, 1)
+	return u * u * (3 - 2 * u)
+end
+
 -- Front/back widths, hem ease, waist folds and a dropped front neckline.
 local body = {
 	{ -0.626, 0.398, 0.262 },
@@ -92,7 +107,10 @@ local function cut(row, a, i, style, fit)
 		- reduction * (if fit == 3 then 0.058 elseif fit == 2 then 0.094 else 0.079)
 	if i < 10 then
 		local hem = math.clamp((-length - 0.2) / 0.39, 0, 1)
-		y -= hem * ((if fit == 3 then 0.066 elseif fit == 2 then -0.015 else 0.025) + 0.031 * math.max(z, 0))
+		-- Let the back clear the seat. Moving the old, nearly flat hem
+		-- down over the widest part of the shorts made the two surfaces cross.
+		y -= hem * ((if fit == 3 then 0.052 elseif fit == 2 then -0.015 else 0.021) + 0.010 * back)
+		depth += hem * hem * (0.020 * back - 0.007 * front)
 	end
 	-- Shoulder slope and a shallow sternum channel.
 	if i >= 13 and i <= 18 then
@@ -111,7 +129,7 @@ function Kit.chestFrame(breadth, x, y)
 	return CFrame.new(x, y, p.Z) * CFrame.Angles(0, -a * 0.52, 0)
 end
 
-local function opening(j)
+local function armhole(j)
 	return (j >= 5 and j < 11) or (j >= 21 and j < 27)
 end
 
@@ -156,10 +174,17 @@ local function jersey(g, waist, style, armEase, gear)
 				elseif i == 20 or i == 2 then 3
 				elseif i >= 18 then 1
 				else "body"
-			g:sew(rings[i - 1], ring, chart, if i > 11 and i <= 17 then opening else nil)
+			g:sew(rings[i - 1], ring, chart, if i > 11 and i <= 17 then armhole else nil)
 		end
 	end
-	g:cap(rings[1], false, 3)
+	-- Fold the visible hem back into the cloth. Recess the underside so its
+	-- fan of triangles does not drag the fabric normals across the seam.
+	local lining = g:ring(32, function(_, j)
+		local p = g.points[rings[1][j + 1]].p
+		return v(p.X * 0.92, p.Y + 0.014, p.Z * 0.89), 0.60, "Ourlet", 1
+	end)
+	g:sew(lining, rings[1], 3)
+	g:cap(lining, false, 3)
 	-- Fold the visible rim back inside the shirt. The inside faces of the
 	-- collar are visible behind the neck in a front three-quarter portrait.
 	local previous = rings[#body]
@@ -204,8 +229,9 @@ local function jersey(g, waist, style, armEase, gear)
 			{ 1, 1, 0.149, 0.154, 0.342, 1 },
 			{ 1, 1, 0.152, 0.156, 0.373, 2 },
 			{ 1, 1, 0.151, 0.155, 0.384, 3 },
-			{ 1, 1, 0.132, 0.135, 0.38, 3 },
+			{ 1, 1, 0.140, 0.145, 0.38, 3 },
 		}
+		local length = sleeveLength(gear.sleeve)
 		for _, r in rows do
 			local nextRing = g:ring(24, function(a, j)
 				local t = (if side == 1 then math.pi * 1.25 else math.pi * 0.25) - a
@@ -213,7 +239,6 @@ local function jersey(g, waist, style, armEase, gear)
 				local cap = math.max(0, x * side)
 				local ease = cap * (1 - r[1]) * 0.019
 				local gathering = math.sin(5 * t + 19 * r[5]) * (if r[5] < 0.32 then 0.005 else 0.0015)
-				local length = if gear.sleeve == 3 then 1.43 elseif gear.sleeve == 2 then 0.80 else 1.01
 				local taper = 1
 					- math.clamp((r[5] - 0.11) / 0.20, 0, 1)
 						* (if gear.fit == 3 then 0.041 elseif gear.fit == 2 then 0.081 else 0.065)
@@ -238,7 +263,7 @@ local function jersey(g, waist, style, armEase, gear)
 end
 
 local function shorts(g, cutIndex)
-	local extension = if cutIndex == 2 then -0.088 elseif cutIndex == 3 then 0.092 else 0
+	local extension = shortExtension(cutIndex)
 	g.project = function(p, chart)
 		if chart == "leftLeg" or chart == "rightLeg" then
 			local left = chart == "leftLeg"
@@ -254,10 +279,10 @@ local function shorts(g, cutIndex)
 	local prev
 	for k, row in
 		{
-			{ -0.524, 0.318, 0.17 },
-			{ -0.59, 0.335, 0.193 },
-			{ -0.656, 0.369, 0.231 },
-			{ -0.735, 0.381, 0.241 },
+			{ -0.524, 0.306, 0.161 },
+			{ -0.59, 0.325, 0.181 },
+			{ -0.684, 0.347, 0.204 },
+			{ -0.755, 0.381, 0.239 },
 			{
 				-0.822,
 				0.386,
@@ -268,7 +293,8 @@ local function shorts(g, cutIndex)
 		local ring = g:ring(32, function(a)
 			local x, z = math.sin(a), -math.cos(a)
 			local side = if x < 0 then "Gauche" else "Droite"
-			local w = math.min(1, math.abs(x) * 2) * math.max(0, (k - 2.5) * 0.184)
+			-- The belt stays on the pelvis. Blend to a thigh only below the belt.
+			local w = math.min(1, math.abs(x) * 2) * math.max(0, (k - 3) * 0.23)
 			local y = row[1] + (if k == 5 then 0.039 * (1 - math.abs(x)) ^ 4 else 0)
 			return v(
 				row[2] * signed(x, 0.84),
@@ -317,7 +343,7 @@ local function shorts(g, cutIndex)
 				{ 0.534, 0.182, 0.187, 1, 1 },
 				{ 0.558, 0.182, 0.19, 1, 1 },
 				{ 0.567, 0.179, 0.187, 1, 1 },
-				{ 0.562, 0.164, 0.168, 1, 1 },
+				{ 0.562, 0.173, 0.181, 1, 1 },
 			}
 		do
 			local ring = g:ring(22, function(a, j)
@@ -453,8 +479,9 @@ function Kit.torso(model, driver, actor, shortColor, width, arms, legs, head)
 end
 -- Y is measured from the elbow or patella. Section weights span the
 -- joint itself, including on the inside of a deeply bent knee.
-local function armShape(g, seam, reach, side, field)
+local function armShape(g, seam, reach, side, field, sleeve)
 	local y = Pose.LowerArm / 2
+	local opening = 0.384 * sleeveLength(sleeve)
 	g:axis("Coude", v(0, y, 0))
 	g:axis("CoudeFlex", v(0, y, 0))
 	g:loft(16, {
@@ -493,11 +520,14 @@ local function armShape(g, seam, reach, side, field)
 		if not seam then
 			ulna += 0.005 * math.sin(96 * r[1] + 1.5 * x) * math.exp(-(r[1] / 0.12) ^ 2)
 		end
-		return v(
+		local height = r[1] + reach * math.clamp((r[1] - 0.095) / 0.27, 0, 1)
+		local tucked = inset(Pose.UpperArm + reach - height, opening)
+		local p = v(
 			(r[2] * 0.948 + ulna + 0.006 * muscle) * x * taper + side * (0.006 * tendon - 0.004 * tip),
-			y + r[1] + (reach or 0) * math.clamp((r[1] - 0.095) / 0.27, 0, 1),
+			y + height,
 			(r[3] * 0.976 + ulna) * z * taper + tip * 0.013 + 0.011 * elbow - 0.009 * muscle - 0.006 * tendon
-		),
+		)
+		return v(p.X * (1 - 0.13 * tucked), p.Y, p.Z * (1 - 0.20 * tucked) - 0.002 * tucked),
 			(if seam then 0.947 else 0.91 + math.sin(r[1] * 94 + 2 * x) * 0.1 * math.exp(-(r[1] / 0.12) ^ 2))
 				- 0.099 * tip
 				+ 0.042 * radial
@@ -509,8 +539,9 @@ local function armShape(g, seam, reach, side, field)
 			1 - r[4]
 	end, false, seam)
 end
-local function legShape(g, delta, low, side, ratio, match)
+local function legShape(g, delta, low, side, ratio, match, short)
 	local y = -Pose.UpperLeg / 2 - delta
+	local opening = 0.567 + shortExtension(short)
 	g:axis("Genou", v(0, y, 0))
 	g:axis("GenouFlex", v(0, y, 0))
 	-- Preserve every longitudinal knee weight. In the pitch version only
@@ -552,7 +583,8 @@ local function legShape(g, delta, low, side, ratio, match)
 			((r[3] + relief) * z - 0.018 * patella - 0.008 * tendon + 0.009 + 0.016 * shin - 0.008 * rectus)
 				* (1 + 0.79 * (taper - 1))
 		)
-		return leg,
+		local tucked = inset(Pose.UpperLeg + delta - (leg.Y - y), opening)
+		return v(leg.X * (1 - 0.185 * tucked), leg.Y, leg.Z * (1 - 0.15 * tucked)),
 			0.93 + relief * 4.9 + 0.068 * patella - 0.067 * tendon - 0.16 * pit - 0.048 * math.abs(x) ^ 4,
 			"Genou",
 			r[4]
@@ -904,6 +936,8 @@ function Kit.arm(model, arm, forearm, hand, actor, s, width)
 	local long = actor.keeper or gear.layer > 1
 	local field = not actor.keeper and not actor.official and not actor.design
 	local armKey = s
+		.. "/s"
+		.. gear.sleeve
 		.. (if field then "/field" else "")
 		.. (if actor.body and actor.body.arm ~= 0 then "/@" .. actor.morph.arm else "")
 	if not actor.keeper and (gear.tape >= 4 or gear.tape == (if s < 0 then 2 else 3)) then
@@ -929,7 +963,7 @@ function Kit.arm(model, arm, forearm, hand, actor, s, width)
 			"underSleeve" .. armKey,
 			"Manche longue",
 			function(g)
-				armShape(g, nil, if actor.body then actor.body.arm else 0, s, field)
+				armShape(g, nil, if actor.body then actor.body.arm else 0, s, field, gear.sleeve)
 			end,
 			if team then actor.color elseif gear.layer == 3 then ink else chalk,
 			cloth,
@@ -981,7 +1015,7 @@ function Kit.arm(model, arm, forearm, hand, actor, s, width)
 			function(g)
 				g:axis("Poignet", v(0, -Pose.LowerArm * 0.5, 0))
 				local wrist = handShape(g, s, false, nil, actor.matchKit)
-				armShape(g, wrist, if actor.body then actor.body.arm else 0, s, field)
+				armShape(g, wrist, if actor.body then actor.body.arm else 0, s, field, gear.sleeve)
 			end,
 			actor.skin,
 			skin,
@@ -1005,12 +1039,14 @@ function Kit.leg(model, thigh, shin, boot, actor, s, width)
 		(if actor.matchKit then "pitch/" else "")
 			.. (if height == 2 then "kneeLow" else "knee")
 			.. s
+			.. "/s"
+			.. actor.gear.shorts
 			.. "/@"
 			.. math.round(ratio * 20)
 			.. key,
 		"Jambe continue",
 		function(g)
-			legShape(g, delta, height == 2, s, ratio, actor.matchKit)
+			legShape(g, delta, height == 2, s, ratio, actor.matchKit, actor.gear.shorts)
 		end,
 		actor.skin,
 		skin,
@@ -1059,4 +1095,6 @@ function Kit.leg(model, thigh, shin, boot, actor, s, width)
 		actor.shape.foot
 	)
 end
+-- The geometry checks sample these same builders before template baking.
+Kit.patterns = table.freeze({ leg = legShape, arm = armShape, jersey = jersey, shorts = shorts })
 return table.freeze(Kit)

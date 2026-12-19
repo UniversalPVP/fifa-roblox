@@ -120,7 +120,9 @@ def main():
         separators=(",", ":"),
         allow_nan=False,
     ).replace("<", "\\u003c")
-    before, after = ("2.60", "2.61") if WORK.name == "QA261" else ("2.59", "2.60")
+    before, after = {"QA261": ("2.60", "2.61"), "QA262": ("2.61", "2.62")}.get(
+        WORK.name, ("2.59", "2.60")
+    )
     html = (
         TEMPLATE.replace("__BEFORE__", before)
         .replace("__AFTER__", after)

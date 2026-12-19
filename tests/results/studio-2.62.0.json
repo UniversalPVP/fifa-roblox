@@ -1,0 +1,574 @@
+{
+  "version": "2.62.0",
+  "baseline": "7af88247786c34054d87a4fa0bbe7b3246bdbec1",
+  "date": "2026-12-19",
+  "sha256": {
+    "PleinAxe-v2.62.0.rbxl": "6E0E7C3BCF85DD25654F906FA6D8F78E861CEAF21E58B5CA65F7E0B38581CAF0",
+    "Galerie.rbxl": "315081308BC902E33987E629E113892ADB96D5575E9A33DB3E01E4B7D7992617",
+    "Course.mp4": "B95D0C153ABDA07A4CCA87F58AABA62BE40955A7A556160DC27DB89C87D6FE06",
+    "Terrain.mp4": "4956BF6E1939EDA5E9726BEC53C4B77CC913E5B50013341FCC981BA6892979D3",
+    "Controle.csv": "4C908FAB5E19B6E1241FB8DC7857835EB640B687A8525118A3ADCC668F6D75DA"
+  },
+  "gallery": {
+    "localPhotos": 4056,
+    "face": 3967,
+    "profile": 3967,
+    "unique": 7934,
+    "detailPlayers": 40,
+    "files": 209
+  },
+  "images": {
+    "sheets": 199,
+    "anomalies": [],
+    "reviewIris": [
+      "J1000688",
+      "J1057563",
+      "J1061282",
+      "J1083091",
+      "J1104230",
+      "J1105532",
+      "J1119423",
+      "J1130961",
+      "J1133955",
+      "J1141179",
+      "J1153106",
+      "J1154100",
+      "J119031",
+      "J1220141",
+      "J1233996",
+      "J1242209",
+      "J1285174",
+      "J1347762",
+      "J1378320",
+      "J1472093",
+      "J1496272",
+      "J1499489",
+      "J1615169",
+      "J1626071",
+      "J1627992",
+      "J182720",
+      "J273132",
+      "J321528",
+      "J335721",
+      "J340178",
+      "J353796",
+      "J364405",
+      "J391797",
+      "J395237",
+      "J409106",
+      "J427633",
+      "J436332",
+      "J454336",
+      "J479648",
+      "J486051",
+      "J487004",
+      "J502075",
+      "J520662",
+      "J537476",
+      "J549966",
+      "J572051",
+      "J642295",
+      "J658536",
+      "J662332",
+      "J671669",
+      "J724065",
+      "J830365",
+      "J847432",
+      "J849532",
+      "J855134",
+      "J893661",
+      "J916708",
+      "J929868",
+      "J957736",
+      "J964087",
+      "J978037",
+      "J996378",
+      "S041-13",
+      "S142-04"
+    ]
+  },
+  "geometry": {
+    "models": 3967,
+    "pairs": 7866561,
+    "changed": 3967,
+    "sources": {
+      "A": 3504,
+      "O": 401,
+      "S": 58,
+      "pilot": 4
+    },
+    "photos": 4056,
+    "photosUsed": 3944,
+    "usable": 3508,
+    "frontal": 3360,
+    "baseline": {
+      "under_020": 0,
+      "under_025": 250,
+      "min": 0.200439,
+      "involved": 0
+    },
+    "final": {
+      "under_020": 0,
+      "under_025": 216,
+      "min": 0.203465,
+      "involved": 0
+    },
+    "lowerError": 2617,
+    "higherError": 886,
+    "MAE": [
+      0.032664,
+      0.032275
+    ],
+    "perMetric": {
+      "eyeToChin": [
+        0.083416,
+        0.083417
+      ],
+      "eyeSpacing": [
+        0.004821,
+        0.004819
+      ],
+      "eyeWidth": [
+        0.002062,
+        0.002063
+      ],
+      "noseWidth": [
+        0.003823,
+        0.003816
+      ],
+      "mouthWidth": [
+        0.012834,
+        0.009607
+      ],
+      "noseY": [
+        0.015137,
+        0.014802
+      ],
+      "mouthY": [
+        0.009741,
+        0.009735
+      ],
+      "jaw45": [
+        0.06259,
+        0.062587
+      ],
+      "jaw65": [
+        0.043174,
+        0.043167
+      ],
+      "jaw80": [
+        0.032453,
+        0.032453
+      ],
+      "jaw90": [
+        0.112812,
+        0.112812
+      ],
+      "noseDepth": [
+        0.024438,
+        0.02506
+      ],
+      "chinDepth": [
+        0.017336,
+        0.015233
+      ]
+    }
+  },
+  "sections": {
+    "vertices": 11321818,
+    "unique": 3534,
+    "checked": 3967,
+    "errors": 0,
+    "maxDrift": 0.04739726766104868,
+    "examples": [],
+    "slots": 3744,
+    "originals": 401
+  },
+  "eyes": {
+    "examples": [],
+    "checked": 7934,
+    "hidden": 0
+  },
+  "ears": {
+    "ears": 15868,
+    "minAnchor": 0.0138824541405356,
+    "checked": 3967,
+    "errors": [],
+    "maxShift": 0.0027893036603927612,
+    "samples": 79340,
+    "maxRim": 0.04022921857386383,
+    "minRim": 0.019640879620474866
+  },
+  "kit-coverage": {
+    "sleeves": 10281,
+    "sleeveGap": 0.011311063728397039,
+    "waistN": 6912,
+    "shorts": 1440,
+    "cross": 0,
+    "shortsGap": 0.00958529740446852,
+    "failures": 0,
+    "torso": 72,
+    "waistGap": 0.005640098692653644
+  },
+  "portrait-grooming": {
+    "minChinTone": 0.27703505754470825,
+    "maxRelief": 1408,
+    "minEarProjection": 0.020634159445762634,
+    "sampled": 18,
+    "haircuts": {
+      "1": 2,
+      "2": 3,
+      "3": 6,
+      "4": 5,
+      "5": 2,
+      "6": 300,
+      "7": 3,
+      "8": 4,
+      "9": 7,
+      "10": 1,
+      "12": 3,
+      "13": 48,
+      "14": 8,
+      "15": 244,
+      "16": 1,
+      "17": 319,
+      "18": 97,
+      "19": 21,
+      "20": 170,
+      "21": 8,
+      "22": 11,
+      "23": 7,
+      "24": 1,
+      "25": 247,
+      "26": 72,
+      "27": 19,
+      "28": 60,
+      "29": 17,
+      "30": 6,
+      "31": 11,
+      "32": 7,
+      "33": 139,
+      "34": 20,
+      "35": 25,
+      "36": 40,
+      "37": 63,
+      "38": 8,
+      "39": 58,
+      "40": 6,
+      "41": 165,
+      "42": 7,
+      "43": 9,
+      "44": 24,
+      "45": 46,
+      "46": 4,
+      "47": 41,
+      "48": 7,
+      "49": 200,
+      "50": 17,
+      "51": 12,
+      "52": 51,
+      "53": 78,
+      "54": 3,
+      "55": 69,
+      "56": 3,
+      "57": 217,
+      "58": 17,
+      "59": 13,
+      "60": 42,
+      "61": 45,
+      "62": 5,
+      "63": 47,
+      "64": 6,
+      "65": 215,
+      "66": 59,
+      "67": 5,
+      "68": 39,
+      "69": 4,
+      "70": 1,
+      "71": 4,
+      "72": 3,
+      "73": 44,
+      "74": 2,
+      "75": 7,
+      "76": 5,
+      "77": 10,
+      "78": 3,
+      "79": 3,
+      "80": 5,
+      "81": 34,
+      "82": 6,
+      "83": 11,
+      "84": 8,
+      "85": 13,
+      "86": 6,
+      "87": 11,
+      "88": 3,
+      "89": 37,
+      "90": 6,
+      "91": 5,
+      "92": 7,
+      "93": 16,
+      "94": 4,
+      "95": 19,
+      "96": 5,
+      "97": 41,
+      "98": 6,
+      "99": 4,
+      "100": 8,
+      "101": 8,
+      "102": 2,
+      "103": 4,
+      "104": 2,
+      "105": 10,
+      "106": 6,
+      "107": 3,
+      "108": 12,
+      "109": 8,
+      "110": 4,
+      "111": 12,
+      "112": 7,
+      "113": 3,
+      "114": 3,
+      "115": 2,
+      "116": 6,
+      "117": 3,
+      "118": 3,
+      "119": 7,
+      "120": 6
+    },
+    "moustaches": [
+      2155,
+      1130,
+      682
+    ],
+    "lipTests": 13,
+    "maxFeatures": 1638,
+    "identities": 3967,
+    "maxEarProjection": 0.031335458159446716,
+    "beards": [
+      1896,
+      727,
+      886,
+      458
+    ]
+  },
+  "neck-live": {
+    "actors": 22,
+    "neck": 0.00011347948020556942,
+    "wrong": 0,
+    "frames": 1131,
+    "first": [],
+    "bad": [],
+    "seen": {
+      "Goal": 528,
+      "?": 66,
+      "Playing": 24288
+    },
+    "broken": 0,
+    "calc": 24882,
+    "skull": 0.10703607648611069,
+    "hair": 0.18639424443244934
+  },
+  "portrait-replay": {
+    "blink": 22,
+    "expressions": 110,
+    "bound": 88,
+    "inset": 22,
+    "full": 22
+  },
+  "characters": {
+    "faceBones": 286,
+    "faceShapes": 22,
+    "correctives": 88,
+    "handwear": 4,
+    "integrated": 22,
+    "hairStyles": 15,
+    "pigmentedFaces": 22,
+    "triangles": 557668,
+    "textures": 22,
+    "visibleTriangles": 259333,
+    "flexions": 370,
+    "maxJointGap": 0.03809181600809097,
+    "players": 22,
+    "hems": 22,
+    "meshParts": 416,
+    "portraits": 4,
+    "wide": 18,
+    "fabric": 22,
+    "motors": 286
+  },
+  "portrait-identity": {
+    "redo": true,
+    "zone": true,
+    "hair1": 0.4843938946723938,
+    "slots": 3744,
+    "generic": 0,
+    "hair2": 0.517569899559021,
+    "undo": true,
+    "appearance": true,
+    "isolated": true
+  },
+  "anatomy": {
+    "actors": 3,
+    "repeated": 210,
+    "invalid": 25,
+    "variants": 1920,
+    "generic": 0,
+    "settings": 105,
+    "reserves": 2160,
+    "roster": 3744,
+    "keepers": 432
+  },
+  "portrait-fit": {
+    "pivotMax": 0.048456643664523236,
+    "maxDrift": 0,
+    "frames": 392,
+    "moving": 71,
+    "p95": 0.3835945495257438,
+    "pivotP95": 0,
+    "max": 1.5579623076985003,
+    "bound": 1568,
+    "maxAngle": 0.00048828125,
+    "measures": 1960
+  },
+  "portraits": {
+    "uniqueInSquads": 3534,
+    "last": 36,
+    "errors": [],
+    "first": 1,
+    "shapes": 36,
+    "seconds": 13.304167422931641,
+    "assigned": 3744,
+    "maxTriangles": 28327,
+    "cuts": 20,
+    "failed": 0,
+    "total": 3967
+  },
+  "local-names": {
+    "enabled": true,
+    "assigned": 3676,
+    "outside": 433,
+    "slots": 3744,
+    "aliases": 3899,
+    "multiple": 210,
+    "unique": 3534,
+    "selections": 16,
+    "directory": 0,
+    "total": 3967,
+    "clubs": 128
+  },
+  "gallery-names": {
+    "enabled": true,
+    "assigned": 3676,
+    "outside": 433,
+    "slots": 3744,
+    "aliases": 3899,
+    "multiple": 210,
+    "unique": 3534,
+    "selections": 16,
+    "directory": 3899,
+    "total": 3967,
+    "clubs": 128
+  },
+  "standard": {
+    "enabled": false,
+    "assigned": 0,
+    "outside": 433,
+    "slots": 3744,
+    "aliases": 0,
+    "multiple": 210,
+    "unique": 3534,
+    "selections": 16,
+    "directory": 3899,
+    "total": 3967,
+    "clubs": 128
+  },
+  "pause": {
+    "visible": 2,
+    "drift": 0,
+    "parts": 8
+  },
+  "lateSlots": {
+    "J487004": [
+      7810
+    ],
+    "J656141": [
+      9120
+    ],
+    "J916708": [
+      10511
+    ],
+    "J409106": []
+  },
+  "refine-ear-fit": {
+    "ears": 32,
+    "minAnchor": 0.01776270196238408,
+    "checked": 8,
+    "errors": [],
+    "maxShift": 0.0023322254419326782,
+    "samples": 160,
+    "maxRim": 0.033954845783445986,
+    "minRim": 0.025788574031198136
+  },
+  "refine-portrait-eyes": {
+    "examples": [],
+    "checked": 16,
+    "hidden": 0
+  },
+  "last-ear-fit": {
+    "ears": 16,
+    "minAnchor": 0.018266374895645143,
+    "checked": 4,
+    "errors": [],
+    "maxShift": 0.0024032890796661377,
+    "samples": 80,
+    "maxRim": 0.033344203926510635,
+    "minRim": 0.026181867828250188
+  },
+  "last-portrait-eyes": {
+    "examples": [],
+    "checked": 8,
+    "hidden": 0
+  },
+  "last-roster-sections": {
+    "vertices": 10842,
+    "unique": 3534,
+    "checked": 4,
+    "errors": 0,
+    "maxDrift": 0.024796758605335478,
+    "examples": [],
+    "slots": 3744,
+    "originals": 0
+  },
+  "profile-seams": {
+    "players": [
+      {
+        "key": "J1390649",
+        "far": 288,
+        "hair": 17058,
+        "near": 2392
+      },
+      {
+        "key": "J342229",
+        "far": 288,
+        "hair": 2340,
+        "near": 2392
+      },
+      {
+        "key": "S137-07",
+        "far": 288,
+        "hair": 5168,
+        "near": 2340
+      },
+      {
+        "key": "J418560",
+        "far": 288,
+        "hair": 7513,
+        "near": 2340
+      }
+    ],
+    "broken": 0,
+    "samples": 976,
+    "maximumAngleError": 0
+  }
+}

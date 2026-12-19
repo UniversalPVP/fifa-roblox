@@ -22,6 +22,7 @@ for _ = 2, math.clamp(workers, 1, 6) do
 			"FootballerHair",
 			"FootballerFaceGeometry",
 			"PortraitHair",
+			"PortraitFeatures",
 			"CharacterMesh",
 			"GarmentMesh",
 			"AthletePose",
@@ -118,6 +119,18 @@ local function render(page, ids, cols, rows, offset)
 				m.Name .. name
 			)
 			part.CastShadow = false
+		end
+		-- Like FootballerModel.prepareDisplay, carry each baked surface in
+		-- model space. Physics offsets on a welded display assembly can
+		-- swallow the eyelids and lip seam even with an exact rig pose.
+		for _, layer in m.PrimaryPart:GetChildren() do
+			if layer:IsA("MeshPart") then
+				layer.Anchored = true
+				local link = layer:FindFirstChildOfClass("WeldConstraint")
+				if link then
+					link:Destroy()
+				end
+			end
 		end
 		for a = 0, 1 do
 			local actor = if a == 0 then m else m:Clone()

@@ -265,7 +265,7 @@ local function portraitMaterial(sheet, style)
 				local y = (0.5 - (j + 0.5) / side) * 0.86
 				for i = 0, side - 1 do
 					local x = math.abs((i + 0.5) / side - 0.5) * 0.8
-					local value = if group == "hair" then 192 elseif group == "fabric" then 244 else 199
+					local value = if group == "hair" then 231 elseif group == "fabric" then 244 else 199
 					if group == "face" then
 						local bridge = math.exp(-(x / 0.048) ^ 2 - ((y + 0.092) / 0.101) ^ 2)
 						local cheek = math.exp(-((x - 0.168) / 0.065) ^ 2 - ((y + 0.081) / 0.036) ^ 2)
@@ -560,6 +560,27 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 	if driversOnly then
 		return head
 	end
+	if traits.sections and not actor.hideHair then
+		local roots = Hair.roots(style, traits)
+		if roots then
+			-- Hair and scalp now share a single hairline. Colour the shaved part of
+			-- the actual head, including the distant mesh, before adding locks.
+			traits.hairRoots = roots
+			traits.rootStrength = if style == 13 then 0.68 else 0.98
+			local function channel(base, tint)
+				return math.clamp(tint / math.max(base, 0.06), 0.025, 0.97)
+			end
+			traits.rootTone = Color3.new(channel(skin.R, hair.R), channel(skin.G, hair.G), channel(skin.B, hair.B))
+			local suffix = "/roots/"
+				.. style
+				.. "/"
+				.. hair:ToHex()
+				.. skin:ToHex()
+				.. "/"
+				.. (traits.profileLift or 0)
+			traits.surfaceKey ..= suffix
+		end
+	end
 	if traits.contour and not traits.sections and (actor.hideHair or style ~= traits.contour.cut) then
 		traits.bare = true
 		traits.surfaceKey ..= "/bare"
@@ -636,9 +657,20 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 	end
 	dress(cut, if style == 13 or (curled and groom) then -4 elseif curled then -3 else -1)
 	if actor.matchKit then
-		local remote = Tailor.fit(head, head, "distant/" .. (traits.key or variant), "Visage distant", function(g)
-			Geometry.build(g, traits, factor, true)
-		end, skin, Enum.Material.SmoothPlastic, 1, nil, collar)
+		local remote = Tailor.fit(
+			head,
+			head,
+			"distant/" .. (traits.surfaceKey or traits.key or variant),
+			"Visage distant",
+			function(g)
+				Geometry.build(g, traits, factor, true)
+			end,
+			skin,
+			Enum.Material.SmoothPlastic,
+			1,
+			nil,
+			collar
+		)
 		local crop = Hair.make(head, hue:Lerp(Color3.new(), 0.14), style, dir, factor, true, traits)
 		remote:SetAttribute("BroadcastLayer", true)
 		crop:SetAttribute("BroadcastLayer", true)
