@@ -5,6 +5,7 @@
 local Contours = {}
 local Squad = require(script.Parent.SquadSculpt)
 local features = require(script.Parent.PortraitFeatures)
+local front = require(script.Parent.PortraitFront)
 local yNodes = { -0.422, -0.408, -0.386, -0.356, -0.309, -0.258, -0.202, -0.159, -0.110, -0.063, 0.011, 0.094 }
 -- Half widths from the keel of the chin to the temples. The angle of
 -- the mandible, chin pad and cheek are independently drawn in each row.
@@ -231,6 +232,30 @@ end
 -- wings independent of the tip, and the chin independent of the throat.
 -- No correction from a distant action shot without a usable face.
 local refinements = {
+	-- Short beard, goatee and fine moustache do not require a wider chin.
+	J875337 = { fuzz = 2, stache = 3, shadow = 0.49 },
+	J367149 = { fuzz = 2, stache = 2, shadow = 0.65, tuft = true, whisker = "302426" },
+	J548028 = { stache = 3, shadow = 0.74 },
+	J927821 = { fuzz = 2, shadow = 0.25 },
+	J318077 = { fuzz = 2, shadow = 0.18 },
+	["S141-16"] = { shadow = 0.76 },
+	J1020191 = { stache = 2, soft = 0.52 },
+	J385105 = { shadow = 0.43 },
+	J886503 = { shadow = 0.41, tuft = true, soft = 0.66 },
+	J746837 = { fuzz = 2, stache = 2, shadow = 0.7, tuft = true, soft = 0.66 },
+	J697740 = { fuzz = 2, stache = 1, shadow = 0.65, tuft = true },
+	J620072 = { fuzz = 2, shadow = 0.40, soft = 0.74 },
+	J299717 = { shadow = 0.46 },
+	J946855 = { shadow = 0.42, soft = 0.66 },
+	J242359 = { stache = 1, fuzz = 2, shadow = 0.14 },
+	J487469 = { shadow = 0.84 },
+	J903693 = { fuzz = 1, stache = 2, soft = 0.52 },
+	J618869 = { fuzz = 2, stache = 2, shadow = 0.56, whisker = "AB6733", soft = 0.64 },
+	-- Local landmarks the neutral fit cannot recover from widths.
+	J100148 = { stache = 2, fuzz = 4, corner = 0.005, opening = 0.94 },
+	J1002283 = { corner = 0.002, opening = 0.97 },
+	J1002127 = { arch = -0.003, opening = 0.94, chin = -0.07 },
+	J1000777 = { opening = 0.91, arch = -0.002, corner = 0.0015 },
 	J302643 = { ala = 0.948, mouth = 0.958, length = 0.009 },
 	J315666 = { ala = 1.064, eye = 0.0040, cheek = 1.025 },
 	J370683 = { chin = 0.17, length = 0.013, corner = -0.003, span = 0.978, ala = 1.025 },
@@ -239,6 +264,24 @@ local refinements = {
 	J936271 = { ala = 1.074, mouth = 0.981, cheek = 1.022, fringe = true },
 	J920013 = { chin = 0.12, mouth = 0.964, cheek = 1.018, length = 0.012 },
 }
+
+-- The offsets belong to a measured neutral head, including the four
+-- hand-authored portraits. Decode once per head, never in the render loop.
+local function frontal(p, code)
+	local h, eye, span, nose, mouth, tip, lip, cheek, jaw, chin = code:byte(1, 10)
+	p.stretch = math.clamp((p.stretch or 0) + (h - 63) * 0.001, -0.006, 0.057)
+	p.eye = math.clamp(p.eye + (eye - 63) * 0.00032, 0.09, 0.136)
+	p.span = math.clamp(p.span + (span - 63) * 0.00032, 0.089, 0.145)
+	p.alaScale *= 1 + (nose - 63) * 0.005
+	p.mouth = math.clamp(p.mouth + (mouth - 63) * 0.001, 0.158, 0.277)
+	p.eyeLift = p.eyeLift or 0
+	p.nasalShift = (p.nasalShift or 0) + (tip - 63) * 0.0006
+	p.mouthY = math.clamp(p.mouthY + (lip - 63) * 0.00075, -0.26, -0.201)
+	p.sideCheek, p.sideJaw, p.sideChin = p.sideCheek or 0, p.sideJaw or 0, p.sideChin or 0
+	p.frontCheek = (cheek - 63) * 0.00043
+	p.frontJaw = (jaw - 63) * 0.00038
+	p.frontChin = (chin - 63) * 0.00032
+end
 
 function Contours.apply(t, id, d, reference, section)
 	local p = rows[id]
@@ -284,7 +327,26 @@ function Contours.apply(t, id, d, reference, section)
 			p.lipTilt += refine.corner or 0
 			p.curtains = refine.curtains
 			p.fringe = refine.fringe
+			p.aperture *= refine.opening or 1
+			p.archCurve += refine.arch or 0
+			if not reference then
+				t.fuzz = refine.fuzz or t.fuzz
+				t.stache = refine.stache or t.stache
+				t.shadow = refine.shadow
+				t.tuft = refine.tuft
+				t.softStache = refine.soft
+				if refine.whisker then
+					t.whisker = Color3.fromHex(refine.whisker)
+				end
+			end
 		end
+	end
+	local code = front[id]
+	if code then
+		if p == rows[id] then
+			p = table.clone(p)
+		end
+		frontal(p, code)
 	end
 	t.contour = p
 	if p.eyeLift then

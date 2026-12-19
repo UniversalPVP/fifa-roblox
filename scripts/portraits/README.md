@@ -2,7 +2,16 @@
 
 ## Voir et retoucher un joueur
 
-Ouvrir `build/Galerie.rbxl` dans Roblox Studio et lancer **Play**. Le jeu reste dans `build/PleinAxe-v2.63.0.rbxl`. Les deux constructions emploient FootballerModel, FootballerFace, FootballerHair et FootballerKit. Le code de la galerie ne fait pas partie du jeu.
+Ouvrir `build/Galerie.rbxl` dans Roblox Studio et lancer **Play**. Le jeu reste dans `build/PleinAxe-v2.64.0.rbxl`. Les deux constructions emploient FootballerModel, FootballerFace, FootballerHair et FootballerKit. Le code de la galerie ne fait pas partie du jeu.
+
+### Ajustement frontal 2.64
+
+Depuis la racine, définir `PA_WORK` à `build/QA264`. Garder dans ce répertoire privé les mesures Studio 2.63 de `tests/studio-portrait-metrics.luau` sous `before.csv`, les données de référence `photo_audit.json` et les identifiants de gros plan `closeups.json`.
+
+1. Lancer `python scripts/portraits/frontal.py --write`, reconstruire la galerie et recueillir le relevé neutre sous `basefit.csv`.
+2. Relancer avec `--write --refine`. La seconde passe cible les voisins proches sur treize dimensions et renforce les différences étayées par les photos. Garder les groupes de deux proches si les références se ressemblent. Le générateur écrit uniquement les coefficients de `PortraitFront.luau`.
+3. Reconstruire la galerie, recueillir `final.csv` puis lancer `python scripts/portraits/frontal.py --compare final.csv`. Les dix erreurs frontales sont exprimées en fractions de largeur de pommettes. La vérification visuelle reste nécessaire.
+4. Pour le contrôle des expressions, rendre une planche de quatre portraits avec `tests/studio-portrait-sheets.luau` puis exécuter `tests/studio-portrait-idle.luau` sur le client. Vérifier les proportions du viewport avant toute capture. Les planches finales doivent mesurer 1 920 × 852 pixels.
 
 ### Coiffures 2.63
 

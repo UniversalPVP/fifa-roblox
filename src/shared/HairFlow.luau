@@ -31,7 +31,7 @@ function Flow.roots(p)
 			elseif k == 2 then 0.217 - 0.028 * x
 			elseif k == 5 then 0.166
 			elseif k == 6 then 0.201
-			elseif k == 3 then 0.228 + 0.019 * x + 0.028 * abs(x)
+			elseif k == 3 then 0.206 + 0.013 * x + 0.016 * abs(x)
 			else 0.211 + notch + 0.010 * x
 		line += front * hairline - back * (0.127 + length * 0.069)
 		if not p.direct then
@@ -39,10 +39,19 @@ function Flow.roots(p)
 			local fringe = p.edge.Y + (outer - p.edge.Y) * smooth(abs(x) * 1.5)
 			line += front * 0.058 * fringe - (1 - front) * (1 - back) * p.side * 0.025
 		end
-		local fade = 0.024 + 0.006 * back
+		local fade = 0.036 + 0.012 * back + (if k >= 5 or k == 3 then 0.068 * (1 - front) else 0)
+		if k == 2 and p.direct then
+			line -= 0.026 * front + 0.019 * back
+		end
+		if k == 3 then
+			line -= 0.022 * front + 0.031 * (1 - front)
+		end
+		if k >= 5 or k == 3 then
+			line -= 0.032 * (1 - front) * (1 - 0.65 * back)
+		end
 		if p.temple then
 			local flank = (1 - front) * (1 - back * 0.58)
-			line += (0.25 * front + 0.64 * flank) * p.temple
+			line += (0.16 * front + 0.46 * flank) * p.temple
 			fade += p.temple * flank
 		end
 		return line + 0.004 * sin(11 * a + k) + 0.0025 * sin(27 * a), fade
@@ -273,8 +282,9 @@ function Flow.build(g, scale, far, traits, color)
 	local rows, cols = if far then 6 else 15, if far then 24 else 60
 	local prev
 	local waved = k == 1 or k == 2
+	local loose = k == 2 and not p.direct
 	for i = 0, rows do
-		local t = i / rows
+		local t = (i / rows) ^ 1.19
 		local ring = table.create(cols)
 		for j = 0, cols - 1 do
 			local a = 2 * pi * j / cols
@@ -282,7 +292,7 @@ function Flow.build(g, scale, far, traits, color)
 			local bottom, band = roots(a)
 			local front = math.max(c, 0)
 			local back = smooth((-c - 0.18) / 0.42)
-			local edge = bottom + 0.55 * band
+			local edge = bottom + 0.81 * band + 0.004 * sin(26 * a + seed)
 			local y = edge + (0.410 - edge) * sin(t * pi * 0.5)
 			local h = Geometry.skull(traits, y, a)
 			local taper = smooth(t * 6 + 0.16)
@@ -297,14 +307,16 @@ function Flow.build(g, scale, far, traits, color)
 			local split = bell((h.X * mirror + part) / 0.041) * smooth((0.18 - h.Z) / 0.15)
 			local lift = (thick * (1 - 0.68 * split) + 0.006) * t
 			local folds = (0.004 + thick * (1 - 0.64 * front * front)) * taper * math.sqrt(1 - t * t)
-			local drop = back * length * (0.038 + 0.028 * sin(14 * a + seed)) * ((1 - t) ^ 3)
-			local fan = back * length * 0.026 * (1 - t) ^ 4
+			local drop = back * length * (0.017 + 0.013 * sin(14 * a + seed)) * ((1 - t) ^ 3)
+			local fan = back * length * 0.024 * (1 - t) ^ 4
 			-- Bridge the part towards the crown. Without this supporting
 			-- volume the ridges of the high sweep end abruptly in profile.
-			local roll = if k == 4 then 0.092 elseif k == 2 then 0.055 elseif k == 1 then 0.035 else 0.012
+			local roll = if k == 4 then 0.055 elseif k == 2 then 0.044 elseif k == 1 then 0.035 else 0.012
 			local arch = roll * loft * smooth((y - 0.18) / 0.23) * smooth((0.07 - h.Z) / 0.20) * (1 - 0.75 * split)
-			local pos = h + v(s * (folds + fan), lift - drop + arch, -c * (folds + fan + 0.31 * arch))
-			local val = 14 + 2 * comb + 3 * t - 6 * split
+			local sunk = 0.009 * (1 - smooth(t * 8))
+			local pos = h
+				+ v(s * (folds + fan - sunk), lift - drop + arch, -c * (folds + fan - sunk + 0.31 * arch))
+			local val = 15 + 1.4 * comb + 3.2 * t - 4.2 * split
 			ring[j + 1] = point(pos, val, 0.5 + 0.132 * math.atan2(s, c) + 0.021 * sin(a * 4 + t * 6), t)
 		end
 		if prev then
@@ -317,8 +329,8 @@ function Flow.build(g, scale, far, traits, color)
 	local serial = 0
 	local function lock(path, width, offset, accent, fine)
 		serial += 1
-		local steps = if far then 5 elseif fine then 9 else 12
-		local n = if far or fine then 2 else 4
+		local steps = if far then 5 elseif fine then 8 elseif loose then 14 else 12
+		local n = if far or fine then 2 elseif width > 0.034 then 5 else 4
 		local phase = seed + serial * 3.721
 		local u0 = 0.15 + 0.69 * ((serial * 0.61803) % 1)
 		local prior, axis
@@ -339,21 +351,37 @@ function Flow.build(g, scale, far, traits, color)
 			end
 			axis = right.Unit
 			local up = tangent:Cross(axis)
-			local baseWidth = width
-				* (0.74 + 0.36 * sin(t * pi))
-				* (1 - 0.986 * smooth((t - (if k == 5 then 0.76 else 0.59)) / (if k == 5 then 0.24 else 0.41)))
-				* smooth(t * 7 + 0.12)
+			-- Change the taper and the distance from the parent guide
+			-- independently. Fine tips have to split before the last ring.
+			local release = (if k == 5 then 0.69 else 0.56) + 0.10 * cos(phase)
 			local d = sin(pi * t)
-			local pos = pc
-				+ axis * (offset * (1 - 0.6 * t) + 0.003 * d * sin(t * 9 + phase))
-				+ up * ((if fine then 0.013 else 0) * d + 0.0025 * sin(t * 14 + phase) * d)
+			local tip = smooth((t - 0.56) / 0.44)
+			local baseWidth = width
+				* (0.81 + 0.266 * d + 0.054 * sin(t * 12 + phase))
+				* (1 - 0.987 * smooth((t - release) / (1 - release)))
+				* smooth(t * 7 + 0.15)
+			local drift = if fine
+				then offset * (0.78 + 0.29 * sin(7 * t + phase)) + (0.009 * d + 0.013 * tip) * sin(9 * t + phase)
+				else 0.003 * d * sin(t * 9 + phase)
+			local float = if fine
+				then 0.0058 * d + (0.003 * d + 0.005 * tip) * sin(t * 12 + phase)
+				else 0.0025 * sin(t * 14 + phase) * d
+			local pos = pc + axis * drift + up * float
 			local row = {}
 			for j = 0, n do
 				local u = j / n * 2 - 1
-				local rib = (1 - u * u) * (0.174 + 0.083 * sin(6 * t + phase)) - 0.08 * abs(u)
-				local light = accent + 6 * d - 5 * u * u + 1.6 * sin(j * 4 + phase) + 1.4 * sin(11 * t + phase)
+				-- A shallow, off-centre fold rather than a round tube.
+				local rib = (1 - u * u) * (0.082 + 0.048 * sin(6 * t + phase))
+					+ u * 0.135 * sin(t * 5 + phase)
+					+ 0.027 * sin(j * 4 + phase + 2 * t)
+				local light = accent + 3 * d - 1.1 * u * u + 1.7 * sin(j * 4 + phase) + 0.94 * sin(10 * t + phase)
 				local pt = pos + (axis * u + up * rib) * baseWidth
-				row[j + 1] = point(pt, light, u0 + u * width * 1.08, t)
+				row[j + 1] = point(
+					pt,
+					light,
+					u0 + u * width * (0.36 + 0.73 * baseWidth / width) + 0.002 * sin(6 * t + phase),
+					t
+				)
 				if prior and j > 0 then
 					local map = if far then nil else "fiber"
 					g:face(prior[j], row[j], prior[j + 1], map)
@@ -363,7 +391,7 @@ function Flow.build(g, scale, far, traits, color)
 			-- Close the large waves on the inside, including the underside of
 			-- the fringe seen from the opposite touchline. Share edge vertices.
 			if not fine and (width > 0.019 or k >= 5) then
-				local inner = point(pos - up * (baseWidth * 0.77), 12, u0, t)
+				local inner = point(pos - up * (baseWidth * 0.37), 12, u0, t)
 				row[n + 2] = inner
 				if prior then
 					for j = n + 1, n + 2 do
@@ -381,25 +409,68 @@ function Flow.build(g, scale, far, traits, color)
 			local normal = pt.normal
 			if normal.Magnitude > 1e-5 then
 				local radial = (pt.p - v(0, 0.091, 0.036) * scale).Unit
-				pt.normal = normal.Unit + radial * (if fine then 0.84 else 1.65)
+				pt.normal = normal.Unit + radial * (if fine then 1.34 else 2.4)
 			end
 		end
 	end
 
 	local function group(path, width, primary)
-		local val = 17 + 1.6 * cos(serial * 1.36 + seed)
+		local val = 16.9 + 1.7 * cos(serial * 1.36 + seed)
 		lock(path, width, 0, val, false)
 		if far then
 			return
 		end
-		local count = if primary then 3 else 1
+		local count = if primary then 5 else 2
 		for i = 1, count do
-			local s = if i == 1 then -0.77 elseif i == 2 then 0.83 else 0.13
-			lock(path, (if i == 3 then 0.077 else 0.164) * width, s * width, val + 4 + i * 0.72, true)
+			local s = if i == 1
+				then -0.86
+				elseif i == 2 then 0.93
+				elseif i == 3 then 0.06
+				elseif i == 4 then 0.46
+				else -0.36
+			local tint = if i == 4 then -4.5 else 3.3 + 2.4 * sin(i + serial)
+			lock(path, math.min(0.0048, width * (if i >= 3 then 0.053 else 0.111)), s * width, val + tint, true)
 		end
 	end
 
+	-- On loose curls trace the measured crown down to each temple,
+	-- turning some ends back up. The authored forelock belongs to one
+	-- specific portrait and must not be repeated on every wavy head.
+	if loose then
+		local wavy = p.category == "w"
+		local count = if far then 11 else 24
+		for i = 1, count do
+			local f = 2 * (i - 0.5) / count - 1
+			local angle = f * 1.21
+			local fluct = seed + i * 2.39
+			local edge = p.edge.Y + ((if f > 0 then p.edge.X else p.edge.Z) - p.edge.Y) * abs(f)
+			local curl = (if wavy then 0.128 else 0.215) * (1 + 0.23 * p.curl + 0.16 * cos(fluct))
+			local drop =
+				math.clamp((if wavy then 0.039 else 0.071) - 0.027 * edge + 0.021 * sin(fluct), 0.009, 0.12)
+			local path = {}
+			for j = 0, 9 do
+				local t = j / 9
+				local endWeight = smooth((t - 0.66) / 0.34)
+				local wave = sin(t * 9 + fluct * 0.42)
+				local az = angle + (0.32 * p.split + 0.17 * p.lean) * (1 - t) + curl * wave * smooth(4 * t)
+				local base = roots(az)
+				local y = 0.397 + (base - 0.397) * t ^ 1.6
+				local h = Geometry.skull(traits, y, az)
+				local rise = loft * (0.077 + 0.021 * sin(fluct) + 0.016 * wave)
+				local radial = v(sin(az), 0, -cos(az))
+				local reach = (0.077 + 0.023 * cos(9 * t + fluct) + 0.012 * sin(fluct)) * loft
+				local turn = (if wavy then 0.016 else 0.052) * smooth((t - 0.85) / 0.15)
+				path[j + 1] = h
+					+ radial * (reach * smooth(t * 3) - turn * 0.55)
+					+ v(0, rise * sin(t * pi * 1.26) * smooth(6 * t) - drop * endWeight + turn, 0)
+			end
+			group(path, if far then 0.055 else 0.035 + 0.006 * cos(fluct), i % 4 == 0)
+		end
+	end
 	for _, guide in guides[k] or {} do
+		if loose then
+			break
+		end
 		if far and guide[1] < 22 then
 			continue
 		end
@@ -415,7 +486,12 @@ function Flow.build(g, scale, far, traits, color)
 			local lift = top * (loft - 1) * 0.085
 			if k == 4 then
 				x += 0.039 * mirror * top
-				lift -= 0.012 * top
+				lift -= 0.042 * top
+				x += 0.016 * mirror * top * top
+			elseif k == 1 then
+				lift -= 0.029 * smooth((-z - 0.11) / 0.12) * (1 - top)
+			elseif k == 3 then
+				lift -= 0.015 * top
 			elseif k == 2 and b.X < 0 then
 				z *= 0.91
 			end
@@ -432,6 +508,18 @@ function Flow.build(g, scale, far, traits, color)
 					z *= 0.86
 				end
 			end
+			if k == 2 and p.direct then
+				-- Sink the bases swept back from the temples into the hairline.
+				if j == 2 then
+					z *= 0.84
+					x *= 0.92
+					lift += 0.016
+				end
+				x *= 1 + 0.048 * top
+			elseif k == 3 then
+				z *= 1 + 0.049 * top
+				x -= mirror * 0.024 * top
+			end
 			path[j - 1] = v(x, b.Y + lift, z)
 		end
 		if guide[1] < 20 then
@@ -441,6 +529,30 @@ function Flow.build(g, scale, far, traits, color)
 		end
 	end
 
+	-- Baby hairs leave the brow in the same direction as the parting.
+	-- Short strokes sit on the curve of the temple, away from the ears.
+	if not far then
+		local direction = if k == 3 then mirror else -mirror
+		local hairs = if k >= 5 then 11 else 20
+		for i = 1, hairs do
+			local q = (i - 0.5) / hairs * 2 - 1
+			local angle = q * 1.24
+			local wave = sin(i * 4.85 + seed)
+			local side = if k == 3 then direction else math.sign(q + part * 3 * mirror)
+			local drift = side * (0.14 + 0.13 * wave) - 0.095 * mirror
+			local path = {}
+			for j = 0, 5 do
+				local t = j / 5
+				local az = angle + drift * t + 0.057 * sin(t * 6 + seed + i)
+				local root, fade = roots(az)
+				local y = root + 0.32 * fade + (0.374 - root) * t ^ 1.16
+				local r = smooth(6 * t) * (0.031 + 0.013 * wave + 0.011 * sin(t * 7 + seed)) - 0.008 * (1 - t) ^ 6
+				local h = Geometry.skull(traits, y, az)
+				path[j + 1] = h + v(sin(az) * r, 0.013 * sin(t * pi), -cos(az) * r)
+			end
+			lock(path, 0.0039 + 0.0016 * wave, 0, 20 + wave, true)
+		end
+	end
 	-- Fringe and upswept cuts follow separate paths across the scalp.
 	-- The free tips cross the forehead rather than lowering the hairline.
 	if k >= 5 then
@@ -450,11 +562,14 @@ function Flow.build(g, scale, far, traits, color)
 			local f = 2 * (i - 0.5) / count - 1
 			local a = f * 1.04
 			local wave = sin(seed + 4.4 * i)
-			local parting = p.split * 0.36 + 0.12 * wave
+			local parting = p.split * 0.46 + p.lean * 0.29 + 0.098 * wave
 			local path = {}
 			for j = 0, 6 do
 				local t = j / 6
-				local az = a + (if forward then 1 - t else t) * parting + 0.046 * sin(8 * t + i)
+				local az = a
+					+ (if forward then 1 - t else t) * parting
+					+ 0.041 * sin(8 * t + i)
+					+ 0.10 * sin(4 * f + seed) * sin(4.7 * t)
 				if p.comb then
 					az += p.comb * (t - 0.63) * (1.0 - 0.60 * f * f)
 				end
@@ -474,9 +589,11 @@ function Flow.build(g, scale, far, traits, color)
 				local sweep = if forward then 0.048 * loft * (0.82 + 0.30 * sin(seed + 2 * i)) else height * 0.64
 				local distance = if forward then sweep * (smooth(4 * t) + 0.4 * contact) else sweep * sin(pi * t)
 				local drop = if forward
-					then math.min(tip * shape * (1 + 0.34 * wave), base - 0.054) * contact
+					then math.min(tip * shape * (0.81 + 0.30 * wave + 0.36 * sin(4.6 * f + seed)), base - 0.054)
+						* contact
 					else 0
 				local bend = if forward then sin(t * pi) * height else smooth(t * 2) * height * (1 - t ^ 4)
+				bend += (0.012 * sin(4 * f + seed) + 0.009 * p.crown.Y) * (if forward then contact else sin(t * pi))
 				path[j + 1] = h + norm * distance + v(0, bend - drop, if forward then 0 else 0.16 * t ^ 3)
 			end
 			group(path, if far then 0.047 else 0.026 + 0.004 * wave, false)
@@ -485,12 +602,12 @@ function Flow.build(g, scale, far, traits, color)
 	-- Wisp bundles laid over the ridge of each wave. A second layer lies
 	-- further back than the first, filling the volume at grazing angles.
 	for sign = -1, 1, 2 do
-		for i = 1, if k >= 5 then 0 elseif far then 2 else 6 do
+		for i = 1, if k >= 5 or loose then 0 elseif far then 2 else 6 do
 			local f = if far then i / 2 else i / 6
 			local wave = sin(seed * 2 + i * 14 + sign * 3)
 			local root = -part * mirror
 			local sx = sign * mirror
-			local crest = if k == 3 then 0.408 elseif k == 4 and sign > 0 then 0.477 else 0.455
+			local crest = if k == 3 then 0.408 elseif k == 4 and sign > 0 then 0.447 else 0.438
 			local height = crest + (loft - 1) * 0.073 + wave * 0.009 - 0.108 * (f - 0.47) ^ 2
 			local z = 0.230 * f - 0.088
 			local cap = if k == 3 then 0.84 else 1
@@ -517,7 +634,7 @@ function Flow.build(g, scale, far, traits, color)
 			if far or i % 2 == 1 then
 				lock(path, if far then 0.048 else 0.033, 0, 17 + 1.6 * wave, false)
 			else
-				lock(path, 0.005, 0.01 * wave, 25 + wave, true)
+				lock(path, 0.0034, 0.01 * wave, 20 + wave, true)
 			end
 		end
 		if k ~= 3 and length > 0.37 then
@@ -526,14 +643,14 @@ function Flow.build(g, scale, far, traits, color)
 				local a = sign * (1.79 + i * 0.104)
 				local s, c = sin(a), -cos(a)
 				local f = length
-				local h = 0.061 + f * 0.146 + 0.033 * wave
+				local h = 0.062 + f * 0.150 + 0.028 * wave
 				local path = {
 					v(s * 0.24, 0.135, 0.34 * c),
 					v(s * 0.306, 0.08, 0.045 + 0.388 * c),
 					v(s * 0.289, -0.032, 0.081 + 0.382 * c),
 					v(s * (0.267 + 0.025 * wave), -0.71 * h, 0.098 + 0.324 * c),
-					v(s * (0.329 + 0.035 * wave), -h, 0.10 + 0.383 * c),
-					v(s * (0.343 + 0.026 * wave), -h + 0.033 + 0.021 * wave, 0.125 + 0.395 * c),
+					v(s * (0.322 + 0.033 * wave), -h, 0.092 + 0.33 * c),
+					v(s * (0.363 + 0.019 * wave), -h + 0.017 + 0.020 * wave, 0.102 + 0.358 * c),
 				}
 				lock(path, if far then 0.036 else 0.024 + 0.007 * wave, 0, 18 + wave, false)
 			end
@@ -555,13 +672,14 @@ function Flow.build(g, scale, far, traits, color)
 				local t = j / 7
 				local az = sign
 					* (angle - (1 - t) * (if k == 3 then 0.85 else 0.46) + sway * sin(phase + t * 9) * sin(t * pi))
-				local root = roots(sign * angle)
+				local fadeBottom, band = roots(sign * angle)
+				local root = fadeBottom + band * (if k == 3 or k >= 5 then 0.83 else 0.44)
 				local y = 0.382 + (root - 0.382) * t ^ 1.47
 				local fall = length * back * (0.075 + 0.026 * sin(phase)) * t ^ 3
 				local h = Geometry.skull(traits, math.max(y, -0.16), az)
 				local body = if k >= 5 then 0.032 elseif k == 3 then 0.021 elseif k == 2 then 0.080 else 0.061
 				local ripple = if waved then 0.021 * sin(phase + 12 * t) else 0.005 * sin(phase + 5 * t)
-				local fly = length * (0.06 + 0.032 * sin(phase)) * smooth((t - 0.66) * 3) * back
+				local fly = length * (0.034 + 0.024 * sin(phase)) * smooth((t - 0.66) * 3) * back
 				local thickness = (body + ripple) * loft * smooth(t * 3.1) * (1 - 0.63 * smooth((t - 0.64) * 3.2))
 					+ fly
 				local outward = v(sin(az), 0, -cos(az))

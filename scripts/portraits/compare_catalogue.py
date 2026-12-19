@@ -101,7 +101,7 @@ def main():
     after, dist1, stats1 = neighbours(x, 3)
     records = []
     grooms = {}
-    if work.name == "QA263":
+    if work.name in ("QA263", "QA264"):
         shapes = Path("src/shared/HairMeasures.luau").read_text(encoding="utf-8")
         codes = dict(re.findall(r'\["([^"]+)"\] = "([a-z0-9][A-Y]{12})"', shapes))
         labels = {
@@ -132,6 +132,8 @@ def main():
             grooms[uid] = labels[code[0]] + (
                 " · lecture visuelle seule" if code[1:] == "M" * 12 else ""
             )
+        if work.name == "QA264":
+            grooms["J711374"] = labels["6"]
     (work / "Envoi").mkdir(exist_ok=True)
     with (work / "Envoi/Controle.csv").open(
         "w", encoding="utf-8-sig", newline=""

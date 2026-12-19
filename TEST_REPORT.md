@@ -1,5 +1,27 @@
 # Rapport de tests
 
+## Version 2.64.0 · Visages au repos et coiffures · 19 décembre 2026
+
+[Relevés Studio et empreintes des fichiers](tests/results/studio-2.64.0.json) · référence 2.63.0, commit d40f3ec.
+
+### Contrôle des portraits
+
+- Les captures proviennent de la galerie Studio construite avec les modules de jeu. Six groupes montrent 24 joueurs avant et après. Les 199 planches finales couvrent les 3 967 identités du catalogue. Les vérifications automatiques comparent chaque découpe, son orientation et les fichiers associés. L’inspection visuelle porte sur une sélection, les exemples fournis et les alertes. Le dernier passage a signalé 74 iris peu contrastés en vignette et deux marges proches du cadre. Les yeux restent présents et aucun modèle contrôlé n’est tronqué.
+- 3 508 identités ont des mesures photo utilisables. Les 58 autres identités illustrées et les 401 sans photo ne reçoivent pas de coefficients frontaux déduits d’une autre personne. Les familles de coiffures ont leur propre couverture. On compte 3 491 coupes avec mesures, 71 avec classification visuelle seule et quatre conceptions dédiées. Les 401 autres gardent leur choix de coupe.
+- Sur dix mesures de face, l’écart absolu moyen en fractions de largeur de pommettes passe de 0,026646 à 0,012223. Il baisse pour les 3 508 moyennes individuelles. Il reste des écarts, notamment entre les yeux et le menton. La mesure à 90 % de hauteur, exclue des dix car elle inclut le cou, se dégrade de 0,112812 à 0,125127. Le bilan étendu sur treize mesures passe de 0,032275 à 0,021964. La profondeur reste une interprétation pour les références de face.
+- La première passe a dégradé deux moyennes individuelles. Un plafonnement de la correction par l’écart observé a rétabli les deux portraits. La passe suivante a repéré 20 paires devenues très proches et recentré le travail sur leurs différences photographiées. Sur les 7 866 561 paires finales, aucune distance ne passe sous 0,20 avec l’échelle historique. 232 restent sous 0,25 contre 216 auparavant. Ces distances géométriques ne garantissent pas la reconnaissance humaine.
+- Relecture côte à côte des 40 références des 20 paires et de leurs rendus. Retouches individuelles sur 33 joueurs, dont 28 coiffures et 18 barbes ou moustaches. Les 31 planches concernées ont été reprises dans la dernière construction de la galerie, puis les 3 967 mesures et le contrôle des coiffures ont été rejoués. La première mesure incluait le relief d’une barbe incorrecte sur J903693. La mesure finale l’exclut.
+- Contrôle des deux géométries pour les 1 901 coiffures directionnelles. Maximum observé de 17 854 triangles de près et 1 350 à distance. Le coût des mèches proches a augmenté. Le test ne mesure pas les performances sur mobile.
+
+### Contrôle en mouvement dans Studio
+
+- La galerie montre désormais les fixations, les clignements et la respiration. Le test de pose au repos échantillonne huit copies de quatre têtes à 30 et 60 Hz sur huit secondes, soit 2 880 poses. Il vérifie la cohérence des deux couches, le suivi de cibles, le mouvement des lèvres et sourcils, le passage à l’effort et le retour à une pose fixe. L’essai initial visait une planche déjà détruite. Le test utilise désormais la planche active.
+- « Visage nu » quittait la création du personnage avant l’initialisation de l’animation. Essai du même chemin de construction de la tête avec les cheveux masqués et la barbe désactivée. 480 poses à 60 Hz en huit secondes, deux clignements complets, suivi de deux cibles et aucune pose résiduelle au repos. Le test construit directement l’aperçu sans parcourir le menu complet.
+- Match rapide lancé par les boutons du jeu, sur une copie de contrôle où le tutoriel était déjà validé. 22 joueurs, 22 formes de visage, neuf coupes, 44 racines de cheveux sur les deux niveaux de détail. Après un premier échantillon limité à un but puis à un engagement, le test a repris en jeu actif. Sur dix secondes et 900 images, 19 800 vérifications, aucune rupture du cou ni désaccord de visibilité. Le plus grand écart à la jonction du cou est de 0,000114 stud environ.
+- Replays testés sur les 22 copies en vignette et en plein écran, 88 attaches, 22 clignements et 110 poses d’expression. Un tir préparé côté serveur a déclenché un vrai but puis un ralenti de 179 images contrôlées. Aucune couche résiduelle et aucune couche visible à tort. Les deux consoles du match étaient sans erreur ni avertissement. La session de match et les vidéos précèdent les dernières retouches individuelles et la correction de l’aperçu sans cheveux. Ces retouches ont été vérifiées dans la galerie de Studio.
+- Vérification des 3 744 places des 144 équipes et du retour des paramètres de personnage après modification, annulation et rétablissement dans le test local. Aucune écriture de sauvegarde distante. Aucun match entier ni essai sur appareil mobile pour cette passe.
+- Les trois clips muets montrent la rotation des quatre exemples, le numéro 8 suivi de près et la séquence de but préparée. La rotation et la caméra de suivi servent au contrôle. Les outils de déclenchement et ces caméras sont exclus des fichiers de jeu livrés.
+
 ## Version 2.63.0 · Coiffures des effectifs · 19 décembre 2026
 
 [Mesures Studio et empreintes des fichiers](tests/results/studio-2.63.0.json) · référence 2.62.0, commit 3adbff6.

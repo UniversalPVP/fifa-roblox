@@ -1,0 +1,434 @@
+{
+  "version": "2.64.0",
+  "baselineCommit": "d40f3ec",
+  "build": "local",
+  "sha256": {
+    "Match.mp4": "31f207716db3656d5decda5a5f540f56ea87b7840aae0de59efac48e5a6012fb",
+    "PleinAxe-v2.64.0.rbxl": "f32ffccf37967a59fc9af77b9e726666fbe6367036b916838b92cdbece371c7a",
+    "Galerie.rbxl": "d7efe912678dba249189148dbf4ad6e3b3ae719b8700281f3007c4f8f469a853",
+    "Coiffures.mp4": "4c6c1b5c2d332c62881a5fbb225429094ee8b6ab664448d13bda8eb449558912",
+    "Replay.mp4": "0b491cce448abfebd7e85938c275852117128359b62e19a77e16d5417c92bd46"
+  },
+  "profileComparison": {
+    "models": 3967,
+    "pairs": 7866561,
+    "changed": 3961,
+    "sources": {
+      "A": 3504,
+      "O": 401,
+      "S": 58,
+      "pilot": 4
+    },
+    "photos": 4056,
+    "photosUsed": 3944,
+    "usable": 3508,
+    "frontal": 3360,
+    "baseline": {
+      "under_020": 0,
+      "under_025": 216,
+      "min": 0.203465,
+      "involved": 0
+    },
+    "final": {
+      "under_020": 0,
+      "under_025": 232,
+      "min": 0.201771,
+      "involved": 0
+    },
+    "lowerError": 3508,
+    "higherError": 0,
+    "MAE": [
+      0.032275,
+      0.021964
+    ],
+    "perMetric": {
+      "eyeToChin": [
+        0.083417,
+        0.043781
+      ],
+      "eyeSpacing": [
+        0.004819,
+        0.001956
+      ],
+      "eyeWidth": [
+        0.002063,
+        0.001115
+      ],
+      "noseWidth": [
+        0.003816,
+        0.002046
+      ],
+      "mouthWidth": [
+        0.009607,
+        0.005581
+      ],
+      "noseY": [
+        0.014802,
+        0.012101
+      ],
+      "mouthY": [
+        0.009735,
+        0.005336
+      ],
+      "jaw45": [
+        0.062587,
+        0.023414
+      ],
+      "jaw65": [
+        0.043167,
+        0.012879
+      ],
+      "jaw80": [
+        0.032453,
+        0.01402
+      ],
+      "jaw90": [
+        0.112812,
+        0.125127
+      ],
+      "noseDepth": [
+        0.02506,
+        0.024057
+      ],
+      "chinDepth": [
+        0.015233,
+        0.014117
+      ]
+    }
+  },
+  "front10": {
+    "meanBefore": 0.026646,
+    "meanAfter": 0.012223,
+    "improved": 3508,
+    "adjustedClosePairs": 20,
+    "notes": "Mean absolute geometric deviations normalized by cheek width. Not a recognition score."
+  },
+  "gallery": {
+    "pages": 199,
+    "detailPages": 6,
+    "uniqueViews": 7934,
+    "extractedPairs": 3967,
+    "verifiedPhotoLinks": 4056,
+    "flags": {
+      "irisContrast": 74,
+      "margin": 2
+    },
+    "automatedErrors": 0,
+    "lastReview": {
+      "photos": 40,
+      "hair": [
+        "J282429",
+        "J1087243",
+        "J683324",
+        "J367149",
+        "J548028",
+        "J623325",
+        "J719456",
+        "J927821",
+        "J318077",
+        "S141-16",
+        "S143-19",
+        "J385105",
+        "J1213079",
+        "J886503",
+        "J667616",
+        "J697740",
+        "J249303",
+        "J299717",
+        "J946855",
+        "J126664",
+        "J265726",
+        "J1006054",
+        "J1063811",
+        "J242359",
+        "J487469",
+        "J618869",
+        "J308651",
+        "J432399"
+      ],
+      "facialHair": [
+        "J875337",
+        "J367149",
+        "J548028",
+        "J927821",
+        "J318077",
+        "S141-16",
+        "J1020191",
+        "J385105",
+        "J886503",
+        "J746837",
+        "J697740",
+        "J620072",
+        "J299717",
+        "J946855",
+        "J242359",
+        "J487469",
+        "J903693",
+        "J618869"
+      ],
+      "updatedPlayers": 33,
+      "recapturedSheets": [
+        2,
+        4,
+        9,
+        12,
+        26,
+        32,
+        69,
+        70,
+        73,
+        75,
+        78,
+        79,
+        80,
+        90,
+        93,
+        102,
+        110,
+        120,
+        133,
+        142,
+        145,
+        148,
+        151,
+        156,
+        169,
+        170,
+        172,
+        176,
+        179,
+        196,
+        198
+      ]
+    }
+  },
+  "studio": {
+    "hair-flow": {
+      "total": 3967,
+      "classed": 3562,
+      "near": 17854,
+      "preserved": 4,
+      "examples": 4,
+      "recipes": 3508,
+      "far": 1350,
+      "directional": 1901,
+      "measured": 3491,
+      "noPhoto": 401,
+      "types": {
+        "1": 110,
+        "2": 258,
+        "3": 637,
+        "4": 175,
+        "5": 435,
+        "6": 286
+      }
+    },
+    "portrait-idle": {
+      "sources": 8,
+      "bareSamples": 480,
+      "portraits": {
+        "J1002127": {
+          "hz30": {
+            "lidPeak": 0.012440849066650163,
+            "gazeX": 0.004226,
+            "targetChecks": 2,
+            "corner": 0.001404,
+            "brow": 0.001659,
+            "blinks": 3,
+            "gazeY": 0.001773,
+            "stillChecks": 2,
+            "lip": 0.001495
+          },
+          "hz60": {
+            "lidPeak": 0.012440849066650163,
+            "gazeX": 0.004226,
+            "targetChecks": 2,
+            "corner": 0.001404,
+            "brow": 0.001659,
+            "blinks": 3,
+            "gazeY": 0.001773,
+            "stillChecks": 2,
+            "lip": 0.001495
+          }
+        },
+        "J1000777": {
+          "hz30": {
+            "lidPeak": 0.01244084967650559,
+            "gazeX": 0.004226,
+            "targetChecks": 2,
+            "corner": 0.001404,
+            "brow": 0.001659,
+            "blinks": 3,
+            "gazeY": 0.001773,
+            "stillChecks": 2,
+            "lip": 0.001495
+          },
+          "hz60": {
+            "lidPeak": 0.01244084967650559,
+            "gazeX": 0.004226,
+            "targetChecks": 2,
+            "corner": 0.001404,
+            "brow": 0.001659,
+            "blinks": 3,
+            "gazeY": 0.001773,
+            "stillChecks": 2,
+            "lip": 0.001495
+          }
+        },
+        "J1002283": {
+          "hz30": {
+            "lidPeak": 0.012440849304768263,
+            "gazeX": 0.004226,
+            "targetChecks": 2,
+            "corner": 0.001404,
+            "brow": 0.001659,
+            "blinks": 3,
+            "gazeY": 0.001773,
+            "stillChecks": 2,
+            "lip": 0.001495
+          },
+          "hz60": {
+            "lidPeak": 0.012440849304768263,
+            "gazeX": 0.004226,
+            "targetChecks": 2,
+            "corner": 0.001404,
+            "brow": 0.001659,
+            "blinks": 3,
+            "gazeY": 0.001773,
+            "stillChecks": 2,
+            "lip": 0.001495
+          }
+        },
+        "J100148": {
+          "hz30": {
+            "lidPeak": 0.012440849379829493,
+            "gazeX": 0.004226,
+            "targetChecks": 2,
+            "corner": 0.001404,
+            "brow": 0.001659,
+            "blinks": 3,
+            "gazeY": 0.001773,
+            "stillChecks": 2,
+            "lip": 0.001495
+          },
+          "hz60": {
+            "lidPeak": 0.012440849379829493,
+            "gazeX": 0.004226,
+            "targetChecks": 2,
+            "corner": 0.001404,
+            "brow": 0.001659,
+            "blinks": 3,
+            "gazeY": 0.001773,
+            "stillChecks": 2,
+            "lip": 0.001495
+          }
+        }
+      },
+      "samples": 2880,
+      "seconds": 8,
+      "bare": {
+        "lidPeak": 0.012401143436903482,
+        "gazeX": 0.006362,
+        "targetChecks": 2,
+        "corner": 0.001404,
+        "brow": 0.001659,
+        "blinks": 2,
+        "gazeY": 0.003151,
+        "stillChecks": 2,
+        "lip": 0.001495
+      }
+    },
+    "portrait-metrics": 3967,
+    "characters": {
+      "faceBones": 286,
+      "faceShapes": 22,
+      "meshParts": 416,
+      "handwear": 4,
+      "integrated": 22,
+      "hairStyles": 9,
+      "pigmentedFaces": 22,
+      "triangles": 572539,
+      "textures": 22,
+      "hairRoots": 44,
+      "visibleTriangles": 201186,
+      "flexions": 370,
+      "maxJointGap": 0.01423331256955862,
+      "players": 22,
+      "hems": 22,
+      "wide": 22,
+      "portraits": 0,
+      "correctives": 88,
+      "fabric": 22,
+      "motors": 286
+    },
+    "neck-live": {
+      "actors": 22,
+      "neck": 0.00011345167877152562,
+      "wrong": 0,
+      "frames": 900,
+      "first": [],
+      "bad": [],
+      "seen": {
+        "?": 154,
+        "Playing": 19646
+      },
+      "broken": 0,
+      "calc": 19800,
+      "skull": 0.10721593350172043,
+      "hair": 0.18575537204742432
+    },
+    "portrait-identity": {
+      "redo": true,
+      "zone": true,
+      "hair1": 0.4843938946723938,
+      "slots": 3744,
+      "generic": 0,
+      "hair2": 0.517569899559021,
+      "undo": true,
+      "appearance": true,
+      "isolated": true
+    },
+    "portrait-replay": {
+      "blink": 22,
+      "inset": 22,
+      "bound": 88,
+      "full": 22,
+      "expressions": 110
+    },
+    "replay-live": {
+      "poses": 1121,
+      "maxRenderDriver": 0.0037430240772664547,
+      "maxDriver": 0.0037430240772664547,
+      "maxRenderLayer": 0,
+      "chains": 4484,
+      "maxLayer": 0,
+      "frames": 179,
+      "clips": 1
+    },
+    "replay-joints": {
+      "drift": 0.00006854513776488602,
+      "radius": 0.2524717152118683,
+      "anchored": 382,
+      "frames": 179,
+      "joints": 306,
+      "animated": 181,
+      "hems": 9,
+      "ballVisible": 179,
+      "printed": 20,
+      "panels": 49
+    },
+    "replay-layers": {
+      "visible": 969,
+      "stuck": 0,
+      "exposed": 0,
+      "leaks": 0,
+      "frames": 179,
+      "hidden": 1361
+    }
+  },
+  "notes": [
+    "The last gallery sweep includes the final local grooming corrections and the bare preview test.",
+    "Quick match with completed tutorial on a QA copy, sampled in active play. Replay triggered with a prepared server shot. The recordings and match checks precede the final grooming adjustments to 33 portraits and the bare-preview fix.",
+    "No full match, mobile hardware test, remote save or Roblox publication."
+  ]
+}

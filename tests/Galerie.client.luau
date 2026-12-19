@@ -7,6 +7,7 @@ local root = game:GetService("ReplicatedStorage"):WaitForChild("PleinAxe")
 local Config = require(root.Config)
 local Portraits = require(root.ClubPortraits)
 local Model = require(root.FootballerModel)
+local Face = require(root.FootballerFace)
 
 local json = game:GetService("HttpService")
 local actors, found, drafts = {}, {}, {}
@@ -406,6 +407,7 @@ Run.RenderStepped:Connect(function(dt)
 	distance += (d * math.max(1, 1.38 / math.max(0.1, ratio)) - distance) * alpha
 	low += ((if full then (height - 0.32) * 0.5 else 0.22) - low) * alpha
 	Model.stand(rig, base * CFrame.Angles(0, angle, 0), time())
+	Face.step(rig.head, time(), dt)
 	local target = v(0.080 * ratio * distance, 40 + height - low, 0)
 	camera.CFrame = CFrame.lookAt(target - v(0, -0.17, distance), target)
 	camera.Focus = CFrame.new(target)

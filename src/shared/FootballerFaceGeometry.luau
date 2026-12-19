@@ -308,7 +308,9 @@ local function relief(t, x, y)
 	local hollow = (0.013 + (t.hollow or 0)) * bell((a - 0.177) / 0.058) * bell((y + 0.203) / 0.076)
 	-- A shallow dental arch supports both lips. Lip fullness belongs to the
 	-- vermilion, not to the entire cylinder of skin below the nose.
-	local muzzle = (if t.contour then 0.014 + t.contour.projectionLip * 0.52 else 0.021)
+	local muzzle = (
+		if t.contour then 0.018 + t.contour.projectionLip * 0.34 + 0.003 * smooth((t.chin - 1) * 5) else 0.021
+	)
 		* bell(a / 0.136)
 		* bell((y - t.lip - 0.007) / 0.073)
 	local sulcus = 0.009 * bell((a - 0.022) / 0.012) * bell((y - t.lip - 0.036) / 0.029)
@@ -323,17 +325,17 @@ local function relief(t, x, y)
 			+ wing * 1.17
 			- alarFold * 0.008
 			+ columella
-			+ arch
-			+ zygoma * 0.76
+			+ arch * (if t.contour then 0.76 else 1)
+			+ zygoma * (if t.contour then 0.66 else 0.76)
 			+ plane * (0.008 + 0.038 * (t.jaw - 1))
 			+ muzzle
 			+ chin
 			+ sulcus * (if t.contour then 0.31 else 0.53)
-			- socket * (if t.sections then 0.65 else 0.79)
+			- socket * (if t.sections then 0.53 else 0.79)
 			- hollow * (if t.contour then (if t.sections then 0.28 else 0.53) else 0.63)
-			- (if t.contour then 0.0042 else 0.006) * fold
+			- (if t.contour then 0.0016 else 0.006) * fold
 			- (if t.contour then 0.003 else 0.005) * lower
-			- 0.004 * canthus
+			- (if t.contour then 0.002 else 0.004) * canthus
 	end
 	return (ridge + tip) * t.bridge + wing + columella + arch + zygoma + muzzle + chin + sulcus - socket - hollow
 end
@@ -444,19 +446,30 @@ local function skin(t, p)
 	local jaw = smooth((-y - 0.10) * 3)
 	local lip = bell(x / 0.09) * bell((y - t.lip + 0.049) / 0.019)
 	local cheek = bell((x - 0.185) / 0.064) * bell((y + 0.189) / 0.066)
-	local value = 0.985
-		- front * (0.185 * hollow + 0.101 * lower + 0.094 * side + 0.30 * nose + 0.17 * lip + 0.091 * cheek + 0.091 * fold + 0.114 * glabella)
-		- 0.12 * jaw
-		- 0.08 * smooth((x - 0.205) * 14)
+	-- The sculpt already casts a shadow. Bake only contact occlusion and
+	-- colour variation, in a single pass so the folds never stack.
+	local value
 	if t.contour then
 		local commissure = bell((x - t.mouth * 0.48) / 0.018) * bell((y - t.lip) / 0.013)
-		local chinFold = bell((y - t.lip + 0.044) / 0.013) * bell(x / 0.06)
-		value -= front * (0.081 * commissure + 0.061 * chinFold + 0.082 * glabella + 0.135 * lower + 0.106 * fold + 0.038 * cheek)
-	end
-	if t.sections then
-		-- Keep the eye sockets readable under both direct and diffuse light.
-		value = math.min(1, 0.22 + 0.78 * value + 0.013 * sin(412 * x + 761 * y))
-		warm *= 0.65
+		local occlusion = 0.125 * hollow
+			+ 0.058 * lower
+			+ 0.075 * side
+			+ 0.246 * nose
+			+ 0.103 * lip
+			+ 0.040 * cheek
+			+ 0.041 * fold
+			+ 0.067 * glabella
+			+ 0.055 * commissure
+		value = 0.987 - front * occlusion - 0.092 * jaw - 0.066 * smooth((x - 0.205) * 14)
+		if t.sections then
+			value += 0.006 * sin(412 * x + 761 * y)
+			warm *= 0.88
+		end
+	else
+		value = 0.985
+			- front * (0.185 * hollow + 0.101 * lower + 0.094 * side + 0.30 * nose + 0.17 * lip + 0.091 * cheek + 0.091 * fold + 0.114 * glabella)
+			- 0.12 * jaw
+			- 0.08 * smooth((x - 0.205) * 14)
 	end
 	return Color3.new(
 		value,
@@ -669,6 +682,10 @@ local function planes(g, rows, c, t)
 				local lower = smooth((-0.138 - y) / 0.05)
 				local sideOffset = c.sideCheek * (1 - mid) + c.sideJaw * mid
 				jawX += gate * (sideOffset * (1 - lower) + c.sideChin * lower)
+				if c.frontCheek then
+					local add = c.frontCheek * (1 - mid) + c.frontJaw * mid
+					jawX += gate * smooth((-0.052 - y) / 0.045) * (add * (1 - lower) + c.frontChin * lower)
+				end
 			end
 			if y < -0.058 and y > -0.338 and z < 0.091 then
 				local path = c.hinge + c.rake * (z - 0.024)
@@ -702,15 +719,15 @@ local function planes(g, rows, c, t)
 				local jawMask = smooth((edge - y) / 0.039) * smooth((y - root + 0.03) / 0.035)
 				local chinMask = smooth((-0.145 - y) / 0.036) * smooth((-z - 0.133) / 0.037) * center
 				local tuft = bell((y + 0.155) / 0.012) * bell(a / 0.018)
-				local density = if t.fuzz == 4
+				local density = if t.fuzz == 4 or t.tuft
 					then math.max(chinMask, tuft * 0.71)
 					else math.max(jawMask, chinMask, tuft * 0.64)
 				density *= 1 - smooth((z + 0.020) / 0.036)
 				local fibre = 0.91 + 0.09 * sin(3771 * a + 315 * y + 774 * z)
-				local strength = if t.fuzz == 2 then 0.24 else 0.78
+				local strength = t.shadow or (if t.fuzz == 2 then 0.20 elseif t.fuzz == 4 then 0.51 else 0.71)
 				local tone = point.shade
 				point.shade = (if type(tone) == "number" then Color3.new(tone, tone, tone) else tone):Lerp(
-					Color3.new(0.097, 0.074, 0.061),
+					if t.shadow then t.whisker else Color3.new(0.097, 0.074, 0.061),
 					strength * density * fibre
 				)
 				local pile = density * (if t.fuzz == 2 then 0 else 0.0045)
@@ -1015,13 +1032,13 @@ local function lips(t, u)
 		local corner = smooth((abs(u) - 0.50) / 0.50)
 		local line = t.lip
 			+ t.contour.lipArch * (0.0016 * bell((abs(u) - 0.31) / 0.24) - 0.0022 * bell(u / 0.21))
-			- 0.0015 * u ^ 2
+			+ 0.0016 * u ^ 2
 			+ 0.0008 * u
 			+ corner * t.contour.lipTilt
 		local body = math.max(0, 1 - u * u) ^ 0.70 * (1 - 0.24 * corner)
 		return x,
 			line,
-			G.front(t, x, line) - 0.0038 - (0.0024 + t.contour.projectionLip * 0.23) * body,
+			G.front(t, x, line) - 0.0038 - (0.00195 + t.contour.projectionLip * 0.155) * body,
 			corner,
 			body
 	end
@@ -1065,7 +1082,7 @@ function G.relief(g, t, f)
 				local w = if k == 1 then r else 1 - r
 				y += k * bellows * ((if k == 1 then 0.0185 else 0.0125) * (t.open or 1) + w * 0.030)
 				x += (if t.contour then 0.010 else 0.013) * w * u
-				local crease = if k == 1 then 0.0042 + 0.0027 * (t.fold or 0) else 0
+				local crease = if k == 1 then 0.0035 + 0.0024 * (t.fold or 0) else 0
 				local depth = z - 0.0065 - 0.002 * bellows + crease * bell((w - 0.66) / 0.19) * bellows
 				local outer = G.front(t, x, y) + 0.004
 				local c = if w < 0.02
@@ -1075,11 +1092,17 @@ function G.relief(g, t, f)
 					elseif k == 1 then 0.53 - 0.09 * (t.fold or 0)
 					else 0.76
 				if t.contour then
-					c = 0.91 + (c - 0.91) * (if k == 1 then 0.91 else 0.45) * (1 - 0.77 * w * abs(u) ^ 4)
+					c = 0.951 + (c - 0.951) * (if k == 1 then 0.78 else 0.30) * (1 - 0.77 * w * abs(u) ^ 4)
+					if k == -1 then
+						-- Blend the lower lid into the cheek instead of a
+						-- projecting crescent that casts a second eye bag.
+						depth += 0.006 * smooth(w * 1.83)
+						outer += 0.002
+					end
 					depth += 0.007 * abs(u) ^ 3
 				end
 				return v(x, y, depth + (outer - depth) * w ^ 1.22) * f,
-					Color3.new(c, c * 0.94, c * 0.906),
+					Color3.new(c, c * 0.966, c * 0.954),
 					if k == 1 then "Haut" else "Bas",
 					bellows * (1 - w)
 			end)
@@ -1099,20 +1122,20 @@ function G.relief(g, t, f)
 				if t.contour then
 					local peak = bell((abs(u) - 0.25) / 0.188)
 					local bow = if s == 1
-						then 0.0146 * t.contour.upperLip + t.contour.lipArch * (0.0031 * peak - 0.0015 * bell(
+						then 0.0162 * t.contour.upperLip + t.contour.lipArch * (0.0031 * peak - 0.0015 * bell(
 							u / 0.185
 						)) + (t.bow or 0) * peak
-						else (0.0186 - 0.0053 * u * u) * (t.contour.lowerLip or 1)
+						else (0.0207 - 0.0053 * u * u) * (t.contour.lowerLip or 1)
 					local arc = 0.00048 + bow * w * (0.6 + 0.40 * t.full)
 					y += s * arc * full
 					local skinZ = G.front(t, x, y)
 					local broad = (if s == 1 then 0.0021 else 0.0030) * full
 					local curl = sin(math.pi * w) * broad
-					local margin = 0.0038 + (0.0024 + t.contour.projectionLip * 0.23) * full
+					local margin = 0.0038 + (0.00195 + t.contour.projectionLip * 0.155) * full
 					local depth = skinZ - margin * (1 - w ^ 1.6) - curl + 0.00045 * w
 					local tone = if s == 1
-						then Color3.new(0.738, 0.554, 0.582)
-						else Color3.new(0.966, 0.746, 0.764)
+						then Color3.new(0.782, 0.566, 0.575)
+						else Color3.new(0.946, 0.699, 0.700)
 					local center = tone:Lerp(
 						Color3.new(0.36, 0.20, 0.205),
 						(0.38 + t.contour.darkEdge) * bell(w / 0.165) + 0.05 * corner
@@ -1189,17 +1212,20 @@ local function whiskers(g, t, f)
 			local endFade = 1 - smooth((w - 0.72) / 0.29)
 			local lip = 0.016 * (0.6 + 0.4 * t.full) * t.contour.upperLip * (1 - w * w)
 			local strand = cos(114 * w + 1.8 * r + sin(53 * u))
-			local line = t.lip + 0.002 + lip - (0.021 - 0.013 * curl) * w ^ 4 - 0.002 * seam + 0.0014 * strand
-			local height = (if dense then 0.039 else 0.025)
+			local line = t.lip + 0.004 + lip - (0.011 - 0.007 * curl) * w ^ 4 - 0.002 * seam + 0.0014 * strand
+			local height = (if dense then 0.034 else 0.021)
 				* (1.04 - 0.17 * curl)
 				* (1 - 0.44 * seam)
 				* (1 - 0.90 * w ^ 2)
 			local y = line + height * r
 			local depth = 0.004 + 0.004 * (1 - w ^ 2) + 0.002 * sin(math.pi * r)
 			local edge = 1 - 0.59 * r ^ 4 - 0.26 * (1 - r) ^ 4
-			local density = math.clamp((if dense then 0.98 else 0.81) + 0.145 * strand, 0, 1)
+			local density = math.clamp((if dense then 0.92 else 0.69) + 0.145 * strand, 0, 1)
 			return v(x, y, G.front(t, x, y) - depth) * f,
-				t.complexion:Lerp(inkTone, math.clamp(density * edge * endFade * (1 - 0.21 * seam) + 0.06, 0, 1)),
+				t.complexion:Lerp(
+					inkTone,
+					math.clamp(density * edge * endFade * (1 - 0.21 * seam) + 0.06, 0, 1) * (t.softStache or 1)
+				),
 				"Sourire",
 				smooth((w - 0.59) / 0.34) * (1 - r) * 0.5
 		end)
@@ -1235,7 +1261,7 @@ function G.features(g, t, f)
 			local u = a * 2 - 1
 			local x, y, z = eye(t, s, u)
 			local b = aperture(u, s)
-			local c = (if t.contour then 0.696 else 0.88)
+			local c = (if t.contour then 0.822 else 0.88)
 				- 0.30 * abs(u) ^ 2
 				- 0.37 * math.max(h, 0)
 				- 0.06 * h ^ 2
@@ -1271,7 +1297,7 @@ function G.features(g, t, f)
 				local depth = if t.contour
 					then -0.011 + 9 * dx * dx + 0.008 * math.min(1.45, (dy / 0.016) ^ 2)
 					else -0.005 + 0.005 * sin(a) ^ 2
-				return v(x + dx, y + (if t.sections then 0.005 else 0.002) + dy, z + 0.17 * s * dx + depth) * f,
+				return v(x + dx, y + (if t.sections then 0.0034 else 0.002) + dy, z + 0.17 * s * dx + depth) * f,
 					c,
 					"Regard",
 					1
@@ -1285,8 +1311,8 @@ function G.features(g, t, f)
 		end
 		grid(g, 3, { -1, 0, 1 }, function(a, r)
 			return v(
-				x + 0.005 + 0.0047 * (a - 0.5) * (if r == 0 then 1 else 0.53),
-				y + (if t.sections then 0.008 else 0.005) + 0.0021 * r,
+				x + 0.005 + 0.0056 * (a - 0.5) * (if r == 0 then 1 else 0.53),
+				y + (if t.sections then 0.008 else 0.005) + 0.00245 * r,
 				z - (if t.contour then 0.013 else 0.007)
 			) * f,
 				Color3.new(0.88, 0.9, 0.86),
@@ -1313,7 +1339,7 @@ function G.features(g, t, f)
 				+ (t.browLevel or 0)
 				+ (0.015 + (t.arch or 0)) * sin(math.pi * u * 0.82)
 				- (0.016 - (if t.contour then t.contour.tail or 0 else 0)) * u ^ 3
-				+ h * (t.weight or 1) * (0.002 + (if t.sections then 0.022 elseif t.contour then 0.018 else 0.016) * (1 - u ^ 2.4)) * math.min(
+				+ h * (t.weight or 1) * (0.002 + (if t.sections then 0.024 elseif t.contour then 0.018 else 0.016) * (1 - u ^ 2.4)) * math.min(
 					1,
 					0.39 + u * 5
 				)
@@ -1328,7 +1354,7 @@ function G.features(g, t, f)
 								0.9,
 								t.contour.browBlend
 									+ (if t.sections then 0.44 else 0.64) * abs(h)
-									+ 0.086 * (1 + sin(93 * u))
+									+ 0.046 * (1 + sin(93 * u))
 									+ 0.27 * (1 - u) ^ 8
 									+ 0.22 * u ^ 5
 							)

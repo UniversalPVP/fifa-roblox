@@ -154,7 +154,9 @@ local function makePlate(style)
 	local moustache = if style >= 4 then math.floor((style - 4) / 4) % 3 else (if style > 0 then 2 else 0)
 	local mark = if style >= 4 then math.floor((style - 4) / 12) else 0
 	local fibers = style == -1 or style == -3 or style == -4
-	local w, h = if fibers then 384 else 208, if fibers then 96 else 208
+	local w, h =
+		if style == -1 then 512 elseif fibers then 384 else 208,
+		if style == -1 then 128 elseif fibers then 96 else 208
 	local size = Vector2.new(w, h)
 	local sheet = Assets:CreateEditableImage({ Size = size })
 	if not sheet then
@@ -186,19 +188,14 @@ local function makePlate(style)
 				local bend = math.noise(i * 0.043, j * 0.061, 4.35)
 				shade = 173 + 35 * grain + 38 * math.cos(arc * 11 + bend * 8) + 50 * bend + 44 * arc
 			elseif style == -1 then
-				-- Fine fibres and wider, slightly wavy locks share one atlas.
-				local u = i + 2.8 * math.sin(j * 0.047 + i * 0.063) + 0.7 * math.sin(0.13 * j)
-				local fiber = math.sin(u * 2.7 + 0.12 * math.sin(j * 0.22))
-				local lock = math.sin(u * 0.46 + 0.43 * math.sin(j * 0.093))
-				shade = 182
-					+ 22 * lock
-					+ 24 * fiber
-					+ 15 * math.sin(u * 1.41)
-					+ 24 * grain
-					+ 17 * math.cos(u * 0.173 + 0.04 * j)
-				if j == 0 then
-					shade = 249
-				end
+				-- The atlas runs along the groom. Break up both the widths
+				-- and the sheen of fibres without sampling noise per frame.
+				local drift = math.noise(0.022 * i, 0.012 * j, 5.41)
+				local u = i + 5.3 * drift + 0.94 * math.sin(0.08 * j + 0.065 * i)
+				local group = math.noise(u * 0.088, j * 0.019, 0.41)
+				local filament = math.noise(0.56 * u, j * 0.016, 4.7)
+				local glint = math.max(0, filament + 0.43 * group)
+				shade = 187 + 60 * group + 66 * filament + 18 * grain + 31 * glint - 14 * drift
 			elseif y < 0.08 then
 				local blush = edge(1 - ((x - 0.158) / 0.105) ^ 2 - ((y + 0.113) / 0.072) ^ 2)
 				warm = blush * (9 + 6 * grain)
@@ -379,6 +376,10 @@ local function data(head)
 end
 
 local function move(face, name, offset)
+	if face[name] == offset then
+		return
+	end
+	face[name] = offset
 	local frame = CFrame.new(offset * face.scale)
 	for _, bone in face.bones[name] do
 		bone.Transform = frame
@@ -420,27 +421,48 @@ function Face.step(head, clock, dt, worldTarget, still)
 				face.changed = true
 			end
 		end
-		move(face, "Arc", v(0, p[2], 0))
-		move(face, "Interne", v(0, p[3], 0))
-		move(face, "Levre", v(0, p[4], 0))
-		move(face, "Sourire", v(0, p[5], 0))
 	end
 	local shut = if still then 0 else blink(clock, face.seed)
-	local lid = p[1] + (1 - p[1]) * shut
-	if face.lid ~= lid then
-		move(face, "Haut", v(0, -lid * 0.0195 * face.opening, 0))
-		move(face, "Bas", v(0, lid * 0.0135 * face.opening, 0))
-		face.lid = lid
+	-- Only the relaxed pose has a breathing cycle. Action expressions
+	-- interpolate from the actual resting pose, including its last offsets.
+	local seed = face.seed
+	local phase = clock + (seed % 89) * 0.141
+	local relax = if still
+		then 0
+		else (face.relax or 0) + ((if target == poses.focus then 1 else 0) - (face.relax or 0)) * (1 - math.exp(
+			-11 * dt
+		))
+	face.relax = relax
+	local breath = smooth(0.42 + 0.55 * math.sin(phase * (1.42 + 0.034 * (seed % 9)))) * relax
+	local lift = smooth(0.5 + 0.51 * math.sin(phase * 0.86) + 0.22 * math.sin(phase * 2.13)) * relax
+	move(face, "Arc", v(0, p[2] + lift * 0.0026, 0))
+	move(face, "Interne", v(0, p[3] + lift * 0.0014 - shut * 0.0007, 0))
+	move(face, "Levre", v(0, p[4] - breath * 0.00235, 0))
+	move(face, "Sourire", v(0, p[5] + lift * 0.0022, 0))
+
+	-- Irregular fixation holds, seeded in absolute time for scrubbing.
+	local gaze = Vector3.zero
+	if not still then
+		local beat = math.floor(phase * (0.62 + 0.041 * (seed % 10)) + 0.185 * math.sin(phase * 1.94))
+		local fixation = beat * 2.399 + seed % 53
+		gaze = v(0.0061 * math.sin(fixation) * math.cos(beat * 0.83), 0.0025 * math.sin(fixation * 1.38), 0)
 	end
-	local glance = math.tanh(5 * math.sin(clock * 1.21 + face.seed))
-	local gaze = if still then Vector3.zero else v(0.005 * glance, 0.002 * math.cos(clock * 1.69), 0)
 	if worldTarget and not still then
 		local q = head.CFrame:PointToObjectSpace(worldTarget)
 		if q.Magnitude > 0.1 and -q.Z > 0.15 * q.Magnitude then
 			gaze = v(math.clamp(q.Unit.X * 0.021, -0.013, 0.013), math.clamp(q.Unit.Y * 0.012, -0.005, 0.005), 0)
 		end
 	end
-	face.gaze = if still then gaze else face.gaze:Lerp(gaze, 1 - math.exp(-24 * dt))
+	face.gaze = if still or (face.gaze - gaze).Magnitude < 0.00002
+		then gaze
+		else face.gaze:Lerp(gaze, 1 - math.exp(-32 * dt))
+	local aperture = p[1] - face.gaze.Y * 4.5
+	local lid = aperture + (1 - aperture) * shut
+	if face.lid ~= lid then
+		move(face, "Haut", v(0, -lid * 0.0195 * face.opening, 0))
+		move(face, "Bas", v(0, lid * 0.0135 * face.opening, 0))
+		face.lid = lid
+	end
 	-- Put the catchlight behind both lids for the closed part of a blink.
 	local closed = smooth((shut - 0.32) / 0.50)
 	move(face, "Regard", face.gaze * (1 - closed) + v(0, 0, 0.016 * closed))
@@ -626,6 +648,8 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 	end
 	animated(head, traits, "Paupières et lèvres", "skin", Geometry.relief, skin)
 	animated(head, traits, "Expression", "features", Geometry.features, Color3.new(1, 1, 1))
+	-- The face animates even when the editor hides the haircut.
+	head:SetAttribute("FaceSeed", identity)
 	local hue = hair:Lerp(Color3.fromRGB(54, 39, 30), 0.08)
 	if style == 57 or style == 34 or (style >= 17 and style <= 32) or style == 99 then
 		hue = hair:Lerp(skin, if traits.sections then 0.038 elseif style == 57 then 0.245 else 0.123)
@@ -685,7 +709,6 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 		remote:SetAttribute("BroadcastLayer", true)
 		crop:SetAttribute("BroadcastLayer", true)
 	end
-	head:SetAttribute("FaceSeed", identity)
 	return head
 end
 return table.freeze(Face)

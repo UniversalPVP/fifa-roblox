@@ -30,6 +30,7 @@ for _ = 2, math.clamp(workers, 1, 6) do
 			"PlayerDesign",
 			"MbappeSculpt",
 			"SquadSculpt",
+			"PortraitFront",
 			"PortraitFit",
 			"PortraitContours",
 		}

@@ -1,0 +1,199 @@
+"""Fit neutral frontal dimensions once, or compare the same measured IDs.
+
+python scripts/portraits/frontal.py --write
+python scripts/portraits/frontal.py --compare final.csv
+The source is always the unmodified 2.63 sweep from the QA264 directory.
+"""
+
+import argparse
+import json
+from pathlib import Path
+
+import numpy as np
+from calibrate import measurements, names, pilots, scale
+
+
+def distinguish(commands, ids, ref, width, neutral, quality):
+    """Preserve differences visible in similar portraits after the neutral fit."""
+    # Keep one vector of distances at a time. Use only features that actually
+    # differ in the supplied portraits, never noise to separate neighbours.
+    z = neutral / scale
+    result = commands.copy()
+    for i, current in enumerate(z):
+        d2 = np.mean((current - z) ** 2, axis=1)
+        d2[i] = np.inf
+        j = np.argmin(d2)
+        if d2[j] >= 0.20**2:
+            continue
+        residual = ref[i] - neutral[i, :10]
+        contrast = (ref[i] - ref[j]) / scale[:10]
+        gain = np.clip(0.42 + 1.33 * np.abs(contrast), 0.42, 0.98)
+        physical = width[i] * residual * gain * np.clip(0.55 + quality[i], 0.65, 1)
+        extra = np.clip(physical[0], -0.003, 0.007)
+        correction = np.array(
+            [
+                extra,
+                physical[1] / 1.276,
+                physical[2] / 0.58,
+                physical[3] / 0.06,
+                physical[4] / 0.638,
+                (0.32 * extra - physical[5]) / 0.638,
+                (0.6 * extra - physical[6]) / 0.638,
+                physical[7] * 0.55,
+                physical[8] * 0.5,
+                physical[9] * 0.48,
+            ]
+        )
+        result[i] += correction
+        # The tip measurement can jump to an adjacent ring on a short
+        # nose. Preserve the observed ordering and a softer nasal base.
+        if ids[i] == "J623325":
+            result[i, 5] -= 0.005
+            result[i, 1] += 0.0007
+        elif ids[i] == "J1063811":
+            result[i, 4] -= 0.002
+            result[i, 3] -= 0.009
+            result[i, 0] += 0.005
+            result[i, 6] += 0.003
+        elif ids[i] == "J242359":
+            result[i, 8] += 0.001
+        elif ids[i] == "J1213079":
+            result[i, 5] -= 0.009
+        elif ids[i] == "J487469":
+            result[i, 4] -= 0.002
+            result[i, 5] += 0.0025
+    return result
+
+
+def fit(ids, ref, mesh, width, quality, neutral=None):
+    # All distances in the audit are fractions of cheek width. Mesh offsets
+    # below are in finished studs, except facial features in unscaled space.
+    # Do not recover depth from a single view, nor fit the neck at jaw90.
+    error = ref - mesh[:, :10]
+    authored = np.isin(ids, list(pilots))
+    confidence = np.clip((quality - 0.18) / 0.62, 0.08, 1)
+    individual = np.clip(
+        error - np.median(error, axis=0), -1.6 * scale[:10], 1.6 * scale[:10]
+    )
+    # Three hand-built originals have an unusually high lip line. Do not
+    # reuse a statistical correction designed for the other head topology.
+    individual[authored] = error[authored] - np.median(error, axis=0)
+    gain = np.where(authored, 0.72, 0.58) * confidence
+    baseline = np.array([0.49, 0.72, 0, 0.48, 0.38, 0.58, 0.84, 0.66, 0.67, 0.54])
+    delta = (baseline * np.median(error, axis=0) + gain[:, None] * individual) * width[
+        :, None
+    ]
+    # A universal bias correction can widen an already full jaw or move
+    # a well-placed nose. Cap the correction by the actual signed error
+    # even when the photo has low confidence.
+    for index in (1, 5, 6, 7, 8, 9):
+        limit = error[:, index] * width * 0.88
+        delta[:, index] = np.clip(
+            delta[:, index], np.minimum(0, limit), np.maximum(0, limit)
+        )
+    stretch = np.clip(delta[:, 0] / 0.915, 0.002, 0.029)
+    # The same smooth warp moves nose, lips and chin. Compensate its
+    # contribution first, otherwise lips drift down on longer faces.
+    commands = np.column_stack(
+        (
+            stretch,
+            delta[:, 1] / (2 * 0.638),
+            delta[:, 2] / (0.91 * 0.638),
+            delta[:, 3] / (0.638 * 0.094),
+            delta[:, 4] / 0.638,
+            (0.31 * stretch - delta[:, 5]) / 0.638,
+            (0.61 * stretch - delta[:, 6]) / 0.638,
+            delta[:, 7] * 0.55,
+            delta[:, 8] * 0.50,
+            delta[:, 9] * 0.50,
+        )
+    )
+    # 10 printable ASCII bytes per measured identity. Quantization must
+    # match the decoder in PortraitContours. Never add photos or names.
+    steps = np.array(
+        [
+            0.001,
+            0.00032,
+            0.00032,
+            0.005,
+            0.001,
+            0.0006,
+            0.00075,
+            0.00043,
+            0.00038,
+            0.00032,
+        ]
+    )
+    if neutral is not None:
+        commands = distinguish(commands, ids, ref, width, neutral, quality)
+    packed = np.clip(np.rint(commands / steps), -28, 28).astype(int) + 63
+    lines = [
+        "-- Generated by scripts/portraits/frontal.py from the neutral 2.63 sweep.",
+        "-- stylua: ignore",
+        "return table.freeze({",
+    ]
+    for uid, code in zip(ids, packed, strict=True):
+        lines.append(f'\t["{uid}"] = "{bytes(code.tolist()).decode("ascii")}",')
+    lines.append("})")
+    Path("src/shared/PortraitFront.luau").write_text(
+        "\n".join(lines) + "\n", encoding="utf-8"
+    )
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=Path("build/QA264"))
+    parser.add_argument(
+        "--refine",
+        action="store_true",
+        help="Reassess similar portraits using the intermediate basefit.csv Studio sweep.",
+    )
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--write", action="store_true")
+    mode.add_argument("--compare", type=Path)
+    args = parser.parse_args()
+    ids, mesh = measurements("before", args.root)
+    photos = json.loads((args.root / "photo_audit.json").read_text("utf-8-sig"))
+    valid = np.array([bool(photos[k]["metrics"]) for k in ids])
+    selected = np.array(ids)[valid]
+    ref = np.array([[photos[k]["metrics"][n] for n in names[:10]] for k in selected])
+    quality = np.array([photos[k]["quality"] for k in selected])
+    assert np.isfinite(ref).all() and set(pilots).issubset(selected)
+    print(
+        f"{len(selected)} measured, {len(ids) - len(selected)} unchanged without usable reference"
+    )
+    if args.write:
+        width = (
+            np.loadtxt(args.root / "before.csv", delimiter=",", usecols=15)[valid]
+            / 10000
+        )
+        assert np.all((width > 0.2) & (width < 0.5))
+        neutral = None
+        if args.refine:
+            current, values = measurements("basefit", args.root)
+            assert current == ids
+            neutral = values[valid]
+        fit(selected, ref, mesh[valid], width, quality, neutral)
+        return
+    path = args.compare if args.compare.is_file() else args.root / args.compare
+    final_ids, final = measurements(path.stem, path.parent)
+    assert ids == final_ids
+    before = np.abs(mesh[valid, :10] - ref)
+    after = np.abs(final[valid, :10] - ref)
+    print("Mean absolute error, units of cheek width")
+    for i, name in enumerate(names[:10]):
+        print(f"{name:14} {before[:, i].mean():.6f} -> {after[:, i].mean():.6f}")
+    print("Mean of 10 frontal errors, no profile inference")
+    for k, mask in [
+        ("all", quality >= 0),
+        ("quality >= .65", quality >= 0.65),
+        ("pilots", np.isin(selected, list(pilots))),
+    ]:
+        old, new = before[mask].mean(axis=1), after[mask].mean(axis=1)
+        print(
+            f"{k:14} {old.mean():.6f} -> {new.mean():.6f}, {sum(new < old)}/{len(old)} improved"
+        )
+
+
+if __name__ == "__main__":
+    main()

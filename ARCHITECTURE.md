@@ -1,5 +1,13 @@
 # Architecture
 
+## Visages et coiffures · 2.64.0
+
+`PortraitFront` contient dix ajustements compacts par visage mesurable. `PortraitContours` les décode à la construction, sur une copie de la configuration de la tête. Les ajustements des joues et du menton sont appliqués par `FootballerFaceGeometry` sous les pommettes. La limite inférieure du menton se confond souvent avec le cou dans une vue de face, d’où son exclusion de cette calibration. Les portraits sans mesure gardent la géométrie de base. Aucune photo ne charge en match.
+
+`HairFlow` partage l’implantation avec le crâne et varie le sens, la courbure et la terminaison des mèches. `FootballerHair` fait croître les boucles selon la normale locale. Les mèches fines sont réservées au rendu proche. Le grain des mèches utilise une texture réutilisable de 512 × 128.
+
+`FootballerFace.step` anime les fixations, les paupières, les sourcils et la bouche suivant l’horloge et l’identité du joueur. La cible en match garde la priorité. La pose fixe coupe les mouvements secondaires. Le mode d’inspection animé utilise les mêmes os que le match. Les planches de comparaison utilisent la pose neutre. Aucun changement de protocole ou de sauvegarde.
+
 ## Coiffures des effectifs · 2.63.0
 
 Pour chaque identité documentée, `ClubPortraits` consulte `HairProfiles`. La famille choisie sur la photo et douze mesures compactes de l’implantation, du volume et de l’orientation remplacent le choix générique de `PortraitFit`. Les quatre sculptures dédiées préexistantes conservent leurs propres lignes. Les joueurs sans photo gardent leur apparence originale.

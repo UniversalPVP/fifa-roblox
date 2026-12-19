@@ -383,36 +383,91 @@ local function sweepLayer(g, scale, surface, style, family, k, center, part)
 	end
 end
 
--- Loops cut from the crown surface interrupt the smooth outline without
--- raising the fade. Their near and far ends terminate inside the envelope.
-local function curlTips(g, scale, surface, family, k)
-	local count = if family == 6 then 330 else 273
+-- A rounded crown grows outwards along the vault. At the top the normal,
+-- sampling position and length converge, regardless of the meridian.
+local function curlSurface(family, k, fit, distant)
+	local tight, full = family == 6, family == 8
+	local seed = k * 0.871 + (if fit then fit.phase else 0)
+	local width = if fit then fit.width else 0
+	local sides = if fit then fit.side else 0
+	local fullness = if fit then fit.crown.Y else 0
+	local density = if fit then fit.curl else 0
+	local angle = if fit then fit.lean else 0
+	local amount = if tight then 0.027 elseif full then 0.105 else 0.058
+	local top = amount + fullness * (if tight then 0.024 else 0.047)
+	local flank = (if tight then 0.012 elseif full then 0.068 else 0.035)
+		+ (0.024 * width + 0.014 * sides) * (if tight then 0.54 else 1)
+	local spread = if tight then 0.009 elseif full then 0.023 else 0.017
+	local frequency = (if tight then 26 elseif full then 14 else 19) * (1 + density * 0.19)
+	return function(p, a, y, line, fade)
+		local front = math.max(0, cos(a))
+		local delta = y - line
+		local emergence = smooth(delta / (0.024 + 0.32 * fade))
+		local exposed = smooth(delta / (0.105 - front * 0.024))
+		local densityAtEar = smooth((y - 0.026 + 0.064 * front) / 0.181)
+		local weight = exposed * (0.13 + 0.87 * densityAtEar)
+		local normal = v(p.X, math.max(0, y - 0.153), (p.Z - 0.047) * 0.77).Unit
+		local lift = normal.Y * normal.Y
+		local x = math.clamp(p.X * 4.1, -1, 1)
+		local bias = 0
+		if fit then
+			local outer = if x > 0 then fit.crown.X else fit.crown.Z
+			bias = (outer - fullness) * math.abs(x) * 0.031 + angle * x * 0.009
+		end
+		-- World-independent 3D noise keeps the size of a coil consistent
+		-- along the hairline, on the crown and across the nape UV seam.
+		local q = p * frequency
+		local wave = math.noise(q.X + seed, q.Y, q.Z)
+		local tuft = math.noise(q.X * 0.48, q.Y * 0.48, q.Z * 0.48 + seed)
+		local relief = spread * (0.85 * tuft + (if distant then 0.27 else 0.86) * wave)
+		local length = flank + (top - flank) * lift + bias + relief
+		local support = (if distant then 0.009 else 0.004) * emergence - 0.005 * (1 - emergence)
+		local shape = p + normal * (support + weight * math.max(0, length))
+		local shade = 0.65 + weight * (0.07 + 0.28 * tuft + 0.29 * wave)
+		return shape, shade, 1 - emergence, normal, weight
+	end
+end
+
+-- Short paired hooks emerge from the underlayer. Both ends are planted
+-- in the same patch. Their length and profile follow the local fade.
+local function curlTips(g, scale, surface, family, k, fit)
+	local count = if family == 6 then 305 else 282
+	local phase0 = k + (if fit then fit.phase else 0)
+	local base = if family == 6 then 0.008 elseif family == 8 then 0.017 else 0.012
 	for i = 1, count do
-		local seed = i * 12.945 + k
-		local a = i * 2.399963
-		local u = 0.083 + 0.855 * (1 - math.sqrt(i / (count + 1)))
-		local p = surface(a, u)
-		local up = v(sin(a) * (1 - u), 0.15 + u, -cos(a) * (1 - u)).Unit
-		local across = v(cos(a), 0, sin(a))
+		local seed = i * 12.945 + phase0
+		local a = i * 2.399963 + phase0
+		local u = 0.15 + 0.83 * (1 - math.sqrt(i / (count + 1))) + 0.027 * sin(seed * 1.31)
+		local p, shade, _, up, weight = surface(a, u)
+		if weight < 0.27 then
+			continue
+		end
+		local across = up:Cross(v(sin(a), -1, -cos(a))).Unit
 		local side = across * cos(seed) + across:Cross(up) * sin(seed)
 		local orthogonal = side:Cross(up)
-		local radius = (if family == 6 then 0.0085 else 0.012) * (1 + 0.29 * sin(seed * 4.93))
-		local prev
-		for j = 0, 3 do
-			local t = j / 3
-			local phase = t * 3.94
-			local point = p
-				+ (side * cos(phase) + orthogonal * sin(phase)) * radius
-				+ up * (radius * (1.45 * sin(t * math.pi) - 0.65))
-			local width = (side * cos(phase) + orthogonal * sin(phase)) * (radius * 0.41)
-			local value = 0.76 + 0.17 * sin(seed) + 0.08 * cos(phase)
-			local first = g:point((point - width) * scale, value)
-			local last = g:point((point + width) * scale, value * 0.79)
-			if prev then
-				g:face(prev, first, prev + 1, "fiber")
-				g:face(prev + 1, first, last, "fiber")
+		local radius = base * (1 + 0.32 * sin(seed * 4.93)) * weight
+		local turn = 3.9 + 1.06 * cos(seed * 2.7)
+		for thread = 0, 1 do
+			local prev
+			for j = 0, 5 do
+				local t = j / 5
+				local arch = sin(t * math.pi)
+				local phase = t * turn + thread * 0.42
+				local axis = side * cos(phase) + orthogonal * sin(phase)
+				local point = p
+					+ axis * (radius * (0.87 + thread * 0.49))
+					+ up * (radius * ((1.85 - thread * 0.33) * arch - 0.83))
+				local width = (axis - up * (0.52 * cos(phase)))
+					* (radius * (0.33 - thread * 0.18) * (0.38 + 0.62 * arch))
+				local value = shade + 0.08 * sin(seed) + 0.10 * arch
+				local first = g:point((point - width) * scale, value)
+				local last = g:point((point + width) * scale, value * 0.75)
+				if prev then
+					g:face(prev, first, prev + 1, "fiber")
+					g:face(prev + 1, first, last, "fiber")
+				end
+				prev = first
 			end
-			prev = first
 		end
 	end
 end
@@ -536,6 +591,7 @@ local function catalogue(g, scale, style, distant)
 	local lift = math.clamp((head.profileLift or 0) * 12, -1, 1)
 	local hairRoot = head.hairRoots or stations(pattern, style, head)
 	local fit = head.fitHair
+	local curlsAt = if curly then curlSurface(family, k, fit, distant) else nil
 	local function envelope(a, t)
 		local s, c = sin(a), cos(a)
 		local front = math.max(c, 0)
@@ -545,17 +601,15 @@ local function catalogue(g, scale, style, distant)
 		local line = base + (if head.hairRoots then (0.73 + 0.14 * (1 - front)) * fade else 0.42 * fade) + fuzz
 		local y = line + (0.410 - line) * sin(t * math.pi * 0.5)
 		local p = Geometry.skull(head, y, a)
+		if curlsAt then
+			return curlsAt(p, a, y, line, fade)
+		end
 		local loft = math.max(0, sin(math.pi * t))
 		local comb = sin((9 + k) * a + sin(7 * t) * 0.82 + k * t)
 		local swept = if family == 3 or family == 5 then ((s - center) * (1 - t) - 0.51 * part) * 0.045 * t else 0
 		local ridgeLine = if family == 5 then -0.034 * gauss((s - center - 0.3 * t) / 0.095) * front else 0
 		local wave = if family == 3 then 0.012 * sin(17 * t + a * 2 + k) else 0
-		local broad = if style == 57
-			then 0.008
-			elseif family == 8 then 0.060
-			elseif family == 7 then 0.030
-			elseif family == 6 then 0.018
-			else 0.007
+		local broad = 0.007
 		local rim = (
 			0.010
 			- 0.005 * front
@@ -565,28 +619,14 @@ local function catalogue(g, scale, style, distant)
 		local rise = (if distant then 0.008 else 0.004) * t
 			+ radius * (t + loft * (0.31 + 0.46 * front + 0.23 * peak))
 			+ (wave + ridgeLine + 0.006 * comb) * loft
-		if family == 8 then
-			rise += 0.023 * sin(5 * a + 2 * k) * loft
-		end
 		if style == 99 then
 			-- Lift the dense underlayer into the roots without hollowing
 			-- out the temples between individual twists.
 			rim += (0.011 + 0.012 * loft) * loft
 			rise += 0.029 * loft
-		elseif style == 57 then
-			-- A close fade with a raised, tightly coiled crown.
-			local band = math.clamp((y - 0.11 + 0.06 * front) * 10, 0, 1)
-			local ripple = sin(27 * a + 32 * t) * cos(13 * a - 37 * t)
-			rim = (0.007 + band * (0.012 + 0.005 * ripple)) * (1 - t * t)
-			rise = (0.021 * t + 0.016 * loft + 0.010 * ripple * loft) * band
-		elseif family >= 6 and family <= 8 then
-			local ripple = sin(17 * a + 19 * t + k) * cos(8 * a - 25 * t)
-			local texture = (0.010 * ripple + 0.005 * sin(33 * a + 5 * t)) * (1 - t)
-			rim += texture
-			rise += ripple * loft * 0.016
 		end
 		local shade = 0.74 + 0.22 * math.max(0, 1 - t * 7) + 0.16 * comb + 0.054 * sin(43 * a + 5 * t)
-		if family <= 2 or style == 57 then
+		if family <= 2 then
 			shade += 0.17 * (1 - math.min(1, t * 3.1))
 		end
 		if style == 106 or style == 34 then
@@ -608,7 +648,7 @@ local function catalogue(g, scale, style, distant)
 		local delta = y - line
 		local depth = math.clamp(delta / (0.020 + 0.34 * fade), 0, 1)
 		local crown = math.clamp((y + 0.036) / 0.29, 0, 1)
-		local weight = smooth(delta / (if curly then 0.116 else 0.105)) * (0.19 + 0.81 * math.max(front, crown))
+		local weight = smooth(delta / 0.105) * (0.19 + 0.81 * math.max(front, crown))
 		if family <= 5 then
 			local flow = a + t * (0.37 * part - 0.25) + 0.092 * sin(8 * t + a * 2 + k)
 			local crest = cos(15 * flow + k) * 0.64 + 0.36 * sin(26 * flow + 5 * t)
@@ -625,16 +665,12 @@ local function catalogue(g, scale, style, distant)
 		end
 		if fit then
 			local peakY = arc(fit.crown, s)
-			local shorn = family <= 2 or family == 6
-			local factor = if shorn then 0.38 elseif family == 8 then 1.5 else 1
-			local baseLift = if family == 8 then 0.038 elseif family == 3 then 0.018 else 0
+			local factor = if family <= 2 then 0.38 else 1
+			local baseLift = if family == 3 then 0.018 else 0
 			local bump = sin(23 * a + fit.phase + 4 * t) * fit.curl * 0.007
 			local top = fit.crown.Y * t + (peakY + 0.46 * fit.lean * s) * loft * 0.78
 			rise += factor * (0.035 * top + bump * loft + baseLift * t)
 			local bulk = 0.024 * fit.width + 0.016 * fit.side
-			if family == 8 then
-				bulk += 0.037
-			end
 			rim += factor * (bulk + bump) * (1 - 0.62 * front) * loft
 			swept += 0.018 * fit.split * loft * front * factor
 		end
@@ -658,15 +694,15 @@ local function catalogue(g, scale, style, distant)
 	local prev
 	-- Short curls belong to one continuous surface. A field of tuft
 	-- normals avoids isolated hooks and costs fewer triangles than tubes.
-	local tight = not distant and family >= 6 and family <= 8
+	local tight = not distant and curly
 	local crop = not distant and family <= 2
-	local rows = if distant then 6 elseif tight then 33 elseif crop then 25 else 16
-	local columns = if distant then 22 elseif tight then 99 elseif crop then 80 else 56
+	local rows = if distant then 6 elseif tight then 31 elseif crop then 25 else 16
+	local columns = if distant then 22 elseif tight then 88 elseif crop then 80 else 56
 	for i = 0, rows do
 		local blendAt = {}
 		local u = (i / rows) ^ (if distant then 1 else 1.16)
 		local ring = g:ring(columns, function(a, j)
-			local pos, shade, blend = envelope(a, u)
+			local pos, shade, blend, normal, weight = envelope(a, u)
 			blendAt[j + 1] = blend
 			if crop then
 				local bent = a + u * (0.24 + center) - 0.07 * sin(8 * u + a * 3)
@@ -679,10 +715,8 @@ local function catalogue(g, scale, style, distant)
 			if tight then
 				local scaleNoise = if family == 6 then 47 elseif family == 7 then 39 else 34
 				local fibre = math.noise(pos.X * scaleNoise, pos.Y * scaleNoise, pos.Z * scaleNoise)
-				local gain = math.clamp((pos.Y - 0.12 + 0.052 * cos(a)) * 14, 0, 1) * (1 - blend)
-				local n = v(sin(a) * (1 - u), u, -cos(a) * (1 - u)).Unit
-				pos += n * (0.003 + (if family == 6 then 0.017 else 0.022) * fibre) * gain
-				shade *= 1 + 0.59 * fibre * gain
+				pos += normal * ((if family == 6 then 0.009 else 0.014) * fibre * weight)
+				shade *= 1 + 0.40 * fibre * weight
 			end
 			if i == 0 then
 				-- Taper into the cranium, so the first row does not cast a hard shadow.
@@ -708,7 +742,7 @@ local function catalogue(g, scale, style, distant)
 	if not distant and (family <= 5 or family == 12 or family == 13) then
 		sweepLayer(g, scale, envelope, style, family, k, center, part)
 	elseif tight then
-		curlTips(g, scale, envelope, family, k)
+		curlTips(g, scale, envelope, family, k, fit)
 	elseif style == 99 and not distant then
 		feather(g, scale, style, envelope, center - 0.06, 1.05)
 	end
@@ -868,7 +902,7 @@ local function hair(g, style, dir, scale, distant)
 					density = 0.06
 				end
 				local n = v(sin(a) * (1 - t), t, -cos(a) * (1 - t)).Unit
-				local r = if distant then 0.0065 else 0.0015
+				local r = if distant then 0.0065 else 0.0037
 				local tone = 0.52 + 0.05 * math.noise(p.X * 77, p.Y * 63, p.Z * 55)
 				return (p + n * (if i == 0 then -0.008 else r)) * scale, g.ink(tone, 1 - density)
 			end)
@@ -1082,7 +1116,11 @@ function Hair.make(head, color, style, sweep, scale, distant, traits, matchKit)
 					local y = point.Y / scale
 					local u = if sculpt then smooth((y - 0.209) / 0.23) else math.clamp((y - 0.095) / 0.32, 0, 1)
 					local extra = math.max(0, y - 0.420)
-					local rise = math.max(-0.77 * extra, traits.profileLift * u * u * (if sculpt then 0.64 else 1))
+					local fittedCurl = traits.fitHair and style >= 57 and style <= 80
+					local rise = math.max(
+						-0.77 * extra,
+						traits.profileLift * u * u * (if fittedCurl then 0.15 elseif sculpt then 0.64 else 1)
+					)
 					local side = (traits.profilePart or 0) * math.min(0.24, 2 * extra)
 					local padding = (if distant then 0.009 else 0.004) * u
 					local p = point + v(side, rise + padding, 0) * scale
