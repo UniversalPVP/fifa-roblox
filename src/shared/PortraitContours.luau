@@ -229,7 +229,7 @@ end
 function Contours.apply(t, id, d, reference, section)
 	local p = rows[id]
 	if not p and section then
-		p = Squad.contour(section, reference or d)
+		p = Squad.contour(section, reference or d, id)
 		t.sections = section
 	end
 	if not p then

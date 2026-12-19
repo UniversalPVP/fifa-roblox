@@ -35,7 +35,7 @@ local function hairline(style, a)
 end
 
 -- Palette quantization keeps the color table small even at the hairline.
-local function palette(base, skin)
+local function palette(base, skin, fadeToSkin)
 	local inks, roots = {}, {}
 	for i = 0, 30 do
 		local u = i / 30
@@ -43,7 +43,7 @@ local function palette(base, skin)
 			then base:Lerp(Color3.new(), 0.84 * (1 - u / 0.6))
 			else base:Lerp(Color3.fromRGB(248, 227, 190), (u - 0.6) * 0.47)
 		inks[i] = c
-		roots[i] = base:Lerp(skin, u * 0.92)
+		roots[i] = base:Lerp(skin, u * (if fadeToSkin then 1 else 0.92))
 	end
 	return function(value, root)
 		if root and root > 0 then
@@ -366,4 +366,7 @@ function Hair.build(g, scale, style, far, traits, color)
 		tie(g, scale, ink, far)
 	end
 end
+-- Catalogue cuts use the same anatomical stations and pigment ramps.
+Hair.hairline = hairline
+Hair.palette = palette
 return table.freeze(Hair)

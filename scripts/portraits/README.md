@@ -2,7 +2,7 @@
 
 ## Voir et retoucher un joueur
 
-Ouvrir `build/Galerie.rbxl` dans Roblox Studio et lancer **Play**. Le jeu reste dans `build/PleinAxe-v2.60.0.rbxl`. Les deux constructions emploient FootballerModel, FootballerFace, FootballerHair et FootballerKit. Le code de la galerie ne fait pas partie du jeu.
+Ouvrir `build/Galerie.rbxl` dans Roblox Studio et lancer **Play**. Le jeu reste dans `build/PleinAxe-v2.61.0.rbxl`. Les deux constructions emploient FootballerModel, FootballerFace, FootballerHair et FootballerKit. Le code de la galerie ne fait pas partie du jeu.
 
 La galerie propose les mêmes réglages fins que l’atelier de carrière. Les quinze nouveaux champs suivent la couleur de l’iris. Les cinq autres conservent leur place dans les données existantes. Depuis **Coupe**, la flèche précédente mène directement à **Arc des lèvres**.
 
@@ -26,12 +26,22 @@ python scripts/portraits/report.py
 python scripts/portraits/sample_surface.py
 python scripts/portraits/bake_surfaces.py
 rojo build tests/portraits.project.json -o build/Galerie.rbxl
-rojo build -o build/PleinAxe-v2.60.0.rbxl
+rojo build -o build/PleinAxe-v2.61.0.rbxl
 ```
 
 `analyse.py` conserve un relevé par identifiant. Les paramètres numériques de début et fin permettent de reprendre une tranche, par exemple `python scripts/portraits/analyse.py 0 6`. La fin est exclue. Les lectures anciennes sans empreinte sont recalculées au prochain passage. Pour une nouvelle photo, mettre à jour le manifeste, son inventaire et la liste des références manquantes dans une copie de travail. Ne pas modifier le lot d’origine. La collection est verrouillée à 3 899 identifiants et 4 115 inscriptions. Une évolution de ces totaux nécessite une nouvelle vérification des effectifs.
 
 En 2.59, `sample_surface.py` conserve le relevé de chaque visage dans `build/Atelier250/sections`. Seules les photos de face ou suffisamment lisibles contribuent au relief. Les empreintes permettent de reprendre le calcul. En cas de changement de la méthode de mesure, repartir avec un dossier sections vide. Les relevés précédents restent privés.
+
+## Reprendre les ajustements · 2.61
+
+Pour construire la version testée, garder le module `PortraitFit.luau` versionné et construire les deux places avec Rojo. Les scripts suivants servent à refaire une étude avec les références locales. Les mesures intermédiaires dépendent de la géométrie utilisée à chaque passe. Les recréer avec la tête finale peut modifier les résultats.
+
+1. Partir de la galerie 2.60 et conserver `build/QA260/photo_audit.json` et ses mesures Studio `final.csv`. Dans `build/QA261`, copier ces deux fichiers sous les noms `photo_audit.json` et `before.csv`. Les sources des photos doivent rester disponibles pour l’analyse de la pilosité.
+2. Exécuter `python scripts/portraits/facial_hair.py`, éventuellement avec `--cached` si la même analyse existe déjà, puis `python scripts/portraits/hair_match.py`. Contrôler les cas douteux sur les photos. Les retouches individuelles de `edits.json` gardent la priorité sur la génération.
+3. Générer la première passe avec `python scripts/portraits/fit261.py --neutral`. Reconstruire la galerie et mesurer via `tests/studio-portrait-metrics.luau` comme en 2.60. Enregistrer `build/QA261/stage1.csv`. Refaire la passe sans argument pour `stage2.csv`, puis avec `--refine` pour `final.csv`. Ce dernier passage reprend les paires inspectées en 2.61. Vérifier la liste dans `refine` si les données changent.
+4. Capturer les planches suivant le protocole ci-dessous, dans `build/QA261/Envoi`. Reporter l’ordre des gros plans dans `build/QA261/closeups.json`. Définir `$env:PA_WORK = 'build/QA261'`, exécuter `compare_catalogue.py`, `comparatif.py`, `comparatif.py --private`, puis `check_gallery.py`. Après transfert du dossier vérifié, passer `build/PLEIN-AXE-Captures` en argument à ce dernier script. Conserver la page privée hors du dossier d’envoi.
+5. Contrôler les barbes, les moustaches et le relief des oreilles côté serveur avec `tests/studio-portrait-grooming.luau`. Contrôler les deux niveaux de détail avec `tests/studio-roster-sections.luau`. Inspecter également les plans rapprochés dans le match. Les distances géométriques ne déterminent ni la coiffure juste ni la ressemblance perçue.
 
 ## Contrôle des visages · 2.60
 

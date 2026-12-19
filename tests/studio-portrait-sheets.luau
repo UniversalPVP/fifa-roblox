@@ -2,6 +2,40 @@
 -- light. No photo, UI overlay or generated image is used to draw the model.
 local S = game.ReplicatedStorage.PleinAxe
 local Face, P = require(S.FootballerFace), require(S.ClubPortraits)
+-- Keep multiple Studio asset conversions in flight only in the contact
+-- sheet test. Each worker loads unmodified modules into an isolated cache.
+local previous = S:FindFirstChild("GalleryJobs")
+if previous then
+	previous:Destroy()
+end
+local jobs = Instance.new("Folder")
+jobs.Name = "GalleryJobs"
+jobs.Parent = S
+local renderers = { Face }
+local workers = workspace:GetAttribute("SheetWorkers") or 1
+for _ = 2, math.clamp(workers, 1, 6) do
+	local bundle = Instance.new("Folder")
+	bundle.Parent = jobs
+	for _, module in
+		{
+			"FootballerFace",
+			"FootballerHair",
+			"FootballerFaceGeometry",
+			"PortraitHair",
+			"CharacterMesh",
+			"GarmentMesh",
+			"AthletePose",
+			"PlayerDesign",
+			"MbappeSculpt",
+			"SquadSculpt",
+			"PortraitFit",
+			"PortraitContours",
+		}
+	do
+		S[module]:Clone().Parent = bundle
+	end
+	table.insert(renderers, require(bundle.FootballerFace))
+end
 local l = game:GetService("Lighting")
 local gui = game.Players.LocalPlayer.PlayerGui.Galerie
 gui.Enabled = false
@@ -24,7 +58,7 @@ local function render(page, ids, cols, rows, offset)
 		p.Parent = folder
 		return p
 	end
-	local origin = v(offset, 7, 0)
+	local origin = v(offset / 3, 65, 0)
 	local pitch = if cols == 2 then 1.06 else 1.055
 	local high = pitch * rows
 	local wide = high * cam.ViewportSize.X / cam.ViewportSize.Y
@@ -39,7 +73,7 @@ local function render(page, ids, cols, rows, offset)
 		a.Range = 18
 		a.Parent = p
 	end
-	lamp(v(3, 5, -6), 0.78, Color3.fromRGB(255, 244, 234))
+	lamp(v(2, 4, -6), 0.65, Color3.fromRGB(255, 244, 234))
 	lamp(v(-2, 4, 1), 1.55, Color3.fromRGB(185, 221, 255))
 	local pending = {}
 	for index, id in ids do
@@ -55,7 +89,13 @@ local function render(page, ids, cols, rows, offset)
 		local skin = p.skin
 		local hot = math.clamp((skin.R - 0.48) / 0.45, 0, 1)
 		skin = Color3.new(skin.R * (1 - 0.10 * hot), skin.G * (1 - 0.151 * hot), skin.B * (1 - 0.168 * hot))
-		local h = Face.make(m, torso, { skin = skin, hair = p.hair, morph = p.morph }, false, p)
+		local h = renderers[1 + (index - 1) % #renderers].make(
+			m,
+			torso,
+			{ skin = skin, hair = p.hair, morph = p.morph },
+			false,
+			p
+		)
 		m.PrimaryPart = h
 		table.insert(pending, m)
 		if index % 3 == 0 then
@@ -103,10 +143,12 @@ for id in all do
 end
 table.sort(ids)
 l.GlobalShadows = true
-l.Brightness = 1.36
+l.EnvironmentSpecularScale = 0.1
+l.ExposureCompensation = 0.34
+l.Brightness = 1.03
 l.ClockTime = 13.8
-l.Ambient = Color3.fromRGB(142, 147, 157)
-l.OutdoorAmbient = Color3.fromRGB(146, 150, 161)
+l.Ambient = Color3.fromRGB(160, 165, 171)
+l.OutdoorAmbient = Color3.fromRGB(168, 172, 181)
 cam.CameraType = Enum.CameraType.Scriptable
 local function show(page)
 	local f = workspace:FindFirstChild("Planche" .. page)

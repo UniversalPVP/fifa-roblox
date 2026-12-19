@@ -53,7 +53,6 @@ end
 -- A close fade is stubble in the skin chart. No separate rim around
 -- the ear, no radial displacement on the temples or the nape.
 local function closeFade(style)
-	local squad = style <= -9
 	local w, h = 344, 224
 	local size = Vector2.new(w, h)
 	local sheet = Assets:CreateEditableImage({ Size = size })
@@ -79,23 +78,12 @@ local function closeFade(style)
 		local density = if style == -8 then 1.1 elseif style == -5 then 0.67 elseif style == -6 then 0.21 else 0
 		local edge = -0.323 + 0.117 * math.clamp((a - 0.26) / 1.07, 0, 1)
 		local chin = -0.343 + 0.066 * math.clamp((a - 0.19) / 1.13, 0, 1)
-		if squad then
-			-- The roster's hair lives on its own cap. Use four shared
-			-- skin charts for clean, stubble, full and chin-only growth.
-			density = if style == -10
-				then 0.72
-				elseif style == -11 then 1.84
-				elseif style == -12 then 1.72 * math.clamp((0.55 - a) * 7, 0, 1)
-				else 0
-			edge = -0.314 + 0.133 * math.clamp((a - 0.26) / 0.90, 0, 1)
-			chin = -0.346 + 0.119 * math.clamp((a - 0.21) / 1.16, 0, 1)
-		end
 		local u = math.clamp(math.floor(104 + math.sin(math.min(a, 1.56)) * 76), 0, 207)
 		for j = 0, h - 1 do
 			local y = (0.5 - (j + 0.5) / h) * 0.86
 			local grain = rng:NextNumber()
 			local f = math.clamp((y - line + 0.007 * (grain - 0.5)) / spread, 0, 1)
-			local d = if style == -7 or squad then 0 else f * f * (3 - 2 * f)
+			local d = if style == -7 then 0 else f * f * (3 - 2 * f)
 			local k = 2 * (208 * math.floor(j * 208 / h) + u)
 			-- The lowermost rows map to the entire throat. Suppress the
 			-- portrait's high-frequency detail before the UV compression.
@@ -126,7 +114,7 @@ local function closeFade(style)
 				local hairs = lower * upper * math.clamp((1.53 - a) * 3.2, 0, 1)
 				local moustache = math.exp(-((y + 0.196 + 0.037 * a) / 0.017) ^ 2)
 					* math.clamp((0.36 - a) * 8, 0, 1)
-				local strength = density * (if squad then hairs else math.max(hairs, 0.51 * moustache))
+				local strength = density * math.max(hairs, 0.51 * moustache)
 				-- Stop the dots above the compressed underside of the chin.
 				-- Retain a continuous low-frequency tone below it.
 				local dots = math.clamp((y + 0.323) * 30, 0, 1)
@@ -186,7 +174,10 @@ local function makePlate(style)
 			local grain = rng:NextNumber()
 			local shade = 249 + 6 * grain
 			local warm = 0
-			if style == -4 then
+			if j < 10 and (style == -1 or style == -3) then
+				-- Neutral roots for the scalp blend on graded cuts.
+				shade = 249 + 6 * grain
+			elseif style == -4 then
 				shade = 210 + 42 * grain + 15 * math.noise(i * 0.5, j * 0.4, 9)
 			elseif style == -3 then
 				-- Short irregular waves instead of long parallel fibres on
@@ -536,6 +527,9 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 		traits.hairKey ..= "/lift" .. d.hairLift
 	end
 	traits.complexion = skin
+	if traits.sections then
+		traits.key ..= "/beard/" .. traits.fuzz
+	end
 	traits.lineKey = (traits.lineKey or tostring(traits.variant)) .. "/@" .. skin:ToHex()
 	local variant = traits.variant
 	if portrait then
@@ -587,24 +581,36 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 		collar
 	)
 	surface:SetAttribute("PortraitLayer", true)
-	dress(
-		surface,
-		if traits.sections
-			then -9 - beard
-			elseif collar and not traits.bare and style == 57 then -5
-			elseif collar and not traits.bare then (if style == 106 then -7 elseif style == 99 then -8 else -6)
-			elseif d then 4 + beard + 4 * (d.stache - 1) + 12 * (d.marks - 1)
-			else beard
-	)
+	if traits.sections then
+		surface:SetAttribute("VertexPigment", true)
+		-- The facial mask belongs to the skin vertices. Using a second
+		-- editable colour map here erased the pigment on some clients.
+		surface:SetAttribute("Complexion", -9 - beard)
+		require(script.Parent.CharacterMesh).matte(surface)
+	else
+		dress(
+			surface,
+			if collar
+					and not traits.bare
+					and style == 57
+				then -5
+				elseif collar and not traits.bare then (if style == 106
+					then -7
+					elseif style == 99 then -8
+					else -6)
+				elseif d then 4 + beard + 4 * (d.stache - 1) + 12 * (d.marks - 1)
+				else beard
+		)
+	end
 	animated(head, traits, "Paupières et lèvres", "skin", Geometry.relief, skin)
 	animated(head, traits, "Expression", "features", Geometry.features, Color3.new(1, 1, 1))
 	local hue = hair:Lerp(Color3.fromRGB(54, 39, 30), 0.08)
 	if style == 57 or style == 34 or (style >= 17 and style <= 32) or style == 99 then
-		hue = hair:Lerp(skin, if style == 57 then 0.245 else 0.123)
+		hue = hair:Lerp(skin, if traits.sections then 0.038 elseif style == 57 then 0.245 else 0.123)
 	elseif style == 106 then
 		hue = hair:Lerp(Color3.fromRGB(105, 86, 71), 0.39)
 	elseif portrait and style == 13 then
-		hue = skin:Lerp(hair, 0.24)
+		hue = skin:Lerp(hair, if traits.sections then 0.86 else 0.24)
 	end
 	local dir = if (if d then d.base else identity) % 2 == 0 then 1 else -1
 	if actor.hideHair then
@@ -628,7 +634,7 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 		cut.Material = Enum.Material.Plastic
 		cut:SetAttribute("VertexPigment", true)
 	end
-	dress(cut, if curled and groom then -4 elseif curled then -3 else -1)
+	dress(cut, if style == 13 or (curled and groom) then -4 elseif curled then -3 else -1)
 	if actor.matchKit then
 		local remote = Tailor.fit(head, head, "distant/" .. (traits.key or variant), "Visage distant", function(g)
 			Geometry.build(g, traits, factor, true)

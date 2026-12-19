@@ -2,6 +2,35 @@
 -- facial animation layers sample the same local field at construction.
 local Squad = {}
 local abs, clamp = math.abs, math.clamp
+local fits = require(script.Parent.PortraitFit)
+local function adjust(p, code)
+	local function delta(i)
+		local c = code:byte(10 + i)
+		return ((if c >= 97 then c - 61 elseif c >= 65 then c - 55 else c - 48) - 23) / 23
+	end
+	local length, cheek, jaw, chin, base = delta(1), delta(2), delta(3), delta(4), delta(5)
+	p.stretch = clamp(0.012 + 0.031 * length, -0.006, 0.042)
+	p.sideCheek = 0.58 * (p.sideCheek or 0) + 0.014 * cheek
+	p.sideJaw = 0.64 * (p.sideJaw or 0) + 0.018 * jaw
+	p.sideChin = 0.62 * (p.sideChin or 0) + 0.013 * chin
+	p.gonion += 0.004 * jaw + 0.004 * chin
+	p.flat = clamp(p.flat + 0.077 * base, 0.115, 0.42)
+	p.sweep = clamp(p.sweep + 0.15 * base - 0.055 * length, 1.18, 2.2)
+	p.definition *= 0.92 + 0.16 * jaw
+	p.cheekIn *= 0.56
+	p.throatIn += 0.023
+	p.padZ += 0.002 - 0.002 * chin
+	p.mouthY = clamp(p.mouthY + 0.009 * length - 0.015 * delta(6), -0.254, -0.207)
+	p.eye = clamp(p.eye + 0.0038 + 0.0085 * delta(7) + 0.0058 * delta(8), 0.093, 0.132)
+	p.span = clamp(p.span * 1.024 + 0.0076 * delta(9), 0.090, 0.142)
+	p.alaScale *= 1.021 + 0.144 * delta(10)
+	p.mouth = clamp(p.mouth + 0.022 * delta(11), 0.161, 0.275)
+	-- Stretching the midface lowers the nasal tip as well as the lips.
+	p.nasalShift = (p.nasalShift or 0) + 0.0105
+	p.brow -= 0.004
+	p.browBlend *= 0.65
+	p.nose = 1.025 + 0.95 * (p.nose - 1)
+end
 local function unit(x)
 	return clamp((x - 11) / 10, -1, 1)
 end
@@ -9,7 +38,7 @@ end
 -- Encoded page layout: art source, stature source, cm, mass estimate,
 -- four cut offsets, thirteen transverse stations, 15 x 8 relief, optional
 -- original appearance, and 13 offsets from the neutral mesh audit.
-function Squad.contour(key, d)
+function Squad.contour(key, d, id)
 	local function edge(n)
 		return (key:byte(11 + n) - 65) / 23
 	end
@@ -136,6 +165,9 @@ function Squad.contour(key, d)
 		p.nose = clamp(p.nose + 0.16 * offset(12), 0.70, 1.30)
 		p.padZ -= 0.008 * offset(13)
 		p.tipRound += 0.0015 * offset(13)
+	end
+	if fits[id] then
+		adjust(p, fits[id])
 	end
 	return p
 end

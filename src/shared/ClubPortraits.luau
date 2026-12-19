@@ -7,6 +7,7 @@ local fields = require(data.Fields)
 local slots = require(data.Bindings)
 local owners = require(data.Owner)
 local edits = require(script.Parent.PortraitEdits)
+local fits = require(script.Parent.PortraitFit)
 local api = {}
 local cache = setmetatable({}, { __mode = "v" })
 
@@ -68,6 +69,23 @@ function api.get(id)
 	d.beard, d.stache, d.iris = tonumber(raw:sub(15, 15)), tonumber(raw:sub(16, 16)), tonumber(raw:sub(17, 17))
 	local skin, hair = Color3.fromHex(raw:sub(1, 6)), Color3.fromHex(raw:sub(7, 12))
 	local cut = tonumber(raw:sub(13, 14), 16)
+	local fit = fits[uid]
+	if fit then
+		local style = tonumber(fit:sub(1, 2), 16)
+		if style > 0 then
+			cut = style
+		end
+		if fit:byte(3) > 48 then
+			d.stache = fit:byte(3) - 48
+		end
+		if fit:byte(4) > 48 then
+			d.beard = fit:byte(4) - 48
+		end
+		local tint = fit:sub(5, 10)
+		if tint ~= "000000" then
+			hair = Color3.fromHex(tint)
+		end
+	end
 	d.browColor = if hair.R > 0.54 then 4 elseif hair.R > 0.28 then 3 else 2
 	local patch = edits[uid]
 	if patch then

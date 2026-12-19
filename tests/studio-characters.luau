@@ -31,6 +31,7 @@ local report = {
 	portraits = 0,
 	wide = 0,
 	textures = 0,
+	pigmentedFaces = 0,
 	handwear = 0,
 }
 local faces, hairstyles = {}, {}
@@ -73,13 +74,26 @@ for _, actor in players do
 				wide += 1
 			end
 			if part.Name == "Visage sculpté" or part.Name == "Coiffure" then
-				if part:GetAttribute("VertexPigment") then
+				if part.Name == "Visage sculpté" and part:GetAttribute("VertexPigment") then
+					-- The roster paints the beard on vertices. A second colour map masks the pigment.
+					local mat = assert(part:FindFirstChildOfClass("SurfaceAppearance"), actor.Name)
+					assert(
+						part.TextureContent == Content.none
+							and mat.ColorMapContent == Content.none
+							and mat.Color == part.Color
+							and part:GetAttribute("Complexion") == -9 - actor:GetAttribute("BeardStyle"),
+						actor.Name .. " pigment masqué ou teinte incohérente"
+					)
+					report.pigmentedFaces += 1
+				elseif part:GetAttribute("VertexPigment") then
 					assert(part.TextureContent ~= Content.none, "Texture de coiffure absente")
 				else
 					local mat = assert(part:FindFirstChildOfClass("SurfaceAppearance"), part.Name)
 					assert(mat.ColorMapContent ~= Content.none, "Texture absente")
 				end
-				report.textures += 1
+				if part.Name == "Coiffure" or not part:GetAttribute("VertexPigment") then
+					report.textures += 1
+				end
 			end
 			if part:GetAttribute("WovenDetail") then
 				assert(
@@ -128,7 +142,7 @@ end
 assert(
 	report.hems == 22
 		and report.faceBones == 242 + 2 * report.integrated
-		and report.textures == 44
+		and report.textures + report.pigmentedFaces == 44
 		and report.correctives == 88
 		and report.fabric == 22,
 	"Visages ou maillots incomplets"

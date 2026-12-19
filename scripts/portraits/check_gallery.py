@@ -92,6 +92,15 @@ def verify(root):
             key = digest(roi)
             assert key not in fingerprints, (uid, field, "duplicate crop")
             assert np.std(roi.mean(axis=-1)) > 4, (uid, field, "blank")
+            # A failed face colour map can leave the ears, eyes and lips
+            # intact on a black shell. Sample the neck away from the chin.
+            centre = 0.50 if field == "face" else 0.45
+            neck = tile[
+                int(h * 0.845) : int(h * 0.905),
+                int(w * (centre - 0.035)) : int(w * (centre + 0.035)),
+            ]
+            r, _, b = np.median(neck, axis=(0, 1))
+            assert r >= 42 or r - b >= 8, (uid, field, "black surface")
             fingerprints.add(key)
             counters[field] += 1
     assert counters == {"localPhotos": 4056, "face": 3967, "profile": 3967}

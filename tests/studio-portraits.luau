@@ -30,7 +30,15 @@ for slot, key in bindings do
 	assert(owners[key], "Sans fiche " .. key)
 	used[key] = slot
 end
-local function material(part)
+local function material(part, beard)
+	if part.Name == "Visage sculpté" and part:GetAttribute("VertexPigment") then
+		local mat = part:FindFirstChildOfClass("SurfaceAppearance")
+		return mat
+			and mat.Color == part.Color
+			and mat.ColorMapContent == Content.none
+			and part.TextureContent == Content.none
+			and part:GetAttribute("Complexion") == -9 - beard
+	end
 	if part:GetAttribute("VertexPigment") then
 		return part.TextureContent ~= Content.none
 	end
@@ -64,7 +72,7 @@ local function check(id)
 		local finish = time() + 6
 		local function ready()
 			return (model:GetAttribute("SculptPending") or 0) == 0
-				and material(head["Visage sculpté"])
+				and material(head["Visage sculpté"], portrait.morph.beard - 1)
 				and material(head.Coiffure)
 				and head["Visage sculpté"]:FindFirstChild("BaseCou", true)
 				and head["Visage distant"]:FindFirstChild("BaseCou", true)

@@ -3,12 +3,13 @@ Run with the original 2.59 metrics in build/QA260/before.csv. No photo export.""
 
 import argparse
 import json
+import os
 import re
 from pathlib import Path
 
 import numpy as np
 
-work = Path("build/QA260")
+work = Path(os.environ.get("PA_WORK", "build/QA260"))
 data = Path("src/shared/RosterData")
 names = [
     "eyeToChin",
@@ -49,8 +50,8 @@ def read(k):
     return json.loads((work / k).read_text("utf-8-sig"))
 
 
-def measurements(name):
-    lines = (work / f"{name}.csv").read_text("utf-8-sig").splitlines()
+def measurements(name, root=work):
+    lines = (root / f"{name}.csv").read_text("utf-8-sig").splitlines()
     ids = [r.split(",")[0] for r in lines]
     assert len(set(ids)) == len(ids) == 3967
     a = np.array([list(map(float, r.split(",")[1:])) for r in lines]) / 1e4

@@ -14,7 +14,7 @@ import re
 from pathlib import Path, PurePosixPath
 from urllib.parse import quote
 
-WORK = Path("build/QA260")
+WORK = Path(os.environ.get("PA_WORK", "build/QA260"))
 SOURCES = {"A", "S", "O", "pilot"}
 
 
@@ -120,7 +120,12 @@ def main():
         separators=(",", ":"),
         allow_nan=False,
     ).replace("<", "\\u003c")
-    html = TEMPLATE.replace("__PAYLOAD__", payload)
+    before, after = ("2.60", "2.61") if WORK.name == "QA261" else ("2.59", "2.60")
+    html = (
+        TEMPLATE.replace("__BEFORE__", before)
+        .replace("__AFTER__", after)
+        .replace("__PAYLOAD__", payload)
+    )
     output.parent.mkdir(exist_ok=True, parents=True)
     output.write_text(html, encoding="utf-8")
     print(f"{output} · {len(rows)} joueurs · {len(rows) * 2} vues")
@@ -282,7 +287,7 @@ dialog::backdrop{background:#000c}
     <option value="S">Études partielles</option>
     <option value="O">Créations originales</option>
     <option value="pilot">Sculptures dédiées</option>
-    <option value="close">Visages proches en 2.59</option>
+    <option value="close">Visages proches en __BEFORE__</option>
    </select>
    <button id="edits" class="tab" aria-pressed="false">Retouchés</button>
   </div>
@@ -334,7 +339,7 @@ dialog::backdrop{background:#000c}
    <details id="audit" hidden>
     <summary>Comparer les proportions avec la référence</summary>
     <p>Les mesures donnent des proportions pour une largeur de visage de 100. Quand plusieurs photos sont lisibles, la colonne « Photo » les combine. Les profondeurs sont estimées. Une vue de face ne suffit pas à valider le profil.</p>
-    <table><thead><tr><th>Repère</th><th>Photo</th><th>2.59</th><th>2.60</th></tr></thead><tbody id="ratios"></tbody></table>
+    <table><thead><tr><th>Repère</th><th>Photo</th><th>__BEFORE__</th><th>__AFTER__</th></tr></thead><tbody id="ratios"></tbody></table>
     <p>Les largeurs sont mesurées à différentes hauteurs entre les yeux et le bas du menton. La dernière mesure peut inclure une partie du cou sur le modèle. La pose, l’expression et la stylisation du jeu expliquent une partie des écarts.</p>
    </details>
   </article>
@@ -357,6 +362,7 @@ dialog::backdrop{background:#000c}
 "use strict";
 const $=id=>document.getElementById(id);
 const {root,rows}=JSON.parse($("data").textContent);
+if(!rows.some(p=>p.closestBefore))document.querySelector('option[value="close"]').remove();
 $("data").remove();
 const byId=new Map(rows.map(p=>[p.id,p]));
 const types={A:"Relief sur photo",S:"Étude partielle",O:"Création originale",pilot:"Sculpture dédiée"};
@@ -552,7 +558,7 @@ function render(){
   "Sélectionne un visage proche pour comparer les deux modèles. Les rapprochements portent sur la géométrie des visages. Clique sur une vue pour l’agrandir.";
  for(const uid of new Set([selected.closestBefore,...selected.near].filter(Boolean))){
   const p=byId.get(uid);
-  const b=el(near,"button",(uid===selected.closestBefore?"Proche en 2.59 · ":"")+p.label,"tab");
+  const b=el(near,"button",(uid===selected.closestBefore?"Proche en __BEFORE__ · ":"")+p.label,"tab");
   b.title=p.id+" · "+p.club;
   b.setAttribute("aria-pressed",other===p);
   b.onclick=()=>{pinned=null;other=other===p?null:p;render()};

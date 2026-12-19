@@ -1,5 +1,13 @@
 # Architecture
 
+## Coiffures, pilosité et contours · 2.61.0
+
+La clé de portrait reste indépendante du numéro et du club. Pour 3 963 identités, `PortraitFit` conserve 21 caractères par clé. Les deux premiers codent la coupe en hexadécimal, les deux suivants la moustache et la barbe, les six suivants la teinte. Zéro conserve la valeur du catalogue. Onze corrections anatomiques signées terminent la ligne. Les quatre sculptures de référence gardent leurs propres proportions. `ClubPortraits` applique les retouches explicites de `PortraitEdits` en dernier. Les données de carrière et les sauvegardes ne sont pas migrées.
+
+Les limites du front et des tempes déterminent l’implantation des cheveux. Les mèches lointaines sont simplifiées. Le contour de la mandibule et celui de la gorge sont traités séparément. La coque et le lobe de l’oreille suivent la largeur locale. La moustache partage le maillage animé du visage, tandis que le pigment de la barbe suit les sommets de la peau. On évite ainsi une pièce mobile supplémentaire et la superposition d’une deuxième peau.
+
+Les mesures et la recherche des paires proches sont effectuées hors match. Voir le [protocole de la galerie](scripts/portraits/README.md). Aucune photo ni aucun modèle d’analyse n’est chargé par le client Roblox.
+
 ## Ajustement des visages · 2.60.0
 
 Les formes chargées par `ClubPortraits` gardent les 144 caractères initiaux et, pour les fiches supplémentaires, leurs 83 caractères d’apparence. Une couche facultative de 13 caractères encode les corrections signées entre −23 et +23. Les quatre sculptures dédiées ne reçoivent pas cette couche. Les valeurs sont lues une fois par portrait dans `SquadSculpt`. Elles pilotent les contours et les traits aux deux niveaux de détail. Les retouches individuelles de `PortraitEdits` restent prioritaires. Ni le schéma des sauvegardes ni la simulation ne changent.

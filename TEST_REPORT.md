@@ -1,5 +1,31 @@
 # Rapport de tests
 
+## Version 2.61.0 · Cheveux, pilosité et formes du visage · 19 décembre 2026
+
+Les [mesures de Studio](tests/results/studio-2.61.0.json) portent sur la galerie et le jeu local sous Windows. La comparaison part de la 2.60.0, commit `4ebdba7`. Les fichiers de jeu et de galerie livrés sont les constructions Rojo. Les essais utilisent des copies locales.
+
+### Ce qui change
+
+- 2 743 changements de coupe, 36 changements de teinte de cheveux et 1 373 changements de pilosité. Sur 1 002 modifications de moustache, 543 ajoutent une moustache auparavant absente. La barbe change sur 856 portraits. Ces catégories se recoupent. 27 fiches ont reçu une retouche individuelle explicite.
+- L’implantation suit le crâne. Le volume et les mèches sont différenciés sur le front, les côtés et la nuque. La moustache bouge avec la lèvre. Les pigments de barbe sont intégrés aux sommets pour éviter qu’une couche de couleur les recouvre ou noircisse le visage. Le relief des oreilles, les joues et le passage du menton à la gorge ont été repris.
+- 3 963 fiches passent par les nouveaux réglages de contour. Les quatre sculptures dédiées gardent leurs proportions personnelles. Les 3 744 places des 144 équipes utilisent 3 534 identités, avec 433 autres modèles accessibles dans la galerie. Aucun changement de format de sauvegarde.
+
+### Contrôles effectués
+
+1. Studio, galerie locale. 3 967 géométries proches et lointaines contrôlées, zéro doublon des sommets échantillonnés et zéro échec de raccord ou de normale dans les sections mesurées. L’écart maximal de largeur entre les deux niveaux est de 4,74 %. Les rayons passant par les 7 934 pupilles de face au repos ne rencontrent aucune surface de peau devant elles. Les combinaisons de coupe et de pilosité sont vérifiées sur les 3 967 fiches. Le contrôle détaillé porte sur 18 maillages dont 13 moustaches.
+2. Captures Studio de face et de profil. 199 planches, 7 934 vues distinctes, 20 joueurs en gros plan avant et après à cadrage comparable. Les 15 planches concernées par les dernières retouches ont été reprises. Aucun recadrage vide, dupliqué ou avec la surface noire détectée sur les essais intermédiaires. Les 77 alertes de faible visibilité des yeux ou des lèvres et le profil sombre J916708 ont été regardés en vignette. Les traits fins restent peu lisibles dans certaines vues. Les identifiants sont dans le relevé de mesures.
+3. Match rapide lancé depuis le menu de la copie de contrôle, avec l’introduction marquée comme déjà jouée pour cette session de test. Sur dix secondes de jeu, 29 656 observations des 22 joueurs sur 1 348 images, sans rupture du cou détectée. Vérification des 418 maillages, 22 visages pigmentés et 22 coiffures texturées. L’ancien test supposait à tort que toute pièce pigmentée avait une texture de cheveux. Il contrôle maintenant séparément le matériau du visage, la cohérence avec la barbe et la texture de la coupe. Le contrôle des manches et shorts en course passe sur 524 images du joueur H11.
+4. Les deux présentations du replay ont été testées sur des copies des 22 joueurs, avec 110 expressions et 22 clignements. Vidéo muette de 11,27 s sur H05, H08 et H01, avec une caméra de contrôle rapprochée dans le match. Pause puis retour au menu vérifiés. Pas d’erreur ni d’avertissement dans les journaux client et serveur consultés à la fin.
+5. Après le retour au menu, 36 personnages complets supplémentaires chargés et contrôlés, zéro échec. Contrôles de personnalisation, d’annulation et de rétablissement, de la séparation entre carrière et effectifs, de 1 920 variantes de données et de 976 échantillons de raccord sur les quatre témoins. Compilation Luau, Selene, StyLua et Ruff sur les fichiers concernés.
+
+### Interprétation et limites
+
+Les 4 056 photos locales restent hors de l’archive. 3 944 ont alimenté les mesures de 3 508 joueurs dont les quatre sculptures. Pour 3 504 fiches ajustées, l’écart moyen absolu sur 13 proportions passe de 0,050306 à 0,032664 en unités de largeur de visage. L’espacement des yeux, la hauteur de bouche et les largeurs de mâchoire progressent. L’écart augmente légèrement pour la largeur des yeux et pour trois mesures du nez. Les profils calculés à partir d’une seule vue de face restent estimés.
+
+Sur 7 866 561 paires, aucune sous le seuil de proximité standardisée de 0,20, comme en 2.60. Au seuil de 0,25, 250 paires sont proches contre 223 auparavant. La distance entre repères ne garantit pas la ressemblance ni la distinction visuelle. Les 3 967 identités n’ont pas été comparées une par une à l’œil. 58 études sont partielles et 401 créations n’ont pas de photo exploitable. Des implantations encore franches, des reflets et des estimations de densité de barbe restent à peaufiner.
+
+Pas de mesure sur mobile, de match entier, de replay automatique après but ni de test de reconnexion sur cette passe. Les mesures de raccord ne constituent pas un benchmark de performances.
+
 ## Version 2.60.0 · Portraits sur l’ensemble de la liste · 19 décembre 2026
 
 ### Périmètre du contrôle

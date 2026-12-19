@@ -2,11 +2,11 @@
 
 Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en passant d’un footballeur à l’autre depuis une caméra télévisée. L’ordinateur anime les autres joueurs. Les 128 clubs fictifs et 16 sélections partagent quatre architectures de stade. Le centre des Rives accueille les entraînements.
 
-## Tous les effectifs · 2.60.0
+## Tous les effectifs · 2.61.0
 
-Lancez `build/PleinAxe-v2.60.0.rbxl` dans Studio. Les 144 équipes ont 26 joueurs chacune. Les 3 744 places correspondent à 3 534 identités visuelles. Un même joueur en sélection et en club garde son visage et son gabarit. La création du joueur personnel reste indépendante.
+Lancez `build/PleinAxe-v2.61.0.rbxl` dans Studio. Les 144 équipes ont 26 joueurs chacune. Les 3 744 places correspondent à 3 534 identités visuelles. Un même joueur en sélection et en club garde son visage et son gabarit. La création du joueur personnel reste indépendante.
 
-La [galerie locale](scripts/portraits/README.md) permet d’inspecter les 3 967 modèles, dont 433 hors des effectifs jouables. Retrouvez les vues de face et de profil dans `build/PLEIN-AXE-Captures/Comparatif.html`. La version privée `build/QA260/Comparatif-local.html` affiche également les photos disponibles sur le poste. Le jeu garde ses noms fictifs.
+La [galerie locale](scripts/portraits/README.md) permet d’inspecter les 3 967 modèles, dont 433 hors des effectifs jouables. Ouvrez `build/PLEIN-AXE-Captures/A-LIRE.html` pour comparer les cheveux, la pilosité, les oreilles et les proportions de 20 visages entre les deux versions. `Comparatif.html` donne accès à toutes les vues de face et de profil. La version privée `build/QA261/Comparatif-local.html` affiche également les photos disponibles sur le poste. Le jeu garde ses noms fictifs.
 
 ## Gabarits et portraits · 2.58.0
 
