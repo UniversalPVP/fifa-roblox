@@ -415,7 +415,8 @@ function Kit.torso(model, driver, actor, shortColor, width, arms, legs, head)
 		else 1 + ((actor.clubIndex or 1) + (actor.kit or 1) - 1) % 3
 	-- Broad arms and narrow shoulders can occur independently in the editor.
 	local layer = if actor.keeper or gear.layer > 1 then 1.065 else 1
-	local ease = math.max(0, math.ceil((actor.shape.upper * layer / actor.shape.trunk - 1.005) * 20))
+	local minimumEase = if actor.design or actor.keeper or actor.official then 0 else -2
+	local ease = math.max(minimumEase, math.ceil((actor.shape.upper * layer / actor.shape.trunk - 1.005) * 20))
 	local top = Tailor.fit(
 		model,
 		driver,
@@ -453,7 +454,7 @@ function Kit.torso(model, driver, actor, shortColor, width, arms, legs, head)
 end
 -- Y is measured from the elbow or patella. Section weights span the
 -- joint itself, including on the inside of a deeply bent knee.
-local function armShape(g, seam, reach, side)
+local function armShape(g, seam, reach, side, field)
 	local y = Pose.LowerArm / 2
 	g:axis("Coude", v(0, y, 0))
 	g:axis("CoudeFlex", v(0, y, 0))
@@ -478,6 +479,8 @@ local function armShape(g, seam, reach, side)
 		local tip = math.exp(-(r[1] / 0.061) ^ 2)
 		local muscle = math.exp(-((r[1] - 0.17) / 0.11) ^ 2)
 		local tendon = math.exp(-((r[1] + 0.17) / 0.12) ^ 2)
+		-- Taper the muscle bellies without pinching the wrist, elbow or shoulder seam.
+		local taper = if field then 1 - 0.085 * tendon - 0.028 * muscle else 1
 		local radial = math.exp(-((r[1] + 0.194) / 0.123) ^ 2) * math.max(0, side * x - z * 0.57) ^ 3
 		local wrist = math.exp(-((r[1] + 0.383) / 0.038) ^ 2) * math.abs(x) ^ 5
 		local biceps = muscle * math.max(-z, 0) ^ 3
@@ -492,9 +495,9 @@ local function armShape(g, seam, reach, side)
 			ulna += 0.005 * math.sin(96 * r[1] + 1.5 * x) * math.exp(-(r[1] / 0.12) ^ 2)
 		end
 		return v(
-			(r[2] * 0.948 + ulna + 0.006 * muscle) * x + side * (0.006 * tendon - 0.004 * tip),
+			(r[2] * 0.948 + ulna + 0.006 * muscle) * x * taper + side * (0.006 * tendon - 0.004 * tip),
 			y + r[1] + (reach or 0) * math.clamp((r[1] - 0.095) / 0.27, 0, 1),
-			(r[3] * 0.976 + ulna) * z + tip * 0.013 + 0.011 * elbow - 0.009 * muscle - 0.006 * tendon
+			(r[3] * 0.976 + ulna) * z * taper + tip * 0.013 + 0.011 * elbow - 0.009 * muscle - 0.006 * tendon
 		),
 			(if seam then 0.947 else 0.91 + math.sin(r[1] * 94 + 2 * x) * 0.1 * math.exp(-(r[1] / 0.12) ^ 2))
 				- 0.099 * tip
@@ -900,6 +903,10 @@ function Kit.arm(model, arm, forearm, hand, actor, s, width)
 	-- wrist have fixed pivots in this space, even with a fully flexed hand.
 	local gear = actor.gear
 	local long = actor.keeper or gear.layer > 1
+	local field = not actor.keeper and not actor.official and not actor.design
+	local armKey = s
+		.. (if field then "/field" else "")
+		.. (if actor.body and actor.body.arm ~= 0 then "/@" .. actor.morph.arm else "")
 	if not actor.keeper and (gear.tape >= 4 or gear.tape == (if s < 0 then 2 else 3)) then
 		local slim = gear.tape == 5
 		Tailor.fit(
@@ -920,10 +927,10 @@ function Kit.arm(model, arm, forearm, hand, actor, s, width)
 		Tailor.fit(
 			model,
 			forearm,
-			"underSleeve" .. s .. (if actor.body and actor.body.arm ~= 0 then "/@" .. actor.morph.arm else ""),
+			"underSleeve" .. armKey,
 			"Manche longue",
 			function(g)
-				armShape(g, nil, if actor.body then actor.body.arm else 0, s)
+				armShape(g, nil, if actor.body then actor.body.arm else 0, s, field)
 			end,
 			if team then actor.color elseif gear.layer == 3 then ink else chalk,
 			cloth,
@@ -970,14 +977,12 @@ function Kit.arm(model, arm, forearm, hand, actor, s, width)
 			actor,
 			model,
 			forearm,
-			(if actor.matchKit then "pitchArm/" else "arm/")
-				.. s
-				.. (if actor.body and actor.body.arm ~= 0 then "/@" .. actor.morph.arm else ""),
+			(if actor.matchKit then "pitchArm/" else "arm/") .. armKey,
 			"Bras continu",
 			function(g)
 				g:axis("Poignet", v(0, -Pose.LowerArm * 0.5, 0))
 				local wrist = handShape(g, s, false, nil, actor.matchKit)
-				armShape(g, wrist, if actor.body then actor.body.arm else 0, s)
+				armShape(g, wrist, if actor.body then actor.body.arm else 0, s, field)
 			end,
 			actor.skin,
 			skin,

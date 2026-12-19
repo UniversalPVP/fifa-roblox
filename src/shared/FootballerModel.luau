@@ -3,6 +3,7 @@ local FootballerFace = require(script.Parent.FootballerFace)
 local Equipment = require(script.Parent.PlayerEquipment)
 local Design = require(script.Parent.PlayerDesign)
 local Portraits = require(script.Parent.ClubPortraits)
+local Builds = require(script.Parent.ClubBuilds)
 local Kit = require(script.Parent.FootballerKit)
 local Skeleton = require(script.Parent.FootballerSkeleton)
 
@@ -62,6 +63,9 @@ end
 -- Cosmetic dimensions only. A fixed sequence from the appearance seed gives even
 -- reserves without a portrait their own build. Career sliders replace that sequence.
 function FootballerModel.anatomy(actor, seed, breadth, body)
+	if body and body.physique then
+		return body.physique
+	end
 	local d = actor.morph
 	local custom = actor.design ~= nil and d ~= nil
 	local rng = Random.new(seed)
@@ -82,6 +86,12 @@ function FootballerModel.anatomy(actor, seed, breadth, body)
 	local calf = shape("calves")
 	local trunk = math.clamp(frame + 0.094 * rib + 0.041 * strength, 0.865, 1.205)
 	local upper = math.clamp(core + 0.134 * arm + 0.032 * strength, 0.85, 1.2)
+	-- Preserve career sliders, officials and keeper equipment. Suppress
+	-- extreme random arm/shoulder combinations on stock outfield kits.
+	if not custom and not actor.keeper and not actor.official then
+		trunk = math.clamp(frame + 0.043 * rib + 0.018 * strength, 0.89, 1.07)
+		upper = math.clamp(0.916 + (core - 1) * 0.47 + 0.056 * arm + 0.021 * strength, 0.85, math.min(1.02, trunk))
+	end
 	local quad = math.clamp(
 		1.02 + 0.71 * (core - 1) + 0.128 * thigh + 0.041 * strength,
 		0.89,
@@ -155,6 +165,13 @@ function FootballerModel.new(actor, driversOnly: boolean?)
 	local rawSkin = actor.skin
 	local morph = if portrait then portrait.morph else Design.decode(actor.design)
 	local body = if morph then Design.body(morph, if portrait then 1 else actor.bodyBuild) else nil
+	if portrait then
+		local reference = Builds.fit(portrait, body)
+		if reference then
+			model:SetAttribute("ReferenceCm", reference.cm)
+			model:SetAttribute("ReferenceKg", reference.kg)
+		end
+	end
 	if body then
 		actor = table.clone(actor)
 		actor.morph, actor.body = morph, body

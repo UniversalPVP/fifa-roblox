@@ -509,10 +509,8 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 		else (identity % 8) + 1
 	model:SetAttribute("HairStyle", style)
 	local d = actor.morph
-	local traits = Geometry.traits(identity, d)
-	if portrait then
-		Geometry.portrait(traits, d, portrait)
-	elseif d then
+	local traits = Geometry.clubHead(identity, d, portrait)
+	if not portrait and d then
 		-- Career players use the same jaw, eyelid and beard geometry as the roster.
 		-- Include the palette in the key for vertex-coloured features only.
 		traits.sculpt = true
@@ -539,6 +537,9 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 	model:SetAttribute("BeardStyle", beard)
 	local head = Instance.new("Part")
 	head.Name = "Tête"
+	if traits.sculptId then
+		head:SetAttribute("SculptId", traits.sculptId)
+	end
 	head:SetAttribute("Opening", traits.open)
 	head.Size = v(0.557 * traits.cheek, 0.83, 0.775) * factor
 	head.Color = skin

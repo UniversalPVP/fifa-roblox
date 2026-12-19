@@ -1,4 +1,4 @@
--- Client Studio de comparaison. PleinAxe 2.56 à gauche et copie locale des modules 2.57 dans Essai à droite.
+-- Client Studio de comparaison. PleinAxe 2.57 à gauche et copie locale des modules 2.58 dans Essai à droite.
 local rs, run = game.ReplicatedStorage, game:GetService("RunService")
 local gui = game.Players.LocalPlayer.PlayerGui
 if workspace:FindFirstChild("Etude") then
@@ -41,17 +41,28 @@ do
 	b.Color = l[5]
 	b.Range = 8
 end
+local high = scenery(v(0, 209.4, -3.2))
+high.Transparency = 1
+local fill = Instance.new("PointLight")
+fill.Brightness = 1.7
+fill.Range = 8
+fill.Color = Color3.fromRGB(255, 244, 227)
+fill.Parent = high
 local label = Instance.new("ScreenGui")
 label.Parent = gui
 label.IgnoreGuiInset = true
 label.DisplayOrder = 100
 local cam = workspace.CurrentCamera
+local floor = scenery(v(0, 203.96, 0))
+floor.TopSurface = Enum.SurfaceType.Smooth
+floor.Size = v(70, 0.08, 18)
+floor.Color = Color3.fromRGB(28, 48, 53)
 local last, actors = 0, {}
 local versions = {
 	rs.PleinAxe,
 	rs:WaitForChild("Essai"),
 }
-local revisions = { "AVANT    /    2.56", "APRÈS    /    2.57" }
+local revisions = { "AVANT    /    2.57", "APRÈS    /    2.58" }
 local labels, comparisons = {}, {}
 for k, str in revisions do
 	local l = Instance.new("TextLabel")
@@ -81,6 +92,8 @@ end)
 local function pose(dt)
 	local idx = scene:GetAttribute("Index") or 1
 	local bust = scene:GetAttribute("Bust") or 1
+	fill.Enabled = bust >= 3
+	floor.Transparency = if bust >= 3 then 0 else 1
 	local angle = scene:GetAttribute("Angle") or 0
 	local live = scene:GetAttribute("Live")
 	local clock = if live then time() else 0
@@ -104,9 +117,14 @@ local function pose(dt)
 	local dist = 4.06 * bust
 	for k, r in actors[idx] do
 		local s = 3 - k * 2
-		local x = dist * math.tan(math.rad(7.5)) * 0.5 * cam.ViewportSize.X / cam.ViewportSize.Y * s
+		local x = dist
+			* math.tan(math.rad(7.5))
+			* (if bust >= 3 then 0.335 else 0.5)
+			* cam.ViewportSize.X
+			/ cam.ViewportSize.Y
+			* s
 		local rot = CFrame.Angles(0, angle + math.atan(x / dist) + 0.041 * r.preferredLeg, 0)
-		local off = rot:VectorToWorldSpace(r.zero)
+		local off = if bust >= 3 then Vector3.zero else rot:VectorToWorldSpace(r.zero)
 		r.M.stand(r, CFrame.new(x - off.X, 204 - off.Y, -off.Z) * rot, clock)
 		local turn = scene:GetAttribute("Turn") or 0
 		local tilt = scene:GetAttribute("Tilt") or 0
@@ -126,7 +144,8 @@ local function pose(dt)
 		r.F.step(r.head, clock, dt, nil, not live)
 	end
 	cam.FieldOfView = 15
-	local target = v(0, 204 - 0.025 - (bust - 1) * (if comparisons[idx] then 0.1 else 0.49), 0)
+	local target =
+		v(0, if bust >= 3 then 206.0 else 204 - 0.025 - (bust - 1) * (if comparisons[idx] then 0.1 else 0.49), 0)
 	cam.CFrame = CFrame.lookAt(target + v(0, 0.01, -dist), target)
 end
 run:BindToRenderStep("EtudePortraits", Enum.RenderPriority.Last.Value + 41, pose)
@@ -177,7 +196,7 @@ task.spawn(function()
 	end
 	-- Compare different players from the *same* revision at one scale.
 	-- Re-use the exact rigs in the A/B pairs without rebuilding the faces.
-	actors[5], comparisons[5] = { actors[2][2], actors[4][2] }, { "MONTEL   /   2.57", "BARLOW   /   2.57" }
-	actors[6], comparisons[6] = { actors[1][2], actors[3][2] }, { "TORIYAMA   /   2.57", "TORREIRA   /   2.57" }
+	actors[5], comparisons[5] = { actors[2][2], actors[4][2] }, { "MONTEL   /   2.58", "BARLOW   /   2.58" }
+	actors[6], comparisons[6] = { actors[1][2], actors[3][2] }, { "TORIYAMA   /   2.58", "TORREIRA   /   2.58" }
 end)
 return "OK"

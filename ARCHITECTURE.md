@@ -1,5 +1,15 @@
 # Architecture
 
+## Corps de club et visage dédié · 2.58.0
+
+`ClubBuilds.fit` reconnaît les quatre identifiants de portrait avant la création du squelette. L'échelle utilise 182 cm comme référence. Une correction de volume plafonnée à 5 % tient compte de la masse rapportée à la taille, puis les coupes propres à chaque portrait différencient haut du bras, cage thoracique, cuisse et mollet. Le serveur et le rendu partagent l'échelle. Les mesures servent à l'apparence. Elles n'entrent ni dans les statistiques ni dans les collisions. Le réglage manuel de la galerie est relatif au portrait de départ.
+
+Les autres joueurs de champ sans création personnelle gardent leur variété, avec une dispersion réduite pour les épaules et les bras. Les clés des bras longs et courts distinguent la nouvelle forme au coude. Le poignet et les ancrages de manche restent communs. Les gardiens, arbitres et joueurs créés gardent leur coupe existante.
+
+Pour J342229, `FootballerFaceGeometry.clubHead` charge directement `MbappeSculpt`. La surface est définie par des coupes de profondeur et raccordée progressivement au crâne commun. Le repère des paupières, du nez, de la bouche et des cheveux vient du modèle. La création personnelle a priorité sur l'identifiant de club. Pour les quatre portraits, `submental` déplace les anneaux 5 à 12 en hauteur et en profondeur avant le lissage. Les deux niveaux de détail utilisent la même courbe. Ces calculs ont lieu à la construction.
+
+Pour contrôler une nouvelle coupe, exécuter `tests/studio-club-builds.luau` et `tests/studio-portrait-proportions.luau` sur le client. Pour comparer à la version précédente, placer une copie des modules à tester dans `ReplicatedStorage.Essai` et utiliser `tests/studio-profile-comparison.luau`. Un cadrage Bust de 4,45 met les crampons au même niveau.
+
 ## Forme de face et silhouette de profil · 2.57.0
 
 Les quatre entrées de `PortraitContours` dissocient le gabarit vu de face et la ligne mandibulaire vue de côté. Dans `FootballerFaceGeometry.planes`, la hauteur sous l'oreille (`hinge`) et la pente (`rake`) situent cette ligne dans le repère du cou. Une zone en relief et une zone en retrait dessinent la transition entre muscle et gorge selon `definition`. L'atténuation vers l'avant laisse la surface animée de la bouche à sa place. `throatSet` détermine le retrait sous le menton. `tipRound` en arrondit le profil. Ces corrections sont calculées à la construction pour les deux niveaux de détail. Les sommets, le squelette et les données de sauvegarde sont conservés.

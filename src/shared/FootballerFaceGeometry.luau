@@ -2,6 +2,7 @@
 -- facial plane, occipital depth and centre. The mandible climbs towards the ear.
 local Design = require(script.Parent.PlayerDesign)
 local Contours = require(script.Parent.PortraitContours)
+local Sculpt = require(script.Parent.MbappeSculpt)
 local G = {}
 local v = Vector3.new
 local sin, cos, abs, exp = math.sin, math.cos, math.abs, math.exp
@@ -151,9 +152,23 @@ function G.traits(identity, d)
 	end
 	return t
 end
--- Portrait recipes use the same sculpt as the character editor. Their
--- fractional measurements and hair part are specific to club portraits.
+-- Authored models are keyed by identity, not by kit or hairstyle. A
+-- player-created likeness still goes through the independent editor.
+function G.clubHead(identity, d, portrait)
+	local t = if portrait and portrait.uid == Sculpt.id then {} else G.traits(identity, d)
+	if portrait then
+		G.portrait(t, d, portrait)
+	end
+	return t
+end
 function G.portrait(t, d, portrait)
+	if portrait.uid == Sculpt.id then
+		Sculpt.bind(t)
+		t.whisker = portrait.beard
+		t.fade = portrait.beard:Lerp(portrait.skin, 0.39)
+		Contours.apply(t, portrait.uid, d, portrait.baseMorph)
+		return
+	end
 	if d.photo then
 		t.brow = 1 + (d.brows - 11) * 0.031
 		t.profileLift = (d.hairLift - 11) * 0.008
@@ -293,13 +308,17 @@ end
 function G.front(t, x, y)
 	local width, depth, _, center = section(t, y)
 	local theta = math.clamp(x / width, -1, 1)
-	return center - depth * math.max(0, 1 - theta * theta) ^ 0.345 - relief(t, x, y)
+	local z = center - depth * math.max(0, 1 - theta * theta) ^ 0.345 - relief(t, x, y)
+	return if t.sculptId then Sculpt.surface(x, y, z) else z
 end
 function G.skull(t, y, a)
 	local width, depth, rear, center = section(t, y)
 	local sn, cs = sin(a), cos(a)
 	local x = width * sn
 	local z = if cs > 0 then center - depth * cs ^ 0.69 - relief(t, x, y) else center + rear * (-cs) ^ 0.92
+	if t.sculptId and cs > 0 then
+		z = Sculpt.surface(x, y, z)
+	end
 	if t.contour and not t.bare and t.contour.cut == 57 then
 		-- The short crop grows out of the scalp. Its silhouette belongs
 		-- to the same skin, including the first millimetres above the fade.
@@ -686,6 +705,14 @@ local function mandible(g, t, f, distant)
 			- 0.010 * pad
 			+ profile.liftJaw * level * (1 - 0.70 * smooth((i - 10) / 3))
 		local tipZ = r[2] + profile.padZ * pad - profile.tipRound * bell((i - 12.45) / 1.58)
+		-- The sagittal curve is hand drawn between the throat and the
+		-- chin. Carry it around the front, tapering to zero under the ear.
+		-- Offset the neck rings before fairing so all skin normals follow.
+		local arc = profile.submental[i - 4]
+		if arc then
+			tipY += arc[1] * 0.001
+			tipZ += arc[2] * 0.001
+		end
 		if c > 0 then
 			local sweep = c ^ (1.12 + (profile.sweep - 1.12) * pad)
 			sweep += 0.055 * bell((i - 9) / 2.8) * front * side * side * pad

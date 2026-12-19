@@ -30,12 +30,25 @@ end
 -- Compare the chin with the throat in the sagittal plane, independently
 -- of jaw breadth. The posterior skull must not affect these measures.
 local function profile(g, n, bands, id)
+	-- Fixed depths under the chin expose a filled-in throat even when
+	-- the most prominent point of the jaw hasn't moved.
+	local function underside(z)
+		for i = 1, n * 12, n do
+			local p, q = g.points[i].p, g.points[i + n].p
+			if p.Z >= z and q.Z < z then
+				return p:Lerp(q, (z - p.Z) / (q.Z - p.Z)).Y
+			end
+		end
+		error(id .. " missing chin at " .. z)
+	end
 	local throat = section(g, n, -0.256, id)
 	local pad = section(g, n, -0.20, id)
 	local reach = throat.front - pad.front
 	assert(reach > 0, id .. " chin behind throat")
 	return {
 		reach = reach,
+		underChinY = underside(-0.100),
+		slope = (underside(-0.16) - underside(-0.10)) / 0.06,
 		breadth = bands.jaw.width / bands.cheekbone.width,
 		taper = bands.chin.width / bands.jaw.width,
 	}
@@ -120,6 +133,7 @@ local function inspect(r, id)
 	summary.profile = profile(g, 52, summary.close, id)
 	summary.farProfile = profile(wide, 18, summary.far, id)
 	assert(math.abs(summary.profile.reach - summary.farProfile.reach) < 0.012, id .. " profile pop")
+	assert(math.abs(summary.profile.underChinY - summary.farProfile.underChinY) < 0.010, id .. " throat pop")
 	summary.variations = variations(p, id, factor)
 	local skin = W.new()
 	G.relief(skin, t, factor)
@@ -212,6 +226,9 @@ end
 -- Authored contrasts, not a standard applied to the rest of the roster.
 -- Uniform scaling of one head could pass all absolute size checks.
 local a, b, c, d = out[1], out[2], out[3], out[4]
+for _, r in out do
+	assert(r.profile.slope > 0 and r.profile.slope < 0.21, r.id .. " chin / throat arc")
+end
 assert(b.profile.breadth > d.profile.breadth + 0.02, "ENC10 jaw lost its width relative to the cheekbones")
 assert(d.eyeToChin > b.eyeToChin + 0.022, "WES10 lower face is too short relative to ENC10")
 assert(c.profile.breadth > a.profile.breadth + 0.045, "POR09 and ENC11 jaw contours converged")

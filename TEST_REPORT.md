@@ -1,5 +1,39 @@
 # Rapport de tests
 
+## Version 2.58.0 · Bras, carrures et raccord du menton · 19 décembre 2026
+
+### Ce qui change
+
+Le volume du haut du corps variait encore avec le nom et le numéro des joueurs. Toriyama et Torreira avaient la même échelle de 182 cm. Les quatre portraits reçoivent désormais des références fixes de taille et de masse. Les manches suivent la carrure et le relief des avant-bras décroît plus tôt vers le poignet. Les autres joueurs de champ gardent des gabarits variés avec moins d'extrêmes. Les poids sont des références visuelles, sans effet sur la simulation.
+
+| Joueur de PLEIN AXE | Référence | Taille avant et après | Masse retenue | Largeur du bras ou de la manche | Largeur du maillot | Pente sous le menton |
+|---|---|---|---|---|---|---|
+| Kaito Toriyama | Nkunku | 182 → 178 cm | 68 kg | −29,6 % | −20,3 % | 0,338 → 0,168 |
+| Mario Montel | Mbappé | 178 → 178 cm | 75 kg | −14,6 % | −15,8 % | 0,314 → 0,110 |
+| Vasco Torreira | Ronaldo | 182 → 185 cm | 80 kg | −22,4 % | −10,3 % | 0,290 → 0,123 |
+| Joe Barlow | Haaland | 195 → 195 cm | 94 kg | −15,4 % | −6,2 % | 0,268 → 0,139 |
+
+Les mesures proviennent des modèles de match montés dans Studio. On lit la largeur locale X du maillage entier, mise à l'échelle comprise. Pour Toriyama, la mesure porte sur la manche longue. Les autres portent sur le bras continu. Le maillot inclut les manches courtes. Ces valeurs décrivent les maillages, sans prétendre mesurer les tours de bras réels. Les sources des tailles et poids sont dans `ASSET_LICENSES.md`. Pour Haaland, la fiche de la Bundesliga date de sa période à Dortmund.
+
+Le profil suit des coupes indépendantes sous le menton. La pente est mesurée sur la ligne médiane entre les profondeurs −0,10 et −0,16 dans le repère de la tête. Une pente plus faible indique un dessous de menton plus horizontal. La largeur relative de la mâchoire de Montel reste à 84,4 % de la largeur aux pommettes. Son visage bénéficie en plus d'une sculpture directe avec 26 coupes de profondeur indépendantes des curseurs de carrière.
+
+### Vérifications locales
+
+- Banc Studio avec la 2.57.0 (`f08876e`) à gauche et copie des sept modules de la 2.58.0 à droite. Captures face, profil, trois quarts, nuque et buste. Les vues en pied alignent le sol. Les autres comparaisons alignent les têtes.
+- Quatre correspondances d'effectif et quatre échelles identiques entre modèle visible et squelette simplifié. Montel conserve exactement les 2 600 positions testées du maillage de tête quand on change les paramètres génériques. La création personnelle conserve son propre chemin.
+- 32 variations de joues, mâchoire et cou. L'écart maximal de largeur entre les modèles proche et lointain est de 2,90 %. Cinq expressions par portrait. Aucun raccord rompu sur 976 contrôles du banc. Le test d'anatomie a parcouru 3 744 entrées, réserves comprises, 105 valeurs de réglage et 25 codes invalides.
+- Deux onze ENC et WES construits successivement pour comparer les maillages. Chaque version totalise 438 maillages et 481 185 triangles, dont 202 556 pour le plan large. Aucun chargement de secours. Ce comptage ne mesure ni les FPS ni la mémoire.
+- Deux extraits en match rapide dans Studio sur PC, ENC–WES et ENC–POR. Les copies locales ont l'introduction déjà terminée et les équipes présélectionnées. Navigation par Continuer, Jouer et engagement avec la souris. Les sept modules modifiés ont été comparés aux sources dans le client du jeu assemblé par Rojo.
+- Sur ENC–WES, les 22 joueurs et les trois officiels ont 495 maillages chargés, 25 éléments textiles et 523 liaisons contrôlées. Le contrôle du cou sur dix secondes inclut une phase de but. Il totalise 27 566 observations individuelles. Le deuxième match en ajoute 23 298 sur dix secondes. Aucun écart au-delà du seuil de 0,15 stud ni incohérence de visibilité tête et maillot.
+- Caméra de contrôle sur chaque joueur pendant 3,2 secondes en mouvement. L'écart angulaire des attaches des manches et du short reste sous 0,08° sur les quatre essais. L'ourlet libre suit aussi les mouvements du tissu, avec un écart maximal de 3,73°. Les clones de replay passent 22 contrôles en incrustation, 22 en plein écran, 22 clignements et 110 changements d'expression. Ces tests de clones s'exécutent hors de la scène de jeu.
+- Les proportions et mesures de gabarit ont été reproduites à l'identique sur la construction finale. Le test d'identité couvre la priorité de l'éditeur, l'annulation, le rétablissement et la conservation des données après encodage. Retour au menu par Pause puis Retour après chaque essai. Les journaux du client ne présentent ni erreur ni avertissement. StyLua, Selene et compilation Luau passés sur les sources modifiées.
+
+### Portée et limites
+
+31 captures et deux clips muets de 22 et 11 secondes dans `build/PLEIN-AXE-Captures`. Les cadrages de contrôle utilisés pour les gros plans restent dans les tests. Les résultats détaillés sont dans `tests/results/studio-2.58.0.json`.
+
+Quatre gabarits documentés. Seul le visage de Montel a reçu la nouvelle surface sculptée directement. Le rendu reste stylisé et l'appréciation de la ressemblance reste visuelle. Les mesures de raccord portent sur les attaches du modèle et ne garantissent pas l'absence de toute intersection de tissu dans toutes les poses. Pas de rencontre entière, de test sur téléphone, de reconnexion au service de sauvegarde ou de validation de chaque joueur en gros plan.
+
 ## Version 2.57.0 · Profils individualisés · 19 décembre 2026
 
 ### Diagnostic et changements
