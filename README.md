@@ -2,6 +2,10 @@
 
 Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en passant d’un footballeur à l’autre depuis une caméra télévisée. L’ordinateur anime les autres joueurs. Les 128 clubs fictifs et 16 sélections partagent quatre architectures de stade et 3 328 joueurs. Le centre des Rives accueille les entraînements.
 
+## Quatre portraits de face · 2.55.0
+
+Ouvrez `build/PLEIN-AXE-Captures/A-LIRE.html` pour voir les versions 2.54 et 2.55 côte à côte, en lumière fixe puis en mouvement. Dans `Galerie.rbxl`, comparez la ligne du menton, l'oreille et le cou des quatre joueurs ci-dessous. Le nouveau contrôle `tests/studio-portrait-proportions.luau` relève les proportions et vérifie cinq expressions dans Studio. Les autres portraits et la création de carrière conservent leur construction habituelle.
+
 ## Étude des profils · 2.54.0
 
 Cette passe concerne quatre joueurs. Pour comparer le contour du menton et la nuque, ouvrez `build/PLEIN-AXE-Captures/A-LIRE.html`. Dans `Galerie.rbxl`, lancez la lecture puis cherchez Kaito Toriyama, Mario Montel, Vasco Torreira ou Joe Barlow. Le dégradé très court est celui de Mario. En match rapide, Real Encinar contre Westmere City réunit trois de ces profils dans les titulaires du 4-3-3. Vasco joue pour POR.

@@ -1,5 +1,11 @@
 # Architecture
 
+## Visage et expressions · 2.55.0
+
+Les quatre fiches de `PortraitContours` dissocient le relèvement du menton, le volume latéral de la mandibule, le pavillon de l'oreille et les commissures. Dans `FootballerFaceGeometry`, le lissage pondéré par la longueur des segments intervient avant la couture et le calcul des normales. Il conserve les points de la nuque, les repères centraux et les poids de l'attache au torse. Le pavillon rejoint la couche de peau proche, avec ses propres couleurs de sommet. Le grain du visage se fond avant les limites de la projection et la zone comprimée du cou. La coiffure attachée emploie la même projection sans dégradé rasé.
+
+Les lèvres et la cavité utilisent la même répartition entre `Levre` et `Sourire`. Le milieu s'ouvre progressivement et les coins suivent le sourire. Lors d'un ajout à la série, compléter les listes de fiches et de titulaires dans `studio-portrait-proportions`, `studio-profile-seams` et `studio-profile-comparison`. Les mesures sont relatives à la largeur des pommettes du joueur. Elles permettent de surveiller les écarts entre deux versions sans imposer un gabarit commun. Si la topologie change, mettre à jour le repère du neuvième anneau et les deux grilles de lèvres. Le contrôle automatisé doit être accompagné de vues de face, de trois quarts, de profil et de nuque.
+
 ## Étude des profils · 2.54.0
 
 `PortraitContours` identifie uniquement les quatre fiches pilotes par leur identifiant. La clef de cache comprend cet identifiant. `FootballerFaceGeometry` relie col, nuque, dessous du menton et voûte sur une seule peau. La face antérieure rejoint la surface qui porte le bord des lèvres. Les côtés utilisent une interpolation cubique jusqu'au crâne. Pour ces fiches, `FootballerKit` omet le deuxième cou. Les deux niveaux de détail du visage portent `BaseCou` autour de l'attache inverse de la tête. Le niveau proche ajoute `BaseCouFlex` à mi-angle. `FootballerSkeleton` recherche ces surfaces sous la tête pendant la création du cache seulement.

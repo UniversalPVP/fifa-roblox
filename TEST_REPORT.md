@@ -1,5 +1,34 @@
 # Rapport de tests
 
+## Version 2.55.0 · Portraits de face · 19 décembre 2026
+
+### Ce qui change
+
+Les quatre joueurs pilotes gardent leur coiffure et leur identité. Le point bas du menton et l'angle sous l'oreille remontent séparément. La joue conserve du volume. Les normales sont recalculées sur une surface lissée. La réduction du grain dans la partie comprimée de la texture évite des stries le long du cou. Les premiers essais ont montré un bord de pigment rectangulaire, un lobe pointu, une marque à l'intérieur de la paupière et une bouche qui se pliait au milieu. Le dégradé, le relief de l'oreille, les paupières et l'ouverture des lèvres ont été repris avant la dernière série de captures.
+
+| Joueur | Distance verticale yeux–menton par rapport à 2.54 | Largeur mesurée près des pommettes |
+|---|---:|---:|
+| Kaito Toriyama | −9,5 % | +0,3 % |
+| Mario Montel | −8,2 % | +0,9 % |
+| Vasco Torreira | −9,9 % | +3,0 % |
+| Joe Barlow | −9,1 % | +1,4 % |
+
+Le calcul compare les mêmes repères géométriques sur la tête au repos. Il utilise l'axe des yeux et le centre du neuvième anneau de la surface. Les chiffres mesurent le changement, sans établir de norme esthétique.
+
+### Contrôles dans Roblox Studio sur PC
+
+- Chargement des quatre titulaires dans le comparateur local. Version b55a350 à gauche, sources 2.55 à droite. Inspection de 16 paires de vues sous le même éclairage, puis rotation et expressions sur 22 secondes. Le modèle garde un aspect stylisé, surtout autour de la bouche et des yeux en très gros plan.
+- `studio-portrait-proportions` passe les cinq expressions sur les quatre visages. Vérification du sens des rangées de lèvres sur 29 colonnes internes, de l'ouverture centrale et de l'accord des os entre peau et intérieur de la bouche. Les calculs contrôlent la déformation verticale. Ils ne prouvent pas l'absence de toute intersection en 3D.
+- `studio-profile-seams` passe aux deux niveaux de détail. Aucun décalage d'orientation détecté sur les 976 mesures des joueurs et des clones. Le joueur témoin conserve son cou habituel. Dans `studio-portrait-replay`, 22 vignettes, 22 copies de premier plan, 22 clignements et 110 poses ont été vérifiés hors scène.
+- Deux extraits lancés depuis Continuer puis Jouer. Les copies locales de contrôle avaient une introduction déjà validée et les équipes présélectionnées. Real Encinar contre Westmere City puis contre POR, coup d'envoi à la souris. Les quatre identités ont été retrouvées sur le terrain. Le passage entre le modèle distant et détaillé a été contrôlé par rapprochement de la caméra d'inspection. Retour au menu par Pause puis Retour après les deux essais.
+- `studio-neck-live` a validé trois fenêtres de dix secondes à 22 joueurs, dont une passant du coup d'envoi au jeu actif. 1 162, 1 123 puis 1 303 images, soit 78 936 contrôles individuels sans rupture au seuil du test ni divergence de visibilité entre tête et maillot. Le premier relevé ENC–POR a échoué avec « Match incomplet ». Le motif exact n'était pas enregistré. Ce relevé est exclu. Les deux reprises du test ont réussi et le message d'échec indique maintenant les phases et compteurs. Aucune erreur ni alerte relevée dans les historiques clients finaux.
+- Pour ENC–WES, construction successive des mêmes 22 joueurs dans les deux versions sans volume de secours. La somme des triangles hors couches de portrait reste à 202 556. Toutes couches comptées, elle passe de 476 525 à 481 269. Ces comptes ne mesurent ni le nombre d'images par seconde ni la consommation sur téléphone.
+- Contrôles de compatibilité de l'éditeur et des données réussis. 420 pas sur 20 paires de formes, 200 entrées rejetées, 3 566 recettes lues, contrôle des correspondances sur 3 744 emplacements dont 309 génériques, annulation et rétablissement vérifiés. Compilation Luau, Selene, StyLua et deux constructions Rojo. Mesures dans `tests/results/studio-2.55.0.json`.
+
+### Portée
+
+Les deux rencontres sont des extraits. Aucun match entier ni ralenti complet, appareil mobile physique, reconnexion à un serveur publié ou examen visuel exhaustif du catalogue lors de cette passe. Les caméras comparatives et de contrôle ne font pas partie du jeu livré. Les deux vidéos sont muettes.
+
 ## Version 2.54.0 · Profils, nuques et dégradés · 19 décembre 2026
 
 ### Observations et corrections

@@ -1,0 +1,510 @@
+{
+  "version": "2.55.0",
+  "baseline": "b55a350",
+  "date": "2026-12-19",
+  "sha256": "203499B66C0B30C9A3D0616250DA4FFB3A91B0059DB46C87670FDCC6200408C3",
+  "studio": "Studio Windows local. Essai = sources 2.55 avec 2.54 comme témoin. Final = jeu Rojo 2.55. Intro accomplie et équipes présélectionnées uniquement dans les copies de test.",
+  "modules": {
+    "bench": [
+      "PortraitContours:true",
+      "FootballerFaceGeometry:true",
+      "FootballerFace:true"
+    ],
+    "match": [
+      "PortraitContours:true",
+      "FootballerFaceGeometry:true",
+      "FootballerFace:true"
+    ]
+  },
+  "roster": [
+    {
+      "number": 11,
+      "player": "Kaito Toriyama",
+      "key": "J1390649",
+      "slot": 11,
+      "loaded": true,
+      "match": true,
+      "club": "ENC",
+      "cut": 99
+    },
+    {
+      "number": 10,
+      "player": "Mario Montel",
+      "key": "J342229",
+      "slot": 10,
+      "loaded": true,
+      "match": true,
+      "club": "ENC",
+      "cut": 57
+    },
+    {
+      "number": 9,
+      "player": "Vasco Torreira",
+      "key": "S137-07",
+      "slot": 9,
+      "loaded": true,
+      "match": true,
+      "club": "POR",
+      "cut": 34
+    },
+    {
+      "number": 10,
+      "player": "Joe Barlow",
+      "key": "J418560",
+      "slot": 10,
+      "loaded": true,
+      "match": true,
+      "club": "WES",
+      "cut": 106
+    }
+  ],
+  "before": [
+    {
+      "chinY": -0.23899999260902405,
+      "eyeToChin": 0.7678616814052618,
+      "id": "J1390649",
+      "mouthToChin": 0.35436699889321255,
+      "expressions": [],
+      "faceWidth": 0.3236340582370758
+    },
+    {
+      "chinY": -0.2370000034570694,
+      "eyeToChin": 0.7233661839787703,
+      "id": "J342229",
+      "mouthToChin": 0.3465338201168645,
+      "expressions": [],
+      "faceWidth": 0.3336324095726013
+    },
+    {
+      "chinY": -0.24400000274181366,
+      "eyeToChin": 0.8025563970338373,
+      "id": "S137-07",
+      "mouthToChin": 0.347815810768963,
+      "expressions": [],
+      "faceWidth": 0.31642985343933105
+    },
+    {
+      "chinY": -0.2460000067949295,
+      "eyeToChin": 0.7340864085432368,
+      "id": "J418560",
+      "mouthToChin": 0.31004349423744654,
+      "expressions": [],
+      "faceWidth": 0.3510150909423828
+    }
+  ],
+  "after": [
+    {
+      "chinY": -0.21537812054157257,
+      "eyeToChin": 0.6929791881217615,
+      "id": "J1390649",
+      "mouthToChin": 0.2954570897184339,
+      "expressions": {
+        "disappointed": {
+          "gap": 0.0020106414007022982,
+          "checks": 493
+        },
+        "satisfied": {
+          "gap": 0.0071912012808025005,
+          "checks": 493
+        },
+        "focus": {
+          "gap": 0.0005304813385009766,
+          "checks": 493
+        },
+        "protest": {
+          "gap": 0.011261641755700103,
+          "checks": 493
+        },
+        "effort": {
+          "gap": 0.009041401594877235,
+          "checks": 493
+        }
+      },
+      "faceWidth": 0.3245181441307068
+    },
+    {
+      "chinY": -0.21723246574401855,
+      "eyeToChin": 0.6579239332662491,
+      "id": "J342229",
+      "mouthToChin": 0.28460547976990536,
+      "expressions": {
+        "disappointed": {
+          "gap": 0.0019358822396290803,
+          "checks": 493
+        },
+        "satisfied": {
+          "gap": 0.007116441988369748,
+          "checks": 493
+        },
+        "focus": {
+          "gap": 0.00045572221279144287,
+          "checks": 493
+        },
+        "protest": {
+          "gap": 0.011186882372845208,
+          "checks": 493
+        },
+        "effort": {
+          "gap": 0.00896664226355054,
+          "checks": 493
+        }
+      },
+      "faceWidth": 0.33677276968955994
+    },
+    {
+      "chinY": -0.21881665289402008,
+      "eyeToChin": 0.7020964547565113,
+      "id": "S137-07",
+      "mouthToChin": 0.2952338164782316,
+      "expressions": {
+        "disappointed": {
+          "gap": 0.002065373365767287,
+          "checks": 493
+        },
+        "satisfied": {
+          "gap": 0.007245933245867503,
+          "checks": 493
+        },
+        "focus": {
+          "gap": 0.000585213303565979,
+          "checks": 493
+        },
+        "protest": {
+          "gap": 0.011316373720765105,
+          "checks": 493
+        },
+        "effort": {
+          "gap": 0.009096133559942238,
+          "checks": 493
+        }
+      },
+      "faceWidth": 0.325837641954422
+    },
+    {
+      "chinY": -0.2225208878517151,
+      "eyeToChin": 0.6579630758331937,
+      "id": "J418560",
+      "mouthToChin": 0.27048202561228113,
+      "expressions": {
+        "disappointed": {
+          "gap": 0.002079946721459558,
+          "checks": 493
+        },
+        "satisfied": {
+          "gap": 0.007260506253086552,
+          "checks": 493
+        },
+        "focus": {
+          "gap": 0.000599786639213562,
+          "checks": 493
+        },
+        "protest": {
+          "gap": 0.011330946101146044,
+          "checks": 493
+        },
+        "effort": {
+          "gap": 0.009110706734011015,
+          "checks": 493
+        }
+      },
+      "faceWidth": 0.35594138503074646
+    }
+  ],
+  "variation": [
+    {
+      "id": "J1390649",
+      "increaseChinYMillistuds": 23.62,
+      "eyeToChinReductionPercent": 9.5,
+      "widthIncreasePercent": 0.3
+    },
+    {
+      "id": "J342229",
+      "increaseChinYMillistuds": 19.77,
+      "eyeToChinReductionPercent": 8.2,
+      "widthIncreasePercent": 0.9
+    },
+    {
+      "id": "S137-07",
+      "increaseChinYMillistuds": 25.18,
+      "eyeToChinReductionPercent": 9.9,
+      "widthIncreasePercent": 3
+    },
+    {
+      "id": "J418560",
+      "increaseChinYMillistuds": 23.48,
+      "eyeToChinReductionPercent": 9.1,
+      "widthIncreasePercent": 1.4
+    }
+  ],
+  "seams": {
+    "players": [
+      {
+        "player": "Kaito Toriyama",
+        "key": "J1390649",
+        "far": 288,
+        "hair": 17058,
+        "near": 2392
+      },
+      {
+        "player": "Mario Montel",
+        "key": "J342229",
+        "far": 288,
+        "hair": 2340,
+        "near": 2392
+      },
+      {
+        "player": "Vasco Torreira",
+        "key": "S137-07",
+        "far": 288,
+        "hair": 5168,
+        "near": 2340
+      },
+      {
+        "player": "Joe Barlow",
+        "key": "J418560",
+        "far": 288,
+        "hair": 7513,
+        "near": 2340
+      }
+    ],
+    "control": "Ryan Harlock",
+    "broken": 0,
+    "samples": 976,
+    "maximumAngleError": 0
+  },
+  "geometry": {
+    "fixture": "17 vs 9 / 4-3-3. Deux onze assemblés séquentiellement, détail des maillages et non un banc de FPS.",
+    "before": {
+      "elapsed": 5.100630500000989,
+      "total": 476525,
+      "n": 438,
+      "failed": 0,
+      "arms": 29920,
+      "boots": 20768,
+      "wide": 202556,
+      "hair": 9652
+    },
+    "after": {
+      "elapsed": 4.500497799999721,
+      "total": 481269,
+      "n": 438,
+      "failed": 0,
+      "arms": 29920,
+      "boots": 20768,
+      "wide": 202556,
+      "hair": 9652
+    }
+  },
+  "neck": {
+    "durationSecondsPerRun": 10,
+    "fixture": "ENC-WES",
+    "result": {
+      "actors": 22,
+      "neck": 0.00011327090760460123,
+      "wrong": 0,
+      "frames": 1162,
+      "first": [],
+      "bad": [],
+      "seen": {
+        "?": 154,
+        "Playing": 25410
+      },
+      "broken": 0,
+      "calc": 25564,
+      "skull": 0.09268855303525925,
+      "hair": 0.169974222779274
+    },
+    "otherFixture": "ENC-POR",
+    "excluded": "Première prise ENC-POR interrompue par l'assertion Match incomplet (cause exacte non détaillée). Reprise après contrôle de la phase Playing. Les deux relevés suivants ont réussi.",
+    "repeat": [
+      {
+        "actors": 22,
+        "neck": 0.00011640809680102393,
+        "wrong": 0,
+        "frames": 1123,
+        "first": [],
+        "bad": [],
+        "seen": {
+          "?": 22,
+          "Playing": 24684
+        },
+        "broken": 0,
+        "calc": 24706,
+        "skull": 0.09126629680395126,
+        "hair": 0.14694465696811676
+      },
+      {
+        "actors": 22,
+        "neck": 0.0001168820817838423,
+        "wrong": 0,
+        "frames": 1303,
+        "first": [],
+        "bad": [],
+        "seen": {
+          "Playing": 13178,
+          "?": 198,
+          "Kickoff": 15290
+        },
+        "broken": 0,
+        "calc": 28666,
+        "skull": 0.0912664532661438,
+        "hair": 0.1469433307647705
+      }
+    ]
+  },
+  "wide": {
+    "first": {
+      "A10": {
+        "close": 1,
+        "collar": "0, 0, 0, 0.999037921, -0.00173408166, -0.0438210666, -1.90772116e-05, 0.999200583, -0.0399756134, 0.0438553989, 0.0399379879, 0.99823916",
+        "hair": 7513,
+        "key": "J418560",
+        "far": 0,
+        "wideHead": 644,
+        "wideHair": 602,
+        "skin": 5176,
+        "texture": -7
+      },
+      "H11": {
+        "close": 1,
+        "collar": "0, 0, 0, 0.99503839, 0, -0.0994919688, 0, 1, 0, 0.0994919688, 0, 0.99503839",
+        "hair": 17058,
+        "key": "J1390649",
+        "far": 0,
+        "wideHead": 644,
+        "wideHair": 1342,
+        "skin": 5176,
+        "texture": -6
+      },
+      "H10": {
+        "close": 1,
+        "collar": "0, 0, 0, 0.999783874, -0.000862201676, -0.0207692534, 3.117905e-05, 0.999200523, -0.0399792306, 0.0207871348, 0.0399699435, 0.998984694",
+        "hair": 2340,
+        "key": "J342229",
+        "far": 0,
+        "wideHead": 644,
+        "wideHair": 406,
+        "skin": 5188,
+        "texture": -5
+      }
+    },
+    "second": {
+      "A09": {
+        "close": 1,
+        "collar": "0, 0, 0, 0.999980688, 0, -0.00621515512, 0, 1, 0, 0.00621515512, 0, 0.999980688",
+        "hair": 5168,
+        "key": "S137-07",
+        "far": 0,
+        "wideHead": 644,
+        "wideHair": 404,
+        "skin": 5176,
+        "texture": -6
+      },
+      "H11": {
+        "close": 1,
+        "collar": "0, 0, 0, 0.998425901, 0, -0.056087222, 0, 1, 0, 0.056087222, 0, 0.998425901",
+        "hair": 17058,
+        "key": "J1390649",
+        "far": 0,
+        "wideHead": 644,
+        "wideHair": 1342,
+        "skin": 5176,
+        "texture": -6
+      },
+      "H10": {
+        "close": 1,
+        "collar": "0, 0, 0, 0.995251, 0, -0.0973417833, 0, 1, 0, 0.0973417833, 0, 0.995251",
+        "hair": 2340,
+        "key": "J342229",
+        "far": 0,
+        "wideHead": 644,
+        "wideHair": 406,
+        "skin": 5188,
+        "texture": -5
+      }
+    }
+  },
+  "close": {
+    "A09": {
+      "close": 0,
+      "collar": "0, 0, 0, 0.999845326, -0.000826954842, -0.01756531, 1.57207251e-05, 0.998935223, -0.0461351424, 0.0175848007, 0.0461277515, 0.998780847",
+      "hair": 5168,
+      "key": "S137-07",
+      "far": 1,
+      "wideHead": 644,
+      "wideHair": 404,
+      "skin": 5176,
+      "texture": -6
+    },
+    "A10": {
+      "close": 0,
+      "collar": "0, 0, 0, 0.99943912, 0, -0.0334882513, 0, 1, 0, 0.0334882513, 0, 0.99943912",
+      "hair": 7513,
+      "key": "J418560",
+      "far": 1,
+      "wideHead": 644,
+      "wideHair": 602,
+      "skin": 5176,
+      "texture": -7
+    },
+    "H10": {
+      "close": 0,
+      "collar": "0, 0, 0, 0.999769688, -0.000862196088, -0.0214402378, 4.35486436e-06, 0.999200583, -0.0399792492, 0.0214575827, 0.0399699435, 0.998970509",
+      "hair": 2340,
+      "key": "J342229",
+      "far": 1,
+      "wideHead": 644,
+      "wideHair": 406,
+      "skin": 5188,
+      "texture": -5
+    },
+    "H11": {
+      "close": 0,
+      "collar": "0, 0, 0, 0.999958932, 0, -0.00906371977, 0, 1, 0, 0.00906371977, 0, 0.999958932",
+      "hair": 17058,
+      "key": "J1390649",
+      "far": 1,
+      "wideHead": 644,
+      "wideHair": 1342,
+      "skin": 5176,
+      "texture": -6
+    }
+  },
+  "replayClones": {
+    "expressions": 110,
+    "blink": 22,
+    "inset": 22,
+    "full": 22
+  },
+  "relief": {
+    "minDelta": 0.0013699978590011597,
+    "pairs": 20,
+    "steps": 420,
+    "rejected": 200,
+    "recipes": 3566
+  },
+  "identity": {
+    "redo": true,
+    "zone": true,
+    "hair1": 0.4101598858833313,
+    "slots": 3744,
+    "generic": 309,
+    "hair2": 0.4433358907699585,
+    "undo": true,
+    "appearance": true,
+    "isolated": true
+  },
+  "clientWarningsAndErrors": [
+    [],
+    [],
+    []
+  ],
+  "media": {
+    "comparisons": 16,
+    "onPitch": 5,
+    "clipsSeconds": [
+      22.37,
+      11.03
+    ]
+  }
+}

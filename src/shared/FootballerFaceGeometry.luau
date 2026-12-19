@@ -256,7 +256,7 @@ local function relief(t, x, y)
 		* bell((y - t.y - 0.052 - (t.browLevel or 0) + 0.11 * (a - 0.107)) / 0.029)
 	local zygoma = 0.029 * t.cheek * bell((a - 0.164) / 0.073) * bell((y + 0.092 - (t.cheekLevel or 0)) / 0.057)
 	local hollow = (0.013 + (t.hollow or 0)) * bell((a - 0.177) / 0.058) * bell((y + 0.203) / 0.076)
-	local muzzle = 0.028 * bell(a / 0.122) * bell((y - t.lip) / 0.070)
+	local muzzle = (if t.contour then 0.026 else 0.028) * bell(a / 0.122) * bell((y - t.lip) / 0.070)
 	local sulcus = 0.009 * bell((a - 0.022) / 0.012) * bell((y - t.lip - 0.036) / 0.029)
 	local chin = 0.026 * t.chin * bell(a / (0.085 + 0.16 * (t.chinWidth or 0))) * bell((y + 0.358) / 0.048)
 	if t.sculpt then
@@ -276,8 +276,8 @@ local function relief(t, x, y)
 			+ chin
 			+ sulcus * 0.53
 			- socket * 0.79
-			- hollow * 0.63
-			- 0.006 * fold
+			- hollow * (if t.contour then 0.53 else 0.63)
+			- (if t.contour then 0.0042 else 0.006) * fold
 			- 0.005 * lower
 			- 0.004 * canthus
 	end
@@ -385,11 +385,101 @@ local function skin(t, p)
 		- front * (0.185 * hollow + 0.101 * lower + 0.094 * side + 0.30 * nose + 0.17 * lip + 0.091 * cheek + 0.091 * fold + 0.114 * glabella)
 		- 0.12 * jaw
 		- 0.08 * smooth((x - 0.205) * 14)
+	if t.contour then
+		local commissure = bell((x - t.mouth * 0.48) / 0.018) * bell((y - t.lip) / 0.013)
+		local chinFold = bell((y - t.lip + 0.044) / 0.013) * bell(x / 0.06)
+		value -= front * (0.081 * commissure + 0.061 * chinFold + 0.082 * glabella + 0.10 * lower + 0.057 * fold + 0.038 * cheek)
+	end
 	return Color3.new(
 		value,
 		value - 0.078 * warm * front - 0.027 * lower,
 		value - 0.091 * warm * front - 0.024 * hollow
 	)
+end
+-- Map a teardrop-shaped pinna from its hollow toward the rim, then
+-- turn the helix into the scalp. The lobule has no rolled edge.
+local function pinna(g, s, t, f)
+	local c = t.contour
+	local height = math.clamp(t.ear, 0.96, 1.10)
+	local spread = math.clamp(t.earTilt, -0.018, 0.018)
+	local temple = Contours.width(c, -0.063)
+	local prev
+	for _, row in
+		{
+			{ 0.048, 0 },
+			{ 0.21, 0 },
+			{ 0.34, 0 },
+			{ 0.46, 0 },
+			{ 0.56, 0 },
+			{ 0.67, 0 },
+			{ 0.76, 0 },
+			{ 0.84, 0 },
+			{ 0.915, 0 },
+			{ 0.98, 0 },
+			{ 1, 0.006 },
+			{ 0.956, 0.015 },
+			{ 0.78, 0.033 },
+			{ 0.43, 0.052 },
+			{ 0.048, 0.060 },
+		}
+	do
+		local radius, back = row[1], row[2]
+		local ring = g:ring(24, function(a)
+			local h, b = cos(a) * radius, s * sin(a) * radius
+			-- The concha lies slightly forward, below the centre of the pinna.
+			local u = b * (0.89 + 0.15 * h) + 0.19 * h - 0.11 * (1 - radius)
+			local lobe = smooth((-h - 0.43) * 2.1)
+			local upper = smooth((h - 0.15) * 1.6)
+			local y = -0.067 + height * (0.090 * h - 0.012 * (1 - radius) + 0.007 * b - 0.001 * lobe)
+			local z = 0.008 + height * (0.058 * u - 0.002 * h - 0.006 * lobe)
+			local rim = bell((radius - 0.903) / 0.105) * (1 - lobe) * smooth((u + 0.88) * 4)
+			local scapha = bell((radius - 0.735) / 0.11) * (1 - lobe)
+			local arch = bell((u - 0.39 + 0.69 * h * h) / 0.18) * bell((h - 0.021) / 0.58)
+			local fork = bell((h - 0.29 + 0.52 * u) / 0.134) * bell((u - 0.04) / 0.41)
+			local canal = bell((u + 0.214) / 0.24) * bell((h + 0.12) / 0.245)
+			local tragus = bell((u + 0.557) / 0.192) * bell((h + 0.147) / 0.20)
+			local base = 0.012
+				+ 0.008 * h
+				+ 0.024 * u
+				- 0.008 * h * h
+				- 0.004 * upper * u
+				- 0.002 * upper
+				+ spread * (0.38 + 0.17 * h)
+			local roll = 0.007 * rim
+				- 0.005 * scapha
+				+ 0.010 * arch
+				+ 0.008 * fork
+				+ 0.009 * tragus
+				- 0.008 * canal
+			local medial = smooth((-u + 0.08) / 0.59)
+			z -= 0.008 * medial * smooth((radius - 0.42) / 0.55)
+			local x = temple
+				+ base
+				+ c.flare
+				- 0.003 * lobe
+				+ roll * (1 - smooth(back / 0.011))
+				- back
+				- 0.014 * medial * smooth((radius - 0.68) / 0.31)
+				+ (0.004 + math.max(0, c.gonion) * 0.48) * medial
+			local value = 0.931
+				+ 0.094 * rim
+				- 0.099 * scapha
+				+ 0.082 * arch
+				+ 0.064 * fork
+				- 0.30 * canal
+				+ 0.052 * tragus
+				- 0.028 * lobe
+			local shade = math.clamp(value + (0.89 - value) * smooth(back / 0.013) - back * 1.4, 0.37, 1)
+			return v(s * x, y, z) * f, Color3.new(shade, shade * 0.944, shade * 0.918)
+		end)
+		if prev then
+			g:sew(prev, ring)
+		else
+			g:cap(ring, false)
+		end
+		prev = ring
+	end
+	g:cap(prev, true)
 end
 local function ear(g, s, f, t)
 	-- Concha, antihelix, recessed scapha, rolled helix and the back of the pinna.
@@ -420,7 +510,7 @@ local function ear(g, s, f, t)
 				Color3.new(r[3], r[3] * 0.87, r[3] * 0.83)
 		end)
 		if prev then
-			g:sew(prev, ring, if t.contour then "pinna" else nil)
+			g:sew(prev, ring)
 		else
 			g:cap(ring, false)
 		end
@@ -444,18 +534,45 @@ local cropped =
 local throat = {
 	{ -0.461, -0.072, -0.461, 0.168, 0.061, -0.461, 0.194, 1, 0.97 },
 	{ -0.404, -0.058, -0.404, 0.155, 0.065, -0.404, 0.190, 1, 0.98 },
-	{ -0.345, -0.062, -0.345, 0.141, 0.064, -0.345, 0.200, 0.99, 0.96 },
-	{ -0.305, -0.060, -0.302, 0.122, 0.063, -0.301, 0.200, 0.93, 0.95 },
-	{ -0.278, -0.060, -0.265, 0.113, 0.061, -0.260, 0.199, 0.79, 0.93 },
-	{ -0.258, -0.067, -0.236, 0.107, 0.057, -0.224, 0.199, 0.60, 0.90 },
-	{ -0.245, -0.080, -0.216, 0.105, 0.052, -0.198, 0.200, 0.40, 0.86 },
-	{ -0.236, -0.108, -0.202, 0.106, 0.045, -0.178, 0.201, 0.24, 0.82 },
-	{ -0.231, -0.139, -0.188, 0.111, 0.038, -0.159, 0.202, 0.13, 0.84 },
+	{ -0.345, -0.062, -0.345, 0.139, 0.064, -0.345, 0.200, 0.99, 0.96 },
+	{ -0.305, -0.060, -0.302, 0.126, 0.063, -0.301, 0.200, 0.93, 0.95 },
+	{ -0.278, -0.060, -0.265, 0.117, 0.061, -0.260, 0.199, 0.79, 0.93 },
+	{ -0.258, -0.067, -0.236, 0.112, 0.057, -0.224, 0.199, 0.60, 0.90 },
+	{ -0.245, -0.080, -0.216, 0.110, 0.052, -0.198, 0.200, 0.40, 0.86 },
+	{ -0.236, -0.108, -0.202, 0.111, 0.045, -0.178, 0.201, 0.24, 0.82 },
+	{ -0.231, -0.139, -0.188, 0.114, 0.038, -0.159, 0.202, 0.13, 0.84 },
 	{ -0.225, -0.16, -0.174, 0.118, 0.031, -0.145, 0.204, 0.06, 0.91 },
 	{ -0.215, -0.176, -0.157, 0.125, 0.025, -0.132, 0.206, 0.02, 0.95 },
 	{ -0.201, -0.183, -0.143, 0.129, 0.022, -0.121, 0.208, 0, 0.96 },
 	{ -0.185, -0.184, -0.133, 0.131, 0.020, -0.112, 0.210, 0, 0.96 },
 }
+-- Fair the underside before computing normals. The profile, collar and
+-- moving lip margins are constrained. A wide kernel on the cheek avoids
+-- a crease at the boundary between the two meridians.
+local function fair(g, rows, n, distant)
+	local points = g.points
+	local cache = table.create(#rows)
+	for j = 1, n do
+		local a = 2 * math.pi * (j - 1) / n
+		a -= 0.61 * sin(a)
+		local cheek = 1 - smooth((cos(a) - 0.43) / 0.48)
+		for _ = 1, (if distant then 1 else 5) do
+			for i = 2, #rows - 1 do
+				local p = points[rows[i][j]].p
+				local l = points[rows[i - 1][j]].p
+				local r = points[rows[i + 1][j]].p
+				local side = smooth((abs(p.X) - 0.039) / 0.058) * smooth((-p.Y - 0.063) / 0.074)
+				local weight = math.max(side, cheek, smooth((-p.Y - 0.171) / 0.040) * 0.65)
+				local d1, d2 = (p - l).Magnitude, (r - p).Magnitude
+				local mid = l:Lerp(r, d1 / (d1 + d2))
+				cache[i] = p:Lerp(mid, weight * (if distant then 0.29 else 0.66))
+			end
+			for i = 2, #rows - 1 do
+				points[rows[i][j]].p = cache[i]
+			end
+		end
+	end
+end
 local function mandible(g, t, f, distant)
 	local warp = g.warp
 	g.warp = nil
@@ -464,14 +581,16 @@ local function mandible(g, t, f, distant)
 	if not distant then
 		g:axis("BaseCouFlex", pivot)
 	end
-	local last
-	local function join(row)
+	local rows = {}
+	local function sew(row, last)
 		if last then
 			g:sew(last, row, if distant then nil else "skin")
 		else
 			g:cap(row, false)
 		end
-		last = row
+	end
+	local function join(row)
+		table.insert(rows, row)
 	end
 	local profile = t.contour
 	local n = if distant then 18 else 52
@@ -482,22 +601,31 @@ local function mandible(g, t, f, distant)
 		local jaw = smooth((i - 6) / 5)
 		local rear = math.max(-c, 0)
 		local side = abs(s)
-		local tendon = 0.005 * bell((side - (0.29 + (i - 3) * 0.10)) / 0.17) * front * (1 - jaw)
+		local tendon = 0.0018 * bell((side - (0.29 + (i - 3) * 0.10)) / 0.17) * front * (1 - jaw)
 		local width = r[4] * (1 + (profile.neck - 1) * (1 - jaw)) + profile.gonion * jaw
-		local x = (width + tendon - 0.004 * bell((i - 8.6) / 2.2)) * s
+		local x = (width + tendon - 0.002 * bell((i - 8.6) / 2.7)) * s
 		local sidePlane = smooth((side - 0.35) / 0.60) * smooth((c + 0.48) / 0.58)
 		x += s * sidePlane * profile.masseter * bell((i - 11.6) / 2.85)
-		local y = r[3] + profile.corner * jaw + sidePlane * 0.008 * bell((i - 9.5) / 2.85)
+		local level = smooth((i - 3) / 6)
+		local y = r[3]
+			+ profile.corner * jaw
+			+ sidePlane * 0.004 * bell((i - 9.5) / 3)
+			+ 0.59 * profile.liftJaw * level
 		local pad = smooth((i - 5) / 4)
-		local tipY = r[1] + profile.padY * pad - 0.010 * pad
+		local tipY = r[1]
+			+ profile.padY * pad
+			- 0.010 * pad
+			+ profile.liftJaw * level * (1 - 0.70 * smooth((i - 10) / 3))
 		local tipZ = r[2] + profile.padZ * pad
 		if c > 0 then
 			local sweep = c ^ (1.12 + (profile.sweep - 1.12) * pad)
+			sweep += 0.055 * bell((i - 9) / 2.8) * front * side * side * pad
 			y += (tipY - y) * sweep
 		else
 			y += (r[6] - y) * rear ^ 1.2
 		end
 		local z = r[5] + (tipZ - r[5]) * front ^ (1 - profile.flat * pad) + (r[7] - r[5]) * rear - tendon
+		z += 0.012 * side ^ 1.4 * front * pad
 		local shade = r[9] + (1 - r[9]) * 0.5 * rear - 0.028 * side ^ 4
 		local w = r[8] * (1 - smooth((i - 4) / 5) * front ^ 2)
 		return v(x, y, z), shade, "BaseCou", w
@@ -548,7 +676,7 @@ local function mandible(g, t, f, distant)
 			local cheek = warp(G.skull(t, 0.055, a) * f)
 			local edge = lower(#throat, a)
 			local u = (y + 0.335) / 0.390
-			local mix = smooth((cos(a) - 0.30) / 0.44)
+			local mix = smooth((cos(a) - 0.34) / 0.44) * (0.63 + 0.37 * smooth((y + 0.315) / 0.055))
 			-- Match the skull tangents rather than averaging coincident
 			-- surfaces at the base of the ear (visible as a horizontal ridge).
 			local h = u * u * (3 - 2 * u)
@@ -560,24 +688,49 @@ local function mandible(g, t, f, distant)
 			local tone = skin(t, p)
 			local blend = mix + (1 - mix) * smooth((y + 0.03) / 0.085)
 			local pt = q:Lerp(raw, blend)
+			pt += v(
+				0,
+				0,
+				-0.013
+					* bell((abs(pt.X) - 0.093) / 0.045)
+					* bell((y + 0.302) / 0.051)
+					* smooth((cos(a) - 0.17) / 0.50)
+			)
+			local rim = smooth((abs(sin(a)) - 0.38) / 0.51)
+				* smooth((y + 0.34) / 0.17)
+				* (1 - smooth((y + 0.12) / 0.18))
+			pt += v((0.005 + profile.masseter * 0.54) * sin(a) * rim, 0, -0.006 * rim * math.max(cos(a), 0))
 			return pt, Color3.new(0.94, 0.93, 0.93):Lerp(tone, blend)
 		end))
 	end
+	fair(g, rows, n, distant)
+	for i, row in rows do
+		sew(row, rows[i - 1])
+	end
 	g.warp = warp
-	return last
+	return rows[#rows]
 end
 
 function G.build(g, t, f, distant)
 	G.custom(g, t, f)
 	-- Continue the chart in depth along the jaw. A flat projection
 	-- stretched a single column of stubble over the entire sideburn.
-	g.project = function(p, chart)
-		if chart == "pinna" then
-			return Vector2.new(0.28, 0.65)
-		end
+	g.project = function(p)
 		local q = p / f - (t.offset or Vector3.zero)
-		if t.contour and not t.bare and t.contour.cut ~= 106 then
-			return G.fadeUV(q)
+		if t.contour and not t.bare then
+			local uv = G.fadeUV(q)
+			if q.Y < -0.28 then
+				return Vector2.new(uv.X, 0.826 + 0.166 * (1 - math.exp((q.Y + 0.28) * 5)))
+			end
+			return uv
+		end
+		if t.contour and q.Y < -0.30 then
+			-- Keep the shirt opening and the entire throat inside the chart.
+			-- Avoid extruding the texture's last row over the neck.
+			local n = smooth((-q.Y - 0.30) * 5)
+			local u = 0.5 + 0.83 * q.X
+			local uv = math.clamp(0.50 + q.X / 0.8, 0.01, 0.99)
+			return Vector2.new(uv + (u - uv) * n, 0.849 + 0.142 * (1 - math.exp((q.Y + 0.30) * 4)))
 		end
 		local side = smooth((q.Z + 0.29) * 4.3)
 		local arc = math.abs(q.X) + side * math.max(0, q.Z + 0.20) * 0.54
@@ -612,7 +765,7 @@ function G.build(g, t, f, distant)
 		last = ring
 	end
 	g:cap(last, true)
-	if distant then
+	if distant or t.contour then
 		return
 	end
 	for _, s in { -1, 1 } do
@@ -640,13 +793,16 @@ local function grid(g, n, rows, fn)
 end
 
 local function eye(t, s, u)
-	local x = s * t.eye + u * t.span * 0.534
+	local x = s * t.eye + u * t.span * (if t.contour then 0.455 else 0.534)
 	local side = s * u
 	local y = t.y + side * (0.003 + (t.tilt or 0)) + 0.0012 * (1 - u * u) * (1 - 1.16 * side)
 	-- The medial corner follows the bridge, the outer corner recedes into
 	-- the temple. Keep the eyelid and the whites on the same curved surface.
-	local center = G.front(t, s * t.eye, t.y) - 0.013
+	local center = G.front(t, s * t.eye, t.y) - (if t.contour then 0.010 else 0.013)
 	local z = center + 0.011 * u * u + 0.006 * side
+	if t.contour then
+		z = math.min(z, G.front(t, x, y) - 0.0055)
+	end
 	z += (G.front(t, x, y) - 0.004 - z) * u ^ 4
 	return x, y, z
 end
@@ -656,6 +812,18 @@ local function aperture(u, side)
 	return math.min(1, math.max(0, 1 - u * u) ^ 0.68 * (1 - 0.125 * side * u))
 end
 local function lips(t, u)
+	if t.contour then
+		local x = u * t.mouth * 0.495
+		local corner = smooth((abs(u) - 0.50) / 0.50)
+		local line = t.lip
+			- 0.0015 * bell(u / 0.21)
+			+ 0.0011 * bell((abs(u) - 0.29) / 0.24)
+			- 0.0022 * u ^ 2
+			+ 0.0008 * u
+			+ corner * t.contour.lipTilt
+		local body = math.max(0, 1 - u * u) ^ 0.87 * (1 - 0.19 * corner)
+		return x, line, G.front(t, x, line) - 0.0032 - 0.0065 * body, corner, body
+	end
 	local x = u * t.mouth * 0.532
 	local y = t.lip
 		- 0.0024 * bell(u / 0.21)
@@ -667,7 +835,16 @@ local function lips(t, u)
 	local corner = math.clamp((abs(u) - 0.43) / 0.57, 0, 1)
 	return x, y, z, corner, math.max(0, 1 - u * u) ^ 0.85
 end
-local function mouthWeight(corner, full, opening)
+local function mouthWeight(corner, full, opening, u)
+	-- Each vertex has one moving bone. Fade to the skull through a neutral
+	-- strip where the lower lip meets the corner, including the oral cavity.
+	if u then
+		local d = abs(u)
+		if d >= 0.775 then
+			return "Sourire", 0.50 * smooth((d - 0.775) / 0.225)
+		end
+		return "Levre", 0.58 * opening * math.max(0, 1 - (d / 0.775) ^ 2) ^ 1.55
+	end
 	if corner > 0.42 then
 		return "Sourire", corner
 	end
@@ -675,6 +852,11 @@ local function mouthWeight(corner, full, opening)
 end
 function G.relief(g, t, f)
 	G.custom(g, t, f)
+	if t.contour then
+		for _, s in { -1, 1 } do
+			pinna(g, s, t, f)
+		end
+	end
 	for _, bone in { "Haut", "Bas", "Levre", "Sourire" } do
 		g:axis(bone, Vector3.zero)
 	end
@@ -686,7 +868,7 @@ function G.relief(g, t, f)
 				local bellows = aperture(u, s)
 				local w = if k == 1 then r else 1 - r
 				y += k * bellows * ((if k == 1 then 0.0185 else 0.0125) * (t.open or 1) + w * 0.030)
-				x += 0.013 * w * u
+				x += (if t.contour then 0.010 else 0.013) * w * u
 				local crease = if k == 1 then 0.0042 + 0.0027 * (t.fold or 0) else 0
 				local depth = z - 0.0065 - 0.002 * bellows + crease * bell((w - 0.66) / 0.19) * bellows
 				local outer = G.front(t, x, y) + 0.004
@@ -696,6 +878,9 @@ function G.relief(g, t, f)
 					elseif w < 0.56 then 0.93
 					elseif k == 1 then 0.53 - 0.09 * (t.fold or 0)
 					else 0.76
+				if t.contour then
+					c = 0.91 + (c - 0.91) * (if k == 1 then 0.82 else 0.44) * (1 - 0.77 * w * abs(u) ^ 4)
+				end
 				return v(x, y, depth + (outer - depth) * w ^ 1.22) * f,
 					Color3.new(c, c * 0.94, c * 0.906),
 					if k == 1 then "Haut" else "Bas",
@@ -704,25 +889,50 @@ function G.relief(g, t, f)
 		end
 	end
 	for _, s in { -1, 1 } do
-		grid(g, 18, { 0, 0.13, 0.37, 0.65, 1 }, function(a, r)
-			local u = 2 * a - 1
-			local x, y, z, corner, full = lips(t, u)
-			local w = if s == 1 then r else 1 - r
-			local bone, weight = mouthWeight(corner, full, if s < 0 then 1 else 0)
-			local bow = if s == 1
-				then 0.017 + (0.0032 + (t.bow or 0)) * bell((abs(u) - 0.225) / 0.232) - 0.0022 * bell(u / 0.14)
-				else 0.023 - 0.004 * u ^ 2
-			y += s * (0.00085 + bow * w * (t.full or 1)) * full
-			local shade = if s == 1 then Color3.new(0.80, 0.63, 0.66) else Color3.new(0.99, 0.82, 0.84)
-			shade = shade:Lerp(Color3.new(0.36, 0.22, 0.22), 0.41 * (1 - w) ^ 6 + 0.13 * corner)
-			if w > 0.45 then
-				shade = shade:Lerp(Color3.new(0.98, 0.92, 0.89), w ^ 3)
+		grid(
+			g,
+			if t.contour then 30 else 18,
+			if t.contour then { 0, 0.074, 0.21, 0.38, 0.55, 0.72, 0.83, 0.94, 1 } else { 0, 0.13, 0.37, 0.65, 1 },
+			function(a, r)
+				local u = 2 * a - 1
+				local x, y, z, corner, full = lips(t, u)
+				local w = if s == 1 then r else 1 - r
+				local bone, weight =
+					mouthWeight(corner, full, if s < 0 then 1 else 0, if t.contour then u else nil)
+				if t.contour then
+					local peak = bell((abs(u) - 0.25) / 0.188)
+					local bow = if s == 1
+						then 0.017 + 0.0028 * peak - 0.0015 * bell(u / 0.185) + (t.bow or 0) * peak
+						else 0.024 - 0.0040 * u * u
+					local arc = 0.00044 + bow * w * t.full
+					y += s * arc * full
+					local skinZ = G.front(t, x, y)
+					local broad = (if s == 1 then 0.0017 else 0.0022) * full
+					local curl = sin(math.pi * w) * broad
+					local depth = z + (skinZ + 0.0017 - z) * w ^ 1.16 - curl + 0.0026 * corner
+					local tone = if s == 1 then Color3.new(0.857, 0.746, 0.742) else Color3.new(1, 0.856, 0.846)
+					local center = tone:Lerp(Color3.new(0.36, 0.20, 0.205), 0.36 * bell(w / 0.164) + 0.04 * corner)
+					local shade = center:Lerp(
+						Color3.new(0.948, 0.887, 0.876),
+						math.max(smooth((w - 0.19) / 0.69), 0.84 * corner)
+					)
+					return v(x, y, depth) * f, shade, bone, weight * (1 - 0.43 * w)
+				end
+				local bow = if s == 1
+					then 0.017 + (0.0032 + (t.bow or 0)) * bell((abs(u) - 0.225) / 0.232) - 0.0022 * bell(u / 0.14)
+					else 0.023 - 0.004 * u ^ 2
+				y += s * (0.00085 + bow * w * (t.full or 1)) * full
+				local shade = if s == 1 then Color3.new(0.80, 0.63, 0.66) else Color3.new(0.99, 0.82, 0.84)
+				shade = shade:Lerp(Color3.new(0.36, 0.22, 0.22), 0.41 * (1 - w) ^ 6 + 0.13 * corner)
+				if w > 0.45 then
+					shade = shade:Lerp(Color3.new(0.98, 0.92, 0.89), w ^ 3)
+				end
+				local depth = z
+					+ (G.front(t, x, y) + 0.004 - z) * w ^ 1.24
+					- (if s == 1 then 0.003 else 0.004) * sin(w * math.pi) * full
+				return v(x, y, depth) * f, shade, bone, weight * (1 - w ^ 1.8)
 			end
-			local depth = z
-				+ (G.front(t, x, y) + 0.004 - z) * w ^ 1.24
-				- (if s == 1 then 0.003 else 0.004) * sin(w * math.pi) * full
-			return v(x, y, depth) * f, shade, bone, weight * (1 - w ^ 1.8)
-		end)
+		)
 	end
 end
 
@@ -789,7 +999,10 @@ function G.features(g, t, f)
 			local u = a * 2 - 1
 			local x, y, z = eye(t, s, u)
 			local b = aperture(u, s)
-			local c = 0.88 - 0.30 * abs(u) ^ 2 - 0.37 * math.max(h, 0) - 0.06 * h ^ 2
+			local c = (if t.contour then 0.764 else 0.88)
+				- 0.30 * abs(u) ^ 2
+				- 0.37 * math.max(h, 0)
+				- 0.06 * h ^ 2
 			local corner = math.max(0, -s * u) ^ 6
 			return v(x, y + b * h * (if h > 0 then 0.0195 else 0.0135) * (t.open or 1), z + 0.003 * h * h) * f,
 				Color3.new(0.80 * c, (0.784 - 0.25 * corner) * c, (0.764 - 0.23 * corner) * c),
@@ -797,6 +1010,9 @@ function G.features(g, t, f)
 				math.abs(h) * b
 		end)
 		local x, y, z = eye(t, s, 0)
+		if t.contour then
+			x -= 0.0028 * s
+		end
 		-- Limbal ring, radial iris, pupil and a corneal catch light.
 		local prev
 		for _, spec in { { 0.001, 0 }, { 0.007, 0 }, { 0.008, 1 }, { 0.014, 2 }, { 0.016, 0 } } do
@@ -839,6 +1055,12 @@ function G.features(g, t, f)
 			local u = a * 2 - 1
 			local px, py, pz = eye(t, s, u)
 			local b = aperture(u, s)
+			if t.contour then
+				return v(px, py + (0.018 * t.open + h) * b, pz - 0.0065) * f,
+					dark:Lerp(t.complexion, 0.33 + 0.42 * abs(u) ^ 4),
+					"Haut",
+					b
+			end
 			return v(px, py + (0.018 * (t.open or 1) + h) * b, pz - 0.010) * f, dark, "Haut", b
 		end)
 		grid(g, 19, { -0.5, 0, 0.5 }, function(a, h)
@@ -878,13 +1100,21 @@ function G.features(g, t, f)
 	-- The muted dental edge emerges as the jaw opens. At rest it tucks
 	-- behind the lip instead of drawing a white line over the mouth.
 	local cavity = rgb(49, 24, 28)
-	grid(g, 18, { 0, 0.44, 0.63, 0.69, 0.88, 1 }, function(a, h)
+	grid(g, if t.contour then 30 else 18, { 0, 0.44, 0.63, 0.69, 0.88, 1 }, function(a, h)
 		local u = 2 * a - 1
 		local x, y, z, corner, full = lips(t, u)
-		local bone, weight = mouthWeight(corner, full, 1 - h)
+		local bone, weight = mouthWeight(corner, full, 1 - h, if t.contour then u else nil)
 		local shade = cavity:Lerp(rgb(107, 51, 48), 0.38 * (1 - h))
-		if h > 0.65 and h < 0.92 then
+		if h > 0.65 and h < 0.92 and t.contour then
+			shade = shade:Lerp(rgb(193, 170, 155), 0.36 * math.max(0, 1 - (u / 0.56) ^ 4))
+		elseif h > 0.65 and h < 0.92 then
 			shade = shade:Lerp(rgb(217, 200, 177), 0.60 * math.max(0, 1 - (u / 0.76) ^ 4))
+		end
+		if t.contour then
+			return v(x, y + (h * 2 - 1) * 0.00057 * full, z + 0.00037 + 0.0025 * full * sin(h * math.pi)) * f,
+				shade,
+				bone,
+				weight
 		end
 		return v(x, y + (h * 2 - 1) * 0.0012 * full, z + 0.0006 + 0.0028 * full * sin(h * math.pi)) * f,
 			shade,

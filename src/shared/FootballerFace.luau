@@ -78,11 +78,30 @@ local function closeFade(style)
 			local y = (0.5 - (j + 0.5) / h) * 0.86
 			local grain = rng:NextNumber()
 			local f = math.clamp((y - line + 0.007 * (grain - 0.5)) / spread, 0, 1)
-			local d = f * f * (3 - 2 * f)
+			local d = if style == -7 then 0 else f * f * (3 - 2 * f)
 			local k = 2 * (208 * math.floor(j * 208 / h) + u)
-			local skin = 254 - buffer.readu8(mask, k) - 6 * grain
-			local warm = buffer.readu8(mask, k + 1)
+			-- The lowermost rows map to the entire throat. Suppress the
+			-- portrait's high-frequency detail before the UV compression.
+			local falloff = math.clamp((y + 0.352) * 14, 0, 1)
+			falloff = falloff * falloff * (3 - 2 * falloff)
+			local skin = 244 + falloff * (7 - buffer.readu8(mask, k) - 6 * (grain - 0.5))
+			local warm = 2 + falloff * (buffer.readu8(mask, k + 1) - 2)
 			local fine = math.noise(0.38 * i, 0.41 * j, 19)
+			-- Pigment and pores live on the skin, never on a lighting plane.
+			if y < 0.21 and y > -0.31 and a < 1.6 then
+				local x = math.sin(a) * 0.304
+				local blush = math.exp(-((x - 0.15) / 0.085) ^ 2 - ((y + 0.119) / 0.076) ^ 2)
+				local lid = math.exp(-((x - 0.103) / 0.066) ^ 2 - ((y + 0.057) / 0.024) ^ 2)
+				local beard = math.clamp((-y - 0.195 + 0.13 * x) * 10, 0, 1)
+				local patches = math.noise(i * 0.103, j * 0.122, 4)
+				local pores = 7 * fine + 3 * patches - 12 * grain ^ 10
+				local gate = math.clamp((1.6 - a) * 1.42, 0, 1)
+					* math.clamp((y + 0.31) * 12, 0, 1)
+					* math.clamp((0.21 - y) * 8, 0, 1)
+				gate = gate * gate * (3 - 2 * gate)
+				skin -= gate * (beard * (4 + 9 * grain ^ 4) + lid * 10 - pores)
+				warm = math.clamp(warm + gate * (blush * (8 + 5 * patches) + lid * 3), 0, 30)
+			end
 			local shade = math.clamp(
 				skin * (1 - d)
 					+ d * (if style == -5 then 32 + 46 * grain + 41 * fine else 29 + 21 * grain + 29 * fine)
@@ -428,7 +447,9 @@ local function animated(head, t, label, key, draw, tint)
 	part.CastShadow = false
 	-- Keep the vertex palette (pupils, brows, whiskers and lip contours).
 	-- A colour map here would replace those colours with a flat material.
-	if t.sculpt then
+	if t.contour then
+		require(script.Parent.CharacterMesh).matte(part)
+	elseif t.sculpt then
 		part.Material = Enum.Material.Plastic
 	end
 	part:SetAttribute("PortraitLayer", true)
@@ -537,7 +558,7 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 				and not traits.bare
 				and style == 57
 			then -5
-			elseif collar and not traits.bare and style ~= 106 then -6
+			elseif collar and not traits.bare then (if style == 106 then -7 else -6)
 			elseif d then 4 + beard + 4 * (d.stache - 1) + 12 * (d.marks - 1)
 			else beard
 	)

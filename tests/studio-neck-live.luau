@@ -70,7 +70,7 @@ until os.clock() - start > 10
 t:Disconnect()
 assert(
 	result.actors == 22 and result.seen.Playing and result.calc == result.actors * result.frames,
-	"Match incomplet"
+	"Match incomplet " .. game.HttpService:JSONEncode(result)
 )
 assert(result.broken == 0, game.HttpService:JSONEncode(result))
 return result
