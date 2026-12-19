@@ -61,7 +61,7 @@ def prepare(data, private):
     for item in data:
         row = {
             k: item.get(k) or ""
-            for k in ("id", "name", "club", "code", "role", "also", "source")
+            for k in ("id", "name", "club", "code", "role", "also", "source", "groom")
         }
         uid = row["id"]
         if not re.fullmatch(r"[a-zA-Z0-9_-]+", uid) or uid in ids:
@@ -120,9 +120,11 @@ def main():
         separators=(",", ":"),
         allow_nan=False,
     ).replace("<", "\\u003c")
-    before, after = {"QA261": ("2.60", "2.61"), "QA262": ("2.61", "2.62")}.get(
-        WORK.name, ("2.59", "2.60")
-    )
+    before, after = {
+        "QA261": ("2.60", "2.61"),
+        "QA262": ("2.61", "2.62"),
+        "QA263": ("2.62", "2.63"),
+    }.get(WORK.name, ("2.59", "2.60"))
     html = (
         TEMPLATE.replace("__BEFORE__", before)
         .replace("__AFTER__", after)
@@ -278,7 +280,7 @@ dialog::backdrop{background:#000c}
   <div class="row">
    <label id="search" style="flex:1">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="M15 15l6 6"/></svg>
-    <input id="q" type="search" aria-label="Rechercher par nom, club ou identifiant" placeholder="Nom, équipe, identifiant…" autocomplete="off">
+    <input id="q" type="search" aria-label="Rechercher par nom, club, coupe ou identifiant" placeholder="Nom, club, coupe, ID…" autocomplete="off">
    </label>
    <button id="listToggle" class="tab" aria-expanded="false" aria-controls="catalogue">Liste</button>
   </div>
@@ -372,7 +374,7 @@ const number=n=>n.toLocaleString("fr-FR");
 const fold=s=>s.toLowerCase().normalize("NFD").replace(/\p{M}/gu,"").replace(/œ/g,"oe").replace(/[^a-z0-9\p{Letter}]+/gu," ").trim();
 for(const p of rows){
  p.label=p.reference||p.name||p.id;
- p.query=fold([p.label,p.name,p.id,p.code,p.club,p.role,p.also].join(" "));
+ p.query=fold([p.label,p.name,p.id,p.code,p.club,p.role,p.also,p.groom].join(" "));
 }
 $("edition").textContent=(root?"Photos locales":"Vues 3D")+"  ·  "+number(rows.length)+" joueurs";
 const pageSize=48;
@@ -428,7 +430,7 @@ function select(p,refresh=false){
  if(!p)return;
  reveal();
  $("name").textContent=p.label;
- $("identity").textContent=[p.id,p.role,p.changed?"Retouché":""].filter(Boolean).join("   /   ");
+ $("identity").textContent=[p.id,p.role,p.groom||(p.changed?"Retouché":"")].filter(Boolean).join("   /   ");
  $("club").textContent=[p.reference&&p.name,p.club,p.also].filter(Boolean).join("   ·   ");
  $("position").textContent=number(i+1)+" / "+number(choices.length);
  $("prev").disabled=$("next").disabled=choices.length<2;

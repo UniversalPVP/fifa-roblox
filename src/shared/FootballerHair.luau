@@ -1,6 +1,7 @@
 local Geometry = require(script.Parent.FootballerFaceGeometry)
 local Garment = require(script.Parent.GarmentMesh)
 local PortraitHair = require(script.Parent.PortraitHair)
+local Flow = require(script.Parent.HairFlow)
 local Hair = {}
 local v = Vector3.new
 local sin, cos, abs = math.sin, math.cos, math.abs
@@ -294,13 +295,14 @@ end
 local function sweepLayer(g, scale, surface, style, family, k, center, part)
 	local sculpt = g.scalp and g.scalp.contour
 	local curtain = sculpt and sculpt.curtains
-	local longFringe = sculpt and sculpt.fringe
+	local fit = g.scalp and g.scalp.fitHair
+	local longFringe = (sculpt and sculpt.fringe) or (fit and fit.category == "f")
 	local short = family < 3 or family > 5
 	local periphery = if short then 68 else 109
 	local n = if short then 96 else 156
 	local steps = if short then 4 else 8
 	for i = 1, n do
-		local seed = i * 19.713 + k
+		local seed = i * 19.713 + k + (if fit then fit.phase else 0)
 		local a = if i <= periphery
 			then (i - 0.5) * 2 * math.pi / periphery - math.pi
 			else ((i - periphery - 0.5) / (n - periphery) - 0.5) * 2.12
@@ -321,13 +323,17 @@ local function sweepLayer(g, scale, surface, style, family, k, center, part)
 			else 0.13 * cos(a + k) + 0.11 * part
 		local offset = if i > periphery then 0.049 * (1 + sin(seed * 3.04)) else 0.007 + 0.012 * abs(lag)
 		local width = (if short then 0.0047 else 0.0083) * (1 + 0.32 * lag)
+		if fit and (family == 3 or family == 4) then
+			flow += (0.32 * fit.split + 0.17 * fit.lean) * front
+			width *= 1 + 0.16 * fit.curl
+		end
 		-- Extend only the free ends. Lowering the entire scalp to form a
 		-- fringe painted a second hairline halfway down the forehead.
 		if longFringe or curtain then
 			local split = 1 - gauss((a + 0.035) / 0.23)
 			if longFringe then
-				tip = front * (0.089 + 0.019 * wave + 0.015 * lag)
-				flow = -0.23 * sin(2 * a) + 0.04 * wave
+				tip = front * (0.081 + 0.019 * wave + 0.015 * lag - (if fit then fit.edge.Y * 0.024 else 0))
+				flow = -0.23 * sin(2 * a) + 0.04 * wave + (if fit then fit.split * 0.21 else 0)
 			else
 				tip = split * (0.034 + 0.041 * abs(sin(a)) + 0.016 * wave + 0.012 * lag)
 				flow -= 0.19 * sin(a)
@@ -415,6 +421,12 @@ end
 -- These indices only choose a construction method. Player data stays unchanged.
 local patterns = { 33, 37, 39, 67, 25, 34, 91, 106, 83, 60, 75, 43, 17, 47, 49, 97 }
 
+-- The reference is in screen coordinates. Sample its left/centre/right
+-- measurements on a continuous arc with the same sign at both LODs.
+local function arc(measures, s)
+	local outer = if s > 0 then measures.X else measures.Z
+	return measures.Y + (outer - measures.Y) * smooth(abs(s) * 1.47)
+end
 local function stations(pattern, style, head)
 	local family = math.floor((pattern - 17) / 8) + 1
 	local k = (pattern - 17) % 8 + 1
@@ -476,6 +488,20 @@ local function stations(pattern, style, head)
 		local fade = 0.039 + (band - 0.034) * side * (1.19 + 0.15 * sin(2 * a + k) + 0.12 * lift)
 		line -= side * (if taper then 0.029 else 0.014)
 		line += 0.0015 * sin(19 * a + part)
+		local fit = head.fitHair
+		if fit then
+			local measured = arc(fit.edge, s)
+			local isFringe = fit.category == "f"
+			local light = family <= 2 or family == 6
+			local amount = if light then 0.044 elseif isFringe then 0.027 else 0.054
+			line += front * amount * measured - rear * 0.055 * fit.tail
+			line -= (1 - front) * (1 - rear) * 0.032 * fit.side
+			line += 0.004 * sin(11 * a + fit.phase) + 0.011 * fit.lean * s * front
+			fade *= math.clamp(1 - 0.58 * fit.side * side, 0.43, 1.35)
+			if family == 8 or fit.category == "f" then
+				fade *= 0.68
+			end
+		end
 		if stored < 198 then
 			lower[a], widths[a] = line, fade
 			stored += 1
@@ -487,6 +513,9 @@ end
 -- The head paints the sparse region on its own surface. The denser part
 -- of the groom only protrudes where the follicles already have coverage.
 function Hair.roots(style, traits)
+	if traits.flow then
+		return Flow.roots(traits.flow)
+	end
 	if traits.sections then
 		return stations(patterns[style] or style, style, traits)
 	end
@@ -506,6 +535,7 @@ local function catalogue(g, scale, style, distant)
 	local part = math.clamp((head.profilePart or 0) * 7.5, -1, 1)
 	local lift = math.clamp((head.profileLift or 0) * 12, -1, 1)
 	local hairRoot = head.hairRoots or stations(pattern, style, head)
+	local fit = head.fitHair
 	local function envelope(a, t)
 		local s, c = sin(a), cos(a)
 		local front = math.max(c, 0)
@@ -593,6 +623,21 @@ local function catalogue(g, scale, style, distant)
 				rise += loft * front * (0.021 * gauss((abs(direction) - 0.25) / 0.31) - 0.011 * parting)
 			end
 		end
+		if fit then
+			local peakY = arc(fit.crown, s)
+			local shorn = family <= 2 or family == 6
+			local factor = if shorn then 0.38 elseif family == 8 then 1.5 else 1
+			local baseLift = if family == 8 then 0.038 elseif family == 3 then 0.018 else 0
+			local bump = sin(23 * a + fit.phase + 4 * t) * fit.curl * 0.007
+			local top = fit.crown.Y * t + (peakY + 0.46 * fit.lean * s) * loft * 0.78
+			rise += factor * (0.035 * top + bump * loft + baseLift * t)
+			local bulk = 0.024 * fit.width + 0.016 * fit.side
+			if family == 8 then
+				bulk += 0.037
+			end
+			rim += factor * (bulk + bump) * (1 - 0.62 * front) * loft
+			swept += 0.018 * fit.split * loft * front * factor
+		end
 		local root = if distant then 0.009 else 0.003
 		local sheath = root * (1 - t)
 		local radial = math.max(sheath, sheath + (rim - sheath) * weight)
@@ -671,10 +716,13 @@ local function catalogue(g, scale, style, distant)
 		-- Short twists grow upwards and then drop, with staggered tips.
 		-- Both levels share the perimeter. The distant level omits inner rows.
 		for i = 1, (if distant then 15 else 115) do
-			local a = i * 2.399963
+			local a = i * 2.399963 + (if fit then fit.phase * 0.15 else 0)
 			local outer = i <= (if distant then 15 else 44)
 			local h = if outer then 0.21 + 0.081 * cos(i * 7) else 0.23 + 0.66 * (i - 45) / 70
 			local fall = 0.054 + 0.025 * sin(i * 31.7) + 0.020 * cos(i * 3)
+			if fit then
+				fall *= math.clamp(1.0 - 0.54 * fit.edge.Y + 0.38 * fit.tail, 0.6, 2.1)
+			end
 			local front = math.max(cos(a), 0)
 			strand(g, scale, if distant then 5 else 7, function(t)
 				local q = a
@@ -725,6 +773,9 @@ local function catalogue(g, scale, style, distant)
 		for j = 0, n - 1 do
 			local a = 0.66 + j * (math.pi * 2 - 1.32) / (n - 1)
 			local length = 0.094 + 0.024 * k + 0.058 * sin(3 * j + 1)
+			if fit then
+				length *= 1.12 + 0.47 * fit.tail
+			end
 			strand(g, scale, if distant then 7 else 13, function(t)
 				local q = a + (0.18 + center) * sin(math.pi * t) + 0.06 * sin(j + 9 * t)
 				local p = envelope(q, math.max(0.042, 0.78 - 1.26 * t))
@@ -813,6 +864,9 @@ local function hair(g, style, dir, scale, distant)
 				local y = root + (0.410 - root) * sin(t * math.pi * 0.5)
 				local p = Geometry.skull(g.scalp, y, a)
 				local density = 0.51 + 0.28 * smooth((y - root) / (0.082 - 0.037 * cos(a)))
+				if g.scalp.fitHair and g.scalp.fitHair.category == "0" then
+					density = 0.06
+				end
 				local n = v(sin(a) * (1 - t), t, -cos(a) * (1 - t)).Unit
 				local r = if distant then 0.0065 else 0.0015
 				local tone = 0.52 + 0.05 * math.noise(p.X * 77, p.Y * 63, p.Z * 55)
@@ -987,7 +1041,7 @@ function Hair.band(head, style, scale, traits, choice, accent)
 		end, true)
 	end, color, Enum.Material.Plastic, 1, if choice == 4 then "accent" else nil)
 end
-function Hair.make(head, color, style, sweep, scale, distant, traits)
+function Hair.make(head, color, style, sweep, scale, distant, traits, matchKit)
 	local custom = traits and traits.contour and traits.contour.cut == style
 	local sculpt = traits and traits.sections and traits.complexion
 	local dir = if style == 2 or style == 3 then sweep else 1
@@ -995,6 +1049,7 @@ function Hair.make(head, color, style, sweep, scale, distant, traits)
 		head,
 		head,
 		(if distant then "broadcast-hair/" else "studio-hair/")
+			.. (if matchKit then "rig/" else "")
 			.. style
 			.. "/"
 			.. dir
@@ -1002,6 +1057,14 @@ function Hair.make(head, color, style, sweep, scale, distant, traits)
 			.. (if sculpt then "/" .. color:ToHex() .. sculpt:ToHex() else ""),
 		if distant then "Coupe distante" else "Coiffure",
 		function(g)
+			-- Match heads are skinned. A rigid mesh can draw a frame ahead
+			-- during a replay even at exactly the same CFrame. Give the
+			-- entire groom a single root, without a second pose solver.
+			g.bindRoot = matchKit == true
+			if traits and traits.flow then
+				Flow.build(g, scale, distant, traits, color)
+				return
+			end
 			if custom then
 				PortraitHair.build(g, scale, style, distant, traits, color)
 				return
@@ -1039,6 +1102,9 @@ function Hair.make(head, color, style, sweep, scale, distant, traits)
 		Enum.Material.SmoothPlastic,
 		1
 	)
+	if traits and traits.flow then
+		part:SetAttribute("HairFlow", traits.flow.kind)
+	end
 	if sculpt then
 		-- Face.dress retains the vertex gradient only on this texture path.
 		local material = part:FindFirstChildOfClass("SurfaceAppearance")

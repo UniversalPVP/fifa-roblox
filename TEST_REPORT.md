@@ -1,5 +1,27 @@
 # Rapport de tests
 
+## Version 2.63.0 · Coiffures des effectifs · 19 décembre 2026
+
+[Mesures Studio et empreintes des fichiers](tests/results/studio-2.63.0.json) · référence 2.62.0, commit 3adbff6.
+
+### Étendue du travail
+
+- 4 056 photos locales correspondent à 3 566 identités. Revue des vignettes de référence par identité, complétée par des gros plans ciblés. Pour 3 491 joueurs, la meilleure vue retenue donne douze mesures de l’implantation, du volume et de la direction. Les 71 références trop petites, obliques ou sans masse de cheveux mesurable gardent un choix visuel de famille. Les quatre sculptures antérieures restent dédiées. Les 401 autres fiches n’ont pas de photo associée.
+- Les quatre exemples signalés ont des guides spécifiques pour la raie centrale, les mèches ondulées, le balayage court et la raie avec du volume. La revue rapprochée a entraîné treize autres ajustements de couleur, de longueur, de famille ou de direction. Les doublons club et sélection utilisent la même fiche.
+- Le test de géométrie a retrouvé les 3 967 identités et 3 508 codes distincts parmi les 3 562 profils retravaillés. Une famille et des mesures identiques restent possibles, surtout pour les coupes rases. Les 1 901 profils à mèches directionnelles ont été construits aux deux niveaux de détail. Maximum de 11 794 triangles de près et 1 350 de loin sur ces coupes. Aucun sommet hors limites ni normale non finie.
+
+### Ce qui a été testé
+
+- Compilation Luau, Selene, StyLua et Ruff sans erreur. Constructions Rojo locales du jeu et de la galerie. Aucun changement de schéma de sauvegarde. Test de l’identité, des deux sens de modification et du retour aux données du joueur personnel sur la copie de match. Vérification des 3 744 affectations.
+- Match rapide lancé depuis le menu de Studio, avec l’introduction marquée comme faite sur les copies de test. Vérification des 44 surfaces de cheveux des 22 joueurs. Pendant dix secondes, 18 458 échantillons de joueurs, aucune rupture du cou détectée. Sur le numéro 8, 277 images de mouvement et 1 108 contrôles des quatre surfaces du portrait sans décalage de position mesuré.
+- Un ralenti de but montrait les cheveux devant la tête malgré des positions correctes dans le moteur. Reproduction sur des copies en mouvement rapide. Ajout d’une racine de déformation unique aux cheveux de match. Vérification visuelle sur les copies et en jeu. Sur un but préparé avec le test de tir Studio, 146 images du ralenti plein écran, 3 704 contrôles de couches sans dérive mesurée, aucune couche du match visible à travers la doublure ou restée masquée après la reprise. Test distinct de 22 copies en vignette et 22 copies plein écran.
+- Le contrôle final en galerie comprend les treize ajustements postérieurs au test en match. Ces joueurs ne figuraient pas dans les deux onze filmés. Les quatre exemples ont également été filmés en rotation sur le banc de contrôle.
+- 199 planches de Studio, 3 967 paires de face et de profil, 7 934 vues distinctes, 20 comparatifs rapprochés et 4 056 liens photo contrôlés localement. Les 65 alertes de faible contraste des iris et les deux alertes de marge ont été revues sur planche. Aucun portrait absent. Sur 3 553 des 3 562 paires retravaillées, au moins 100 pixels du haut de la tête diffèrent de plus de 15 niveaux sur un canal. Les petites différences concernent notamment des coupes rases. Ce comptage ne mesure pas la ressemblance.
+
+### Limites
+
+Les côtés et la nuque sont estimés lorsque seule une vue de face existe. Les contrôles automatiques ne remplacent pas une validation visuelle individuelle en haute définition. Les treize repères du visage du comparatif reprennent les mesures 2.62 inchangées. Les fichiers d’envoi excluent les photos et restent destinés au contrôle privé. Aucun test sur téléphone, aucune mesure de fluidité sur appareil mobile, aucune publication. Les chaussures peuvent encore se décaler lors du test artificiel d’oscillation rapide des doublures.
+
 ## Version 2.62.0 · Raccords, équipement et portraits · 19 décembre 2026
 
 [Mesures et empreintes des fichiers](tests/results/studio-2.62.0.json) · référence 2.61.0, commit 7af8824.

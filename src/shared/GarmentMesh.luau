@@ -107,7 +107,7 @@ end
 
 local function bake(self, mesh)
 	local base, bones, colors = nil, {}, {}
-	if next(self.axes) then
+	if self.bindRoot or next(self.axes) then
 		base = mesh:AddBone({ Name = "Base", CFrame = CFrame.identity, Virtual = false })
 		for name, offset in self.axes do
 			bones[name] = mesh:AddBone({
@@ -175,6 +175,7 @@ function Garment.fit(model, driver, key, label, make, color, material, width, ti
 		-- Pending build jobs capture the shape, then release the CPU-side geometry.
 		pattern = {
 			axes = shape.axes,
+			bindRoot = shape.bindRoot,
 			center = center,
 			size = shape.upper - shape.lower,
 			triangles = #shape.faces,
@@ -206,10 +207,13 @@ function Garment.fit(model, driver, key, label, make, color, material, width, ti
 	if tint then
 		part:SetAttribute("KitTint", tint)
 	end
-	if targets then
+	if targets or pattern.bindRoot then
 		local support = Instance.new("Bone")
 		support.Name = "Base"
 		support.Parent = part
+	end
+	if targets then
+		local support = part.Base
 		part:SetAttribute("RelativeSocket", driver.Name)
 		for name, offset in pattern.axes do
 			local joint = Instance.new("Bone")

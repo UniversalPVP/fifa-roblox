@@ -1,5 +1,13 @@
 # Architecture
 
+## Coiffures des effectifs · 2.63.0
+
+Pour chaque identité documentée, `ClubPortraits` consulte `HairProfiles`. La famille choisie sur la photo et douze mesures compactes de l’implantation, du volume et de l’orientation remplacent le choix générique de `PortraitFit`. Les quatre sculptures dédiées préexistantes conservent leurs propres lignes. Les joueurs sans photo gardent leur apparence originale.
+
+`FootballerFaceGeometry.clubHead` active la forme associée seulement si la coupe portée correspond au portrait. `FootballerHair` et la pigmentation du crâne suivent la même implantation. `HairFlow` décrit six familles de mèches courbes. Les guides pilotent le sens des fibres et les reliefs, avec moins de mèches à distance. Les autres familles ajustent leur enveloppe aux mesures. Le cache distingue le portrait, la coupe et la version de match. Les réglages de carrière n’enregistrent aucune donnée supplémentaire.
+
+En match, les deux maillages de cheveux ont une racine de déformation unique. Chaque sommet suit cette racine à 100 % et conserve la forme de repos. Cette construction évite de mélanger un crâne déformable avec une coiffure rigide rendue en avance pendant certains ralentis. La galerie statique n’a pas besoin de cette racine.
+
 ## Raccords du visage et des tenues · 2.62.0
 
 `PortraitFeatures` encode douze corrections par portrait mesurable, centrées sur la médiane de la collection. Les deux lèvres, leur arc et leurs commissures suivent des courbes distinctes. Les paupières, sourcils et ailes du nez gardent leurs propres repères. Les corrections explicites restent dans `PortraitContours` et `PortraitEdits`. Le profil créé en carrière n’utilise pas le dictionnaire des identités.

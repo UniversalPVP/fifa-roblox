@@ -100,6 +100,38 @@ def main():
     before, dist0, stats0 = neighbours(base, 1)
     after, dist1, stats1 = neighbours(x, 3)
     records = []
+    grooms = {}
+    if work.name == "QA263":
+        shapes = Path("src/shared/HairMeasures.luau").read_text(encoding="utf-8")
+        codes = dict(re.findall(r'\["([^"]+)"\] = "([a-z0-9][A-Y]{12})"', shapes))
+        labels = {
+            "0": "Crâne rasé",
+            "b": "Très court",
+            "1": "Brosse courte",
+            "2": "Boucles serrées",
+            "3": "Crépu court",
+            "4": "Afro avec volume",
+            "5": "Frange texturée",
+            "6": "Volume relevé",
+            "7": "Balayage latéral",
+            "8": "Boucles libres",
+            "9": "Raie avec volume",
+            "m": "Raie centrale",
+            "f": "Frange",
+            "w": "Ondulations",
+            "d": "Vanilles",
+            "t": "Locks",
+            "p": "Tresses",
+            "k": "Chignon",
+            "l": "Locks longues",
+        }
+        assert set(codes) == {
+            uid for uid in ids if audit[uid]["best"] and uid not in pilots
+        }
+        for uid, code in codes.items():
+            grooms[uid] = labels[code[0]] + (
+                " · lecture visuelle seule" if code[1:] == "M" * 12 else ""
+            )
     (work / "Envoi").mkdir(exist_ok=True)
     with (work / "Envoi/Controle.csv").open(
         "w", encoding="utf-8-sig", newline=""
@@ -121,6 +153,7 @@ def main():
                 "Écart après",
                 "Écart moyen aux repères photo avant",
                 "Écart moyen aux repères photo après",
+                "Coiffure",
             ]
         )
         for i, k in enumerate(ids):
@@ -155,7 +188,12 @@ def main():
                     }
                 )
             closest = ids[before[i, 0]]
-            changed = bool((base[i] != x[i]).any())
+            changed = k in grooms or bool((base[i] != x[i]).any())
+            groom = (
+                grooms.get(k, "Coupe dédiée" if k in pilots else "Sans référence")
+                if grooms
+                else ""
+            )
             records.append(
                 {
                     "id": k,
@@ -168,6 +206,7 @@ def main():
                     "reference": people.get(k, {}).get("nom", ""),
                     "photos": photos,
                     "changed": changed,
+                    "groom": groom,
                     "closestBefore": closest if dist0[i] < 0.20 else "",
                     "near": [ids[j] for j in after[i]],
                     "face": crop(i, 0, detail.get(k)),
@@ -205,6 +244,7 @@ def main():
                     fr(dist1[i]),
                     fr(abs(base[i] - ref[i]).mean()),
                     fr(abs(x[i] - ref[i]).mean()),
+                    groom,
                 ]
             )
     assert sum(len(r["photos"]) for r in records) == 4056

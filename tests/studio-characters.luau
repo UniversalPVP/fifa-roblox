@@ -33,6 +33,7 @@ local report = {
 	textures = 0,
 	pigmentedFaces = 0,
 	handwear = 0,
+	hairRoots = 0,
 }
 local faces, hairstyles = {}, {}
 for _, actor in players do
@@ -42,6 +43,11 @@ for _, actor in players do
 	hairstyles[actor:GetAttribute("HairStyle")] = true
 	local motors, joints, close, wide = 0, 0, 0, 0
 	local head = actor["Tête"]
+	for _, hair in { head.Coiffure, head["Coupe distante"] } do
+		assert(hair.Base:IsA("Bone") and not hair:FindFirstChild("Volume de secours"), actor.Name)
+		assert(hair:GetAttribute("HairFlow") == head.Coiffure:GetAttribute("HairFlow"), actor.Name)
+		report.hairRoots += 1
+	end
 	if head:GetAttribute("IntegratedNeck") then
 		assert(
 			not actor:FindFirstChild("Cou sculpté")

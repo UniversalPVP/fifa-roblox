@@ -8,6 +8,7 @@ local slots = require(data.Bindings)
 local owners = require(data.Owner)
 local edits = require(script.Parent.PortraitEdits)
 local fits = require(script.Parent.PortraitFit)
+local profiles = require(script.Parent.HairProfiles)
 local api = {}
 local cache = setmetatable({}, { __mode = "v" })
 
@@ -102,6 +103,13 @@ function api.get(id)
 			end
 		end
 	end
+	local fitHair = profiles.get(uid)
+	if fitHair then
+		cut = fitHair.cut
+		if fitHair.tint then
+			hair = Color3.fromHex(fitHair.tint)
+		end
+	end
 	local look = table.freeze({
 		uid = uid,
 		section = baked,
@@ -109,6 +117,7 @@ function api.get(id)
 		skin = skin,
 		hair = hair,
 		cut = cut,
+		fitHair = fitHair,
 		beard = hair:Lerp(Color3.fromRGB(28, 21, 21), 0.34),
 		morph = table.freeze(d),
 	})

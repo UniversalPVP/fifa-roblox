@@ -177,6 +177,12 @@ function G.clubHead(identity, d, portrait)
 	return t
 end
 function G.portrait(t, d, portrait)
+	if portrait.fitHair and portrait.fitHair.cut == portrait.cut then
+		t.fitHair = portrait.fitHair
+		if t.fitHair.kind then
+			t.flow = t.fitHair
+		end
+	end
 	if portrait.uid == Sculpt.id then
 		Sculpt.bind(t)
 		t.whisker = portrait.beard
@@ -210,6 +216,12 @@ function G.portrait(t, d, portrait)
 	t.span *= 1.01
 	t.brow *= 0.93
 	Contours.apply(t, portrait.uid, d, portrait.baseMorph, portrait.section)
+	if t.fitHair then
+		-- Returning to a preset with the same cut number must not reuse
+		-- the stock editor mesh or its painted roots.
+		t.hairKey ..= "/groom"
+		t.surfaceKey ..= "/groom"
+	end
 end
 local skull = {
 	{ -0.422, 0.062, 0.079, 0.077, -0.192 },

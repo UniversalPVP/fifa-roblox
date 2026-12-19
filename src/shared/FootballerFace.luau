@@ -566,7 +566,8 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 			-- Hair and scalp now share a single hairline. Colour the shaved part of
 			-- the actual head, including the distant mesh, before adding locks.
 			traits.hairRoots = roots
-			traits.rootStrength = if style == 13 then 0.68 else 0.98
+			local shaved = traits.fitHair and traits.fitHair.category == "0"
+			traits.rootStrength = if shaved then 0.075 elseif style == 13 then 0.68 else 0.98
 			local function channel(base, tint)
 				return math.clamp(tint / math.max(base, 0.06), 0.025, 0.97)
 			end
@@ -631,7 +632,13 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 	elseif style == 106 then
 		hue = hair:Lerp(Color3.fromRGB(105, 86, 71), 0.39)
 	elseif portrait and style == 13 then
-		hue = skin:Lerp(hair, if traits.sections then 0.86 else 0.24)
+		hue = skin:Lerp(
+			hair,
+			if traits.fitHair and traits.fitHair.category == "0"
+				then 0.06
+				elseif traits.sections then 0.86
+				else 0.24
+		)
 	end
 	local dir = if (if d then d.base else identity) % 2 == 0 then 1 else -1
 	if actor.hideHair then
@@ -644,7 +651,7 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 	if groom and style ~= 106 then
 		hue = hair
 	end
-	local cut = Hair.make(head, hue, style, dir, factor, false, traits)
+	local cut = Hair.make(head, hue, style, dir, factor, false, traits, actor.matchKit)
 	cut:SetAttribute("PortraitLayer", true)
 	local curled = style == 4 or style == 10 or style == 11 or style == 99 or (style >= 57 and style <= 80)
 	if groom then
@@ -655,7 +662,10 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 		cut.Material = Enum.Material.Plastic
 		cut:SetAttribute("VertexPigment", true)
 	end
-	dress(cut, if style == 13 or (curled and groom) then -4 elseif curled then -3 else -1)
+	dress(
+		cut,
+		if traits.flow then -1 elseif style == 13 or (curled and groom) then -4 elseif curled then -3 else -1
+	)
 	if actor.matchKit then
 		local remote = Tailor.fit(
 			head,
@@ -671,7 +681,7 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 			nil,
 			collar
 		)
-		local crop = Hair.make(head, hue:Lerp(Color3.new(), 0.14), style, dir, factor, true, traits)
+		local crop = Hair.make(head, hue:Lerp(Color3.new(), 0.14), style, dir, factor, true, traits, true)
 		remote:SetAttribute("BroadcastLayer", true)
 		crop:SetAttribute("BroadcastLayer", true)
 	end

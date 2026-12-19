@@ -103,7 +103,8 @@ for uid in all do
 		local patch = edits[uid] or {}
 		local cut = tonumber(packed:sub(1, 2), 16)
 		local stache, beard = packed:byte(3) - 48, packed:byte(4) - 48
-		assert(#packed == 21 and (cut == 0 or p.cut == (patch.cut or cut)), uid)
+		local expected = if p.fitHair then p.fitHair.cut else patch.cut or cut
+		assert(#packed == 21 and (expected == 0 or p.cut == expected), uid)
 		assert(stache == 0 or d.stache == (patch.stache or stache), uid)
 		assert(beard == 0 or d.beard == (patch.beard or beard), uid)
 		local class = d.beard * 10 + d.stache

@@ -2,7 +2,13 @@
 
 ## Voir et retoucher un joueur
 
-Ouvrir `build/Galerie.rbxl` dans Roblox Studio et lancer **Play**. Le jeu reste dans `build/PleinAxe-v2.62.0.rbxl`. Les deux constructions emploient FootballerModel, FootballerFace, FootballerHair et FootballerKit. Le code de la galerie ne fait pas partie du jeu.
+Ouvrir `build/Galerie.rbxl` dans Roblox Studio et lancer **Play**. Le jeu reste dans `build/PleinAxe-v2.63.0.rbxl`. Les deux constructions emploient FootballerModel, FootballerFace, FootballerHair et FootballerKit. Le code de la galerie ne fait pas partie du jeu.
+
+### Coiffures 2.63
+
+Le dictionnaire `coiffures.json` consigne le choix visuel pour chaque identité documentée. La légende est dans `compare_catalogue.py`. Pour recalculer les mesures avec le lot privé, placer `photo_audit.json` dans `build/QA263` puis lancer `python scripts/portraits/coiffures.py` depuis la racine. Le cache privé `audit/mask` contient les segmentations de la meilleure référence de chaque joueur. Supprimer le masque concerné si cette référence change. Les masques incomplets conservent la famille choisie avec des dimensions neutres.
+
+Le résultat versionné `HairMeasures.luau` suffit au jeu. Les guides particuliers se règlent dans `HairProfiles.luau`. Contrôler `tests/studio-hair-flow.luau` dans une tâche de Studio Play, puis les planches et les raccords en match. Pour réindexer les planches, définir `PA_WORK=build/QA263` pour les outils de comparaison.
 
 La galerie propose les mêmes réglages fins que l’atelier de carrière. Les quinze nouveaux champs suivent la couleur de l’iris. Les cinq autres conservent leur place dans les données existantes. Depuis **Coupe**, la flèche précédente mène directement à **Arc des lèvres**.
 

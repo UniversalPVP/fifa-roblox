@@ -72,7 +72,7 @@ def mask_data(im):
     return seg.segment(read(im)).category_mask.numpy_view().squeeze().copy()
 
 
-def extract(uid, p, *, surface=False):
+def extract(uid, p, *, surface=False, hair_mask=False):
     rel = p["fichier"]
     f = (base / rel).resolve()
     assert f.is_relative_to(base)
@@ -177,6 +177,8 @@ def extract(uid, p, *, surface=False):
         im, warp, (256, 300), borderMode=cv.BORDER_CONSTANT, borderValue=(232, 232, 232)
     )
     mask = mask_data(crop)
+    if hair_mask:
+        return mask
     hair = mask == 1
     gray = cv.cvtColor(crop, cv.COLOR_RGB2GRAY).astype(float)
 

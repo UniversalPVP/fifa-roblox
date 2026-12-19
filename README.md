@@ -2,11 +2,11 @@
 
 Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en passant d’un footballeur à l’autre depuis une caméra télévisée. L’ordinateur anime les autres joueurs. Les 128 clubs fictifs et 16 sélections partagent quatre architectures de stade. Le centre des Rives accueille les entraînements.
 
-## Tous les effectifs · 2.62.0
+## Coiffures des effectifs · 2.63.0
 
-Lancez `build/PleinAxe-v2.62.0.rbxl` dans Studio. Les 144 équipes ont 26 joueurs chacune. Les 3 744 places correspondent à 3 534 identités visuelles. Un même joueur en sélection et en club garde son visage et son gabarit. La création du joueur personnel reste indépendante.
+Lancez `build/PleinAxe-v2.63.0.rbxl` dans Studio. Les 144 équipes ont 26 joueurs chacune. Les 3 744 places correspondent à 3 534 identités visuelles. Un même joueur en sélection et en club garde son visage, sa coupe et son gabarit. La création du joueur personnel reste indépendante.
 
-La [galerie locale](scripts/portraits/README.md) permet d’inspecter les 3 967 modèles, dont 433 hors des effectifs jouables. Ouvrez `build/PLEIN-AXE-Captures/A-LIRE.html` pour comparer les cheveux, la bouche et les oreilles de 20 visages entre les deux versions. `Comparatif.html` donne accès à toutes les vues de face et de profil. La version privée `build/QA262/Comparatif-local.html` affiche aussi les photos disponibles sur le poste.
+La [galerie locale](scripts/portraits/README.md) permet d’inspecter les 3 967 modèles, dont 433 hors des effectifs jouables. Ouvrez `build/PLEIN-AXE-Captures/A-LIRE.html` pour comparer 20 coupes avant et après. `Comparatif.html` donne accès à toutes les vues de face et de profil. La version privée `build/Comparatif-local.html` affiche aussi les photos disponibles sur le poste. La recherche accepte un nom, un club, un identifiant ou un type de coiffure.
 
 Les deux fichiers Studio du dossier de contrôle sont des copies de travail privées. Ils emploient des noms proches des références sur 3 899 fiches. Le projet Rojo standard garde les noms fictifs et exclut le dictionnaire. Ces variantes orthographiques ne constituent pas une autorisation de diffusion.
 

@@ -1,7 +1,6 @@
 -- Individual art corrections. Maintained by Enregistrer-retouche.ps1
 return {
 	["J1002127"] = {
-		cut = 66,
 		hair = "39251C",
 	},
 	["J1002520"] = {
