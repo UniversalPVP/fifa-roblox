@@ -139,6 +139,67 @@ local function closeFade(style)
 	sheet:WritePixelsBuffer(Vector2.zero, size, data)
 	return sheet
 end
+-- Eight contiguous combs share one sheet with the opaque undercoat. The
+-- second row is never sampled by skin, stubble, or the long-range mesh.
+-- A lock carries many fibres. Each has its own drift, taper and extinction.
+local function paintCombs(pixels, w, h, style)
+	local random = Random.new(83051 + style)
+	local tile = w / 8
+	local bent = if style == -3 then 2.45 elseif style == -4 then 1.5 else 1
+	local pad = 7
+	for col = 0, 7 do
+		local base = col * tile
+		local spread = if col < 4 then 0.41 else 0.33
+		local count = math.floor(tile * (if col < 4 then 0.49 elseif col < 7 then 0.24 else 0.119))
+		local yaw = random:NextNumber(-0.06, 0.06)
+		local phase = col * 1.72
+		for strand = 1, count do
+			local span = random:NextNumber(-spread, spread)
+			local length = if strand <= 2 then 0.985 else random:NextNumber(0.53, 0.98)
+			local angle = random:NextNumber(-0.11, 0.11)
+			local wave = random:NextNumber(0.7, 1.3) * bent
+			local offset = random:NextNumber(0, 6.28)
+			local width = random:NextNumber(0.76, 1.32)
+			local luminance = random:NextNumber(116, 262)
+			for y = 0, math.floor((h - 2 * pad) * length) do
+				local t = y / (h - 2 * pad)
+				local q = t / length
+				local arc = math.sin(t * math.pi)
+				local s = span * (0.78 + 0.25 * arc - 0.42 * q ^ 3)
+					+ yaw * arc
+					+ angle * t
+					+ 0.052 * math.sin(5.5 * wave * t + phase + span * 2)
+					+ 0.027 * math.sin(10 * wave * t + offset)
+				local x = base + tile * (0.5 + math.clamp(s, -0.465, 0.465))
+				local radius = width * (0.83 + 0.22 * arc - 0.60 * q ^ 4)
+				local grey = math.clamp(
+					math.floor(
+						luminance
+							+ 25 * math.cos(10 * t + phase + span * 4)
+							+ 13 * math.sin(33 * wave * t + offset)
+					),
+					78,
+					255
+				)
+				local ink = grey * 65793
+				local origin = 4 * ((h + pad + y) * w + math.floor(x))
+				for j = -1, 2 do
+					local coverage = math.clamp(radius + 0.43 - math.abs(math.floor(x) + j - x), 0, 1)
+					local pos = origin + j * 4
+					local alpha = math.floor(255 * coverage)
+					if alpha > 0 and alpha >= buffer.readu8(pixels, pos + 3) then
+						buffer.writeu32(pixels, pos, ink + 16777216 * alpha)
+					end
+				end
+			end
+		end
+	end
+	-- Clamp UV bleeding across the wrap seam at v=0 (unmapped faces).
+	for j = 2 * h - 5, 2 * h - 1 do
+		buffer.fill(pixels, j * w * 4, 255, 4 * w)
+	end
+end
+
 local function makePlate(style)
 	if style <= -5 then
 		return closeFade(style)
@@ -158,12 +219,12 @@ local function makePlate(style)
 	local w, h =
 		if style == -1 then 896 elseif fibers then 512 else 208,
 		if style == -1 then 192 elseif fibers then 128 else 208
-	local size = Vector2.new(w, h)
+	local size = Vector2.new(w, if fibers then h * 2 else h)
 	local sheet = Assets:CreateEditableImage({ Size = size })
 	if not sheet then
 		return false
 	end
-	local data = buffer.create(w * h * 4)
+	local data = buffer.create(w * size.Y * 4)
 	local mask = if not fibers then skinMask(w) else nil
 	local rng = Random.new(1140 + style)
 	local function edge(q)
@@ -262,6 +323,9 @@ local function makePlate(style)
 			buffer.writeu8(data, offset + 3, 255)
 		end
 	end
+	if fibers then
+		paintCombs(data, w, h, style)
+	end
 	sheet:WritePixelsBuffer(Vector2.zero, size, data)
 	return sheet
 end
@@ -281,7 +345,7 @@ local function portraitMaterial(sheet, style)
 				local y = (0.5 - (j + 0.5) / side) * 0.86
 				for i = 0, side - 1 do
 					local x = math.abs((i + 0.5) / side - 0.5) * 0.8
-					local value = if group == "hair" then 231 elseif group == "fabric" then 244 else 199
+					local value = if group == "hair" then 248 elseif group == "fabric" then 244 else 199
 					if group == "face" then
 						local bridge = math.exp(-(x / 0.048) ^ 2 - ((y + 0.092) / 0.101) ^ 2)
 						local cheek = math.exp(-((x - 0.168) / 0.065) ^ 2 - ((y + 0.081) / 0.036) ^ 2)
@@ -336,13 +400,19 @@ local function dress(part, style)
 	elseif record.waiting then
 		table.insert(record.waiting, part)
 	elseif record.material then
-		if part:GetAttribute("VertexPigment") or part:GetAttribute("CareerScalp") then
-			-- A SurfaceAppearance colour map would erase the tint of the scalp fade.
+		local combs = style == -1 or style == -3 or style == -4
+		if
+			part.Name ~= "Fibres"
+			and (combs or part:GetAttribute("VertexPigment") or part:GetAttribute("CareerScalp"))
+		then
 			part.TextureContent = Content.fromObject(record.sheet)
-			part:SetAttribute(if style < 0 and style > -5 then "HairFibers" else "Complexion", style)
+			part:SetAttribute(if combs then "HairFibers" else "Complexion", style)
 			return
 		end
 		local material = record.material:Clone()
+		if combs then
+			material.AlphaMode = Enum.AlphaMode.Transparency
+		end
 		material.Color = part.Color
 		local previous = part:FindFirstChildOfClass("SurfaceAppearance")
 		if previous then
@@ -723,7 +793,7 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 	if groom and style ~= 106 then
 		hue = hair
 	end
-	local cut = Hair.make(head, hue, style, dir, factor, false, traits, actor.matchKit)
+	local cut, combs = Hair.make(head, hue, style, dir, factor, false, traits, actor.matchKit)
 	cut:SetAttribute("PortraitLayer", true)
 	local curled = style == 4 or style == 10 or style == 11 or style == 99 or (style >= 57 and style <= 80)
 	if groom then
@@ -734,14 +804,16 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 		cut.Material = Enum.Material.Fabric
 		cut:SetAttribute("VertexPigment", true)
 	end
-	dress(
-		cut,
-		if traits.flow
-			then -1
-			elseif style == 13 or style == 24 or (curled and groom) then -4
-			elseif curled then -3
-			else -1
-	)
+	local fibreChart = if traits.flow and traits.flow.crop
+		then -3
+		elseif traits.flow then -1
+		elseif style == 13 or style == 24 or (curled and groom) then -4
+		elseif curled then -3
+		else -1
+	dress(cut, fibreChart)
+	if combs then
+		dress(combs, fibreChart)
+	end
 	if actor.matchKit then
 		local remote = Tailor.fit(
 			head,

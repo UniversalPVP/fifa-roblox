@@ -39,10 +39,22 @@ local function material(part, beard)
 			and part.TextureContent == Content.none
 			and part:GetAttribute("Complexion") == -9 - beard
 	end
-	if part:GetAttribute("VertexPigment") then
-		return part.TextureContent ~= Content.none
-	end
 	local mat = part:FindFirstChildOfClass("SurfaceAppearance")
+	if part.Name == "Coiffure" then
+		local c = part.Parent:FindFirstChild("Fibres")
+		local a = c and c:FindFirstChildOfClass("SurfaceAppearance")
+		return not mat
+			and part.TextureContent ~= Content.none
+			and (
+				not c
+				or (
+					a
+					and a.AlphaMode == Enum.AlphaMode.Transparency
+					and a.ColorMapContent == part.TextureContent
+					and a.Color == c.Color
+				)
+			)
+	end
 	return mat and mat.ColorMapContent ~= Content.none and mat.RoughnessMapContent ~= Content.none
 end
 local function count(t)

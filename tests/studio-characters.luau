@@ -101,8 +101,24 @@ for _, actor in players do
 						actor.Name .. " pigment masqué ou teinte incohérente"
 					)
 					report.pigmentedFaces += 1
-				elseif part:GetAttribute("VertexPigment") then
-					assert(part.TextureContent ~= Content.none, "Texture de coiffure absente")
+				elseif part.Name == "Coiffure" then
+					assert(
+						part.TextureContent ~= Content.none and not part:FindFirstChildOfClass("SurfaceAppearance"),
+						"Base opaque absente"
+					)
+					local combs = head:FindFirstChild("Fibres")
+					if combs then
+						local surface = assert(combs:FindFirstChildOfClass("SurfaceAppearance"), actor.Name)
+						assert(
+							surface.AlphaMode == Enum.AlphaMode.Transparency
+								and surface.ColorMapContent == part.TextureContent
+								and surface.RoughnessMapContent ~= Content.none
+								and surface.Color == combs.Color
+								and combs.Transparency == part.Transparency,
+							"Découpe absente ou désynchronisée"
+						)
+						report.combs = (report.combs or 0) + 1
+					end
 				else
 					local mat = assert(part:FindFirstChildOfClass("SurfaceAppearance"), part.Name)
 					assert(mat.ColorMapContent ~= Content.none, "Texture absente")
@@ -132,7 +148,7 @@ for _, actor in players do
 			assert(gap < 0.15, actor.Name .. " / " .. part.Name .. " désolidarisé, " .. gap)
 		elseif part:IsA("Bone") and part.Name ~= "Base" then
 			assert(part.Parent.Name == "Base", "Raccord sans os parent")
-			if part.Parent.Parent == head.Coiffure then
+			if part.Parent.Parent == head.Coiffure or part.Parent.Parent.Name == "Fibres" then
 				assert(
 					(part.Name == "Pointes" or part.Name == "Longueurs")
 						and part:GetAttribute("RelativeLimb") == head.Name,
@@ -155,7 +171,10 @@ for _, actor in players do
 		assert(part.Name ~= "Volume de secours", actor.Name .. " utilise le volume de secours")
 	end
 	assert(
-		close == 4 and wide == 2 and motors == 13 and joints == (if actor:GetAttribute("Keeper") then 15 else 17),
+		close == (if head:FindFirstChild("Fibres") then 5 else 4)
+			and wide == 2
+			and motors == 13
+			and joints == (if actor:GetAttribute("Keeper") then 15 else 17),
 		actor.Name .. " incomplet"
 	)
 	report.players += 1

@@ -1,6 +1,5 @@
--- Extra strands are drawn inside the same skinned MeshPart as the parent
--- locks. Sample the finished rows, after the head fit, to retain the roots
--- and the exact tangent of every parting, braid and fringe.
+-- The combs are cut along the finished guides after fitting them to the head.
+-- Share the skeleton and budgets of the parent haircut.
 local Fibres = {}
 local v, clamp, sin, cos = Vector3.new, math.clamp, math.sin, math.cos
 local grades =
@@ -89,76 +88,163 @@ function Fibres.track(g, rows)
 	table.insert(g.guides, rows)
 end
 
-local function lay(g, scale, seed)
-	local guides = g.guides
-	if not guides or #guides == 0 then
+-- Retain the actual fitted meridians, including the artist's crop or side
+-- part. Ribbon ends can then pass through the rim instead of describing
+-- a second, unrelated forehead ellipse.
+function Fibres.edge(g, row)
+	if not g.fringe then
+		g.fringe = {}
+	end
+	table.insert(g.fringe, row)
+end
+
+local function fringe(g, scale, random, uv, center, budget)
+	local rows = g.fringe
+	if not rows or #rows < 5 then
+		return 0
+	end
+	local n = #rows[1]
+	local count = math.min(math.floor(budget / 8), n * 2)
+	for i = 1, count do
+		local index = (i - 1 + random:NextNumber(0.08, 0.92)) * n / count
+		local az = index * (math.pi * 2 / n)
+		local curl = 0.56 * sin(az) + 0.25 * sin(5 * az) + random:NextNumber(-0.49, 0.49)
+		local width = scale * random:NextNumber(0.008, 0.016)
+		local u = random:NextInteger(2, 7) / 8
+		local a, b
+		local settle = random:NextNumber(0.001, 0.007)
+		for k = 0, 4 do
+			local q = k / 4
+			local row = rows[5 - k]
+			local c = index + q * curl + 0.12 * sin(az * 13 + q * 5)
+			local f = math.floor(c)
+			local pa, pb = g.points[row[f % n + 1]], g.points[row[(f + 1) % n + 1]]
+			local p = pa.p:Lerp(pb.p, c - f)
+			local normal = (p - center).Unit
+			local right = v(cos(az), 0, sin(az))
+			local bias = -0.006 * (1 - q) ^ 5 + 0.004 * sin(q * math.pi) + settle * q * q
+			p += scale * (normal * bias - Vector3.yAxis * (q ^ 3 * (0.004 - settle)))
+			local d = right * (width * (1 - 0.39 * q ^ 3))
+			local l, h = g:point(p - d, pa.shade), g:point(p + d, pb.shade)
+			uv[g.points[l].p], uv[g.points[h].p] =
+				Vector2.new(u, 0.53 + q * 0.465), Vector2.new(u + 0.125, 0.53 + q * 0.465)
+			g.points[l].hairWeight, g.points[h].hairWeight = 0, 0
+			g.points[l].normal, g.points[h].normal = normal * 8, normal * 8
+			if a then
+				g:face(a, b, l, "comb")
+				g:face(b, h, l, "comb")
+			end
+			a, b = l, h
+		end
+	end
+	g.fringe = nil
+	return count * 8
+end
+
+local function lay(g, scale, seed, fixed)
+	local guides = g.guides or {}
+	local old = g.project
+	-- A single texture per material, shared by every colour and every head.
+	-- Keep opaque scalp UVs safely inside the top half, even with mipmaps.
+	local cache = {}
+	g.project = function(pos, channel)
+		if channel == "comb" then
+			return cache[pos]
+		end
+		local uv = if old then old(pos, channel) else Vector2.zero
+		return Vector2.new(uv.X, clamp(uv.Y, 0.022, 0.963) * 0.5)
+	end
+	if not g.fringe and #guides == 0 then
 		return
 	end
+	g.combStart = { #g.points, #g.faces, g.lower, g.upper }
 	local points = g.points
-	local cache, old = {}, g.project
-	g.project = function(pos, channel)
-		return cache[pos] or (old and old(pos, channel)) or Vector2.zero
-	end
 	local warp = g.warp
 	g.warp = nil
 	local rng = Random.new(math.floor(7919 * seed) + 271)
-	-- Distribute the budget around the whole head before filling a second
-	-- layer. Short hair gets fewer segments, long locks keep their curvature.
 	local budget = math.min(4350, 19750 - #g.faces)
 	local center = v(0, 0.10, 0.038) * scale
-	local limit = if #guides > 90 then 3 else 7
+	budget -= fringe(g, scale, rng, cache, center, budget)
+	local count = #guides
+	if count == 0 then
+		g.warp = warp
+		return
+	end
+	local start = rng:NextInteger(1, count)
+	local limit = if fixed then 1 elseif count > 90 then 3 else 6
 	for layer = 1, limit do
-		for i, path in guides do
+		for i = 1, count do
+			local path = guides[(start + i - 2) % count + 1]
 			local steps = #path - 1
 			if steps < 2 or budget < 2 * steps then
 				continue
 			end
-			budget -= 2 * steps
 			local phase = rng:NextNumber(0, 6.283)
-			local part = rng:NextNumber(-0.87, 0.87)
-			local base = 0.10 + 0.77 * ((0.618 * i + layer * 0.13) % 1)
-			local width = scale * rng:NextNumber(0.00072, 0.00176)
-			local gloss = rng:NextNumber(-0.32, 0.39)
-			local loose = (i + layer * 3) % 7 == 0
-			local a, b
+			local broad = layer == 1 and i % 5 ~= 0
+			local col = if broad then rng:NextInteger(0, 3) else rng:NextInteger(4, 7)
+			local u0 = col / 8
+			local part = if broad then rng:NextNumber(-0.49, 0.49) else rng:NextNumber(-0.94, 0.94)
+			local gloss = rng:NextNumber(-0.15, 0.31)
+			local arcHeight = (if fixed then 0.003 elseif broad then 0.007 else 0.012) * rng:NextNumber(0.65, 1.35)
+			local l0, r0, prev, tip
 			for r, sample in path do
 				local q = (r - 1) / steps
 				local arc = sin(q * math.pi)
-				local weight = q * q
 				local left, mid, right = points[sample[1]], points[sample[2]], points[sample[3]]
 				local lateral = right.p - left.p
-				local across = if lateral.Magnitude > 1e-6 then lateral.Unit else Vector3.xAxis
+				local across = if lateral.Magnitude > 1e-6 then lateral.Unit else prev or Vector3.xAxis
+				if prev and prev:Dot(across) < 0 then
+					across = -across
+				end
+				prev = across
 				local normal = mid.p - center
 				normal = if normal.Magnitude > 1e-6 then normal.Unit else Vector3.yAxis
-				local s = clamp(part + 0.18 * sin(5 * q + phase) + q * 0.21 * cos(phase * 3), -1, 1)
+				local s = clamp(part + 0.22 * sin(4 * q + phase) + q * 0.21 * cos(phase * 3), -1, 1)
 				local loc = mid.p:Lerp(if s > 0 then right.p else left.p, math.abs(s))
-				local opening = (if loose then 0.013 else 0.0045)
-				local extension = (0.004 + opening) * sin(phase + q * 4.3) * weight
-				local lift = arc * (opening * (0.83 + 0.23 * sin(phase + q * 9))) - 0.003 * (1 - q) ^ 7
-				local pos = loc + (normal * lift + across * extension) * scale
-				local dist = across * (width * (1 - 0.96 * q ^ 3) * (0.55 + arc * 0.54))
+				local spread = clamp(
+					lateral.Magnitude / scale * (if broad then 0.45 else 0.25),
+					0.006,
+					if broad then 0.029 else 0.018
+				)
+				local wing = (tip or spread) * 0.45 + spread * 0.55
+				tip = wing
+				local drift = (if broad then 0.005 else 0.013) * sin(phase + q * 3.1) * q * q
+				local height = arcHeight * (arc + 0.34 * q ^ 3) * (0.94 + 0.22 * sin(phase + q * 7))
+					- 0.003 * (1 - q) ^ 7
+				local travel = Vector3.zero
+				if r == #path and not fixed then
+					local tangent = mid.p - points[path[r - 1][2]].p
+					if tangent.Magnitude > 1e-6 then
+						travel = tangent.Unit * scale * (if broad then 0.006 else 0.013)
+					end
+				end
+				local pos = loc + (normal * height + across * drift) * scale + travel
+				local dist = across * (scale * wing * (0.78 + arc * 0.22 - 0.18 * q ^ 4))
 				local tone = mid.shade
-				local k = gloss + 0.074 * cos(phase + q * 6) - 0.19 * (1 - q) ^ 3
+				local k = gloss + 0.055 * cos(phase + q * 6) - 0.25 * (1 - q) ^ 3
 				if typeof(tone) == "Color3" then
 					tone = tone:Lerp(
-						if k < 0 then Color3.new() else Color3.new(0.69, 0.55, 0.43),
-						math.abs(k) * (if k < 0 then 1 else 0.35)
+						if k < 0 then Color3.new() else Color3.new(0.68, 0.55, 0.45),
+						math.abs(k) * (if k < 0 then 1 else 0.39)
 					)
 				else
 					tone = clamp(tone * (1 + k), 0.14, 1.33)
 				end
-				local l = g:point(pos - dist, tone)
-				local h = g:point(pos + dist, tone)
-				cache[points[l].p] = Vector2.new(base, 0.14 + 0.82 * q)
-				cache[points[h].p] = Vector2.new(base + 0.002, 0.14 + 0.82 * q)
+				local l, h = g:point(pos - dist, tone), g:point(pos + dist, tone)
+				local y = 0.525 + q * 0.45
+				cache[points[l].p], cache[points[h].p] = Vector2.new(u0, y), Vector2.new(u0 + 0.125, y)
+				local weight = if fixed then 0 else mid.hairWeight or q * q
 				points[l].hairWeight, points[h].hairWeight = weight, weight
-				points[l].normal, points[h].normal = normal, normal
-				if a then
-					g:face(a, l, b, "fiber")
-					g:face(b, l, h, "fiber")
+				-- Bias towards the underlying lock normal to prevent a flipped glint
+				-- where a card turns edge-on on a curl.
+				points[l].normal, points[h].normal = normal * 8, normal * 8
+				if l0 then
+					g:face(l0, l, r0, "comb")
+					g:face(r0, l, h, "comb")
 				end
-				a, b = l, h
+				l0, r0 = l, h
 			end
+			budget -= 2 * steps
 		end
 		if budget < 4 then
 			break
@@ -170,7 +256,12 @@ end
 
 function Fibres.finish(g, traits, scale, style, distant)
 	if not distant then
-		lay(g, scale, (traits and traits.skinPhase) or style)
+		lay(
+			g,
+			scale,
+			(traits and traits.skinPhase) or style,
+			style == 57 and traits and traits.contour and traits.contour.cut == 57
+		)
 	end
 	local t = traits and traits.tune
 	if not t or not (t.root or t.tip or t.streak) then

@@ -52,16 +52,16 @@ function Blend.roots(p)
 		end
 		local c, s = cos(a), sin(a)
 		local brow = ramp((c - (if lineType == 4 then 0.28 else 0.34)) / (if lineType == 2 then 0.29 else 0.395))
-		local side = bell((c - 0.315) / 0.136)
-		local ear = bell((c + 0.034) / 0.257)
+		local side = bell((c - 0.29) / 0.169)
+		local ear = bell((c - 0.012) / 0.252)
 		local occ = ramp((-c - 0.14) / 0.725)
 		local back = ramp((-c - 0.54) / 0.45)
 		local temple = ramp((c - 0.12) / 0.23) * (1 - brow)
-		local width = span * (1 + 0.086 * sin(3 * a + seed) - 0.098 * flank)
+		local width = span * (1 + 0.071 * sin(3 * a + seed) - 0.098 * flank)
 		local floor = low
 			- 0.012 * flank
 			+ 0.023 * ear
-			- 0.042 * side
+			- 0.038 * side
 			- (0.116 + nape) * occ
 			- 0.036 * back
 			+ 0.017 * temple
@@ -88,17 +88,20 @@ function Blend.roots(p)
 		-- slightly lower, flanked by two soft recesses under the occiput.
 		local centre = s + 0.046 * sin(seed)
 		local hollow = bell((abs(centre) - 0.41) / 0.18)
-		floor += back * (0.021 * hollow - 0.009 * bell(centre / 0.24)) + fadeHeight * (0.037 + 0.018 * occ) - sides * 0.023
+		local swirl = 0.009 * sin(7 * a + seed) + 0.005 * sin(13 * a - seed)
+		floor += back * (0.018 * hollow - 0.011 * bell(centre / 0.24) + swirl) + fadeHeight * (0.037 + 0.018 * occ) - sides * 0.023
 		width *= 1 - 0.12 * sides - 0.065 * weight
 		-- The occipital ridge is fuller than the nape, but stays
 		-- connected to the shaded skin immediately behind the ears.
 		width += 0.027 * occ
 		local rim = if s > 0 then p.edge.X else p.edge.Z
+		local part = s + 0.043 * sin(seed)
 		local fore = 0.197
 			+ 0.035 * (p.edge.Y + (rim - p.edge.Y) * ramp(abs(s) * 1.46))
 			+ 0.013 * p.lean * s
 			- 0.019 * abs(s)
-			+ 0.012 * bell((abs(s) - 0.54) / 0.14)
+			+ 0.017 * bell((abs(part) - 0.61) / 0.17)
+			- 0.007 * bell(part / 0.21)
 		if p.crop and not p.pilot then
 			-- A forward fringe continues below the root. Keep the scalp
 			-- origin high enough to leave the forehead visible between locks.
@@ -107,11 +110,11 @@ function Blend.roots(p)
 			floor -= 0.019 * ear
 		end
 		if p.pilot then
-			fore = 0.207 - 0.029 * abs(s) + 0.023 * s + 0.006 * sin(7 * a - 0.8)
+			-- A low diagonal forelock, with the longer edge on the comb side.
+			fore = 0.174 - 0.016 * abs(s) + 0.018 * s + 0.005 * sin(7 * a - 0.8)
 			floor -= 0.028 * ear + 0.016 * back + 0.013
-			width += 0.019 * (1 - brow)
+			width += 0.010 * (1 - brow)
 		end
-		local part = s + 0.043 * sin(seed)
 		if lineType == 2 then
 			fore = 0.198 + 0.006 * p.edge.Y + 0.004 * s - 0.006 * s * s
 		elseif lineType == 3 then
@@ -121,16 +124,20 @@ function Blend.roots(p)
 		elseif lineType == 5 then
 			fore = 0.214 + 0.011 * p.edge.Y - 0.072 * part * part
 		end
-		-- Clear the upper helix without raising the sideburn or creating
-		-- a straight horizontal band between the temple and the neck.
-		floor = math.max(floor, -0.084 + 0.112 * ear - 0.144 * occ)
+		-- When the pinna cuts into the fade, shorten the exposed stubble
+		-- instead of pushing the whole mass of hair up by the same amount.
+		-- The fine sideburn can reach lower than the longer hair behind it.
+		local clearance = math.max(0, -0.084 + 0.119 * ear - 0.144 * occ - floor)
+		floor += clearance
+		local bridge = if grade == "burstFade" then 0 else ramp((width - 0.056) / 0.073)
+		width += bridge * (0.029 * side - 0.023 * ear - 0.80 * clearance)
 		local jitter = 0.0034 * sin(11 * a + seed)
 			+ 0.0029 * cos(19 * a - 0.4 * seed)
 			+ 0.0022 * sin(39 * a + seed)
 			+ 0.0015 * sin(71 * a - 1.6 * seed)
 		local edgeNoise = if lineType == 2 then 1 - 0.74 * brow else 1
 		local line = math.clamp(floor + (fore - floor) * brow + jitter * edgeNoise, -0.191, 0.291)
-		local frontWidth = if lineType == 2 then 0.032 else 0.046 + 0.007 * sin(8 * a + seed)
+		local frontWidth = if lineType == 2 then 0.032 else 0.043 + 0.005 * sin(8 * a + seed)
 		local fade = math.clamp(width + (frontWidth - width) * brow, 0.024, 0.358 - line)
 		if count < 144 then
 			cache[a] = { line, fade }
@@ -205,6 +212,9 @@ function Blend.follicles(g, traits, scale, color, point, quota)
 	end
 	local weight = if p.tune then p.tune.density or 0 else 0
 	local trim = if p.tune then p.tune.sides or 0 else 0
+	local buzz = p.category == "b"
+	local comb = p.comb or (if p.mirror then -0.45 else 0.45)
+	local fringe = p.crop or p.category == "f" or p.kind == 2 or p.kind == 5
 	local rng = Random.new(math.floor(7721 * seed) + 91)
 	local function unit()
 		return rng:NextNumber()
@@ -221,10 +231,22 @@ function Blend.follicles(g, traits, scale, color, point, quota)
 		local az = ((i - 1 + unit()) * 2 * pi / count + 0.0022 * sin(i * 1.31 + seed)) % (2 * pi)
 		local line, band = at(az)
 		local s, c = sin(az), cos(az)
-		local front = ramp((c - 0.36) / 0.43)
+		local front = ramp((c - 0.32) / 0.39)
 		local patch = math.noise(6 * s + seed, 6 * c, seed * 0.74)
-		local density = math.clamp(0.06 + 0.97 * unit() ^ (0.66 + 0.23 * front) - 0.12 * patch, 0.046, 1.08)
+		-- Concentrate longer points along the strip where the cap breaks
+		-- through the skin. Neighbouring tips fan out from a common sweep.
+		-- Shorter, finer stubble remains between that strip and the ear.
+		local tuft = sin(37 * az + seed + 1.4 * sin(11 * az)) + 0.46 * cos(61 * az - seed)
+		local overlap = unit() < (if buzz then 0.28 else 0.54 + 0.22 * front)
+		local density = if overlap
+			then 0.64 + 0.26 * unit() + 0.057 * tuft - 0.08 * patch
+			else 0.10 + 0.67 * math.sqrt(unit()) - 0.087 * patch
 		local y = line + band * density
+		if overlap and p.crop then
+			-- The cropped undercoat starts inside the skull. Follow its
+			-- rise to the exposed surface, leaving some shorter roots below.
+			y += (0.014 + 0.016 * front) * unit()
+		end
 		if shell and (y < shell[1][0] or y > shell[#shell][0]) then
 			continue
 		end
@@ -241,21 +263,25 @@ function Blend.follicles(g, traits, scale, color, point, quota)
 			normal = v(s, (y - 0.045) * 1.36, -c).Unit
 			side = v(c, 0, s)
 		end
-		local slope = 0.32 * s - 0.27 * sin(4 * az + seed) + 0.61 * (unit() - 0.5)
-		local upward = c > 0.42 and unit() > 0.21
+		local sweep = 0.47 * s - 0.29 * sin(4 * az + seed)
+		local slope = sweep + (comb - sweep) * front + 0.18 * tuft + 0.49 * (unit() - 0.5)
+		local upward = not fringe and not buzz and unit() < 0.84 * front
 		local rise = (side:Cross(normal) * (if upward then 1 else -1) + side * slope).Unit
 		local across = normal:Cross(rise)
-		local growth = if p.category == "b" then 0.61 else 1 + 0.31 * trim * (1 - front)
-		local length = (0.0026 + 0.011 * density * density) * (0.64 + 0.72 * unit()) * growth
-		local half = (0.00032 + 0.00056 * density) * (0.72 + 0.69 * unit())
-		local foot = h - normal * (if shell then 0.00032 else 0.0023)
-		local tip = h + rise * length + normal * (0.00077 + 0.0032 * density ^ 2)
-		local cover = ramp(density) * 0.84 + 0.085 + 0.08 * (unit() + patch + weight)
-		local shade = skin:Lerp(color, math.clamp(cover, 0.1, 1))
+		local growth = if buzz then 0.42 else 1 + 0.23 * trim * (1 - front)
+		local length = if overlap then 0.009 + 0.007 * unit() + 0.002 * tuft else 0.002 + 0.014 * density ^ 2
+		length = math.min(length * growth, 0.006 + 0.85 * band * density)
+		local half = (if overlap then 0.00094 else 0.00029 + 0.00059 * density) * (0.61 + 0.65 * unit())
+		local foot = h - normal * (if shell then 0.00023 else 0.0023)
+		local tip = h + rise * length + normal * (0.00073 + length * (0.11 + 0.12 * unit()))
+		local cover = ramp(density * 1.19) + 0.061 * (unit() + patch + weight)
+		local shade = skin:Lerp(color, math.clamp(cover, 0.06, 1))
 		local u = 0.09 + 0.82 * unit()
 		local a = vertex(foot - across * half, shade, u - 0.0009, 0)
 		local b = vertex(foot + across * half, shade, u + 0.0009, 0)
-		local tipColor = shade:Lerp(color, 0.11 + 0.21 * density)
+		local tipColor = if overlap
+			then shade:Lerp(skin, 0.094 + 0.18 * unit())
+			else shade:Lerp(color, 0.076 + 0.13 * density)
 		local x = vertex(tip, tipColor, u, 0.016 + 0.025 * density)
 		g:face(a, x, b, "fiber")
 		-- A hair follows the illumination of its skin even when pointing down.

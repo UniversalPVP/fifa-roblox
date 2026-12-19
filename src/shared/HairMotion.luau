@@ -52,6 +52,14 @@ function Motion.bind(g, scale, style, traits)
 	end
 end
 
+local function sync(state)
+	if state.tipComb and state.tips then
+		state.tipComb.Transform = state.tips.Transform
+	end
+	if state.lengthComb and state.lengths then
+		state.lengthComb.Transform = state.lengths.Transform
+	end
+end
 local function reset(state)
 	state.velocity, state.deflection, state.rate = zero, zero, zero
 	state.asleep = true
@@ -61,6 +69,7 @@ local function reset(state)
 	if state.lengths then
 		state.lengths.Transform = CFrame.identity
 	end
+	sync(state)
 end
 
 function Motion.step(face, head, clock, dt, still)
@@ -71,6 +80,11 @@ function Motion.step(face, head, clock, dt, still)
 		local tips = base and base:FindFirstChild("Pointes")
 		local lengths = base and base:FindFirstChild("Longueurs")
 		state = if tips or lengths then { tips = tips, lengths = lengths } else false
+		local combs = head:FindFirstChild("Fibres")
+		if state and combs then
+			state.tipComb = combs.Base:FindFirstChild("Pointes")
+			state.lengthComb = combs.Base:FindFirstChild("Longueurs")
+		end
 		face.hairMotion = state
 	end
 	if not state then
@@ -138,6 +152,7 @@ function Motion.step(face, head, clock, dt, still)
 		local travel = v(0, d.Y * 0.021, math.max(-0.006, d.Z * 0.042))
 		state.lengths.Transform = CFrame.new(travel * face.scale) * CFrame.Angles(0, d.X * 0.095, 0)
 	end
+	sync(state)
 end
 
 return table.freeze(Motion)

@@ -874,16 +874,19 @@ local function hairline(t, a, y, tone)
 	if u <= 0 then
 		return tone
 	end
-	-- Broad changes of density survive interpolation on the broadcast
-	-- mesh. Fine grain belongs to the individual hairs of the close view.
+	-- The fringe starts near two thirds of the fade. Build most of its
+	-- pigment into the skin by then, including on the broadcast head.
+	-- Keep the first clipped hairs translucent in colour along the neck.
 	local fit = t.fitHair or t.trim
 	local seed = (fit and fit.phase) or t.skinPhase or 0
 	local density = if fit and fit.tune then fit.tune.density or 0 else 0
-	local cloud = math.noise(4.5 * sin(a) + seed, 4.5 * cos(a), y * 18 + 0.29 * seed)
-	local bridge = smooth((u - 0.24) / 0.84)
-	local shade = 0.32 * smooth(u / 0.68) + 0.68 * bridge
-	local cover = shade + shade * (1 - shade) * (0.32 * cloud + 0.54 * density)
-	local root = t.rootStrength * (1 + 0.054 * cloud + 0.06 * math.min(0, density))
+	local s, c = sin(a), cos(a)
+	local cloud = math.noise(6 * s + seed, 6 * c, seed * 0.74)
+	local drift = math.noise(10 * s + seed, 10 * c, y * 21 + seed)
+	local brow = smooth((c - 0.32) / 0.39)
+	local shade = smooth((u - 0.052 * (1 - brow)) / (0.84 + 0.029 * (1 - brow)))
+	local cover = shade + shade * (1 - shade) * (0.37 * cloud + 0.19 * drift + 0.54 * density)
+	local root = t.rootStrength * (1 + 0.034 * drift + 0.06 * math.min(0, density))
 	return tone:Lerp(t.rootTone, math.clamp(cover * root, 0, 1))
 end
 

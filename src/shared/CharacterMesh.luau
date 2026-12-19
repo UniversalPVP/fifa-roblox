@@ -106,8 +106,8 @@ local function work()
 	running = false
 end
 
-function CharacterMesh.release(key)
-	if queues[key] then
+function CharacterMesh.release(key, companion)
+	if queues[key] or (companion and queues[companion]) then
 		return false
 	end
 	-- Applied parts own their mesh data. Drop only the local baking template.
@@ -116,6 +116,9 @@ function CharacterMesh.release(key)
 		part:Destroy()
 	end
 	templates[key] = nil
+	if companion then
+		CharacterMesh.release(companion)
+	end
 	return true
 end
 
@@ -168,6 +171,9 @@ function CharacterMesh.create(
 	part.Transparency = 1
 	local fallback = Instance.new("Part")
 	fallback.Name = "Volume de secours"
+	if name == "Fibres" then
+		fallback.Transparency = 1
+	end
 	fallback.Size, fallback.CFrame, fallback.Color, fallback.Material = size, transform, color, material
 	fallback.Shape = fallbackShape or Enum.PartType.Ball
 	fallback.CanCollide, fallback.CanTouch, fallback.CanQuery, fallback.Massless = false, false, false, true

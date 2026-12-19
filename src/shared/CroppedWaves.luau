@@ -2,6 +2,7 @@
 -- The same envelope drives close ribbons and the broadcast silhouette.
 local Geometry = require(script.Parent.FootballerFaceGeometry)
 local Blend = require(script.Parent.ScalpBlend)
+local Fibres = require(game:GetService("ReplicatedStorage").PleinAxe.HairFibres)
 local Crop = {}
 local v = Vector3.new
 local sin, cos, pi = math.sin, math.cos, math.pi
@@ -51,7 +52,7 @@ function Crop.build(g, scale, far, traits, color)
 		-- Scallop the overlap between the stubble and the dense undercoat.
 		-- Keep the direction identical at both resolutions.
 		local gap = sin(17 * a + seed + 1.4 * cos(5 * a)) * 0.63 + 0.37 * cos(31 * a - seed)
-		local edge = line + width * (0.66 + 0.038 * sin(9 * a + seed) + 0.047 * gap)
+		local edge = line + width * (0.56 + 0.065 * sin(9 * a + seed) + 0.081 * gap)
 		-- Below the ear the jaw blends into the throat. Finish the volume
 		-- on the skull itself and let the soft occipital shadow run lower.
 		edge = math.max(edge, 0.016 + 0.013 * c + 0.003 * sin(a * 5 + seed))
@@ -61,16 +62,20 @@ function Crop.build(g, scale, far, traits, color)
 		local height = smooth((y - 0.095) / 0.282)
 		local sink = 0.010 * (1 - smooth(t * 6.4))
 		local fade = smooth((5.05 + 0.61 * gap) * t)
-		local wave = sin(13 * a + 5 * t + 1.97 * sin(10 * t + 4 * a + seed))
-		local texture = waveScale * (0.0065 * wave + 0.0037 * sin(29 * a - 9 * t + seed + 1.2 * wave))
+		-- The ridges shear towards the same temple as the overlying
+		-- locks. Reduce their amplitude as they turn around the whorl.
+		local comb = p.comb or (0.72 * handed + p.split * 0.24)
+		local field = a + t * (0.59 * handed + 0.74 * comb * front)
+		local wave = sin(12 * field + 1.26 * sin(8 * t + 4 * a + seed))
+		local texture = waveScale * (0.0052 * wave + 0.0026 * sin(27 * field + seed + 1.2 * wave))
 		local top = smooth((y - 0.27) / 0.133)
 		local flow = cos(pitch)
-		local ridge = loft * (0.042 + front * (0.047 - 0.015 * s * handed) + 0.011 * cos(2 * a + seed))
+		local ridge = loft * (0.034 + front * (0.035 - 0.013 * s * handed) + 0.009 * cos(2 * a + seed))
 		local spread = flow * fade * (0.0035 + (ridge + texture) * height * (0.68 + 0.32 * top))
 		local lift = loft
-				* (0.080 + 0.013 * p.crown.Y + 0.016 * flow * (if s > 0 then p.crown.X else p.crown.Z))
+				* (0.069 + 0.013 * p.crown.Y + 0.016 * flow * (if s > 0 then p.crown.X else p.crown.Z))
 				* top
-			+ flow * fade * height * ((0.054 - 0.017 * s * handed) * front + texture + (0.018 * handed + 0.018 * p.lean) * s)
+			+ flow * fade * height * ((0.043 - 0.017 * s * handed) * front + texture + (0.012 * handed + 0.014 * p.lean) * s)
 			- 0.015 * front * math.exp(-((t - 0.14) / 0.135) ^ 2) * fade
 		if not p.pilot then
 			local cheek = if s > 0 then p.edge.X else p.edge.Z
@@ -81,17 +86,18 @@ function Crop.build(g, scale, far, traits, color)
 			lift -= crown * top + fall + 0.021 * height * front * flow
 			spread += 0.010 * fringe * fade
 		end
+		local whorl = smooth((t - 0.59) / 0.41)
 		local pos = h
 			+ v(
-				s * (spread - sink) - 0.011 * handed * top,
+				s * (spread - sink) - 0.011 * handed * top + 0.030 * handed * whorl,
 				lift * smooth(7 * t),
-				-c * (spread - sink) - 0.026 * top
+				-c * (spread - sink) - 0.020 * top + 0.039 * whorl
 			)
 		local normal = v(s * flow, sin(pitch), -c * flow)
-		return pos, normal, texture
+		return pos, normal, texture * flow
 	end
 	local prev
-	local m, n = if far then 9 else 22, if far then 32 else 72
+	local m, n = if far then 9 else 20, if far then 32 else 72
 	for j = 0, m do
 		local t = (j / m) ^ 1.18
 		local row = {}
@@ -102,7 +108,7 @@ function Crop.build(g, scale, far, traits, color)
 				pt,
 				ink(7.5 + grain * 345 + 3 * t + unit() * 3):Lerp(
 					traits.complexion or color,
-					0.32 * (1 - smooth(t * 6.4))
+					0.27 * (1 - smooth(t * 7.8))
 				),
 				0.073 + 0.85 * i / n + 0.042 * sin(5 * t + a),
 				t
@@ -110,6 +116,9 @@ function Crop.build(g, scale, far, traits, color)
 		end
 		if prev then
 			g:sew(prev, row, map)
+		end
+		if not far and j <= 4 then
+			Fibres.edge(g, row)
 		end
 		prev = row
 	end
@@ -127,15 +136,16 @@ function Crop.build(g, scale, far, traits, color)
 		local u0 = 0.08 + unit() * 0.84
 		local fine = w < 0.007
 		local cols = if fine then 1 else 2
-		local hook = waveScale * (0.019 + 0.043 * unit()) * sin(1.7 * phase)
+		local track = if not fine then table.create(steps + 1) else nil
+		local hook = waveScale * (0.016 + 0.030 * unit()) * sin(1.7 * phase)
 		local release = if fly then 0.004 + 0.007 * unit() else 0
 		local prior, axis
 		local function guide(q)
 			local t = start + (finish - start) * q
 			local a = theta
 				+ turn * q
-				+ 0.034 * waveScale * sin(phase + 5.2 * q)
-				+ 0.048 * sin(phase * 0.7 + 4.4 * q)
+				+ 0.024 * waveScale * sin(phase + 5.2 * q)
+				+ 0.033 * sin(phase * 0.7 + 4.4 * q)
 				+ hook * q * q * sin(q * 7.8 + phase)
 			local pt, norm = surface(a, t)
 			local lift = high * (0.07 + 0.89 * sin(q * pi) + 0.11 * sin(phase + 9 * q))
@@ -164,17 +174,18 @@ function Crop.build(g, scale, far, traits, color)
 				across = -across
 			end
 			axis = across
-			local width = w * (0.18 + 0.82 * smooth(q * 3.4)) * (1 - 0.97 * smooth((q - 0.46) / 0.54))
+			local taper = 0.36 + 0.13 * cos(phase)
+			local width = w * (0.16 + 0.84 * smooth(q * 3.8)) * (1 - 0.98 * smooth((q - taper) / (1 - taper)))
 			local centre = pos + axis * (offset * (0.38 + 0.74 * q) + w * 0.14 * sin(phase + 7.5 * q))
 			local row = {}
 			for k = 0, cols do
 				local u = 2 * k / cols - 1
-				local rib = (1 - u * u) * 0.10 + 0.19 * sin(phase + q * 7) * u
+				local rib = (1 - u * u) * 0.08 + 0.12 * sin(phase + q * 7) * u
 				local pt = centre + (axis * u + norm * rib) * width
 				local val = light
 					- 4.3 * (1 - q) ^ 3
-					+ 2.7 * sin(q * pi)
-					+ 1.55 * sin(k * 3.2 + phase + q * 3)
+					+ 2.1 * sin(q * pi)
+					+ 1.22 * sin(k * 3.2 + phase + q * 3)
 					- u * u
 				row[k + 1] =
 					point(pt, ink(val), u0 + u * (0.008 + width * 0.9) + 0.003 * sin(phase + 7 * q), q, q * q)
@@ -183,32 +194,39 @@ function Crop.build(g, scale, far, traits, color)
 					g:face(last[k + 1], row[k], row[k + 1], map)
 				end
 			end
+			if track then
+				track[j + 1] = row
+			end
 			last = row
 			pos, norm = following, nextNormal
+		end
+		if track then
+			Fibres.track(g, track)
 		end
 		for idx = first, #g.points do
 			local pt = g.points[idx]
 			if pt.normal.Magnitude > 1e-6 then
 				local head = (pt.p - v(0, 0.073, 0.029) * scale).Unit
-				pt.normal = pt.normal.Unit + head * (if fine then 0.78 else 1.42)
+				pt.normal = pt.normal.Unit + head * (if fine then 1.35 else 2.12)
 			end
 		end
 	end
+	local start = { 0.36, 0.57, 0.80, 0.984 }
 	for band, count in { 54, 46, 32, 21 } do
 		for i = 1, count do
 			local a = (i + 0.54 * unit() + 0.26 * band) * pi * 2 / count
 			local front = smooth((cos(a) - 0.20) * 1.32)
 			local phase = unit() * pi * 2
-			local t = ({ 0.36, 0.57, 0.80, 0.964 })[band] - unit() * 0.068
-			local finish = math.max(0.053 + 0.052 * unit(), t - 0.178 - 0.11 * unit() - 0.066 * front)
-			local curl = 0.082 * sin(phase)
-				+ 0.056 * band * handed
-				+ (p.comb or (0.72 * handed + p.split * 0.24)) * front * 0.52
-				+ 0.15 * sin(a)
-			local w = 0.007 + 0.008 * unit()
-			local lift = (0.006 + 0.010 * unit()) * (1 + 0.24 * front) * (if band == 1 then 0.76 else 1)
-			ribbon(t, finish, a, curl, w, lift, phase, 10 + 5 * unit(), 0, 9)
-			for k = 1, 4 do
+			local t = start[band] - unit() * 0.094
+			local finish = math.max(0.026 + 0.051 * unit(), t - 0.176 - 0.122 * unit() - 0.057 * front)
+			local curl = 0.061 * sin(phase)
+				+ 0.025 * band ^ 2 * handed
+				+ (p.comb or (0.72 * handed + p.split * 0.24)) * front * (0.37 + 0.05 * sin(seed + 3 * a))
+				+ 0.094 * sin(a)
+			local w = 0.0041 + 0.0038 * unit()
+			local lift = (0.0043 + 0.0042 * unit()) * (1 + 0.24 * front) * (if band == 1 then 0.69 else 1)
+			ribbon(t, finish, a, curl, w, lift, phase, 10 + 4 * unit(), 0, 8)
+			for k = 1, 2 do
 				local fly = unit() < 0.105
 				ribbon(
 					t,
@@ -216,10 +234,10 @@ function Crop.build(g, scale, far, traits, color)
 					a,
 					curl + (0.062 * unit() - 0.031),
 					0.00066 + unit() * 0.0011,
-					lift + (if fly then 0.007 else 0.004 * unit()),
+					lift + (if fly then 0.008 else 0.006 * unit()),
 					phase + 0.36 * (unit() - 0.5),
 					11 + 8 * unit(),
-					w * (k - 2.8 + 0.6 * unit()) * 0.61,
+					w * (k - 1.73 + 0.46 * unit()) * 1.33,
 					6,
 					fly
 				)

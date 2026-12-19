@@ -86,7 +86,8 @@ local function watch(model, seed)
 	end
 	local item =
 		{ root = model.PrimaryPart, casters = items, level = 0, offset = seed, close = close, wide = wide }
-	item.canSwitch = #close == 4 and #wide == 2
+	local extra = model:FindFirstChild("Tête") and model["Tête"]:FindFirstChild("Fibres")
+	item.canSwitch = #close == (if extra then 5 else 4) and #wide == 2
 	if item.canSwitch then
 		for _, group in { close, wide } do
 			for _, part in group do

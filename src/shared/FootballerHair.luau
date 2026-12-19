@@ -466,6 +466,7 @@ local function curlTips(g, scale, surface, family, k, fit)
 		local radius = base * (1 + 0.32 * sin(seed * 4.93)) * weight
 		local turn = 3.9 + 1.06 * cos(seed * 2.7)
 		for thread = 0, 1 do
+			local track = if thread == 0 then {} else nil
 			local prev
 			for j = 0, 5 do
 				local t = j / 5
@@ -481,11 +482,17 @@ local function curlTips(g, scale, surface, family, k, fit)
 				local first = g:point((point - width) * scale, value)
 				local last = g:point((point + width) * scale, value * 0.75)
 				g.points[first].hairWeight, g.points[last].hairWeight = arch * 0.32, arch * 0.32
+				if track then
+					table.insert(track, { first, first, last })
+				end
 				if prev then
 					g:face(prev, first, prev + 1, "fiber")
 					g:face(prev + 1, first, last, "fiber")
 				end
 				prev = first
+			end
+			if track then
+				Fibres.track(g, track)
 			end
 		end
 	end
@@ -785,6 +792,14 @@ local function catalogue(g, scale, style, distant)
 		local ring = g:ring(columns, function(a, j)
 			local pos, shade, blend, normal, weight = envelope(a, u)
 			blendAt[j + 1] = blend
+			if family == 10 and g.ink and not distant then
+				local lane = sin(a) * cos(u * math.pi * 0.5)
+				local x = (lane / 1.71 + 0.5) * (4 + k)
+				local region = smooth(u * 7) * smooth((1 - u) * 7)
+				local trace = gauss((x - math.floor(x) - 0.5) / 0.101) * region
+				blend = math.max(blend, trace * 1.41)
+				shade *= 0.79 + 0.11 * cos(9 * a + 31 * u)
+			end
 			if crop then
 				local bent = a + u * (0.24 + center) - 0.07 * sin(8 * u + a * 3)
 				local grain = 0.57 * sin(29 * bent + k) + 0.43 * cos(19 * bent + 4 * u)
@@ -816,6 +831,9 @@ local function catalogue(g, scale, style, distant)
 		end
 		if prev then
 			g:sew(prev, ring, if distant then nil else "fiber")
+		end
+		if not distant and i <= 4 then
+			Fibres.edge(g, ring)
 		end
 		prev = ring
 	end
@@ -896,17 +914,17 @@ local function catalogue(g, scale, style, distant)
 			for side = -1, 1, 2 do
 				strand(g, scale, if distant then 9 else 29, function(t)
 					local a = math.pi * t
-					local phase = t * 78 + j
+					local phase = t * 64 + j + 0.62 * sin(19 * t + j)
 					local turn = side * 0.020 * sin(phase)
-					local lane = u + (1 - u * u) * (turn + 0.063 * sin(a) * sin(k * t * 3 + u))
+					local lane = u + (1 - u * u) * (turn + 0.019 * sin(a) * sin(k * t * 3 + u))
 					local r = math.sqrt(1 - lane * lane)
 					local angle = math.atan2(lane, cos(a) * r)
 					local at = math.asin(math.min(0.999, r * sin(a))) * 2 / math.pi
 					local p = envelope(angle, at)
 					local axis = v(sin(angle) * (1 - at), at, -cos(angle) * (1 - at)).Unit
 					local gain = math.min(1, 10 * t, 10 * (1 - t))
-					local relief = gain * (0.008 + side * 0.004 * cos(phase)) - 0.007 * (1 - gain)
-					return p + axis * relief, 0.011 * (0.68 + 0.32 * r) * (0.24 + 0.76 * gain), 0.77
+					local relief = gain * (0.012 + side * 0.006 * cos(phase)) - 0.007 * (1 - gain)
+					return p + axis * relief, 0.014 * (0.68 + 0.32 * r) * (0.24 + 0.76 * gain), 0.77
 				end)
 			end
 		end
@@ -1283,7 +1301,7 @@ function Hair.make(head, color, style, sweep, scale, distant, traits, matchKit)
 	local custom = traits and traits.contour and traits.contour.cut == style
 	local sculpt = traits and (traits.sections or traits.tune) and traits.complexion
 	local dir = if style == 2 or style == 3 then sweep else 1
-	local part = Garment.fit(
+	local part, combs = Garment.fit(
 		head,
 		head,
 		(if distant then "broadcast-hair/" else "studio-hair/")
@@ -1315,6 +1333,11 @@ function Hair.make(head, color, style, sweep, scale, distant, traits, matchKit)
 		part.Material = Enum.Material.Fabric
 		part:SetAttribute("VertexPigment", true)
 	end
-	return part
+	if combs then
+		combs:SetAttribute("PortraitLayer", true)
+		local tint = if traits and traits.tune and traits.tune.tip then traits.tune.tip else color
+		combs.Color = tint:Lerp(Color3.fromRGB(112, 91, 77), 0.14)
+	end
+	return part, combs
 end
 return table.freeze(Hair)

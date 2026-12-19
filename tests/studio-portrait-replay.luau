@@ -17,7 +17,11 @@ for _, source in workspace.PleinAxeArena.Footballers:GetChildren() do
 				"Couches du portrait plein écran"
 			)
 			result.full += 1
-			assert(#scene.details == 4, "Attaches des quatre surfaces du portrait")
+			local fibers = source["Tête"]:FindFirstChild("Fibres")
+			assert(
+				#scene.details == (if fibers then 5 else 4) and (not fibers or head.Fibres.Transparency == 0),
+				"Attaches du portrait"
+			)
 			local pose = CFrame.new(7.5, 2.4, -11) * CFrame.Angles(0.13, 1.2, -0.08)
 			scene.transforms = { [rig.indices[15]] = pose }
 			ReplayRig.applyDetails(scene, rig.firstLink, rig.lastLink)
@@ -52,6 +56,7 @@ for _, source in workspace.PleinAxeArena.Footballers:GetChildren() do
 		else
 			assert(
 				not head:FindFirstChild("Expression")
+					and not head:FindFirstChild("Fibres")
 					and head["Visage distant"].Transparency == 0
 					and head["Coupe distante"].Transparency == 0,
 				"Couches de la vignette"

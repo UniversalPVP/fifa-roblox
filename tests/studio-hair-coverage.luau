@@ -1,7 +1,7 @@
 -- Client. Bake both resolutions and inspect the texture binding, not only the index.
 local S = game.ReplicatedStorage.PleinAxe
 local D, F, I = require(S.PlayerDesign), require(S.FootballerModel), require(S.PlayerIdentity)
-local results = { loaded = 0, atlas = 0, max = 0, wideMax = 0 }
+local results = { loaded = 0, combs = 0, atlas = 0, max = 0, wideMax = 0 }
 local d = D.defaults()
 local draft = I.defaults(1)
 draft.name = "Malo Arven"
@@ -40,27 +40,49 @@ for cut = 1, 120 do
 		"Forme " .. cut
 	)
 	local material = hair:FindFirstChildOfClass("SurfaceAppearance")
-	if hair:GetAttribute("VertexPigment") then
-		local sheet = hair.TextureContent.Object
+	assert(
+		not material
+			and hair.TextureContent ~= Content.none
+			and hair:GetAttribute("HairFibers")
+			and hair.Material == Enum.Material.Fabric,
+		"Base " .. cut
+	)
+	local c = head:FindFirstChild("Fibres")
+	if c then
+		local effect = c:FindFirstChildOfClass("SurfaceAppearance")
 		assert(
-			not material
-				and sheet
-				and sheet:IsA("EditableImage")
-				and sheet.Size.X >= 512
-				and hair:GetAttribute("HairFibers")
-				and hair.Material == Enum.Material.Fabric,
-			"Fibres " .. cut
+			effect
+				and effect.ColorMapContent == hair.TextureContent
+				and effect.AlphaMode == Enum.AlphaMode.Transparency
+				and effect.RoughnessMapContent ~= Content.none
+				and effect.Color == c.Color
+				and c.MeshContent ~= Content.none,
+			"Mèches " .. cut
 		)
-	else
-		assert(
-			material and material.ColorMapContent ~= Content.none and material.RoughnessMapContent ~= Content.none,
-			"Atlas " .. cut
-		)
+		results.combs += 1
+	end
+	local sheet = hair.TextureContent.Object
+	assert(sheet and sheet:IsA("EditableImage") and sheet.Size.X >= 512, "Découpe " .. cut)
+	local half = sheet.Size.Y / 2
+	local x = sheet.Size.X
+	local sample = sheet:ReadPixelsBuffer(Vector2.new(0, math.floor(half * 1.5)), Vector2.new(x, 1))
+	local opaque = sheet:ReadPixelsBuffer(Vector2.new(0, math.floor(half * 0.5)), Vector2.new(x, 1))
+	for block = 0, 7 do
+		local dark, clear = false, false
+		for u = x * block / 8, x * (block + 1) / 8 - 1 do
+			assert(buffer.readu8(opaque, u * 4 + 3) == 255, "Cuir chevelu percé")
+			local alpha = buffer.readu8(sample, u * 4 + 3)
+			dark = dark or alpha >= 170
+			clear = clear or alpha <= 30
+		end
+		assert(dark and clear, "Découpe de fibre absente")
 	end
 	if hair:GetAttribute("HairFibers") == -3 then
 		results.atlas += 1
 	end
-	results.max = math.max(results.max, hair:GetAttribute("Triangles"))
+	results.max =
+		math.max(results.max, hair:GetAttribute("Triangles") + (if c then c:GetAttribute("Triangles") else 0))
+	assert(results.max <= 19750, "Budget combiné")
 	results.wideMax = math.max(results.wideMax, remote:GetAttribute("Triangles"))
 	results.loaded += 1
 	model:Destroy()

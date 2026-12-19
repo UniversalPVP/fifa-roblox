@@ -32,12 +32,15 @@ for _, actor in models do
 	if hair.TextureContent ~= Content.none or (fiber and fiber.ColorMapContent ~= Content.none) then
 		r.texture += 1
 	end
-	local nearCount, farCount = hair:GetAttribute("Triangles"), far:GetAttribute("Triangles")
+	local combs = h:FindFirstChild("Fibres")
+	local nearCount, farCount =
+		hair:GetAttribute("Triangles") + (if combs then combs:GetAttribute("Triangles") else 0),
+		far:GetAttribute("Triangles")
 	assert(nearCount and farCount and nearCount > 0 and farCount > 0, actor.Name)
 	r.hairNear += nearCount
 	r.hairFar += farCount
 	r.worstHair = math.max(r.worstHair, nearCount)
-	table.insert(layers, { skin, hair, far, remote, hair.Transparency == 0 })
+	table.insert(layers, { skin, hair, far, remote, hair.Transparency == 0, combs })
 end
 assert(r.worstHair < 20000 and r.hairNear > r.hairFar, "Coût du niveau de détail capillaire")
 task.spawn(function()
@@ -49,7 +52,8 @@ task.spawn(function()
 		for _, layer in layers do
 			local near = layer[2].Transparency == 0
 			if
-				near ~= (layer[1].Transparency == 0)
+				(layer[6] and layer[6].Transparency ~= layer[2].Transparency)
+				or near ~= (layer[1].Transparency == 0)
 				or near == (layer[3].Transparency == 0)
 				or near == (layer[4].Transparency == 0)
 			then

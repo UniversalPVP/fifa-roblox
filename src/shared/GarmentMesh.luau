@@ -17,7 +17,12 @@ local function trim(key)
 	table.insert(pool, key)
 	while #pool > (if squad then 104 else 40) do
 		local oldest = pool[1]
-		if not Mesh.release("tailor/" .. oldest) then
+		if
+			not Mesh.release(
+				"tailor/" .. oldest,
+				if cache[oldest].combs then "tailor/" .. oldest .. "/combs" else nil
+			)
+		then
 			break
 		end
 		cache[oldest] = nil
@@ -165,25 +170,45 @@ local function bake(self, mesh)
 	end
 end
 
-function Garment.fit(model, driver, key, label, make, color, material, width, tint, targets)
-	local pattern = cache[key]
-	if not pattern then
-		local shape = Garment.new()
-		make(shape)
-		local center = (shape.lower + shape.upper) * 0.5
-		shape.center = center
-		-- Pending build jobs capture the shape, then release the CPU-side geometry.
-		pattern = {
-			axes = shape.axes,
-			bindRoot = shape.bindRoot,
-			center = center,
-			size = shape.upper - shape.lower,
-			triangles = #shape.faces,
-			shape = shape,
-		}
-		cache[key] = pattern
-		trim(key)
+local function patternFor(shape)
+	local center = (shape.lower + shape.upper) * 0.5
+	shape.center = center
+	return {
+		axes = shape.axes,
+		bindRoot = shape.bindRoot,
+		center = center,
+		size = shape.upper - shape.lower,
+		triangles = #shape.faces,
+		shape = shape,
+	}
+end
+-- Hair needs depth writes on the opaque base. Move only the final combs
+-- to the alpha-tested draw. No extra CPU shape is kept in the cache.
+local function separate(shape)
+	local split = shape.combStart
+	if not split or split[2] >= #shape.faces then
+		return nil
 	end
+	local combs = Garment.new()
+	combs.project, combs.axes, combs.bindRoot = shape.project, shape.axes, true
+	for i = split[1] + 1, #shape.points do
+		local pt = shape.points[i]
+		combs.lower, combs.upper = combs.lower:Min(pt.p), combs.upper:Max(pt.p)
+		combs.points[i - split[1]] = pt
+		shape.points[i] = nil
+	end
+	for i = split[2] + 1, #shape.faces do
+		local f = shape.faces[i]
+		for j = 1, 3 do
+			f[j] -= split[1]
+		end
+		combs.faces[i - split[2]] = f
+		shape.faces[i] = nil
+	end
+	shape.lower, shape.upper = split[3], split[4]
+	return patternFor(combs)
+end
+local function mount(model, driver, key, label, pattern, color, material, width, tint, targets)
 	local girth = width or 1
 	local stretch = v(girth, 1, 1 + (girth - 1) * 0.79)
 	local part = Mesh.create(
@@ -235,4 +260,24 @@ function Garment.fit(model, driver, key, label, make, color, material, width, ti
 	return part
 end
 
+function Garment.fit(model, driver, key, label, make, color, material, width, tint, targets)
+	local pattern = cache[key]
+	if not pattern then
+		local shape = Garment.new()
+		make(shape)
+		local combs = separate(shape)
+		pattern = patternFor(shape)
+		pattern.combs = combs
+		cache[key] = pattern
+		trim(key)
+	end
+	local part = mount(model, driver, key, label, pattern, color, material, width, tint, targets)
+	if pattern.combs then
+		local outer =
+			mount(model, driver, key .. "/combs", "Fibres", pattern.combs, color, material, width, nil, targets)
+		outer.CastShadow = false
+		return part, outer
+	end
+	return part
+end
 return table.freeze(Garment)

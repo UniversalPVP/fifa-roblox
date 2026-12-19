@@ -23,6 +23,7 @@ for _ = 2, math.clamp(workers, 1, 6) do
 			"HairFlow",
 			"ScalpBlend",
 			"CroppedWaves",
+			"HairFibres",
 			"FootballerFaceGeometry",
 			"PortraitHair",
 			"PortraitFeatures",

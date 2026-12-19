@@ -48,6 +48,14 @@ local function exercise()
 		Face.step(head, clock, dt, nil, still)
 		assert(base.Transform == CFrame.identity, "Racines déplacées")
 		local pose = tail.Transform
+		local strips = assert(head:FindFirstChild("Fibres"), "Longueurs de surface absentes")
+		assert(
+			strips.Base.Transform == CFrame.identity and strips.Base.Longueurs.Transform == pose,
+			"Fibres désolidarisées"
+		)
+		if base:FindFirstChild("Pointes") then
+			assert(strips.Base.Pointes.Transform == base.Pointes.Transform, "Pointes désolidarisées")
+		end
 		local _, angle = pose:ToAxisAngle()
 		assert(pose.Position.Magnitude < 0.04 and math.abs(angle) < 0.10, "Amplitude excessive")
 		return pose
