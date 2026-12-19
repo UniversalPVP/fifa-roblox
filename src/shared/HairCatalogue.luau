@@ -38,4 +38,6 @@ for _, family in families do
 		table.insert(names, family .. " · " .. edge)
 	end
 end
+names[24] = "Waves 360"
+names[56] = "Mulet"
 return table.freeze(names)

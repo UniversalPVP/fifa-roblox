@@ -34,6 +34,7 @@ local report = {
 	pigmentedFaces = 0,
 	handwear = 0,
 	hairRoots = 0,
+	hairBones = 0,
 }
 local faces, hairstyles = {}, {}
 for _, actor in players do
@@ -46,6 +47,10 @@ for _, actor in players do
 	for _, hair in { head.Coiffure, head["Coupe distante"] } do
 		assert(hair.Base:IsA("Bone") and not hair:FindFirstChild("Volume de secours"), actor.Name)
 		assert(hair:GetAttribute("HairFlow") == head.Coiffure:GetAttribute("HairFlow"), actor.Name)
+		assert(
+			#hair.Base:GetChildren() <= (if hair == head.Coiffure then 2 else 0),
+			"Animation de la coupe distante"
+		)
 		report.hairRoots += 1
 	end
 	if head:GetAttribute("IntegratedNeck") then
@@ -80,7 +85,12 @@ for _, actor in players do
 				wide += 1
 			end
 			if part.Name == "Visage sculpté" or part.Name == "Coiffure" then
-				if part.Name == "Visage sculpté" and part:GetAttribute("VertexPigment") then
+				if part:GetAttribute("CareerScalp") then
+					assert(
+						part.TextureContent ~= Content.none and not part:FindFirstChildOfClass("SurfaceAppearance"),
+						"Cuir chevelu masqué"
+					)
+				elseif part.Name == "Visage sculpté" and part:GetAttribute("VertexPigment") then
 					-- The roster paints the beard on vertices. A second colour map masks the pigment.
 					local mat = assert(part:FindFirstChildOfClass("SurfaceAppearance"), actor.Name)
 					assert(
@@ -122,7 +132,14 @@ for _, actor in players do
 			assert(gap < 0.15, actor.Name .. " / " .. part.Name .. " désolidarisé, " .. gap)
 		elseif part:IsA("Bone") and part.Name ~= "Base" then
 			assert(part.Parent.Name == "Base", "Raccord sans os parent")
-			if part.Parent.Parent:GetAttribute("PortraitLayer") then
+			if part.Parent.Parent == head.Coiffure then
+				assert(
+					(part.Name == "Pointes" or part.Name == "Longueurs")
+						and part:GetAttribute("RelativeLimb") == head.Name,
+					"Ancrage de la coiffure"
+				)
+				report.hairBones += 1
+			elseif part.Parent.Parent:GetAttribute("PortraitLayer") then
 				report.faceBones += 1
 			elseif part.Name == "Ourlet" then
 				assert(part.Parent.Parent.Name == "Maillot sculpté", "Ourlet absent du maillot")

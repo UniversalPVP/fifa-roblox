@@ -84,7 +84,10 @@ local tailoring = {
 	J1257109 = { comb = -0.67, volume = 0.84, tint = "2E211B" },
 	J1254493 = { comb = 0.105, volume = 0.72, tint = "171615" },
 	J1010296 = { comb = 0.072, volume = 0.76, nape = 0.091, tint = "141317" },
-	J1046963 = { tint = "120E0F" },
+	-- Low, brushed crowns. The ripple direction around the back is inferred
+	-- from the visible crest, with a different whirl for each head.
+	J1046963 = { tint = "120E0F", waves = true },
+	J710292 = { waves = true },
 	J1220141 = { tint = "302725" },
 	-- Individual part, temple and nape corrections after comparing similar faces.
 	J282429 = {
@@ -229,7 +232,7 @@ local tailoring = {
 		temple = 0.084,
 		edge = Vector3.new(0.34, 0.09, 0.64),
 	},
-	J1004608 = { tint = "191513" },
+	J1004608 = { tint = "191513", waves = true },
 	J711374 = {
 		tint = "231914",
 		kind = 6,
@@ -268,7 +271,11 @@ local function finish(p)
 	elseif bridge > 0.23 or (bridge > 0.04 and p.side > -0.14) then
 		p.grade = if cover < -0.16 then "highTaper" elseif cover < 0.17 then "midTaper" else "lowTaper"
 	else
-		p.grade = if cover < -0.405 then "skinFade" elseif cover < 0.043 then "midFade" else "lowFade"
+		p.grade = if cover < -0.405
+			then "skinFade"
+			elseif cover < -0.186 then "highFade"
+			elseif cover < 0.043 then "midFade"
+			else "lowFade"
 	end
 	p.crop = p.kind == 5 and class == "5" and (p.nape or 0) < 0.43 and p.edge.Y > -0.62 and not p.tip
 end

@@ -2,6 +2,7 @@ local Assets = game:GetService("AssetService")
 local Geometry = require(script.Parent.FootballerFaceGeometry)
 local Tailor = require(script.Parent.GarmentMesh)
 local Hair = require(script.Parent.FootballerHair)
+local Motion = require(game:GetService("ReplicatedStorage").PleinAxe.HairMotion)
 local Face = {}
 local factor = 0.638
 local v = Vector3.new
@@ -155,8 +156,8 @@ local function makePlate(style)
 	local mark = if style >= 4 then math.floor((style - 4) / 12) else 0
 	local fibers = style == -1 or style == -3 or style == -4
 	local w, h =
-		if style == -1 then 512 elseif fibers then 384 else 208,
-		if style == -1 then 128 elseif fibers then 96 else 208
+		if style == -1 then 896 elseif fibers then 512 else 208,
+		if style == -1 then 192 elseif fibers then 128 else 208
 	local size = Vector2.new(w, h)
 	local sheet = Assets:CreateEditableImage({ Size = size })
 	if not sheet then
@@ -180,13 +181,18 @@ local function makePlate(style)
 				-- Neutral roots for the scalp blend on graded cuts.
 				shade = 249 + 6 * grain
 			elseif style == -4 then
-				shade = 210 + 42 * grain + 15 * math.noise(i * 0.5, j * 0.4, 9)
+				shade = 186 + 62 * grain + 62 * math.noise(i * 0.5, j * 0.4, 9)
 			elseif style == -3 then
 				-- Short irregular waves instead of long parallel fibres on
 				-- coiled hair. One shared chart regardless of haircut or tint.
 				local arc = math.noise(i * 0.115, j * 0.18, 7.83)
 				local bend = math.noise(i * 0.043, j * 0.061, 4.35)
-				shade = 173 + 35 * grain + 38 * math.cos(arc * 11 + bend * 8) + 50 * bend + 44 * arc
+				shade = 178
+					+ 32 * grain
+					+ 58 * math.cos(arc * 11 + bend * 8)
+					+ 51 * bend
+					+ 44 * arc
+					+ 22 * math.sin(2.91 * i + 13 * arc + j * 0.41)
 			elseif style == -1 then
 				-- The atlas runs along the groom. Break up both the widths
 				-- and the sheen of fibres without sampling noise per frame.
@@ -195,7 +201,19 @@ local function makePlate(style)
 				local group = math.noise(u * 0.088, j * 0.019, 0.41)
 				local filament = math.noise(0.56 * u, j * 0.016, 4.7)
 				local glint = math.max(0, filament + 0.43 * group)
-				shade = 187 + 60 * group + 66 * filament + 18 * grain + 31 * glint - 14 * drift
+				local thread = math.sin(2.83 * u + 0.9 * drift + 0.016 * j)
+				local crossing = math.noise((i - 0.18 * j) * 0.43, j * 0.016, 6.21)
+				local sheen = math.max(0, math.cos(j * 0.081 + group * 2.7 + drift * 4))
+				local occlusion = math.max(0, -group - 0.12) * 47
+				shade = 184
+					+ 62 * group
+					+ 128 * filament
+					+ 15 * grain
+					+ 41 * thread
+					+ 46 * math.sin(i * 1.53 + 2.8 * drift + j * 0.017)
+					+ 33 * crossing
+					+ (25 + 36 * sheen) * glint
+					- occlusion
 			elseif y < 0.08 then
 				local blush = edge(1 - ((x - 0.158) / 0.105) ^ 2 - ((y + 0.113) / 0.072) ^ 2)
 				warm = blush * (9 + 6 * grain)
@@ -318,7 +336,7 @@ local function dress(part, style)
 	elseif record.waiting then
 		table.insert(record.waiting, part)
 	elseif record.material then
-		if part:GetAttribute("VertexPigment") then
+		if part:GetAttribute("VertexPigment") or part:GetAttribute("CareerScalp") then
 			-- A SurfaceAppearance colour map would erase the tint of the scalp fade.
 			part.TextureContent = Content.fromObject(record.sheet)
 			part:SetAttribute(if style < 0 and style > -5 then "HairFibers" else "Complexion", style)
@@ -411,6 +429,7 @@ function Face.step(head, clock, dt, worldTarget, still)
 	if not face or face.detail.Transparency == 1 then
 		return
 	end
+	Motion.step(face, head, clock, dt, still)
 	local target = poses[head:GetAttribute("FaceExpression")] or poses.focus
 	local p = face.pose
 	if target ~= face.last or face.changed or still ~= face.still then
@@ -549,6 +568,9 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 		traits.profileLift = (d.hairLift - 11) * 0.006
 		traits.hairKey ..= "/lift" .. d.hairLift
 	end
+	if not portrait and d then
+		Hair.configure(style, traits, d)
+	end
 	traits.complexion = skin
 	if traits.sections then
 		traits.key ..= "/beard/" .. traits.fuzz
@@ -583,7 +605,7 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 	if driversOnly then
 		return head
 	end
-	if traits.sections and not actor.hideHair then
+	if (traits.sections or traits.tune) and not actor.hideHair then
 		local roots = Hair.roots(style, traits)
 		if roots then
 			-- Hair and scalp now share a single hairline. Colour the shaved part of
@@ -594,7 +616,12 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 			local function channel(base, tint)
 				return math.clamp(tint / math.max(base, 0.06), 0.025, 0.97)
 			end
-			traits.rootTone = Color3.new(channel(skin.R, hair.R), channel(skin.G, hair.G), channel(skin.B, hair.B))
+			local rootsColor = (traits.tune and traits.tune.root) or hair
+			traits.rootTone = Color3.new(
+				channel(skin.R, rootsColor.R),
+				channel(skin.G, rootsColor.G),
+				channel(skin.B, rootsColor.B)
+			)
 			local suffix = "/roots/"
 				.. style
 				.. "/"
@@ -611,13 +638,24 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 		traits.key ..= "/bare"
 	end
 	local collar = if traits.contour then { BaseCou = torso } else nil
+	local dye = traits.tune and traits.hairRoots
 	local surface = Tailor.fit(
 		head,
 		head,
-		"facial/" .. (traits.surfaceKey or variant),
+		"facial/" .. (traits.surfaceKey or variant) .. (if dye then "/salon/" .. skin:ToHex() else ""),
 		"Visage sculpté",
 		function(g)
 			Geometry.build(g, traits, factor)
+			if dye then
+				-- A colour map masks the vertex fade. Keep the editor atlas for
+				-- facial marks, with the complexion in the mesh itself.
+				for _, point in g.points do
+					local c = point.shade
+					if typeof(c) == "Color3" then
+						point.shade = Color3.new(c.R * skin.R, c.G * skin.G, c.B * skin.B)
+					end
+				end
+			end
 		end,
 		skin,
 		Enum.Material.SmoothPlastic,
@@ -626,6 +664,15 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 		collar
 	)
 	surface:SetAttribute("PortraitLayer", true)
+	if dye then
+		local mat = surface:FindFirstChildOfClass("SurfaceAppearance")
+		if mat then
+			mat:Destroy()
+		end
+		surface.Color = Color3.new(1, 1, 1)
+		surface.Material = Enum.Material.Fabric
+		surface:SetAttribute("CareerScalp", true)
+	end
 	if traits.sections then
 		surface:SetAttribute("VertexPigment", true)
 		-- The facial mask belongs to the skin vertices. Using a second
@@ -684,12 +731,16 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 		if mat then
 			mat:Destroy()
 		end
-		cut.Material = Enum.Material.Plastic
+		cut.Material = Enum.Material.Fabric
 		cut:SetAttribute("VertexPigment", true)
 	end
 	dress(
 		cut,
-		if traits.flow then -1 elseif style == 13 or (curled and groom) then -4 elseif curled then -3 else -1
+		if traits.flow
+			then -1
+			elseif style == 13 or style == 24 or (curled and groom) then -4
+			elseif curled then -3
+			else -1
 	)
 	if actor.matchKit then
 		local remote = Tailor.fit(

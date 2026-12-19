@@ -7,18 +7,17 @@ table.insert(groups, { "Équipement", Equipment.fields })
 table.insert(groups, {
 	"Coupes",
 	{
-		{ "hairLift", "Hauteur coupe" },
+		D.volume,
 		groups[6][2][1],
 		groups[6][2][2],
 	},
 })
-groups[10][2][1].max = 21
 local filters = {
 	{ "Toutes", 1, 120 },
 	{ "Courtes", 17, 32, 1, 5, 13 },
 	{ "Ondulées", 33, 40, 14 },
 	{ "Franges", 41, 48, 12 },
-	{ "Raies", 49, 56, 2, 15 },
+	{ "Raies", 49, 55, 2, 15 },
 	{ "Boucles", 57, 64, 4, 10 },
 	{ "Crépues", 65, 72 },
 	{ "Afros", 73, 80, 11 },
@@ -26,7 +25,7 @@ local filters = {
 	{ "Nattes", 89, 96, 7 },
 	{ "Locks", 97, 104, 9, 16 },
 	{ "Attachées", 105, 120, 8 },
-	{ "Longues", 113, 120, 9 },
+	{ "Longues", 113, 120, 9, 56 },
 }
 local Face = require(Shared.FootballerFace)
 local headOrigin = (CFrame.new(0, 0.64, 0) * require(Shared.AthletePose).HeadOffset):Inverse()
@@ -85,6 +84,12 @@ local function readable(d, field, n)
 	if key == "mass" then
 		return D.kg(d) .. " kg"
 	end
+	if field.tint then
+		if n == 1 then
+			return if key == "hairStreak" then "Sans mèches" else "Naturelles"
+		end
+		return if n == 9 then "Platine" else I.Hairs[n - 1][1]
+	end
 	local options = field[3] or external[key]
 	if options then
 		local item = options[n]
@@ -111,7 +116,7 @@ function Studio:filterCuts(index)
 end
 
 function Studio:thumbnails()
-	local visible = self.open and self.group == 10
+	local visible = self.open and self.group == 10 and not self.detail
 	self.filter.Visible = visible
 	if visible then
 		local selected = self.ui.draft.hairStyle
@@ -181,7 +186,7 @@ function Studio:refresh()
 			elseif kitPage(self.group) then self.gear[key]
 			else d[key]
 		local t = (n - 1) / (field.max - 1)
-		if self.group == 10 and i == 2 and table.find(self.cuts, n) then
+		if self.group == 10 and key == "hairStyle" and table.find(self.cuts, n) then
 			t = (table.find(self.cuts, n) - 1) / math.max(1, #self.cuts - 1)
 		end
 		row.label.Text = field[2]
@@ -189,11 +194,14 @@ function Studio:refresh()
 		row.value.TextSize = if #row.value.Text > 15 then 13 else 15
 		row.fill.Size = UDim2.fromScale(t, 1)
 		row.dot.Position = UDim2.fromScale(t, 0.5)
-		row.swatch.Visible = key == "hair" or key == "iris" or key == "skin"
-		if row.swatch.Visible then
-			row.swatch.BackgroundColor3 = if key == "iris"
-				then Color3.fromHex(string.format("%06x", iris[n]))
-				else external[key][n][2]
+		local swatch = if field.tint
+			then I.hairTint(n)
+			elseif key == "iris" then Color3.fromHex(string.format("%06x", iris[n]))
+			elseif key == "hair" or key == "skin" then external[key][n][2]
+			else nil
+		row.swatch.Visible = swatch ~= nil
+		if swatch then
+			row.swatch.BackgroundColor3 = swatch
 		end
 	end
 	self:thumbnails()
@@ -203,15 +211,24 @@ function Studio:refresh()
 	end
 	local extra = D.detail[self.group] ~= nil
 	self.details.Visible = extra
-	self.details.Text = if self.detail then "Réglages de base" else "Détails du visage  ›"
+	self.details.Text = if self.detail
+		then "Réglages de base"
+		elseif self.group == 6 then "Teintes et texture  ›"
+		elseif self.group == 10 then "Coupe et dégradé  ›"
+		else "Détails du visage  ›"
 	self.details:SetAttribute("MenuButtonSelected", self.detail)
 	self.info.Size = UDim2.fromOffset(width - 48, 20)
-	self.info.Text = if extra
+	self.info.Text = if self.group == 6
 		then (if self.detail
+			then "Les teintes naturelles suivent la couleur de base."
+			else "Ouvre « Teintes et texture » pour colorer les mèches.")
+		elseif self.group == 10 then (if self.detail
+			then "Passe de profil pour ajuster les côtés et le dégradé."
+			else "Filtre à gauche   ·   Choisis une coupe ou fais défiler le curseur.")
+		elseif extra then (if self.detail
 			then "Tourne le joueur pour vérifier le relief."
 			else "Glisse sur le joueur pour le tourner.")
 		elseif kitPage(self.group) then "Ces choix suivent ton joueur. Les couleurs dépendent du club."
-		elseif self.group == 10 then "Filtre à gauche   ·   Choisis une coupe ou fais défiler le curseur."
 		elseif self.group == 12 then "Ces proportions changent la silhouette sans modifier les statistiques."
 		elseif self.group >= 7 then string.format(
 			"Force %s    Agilité %s    Vitesse %s    Accél. %s",
@@ -310,9 +327,9 @@ function Studio:change(i, step, point)
 	local old = dest[f[1]]
 	local value = if point
 		then math.round(point * (f.max - 1)) + 1
-		elseif f[3] or f.external then (old - 1 + step) % f.max + 1
+		elseif f[3] or f.external or f.tint then (old - 1 + step) % f.max + 1
 		else math.clamp(old + step, 1, f.max)
-	if self.group == 10 and i == 2 then
+	if self.group == 10 and f[1] == "hairStyle" then
 		local p = table.find(self.cuts, old) or 1
 		value = if point
 			then self.cuts[1 + math.round(point * (#self.cuts - 1))]

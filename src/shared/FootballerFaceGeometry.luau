@@ -874,8 +874,30 @@ local function hairline(t, a, y, tone)
 	if u <= 0 then
 		return tone
 	end
-	local grain = 0.038 * sin(157 * a + y * 139) * math.max(0, 1 - abs(u * 2 - 1))
-	return tone:Lerp(t.rootTone, math.clamp(smooth(u * 1.15) * t.rootStrength + grain, 0, 1))
+	-- Broad changes of density survive interpolation on the broadcast
+	-- mesh. Fine grain belongs to the individual hairs of the close view.
+	local fit = t.fitHair or t.trim
+	local seed = (fit and fit.phase) or t.skinPhase or 0
+	local density = if fit and fit.tune then fit.tune.density or 0 else 0
+	local cloud = math.noise(4.5 * sin(a) + seed, 4.5 * cos(a), y * 18 + 0.29 * seed)
+	local bridge = smooth((u - 0.24) / 0.84)
+	local shade = 0.32 * smooth(u / 0.68) + 0.68 * bridge
+	local cover = shade + shade * (1 - shade) * (0.32 * cloud + 0.54 * density)
+	local root = t.rootStrength * (1 + 0.054 * cloud + 0.06 * math.min(0, density))
+	return tone:Lerp(t.rootTone, math.clamp(cover * root, 0, 1))
+end
+
+-- Preserve the actual triangles for follicle placement. Only the near
+-- hair builder needs this short-lived map of the shaped jaw and crown.
+local function saveScalpRow(shell, g, row, y, f)
+	if shell and y >= -0.196 and y <= 0.39 then
+		local contour = table.create(#row)
+		contour[0] = y
+		for i, index in row do
+			contour[i] = g.points[index].p / f
+		end
+		table.insert(shell, contour)
+	end
 end
 
 local function mandible(g, t, f, distant)
@@ -954,8 +976,8 @@ local function mandible(g, t, f, distant)
 	-- Retain the exact mouth surface for the animated lip margins while
 	-- letting the ramus and the occiput continue above and behind them.
 	local upperSeam, lowerSeam = {}, {}
-	for _, y in
-		(if distant
+	local levels = (
+		if distant
 			then { -0.24, -0.16, -0.109, -0.061, -0.024, 0.028 }
 			else {
 				-0.315,
@@ -981,8 +1003,9 @@ local function mandible(g, t, f, distant)
 				0,
 				0.017,
 				0.036,
-			})
-	do
+			}
+	)
+	for _, y in levels do
 		join(g:ring(n, function(a)
 			a -= 0.61 * sin(a)
 			local p = G.skull(t, y, a)
@@ -1029,6 +1052,11 @@ local function mandible(g, t, f, distant)
 	end
 	fair(g, rows, n, distant)
 	planes(g, rows, profile, t)
+	if not distant and t.scalpShell then
+		for i, y in levels do
+			saveScalpRow(t.scalpShell, g, rows[#throat + i], y, f)
+		end
+	end
 	for i, row in rows do
 		sew(row, rows[i - 1])
 	end
@@ -1074,6 +1102,9 @@ function G.build(g, t, f, distant)
 			math.clamp(0.5 - (if q.Z > 0.08 then math.max(q.Y, -0.05) else q.Y) / 0.86, 0.003, 0.997)
 		)
 	end
+	if not distant and t.hairRoots then
+		t.scalpShell = {}
+	end
 	local last = if t.contour then mandible(g, t, f, distant) else nil
 	for _, y in (if distant then cropped else heights) do
 		if t.contour and y < 0.055 then
@@ -1090,6 +1121,9 @@ function G.build(g, t, f, distant)
 			end
 			return p * f, c
 		end)
+		if not distant then
+			saveScalpRow(t.scalpShell, g, ring, y, f)
+		end
 		if last then
 			g:sew(last, ring, if distant then nil else "skin")
 		else

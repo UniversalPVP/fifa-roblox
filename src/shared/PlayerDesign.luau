@@ -64,7 +64,7 @@ local groups = {
 		"Cheveux",
 		{
 			{ "hairStyle", "Coupe" },
-			{ "hair", "Couleur" },
+			{ "hair", "Couleur de base" },
 			{ "beard", "Barbe", { "Rasé", "Trois jours", "Courte", "Bouc" } },
 			{ "stache", "Moustache", { "Aucune", "Fine", "Fournie" } },
 			{ "browColor", "Sourcils", { "Naturels", "Noirs", "Bruns", "Châtains", "Blonds", "Roux" } },
@@ -97,7 +97,7 @@ local fields = {}
 for _, group in groups do
 	for _, field in group[2] do
 		local key = field[1]
-		field.max = external[key] or (if field[3] then #field[3] else 21)
+		field.max = external[key]
 		field.external = external[key] ~= nil
 		if not field.external then
 			table.insert(fields, field)
@@ -105,7 +105,7 @@ for _, group in groups do
 	end
 end
 
--- Keep the original field order and the short v1/v2 forms for unchanged saves.
+Design.volume = { "hairLift", "Volume" }
 Design.anatomy = {
 	{ "neckSize", "Épaisseur du cou" },
 	{ "ribcage", "Volume du torse" },
@@ -113,9 +113,6 @@ Design.anatomy = {
 	{ "quads", "Tour de cuisse" },
 	{ "calves", "Mollets" },
 }
-for _, f in Design.anatomy do
-	f.max = 21
-end
 -- Ordered independently of the original pages. Older profiles retain their
 -- short form until one of these relief controls is moved away from neutral.
 Design.detail = {
@@ -151,119 +148,113 @@ Design.detail = {
 local relief = {}
 for _, page in Design.detail do
 	for _, field in page do
-		field.max = 21
 		table.insert(relief, field)
 	end
 end
 Design.relief = relief
-local function customized(values, list)
-	local changed = false
+
+-- Save order is independent of panel order. Tint 1 inherits the cut, 2–8
+-- mirror the seven base colours and 9 is platinum (see PlayerIdentity).
+local hair = {
+	{ "hairRoot", "Racines" },
+	{ "hairTip", "Pointes" },
+	{ "hairStreak", "Mèches" },
+	{ "hairTop", "Longueur dessus" },
+	{ "hairSides", "Longueur côtés" },
+	{ "hairFade", "Hauteur du dégradé" },
+	{ "hairDensity", "Densité" },
+	{ "hairCurl", "Bouclage" },
+	{ "hairLine", "Implantation", { "Naturelle", "Droite", "En pointe", "Tempes", "Arrondie" } },
+	{
+		"hairGrade",
+		"Dégradé",
+		{
+			"Auto",
+			"Low taper",
+			"Mid taper",
+			"High taper",
+			"Low fade",
+			"Mid fade",
+			"High fade",
+			"Skin fade",
+			"Burst fade",
+			"Classique",
+		},
+	},
+}
+Design.hair = hair
+Design.detail[6] = { hair[1], hair[2], hair[3], hair[7], hair[8] }
+Design.detail[10] = { hair[4], hair[5], hair[10], hair[6], hair[9] }
+
+-- Append-only. A profile keeps its shortest representation until a control
+-- from a later version moves away from neutral, including after an undo.
+local versions = { fields, { Design.volume }, Design.anatomy, relief, hair }
+local lengths, defaults = {}, {}
+local length = 1
+for v, list in versions do
 	for _, f in list do
-		local n = values[f[1]]
-		if n ~= nil then
+		f.tint = f[1] == "hairRoot" or f[1] == "hairTip" or f[1] == "hairStreak"
+		f.max = if f.tint then 9 elseif f[3] then #f[3] else 21
+		defaults[f[1]] = if f.tint or f[3] then 1 else 11
+	end
+	length += #list
+	lengths[tostring(v)] = length
+end
+
+function Design.encode(values)
+	local version = 1
+	local parts = { "1" }
+	for v, list in versions do
+		for _, f in list do
+			local key = f[1]
+			local n = values[key]
+			if v > 1 and n == nil then
+				n = defaults[key]
+			end
 			if type(n) ~= "number" or n % 1 ~= 0 or n < 1 or n > f.max then
 				return nil
 			end
-			changed = changed or n ~= 11
+			if n ~= defaults[key] then
+				version = v
+			end
+			table.insert(parts, string.char(64 + n))
 		end
 	end
-	return changed
-end
-function Design.encode(values)
-	local lift = if values.hairLift == nil then 11 else values.hairLift
-	if type(lift) ~= "number" or lift % 1 ~= 0 or lift < 1 or lift > 21 then
-		return nil
-	end
-	local sculpt, facial = customized(values, Design.anatomy), customized(values, relief)
-	if sculpt == nil or facial == nil then
-		return nil
-	end
-	local parts = { if facial then "4" elseif sculpt then "3" elseif lift == 11 then "1" else "2" }
-	for _, f in fields do
-		local n = values[f[1]]
-		if type(n) ~= "number" or n % 1 ~= 0 or n < 1 or n > f.max then
-			return nil
-		end
-		table.insert(parts, string.char(64 + n))
-	end
-	if facial or sculpt or lift ~= 11 then
-		table.insert(parts, string.char(64 + lift))
-	end
-	if facial or sculpt then
-		for _, f in Design.anatomy do
-			table.insert(parts, string.char(64 + (values[f[1]] or 11)))
-		end
-	end
-	if facial then
-		for _, f in relief do
-			table.insert(parts, string.char(64 + (values[f[1]] or 11)))
-		end
-	end
-	return table.concat(parts)
+	parts[1] = tostring(version)
+	return table.concat(parts, "", 1, lengths[parts[1]])
 end
 
 function Design.decode(code)
-	if type(code) ~= "string" then
+	if type(code) ~= "string" or lengths[string.sub(code, 1, 1)] ~= #code then
 		return nil
 	end
-	local v = code:sub(1, 1)
-	if
-		not (
-			(v == "1" and #code == #fields + 1)
-			or (v == "2" and #code == #fields + 2)
-			or (v == "3" and #code == #fields + 2 + #Design.anatomy)
-			or (v == "4" and #code == #fields + 2 + #Design.anatomy + #relief)
-		)
-	then
-		return nil
-	end
-	local lift = if v == "1" then 11 else string.byte(code, #fields + 2) - 64
-	if lift < 1 or lift > 21 then
-		return nil
-	end
-	local result = { hairLift = lift }
-	for i, f in Design.anatomy do
-		local n = if v == "3" or v == "4" then string.byte(code, #fields + 2 + i) - 64 else 11
-		if n < 1 or n > f.max then
-			return nil
+	local result = table.clone(defaults)
+	local offset = 1
+	for _, list in versions do
+		if offset == #code then
+			break
 		end
-		result[f[1]] = n
-	end
-	for i, f in relief do
-		local n = if v == "4" then string.byte(code, #fields + 2 + #Design.anatomy + i) - 64 else 11
-		if n < 1 or n > f.max then
-			return nil
+		for _, f in list do
+			offset += 1
+			local n = string.byte(code, offset) - 64
+			if n < 1 or n > f.max then
+				return nil
+			end
+			result[f[1]] = n
 		end
-		result[f[1]] = n
-	end
-	for i, f in fields do
-		local n = string.byte(code, i + 1) - 64
-		if n < 1 or n > f.max then
-			return nil
-		end
-		result[f[1]] = n
 	end
 	return result
 end
 
 function Design.defaults(seed)
-	local values = { hairLift = 11 }
-	for _, f in relief do
-		values[f[1]] = 11
-	end
-	for _, f in Design.anatomy do
-		values[f[1]] = 11
-	end
-	for _, f in fields do
-		values[f[1]] = if f[3] then 1 else 11
-	end
+	local values = table.clone(defaults)
 	values.base = (seed or 0) % 8 + 1
 	values.iris = 2
 	return values
 end
 
 function Design.roll(rng)
-	local values = { hairLift = 11 }
+	local values = table.clone(defaults)
 	for _, f in relief do
 		values[f[1]] = rng:NextInteger(1, 11) + rng:NextInteger(0, 10)
 	end

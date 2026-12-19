@@ -1,5 +1,39 @@
 # Rapport de tests
 
+## Version 2.66.0 · Coiffures · 19 décembre 2026
+
+### Ce qui change
+
+- Les longueurs suivent des courbes et des mèches superposées. Les pointes se séparent progressivement sur les raies, les mèches rabattues, les boucles et les tresses. Les cheveux fins sont intégrés au même maillage. Le rendu associe occlusion des racines, pigments par sommet et trois textures de fibres partagées. Les essais de cartes de normales et de rugosité sur les mèches accentuaient trop les reflets. La version retenue utilise un matériau mat et des textures opaques pour ces zones.
+- Les dégradés utilisent la surface du visage. Les petites mèches s’ancrent sur les triangles disponibles aux tempes et à la nuque. Si le visage est repris du cache sans ces triangles, la nuque basse conserve le dégradé peint. Les profils avec photo comprennent désormais 333 dégradés hauts. Le catalogue garde les identifiants des 120 coupes. La 24 porte des ondulations concentriques, la 56 a des longueurs étagées à la nuque.
+- L’atelier propose les teintes des racines, pointes et mèches, la densité, le bouclage, les longueurs du dessus et des côtés, le type et la hauteur du dégradé, l’implantation et le volume. Les choix de teinte utilisent une palette. L’ancien atlas du visage de carrière masquait le dégradé. La teinte de peau est maintenant intégrée aux sommets et les marques restent dans la texture du visage.
+- Les cheveux proches ont jusqu’à deux articulations de flexion. Le mouvement est amorti selon la vitesse et la rotation réelles de la tête. Les cheveux rasés restent fixes. La vue éloignée omet ces articulations et les brins additionnels. Pas de simulation de collision individuelle des cheveux.
+
+### Vérifications réalisées
+
+- Roblox Studio, copies locales en Play. Rojo a construit le projet de référence, la galerie et la copie privée du jeu. StyLua, Selene et compilation Luau sur les fichiers modifiés. Le profil temporaire du match avait déjà terminé l’introduction. Ouverture via l’écran de lancement, Carrière joueur, Apparence, essais de teintes et de dégradé, annulation puis Match rapide. Aucune publication.
+- Le contrôle numérique dans Studio a construit les deux géométries de 3 967 profils, soit 7 934 jeux de sommets et de triangles. Aucun dépassement des bornes testées ni poids invalide. Maximum de 19 749 triangles de près et 2 258 de loin. Après les dernières retouches, les 11 profils concernés ont été contrôlés à nouveau. Ce relevé ne mesure pas la ressemblance. 3 562 profils disposent de données de coiffure issues des références, quatre ont un traitement individuel et 401 restent sans photo exploitable.
+- Les 120 coupes ont été chargées dans le moteur, avec contrôle du maillage proche et éloigné et de la liaison de texture. En atelier, 20 créations sur cinq coupes et des crânes contrastés ont donné 40 maillages, 251 387 sommets relus sur les coupes proches et 640 mesures d’implantation. Retour exact au réglage initial dans les cinq cas. Tests de 12 commandes, 147 valeurs, rejet de 104 entrées invalides, lecture de quatre formats antérieurs et transmission du profil de carrière. Vérification des 3 744 places des équipes.
+- Essais de mouvement à 30 et 60 Hz, freinage, saut, changement de direction, retour en gros plan, rupture de trajectoire et mouvements réduits. Contrôle du repos sur quatre portraits et du visage sans cheveux. Sur le joueur A02 en match, les deux articulations ont effectivement bougé sur un relevé de 321 images en gros plan. Déplacement maximal mesuré des longueurs de 0,0128 stud. Les clones de replay ont été testés sur les 22 joueurs dans les deux formats, avec 110 changements d’expression. Ce contrôle ne couvre pas tous les événements d’un replay complet.
+- 20 paires de vues avant/après sur 15 identités, au même format 1 920 × 852 dans la galerie. Pose et lumière fixes, cadrage de contrôle, éclairage de peau ajusté identiquement dans les deux versions. Contrôles supplémentaires au soleil, dans l’ombre, de nuit et en match. Vidéos locales de la rotation et d’une caméra de contrôle rapprochée pendant le jeu. Les vues de la galerie isolent les têtes pour voir la nuque.
+
+### Mesures et limites
+
+| Essai | Images | Temps médian | 95e centile | Maximum |
+|---|---:|---:|---:|---:|
+| Match PC en Studio, 2 531 × 1 124 | 936 | 7,23 ms | 16,01 ms | 41,39 ms |
+| Même match, iPhone 13 simulé | 1 435 | 4,99 ms | 11,20 ms | 25,82 ms |
+
+Studio a indiqué 749 × 388 au changement d’appareil. La capture mobile produite mesure 605 × 279.
+
+Deux fenêtres d’environ huit secondes dans des phases de jeu différentes. Le simulateur utilise le PC. Les six changements de détail observés sur PC et les trois en simulation mobile ont gardé les couches visage et cheveux synchronisées. Les coiffures des deux équipes totalisaient 217 571 triangles en détail et 10 206 en plan large. Le temps médian de mise à jour des 22 visages sur le banc de portraits était de 0,238 ms en 2.65 et 0,236 ms en 2.66, en prenant la médiane de trois séries de 240 images. L’écart est trop faible pour conclure à un gain.
+
+Le parcours des 120 coupes a dépassé le délai de six secondes sous charge concurrente pendant la génération de milliers de modèles. Il a réussi isolément puis dans le jeu. Les contrôles lancés pendant l’entrée sur le terrain ont trouvé des têtes encore en chargement. Après chargement, les contrôles des 22 joueurs et des clones ont réussi. L’essai des visages au repos a été relancé sur la planche complète avant que la rotation ne retire les doubles. Le test de nuque utilise la bande propre à chaque dégradé.
+
+Restent à vérifier sur appareil physique la mémoire, les performances mobiles et les préférences après reconnexion à un serveur publié. Les clips ne couvrent pas chaque tacle, chute ou célébration. Certaines masses restent stylisées à très courte distance, notamment les dessus denses et les tresses. Les zones cachées sur les photos frontales sont estimées. Les 3 967 ressemblances n’ont pas été validées visuellement une par une.
+
+[Relevés de Studio et empreintes des fichiers 2.66](tests/results/studio-2.66.0.json)
+
 ## Version 2.65.0 · Implantations, pilosité et traits du visage · 19 décembre 2026
 
 [Relevés et empreintes des fichiers](tests/results/studio-2.65.0.json) · référence 2.64.0, commit 3dc6610.

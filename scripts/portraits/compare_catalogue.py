@@ -91,29 +91,10 @@ def crop(i, view, detail=None, retake=None):
     ]
 
 
-def main():
-    original, base = measurements("before")
-    ids, x = measurements("final")
-    cards = directory()
-    details = read("closeups.json") if (work / "closeups.json").exists() else []
-    assert len(details) == len(set(details)) and set(details) <= cards.keys()
-    detail = {uid: i for i, uid in enumerate(details)}
-    replacements = retakes(ids, details)
-    audit = read("photo_audit.json")
-    assert original == ids == sorted(audit) == sorted(cards)
-    src = Path(
-        os.environ.get(
-            "PA_SOURCE", Path.home() / "Downloads/PLEIN-AXE-Photos-Joueurs-3D/PLEIN-AXE"
-        )
-    )
-    people = json.loads((src / "Joueurs.json").read_text(encoding="utf-8-sig"))
-    assert set(people).issubset(cards)
-    valid, ref, _ = target(ids, base, audit)
-    before, dist0, stats0 = neighbours(base, 1)
-    after, dist1, stats1 = neighbours(x, 3)
-    records = []
+def groom_labels(ids, audit):
+    """Keep archived sheets on their own cuts, including the 2.65 grade codes."""
     grooms = {}
-    if work.name in ("QA263", "QA264", "QA265"):
+    if work.name in ("QA263", "QA264", "QA265", "QA266"):
         shapes = Path("src/shared/HairMeasures.luau").read_text(encoding="utf-8")
         codes = dict(
             re.findall(r'\["([^"]+)"\] = "([a-z0-9][A-Y]{12}(?:[A-Y]{4})?)"', shapes)
@@ -146,28 +127,32 @@ def main():
             grooms[uid] = labels[code[0]] + (
                 " · lecture visuelle seule" if set(code[1:]) == {"M"} else ""
             )
-        if work.name in ("QA264", "QA265"):
+        if work.name != "QA263":
             grooms["J711374"] = labels["6"]
-            if work.name == "QA265":
-                grooms["J1443006"] = labels["m"]
-        if work.name == "QA265":
-            grades = (work / "grades.txt").read_text(encoding="utf-8").strip()
-            names_by_grade = dict(
-                zip(
-                    "abcdefgh",
-                    (
-                        "Low taper",
-                        "Mid taper",
-                        "High taper",
-                        "Low fade",
-                        "Mid fade",
-                        "Skin fade",
-                        "Burst fade",
-                        "Dégradé classique",
-                    ),
-                    strict=True,
-                )
-            )
+        if work.name == "QA266":
+            # A wave groom still uses the short cut as its numerical fallback.
+            profiles = Path("src/shared/HairProfiles.luau").read_text(encoding="utf-8")
+            for uid in re.findall(
+                r'^\s*(?:\[")?([JS][0-9-]+)(?:"\])?\s*=\s*\{[^{}]*\bwaves\s*=\s*true\b',
+                profiles,
+                re.MULTILINE,
+            ):
+                assert codes[uid][0] == "b", uid
+                grooms[uid] = "Waves 360" + grooms[uid][len(labels["b"]) :]
+        if work.name in ("QA265", "QA266"):
+            grooms["J1443006"] = labels["m"]
+            grades = (work / "grades.txt").read_text(encoding="utf-8-sig").strip()
+            names_by_grade = {
+                "a": "Low taper",
+                "b": "Mid taper",
+                "c": "High taper",
+                "d": "Low fade",
+                "e": "Mid fade",
+                "f": "Skin fade",
+                "g": "Burst fade",
+                "h": "Dégradé classique",
+                "i": "High fade",
+            }
             for uid, key in zip(ids, grades, strict=True):
                 assert key.lower() in names_by_grade or key in "xo"
                 if key.lower() in names_by_grade:
@@ -176,6 +161,31 @@ def main():
                             "Ondulations courtes" + grooms[uid][len(labels["5"]) :]
                         )
                     grooms[uid] += " · " + names_by_grade[key.lower()]
+    return grooms
+
+
+def main():
+    original, base = measurements("before")
+    ids, x = measurements("final")
+    cards = directory()
+    details = read("closeups.json") if (work / "closeups.json").exists() else []
+    assert len(details) == len(set(details)) and set(details) <= cards.keys()
+    detail = {uid: i for i, uid in enumerate(details)}
+    replacements = retakes(ids, details)
+    audit = read("photo_audit.json")
+    assert original == ids == sorted(audit) == sorted(cards)
+    src = Path(
+        os.environ.get(
+            "PA_SOURCE", Path.home() / "Downloads/PLEIN-AXE-Photos-Joueurs-3D/PLEIN-AXE"
+        )
+    )
+    people = json.loads((src / "Joueurs.json").read_text(encoding="utf-8-sig"))
+    assert set(people).issubset(cards)
+    valid, ref, _ = target(ids, base, audit)
+    before, dist0, stats0 = neighbours(base, 1)
+    after, dist1, stats1 = neighbours(x, 3)
+    records = []
+    grooms = groom_labels(ids, audit)
     (work / "Envoi").mkdir(exist_ok=True)
     with (work / "Envoi/Controle.csv").open(
         "w", encoding="utf-8-sig", newline=""

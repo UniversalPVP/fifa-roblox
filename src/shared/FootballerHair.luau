@@ -1,3 +1,6 @@
+local Shared = game:GetService("ReplicatedStorage").PleinAxe
+local Fibres = require(Shared.HairFibres)
+local Motion = require(Shared.HairMotion)
 local Geometry = require(script.Parent.FootballerFaceGeometry)
 local Garment = require(script.Parent.GarmentMesh)
 local PortraitHair = require(script.Parent.PortraitHair)
@@ -17,6 +20,7 @@ local function strand(g, scale, steps, path)
 	local prev
 	-- Transport the cross-section down the lock. A fixed world reference
 	-- flips when a bend crosses the axis and creates shiny broken facets.
+	local track = if g.fibers then {} else nil
 	local previousNormal
 	local p, d, flat = path(0)
 	local last = p
@@ -31,10 +35,16 @@ local function strand(g, scale, steps, path)
 		local normal = across:Cross(axis)
 		previousNormal = normal
 		local ring = g:ring(if g.fibers then 5 else 4, function(a)
-			local width = d * (1 + 0.07 * sin(3 * a + 17 * t))
+			local width = d * (0.945 + 0.073 * sin(3 * a + 17 * t) + 0.032 * cos(5 * a + 39 * t))
 			return (p + (across * cos(a) + normal * sin(a) * flat) * width) * scale,
 				(0.65 + 0.16 * sin(3 * a + 9 * t) + 0.14 * sin(t * math.pi)) * (g.crownTint or 1)
 		end)
+		if track then
+			for _, idx in ring do
+				g.points[idx].hairWeight = t * t
+			end
+			table.insert(track, { ring[1], ring[2], ring[3] })
+		end
 		if prev then
 			g:sew(prev, ring, if g.fibers then "fiber" else nil)
 		else
@@ -42,6 +52,9 @@ local function strand(g, scale, steps, path)
 		end
 		prev = ring
 		last, p, d, flat = p, following, radius, aspect
+	end
+	if track then
+		Fibres.track(g, track)
 	end
 	g:cap(prev, true)
 end
@@ -343,6 +356,7 @@ local function sweepLayer(g, scale, surface, style, family, k, center, part)
 			width *= 1.23
 		end
 		local previous
+		local track = {}
 		for j = 0, steps do
 			local t = j / steps
 			local arc = sin(t * math.pi)
@@ -372,7 +386,9 @@ local function sweepLayer(g, scale, surface, style, family, k, center, part)
 				local tone = (0.81 - 0.22 * abs(edge) + 0.12 * sin(seed) + 0.08 * sin(9 * t + seed))
 					* (g.crownTint or 1)
 				row[edge + 2] = g:point(pos * scale, tone)
+				g.points[row[edge + 2]].hairWeight = t * t
 			end
+			table.insert(track, row)
 			if previous then
 				for e = 1, 2 do
 					g:face(previous[e], row[e], previous[e + 1], "fiber")
@@ -381,6 +397,7 @@ local function sweepLayer(g, scale, surface, style, family, k, center, part)
 			end
 			previous = row
 		end
+		Fibres.track(g, track)
 	end
 end
 
@@ -459,10 +476,11 @@ local function curlTips(g, scale, surface, family, k, fit)
 					+ axis * (radius * (0.87 + thread * 0.49))
 					+ up * (radius * ((1.85 - thread * 0.33) * arch - 0.83))
 				local width = (axis - up * (0.52 * cos(phase)))
-					* (radius * (0.33 - thread * 0.18) * (0.38 + 0.62 * arch))
+					* (radius * (0.28 - thread * 0.18) * (1 - 0.82 * t ^ 3) * (0.38 + 0.62 * arch))
 				local value = shade + 0.08 * sin(seed) + 0.10 * arch
 				local first = g:point((point - width) * scale, value)
 				local last = g:point((point + width) * scale, value * 0.75)
+				g.points[first].hairWeight, g.points[last].hairWeight = arch * 0.32, arch * 0.32
 				if prev then
 					g:face(prev, first, prev + 1, "fiber")
 					g:face(prev + 1, first, last, "fiber")
@@ -568,11 +586,15 @@ end
 
 -- The head paints the sparse region on its own surface. The denser part
 -- of the groom only protrudes where the follicles already have coverage.
+Hair.configure = Fibres.configure
 function Hair.roots(style, traits)
+	if traits.tune and traits.trim.grade then
+		return Blend.roots(traits.trim)
+	end
 	if traits.flow then
 		return Flow.roots(traits.flow)
 	end
-	if traits.sections then
+	if traits.sections or traits.tune then
 		local fit = traits.fitHair
 		if fit and fit.grade then
 			return Blend.roots(fit)
@@ -599,12 +621,12 @@ local function hangingBraids(g, scale, distant, fit, envelope)
 		local anchor = envelope(a, depth)
 		local stagger = 0.045 * cos(i * 5 + seed) + 0.028 * sin(i * 2.71)
 		local fall = length * (1 - 0.47 * math.max(0, cos(a))) + stagger
-		local spread = 0.042 + 0.041 * sin(a) ^ 2 + 0.025 * cos(a * 11 + seed)
+		local spread = 0.031 + 0.023 * sin(a) ^ 2 + 0.017 * cos(a * 11 + seed)
 		local thickness = radius * (1 + 0.11 * sin(i * 31.4 + seed))
 		for side = if distant then 0 else -1, 1, 2 do
-			strand(g, scale, if distant then 6 else 21, function(t)
+			strand(g, scale, if distant then 6 else 25, function(t)
 				local release = smooth(t * 3.3)
-				local phase = 37 * t + 5.32 * i + seed
+				local phase = 43 * t + 5.32 * i + seed + 0.38 * sin(11 * t + i)
 				local sweep = a + 0.09 * t * sin(i * 3.71) + 0.058 * t * sin(9 * t + i)
 				local radial = v(sin(sweep), 0, -cos(sweep))
 				local cross = v(radial.Z, 0, -radial.X)
@@ -614,7 +636,7 @@ local function hangingBraids(g, scale, distant, fit, envelope)
 				local position = root
 					+ radial * (bend - 0.012 * (1 - release))
 					- v(0, math.min(0.33 + anchor.Y, drop * fall), 0)
-				local twist = thickness * (1 - 0.57 * smooth((t - 0.81) / 0.19))
+				local twist = thickness * (1 - 0.80 * smooth((t - 0.74) / 0.26))
 				return position + (radial * cos(phase) + cross * sin(phase)) * (side * twist * 0.49),
 					twist * (if distant then 1.21 else 0.76),
 					0.94
@@ -729,6 +751,16 @@ local function catalogue(g, scale, style, distant)
 		local crest = math.max(0, rise * weight)
 		local emergence = smooth(depth * (if distant then 1.55 else 1.1))
 		radial -= (root + 0.004) * (1 - emergence)
+		if family == 10 then
+			-- Expose the scalp in the partings between braided rows.
+			local lane = sin(a) * math.cos(t * math.pi * 0.5)
+			local x = (lane / 1.71 + 0.5) * (4 + k)
+			local space = gauss((x - math.floor(x) - 0.5) / 0.146)
+			shade *= 0.8 + 0.28 * math.cos(2 * math.pi * x)
+			radial *= 1 - 0.64 * space
+			crest *= 1 - 0.55 * space
+			shade += 0.52 * space
+		end
 		local grain = 0.07 * sin(25 * a + 37 * t + k) + 0.04 * sin(31 * a - 72 * t)
 		local blend = math.clamp((1 - emergence) * (1 + grain), 0, 1)
 		local point = p + v(s * radial - swept * weight, crest, -c * radial + 0.003 * t)
@@ -746,7 +778,7 @@ local function catalogue(g, scale, style, distant)
 	local tight = not distant and curly
 	local crop = not distant and family <= 2
 	local rows = if distant then 6 elseif tight then 31 elseif crop then 25 else 16
-	local columns = if distant then 22 elseif tight then 88 elseif crop then 80 else 56
+	local columns = if distant then 22 elseif tight then 88 elseif crop or family == 10 then 80 else 56
 	for i = 0, rows do
 		local blendAt = {}
 		local u = (i / rows) ^ (if distant then 1 else 1.16)
@@ -794,6 +826,30 @@ local function catalogue(g, scale, style, distant)
 		curlTips(g, scale, envelope, family, k, fit)
 	elseif style == 99 and not distant then
 		feather(g, scale, style, envelope, center - 0.06, 1.05)
+	end
+	if style == 56 then
+		-- Layered nape, rooted behind the ears. The outer lengths clear the collar.
+		local count = if distant then 10 else 44
+		for i = 1, count do
+			local a = math.pi + 2.35 * ((i - 0.5) / count - 0.5)
+			local root = envelope(a, 0.31 + 0.094 * sin(i * 3.68))
+			local drop = 0.094 + 0.104 * math.max(0, -cos(a)) + 0.018 * sin(i * 1.93)
+			strand(g, scale, if distant then 4 else 10, function(t)
+				local phase = i * 2.39
+				local turn = a + 0.078 * t * sin(phase + 6 * t)
+				local side, back = sin(turn), -cos(turn)
+				local y = root.Y - (root.Y + drop) * t
+				-- Trace the occiput first, then turn in toward the nape.
+				local over = smooth((0.106 - y) * 3.9)
+				local deflect = 0.006 * sin(phase + t * 8) + 0.007 * sin(i * 1.07)
+				local base = Geometry.skull(head, math.max(y, -0.076), turn)
+				local support = base:Lerp(v(side * 0.226, y, 0.048 + back * 0.264), over)
+				local f = 0.017 + deflect + 0.012 * sin(t * 4.15) + 0.005 * t ^ 6
+				local p = v(support.X + f * side, y, support.Z + f * back)
+				local width = if distant then 0.042 else 0.016 + 0.0045 * cos(phase)
+				return p, width * (1 - 0.98 * smooth((t - 0.43) / 0.57)), 0.34
+			end)
+		end
 	end
 	if style == 99 then
 		-- Short twists grow upwards and then drop, with staggered tips.
@@ -919,7 +975,8 @@ end
 local function hair(g, style, dir, scale, distant)
 	local prev
 	g.fibers = not distant
-	local rows = if distant then 6 else 14
+	local waves = style == 24 or (g.scalp and g.scalp.fitHair and g.scalp.fitHair.waves)
+	local rows = if distant then 6 elseif waves then 60 else 19
 	g.roots = {}
 	g.project = function(p)
 		local h = p.Y / scale
@@ -939,12 +996,12 @@ local function hair(g, style, dir, scale, distant)
 			g.roots[p] or math.clamp(0.32 + h * 1.25, 0.135, 1)
 		)
 	end
-	if style == 13 and g.ink then
+	if (style == 13 or waves) and g.ink then
 		local hairRoot = g.scalp.hairRoots or stations(17, 13, g.scalp)
 		-- Shaved stubble follows the skull, without a raised rim or a quiff.
 		for i = 0, rows do
 			local t = i / rows
-			local ring = g:ring(if distant then 22 else 64, function(a)
+			local ring = g:ring(if distant then 22 elseif waves then 88 else 64, function(a)
 				local base, fade = hairRoot(a)
 				local root = math.max(
 					base + 0.67 * fade,
@@ -966,8 +1023,28 @@ local function hair(g, style, dir, scale, distant)
 				local n = v(sin(a) * (1 - t), t, -cos(a) * (1 - t)).Unit
 				local r = if distant then 0.0065 else 0.0037
 				local tone = 0.52 + 0.05 * math.noise(p.X * 77, p.Y * 63, p.Z * 55)
+				if waves and not distant then
+					-- The whorl is slightly behind and to one side of the crown.
+					local s = (p - v(-0.035, 0.413, 0.113)).Magnitude
+					local phase = 130 * s
+						+ 1.1 * sin(a * 4 + 7 * t) * (1 - t)
+						+ 0.41 * math.noise(p.X * 17, p.Z * 22, 1.93)
+					local crest = (0.5 + 0.5 * cos(phase)) ^ 1.7
+					local strength = smooth(t * 7) * smooth((1 - t) * 7)
+					tone += (0.21 * crest - 0.055 + 0.068 * math.noise(p.X * 85, p.Y * 91, p.Z * 78)) * strength
+					r += strength * (0.001 + 0.0023 * crest)
+					r -= 0.007 * (1 - smooth(t * 10))
+					density = math.max(density, 0.92 * strength)
+				end
 				return (p + n * (if i == 0 then -0.008 else r)) * scale, g.ink(tone, 1 - density)
 			end)
+			if waves then
+				for idx, vertex in ring do
+					local a = (idx - 1) * math.pi * 2 / #ring
+					g.points[vertex].normal = v(sin(a) * (1 - t), t, -cos(a) * (1 - t)).Unit * 5
+					g.points[vertex].hairWeight = 0
+				end
+			end
 			if prev then
 				g:sew(prev, ring, if distant then nil else "fiber")
 			end
@@ -1137,9 +1214,74 @@ function Hair.band(head, style, scale, traits, choice, accent)
 		end, true)
 	end, color, Enum.Material.Plastic, 1, if choice == 4 then "accent" else nil)
 end
+function Hair.build(g, scale, distant, traits, color, style, dir, matchKit)
+	local custom = traits and traits.contour and traits.contour.cut == style
+	local sculpt = traits and (traits.sections or traits.tune) and traits.complexion
+	g.bindRoot = matchKit == true
+	local function finish()
+		Fibres.finish(g, traits, scale, style, distant)
+		if not distant then
+			Motion.bind(g, scale, style, traits)
+		end
+	end
+	if traits and traits.flow then
+		Flow.build(g, scale, distant, traits, color)
+		finish()
+		return
+	end
+	if custom then
+		PortraitHair.build(g, scale, style, distant, traits, color)
+		finish()
+		return
+	end
+	Geometry.custom(g, traits, scale)
+	if sculpt then
+		g.scalp = traits
+		g.ink = PortraitHair.palette(color, sculpt, true)
+	end
+	if traits and traits.profileLift and style ~= 13 then
+		local warp = g.warp
+		g.warp = function(point)
+			-- A low crown compresses only the excess hair. A downward translation
+			-- of the entire cap exposes the cranium on a short cut.
+			local y = point.Y / scale
+			local u = if sculpt then smooth((y - 0.209) / 0.23) else math.clamp((y - 0.095) / 0.32, 0, 1)
+			local extra = math.max(0, y - 0.420)
+			local fittedCurl = traits.fitHair and style >= 57 and style <= 80
+			local rise = math.max(
+				-0.77 * extra,
+				traits.profileLift * u * u * (if fittedCurl then 0.15 elseif sculpt then 0.64 else 1)
+			)
+			local side = (traits.profilePart or 0) * math.min(0.24, 2 * extra)
+			local padding = (if distant then 0.009 else 0.004) * u
+			local p = point + v(side, rise + padding, 0) * scale
+			return if warp then warp(p) else p
+		end
+	end
+	Fibres.shape(g, scale, traits and traits.tune)
+	hair(g, style, dir, scale, distant)
+	if g.ink then
+		if not distant then
+			Blend.follicles(
+				g,
+				traits,
+				scale,
+				(traits.tune and traits.tune.root) or color,
+				nil,
+				if style == 13 then 445 else 780
+			)
+		end
+		for _, pt in g.points do
+			if type(pt.shade) == "number" then
+				pt.shade = g.ink(0.23 + pt.shade * 0.44)
+			end
+		end
+	end
+	finish()
+end
 function Hair.make(head, color, style, sweep, scale, distant, traits, matchKit)
 	local custom = traits and traits.contour and traits.contour.cut == style
-	local sculpt = traits and traits.sections and traits.complexion
+	local sculpt = traits and (traits.sections or traits.tune) and traits.complexion
 	local dir = if style == 2 or style == 3 then sweep else 1
 	local part = Garment.fit(
 		head,
@@ -1153,57 +1295,13 @@ function Hair.make(head, color, style, sweep, scale, distant, traits, matchKit)
 			.. (if sculpt then "/" .. color:ToHex() .. sculpt:ToHex() else ""),
 		if distant then "Coupe distante" else "Coiffure",
 		function(g)
-			-- Match heads are skinned. A rigid mesh can draw a frame ahead
-			-- during a replay even at exactly the same CFrame. Give the
-			-- entire groom a single root, without a second pose solver.
-			g.bindRoot = matchKit == true
-			if traits and traits.flow then
-				Flow.build(g, scale, distant, traits, color)
-				return
-			end
-			if custom then
-				PortraitHair.build(g, scale, style, distant, traits, color)
-				return
-			end
-			Geometry.custom(g, traits, scale)
-			if sculpt then
-				g.scalp = traits
-				g.ink = PortraitHair.palette(color, sculpt, true)
-			end
-			if traits and traits.profileLift and style ~= 13 then
-				local warp = g.warp
-				g.warp = function(point)
-					-- A low crown compresses only the excess hair. A downward translation
-					-- of the entire cap exposes the cranium on a short cut.
-					local y = point.Y / scale
-					local u = if sculpt then smooth((y - 0.209) / 0.23) else math.clamp((y - 0.095) / 0.32, 0, 1)
-					local extra = math.max(0, y - 0.420)
-					local fittedCurl = traits.fitHair and style >= 57 and style <= 80
-					local rise = math.max(
-						-0.77 * extra,
-						traits.profileLift * u * u * (if fittedCurl then 0.15 elseif sculpt then 0.64 else 1)
-					)
-					local side = (traits.profilePart or 0) * math.min(0.24, 2 * extra)
-					local padding = (if distant then 0.009 else 0.004) * u
-					local p = point + v(side, rise + padding, 0) * scale
-					return if warp then warp(p) else p
-				end
-			end
-			hair(g, style, dir, scale, distant)
-			if g.ink then
-				if not distant then
-					Blend.follicles(g, traits, scale, color, nil, if style == 13 then 320 else 690)
-				end
-				for _, pt in g.points do
-					if type(pt.shade) == "number" then
-						pt.shade = g.ink(0.23 + pt.shade * 0.44)
-					end
-				end
-			end
+			Hair.build(g, scale, distant, traits, color, style, dir, matchKit)
 		end,
 		if custom or sculpt then Color3.new(1, 1, 1) else color,
 		Enum.Material.SmoothPlastic,
-		1
+		1,
+		nil,
+		if not distant then Motion.targets(head) else nil
 	)
 	if traits and traits.flow then
 		part:SetAttribute("HairFlow", traits.flow.kind)

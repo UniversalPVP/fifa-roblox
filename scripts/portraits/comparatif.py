@@ -98,6 +98,27 @@ def prepare(data, private):
     return out
 
 
+def previous_tiles(folder, rows):
+    """Resolve the actual delivered retakes, even if the new order changed."""
+    if not folder or not (folder / "Comparatif.html").is_file():
+        return {}
+    source = (folder / "Comparatif.html").read_text(encoding="utf-8-sig")
+    marker = '<script type="application/json" id="data">'
+    if source.count(marker) != 1:
+        raise ValueError("Index précédent illisible")
+    earlier = json.loads(source.split(marker, 1)[1].split("</script>", 1)[0])["rows"]
+    if [p["id"] for p in earlier] != [p["id"] for p in rows]:
+        raise ValueError("Ordre des fiches différent dans la version précédente")
+    return {
+        old["id"]: {
+            side: crop(old[side], old["id"]) for side in ("face", "profile")
+        }
+        for old, new in zip(earlier, rows, strict=True)
+        if old["face"] != new.get("beforeFace", new["face"])
+        or old["profile"] != new.get("beforeProfile", new["profile"])
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("-i", "--input", type=Path, default=WORK / "compare.json")
@@ -129,6 +150,7 @@ def main():
             "root": root,
             "rows": rows,
             "previous": args.previous.resolve().as_uri() + "/" if args.previous else "",
+            "previousTiles": previous_tiles(args.previous, rows),
         },
         ensure_ascii=False,
         separators=(",", ":"),
@@ -140,6 +162,7 @@ def main():
         "QA263": ("2.62", "2.63"),
         "QA264": ("2.63", "2.64"),
         "QA265": ("2.64", "2.65"),
+        "QA266": ("2.65", "2.66"),
     }.get(WORK.name, ("2.59", "2.60"))
     html = (
         TEMPLATE.replace("__BEFORE__", before)
@@ -382,7 +405,7 @@ dialog::backdrop{background:#000c}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const {root,rows,previous}=JSON.parse($("data").textContent);
+const {root,rows,previous,previousTiles}=JSON.parse($("data").textContent);
 let earlier=false;
 $("swap").hidden=!previous;
 $("swap").onclick=()=>{
@@ -502,7 +525,8 @@ function tile(parent,p,kind){
  el(fig,"div",caption,"viewname");
  const frame=el(fig,"button","","art");
  const oldKey=kind==="face"?"beforeFace":"beforeProfile";
- const [file,x,y,w,h,W,H]=ref?p.photos[photoNo]:(earlier&&p[oldKey]||p[kind]);
+ const prior=earlier&&(previousTiles[p.id]?.[kind]||p[oldKey]);
+ const [file,x,y,w,h,W,H]=ref?p.photos[photoNo]:(prior||p[kind]);
  const title=ref?(x||"Photo locale"):p.label;
  const alt=p.label+" · "+caption;
  frame.setAttribute("aria-label",(enlarged?"Zoom · ":"Agrandir · ")+alt);

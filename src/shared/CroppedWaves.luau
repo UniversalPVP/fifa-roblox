@@ -22,10 +22,12 @@ function Crop.build(g, scale, far, traits, color)
 		return rng:NextNumber()
 	end
 	local uv = {}
-	local function point(x, ink, u, t)
+	local function point(x, ink, u, t, weight)
 		local id = g:point(x * scale, ink)
 		if not far then
-			uv[g.points[id].p] = Vector2.new(u, 0.12 + 0.86 * t)
+			local pt = g.points[id]
+			pt.hairWeight = weight or 0
+			uv[pt.p] = Vector2.new(u, 0.12 + 0.86 * t)
 		end
 		return id
 	end
@@ -46,7 +48,10 @@ function Crop.build(g, scale, far, traits, color)
 		local c, s = cos(a), sin(a)
 		local line, width = roots(a)
 		local front = smooth((c - 0.31) / 0.67)
-		local edge = line + width * (0.69 + 0.06 * sin(9 * a + seed))
+		-- Scallop the overlap between the stubble and the dense undercoat.
+		-- Keep the direction identical at both resolutions.
+		local gap = sin(17 * a + seed + 1.4 * cos(5 * a)) * 0.63 + 0.37 * cos(31 * a - seed)
+		local edge = line + width * (0.66 + 0.038 * sin(9 * a + seed) + 0.047 * gap)
 		-- Below the ear the jaw blends into the throat. Finish the volume
 		-- on the skull itself and let the soft occipital shadow run lower.
 		edge = math.max(edge, 0.016 + 0.013 * c + 0.003 * sin(a * 5 + seed))
@@ -54,14 +59,14 @@ function Crop.build(g, scale, far, traits, color)
 		local y = edge + (0.410 - edge) * sin(pitch)
 		local h = Geometry.skull(traits, y, a)
 		local height = smooth((y - 0.095) / 0.282)
-		local sink = 0.011 * (1 - smooth(t * 6.4))
-		local fade = smooth(5.83 * t)
+		local sink = 0.010 * (1 - smooth(t * 6.4))
+		local fade = smooth((5.05 + 0.61 * gap) * t)
 		local wave = sin(13 * a + 5 * t + 1.97 * sin(10 * t + 4 * a + seed))
-		local texture = waveScale * (0.005 * wave + 0.0025 * sin(33 * a - 9 * t + seed))
+		local texture = waveScale * (0.0065 * wave + 0.0037 * sin(29 * a - 9 * t + seed + 1.2 * wave))
 		local top = smooth((y - 0.27) / 0.133)
 		local flow = cos(pitch)
-		local ridge = loft * (0.048 + front * (0.058 - 0.018 * s * handed) + 0.011 * cos(2 * a + seed))
-		local spread = flow * fade * (0.004 + (ridge + texture) * height)
+		local ridge = loft * (0.042 + front * (0.047 - 0.015 * s * handed) + 0.011 * cos(2 * a + seed))
+		local spread = flow * fade * (0.0035 + (ridge + texture) * height * (0.68 + 0.32 * top))
 		local lift = loft
 				* (0.080 + 0.013 * p.crown.Y + 0.016 * flow * (if s > 0 then p.crown.X else p.crown.Z))
 				* top
@@ -72,11 +77,16 @@ function Crop.build(g, scale, far, traits, color)
 			local base = math.clamp(0.051 - 0.032 * p.edge.Y - 0.016 * cheek, 0.029, 0.077)
 			local fringe = smooth((c - 0.29) / 0.55) * math.exp(-((t - 0.125) / 0.20) ^ 2)
 			local crown = math.clamp(0.031 - 0.018 * p.crown.Y, 0.012, 0.049)
-			local fall = (base + 0.005 * sin(8 * a + seed)) * fringe * fade
+			local fall = (base + 0.007 * sin(8 * a + seed) + 0.009 * gap) * fringe * fade
 			lift -= crown * top + fall + 0.021 * height * front * flow
-			spread += 0.016 * fringe * fade
+			spread += 0.010 * fringe * fade
 		end
-		local pos = h + v(s * (spread - sink) - 0.011 * handed * top, lift, -c * (spread - sink) - 0.026 * top)
+		local pos = h
+			+ v(
+				s * (spread - sink) - 0.011 * handed * top,
+				lift * smooth(7 * t),
+				-c * (spread - sink) - 0.026 * top
+			)
 		local normal = v(s * flow, sin(pitch), -c * flow)
 		return pos, normal, texture
 	end
@@ -90,7 +100,10 @@ function Crop.build(g, scale, far, traits, color)
 			local pt, _, grain = surface(a, t)
 			row[i + 1] = point(
 				pt,
-				ink(9 + grain * 330 + 3 * t + unit() * 3),
+				ink(7.5 + grain * 345 + 3 * t + unit() * 3):Lerp(
+					traits.complexion or color,
+					0.32 * (1 - smooth(t * 6.4))
+				),
 				0.073 + 0.85 * i / n + 0.042 * sin(5 * t + a),
 				t
 			)
@@ -108,12 +121,14 @@ function Crop.build(g, scale, far, traits, color)
 	-- Broken overlapping arcs. The lowest row sweeps across the brow.
 	-- The upper rows twist around an off-centre whorl instead of fanning
 	-- from a single pole. Thin secondary strands separate at the tips.
-	local function ribbon(start, finish, theta, turn, w, high, phase, light, offset, steps)
+	local function ribbon(start, finish, theta, turn, w, high, phase, light, offset, steps, fly)
 		local last
 		local first = #g.points + 1
 		local u0 = 0.08 + unit() * 0.84
 		local fine = w < 0.007
-		local cols = if fine then 1 else 3
+		local cols = if fine then 1 else 2
+		local hook = waveScale * (0.019 + 0.043 * unit()) * sin(1.7 * phase)
+		local release = if fly then 0.004 + 0.007 * unit() else 0
 		local prior, axis
 		local function guide(q)
 			local t = start + (finish - start) * q
@@ -121,16 +136,23 @@ function Crop.build(g, scale, far, traits, color)
 				+ turn * q
 				+ 0.034 * waveScale * sin(phase + 5.2 * q)
 				+ 0.048 * sin(phase * 0.7 + 4.4 * q)
+				+ hook * q * q * sin(q * 7.8 + phase)
 			local pt, norm = surface(a, t)
 			local lift = high * (0.07 + 0.89 * sin(q * pi) + 0.11 * sin(phase + 9 * q))
-				- (if fine then 0.001 else 0.006) * smooth((q - 0.72) * 3.42)
-				- (if fine then 0.001 else 0.007) * (1 - smooth(q * 5))
+				+ (release - (if fine then 0.0007 else 0.004)) * smooth((q - 0.72) * 3.42)
+				- (if fine then 0.0035 else 0.007) * (1 - smooth(q * 5))
 			return pt + norm * lift, norm
 		end
+		-- Reuse each sample for the next tangent. The full guide is only
+		-- evaluated once per row even for the wisps along the forehead.
+		local pos, norm = guide(0)
 		for j = 0, steps do
 			local q = j / steps
-			local pos, norm = guide(q)
-			local delta = if j < steps then guide((j + 1) / steps) - pos else pos - prior
+			local following, nextNormal
+			if j < steps then
+				following, nextNormal = guide((j + 1) / steps)
+			end
+			local delta = (following or pos) - (prior or pos)
 			prior = pos
 			local across = norm:Cross(delta)
 			if across.Magnitude < 1e-6 then
@@ -142,21 +164,27 @@ function Crop.build(g, scale, far, traits, color)
 				across = -across
 			end
 			axis = across
-			local width = w * (0.1 + 0.90 * smooth(q * 3.4)) * (1 - 0.95 * smooth((q - 0.59) / 0.41))
-			local centre = pos + axis * (offset * (0.6 + 0.38 * q) + w * 0.12 * sin(phase + 7.5 * q))
+			local width = w * (0.18 + 0.82 * smooth(q * 3.4)) * (1 - 0.97 * smooth((q - 0.46) / 0.54))
+			local centre = pos + axis * (offset * (0.38 + 0.74 * q) + w * 0.14 * sin(phase + 7.5 * q))
 			local row = {}
 			for k = 0, cols do
 				local u = 2 * k / cols - 1
-				local rib = (1 - u * u) * 0.17 + 0.06 * sin(phase + q * 7) * u
+				local rib = (1 - u * u) * 0.10 + 0.19 * sin(phase + q * 7) * u
 				local pt = centre + (axis * u + norm * rib) * width
-				local val = light + 2.7 * sin(q * pi) + 1.55 * sin(k * 3.2 + phase + q * 3) - u * u
-				row[k + 1] = point(pt, ink(val), u0 + u * (0.008 + width * 0.9) + 0.003 * sin(phase + 7 * q), q)
+				local val = light
+					- 4.3 * (1 - q) ^ 3
+					+ 2.7 * sin(q * pi)
+					+ 1.55 * sin(k * 3.2 + phase + q * 3)
+					- u * u
+				row[k + 1] =
+					point(pt, ink(val), u0 + u * (0.008 + width * 0.9) + 0.003 * sin(phase + 7 * q), q, q * q)
 				if k > 0 and last then
 					g:face(last[k], row[k], last[k + 1], map)
 					g:face(last[k + 1], row[k], row[k + 1], map)
 				end
 			end
 			last = row
+			pos, norm = following, nextNormal
 		end
 		for idx = first, #g.points do
 			local pt = g.points[idx]
@@ -172,30 +200,50 @@ function Crop.build(g, scale, far, traits, color)
 			local front = smooth((cos(a) - 0.20) * 1.32)
 			local phase = unit() * pi * 2
 			local t = ({ 0.36, 0.57, 0.80, 0.964 })[band] - unit() * 0.068
-			local finish = math.max(0.050, t - 0.178 - 0.11 * unit() - 0.066 * front)
+			local finish = math.max(0.053 + 0.052 * unit(), t - 0.178 - 0.11 * unit() - 0.066 * front)
 			local curl = 0.082 * sin(phase)
 				+ 0.056 * band * handed
 				+ (p.comb or (0.72 * handed + p.split * 0.24)) * front * 0.52
 				+ 0.15 * sin(a)
-			local w = 0.012 + 0.011 * unit()
-			local lift = (0.005 + 0.010 * unit()) * (1 + 0.23 * front)
+			local w = 0.007 + 0.008 * unit()
+			local lift = (0.006 + 0.010 * unit()) * (1 + 0.24 * front) * (if band == 1 then 0.76 else 1)
 			ribbon(t, finish, a, curl, w, lift, phase, 10 + 5 * unit(), 0, 9)
-			for k = 1, 2 do
-				local fly = i % 7 == 0 and k == 2
+			for k = 1, 4 do
+				local fly = unit() < 0.105
 				ribbon(
 					t,
-					math.max(0.043, finish - 0.042 * unit()),
+					math.max(0.024, finish + 0.015 - 0.066 * unit()),
 					a,
-					curl + 0.024 * sin(i),
-					0.00094 + unit() * 0.0012,
-					lift + (if fly then 0.006 else 0.002),
-					phase + 0.23 * unit(),
-					13 + 6 * unit(),
-					w * (k - 1.6) * 0.79,
-					6
+					curl + (0.062 * unit() - 0.031),
+					0.00066 + unit() * 0.0011,
+					lift + (if fly then 0.007 else 0.004 * unit()),
+					phase + 0.36 * (unit() - 0.5),
+					11 + 8 * unit(),
+					w * (k - 2.8 + 0.6 * unit()) * 0.61,
+					6,
+					fly
 				)
 			end
 		end
+	end
+	-- Shorter, broken strokes between the lowest curls and the painted
+	-- scalp. Stagger the tips rather than trimming the fringe on one arc.
+	for i = 1, 88 do
+		local a = ((i - unit()) / 44 - 1) * 1.29
+		local turn = 0.13 * handed + 0.16 * sin(4 * a + seed) + 0.09 * (unit() - 0.5)
+		ribbon(
+			0.12 + 0.12 * unit(),
+			0.015 + 0.075 * unit(),
+			a,
+			turn,
+			0.0008 + 0.00092 * unit(),
+			0.006 + 0.01 * unit(),
+			unit() * 2 * pi,
+			10 + 7 * unit(),
+			0,
+			5,
+			unit() < 0.25
+		)
 	end
 	Blend.follicles(g, traits, scale, color, point, 1220)
 end

@@ -17,6 +17,11 @@ end
 function Blend.roots(p)
 	local seed = p.phase
 	local grade = p.grade
+	local tune = p.tune
+	local lineType = if tune then tune.line or 1 else 1
+	local fadeHeight = if tune then tune.fade or 0 else 0
+	local sides = if tune then tune.sides or 0 else 0
+	local weight = if tune then tune.density or 0 else 0
 	local low, span, localCut = 0.001, 0.118, false
 	if grade == "lowTaper" then
 		low, span, localCut = -0.017, 0.094, true
@@ -28,15 +33,17 @@ function Blend.roots(p)
 		low, span = -0.028, 0.146
 	elseif grade == "midFade" then
 		low, span = 0.003, 0.168
+	elseif grade == "highFade" then
+		low, span = 0.035, 0.172
 	elseif grade == "skinFade" then
-		low, span = 0.044, 0.159
+		low, span = 0.068, 0.137
 	elseif grade == "burstFade" then
 		low, span = 0.004, 0.155
 	else
 		low, span = -0.023, 0.084
 	end
 	local nape = math.clamp(p.tail, -1, 1) * 0.041
-	local flank = math.clamp(p.side, -1, 1)
+	local flank = math.clamp(p.side + 0.72 * sides, -1, 1)
 	local cache, count = {}, 0
 	return function(a)
 		local cached = cache[a]
@@ -44,9 +51,9 @@ function Blend.roots(p)
 			return cached[1], cached[2]
 		end
 		local c, s = cos(a), sin(a)
-		local brow = ramp((c - 0.39) / 0.38)
-		local side = bell((c - 0.355) / 0.129)
-		local ear = bell((c + 0.026) / 0.302)
+		local brow = ramp((c - (if lineType == 4 then 0.28 else 0.34)) / (if lineType == 2 then 0.29 else 0.395))
+		local side = bell((c - 0.315) / 0.136)
+		local ear = bell((c + 0.034) / 0.257)
 		local occ = ramp((-c - 0.14) / 0.725)
 		local back = ramp((-c - 0.54) / 0.45)
 		local temple = ramp((c - 0.12) / 0.23) * (1 - brow)
@@ -65,16 +72,24 @@ function Blend.roots(p)
 			width *= 1 - 0.15 * dark * (1 - occ)
 		end
 		if localCut then
-			local zone = math.max(side, back, temple * 0.68)
+			-- A local taper preserves the bridge over the ear. The high
+			-- setting reaches further round the temple and up the nape.
+			local zone = math.max(side, back, temple * 0.75)
 			width = 0.052 + (width - 0.052) * zone
 			floor -= (0.018 + low) * (1 - zone)
 		elseif grade == "burstFade" then
-			local arc = bell((c + 0.026) / 0.457)
-			floor += 0.041 * arc - 0.028 * occ
-			width *= 0.38 + 0.66 * arc
+			local arc = bell((c + 0.075) / 0.432)
+			floor += 0.056 * arc - 0.032 * occ
+			width *= 0.35 + 0.72 * arc
 		elseif grade == "classic" then
 			floor -= 0.029 * occ
 		end
+		-- Ears and nape have different growth patterns. Keep the centre
+		-- slightly lower, flanked by two soft recesses under the occiput.
+		local centre = s + 0.046 * sin(seed)
+		local hollow = bell((abs(centre) - 0.41) / 0.18)
+		floor += back * (0.021 * hollow - 0.009 * bell(centre / 0.24)) + fadeHeight * (0.037 + 0.018 * occ) - sides * 0.023
+		width *= 1 - 0.12 * sides - 0.065 * weight
 		-- The occipital ridge is fuller than the nape, but stays
 		-- connected to the shaded skin immediately behind the ears.
 		width += 0.027 * occ
@@ -96,13 +111,27 @@ function Blend.roots(p)
 			floor -= 0.028 * ear + 0.016 * back + 0.013
 			width += 0.019 * (1 - brow)
 		end
+		local part = s + 0.043 * sin(seed)
+		if lineType == 2 then
+			fore = 0.198 + 0.006 * p.edge.Y + 0.004 * s - 0.006 * s * s
+		elseif lineType == 3 then
+			fore += 0.012 - 0.048 * bell(part / 0.205)
+		elseif lineType == 4 then
+			fore += 0.045 * bell((abs(part) - 0.62) / 0.225) + 0.006
+		elseif lineType == 5 then
+			fore = 0.214 + 0.011 * p.edge.Y - 0.072 * part * part
+		end
+		-- Clear the upper helix without raising the sideburn or creating
+		-- a straight horizontal band between the temple and the neck.
+		floor = math.max(floor, -0.084 + 0.112 * ear - 0.144 * occ)
 		local jitter = 0.0034 * sin(11 * a + seed)
 			+ 0.0029 * cos(19 * a - 0.4 * seed)
 			+ 0.0022 * sin(39 * a + seed)
 			+ 0.0015 * sin(71 * a - 1.6 * seed)
-		local line =
-			math.max(if grade == "classic" then -0.143 else -0.175, floor + (fore - floor) * brow + jitter)
-		local fade = width + (0.045 + 0.006 * sin(8 * a + seed) - width) * brow
+		local edgeNoise = if lineType == 2 then 1 - 0.74 * brow else 1
+		local line = math.clamp(floor + (fore - floor) * brow + jitter * edgeNoise, -0.191, 0.291)
+		local frontWidth = if lineType == 2 then 0.032 else 0.046 + 0.007 * sin(8 * a + seed)
+		local fade = math.clamp(width + (frontWidth - width) * brow, 0.024, 0.358 - line)
 		if count < 144 then
 			cache[a] = { line, fade }
 			count += 1
@@ -111,9 +140,55 @@ function Blend.roots(p)
 	end
 end
 
--- Flat, tapered tufts at the transition. No transparent material or
--- second skin. The lower hairs are shorter, sparser and less opaque
--- in appearance through colour mixing with the underlying skin.
+-- Invert the nonuniform sampling of the face meridians. Interpolate on
+-- the same diagonal used by Garment:sew, including across the seam.
+local meridians = {}
+local function anchor(shell, y, a)
+	local lo, hi = 1, #shell
+	while hi - lo > 1 do
+		local mid = math.floor((lo + hi) / 2)
+		if shell[mid][0] <= y then
+			lo = mid
+		else
+			hi = mid
+		end
+	end
+	local lower, upper = shell[lo], shell[hi]
+	local cols = #lower
+	local angles = meridians[cols]
+	if not angles then
+		angles = table.create(cols + 1)
+		for i = 1, cols + 1 do
+			local theta = (i - 1) * 2 * pi / cols
+			angles[i] = theta - 0.61 * sin(theta)
+		end
+		meridians[cols] = angles
+	end
+	lo, hi = 1, cols + 1
+	while hi - lo > 1 do
+		local mid = math.floor((lo + hi) / 2)
+		if angles[mid] <= a then
+			lo = mid
+		else
+			hi = mid
+		end
+	end
+	local u = (a - angles[lo]) / (angles[hi] - angles[lo])
+	local t = (y - lower[0]) / (upper[0] - lower[0])
+	local nextCol = lo % cols + 1
+	local pos, right, up
+	if u + t <= 1 then
+		right, up = lower[nextCol] - lower[lo], upper[lo] - lower[lo]
+		pos = lower[lo] + right * u + up * t
+	else
+		right, up = upper[nextCol] - upper[lo], upper[nextCol] - lower[nextCol]
+		pos = upper[nextCol] + right * (u - 1) + up * (t - 1)
+	end
+	return pos, up:Cross(right).Unit, right.Unit
+end
+
+-- One triangle per tapered hair. The base penetrates the skin slightly,
+-- and the free end is a single vertex. No separate parts or alpha sheets.
 function Blend.follicles(g, traits, scale, color, point, quota)
 	local p = traits.fitHair or traits.trim
 	if not p or p.category == "0" or not traits.hairRoots then
@@ -122,50 +197,74 @@ function Blend.follicles(g, traits, scale, color, point, quota)
 	local seed = p.phase
 	local at = traits.hairRoots
 	local skin = traits.complexion or color
+	local shell = traits.scalpShell
+	local warp = g.warp
+	if shell then
+		-- These positions have already passed through the facial warp.
+		g.warp = nil
+	end
+	local weight = if p.tune then p.tune.density or 0 else 0
+	local trim = if p.tune then p.tune.sides or 0 else 0
 	local rng = Random.new(math.floor(7721 * seed) + 91)
 	local function unit()
 		return rng:NextNumber()
 	end
-	local function vertex(pos, tone)
+	local function vertex(pos, tone, u, t)
 		if point then
-			return point(pos, tone, 0.17, 0)
+			return point(pos, tone, u, t)
 		end
 		return g:point(pos * scale, tone)
 	end
-	local count = math.min(quota, math.floor((19700 - #g.faces) / 2))
+	-- Three vertices instead of four leave room for more separate hairs.
+	local count = math.min(19700 - #g.faces, math.floor(quota * (1.14 + 0.19 * weight)))
 	for i = 1, count do
-		local az = (i + 0.82 * unit()) * 2 * pi / count
+		local az = ((i - 1 + unit()) * 2 * pi / count + 0.0022 * sin(i * 1.31 + seed)) % (2 * pi)
 		local line, band = at(az)
-		if p.category == "b" and cos(az) > 0.19 then
-			-- At buzz length, a row of dark free ends reads as a dotted line.
-			continue
-		end
-		local density = 0.16 + 0.84 * math.sqrt(unit())
-		local y = line + band * density
-		if p.crop and not p.pilot and cos(az) < -0.42 and y < 0.003 then
-			continue
-		end
-		if y < -0.095 or (y < 0 and cos(az) > 0) then
-			continue
-		end
-		local h = Geometry.skull(traits, y, az)
 		local s, c = sin(az), cos(az)
-		local normal = v(s, (y - 0.045) * 1.36, -c).Unit
-		local side = v(c, 0, s)
-		local slope = 0.44 * s - 0.19 * sin(4 * az + seed) + 0.34 * (unit() - 0.5)
-		local rise = (side:Cross(normal) + side * slope).Unit
+		local front = ramp((c - 0.36) / 0.43)
+		local patch = math.noise(6 * s + seed, 6 * c, seed * 0.74)
+		local density = math.clamp(0.06 + 0.97 * unit() ^ (0.66 + 0.23 * front) - 0.12 * patch, 0.046, 1.08)
+		local y = line + band * density
+		if shell and (y < shell[1][0] or y > shell[#shell][0]) then
+			continue
+		end
+		-- An edit may reuse a cached head. The analytic surface still
+		-- matches above the jaw seam, lower down retain its painted fade.
+		if not shell and y < 0.055 then
+			continue
+		end
+		local h, normal, side
+		if shell then
+			h, normal, side = anchor(shell, y, az)
+		else
+			h = Geometry.skull(traits, y, az)
+			normal = v(s, (y - 0.045) * 1.36, -c).Unit
+			side = v(c, 0, s)
+		end
+		local slope = 0.32 * s - 0.27 * sin(4 * az + seed) + 0.61 * (unit() - 0.5)
+		local upward = c > 0.42 and unit() > 0.21
+		local rise = (side:Cross(normal) * (if upward then 1 else -1) + side * slope).Unit
 		local across = normal:Cross(rise)
-		local length = math.min(0.022, band * 0.29) * (0.23 + 0.71 * density * density) * (0.58 + 0.67 * unit())
-		local half = (0.00049 + 0.00078 * density) * (0.68 + 0.73 * unit())
-		local foot = h + normal * (0.0017 + 0.0019 * density)
-		local tip = foot + rise * length + normal * (0.0005 + 0.004 * density ^ 3)
-		local shade = skin:Lerp(color, math.clamp(ramp(density * 1.18) + unit() * 0.18, 0.15, 1))
-		local a = vertex(foot - across * half * 0.25, shade)
-		local b = vertex(foot + across * half * 0.25, shade)
-		local x = vertex(tip - across * half, shade:Lerp(color, 0.17))
-		local z = vertex(tip + across * half, shade:Lerp(color, 0.14))
+		local growth = if p.category == "b" then 0.61 else 1 + 0.31 * trim * (1 - front)
+		local length = (0.0026 + 0.011 * density * density) * (0.64 + 0.72 * unit()) * growth
+		local half = (0.00032 + 0.00056 * density) * (0.72 + 0.69 * unit())
+		local foot = h - normal * (if shell then 0.00032 else 0.0023)
+		local tip = h + rise * length + normal * (0.00077 + 0.0032 * density ^ 2)
+		local cover = ramp(density) * 0.84 + 0.085 + 0.08 * (unit() + patch + weight)
+		local shade = skin:Lerp(color, math.clamp(cover, 0.1, 1))
+		local u = 0.09 + 0.82 * unit()
+		local a = vertex(foot - across * half, shade, u - 0.0009, 0)
+		local b = vertex(foot + across * half, shade, u + 0.0009, 0)
+		local tipColor = shade:Lerp(color, 0.11 + 0.21 * density)
+		local x = vertex(tip, tipColor, u, 0.016 + 0.025 * density)
 		g:face(a, x, b, "fiber")
-		g:face(b, x, z, "fiber")
+		-- A hair follows the illumination of its skin even when pointing down.
+		for _, idx in { a, x, b } do
+			g.points[idx].normal = normal
+			g.points[idx].hairWeight = 0
+		end
 	end
+	g.warp = warp
+	traits.scalpShell = nil
 end
 return table.freeze(Blend)

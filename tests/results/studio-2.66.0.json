@@ -1,0 +1,770 @@
+{
+  "version": "2.66.0",
+  "base": "dd30ea4",
+  "pairs": [
+    "0-1",
+    "0-2",
+    "0-3",
+    "0-4",
+    "1-1",
+    "1-3",
+    "2-1",
+    "3-1",
+    "4-2",
+    "6-1",
+    "6-3",
+    "7-2",
+    "8-1",
+    "9-1",
+    "10-1",
+    "11-1",
+    "12-2",
+    "13-2",
+    "14-1",
+    "15-1"
+  ],
+  "images": [
+    "Avant0-1",
+    "Apres0-1",
+    "Avant0-2",
+    "Apres0-2",
+    "Avant0-3",
+    "Apres0-3",
+    "Avant0-4",
+    "Apres0-4",
+    "Avant1-1",
+    "Apres1-1",
+    "Avant1-3",
+    "Apres1-3",
+    "Avant2-1",
+    "Apres2-1",
+    "Avant3-1",
+    "Apres3-1",
+    "Avant4-2",
+    "Apres4-2",
+    "Avant6-1",
+    "Apres6-1",
+    "Avant6-3",
+    "Apres6-3",
+    "Avant7-2",
+    "Apres7-2",
+    "Avant8-1",
+    "Apres8-1",
+    "Avant9-1",
+    "Apres9-1",
+    "Avant10-1",
+    "Apres10-1",
+    "Avant11-1",
+    "Apres11-1",
+    "Avant12-2",
+    "Apres12-2",
+    "Avant13-2",
+    "Apres13-2",
+    "Avant14-1",
+    "Apres14-1",
+    "Avant15-1",
+    "Apres15-1",
+    "Teintes",
+    "Reprise",
+    "Soleil",
+    "Ombre",
+    "Nuit",
+    "Four",
+    "MatchPC",
+    "MatchMobile",
+    "Detail",
+    "Waves",
+    "Waves2",
+    "MuletP",
+    "Mulet",
+    "Style24"
+  ],
+  "views": [
+    [
+      "J1004725",
+      1
+    ],
+    [
+      "J1004725",
+      2
+    ],
+    [
+      "J1004725",
+      3
+    ],
+    [
+      "J1004725",
+      4
+    ],
+    [
+      "J1002283",
+      1
+    ],
+    [
+      "J1002283",
+      3
+    ],
+    [
+      "J1002127",
+      1
+    ],
+    [
+      "J1000777",
+      1
+    ],
+    [
+      "J100148",
+      2
+    ],
+    [
+      "J680806",
+      1
+    ],
+    [
+      "J680806",
+      3
+    ],
+    [
+      "J1004301",
+      2
+    ],
+    [
+      "J342229",
+      1
+    ],
+    [
+      "J418560",
+      1
+    ],
+    [
+      "J1390649",
+      1
+    ],
+    [
+      "S137-07",
+      1
+    ],
+    [
+      "J1000666",
+      2
+    ],
+    [
+      "J435338",
+      2
+    ],
+    [
+      "J400548",
+      1
+    ],
+    [
+      "J579287",
+      1
+    ]
+  ],
+  "rosterBeforeLast11": {
+    "maxWide": 2258,
+    "meshes": 7934,
+    "maxDetail": 19749,
+    "moving": 3680,
+    "seconds": 389.87394739999945,
+    "actors": 3967,
+    "failures": [],
+    "wide": 2909155,
+    "detail": 51557326
+  },
+  "rechecked": {
+    "maxWide": 1342,
+    "meshes": 22,
+    "maxDetail": 19746,
+    "moving": 6,
+    "seconds": 0.5102598000012222,
+    "actors": 11,
+    "failures": [],
+    "wide": 5808,
+    "detail": 141016
+  },
+  "gallery": {
+    "loaded": 120,
+    "wideMax": 2258,
+    "atlas": 28,
+    "max": 16552
+  },
+  "grades": {
+    "burstFade": 10,
+    "classic": 745,
+    "lowFade": 541,
+    "highFade": 333,
+    "midFade": 528,
+    "midTaper": 219,
+    "kept": 463,
+    "lowTaper": 402,
+    "skinFade": 285,
+    "highTaper": 36
+  },
+  "design": {
+    "controls": 12,
+    "steps": 147,
+    "rejected": 104,
+    "replica": true,
+    "legacy": 4
+  },
+  "career": {
+    "actors": 20,
+    "styles": {
+      "24": {
+        "low": 11365,
+        "high": 11662,
+        "farChanged": true,
+        "sizeDelta": 0.07963018864393234
+      },
+      "56": {
+        "low": 16437,
+        "high": 16733,
+        "farChanged": true,
+        "sizeDelta": 0.09463413059711456
+      },
+      "61": {
+        "low": 12357,
+        "high": 12464,
+        "farChanged": true,
+        "sizeDelta": 0.10539449751377106
+      },
+      "99": {
+        "low": 16209,
+        "high": 16505,
+        "farChanged": true,
+        "sizeDelta": 0.1426776647567749
+      },
+      "117": {
+        "low": 12909,
+        "high": 13205,
+        "farChanged": true,
+        "sizeDelta": 0.10054448992013931
+      }
+    },
+    "restored": 5,
+    "maxFar": 942,
+    "maxNear": 16733,
+    "meshes": 40,
+    "vertices": 251387,
+    "rootSamples": 640
+  },
+  "clubs": {
+    "redo": true,
+    "zone": true,
+    "hair1": 0.47776708006858826,
+    "slots": 3744,
+    "generic": 0,
+    "hair2": 0.499512255191803,
+    "undo": true,
+    "appearance": true,
+    "isolated": true
+  },
+  "characters": {
+    "faceBones": 286,
+    "faceShapes": 22,
+    "meshParts": 416,
+    "handwear": 4,
+    "integrated": 22,
+    "hairStyles": 9,
+    "pigmentedFaces": 22,
+    "triangles": 654058,
+    "players": 22,
+    "hairRoots": 44,
+    "visibleTriangles": 201186,
+    "flexions": 370,
+    "maxJointGap": 0.017332851886749268,
+    "textures": 22,
+    "hairBones": 26,
+    "hems": 22,
+    "wide": 22,
+    "portraits": 0,
+    "correctives": 88,
+    "fabric": 22,
+    "motors": 286
+  },
+  "clones": {
+    "blink": 22,
+    "expressions": 110,
+    "bound": 88,
+    "inset": 22,
+    "full": 22
+  },
+  "motion": {
+    "sprint": 0.018915647640824318,
+    "sprint60": 0.018915560096502304,
+    "jump": -0.0014702081680297852,
+    "brake": 0.011887605302035809,
+    "turn": 0.010883744806051254,
+    "jog": 0.007881516590714455
+  },
+  "idle": {
+    "sources": 8,
+    "bareSamples": 480,
+    "portraits": {
+      "J1002283": {
+        "hz30": {
+          "lidPeak": 0.012440849304768263,
+          "gazeX": 0.004226,
+          "targetChecks": 2,
+          "corner": 0.001404,
+          "brow": 0.001659,
+          "blinks": 3,
+          "gazeY": 0.001773,
+          "stillChecks": 2,
+          "lip": 0.001495
+        },
+        "hz60": {
+          "lidPeak": 0.012440849304768263,
+          "gazeX": 0.004226,
+          "targetChecks": 2,
+          "corner": 0.001404,
+          "brow": 0.001659,
+          "blinks": 3,
+          "gazeY": 0.001773,
+          "stillChecks": 2,
+          "lip": 0.001495
+        }
+      },
+      "J1000777": {
+        "hz30": {
+          "lidPeak": 0.01244084967650559,
+          "gazeX": 0.004226,
+          "targetChecks": 2,
+          "corner": 0.001404,
+          "brow": 0.001659,
+          "blinks": 3,
+          "gazeY": 0.001773,
+          "stillChecks": 2,
+          "lip": 0.001495
+        },
+        "hz60": {
+          "lidPeak": 0.01244084967650559,
+          "gazeX": 0.004226,
+          "targetChecks": 2,
+          "corner": 0.001404,
+          "brow": 0.001659,
+          "blinks": 3,
+          "gazeY": 0.001773,
+          "stillChecks": 2,
+          "lip": 0.001495
+        }
+      },
+      "J1004725": {
+        "hz30": {
+          "lidPeak": 0.012440849329878465,
+          "gazeX": 0.004226,
+          "targetChecks": 2,
+          "corner": 0.001404,
+          "brow": 0.001659,
+          "blinks": 3,
+          "gazeY": 0.001773,
+          "stillChecks": 2,
+          "lip": 0.001495
+        },
+        "hz60": {
+          "lidPeak": 0.012440849329878465,
+          "gazeX": 0.004226,
+          "targetChecks": 2,
+          "corner": 0.001404,
+          "brow": 0.001659,
+          "blinks": 3,
+          "gazeY": 0.001773,
+          "stillChecks": 2,
+          "lip": 0.001495
+        }
+      },
+      "J1002127": {
+        "hz30": {
+          "lidPeak": 0.012440849066650163,
+          "gazeX": 0.004226,
+          "targetChecks": 2,
+          "corner": 0.001404,
+          "brow": 0.001659,
+          "blinks": 3,
+          "gazeY": 0.001773,
+          "stillChecks": 2,
+          "lip": 0.001495
+        },
+        "hz60": {
+          "lidPeak": 0.012440849066650163,
+          "gazeX": 0.004226,
+          "targetChecks": 2,
+          "corner": 0.001404,
+          "brow": 0.001659,
+          "blinks": 3,
+          "gazeY": 0.001773,
+          "stillChecks": 2,
+          "lip": 0.001495
+        }
+      }
+    },
+    "samples": 2880,
+    "seconds": 8,
+    "bare": {
+      "lidPeak": 0.012401143436903482,
+      "gazeX": 0.006362,
+      "targetChecks": 2,
+      "corner": 0.001404,
+      "brow": 0.001659,
+      "blinks": 2,
+      "gazeY": 0.003151,
+      "stillChecks": 2,
+      "lip": 0.001495
+    }
+  },
+  "A02": {
+    "peakRad": 0.013982361182570457,
+    "maxLength": 0.012832817621529102,
+    "frames": 321,
+    "near": 321
+  },
+  "stand265": {
+    "actors": 22,
+    "viewport": "2531, 1124",
+    "runs": [
+      {
+        "p95Ms": 7.024299819022417,
+        "facesP95Ms": 0.40639999861014076,
+        "facesMedianMs": 0.25269999969168566,
+        "medianMs": 5.615099798887968,
+        "p99Ms": 7.759499829262495,
+        "frames": 240,
+        "fps": 173.95402371080385
+      },
+      {
+        "p95Ms": 6.600100081413984,
+        "facesP95Ms": 0.3668999997898936,
+        "facesMedianMs": 0.23779999901307747,
+        "medianMs": 5.228899884968996,
+        "p99Ms": 8.94590001553297,
+        "frames": 240,
+        "fps": 184.9996859396435
+      },
+      {
+        "p95Ms": 6.355499848723412,
+        "facesP95Ms": 0.37760000122943893,
+        "facesMedianMs": 0.2362000013818033,
+        "medianMs": 5.23729994893074,
+        "p99Ms": 8.472600020468235,
+        "frames": 240,
+        "fps": 185.42059529139635
+      }
+    ]
+  },
+  "stand266": {
+    "actors": 22,
+    "viewport": "2531, 1124",
+    "runs": [
+      {
+        "p95Ms": 5.740100052207708,
+        "facesP95Ms": 0.3981000008934643,
+        "facesMedianMs": 0.23850000070524402,
+        "medianMs": 4.8468997702002525,
+        "p99Ms": 6.737200077623129,
+        "frames": 240,
+        "fps": 204.61416881311783
+      },
+      {
+        "p95Ms": 6.134099792689085,
+        "facesP95Ms": 0.36669999826699495,
+        "facesMedianMs": 0.23639999926672317,
+        "medianMs": 4.899099934846163,
+        "p99Ms": 6.9136000238358974,
+        "frames": 240,
+        "fps": 201.32162651217985
+      },
+      {
+        "p95Ms": 7.075299974530935,
+        "facesP95Ms": 0.43899999946006574,
+        "facesMedianMs": 0.21890000061830506,
+        "medianMs": 4.642299842089415,
+        "p99Ms": 8.876900188624859,
+        "frames": 240,
+        "fps": 204.38750064678587
+      }
+    ]
+  },
+  "match": {
+    "actors": 22,
+    "shared": true,
+    "maxMs": 41.39300063252449,
+    "swaps": 6,
+    "worstHair": 18744,
+    "frames": 936,
+    "fps": 116.94513232284608,
+    "p95Ms": 16.013899818062782,
+    "p99Ms": 21.487299352884293,
+    "medianMs": 7.228299975395203,
+    "hairFar": 10206,
+    "rough": 22,
+    "hairNear": 217571,
+    "partial": 0,
+    "texture": 22
+  },
+  "emulation": "iphone_13 / 749, 388",
+  "mobilePC": {
+    "actors": 22,
+    "shared": true,
+    "maxMs": 25.823699310421944,
+    "swaps": 3,
+    "worstHair": 18744,
+    "frames": 1435,
+    "fps": 179.13384114861157,
+    "p95Ms": 11.202700436115265,
+    "p99Ms": 12.8260999917984,
+    "medianMs": 4.985100124031305,
+    "hairFar": 10206,
+    "rough": 22,
+    "hairNear": 217571,
+    "partial": 0,
+    "texture": 22
+  },
+  "rotationFrames": 1941,
+  "files": {
+    "A-LIRE.html": {
+      "size": 6841,
+      "sha256": "c397867e4f619e17ae44d7642f65b124d5b42e3c6667b3e1960a32c6de2ae3ca"
+    },
+    "Bilan.md": {
+      "size": 6253,
+      "sha256": "96b77114fad0092a7c1a733be990444ce905c88af858276dfc7a96cb18e1a4aa"
+    },
+    "Captures/Apres0-1.jpg": {
+      "size": 177623,
+      "sha256": "b6a1934b5daf64a9f725c298136ed1842c619b48b84e81916d86742c8ef8eaef"
+    },
+    "Captures/Apres0-2.jpg": {
+      "size": 170613,
+      "sha256": "29716dd04da61af436a0ad533a99ce046755a61350c6e2f747d084292d103856"
+    },
+    "Captures/Apres0-3.jpg": {
+      "size": 167616,
+      "sha256": "9b6cb40356b092d4775bd00d0a891ff6afc94a57cdb92c49a80c7f46df55d61f"
+    },
+    "Captures/Apres0-4.jpg": {
+      "size": 189841,
+      "sha256": "34560320219c95880cb09fde6aedbb7cc208aa0c8a4686d8f58bb01265d2d556"
+    },
+    "Captures/Apres1-1.jpg": {
+      "size": 201594,
+      "sha256": "a5f3157fdd1d2ca352d945f5a11fc61b3a66ba52402f32e9a2ee69eb8fbc4201"
+    },
+    "Captures/Apres1-3.jpg": {
+      "size": 206016,
+      "sha256": "d1b62f458d49ffae25b3e8b23b40eb7b2e7a32aee05094c3cc6113a64f8b37a9"
+    },
+    "Captures/Apres10-1.jpg": {
+      "size": 207914,
+      "sha256": "a5338b315080a05853f478a4375fd394095fb16c4088c21444796c0e78ae8efb"
+    },
+    "Captures/Apres11-1.jpg": {
+      "size": 177568,
+      "sha256": "34710171eb9cd35cdc29e37649f561063944ff598c712e0a0e7e255dd453694d"
+    },
+    "Captures/Apres12-2.jpg": {
+      "size": 184346,
+      "sha256": "0c3849ac9d2ae7a2f103e7a9d2543c2cf1e4f60e76cb9af8bc8667f70dea12cd"
+    },
+    "Captures/Apres13-2.jpg": {
+      "size": 150449,
+      "sha256": "423e4d510935d7a9f836fdd87cc3de25a7484555e20eee54458edabe70ced775"
+    },
+    "Captures/Apres14-1.jpg": {
+      "size": 227554,
+      "sha256": "5bcdd2fba7838bfa4b2ee017bad582ef86a1d99cc938e761ba89da77b7e72166"
+    },
+    "Captures/Apres15-1.jpg": {
+      "size": 253454,
+      "sha256": "cebf0f449f0d4e37f32a58e8a17ac0ff0db35c35044ced4eecba681aa0e73295"
+    },
+    "Captures/Apres2-1.jpg": {
+      "size": 218957,
+      "sha256": "8b250b0f41e2f877432db421b574d09e1c3a923835d0873877f69e93f62c6a43"
+    },
+    "Captures/Apres3-1.jpg": {
+      "size": 203043,
+      "sha256": "8591d43004ed91c047e9d5f09179b27ebc0d421cdfb6a379a0ffd39f2637eb61"
+    },
+    "Captures/Apres4-2.jpg": {
+      "size": 192766,
+      "sha256": "df310ccf0670e062e6a3a8c37e39a75cc61880fe71a44e1cf49a89ac3fed0dc4"
+    },
+    "Captures/Apres6-1.jpg": {
+      "size": 219440,
+      "sha256": "58dc15a12598d2dcc486e0b4f4ab07bc253b21373448e9b1ec71011fef00517e"
+    },
+    "Captures/Apres6-3.jpg": {
+      "size": 225679,
+      "sha256": "1985e2788f1740bd61f69e01054619c0947f6f011c85c91dad790de768ac834a"
+    },
+    "Captures/Apres7-2.jpg": {
+      "size": 160099,
+      "sha256": "96fe61cae69fbd107b326e5aac9c393b25fd8a4f9b43ad7b17f1575988b12f60"
+    },
+    "Captures/Apres8-1.jpg": {
+      "size": 168287,
+      "sha256": "280f6d4876b12c489d0288f4f6ddf9669c3547b6a2581d6329484fca1793d34c"
+    },
+    "Captures/Apres9-1.jpg": {
+      "size": 214179,
+      "sha256": "45e3ab46730cc065058dc4aa80b21e29c3c6ddc8aa65f48f7d7c8535b613d987"
+    },
+    "Captures/Avant0-1.jpg": {
+      "size": 167327,
+      "sha256": "b75d00826e2c395f1cd5cd49e12e9492a5bf0b3415874957d1b41747d1b99105"
+    },
+    "Captures/Avant0-2.jpg": {
+      "size": 158611,
+      "sha256": "fdd1d5dc08c92ae4820e2fc3be407bc6533b753fa25184e16a2fa6b7b6c4d84b"
+    },
+    "Captures/Avant0-3.jpg": {
+      "size": 154886,
+      "sha256": "74d7077354fc829579de94c41888d6acdfaab111191ceac7b2e08f94be148a20"
+    },
+    "Captures/Avant0-4.jpg": {
+      "size": 168193,
+      "sha256": "7c9ed429df2b6636784d3767edcf7be366cd1054c2d56b4cb0b5fe2a50783182"
+    },
+    "Captures/Avant1-1.jpg": {
+      "size": 187844,
+      "sha256": "ade581ec8ebe89e310a6010be4f43a23b400fe55d1648b030380ee42f2fd470a"
+    },
+    "Captures/Avant1-3.jpg": {
+      "size": 177556,
+      "sha256": "09e5ef097ffe73e0ecb8d69f5014d74618c72d1da8be539b3a4fe4f09057db61"
+    },
+    "Captures/Avant10-1.jpg": {
+      "size": 206802,
+      "sha256": "a9534a92c297af0a06c895f8ff2d4870454d69ba9ebd11bc46a7380c535a21da"
+    },
+    "Captures/Avant11-1.jpg": {
+      "size": 176518,
+      "sha256": "33be340ec1ba428aabd3732e9af1fd84d6b3da3dd3a61096e3a7d525fc255bac"
+    },
+    "Captures/Avant12-2.jpg": {
+      "size": 167948,
+      "sha256": "ad6afb49d63cf8b26af4645c9ec75d23746610719badfd7d2d116057d8c88dcc"
+    },
+    "Captures/Avant13-2.jpg": {
+      "size": 152672,
+      "sha256": "3809a7bbff2a81962b35602e946abd7fa3f33c3a0f373c7b1b1c294c2a83cdc7"
+    },
+    "Captures/Avant14-1.jpg": {
+      "size": 204347,
+      "sha256": "a3205a60884d062fb020992c7f6e0f2915b77c8141365553a317a6830ed4884d"
+    },
+    "Captures/Avant15-1.jpg": {
+      "size": 221571,
+      "sha256": "3377fa74bd6df8cb732df64c6ee52a3407600f47a3a1d13cecf5c2f776752e3f"
+    },
+    "Captures/Avant2-1.jpg": {
+      "size": 201520,
+      "sha256": "3b9639c1a146768ac8d23b008a25f760d0fa291007d9a43c63ec26cadf731757"
+    },
+    "Captures/Avant3-1.jpg": {
+      "size": 184189,
+      "sha256": "27fcd75fe30c6410ed81be76937b8fe5d61176f24c15fecfdb6a752787f8ac93"
+    },
+    "Captures/Avant4-2.jpg": {
+      "size": 171033,
+      "sha256": "e09c5266b7bddb2fd50d5e28595aa2cf716bfe8baf042bfd72e20084f245728e"
+    },
+    "Captures/Avant6-1.jpg": {
+      "size": 220377,
+      "sha256": "d924ac8787b856f52437ec6ecda367f2bb9fd334a8d24ccf0bdda256615ce012"
+    },
+    "Captures/Avant6-3.jpg": {
+      "size": 220964,
+      "sha256": "621bfabacbac5b52ec14f87326e22ed6fc79dec64f546d17cc998aaead715ade"
+    },
+    "Captures/Avant7-2.jpg": {
+      "size": 157612,
+      "sha256": "0004d1629bfce8c6a43a24ac54b65b4d22481546d62c970458a9c351be9ed0e3"
+    },
+    "Captures/Avant8-1.jpg": {
+      "size": 170938,
+      "sha256": "ce20eecaaa7bec5c8d0a3fa8161f228200a0a821d802afca25f861e5721b9d3f"
+    },
+    "Captures/Avant9-1.jpg": {
+      "size": 190711,
+      "sha256": "6647563e275e3ad86ebcee315ff62ee2fa63550171345d6dced14b68a01c9ed8"
+    },
+    "Captures/Detail.jpg": {
+      "size": 922803,
+      "sha256": "2d2a0ec7669ff36699c73a91682e392d08b78534cece96587efdca54e40a9f9a"
+    },
+    "Captures/Four.jpg": {
+      "size": 147740,
+      "sha256": "d8b39097f9a478a1b36501ecef3c0e6c0908b8bf2508883fe9ea73014eabfc8d"
+    },
+    "Captures/MatchMobile.jpg": {
+      "size": 126153,
+      "sha256": "837e5fbfd9b8e1905fcbe5c5dbaf3fbc77bba95fdeb03f718bb63131956e8bd3"
+    },
+    "Captures/MatchPC.jpg": {
+      "size": 955829,
+      "sha256": "68e49f332b887c91343e304b7f225135891cf7827034c9434fa8d7e328853e26"
+    },
+    "Captures/Mulet.jpg": {
+      "size": 166114,
+      "sha256": "e17efefe5bcab63c65101c26942fc94674d9e713dcfdf332f9b542eac5dc8cde"
+    },
+    "Captures/MuletP.jpg": {
+      "size": 174018,
+      "sha256": "0b4a8f12b7ef27794d28bb0bef24e5f01b96038c262a329984d35e8372b0aabd"
+    },
+    "Captures/Nuit.jpg": {
+      "size": 225266,
+      "sha256": "3d843d8b30d3e0d47b70e15f2bb6df610f9ce33abec889aa9507c6224f33ca3f"
+    },
+    "Captures/Ombre.jpg": {
+      "size": 186942,
+      "sha256": "ce1600a757ac9df26ababb052f8e0210e988a102c130ecf22bf12dba24f21f6a"
+    },
+    "Captures/Reprise.jpg": {
+      "size": 363603,
+      "sha256": "4726a84c49dbb7cb70cb5b1265efe54e09767b69e0a2fd5fef926467e56f9592"
+    },
+    "Captures/Soleil.jpg": {
+      "size": 201428,
+      "sha256": "12269de1dfd12430ee764400e77f715b7e945cc2dbde8619692930abbc460751"
+    },
+    "Captures/Style24.jpg": {
+      "size": 96734,
+      "sha256": "2b83b48742805f5d2efd87734b8a29ddecf0396a56aff27c73b0d6907f3eb4f8"
+    },
+    "Captures/Teintes.jpg": {
+      "size": 355408,
+      "sha256": "e9b994dea0598051cee3b047edd8752a4db849b938edd8c4af0d21d1f26ea551"
+    },
+    "Captures/Waves.jpg": {
+      "size": 77434,
+      "sha256": "3b83995d9a945a9e19e326ba85f1da33f9797371239d6641840cad7a0f264b0c"
+    },
+    "Captures/Waves2.jpg": {
+      "size": 74589,
+      "sha256": "d4b211c07262c0affaeb90385e5a751b6e2e7ae832912291e19066664fee6753"
+    },
+    "Galerie.rbxl": {
+      "size": 2422282,
+      "sha256": "2d96c427e90ee5d85091998ff7f023df61e3e5b05d2e89ccf9117eb784938b20"
+    },
+    "PleinAxe-v2.66.0.rbxl": {
+      "size": 3571340,
+      "sha256": "24922caef2e8962a947c28efabf8eaac603f6f4c9956481d7037030cfb6a8aa3"
+    },
+    "Videos/Coiffures.mp4": {
+      "size": 6207429,
+      "sha256": "144082c042e457c0a2f15dc64dc5bd001ea7ba099ec53f1b727093984dcd382a"
+    },
+    "Videos/Terrain.mp4": {
+      "size": 29837772,
+      "sha256": "9d94028b96c9262d147f9258c5c75d6f1c18fb4d3c5ca4920b624f3d8c905735"
+    }
+  },
+  "zip": {
+    "sha256": "cac2dd6e74eb70c84a2c8709bb593cec7460a0d490dc55e81e143d7ceb50ea90",
+    "size": 52129948
+  }
+}

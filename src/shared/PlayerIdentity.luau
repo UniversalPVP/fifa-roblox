@@ -30,6 +30,15 @@ Identity.Hairs = table.freeze({
 	{ "Roux", rgb(180, 95, 55) },
 	{ "Gris", rgb(106, 104, 108) },
 })
+local platinum = rgb(238, 224, 195)
+function Identity.hairTint(index)
+	if index == 9 then
+		return platinum
+	end
+	local choice = index and Identity.Hairs[index - 1]
+	return if choice then choice[2] else nil
+end
+
 Identity.Hairstyles = require(script.Parent.HairCatalogue)
 Identity.Builds = table.freeze({ "Équilibré", "Élancé", "Robuste" })
 Identity.Feet = table.freeze({ { "D", "Droit" }, { "G", "Gauche" } })

@@ -19,10 +19,18 @@ for cut = 1, 120 do
 	local t = os.clock()
 	repeat
 		task.wait()
-	until (model:GetAttribute("SculptPending") or 0) == 0 or os.clock() - t > 6
+	until ((model:GetAttribute("SculptPending") or 0) == 0 and head.Coiffure:GetAttribute("HairFibers"))
+		or os.clock() - t > 6
 	assert(
 		not model:FindFirstChild("Volume de secours", true) and (model:GetAttribute("SculptPending") or 0) == 0,
-		"Coupe " .. cut
+		"Coupe "
+			.. cut
+			.. " pending="
+			.. tostring(model:GetAttribute("SculptPending"))
+			.. " backup="
+			.. tostring(model:FindFirstChild("Volume de secours", true))
+			.. " elapsed="
+			.. (os.clock() - t)
 	)
 	local hair, remote = head.Coiffure, head["Coupe distante"]
 	assert(
@@ -32,10 +40,23 @@ for cut = 1, 120 do
 		"Forme " .. cut
 	)
 	local material = hair:FindFirstChildOfClass("SurfaceAppearance")
-	assert(
-		material and material.ColorMapContent ~= Content.none and material.RoughnessMapContent ~= Content.none,
-		"Atlas " .. cut
-	)
+	if hair:GetAttribute("VertexPigment") then
+		local sheet = hair.TextureContent.Object
+		assert(
+			not material
+				and sheet
+				and sheet:IsA("EditableImage")
+				and sheet.Size.X >= 512
+				and hair:GetAttribute("HairFibers")
+				and hair.Material == Enum.Material.Fabric,
+			"Fibres " .. cut
+		)
+	else
+		assert(
+			material and material.ColorMapContent ~= Content.none and material.RoughnessMapContent ~= Content.none,
+			"Atlas " .. cut
+		)
+	end
 	if hair:GetAttribute("HairFibers") == -3 then
 		results.atlas += 1
 	end

@@ -2,17 +2,15 @@
 
 Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en passant d’un footballeur à l’autre depuis une caméra télévisée. L’ordinateur anime les autres joueurs. Les 128 clubs fictifs et 16 sélections partagent quatre architectures de stade. Le centre des Rives accueille les entraînements.
 
-## Visages et coiffures · 2.65.0
+## Coiffures · 2.66.0
 
-Lancez `build/PleinAxe-v2.65.0.rbxl` dans Studio. Les 144 équipes ont 26 joueurs chacune. Les 3 744 places correspondent à 3 534 identités visuelles. Un même joueur en sélection et en club garde son visage, sa coupe et son gabarit. La création du joueur personnel reste indépendante.
+Lancez `build/PleinAxe-v2.66.0.rbxl` dans Roblox Studio. Dans Carrière joueur, ouvrez Apparence. La page Cheveux permet de modifier la couleur principale. « Teintes et texture » règle les racines, les pointes, les mèches, la densité et le bouclage. La rubrique Coupes donne accès au catalogue et à « Coupe et dégradé » pour les longueurs, la ligne frontale et le type de dégradé. Les profils enregistrés en versions 1 à 4 sont relus avec les réglages supplémentaires au neutre. Seule la validation de la fiche enregistre le nouveau choix dans le parcours habituel.
 
-La passe 2.65 traite le cuir chevelu, la pilosité et le relief du nez et des lèvres. Les dégradés reposent sur la couverture visible des tempes et du dessus des oreilles. Les zones cachées restent estimées. Dans le comparatif privé, le bouton « Voir la version 2.64 » montre l'ancienne capture pour chaque fiche. Conservez `build/QA265/Ancien264` pour ce retour visuel.
+La [galerie de contrôle](scripts/portraits/README.md) et les scènes de match partagent la construction des cheveux. Les 3 744 places des 144 équipes correspondent à 3 534 identités, avec 433 autres portraits de travail. Un même joueur en sélection et en club garde sa coupe. Le catalogue des 120 coupes de carrière reste indépendant des profils des clubs.
 
-La [galerie locale](scripts/portraits/README.md) permet d’inspecter les 3 967 modèles, dont 433 hors des effectifs jouables. Ouvrez `build/PLEIN-AXE-Captures/A-LIRE.html` pour comparer 24 joueurs avant et après. Maintenez la barre d’espace pour revoir la version précédente. `Comparatif.html` donne accès à toutes les vues de face et de profil. La version privée `build/Comparatif-local.html` affiche aussi les photos disponibles sur le poste. La recherche accepte un nom, un club, un identifiant ou un type de coiffure.
+Ouvrez `build/PLEIN-AXE-Captures/A-LIRE.html` après extraction du ZIP. Le curseur compare les captures en 2.65 et 2.66. Les 20 paires montrent 15 joueurs. La galerie interactive `build/Galerie.rbxl` permet d’inspecter les autres modèles. Le comparatif photo privé `build/Comparatif-local.html` présente l’archive 2.65. Conservez `build/QA266/Ancien265` et `build/QA265/Ancien264` pour ses planches historiques.
 
-Les visages au repos suivent le jeu du regard, clignent et respirent. Pour voir ces mouvements, lancez la galerie Studio ou ouvrez le clip des portraits. Les planches fixes gardent la pose neutre pour comparer les proportions.
-
-Les deux fichiers Studio du dossier de contrôle sont des copies de travail privées. Ils emploient des noms proches des références sur 3 899 fiches. Le projet Rojo standard garde les noms fictifs et exclut le dictionnaire. Ces variantes orthographiques ne constituent pas une autorisation de diffusion.
+Les deux places de contrôle utilisent un dictionnaire de noms local exclu du projet Rojo de référence. Ces variantes orthographiques ne constituent pas une autorisation de diffusion. Les formes peu visibles sur les photographies sont estimées, notamment à l’arrière du crâne.
 
 ## Gabarits et portraits · 2.58.0
 

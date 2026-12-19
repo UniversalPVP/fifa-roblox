@@ -251,6 +251,7 @@ local guides = {
 	},
 }
 
+local Fibres = require(game:GetService("ReplicatedStorage").PleinAxe.HairFibres)
 local function sample(path, t)
 	local u = t * (#path - 1)
 	local i = math.min(math.floor(u) + 1, #path - 1)
@@ -271,7 +272,7 @@ function Flow.build(g, scale, far, traits, color)
 	local seed = p.phase or k
 	local uv = {}
 	local tones = {}
-	local warm = Color3.new(math.min(1, color.R + 0.38), math.min(1, color.G + 0.31), math.min(1, color.B + 0.25))
+	local warm = Color3.new(math.min(1, color.R + 0.465), math.min(1, color.G + 0.40), math.min(1, color.B + 0.32))
 	for i = 0, 36 do
 		tones[i] = if i <= 19 then color:Lerp(Color3.new(), (19 - i) * 0.041) else color:Lerp(warm, (i - 19) / 27)
 	end
@@ -303,7 +304,7 @@ function Flow.build(g, scale, far, traits, color)
 			local bottom, band = roots(a)
 			local front = math.max(c, 0)
 			local back = smooth((-c - 0.18) / 0.42)
-			local edge = bottom + 0.81 * band + 0.004 * sin(26 * a + seed)
+			local edge = bottom + 0.74 * band + 0.004 * sin(26 * a + seed) + 0.003 * cos(a * 41 - seed)
 			if p.grade then
 				edge = math.max(edge, 0.002 + 0.012 * c)
 			end
@@ -321,8 +322,8 @@ function Flow.build(g, scale, far, traits, color)
 			local split = bell((h.X * mirror + part) / 0.041) * smooth((0.18 - h.Z) / 0.15)
 			local lift = (thick * (1 - 0.68 * split) + 0.006) * t
 			local folds = (0.004 + thick * (1 - 0.64 * front * front)) * taper * math.sqrt(1 - t * t)
-			local drop = back * length * (0.017 + 0.013 * sin(14 * a + seed)) * ((1 - t) ^ 3)
-			local fan = back * length * 0.024 * (1 - t) ^ 4
+			local drop = back * length * (0.014 + 0.005 * sin(6 * a + seed)) * ((1 - t) ^ 3)
+			local fan = back * length * 0.018 * (1 - t) ^ 4 * smooth(t * 9)
 			-- Bridge the part towards the crown. Without this supporting
 			-- volume the ridges of the high sweep end abruptly in profile.
 			local roll = if k == 4 then 0.055 elseif k == 2 then 0.044 elseif k == 1 then 0.035 else 0.012
@@ -343,8 +344,14 @@ function Flow.build(g, scale, far, traits, color)
 	local serial = 0
 	local function lock(path, width, offset, accent, fine)
 		serial += 1
-		local steps = if far then 5 elseif fine then 8 elseif loose then 14 else 12
-		local n = if far or fine then 2 elseif width > 0.034 then 5 else 4
+		local steps = if far
+			then 5
+			elseif fine and offset == 0 then 20
+			elseif fine then 10
+			elseif loose then 15
+			else 14
+		local n = if far then 2 elseif fine then 1 elseif width > 0.034 then 4 else 3
+		local track = if not far and not fine then {} else nil
 		local phase = seed + serial * 3.721
 		local u0 = 0.15 + 0.69 * ((serial * 0.61803) % 1)
 		local prior, axis
@@ -367,20 +374,26 @@ function Flow.build(g, scale, far, traits, color)
 			local up = tangent:Cross(axis)
 			-- Change the taper and the distance from the parent guide
 			-- independently. Fine tips have to split before the last ring.
-			local release = (if k == 5 then 0.69 else 0.56) + 0.10 * cos(phase)
+			local release = (if k == 5 then 0.62 else 0.49) + 0.13 * cos(phase)
 			local d = sin(pi * t)
 			local tip = smooth((t - 0.56) / 0.44)
 			local baseWidth = width
 				* (0.81 + 0.266 * d + 0.054 * sin(t * 12 + phase))
 				* (1 - 0.987 * smooth((t - release) / (1 - release)))
 				* smooth(t * 7 + 0.15)
-			local drift = if fine
-				then offset * (0.78 + 0.29 * sin(7 * t + phase)) + (0.009 * d + 0.013 * tip) * sin(9 * t + phase)
+			local drift = if fine and offset == 0
+				then 0.002 * d * sin(6 * t + phase)
+				elseif fine then offset * (0.78 + 0.29 * sin(7 * t + phase)) + (0.009 * d + 0.013 * tip) * sin(
+					9 * t + phase
+				)
 				else 0.003 * d * sin(t * 9 + phase)
 			local float = if fine
-				then 0.0058 * d + (0.003 * d + 0.005 * tip) * sin(t * 12 + phase)
+				then 0.0062 * d + (0.004 * d + 0.006 * tip) * sin(t * 12 + phase)
 				else 0.0025 * sin(t * 14 + phase) * d
 			local pos = pc + axis * drift + up * float
+			if fine and offset == 0 then
+				pos = pc + axis * drift
+			end
 			local row = {}
 			for j = 0, n do
 				local u = j / n * 2 - 1
@@ -390,12 +403,16 @@ function Flow.build(g, scale, far, traits, color)
 					+ 0.027 * sin(j * 4 + phase + 2 * t)
 				local light = accent + 3 * d - 1.1 * u * u + 1.7 * sin(j * 4 + phase) + 0.94 * sin(10 * t + phase)
 				local pt = pos + (axis * u + up * rib) * baseWidth
+				if fine and not far then
+					pt += axis * (0.0025 * math.sin(8 * t + phase) * d)
+				end
 				row[j + 1] = point(
 					pt,
 					light,
 					u0 + u * width * (0.36 + 0.73 * baseWidth / width) + 0.002 * sin(6 * t + phase),
 					t
 				)
+				g.points[row[j + 1]].hairWeight = t * t
 				if prior and j > 0 then
 					local map = if far then nil else "fiber"
 					g:face(prior[j], row[j], prior[j + 1], map)
@@ -415,7 +432,13 @@ function Flow.build(g, scale, far, traits, color)
 					end
 				end
 			end
+			if track then
+				table.insert(track, { row[1], row[1 + math.floor(n / 2)], row[n + 1] })
+			end
 			prior, x0 = row, pc
+		end
+		if track then
+			Fibres.track(g, track)
 		end
 		-- A broad specular band follows the head, not each individual strip.
 		for idx = first, #g.points do
@@ -443,7 +466,7 @@ function Flow.build(g, scale, far, traits, color)
 				elseif i == 4 then 0.46
 				else -0.36
 			local tint = if i == 4 then -4.5 else 3.3 + 2.4 * sin(i + serial)
-			lock(path, math.min(0.0048, width * (if i >= 3 then 0.053 else 0.111)), s * width, val + tint, true)
+			lock(path, math.min(0.0023, width * (if i >= 3 then 0.032 else 0.068)), s * width, val + tint, true)
 		end
 	end
 
@@ -537,9 +560,9 @@ function Flow.build(g, scale, far, traits, color)
 			path[j - 1] = v(x, b.Y + lift, z)
 		end
 		if guide[1] < 20 then
-			lock(path, guide[1] * 0.001, 0, 20, true)
+			lock(path, math.min(0.0021, guide[1] * 0.00031), 0, 20, true)
 		else
-			group(path, guide[1] * 0.001, true)
+			group(path, guide[1] * (if far then 0.001 else 0.00093), true)
 		end
 	end
 
@@ -564,7 +587,7 @@ function Flow.build(g, scale, far, traits, color)
 				local h = Geometry.skull(traits, y, az)
 				path[j + 1] = h + v(sin(az) * r, 0.013 * sin(t * pi), -cos(az) * r)
 			end
-			lock(path, 0.0039 + 0.0016 * wave, 0, 20 + wave, true)
+			lock(path, 0.00155 + 0.0007 * wave, 0, 20 + wave, true)
 		end
 	end
 	-- Fringe and upswept cuts follow separate paths across the scalp.
@@ -662,16 +685,16 @@ function Flow.build(g, scale, far, traits, color)
 				local a = sign * (1.79 + i * 0.104)
 				local s, c = sin(a), -cos(a)
 				local f = length
-				local h = 0.062 + f * 0.150 + 0.028 * wave
+				local h = 0.037 + f * 0.138 + 0.025 * wave
 				local path = {
 					v(s * 0.24, 0.135, 0.34 * c),
 					v(s * 0.306, 0.08, 0.045 + 0.388 * c),
 					v(s * 0.289, -0.032, 0.081 + 0.382 * c),
 					v(s * (0.267 + 0.025 * wave), -0.71 * h, 0.098 + 0.324 * c),
 					v(s * (0.322 + 0.033 * wave), -h, 0.092 + 0.33 * c),
-					v(s * (0.363 + 0.019 * wave), -h + 0.017 + 0.020 * wave, 0.102 + 0.358 * c),
+					v(s * (0.312 + 0.031 * wave), -h + 0.017 + 0.020 * wave, 0.102 + 0.358 * c),
 				}
-				lock(path, if far then 0.036 else 0.024 + 0.007 * wave, 0, 18 + wave, false)
+				lock(path, if far then 0.036 else 0.014 + 0.006 * wave, 0, 18 + wave, false)
 			end
 		end
 	end
@@ -697,7 +720,7 @@ function Flow.build(g, scale, far, traits, color)
 					root = math.max(root, 0.014 + 0.017 * cos(angle))
 				end
 				local y = 0.382 + (root - 0.382) * t ^ 1.47
-				local fall = length * back * (0.075 + 0.026 * sin(phase)) * t ^ 3
+				local fall = length * back * (0.058 + 0.024 * sin(phase)) * t ^ 3
 				local h = Geometry.skull(traits, math.max(y, -0.16), az)
 				local body = if k >= 5 then 0.032 elseif k == 3 then 0.021 elseif k == 2 then 0.080 else 0.061
 				local ripple = if waved then 0.021 * sin(phase + 12 * t) else 0.005 * sin(phase + 5 * t)
@@ -709,6 +732,32 @@ function Flow.build(g, scale, far, traits, color)
 			end
 			local width = if far then 0.065 elseif k == 3 then 0.023 else 0.032
 			group(path, width * (0.96 + 0.21 * sin(phase)), false)
+		end
+	end
+	-- Break the last row into individual tapered hairs. The undercoat
+	-- returns into the head instead of ending in a saw-tooth silhouette.
+	if not far and length > 0.27 and not p.grade then
+		for i = 1, 62 do
+			if #g.faces + 40 > 19220 then
+				break
+			end
+			local a = math.pi + 1.94 * ((i - 0.5) / 62 - 0.5)
+			local root, span = roots(a)
+			local nape = root + span * 0.72
+			local path = {}
+			local phase = seed + 4.177 * i
+			for j = 0, 5 do
+				local q = j / 5
+				local az = a - 0.067 * (1 - q) + 0.029 * sin(4 * q + phase)
+				local y = math.max(-0.15, nape + 0.125 * (1 - q))
+				local scalp = Geometry.skull(traits, y, az)
+				local bend = (0.007 + length * 0.042) * sin(2.04 * q)
+					+ 0.007 * sin(q * 5 + phase)
+					- 0.011 * (1 - q)
+				path[j + 1] = scalp
+					+ v(sin(az) * bend, -q * q * length * (0.026 + 0.016 * cos(phase)), -cos(az) * bend)
+			end
+			lock(path, 0.0012 + 0.00045 * cos(phase), 0.0002, 20.1 + 2.71 * sin(phase), true)
 		end
 	end
 	if not far then

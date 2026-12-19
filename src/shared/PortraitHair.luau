@@ -53,7 +53,9 @@ local function palette(base, skin, fadeToSkin)
 	end
 end
 
+local Fibres = require(game:GetService("ReplicatedStorage").PleinAxe.HairFibres)
 local function strand(g, scale, ink, path, steps, flat, tone)
+	local track = if g.fibers then {} else nil
 	local points, widths = {}, {}
 	for k = 0, steps do
 		points[k], widths[k] = path(k / steps)
@@ -75,6 +77,12 @@ local function strand(g, scale, ink, path, steps, flat, tone)
 			local light = tone + 0.10 * cos(a + 5 * u) + 0.08 * sin(u * pi) - 0.12 * (1 - u) ^ 3
 			return p * scale, ink(light)
 		end)
+		if track then
+			table.insert(track, { ring[1], ring[2], ring[3] })
+			for _, index in ring do
+				g.points[index].hairWeight = u * u
+			end
+		end
 		if previous then
 			g:sew(previous, ring, if g.fibers then "fiber" else nil)
 		else
@@ -83,6 +91,9 @@ local function strand(g, scale, ink, path, steps, flat, tone)
 		previous = ring
 	end
 	g:cap(previous, true)
+	if track then
+		Fibres.track(g, track)
+	end
 end
 
 -- Short, layered twists. The longest fringe originates above the hairline,
@@ -141,6 +152,7 @@ local function sweep(g, scale, ink, cap, style)
 		local width = (0.024 + 0.011 * cos(seed)) * (1 + 0.28 * front)
 		local length = math.min(0.96, 0.42 + 0.45 * front + 0.13 * cos(seed * 4))
 		local previous
+		local track = {}
 		for k = 0, 9 do
 			local t = k / 9
 			local curve = if style == 34 then (0.57 - 0.16 * sin(a)) * t else 0.30 * sin(a) * t + 0.12 * t
@@ -165,7 +177,9 @@ local function sweep(g, scale, ink, cap, style)
 				end
 			end
 			previous = row
+			table.insert(track, row)
 		end
+		Fibres.track(g, track)
 	end
 end
 
@@ -249,18 +263,21 @@ function Hair.build(g, scale, style, far, traits, color)
 		-- Small curls over the textured crown only. Two buried ends per
 		-- tuft, no solid perimeter anywhere along the fade.
 		local rng = Random.new(5761)
-		for i = 1, 1170 do
+		for i = 1, 2680 do
 			local a = i * 2.39996 + rng:NextNumber(-0.019, 0.019)
-			local y = 0.402 - (i / 1170) * (0.202 - 0.03 * abs(sin(a)) + 0.075 * smooth(-cos(a)))
+			local y = 0.402 - (i / 2680) * (0.202 - 0.03 * abs(sin(a)) + 0.075 * smooth(-cos(a)))
 			local p = Geometry.skull(traits, y, a)
 			local normal = v(sin(a), 0.12 + smooth((y - 0.21) / 0.2) * 2.5, -cos(a)).Unit
 			local tangent = v(cos(a), 0, sin(a))
 			local tilt = normal:Cross(tangent)
-			local h = rng:NextNumber(0.0007, 0.0032)
+			local h = rng:NextNumber(0.00065, 0.0038)
 			local shade = rng:NextNumber(0.36, 0.66)
-			local r = rng:NextNumber(0.006, 0.011)
+			local r = rng:NextNumber(0.002, 0.0058)
 			local base = p - normal * 0.004
-			local tip = p + normal * h + tangent * 0.003
+			local tip = p
+				+ normal * h
+				+ tangent * (0.004 + 0.0025 * sin(a * 7 + y * 118))
+				+ tilt * 0.0021 * sin(a * 12 - y * 72)
 			local x = g:point((base - tangent * r) * scale, ink(0.31))
 			local z = g:point((base + tangent * r) * scale, ink(0.29))
 			local y1 = g:point((tip - tilt * r * 0.54) * scale, ink(shade))
@@ -269,6 +286,7 @@ function Hair.build(g, scale, style, far, traits, color)
 			g:face(y2, y1, z, "fiber")
 			for _, id in { x, z, y1, y2 } do
 				g.points[id].normal = normal
+				g.points[id].hairWeight = 0
 			end
 		end
 		return
