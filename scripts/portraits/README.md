@@ -2,7 +2,7 @@
 
 ## Voir et retoucher un joueur
 
-Ouvrir `build/Galerie.rbxl` dans Roblox Studio et lancer **Play**. Le jeu reste dans `build/PleinAxe-v2.59.0.rbxl`. Les deux constructions emploient FootballerModel, FootballerFace, FootballerHair et FootballerKit. Le code de la galerie ne fait pas partie du jeu.
+Ouvrir `build/Galerie.rbxl` dans Roblox Studio et lancer **Play**. Le jeu reste dans `build/PleinAxe-v2.60.0.rbxl`. Les deux constructions emploient FootballerModel, FootballerFace, FootballerHair et FootballerKit. Le code de la galerie ne fait pas partie du jeu.
 
 La galerie propose les mêmes réglages fins que l’atelier de carrière. Les quinze nouveaux champs suivent la couleur de l’iris. Les cinq autres conservent leur place dans les données existantes. Depuis **Coupe**, la flèche précédente mène directement à **Arc des lèvres**.
 
@@ -26,12 +26,23 @@ python scripts/portraits/report.py
 python scripts/portraits/sample_surface.py
 python scripts/portraits/bake_surfaces.py
 rojo build tests/portraits.project.json -o build/Galerie.rbxl
-rojo build -o build/PleinAxe-v2.59.0.rbxl
+rojo build -o build/PleinAxe-v2.60.0.rbxl
 ```
 
 `analyse.py` conserve un relevé par identifiant. Les paramètres numériques de début et fin permettent de reprendre une tranche, par exemple `python scripts/portraits/analyse.py 0 6`. La fin est exclue. Les lectures anciennes sans empreinte sont recalculées au prochain passage. Pour une nouvelle photo, mettre à jour le manifeste, son inventaire et la liste des références manquantes dans une copie de travail. Ne pas modifier le lot d’origine. La collection est verrouillée à 3 899 identifiants et 4 115 inscriptions. Une évolution de ces totaux nécessite une nouvelle vérification des effectifs.
 
 En 2.59, `sample_surface.py` conserve le relevé de chaque visage dans `build/Atelier250/sections`. Seules les photos de face ou suffisamment lisibles contribuent au relief. Les empreintes permettent de reprendre le calcul. En cas de changement de la méthode de mesure, repartir avec un dossier sections vide. Les relevés précédents restent privés.
+
+## Contrôle des visages · 2.60
+
+Les corrections finales sont déjà dans les modules RosterData. Aucun traitement photo n’est nécessaire pour jouer. Une régénération par `bake_surfaces.py` préserve les corrections si la forme de base est identique et signale les fiches à recalibrer si elle a changé.
+
+1. Dans l’environnement de l’atelier, `photo_audit.py` relit l’inventaire et calcule les proportions utilisables dans `build/QA260/photo_audit.json`. `hair_audit.py` vérifie les sources des 164 décisions groupées et restitue la table locale de coupes. Quatre autres corrections individuelles sont dans `edits.json`.
+2. Sur le serveur Studio de la galerie 2.59 puis sur la version courante, exécuter `tests/studio-portrait-metrics.luau`. Assembler les attributs B1 à B50 de Sections260 dans l’ordre numérique avec des sauts de ligne. Conserver les deux CSV sans en-tête dans `build/QA260` sous les noms `before.csv` et `final.csv`.
+3. Pour une nouvelle itération uniquement, `calibrate.py` initialise les coefficients depuis la référence 2.59. Après reconstruction et nouvelle mesure, `--measured nom` utilise le CSV de la passe et son `controls.json`. Avec `--local-fit`, la passe cible les voisins proches et les erreurs résiduelles. Les coefficients déjà validés sont versionnés avec les têtes. L’option `--report` seule ne réécrit rien.
+4. Sur le client de la galerie, `tests/studio-portrait-sheets.luau` affiche les modèles en attente de capture. Utiliser From260 et To260 pour le lot, attendre Active260 et le rendu stabilisé, enregistrer en 1 920 × 852 puis régler Advance260 au numéro suivant. Conserver les 199 planches de 20 paires (7 sur la dernière) sous `build/QA260/Envoi/Planches/PA001.jpg` à `PA199.jpg`.
+5. Exécuter `compare_catalogue.py`, puis `comparatif.py` et `comparatif.py --private`. La racine des images de référence se règle par PA_SOURCE. Seul Envoi va dans `build/PLEIN-AXE-Captures`. Le comparatif privé reste hors de l’archive. La comparaison 2.59–2.60 porte sur les dimensions et les témoins cadrés à l’identique. Les profils 3D sont des interprétations quand la référence est frontale.
+6. Pour les gros plans facultatifs, inscrire les identifiants dans `build/QA260/closeups.json` dans l’ordre des captures. Les vues de détail utilisent deux colonnes et deux rangées de paires, avec les attributs Columns260 et Rows260 à 2, Pick260 contenant les identifiants séparés par des virgules. Enregistrer les fichiers dans `Envoi/Captures/Detail1.jpg`, puis Detail2, etc. Relancer la génération des deux pages. `check_gallery.py` vérifie les 7 934 vues, les références locales et la séparation privé / envoi. `tests/studio-portrait-eyes.luau` vérifie les pupilles au repos sur le serveur. Il faut aussi contrôler les images après rendu, en particulier les plans excentrés.
 
 `bake_surfaces.py` part des 3 899 identifiants, conserve les affectations existantes et ajoute 68 créations aux places sans correspondance. On obtient 3 967 personnes pour 4 183 fiches en comptant les doubles inscriptions. La galerie montre aussi les réserves hors équipe. Les codes A, S et O séparent les reliefs mesurés, les études sur vues partielles et les créations originales. Les quatre sculptures dédiées priment sur leurs relevés. `surface-report.json` distingue tout le catalogue, les 3 744 places jouables et les personnes distinctes affectées à ces places. Les modules générés vont dans `src/shared/RosterData`. Ne pas les retoucher à la main.
 

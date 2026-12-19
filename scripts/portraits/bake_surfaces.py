@@ -209,6 +209,21 @@ def write(name, lines):
     )
 
 
+# A bake refreshes the raw mesh. Keep the 2.60 calibration only on the
+# same identity and source. Abort before writing if a recalibration is due.
+for page, rows in pages.items():
+    path = out / f"{page}.luau"
+    if path.exists():
+        existing = re.findall(
+            r'\["([^"]+)"\] = "([^"]+)"', path.read_text(encoding="utf-8")
+        )
+        for uid, value in existing:
+            if len(value) in (157, 240):
+                if rows.get(uid) != value[:-13]:
+                    raise ValueError(
+                        f"{uid} · forme de base modifiée, recalibrage nécessaire"
+                    )
+                rows[uid] = value
 for page, rows in pages.items():
     write(page, [f'\t["{uid}"] = "{key}",\n' for uid, key in rows.items()])
 write(

@@ -1,5 +1,57 @@
 # Rapport de tests
 
+## Version 2.60.0 · Portraits sur l’ensemble de la liste · 19 décembre 2026
+
+### Périmètre du contrôle
+
+Le point de départ est la 2.59, commit 49f0313. Le catalogue garde les 3 967 identifiants. Les 3 744 places des 144 équipes utilisent 3 534 identités, avec 210 inscriptions communes et 433 portraits supplémentaires dans la galerie. Les 3 899 fiches du fichier de référence local sont incluses. Il reste 68 créations sans fiche dans ce fichier.
+
+Les empreintes et les références des 4 056 photos ont été vérifiées localement. Le contrôle automatique a retenu 3 944 clichés. Il en a écarté 112, dont 61 sans repères utilisables, 28 avec plusieurs visages, 19 trop petits ou trop obliques et 4 de dos.
+
+| Disponibilité | Joueurs | Traitement |
+|---|---:|---|
+| Au moins une vue de face lisible | 3 360 | Mesures normalisées et comparaison des proportions |
+| Autres vues mesurables | 148 | Mesures pondérées selon la qualité de la prise de vue |
+| Référence inexploitable pour le relevé | 58 | Photo consultable, diversification de la forme existante |
+| Aucune photo | 401 | Travail à partir des modèles du jeu, dont 333 fiches sans image et 68 créations supplémentaires |
+
+### Ce qui change
+
+La forme de la mâchoire et le menton se règlent directement sur les contours qui rejoignent le cou. Le nez et les oreilles ont des paramètres séparés. Les yeux, les lèvres et les contours changent en fonction du portrait. Les deux niveaux de détail partagent les mêmes repères. 168 coupes ont changé, dont 164 décisions groupées et quatre reprises sur les premiers duos. Les 3 963 corrections individuelles sont compactées dans les données des équipes. Les quatre sculptures dédiées conservent leurs proportions. Une reconstruction isolée retrouve à l’identique les 19 fichiers RosterData, y compris les corrections. Pas de modification des profils sauvegardés, de la simulation ou du protocole.
+
+### Résultats géométriques
+
+Mesures dans Studio des maillages neutres avant et après correction. Pour chaque joueur, treize repères décrivent les distances entre les yeux et le menton, l’écartement et la largeur des yeux, la largeur et la position du nez et de la bouche, quatre largeurs du bas du visage et deux profondeurs. L’écart moyen absolu aux références mesurables passe de 0,061113 à 0,050306 largeur de visage. L’écart baisse sur 3 504 modèles et reste stable sur les quatre témoins. Le relevé a servi au réglage et au contrôle sur les mêmes photos. Il ne s’agit pas d’une validation indépendante de la ressemblance.
+
+Sur les 7 866 561 paires, la distance quadratique moyenne des écarts normalisés est calculée selon les échelles fixes de `calibrate.py`. Avec un seuil de 0,20, 775 paires impliquaient 900 joueurs avant correction et aucune après. Au seuil plus large de 0,25, on compte 223 paires voisines après correction contre 3 428 avant. Un autre seuil donnerait d’autres résultats. Une personne peut encore juger deux modèles proches.
+
+### Rendu et limites
+
+Le contrôle des deux niveaux de détail couvre les 3 967 modèles et 10 630 588 sommets. Aucune erreur sur les sections testées, avec un écart maximal de largeur de 3,63 % entre les deux niveaux. Le contrôle au repos par projection trouve 7 934 centres de pupille dégagés. Un essai en déplaçant la scène a fait apparaître un problème supplémentaire après rendu. Sur certaines têtes, le relief des petits anneaux de l’iris les faisait passer derrière le blanc de l’œil. La courbure dépend désormais du rayon réel. Les vues de contrôle avant et après montrent le même cadrage décalé dans Studio. Les mesures de contour restent valides, le réglage de la cornée ne déplace aucun des treize repères.
+
+Les angles 3D de face et de profil sont disponibles pour tous. Les photos ne fournissent pas de couples face et profil stricts pour confirmer les volumes de côté. Le relief du nez et du menton est estimé. La base du cou peut entrer dans les dernières largeurs du menton, ce qui explique une partie de l’écart. Les coupes et les textures restent stylisées. L’inspection visuelle humaine porte sur des témoins et des cas signalés, sans validation artistique manuelle des 3 967 identités.
+
+### Essais Studio sur PC
+
+- Match rapide lancé depuis l’accueil, clic sur Continuer puis Lancer le match et passe de mise en jeu. La copie de test marque uniquement le tutoriel comme déjà parcouru. Vue large, plan rapproché, pause et retour au menu vérifiés. Les sources livrées conservent le tutoriel.
+- Deux équipes présentes, 22 formes de visage et 17 coiffures. Le test de proximité trouve un portrait détaillé et 21 modèles distants, sans volume de secours. Le test en mouvement couvre 1 032 images en dix secondes et 22 704 contrôles de raccord, y compris du jeu actif et une phase de but. Zéro rupture détectée. Un premier intervalle ne contenait que but et coup d’envoi. Le relevé retenu a été relancé dès la remise en jeu.
+- Les 976 contrôles des raccords sur les quatre témoins et les 44 copies de personnages pour les deux formats de ralenti passent. Les 110 poses d’expression et les 22 clignements des copies ont été sollicités. Cela ne couvre pas la lecture complète d’un replay.
+- Atelier et identité testés sur les 3 744 affectations. Aucun visage de secours, 210 inscriptions communes reconnues. Les 25 entrées volontairement invalides ont été rejetées. Annulation, rétablissement et isolation des retouches contrôlés en mémoire.
+- Un premier outil de capture réactivait un panneau de cinématique déjà terminé. Il a provoqué une erreur dans MatchSceneView. L’essai a été refait sur une session propre, avec la caméra d’inspection et sans réactiver ce panneau. Console finale sans erreur ni avertissement client ou serveur. La vidéo de 13,47 secondes est un extrait de ce match filmé sous trois angles rapprochés.
+- Pas de match complet chronométré, d’essai mobile, de mesure représentative des performances, de reconnexion ou d’examen en mouvement de chaque modèle dans cette passe.
+
+### Comparatifs
+
+La galerie d’envoi contient les vues Studio de face et de profil des 3 967 personnes. La galerie privée donne accès aux 4 056 photos et aux mesures lorsqu’elles sont disponibles. Le tableau de contrôle associe chaque identifiant à sa planche et aux modèles les plus proches avant et après correction. Le lecteur permet de figer un joueur pour comparer les deux vues à celles d’un autre. L’accueil propose en plus 12 témoins avant et après.
+
+Les 199 planches ont fait l’objet d’un contrôle automatique de contenu, de cadrage et de contraste. 37 visages ont été signalés et revus individuellement. La projection supposée de profil en case 6 de la planche 190 correspond à une mèche sur une vue de face. Les autres alertes concernent essentiellement le contraste des petits yeux, les reflets ou les teints peu éclairés. Des prises de vue supplémentaires sous une lumière plus diffuse couvrent les 37 signalements et les témoins. Les fichiers d’origine conservent les reflets de Studio.
+
+Vérification finale des deux galeries sur les fichiers livrés. Les 7 934 cadrages ont un contenu distinct, dont 96 paires en gros plan. Les 4 056 liens photo locaux sont accessibles. Dans Chrome hors ligne, essais en 1 366 × 768 et en 390 × 844 du changement de joueur et de photo, des filtres, du rapprochement de deux modèles et du zoom. Le filtre des visages auparavant proches renvoie bien 900 fiches. Le tableau de 13 mesures est réservé à la version privée. Aucun test sur un téléphone physique.
+
+Compilation Luau, Selene, StyLua, Ruff et reconstruction Rojo réussies. Les deux fichiers Studio reconstruits ont les mêmes empreintes que les versions livrées.
+
+[Résultats détaillés](tests/results/studio-2.60.0.json)
+
 ## Version 2.59.0 · Modèles des 144 équipes · 19 décembre 2026
 
 ### Ce que l’on voit

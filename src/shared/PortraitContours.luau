@@ -239,6 +239,10 @@ function Contours.apply(t, id, d, reference, section)
 		p = adjust(p, d, reference)
 	end
 	t.contour = p
+	if p.eyeLift then
+		t.y += p.eyeLift
+		t.length -= p.nasalShift
+	end
 	t.weight *= p.archScale
 	t.ala *= p.alaScale
 	t.rootWidth *= p.noseRoot

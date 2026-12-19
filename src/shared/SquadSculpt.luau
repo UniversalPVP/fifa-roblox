@@ -7,7 +7,8 @@ local function unit(x)
 end
 
 -- Encoded page layout: art source, stature source, cm, mass estimate,
--- four cut offsets, thirteen transverse stations, 15 x 8 relief.
+-- four cut offsets, thirteen transverse stations, 15 x 8 relief, optional
+-- original appearance, and 13 offsets from the neutral mesh audit.
 function Squad.contour(key, d)
 	local function edge(n)
 		return (key:byte(11 + n) - 65) / 23
@@ -25,7 +26,7 @@ function Squad.contour(key, d)
 	local eye = unit(d.eyeSize)
 	local neck = unit(d.neck) * 0.58 + angle * 0.24 - long * 0.18
 	local y = 2 * long - 2 * pad
-	return {
+	local p = {
 		cut = 0, -- use this player's ordinary hair asset, not a pilot's groom
 		submental = {
 			{ 11, 4 },
@@ -100,7 +101,7 @@ function Squad.contour(key, d)
 		nose = 0.974 + 0.20 * unit(d.projection),
 		bridge = 0.985 + 0.17 * unit(d.bridge),
 		alaScale = 1 + 0.046 * nose,
-		flare = 0.008 + 0.005 * nose,
+		flare = 0.008 + 0.004 * unit(d.earTilt) + 0.002 * unit(d.ear),
 		mouth = 0.219 + 0.029 * unit(d.mouth),
 		lips = 1.14 + 0.31 * lips,
 		mouthY = -0.229 + 0.011 * unit(d.mouthLevel) - 0.005 * long,
@@ -110,6 +111,33 @@ function Squad.contour(key, d)
 		darkEdge = 0.045,
 		projectionLip = 0.005 + 0.005 * lips,
 	}
+	if #key == 157 or #key == 240 then
+		local function offset(n)
+			return (key:byte(#key - 13 + n) - 65) / 23
+		end
+		-- Small corrections in face space. The eyes and lips are attached
+		-- using the same parameters as the orbital and muzzle surfaces.
+		local height = offset(1)
+		p.eyeLift = 0.012 * height + 0.003
+		p.padY -= 0.0055 * height
+		p.eye = clamp(p.eye + 0.012 * offset(2), 0.091, 0.131)
+		p.span = clamp(p.span + 0.014 * offset(3), 0.094, 0.134)
+		p.aperture = clamp(p.aperture + 0.074 + 0.060 * offset(3), 0.82, 1.21)
+		p.alaScale *= 1 + 0.15 * offset(4)
+		p.tipBreadth *= 1 + 0.09 * offset(4)
+		p.mouth = clamp(p.mouth + 0.032 * offset(5), 0.17, 0.268)
+		p.nasalShift = 0.018 * offset(6) + 0.005
+		p.mouthY = clamp(p.mouthY - 0.016 * offset(7), -0.254, -0.209)
+		p.sideCheek = 0.012 * offset(8)
+		p.sideJaw = 0.013 * offset(9)
+		p.sideChin = 0.011 * offset(10)
+		p.flat = clamp(p.flat + 0.098 * offset(11), 0.105, 0.42)
+		p.sweep += 0.25 * offset(11)
+		p.nose = clamp(p.nose + 0.16 * offset(12), 0.70, 1.30)
+		p.padZ -= 0.008 * offset(13)
+		p.tipRound += 0.0015 * offset(13)
+	end
+	return p
 end
 
 -- Nonuniform stations in the neutral skull frame. Interpolate at the

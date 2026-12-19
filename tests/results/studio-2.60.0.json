@@ -1,0 +1,259 @@
+{
+  "version": "2.60.0",
+  "baselineCommit": "49f031318f250232a1c207111b6727536a24f3ee",
+  "builds": {
+    "game": "13925F20461059D268225FE543B40EEF36CB292BFF61D41881B38082A6C91903",
+    "gallery": "EEBD6D6822C9588FC21E23B3D98FEFA017451B4CDE76177E36CF7DE3E9383AAD"
+  },
+  "comparison": {
+    "models": 3967,
+    "pairs": 7866561,
+    "changed": 3963,
+    "sources": {
+      "A": 3504,
+      "O": 401,
+      "S": 58,
+      "pilot": 4
+    },
+    "photos": 4056,
+    "photosUsed": 3944,
+    "usable": 3508,
+    "frontal": 3360,
+    "baseline": {
+      "under_020": 775,
+      "under_025": 3428,
+      "min": 0.0855,
+      "involved": 900
+    },
+    "final": {
+      "under_020": 0,
+      "under_025": 223,
+      "min": 0.201317,
+      "involved": 0
+    },
+    "lowerError": 3504,
+    "higherError": 0,
+    "MAE": [
+      0.061113,
+      0.050306
+    ],
+    "perMetric": {
+      "eyeToChin": [
+        0.177059,
+        0.15885
+      ],
+      "eyeSpacing": [
+        0.025388,
+        0.01339
+      ],
+      "eyeWidth": [
+        0.003367,
+        0.001746
+      ],
+      "noseWidth": [
+        0.008874,
+        0.003334
+      ],
+      "mouthWidth": [
+        0.028684,
+        0.013994
+      ],
+      "noseY": [
+        0.024812,
+        0.011381
+      ],
+      "mouthY": [
+        0.087759,
+        0.065922
+      ],
+      "jaw45": [
+        0.112171,
+        0.093459
+      ],
+      "jaw65": [
+        0.105942,
+        0.088814
+      ],
+      "jaw80": [
+        0.051857,
+        0.047814
+      ],
+      "jaw90": [
+        0.12286,
+        0.11678
+      ],
+      "noseDepth": [
+        0.022951,
+        0.020982
+      ],
+      "chinDepth": [
+        0.022737,
+        0.01751
+      ]
+    }
+  },
+  "hairChanges": 168,
+  "coverage": {
+    "missingPhoto": 401,
+    "partial": 58,
+    "frontal": 3360,
+    "otherMeasurable": 148,
+    "photoRejections": {
+      "unresolved": 61,
+      "multiple": 28,
+      "angleOrSize": 19,
+      "back": 4
+    }
+  },
+  "geometry": {
+    "vertices": 10630588,
+    "unique": 3534,
+    "checked": 3967,
+    "errors": 0,
+    "maxDrift": 0.03622175317005705,
+    "examples": [],
+    "slots": 3744,
+    "originals": 401
+  },
+  "eyes": {
+    "examples": [],
+    "checked": 7934,
+    "hidden": 0
+  },
+  "studio": {
+    "characters": {
+      "faceBones": 286,
+      "faceShapes": 22,
+      "meshParts": 418,
+      "handwear": 4,
+      "integrated": 22,
+      "hairStyles": 17,
+      "triangles": 500472,
+      "textures": 44,
+      "visibleTriangles": 209144,
+      "flexions": 370,
+      "maxJointGap": 0.0187965240329504,
+      "players": 22,
+      "hems": 22,
+      "correctives": 88,
+      "portraits": 1,
+      "wide": 21,
+      "fabric": 22,
+      "motors": 286
+    },
+    "neck-live": {
+      "actors": 22,
+      "neck": 0.00011279214959358796,
+      "wrong": 0,
+      "frames": 1032,
+      "first": [],
+      "bad": [],
+      "seen": {
+        "Goal": 9086,
+        "?": 132,
+        "Playing": 13486
+      },
+      "broken": 0,
+      "calc": 22704,
+      "skull": 0.10721185803413391,
+      "hair": 0.154511496424675
+    },
+    "portrait-replay": {
+      "expressions": 110,
+      "blink": 22,
+      "inset": 22,
+      "full": 22
+    },
+    "portrait-identity": {
+      "redo": true,
+      "zone": true,
+      "hair1": 0.4101598858833313,
+      "slots": 3744,
+      "generic": 0,
+      "hair2": 0.4433358907699585,
+      "undo": true,
+      "appearance": true,
+      "isolated": true
+    },
+    "anatomy": {
+      "actors": 3,
+      "repeated": 210,
+      "invalid": 25,
+      "variants": 1920,
+      "generic": 0,
+      "settings": 105,
+      "reserves": 2160,
+      "roster": 3744,
+      "keepers": 432
+    },
+    "profile-seams": {
+      "players": [
+        {
+          "player": "Kaito Toriyama",
+          "key": "J1390649",
+          "far": 288,
+          "hair": 17058,
+          "near": 2392
+        },
+        {
+          "player": "Mario Montel",
+          "key": "J342229",
+          "far": 288,
+          "hair": 2340,
+          "near": 2392
+        },
+        {
+          "player": "Vasco Torreira",
+          "key": "S137-07",
+          "far": 288,
+          "hair": 5168,
+          "near": 2340
+        },
+        {
+          "player": "Joe Barlow",
+          "key": "J418560",
+          "far": 288,
+          "hair": 7513,
+          "near": 2340
+        }
+      ],
+      "control": "Ryan Harlock",
+      "broken": 0,
+      "samples": 976,
+      "maximumAngleError": 0
+    }
+  },
+  "film": {
+    "recordedInStudio": true,
+    "recordingStatus": "completed",
+    "durationSeconds": 13.47,
+    "outputFPS": 30,
+    "sound": false,
+    "liveRecording": true,
+    "customCamera": true
+  },
+  "notes": [
+    "MAE and perMetric give mean absolute differences in neutral face widths, in order 2.59 then 2.60. These are measurements of proportions, not identity scores.",
+    "Profile depths are inferred. Photos are not paired front and exact side views.",
+    "The pupil-centre ray test and offset Studio captures supplement the independent 13 neutral dimensions.",
+    "The 25 invalid inputs in anatomy were intentionally rejected. The neck-live test counts one measurement per frame per actor. No client FPS benchmark.",
+    "Replay check covers local rig clones and expressions. No full replay event or complete match was required for this portrait review."
+  ],
+  "gallery": {
+    "sheets": 199,
+    "detailSheets": 24,
+    "detailPlayers": 96,
+    "distinctCrops": 7934,
+    "front": 3967,
+    "side": 3967,
+    "privatePhotoLinks": 4056,
+    "flaggedReviewed": 37,
+    "misclassification": "PA190/06F: strand of hair on a frontal view.",
+    "html": [
+      "1366x768",
+      "390x844"
+    ],
+    "priorCloseFilter": 900,
+    "sharableContainsSourcePhotoLinks": false
+  }
+}

@@ -38,7 +38,7 @@ function api.get(id)
 		return cache[uid]
 	end
 	local baked = require(pages[tostring(math.ceil(page / 8))])[uid]
-	local raw = if owners[uid] then require(data[tostring(page)])[uid] else baked:sub(145)
+	local raw = if owners[uid] then require(data[tostring(page)])[uid] else baked:sub(145, 227)
 	assert(raw and #raw == 17 + #fields * 2, "Portrait incomplet " .. uid)
 	local d = Design.defaults()
 	d.photo = true

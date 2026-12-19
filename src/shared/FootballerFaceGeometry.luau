@@ -638,6 +638,17 @@ local function planes(g, rows, c)
 			-- The same continuous field is sampled on the two tessellations.
 			local jawX = a * contour - width
 			local jawZ = depth + plane
+			-- The lower face is a bridge from cheek to throat. Correct its
+			-- final silhouette here, beyond the moving corners of the lips.
+			if c.sideCheek and a > 0.082 and y < 0.022 and y > -0.224 then
+				local gate = smooth((a - 0.082) / 0.048)
+					* smooth((y + 0.224) / 0.043)
+					* smooth((0.022 - y) / 0.056)
+				local mid = smooth((-0.081 - y) / 0.061)
+				local lower = smooth((-0.138 - y) / 0.05)
+				local sideOffset = c.sideCheek * (1 - mid) + c.sideJaw * mid
+				jawX += gate * (sideOffset * (1 - lower) + c.sideChin * lower)
+			end
 			if y < -0.058 and y > -0.338 and z < 0.091 then
 				local path = c.hinge + c.rake * (z - 0.024)
 				local h = y - path
@@ -794,6 +805,11 @@ local function mandible(g, t, f, distant)
 			local trail = v(0, d.Y, d.Z * 0.21)
 			q += (lead * (1 - u) - trail * u) * (u * (1 - u))
 			local tone = skin(t, p)
+			if distant and t.sections and p.Z < -0.15 then
+				local shadow = bell((abs(p.X) - t.eye) / 0.064) * bell((p.Y - t.y) / 0.036)
+				local mouth = bell(p.X / (0.38 * t.mouth)) * bell((p.Y - t.lip) / 0.035)
+				tone = tone:Lerp(Color3.new(), 0.40 * shadow + 0.25 * mouth)
+			end
 			local blend = mix + (1 - mix) * smooth((y + 0.03) / 0.085)
 			local pt = q:Lerp(raw, blend)
 			pt += v(
@@ -1152,14 +1168,14 @@ function G.features(g, t, f)
 					then Color3.fromRGB(18, 19, 21)
 					else iris:Lerp(Color3.fromRGB(162, 124, 80), if spec[2] == 1 then 0.16 else 0.06)
 						:Lerp(dark, 0.25 + 0.27 * sin(a) + 0.078 * cos(7 * a))
-				return v(
-					x + r * cos(a),
-					y + 0.002 + r * sin(a),
-					z - 0.005 + 0.17 * s * r * cos(a) + 0.005 * sin(a) ^ 2
-				) * f,
-					c,
-					"Regard",
-					1
+				-- The pupil and limbal ring share a single convex cornea.
+				-- A constant angular wave folded even the innermost rings
+				-- into the sclera after skinning, especially away from origin.
+				local dx, dy = r * cos(a), r * sin(a)
+				local depth = if t.contour
+					then -0.011 + 9 * dx * dx + 0.008 * math.min(1.45, (dy / 0.016) ^ 2)
+					else -0.005 + 0.005 * sin(a) ^ 2
+				return v(x + dx, y + 0.002 + dy, z + 0.17 * s * dx + depth) * f, c, "Regard", 1
 			end)
 			if prev then
 				g:sew(ring, prev)
@@ -1172,7 +1188,7 @@ function G.features(g, t, f)
 			return v(
 				x + 0.005 + 0.0047 * (a - 0.5) * (if r == 0 then 1 else 0.53),
 				y + 0.005 + 0.0021 * r,
-				z - 0.007
+				z - (if t.contour then 0.013 else 0.007)
 			) * f,
 				Color3.new(0.88, 0.9, 0.86),
 				"Regard",

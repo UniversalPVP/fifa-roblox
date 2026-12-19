@@ -1,5 +1,11 @@
 # Architecture
 
+## Ajustement des visages · 2.60.0
+
+Les formes chargées par `ClubPortraits` gardent les 144 caractères initiaux et, pour les fiches supplémentaires, leurs 83 caractères d’apparence. Une couche facultative de 13 caractères encode les corrections signées entre −23 et +23. Les quatre sculptures dédiées ne reçoivent pas cette couche. Les valeurs sont lues une fois par portrait dans `SquadSculpt`. Elles pilotent les contours et les traits aux deux niveaux de détail. Les retouches individuelles de `PortraitEdits` restent prioritaires. Ni le schéma des sauvegardes ni la simulation ne changent.
+
+La comparaison quadratique des géométries, la mesure des photos et la fabrication des planches sont exclusivement des outils hors jeu. L’ordre des planches est celui des identifiants triés de `ClubPortraits.catalogue()`. Une place se résout par équipe et rang, y compris si une sélection réutilise le numéro interne d’un club.
+
 ## Géométrie individuelle des effectifs · 2.59.0
 
 `ClubPortraits.key` résout une inscription vers un identifiant persistant. `RosterData/Extra` complète les fiches historiques sans réassigner les doubles inscriptions. `catalogue()` est réservé aux outils d’inspection. Le match charge à la demande les pages nécessaires parmi 18 modules de huit équipes. Le cache des portraits décodés reste faible. Les joueurs personnalisés de carrière n’ont pas besoin de ces fiches.
