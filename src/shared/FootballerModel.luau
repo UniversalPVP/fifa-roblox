@@ -168,8 +168,9 @@ function FootballerModel.new(actor, driversOnly: boolean?)
 	if portrait then
 		local reference = Builds.fit(portrait, body)
 		if reference then
-			model:SetAttribute("ReferenceCm", reference.cm)
-			model:SetAttribute("ReferenceKg", reference.kg)
+			model:SetAttribute(if reference.estimatedHeight then "DesignCm" else "ReferenceCm", reference.cm)
+			model:SetAttribute(if reference.estimatedMass then "DesignKg" else "ReferenceKg", reference.kg)
+			model:SetAttribute("SurfaceSource", portrait.source)
 		end
 	end
 	if body then

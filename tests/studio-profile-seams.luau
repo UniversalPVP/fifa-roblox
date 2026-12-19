@@ -110,7 +110,9 @@ for i, key in { "J1390649", "J342229", "S137-07", "J418560" } do
 	clone:Destroy()
 	r.model:Destroy()
 	if i == 1 then
-		local control = M.new(team[1]).model
+		local unbound = table.clone(team[1])
+		unbound.portraitId = nil
+		local control = M.new(unbound).model
 		assert(
 			control:FindFirstChild("Cou sculpté")
 				and not control["Tête"]["Visage sculpté"]:FindFirstChild("BaseCou", true),

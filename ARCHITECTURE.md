@@ -1,5 +1,13 @@
 # Architecture
 
+## Géométrie individuelle des effectifs · 2.59.0
+
+`ClubPortraits.key` résout une inscription vers un identifiant persistant. `RosterData/Extra` complète les fiches historiques sans réassigner les doubles inscriptions. `catalogue()` est réservé aux outils d’inspection. Le match charge à la demande les pages nécessaires parmi 18 modules de huit équipes. Le cache des portraits décodés reste faible. Les joueurs personnalisés de carrière n’ont pas besoin de ces fiches.
+
+Chaque enregistrement contient l’origine du relief (A, S ou O), celle de la taille (H ou P), les centimètres, la masse de dessin, quatre écarts de coupe, treize largeurs puis 15 × 8 échantillons de profondeur. Les fiches qui n’ont pas de recette dans PortraitData portent aussi leur base d’apparence. Les quatre sculptures dédiées et leurs gabarits de référence restent prioritaires. Les valeurs estimées sont distinguées des mesures dans les attributs du modèle.
+
+`SquadSculpt` interpole le relief dans le repère du crâne au montage du maillage. Le raccord s’atténue vers les tempes et la gorge. Les yeux, les lèvres et les deux résolutions de la tête emploient la même surface. La nuque est intégrée à la tête jusqu’à la base mobile du cou. La silhouette, les bras et les manches utilisent les proportions lues par `ClubBuilds.fit`. Aucune photo ni inférence de repères ne passe par la boucle de rendu. La régénération et le contrôle de couverture sont documentés dans `scripts/portraits/README.md`.
+
 ## Corps de club et visage dédié · 2.58.0
 
 `ClubBuilds.fit` reconnaît les quatre identifiants de portrait avant la création du squelette. L'échelle utilise 182 cm comme référence. Une correction de volume plafonnée à 5 % tient compte de la masse rapportée à la taille, puis les coupes propres à chaque portrait différencient haut du bras, cage thoracique, cuisse et mollet. Le serveur et le rendu partagent l'échelle. Les mesures servent à l'apparence. Elles n'entrent ni dans les statistiques ni dans les collisions. Le réglage manuel de la galerie est relatif au portrait de départ.

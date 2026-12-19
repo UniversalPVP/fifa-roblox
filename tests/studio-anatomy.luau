@@ -115,7 +115,8 @@ local function checkStandard(actor)
 	end
 	m:Destroy()
 end
-local variants = {}
+local variants, identities = {}, {}
+out.repeated = 0
 for i = 1, #C.Clubs do
 	if i % 3 == 0 then
 		task.wait()
@@ -125,9 +126,29 @@ for i = 1, #C.Clubs do
 			local p = P.get(a.portraitId)
 			a.morph = if p then p.morph else nil
 			local body = if p then D.body(a.morph, 1) else nil
+			if p then
+				require(S.ClubBuilds).fit(p, body)
+			end
 			local rig = M.new(a, true)
 			local seed = rig.model:GetAttribute("BuildSeed")
 			local base = rig.model:GetAttribute("RigBreadth")
+			if p then
+				assert(rig.model:GetAttribute("PortraitKey") == p.uid, "Identité perdue")
+				assert(math.abs(rig.scale - body.scale) < 0.00001, "Échelle du squelette")
+				local previous = identities[p.uid]
+				if previous then
+					out.repeated += 1
+					assert(
+						previous.scale == rig.scale and previous.breadth == base,
+						"Double inscription " .. p.uid
+					)
+					for k, value in body.physique do
+						assert(previous.dimensions[k] == value, "Morphologie différente " .. p.uid .. " " .. k)
+					end
+				else
+					identities[p.uid] = { scale = rig.scale, breadth = base, dimensions = body.physique }
+				end
+			end
 			rig.model:Destroy()
 			local b = M.anatomy(a, seed, base, body)
 			local copy = M.anatomy(a, seed, base, body)
@@ -153,5 +174,6 @@ out.variants = 0
 for _ in variants do
 	out.variants += 1
 end
-assert(out.roster == 3744 and out.generic == 309 and out.variants > 100, "Couverture des effectifs")
+assert(out.roster == 3744 and out.generic == 0 and out.variants > 100, "Couverture des effectifs")
+assert(out.repeated == 210, "Inscriptions communes aux équipes")
 return game.HttpService:JSONEncode(out)

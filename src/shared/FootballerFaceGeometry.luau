@@ -3,6 +3,7 @@
 local Design = require(script.Parent.PlayerDesign)
 local Contours = require(script.Parent.PortraitContours)
 local Sculpt = require(script.Parent.MbappeSculpt)
+local Squad = require(script.Parent.SquadSculpt)
 local G = {}
 local v = Vector3.new
 local sin, cos, abs, exp = math.sin, math.cos, math.abs, math.exp
@@ -194,7 +195,7 @@ function G.portrait(t, d, portrait)
 	t.mouth *= 1.032
 	t.span *= 1.01
 	t.brow *= 0.93
-	Contours.apply(t, portrait.uid, d, portrait.baseMorph)
+	Contours.apply(t, portrait.uid, d, portrait.baseMorph, portrait.section)
 end
 local skull = {
 	{ -0.422, 0.062, 0.079, 0.077, -0.192 },
@@ -309,6 +310,9 @@ function G.front(t, x, y)
 	local width, depth, _, center = section(t, y)
 	local theta = math.clamp(x / width, -1, 1)
 	local z = center - depth * math.max(0, 1 - theta * theta) ^ 0.345 - relief(t, x, y)
+	if t.sections then
+		return z + Squad.depth(t.sections, x, y)
+	end
 	return if t.sculptId then Sculpt.surface(x, y, z) else z
 end
 function G.skull(t, y, a)
@@ -318,6 +322,8 @@ function G.skull(t, y, a)
 	local z = if cs > 0 then center - depth * cs ^ 0.69 - relief(t, x, y) else center + rear * (-cs) ^ 0.92
 	if t.sculptId and cs > 0 then
 		z = Sculpt.surface(x, y, z)
+	elseif t.sections and cs > 0 then
+		z += Squad.depth(t.sections, x, y)
 	end
 	if t.contour and not t.bare and t.contour.cut == 57 then
 		-- The short crop grows out of the scalp. Its silhouette belongs
@@ -736,6 +742,7 @@ local function mandible(g, t, f, distant)
 	end
 	-- Retain the exact mouth surface for the animated lip margins while
 	-- letting the ramus and the occiput continue above and behind them.
+	local upperSeam, lowerSeam = {}, {}
 	for _, y in
 		(if distant
 			then { -0.24, -0.16, -0.109, -0.061, -0.024, 0.028 }
@@ -769,8 +776,13 @@ local function mandible(g, t, f, distant)
 			a -= 0.61 * sin(a)
 			local p = G.skull(t, y, a)
 			local raw = warp(p * f)
-			local cheek = warp(G.skull(t, 0.055, a) * f)
-			local edge = lower(#throat, a)
+			local cheek = upperSeam[a]
+			local edge = lowerSeam[a]
+			if not cheek then
+				cheek = warp(G.skull(t, 0.055, a) * f)
+				edge = lower(#throat, a)
+				upperSeam[a], lowerSeam[a] = cheek, edge
+			end
 			local u = (y + 0.335) / 0.390
 			local mix = smooth((cos(a) - 0.34) / 0.44) * (0.63 + 0.37 * smooth((y + 0.315) / 0.055))
 			-- Match the skull tangents rather than averaging coincident
@@ -1058,7 +1070,7 @@ local eyes = {
 -- Reuse the expression mesh so far views still replace exactly four layers.
 local function whiskers(g, t, f)
 	local ink = t.whisker
-	if t.fuzz == 3 or t.fuzz == 4 then
+	if not t.sections and (t.fuzz == 3 or t.fuzz == 4) then
 		local full = t.fuzz == 3
 		grid(g, 64, { 0, 0.12, 0.37, 0.64, 0.83, 0.96, 1 }, function(a, r)
 			local q = (a * 2 - 1) * (if full then 1.42 else 0.43)

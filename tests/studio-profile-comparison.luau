@@ -1,4 +1,4 @@
--- Client Studio de comparaison. PleinAxe 2.57 à gauche et copie locale des modules 2.58 dans Essai à droite.
+-- Client Studio de comparaison. PleinAxe 2.58 à gauche et copie locale des modules 2.59 dans Essai à droite.
 local rs, run = game.ReplicatedStorage, game:GetService("RunService")
 local gui = game.Players.LocalPlayer.PlayerGui
 if workspace:FindFirstChild("Etude") then
@@ -53,6 +53,7 @@ label.Parent = gui
 label.IgnoreGuiInset = true
 label.DisplayOrder = 100
 local cam = workspace.CurrentCamera
+label.Name = "Comparaison259"
 local floor = scenery(v(0, 203.96, 0))
 floor.TopSurface = Enum.SurfaceType.Smooth
 floor.Size = v(70, 0.08, 18)
@@ -62,7 +63,7 @@ local versions = {
 	rs.PleinAxe,
 	rs:WaitForChild("Essai"),
 }
-local revisions = { "AVANT    /    2.57", "APRÈS    /    2.58" }
+local revisions = { "AVANT    /    2.58", "APRÈS    /    2.59" }
 local labels, comparisons = {}, {}
 for k, str in revisions do
 	local l = Instance.new("TextLabel")
@@ -152,10 +153,18 @@ run:BindToRenderStep("EtudePortraits", Enum.RenderPriority.Last.Value + 41, pose
 task.spawn(function()
 	for i, rec in
 		{
-			{ "ENC", 11 },
-			{ "ENC", 10 },
-			{ "POR", 9 },
-			{ "WES", 10 },
+			{ "VES", 5 },
+			{ "VES", 1 },
+			{ "VES", 8 },
+			{ "DET", 11 },
+			{ "SUR", 3 },
+			{ "ITA", 8 },
+			{ "OAX", 15 },
+			{ "NAT", 9 },
+			{ "WES", 11 },
+			{ "RIV", 10 },
+			{ "TUR", 1 },
+			{ "ADA", 5 },
 		}
 	do
 		local pair = {}
@@ -167,7 +176,9 @@ task.spawn(function()
 					tid = idx
 				end
 			end
-			local actor = C.newTeam("H", tid, 1, "4-3-3")[rec[2]]
+			local actor = if rec[2] <= 11
+				then C.newTeam("H", tid, 1, "4-3-3")[rec[2]]
+				else C.newBench("H", tid, 1)[rec[2] - 11]
 			local r = M.new(actor)
 			local deadline = os.clock() + 6
 			while (r.model:GetAttribute("SculptPending") or 0) > 0 and os.clock() < deadline do
@@ -196,7 +207,10 @@ task.spawn(function()
 	end
 	-- Compare different players from the *same* revision at one scale.
 	-- Re-use the exact rigs in the A/B pairs without rebuilding the faces.
-	actors[5], comparisons[5] = { actors[2][2], actors[4][2] }, { "MONTEL   /   2.58", "BARLOW   /   2.58" }
-	actors[6], comparisons[6] = { actors[1][2], actors[3][2] }, { "TORIYAMA   /   2.58", "TORREIRA   /   2.58" }
+	for i, pair in { { 2, 3 }, { 1, 6 }, { 8, 4 }, { 7, 11 }, { 5, 10 }, { 9, 12 } } do
+		local left, right = actors[pair[1]][2], actors[pair[2]][2]
+		actors[12 + i] = { left, right }
+		comparisons[12 + i] = { left.model:GetAttribute("DisplayName"), right.model:GetAttribute("DisplayName") }
+	end
 end)
 return "OK"

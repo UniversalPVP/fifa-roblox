@@ -53,6 +53,7 @@ end
 -- A close fade is stubble in the skin chart. No separate rim around
 -- the ear, no radial displacement on the temples or the nape.
 local function closeFade(style)
+	local squad = style <= -9
 	local w, h = 344, 224
 	local size = Vector2.new(w, h)
 	local sheet = Assets:CreateEditableImage({ Size = size })
@@ -78,12 +79,23 @@ local function closeFade(style)
 		local density = if style == -8 then 1.1 elseif style == -5 then 0.67 elseif style == -6 then 0.21 else 0
 		local edge = -0.323 + 0.117 * math.clamp((a - 0.26) / 1.07, 0, 1)
 		local chin = -0.343 + 0.066 * math.clamp((a - 0.19) / 1.13, 0, 1)
+		if squad then
+			-- The roster's hair lives on its own cap. Use four shared
+			-- skin charts for clean, stubble, full and chin-only growth.
+			density = if style == -10
+				then 0.72
+				elseif style == -11 then 1.84
+				elseif style == -12 then 1.72 * math.clamp((0.55 - a) * 7, 0, 1)
+				else 0
+			edge = -0.314 + 0.133 * math.clamp((a - 0.26) / 0.90, 0, 1)
+			chin = -0.346 + 0.119 * math.clamp((a - 0.21) / 1.16, 0, 1)
+		end
 		local u = math.clamp(math.floor(104 + math.sin(math.min(a, 1.56)) * 76), 0, 207)
 		for j = 0, h - 1 do
 			local y = (0.5 - (j + 0.5) / h) * 0.86
 			local grain = rng:NextNumber()
 			local f = math.clamp((y - line + 0.007 * (grain - 0.5)) / spread, 0, 1)
-			local d = if style == -7 then 0 else f * f * (3 - 2 * f)
+			local d = if style == -7 or squad then 0 else f * f * (3 - 2 * f)
 			local k = 2 * (208 * math.floor(j * 208 / h) + u)
 			-- The lowermost rows map to the entire throat. Suppress the
 			-- portrait's high-frequency detail before the UV compression.
@@ -114,7 +126,7 @@ local function closeFade(style)
 				local hairs = lower * upper * math.clamp((1.53 - a) * 3.2, 0, 1)
 				local moustache = math.exp(-((y + 0.196 + 0.037 * a) / 0.017) ^ 2)
 					* math.clamp((0.36 - a) * 8, 0, 1)
-				local strength = density * math.max(hairs, 0.51 * moustache)
+				local strength = density * (if squad then hairs else math.max(hairs, 0.51 * moustache))
 				-- Stop the dots above the compressed underside of the chin.
 				-- Retain a continuous low-frequency tone below it.
 				local dots = math.clamp((y + 0.323) * 30, 0, 1)
@@ -539,7 +551,10 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 	head.Name = "Tête"
 	if traits.sculptId then
 		head:SetAttribute("SculptId", traits.sculptId)
+	elseif traits.sections then
+		head:SetAttribute("SculptId", portrait.uid)
 	end
+	head:SetAttribute("IntegratedNeck", traits.contour ~= nil)
 	head:SetAttribute("Opening", traits.open)
 	head.Size = v(0.557 * traits.cheek, 0.83, 0.775) * factor
 	head.Color = skin
@@ -551,7 +566,7 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 	if driversOnly then
 		return head
 	end
-	if traits.contour and (actor.hideHair or style ~= traits.contour.cut) then
+	if traits.contour and not traits.sections and (actor.hideHair or style ~= traits.contour.cut) then
 		traits.bare = true
 		traits.surfaceKey ..= "/bare"
 		traits.key ..= "/bare"
@@ -574,10 +589,9 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 	surface:SetAttribute("PortraitLayer", true)
 	dress(
 		surface,
-		if collar
-				and not traits.bare
-				and style == 57
-			then -5
+		if traits.sections
+			then -9 - beard
+			elseif collar and not traits.bare and style == 57 then -5
 			elseif collar and not traits.bare then (if style == 106 then -7 elseif style == 99 then -8 else -6)
 			elseif d then 4 + beard + 4 * (d.stache - 1) + 12 * (d.marks - 1)
 			else beard

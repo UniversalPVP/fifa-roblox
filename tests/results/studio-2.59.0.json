@@ -1,0 +1,1361 @@
+{
+  "version": "2.59.0",
+  "date": "2026-12-19",
+  "platform": "Roblox Studio Windows, local",
+  "baseline": "744e892",
+  "gameSHA256": "50F91E1F66CB6592BBF65AE57603218C4E6EF7C90CA38E292ACAF5581ECFAF40",
+  "gallerySHA256": "BFD22D64CB4DE753C1A0E9673BFF22D5F2D05533B6A84704205F0F8848085EB6",
+  "coverage": {
+    "all": {
+      "count": 3967,
+      "distinct": 3967,
+      "source": {
+        "A": 3504,
+        "S": 58,
+        "pilot": 4,
+        "O": 401
+      },
+      "height": {
+        "H": 1112,
+        "P": 2851,
+        "pilot": 4
+      },
+      "surfaces": 3967
+    },
+    "slots": {
+      "count": 3744,
+      "distinct": 3534,
+      "source": {
+        "A": 3377,
+        "S": 53,
+        "pilot": 5,
+        "O": 309
+      },
+      "height": {
+        "H": 1151,
+        "P": 2588,
+        "pilot": 5
+      },
+      "surfaces": 3534
+    },
+    "unique": {
+      "count": 3534,
+      "distinct": 3534,
+      "source": {
+        "A": 3169,
+        "S": 52,
+        "O": 309,
+        "pilot": 4
+      },
+      "height": {
+        "P": 2494,
+        "H": 1036,
+        "pilot": 4
+      },
+      "surfaces": 3534
+    },
+    "images": 4056,
+    "used": 3944,
+    "measured": 3508
+  },
+  "sources": {
+    "A": "relief dérivé du relevé local",
+    "S": "étude partielle",
+    "O": "création originale",
+    "H": "taille documentée",
+    "P": "taille de composition",
+    "pilot": "quatre sculptures et gabarits dédiés"
+  },
+  "inspection": {
+    "modules": [
+      "SquadSculpt:true",
+      "ClubBuilds:true",
+      "ClubPortraits:true",
+      "PortraitContours:true",
+      "FootballerFaceGeometry:true",
+      "FootballerFace:true",
+      "FootballerModel:true",
+      "FootballerKit:true"
+    ],
+    "comparisonModules": [
+      "SquadSculpt:true",
+      "ClubBuilds:true",
+      "ClubPortraits:true",
+      "PortraitContours:true",
+      "FootballerFaceGeometry:true",
+      "FootballerFace:true",
+      "FootballerModel:true",
+      "FootballerKit:true"
+    ],
+    "examples": [
+      {
+        "slot": 105,
+        "id": "J370846",
+        "team": "Vesper Rive",
+        "club": "VES",
+        "role": "DD",
+        "name": "Yanis Tolmar",
+        "source": "A",
+        "documented": true,
+        "cm": 183,
+        "designKg": 80
+      },
+      {
+        "slot": 101,
+        "id": "J315253",
+        "team": "Vesper Rive",
+        "club": "VES",
+        "role": "GB",
+        "name": "Maël Ternoy",
+        "source": "A",
+        "documented": true,
+        "cm": 191,
+        "designKg": 86
+      },
+      {
+        "slot": 108,
+        "id": "J392770",
+        "team": "Vesper Rive",
+        "club": "VES",
+        "role": "MC",
+        "name": "Ilan Dumes",
+        "source": "A",
+        "documented": true,
+        "cm": 168,
+        "designKg": 64
+      },
+      {
+        "slot": 13611,
+        "id": "R13611",
+        "team": "Detroit Spark",
+        "club": "DET",
+        "role": "AD",
+        "name": "Jayden Walker",
+        "source": "O",
+        "documented": false,
+        "cm": 183,
+        "designKg": 76
+      },
+      {
+        "slot": 3603,
+        "id": "J1533085",
+        "team": "Sur del Viento",
+        "club": "SUR",
+        "role": "DC",
+        "name": "Ramiro Libero",
+        "source": "S",
+        "documented": false,
+        "cm": 186,
+        "designKg": 77
+      },
+      {
+        "slot": 4408,
+        "id": "J1058366",
+        "team": "Italie",
+        "club": "ITA",
+        "role": "MC",
+        "name": "Sandro Cuorino",
+        "source": "A",
+        "documented": false,
+        "cm": 181,
+        "designKg": 76
+      },
+      {
+        "slot": 12715,
+        "id": "J1156531",
+        "team": "Oaxaca Arte",
+        "club": "OAX",
+        "role": "AD",
+        "name": "Carlos Amaralito",
+        "source": "A",
+        "documented": false,
+        "cm": 183,
+        "designKg": 79
+      },
+      {
+        "slot": 6309,
+        "id": "J1512907",
+        "team": "Natal Ondas",
+        "club": "NAT",
+        "role": "AG",
+        "name": "Pedro Valença",
+        "source": "O",
+        "documented": false,
+        "cm": 184,
+        "designKg": 79
+      },
+      {
+        "slot": 911,
+        "id": "J583255",
+        "team": "Westmere City",
+        "club": "WES",
+        "role": "AD",
+        "name": "Theo Harlock",
+        "source": "A",
+        "documented": false,
+        "cm": 185,
+        "designKg": 77
+      },
+      {
+        "slot": 2410,
+        "id": "J550550",
+        "team": "Riva Dorata",
+        "club": "RIV",
+        "role": "BU",
+        "name": "Giulio Breschi",
+        "source": "A",
+        "documented": false,
+        "cm": 184,
+        "designKg": 78
+      },
+      {
+        "slot": 14001,
+        "id": "J336077",
+        "team": "Turquie",
+        "club": "TUR",
+        "role": "GB",
+        "name": "Arda Çetin",
+        "source": "A",
+        "documented": true,
+        "cm": 198,
+        "designKg": 91
+      },
+      {
+        "slot": 10305,
+        "id": "J1399714",
+        "team": "Adana Orangers",
+        "club": "ADA",
+        "role": "DD",
+        "name": "Barış Ayaz",
+        "source": "A",
+        "documented": false,
+        "cm": 179,
+        "designKg": 75
+      }
+    ],
+    "galleryDirectory": {
+      "additional": 68,
+      "directory": 4115,
+      "shirtDifferences": 3385,
+      "invalid": 0,
+      "team": 3676,
+      "outside": 439,
+      "assignmentErrors": 0,
+      "roleDifferences": 676
+    },
+    "galleryIds": [
+      "J370846",
+      "R13611",
+      "J1533085",
+      "J1156531",
+      "J1446971",
+      "J1512907"
+    ],
+    "galleryActions": [
+      [
+        "initial",
+        "J1512907",
+        9,
+        104
+      ],
+      [
+        "+",
+        "J1512907",
+        9,
+        105
+      ],
+      [
+        "Annuler",
+        "J1512907",
+        9,
+        104
+      ],
+      [
+        "Rétablir",
+        "J1512907",
+        9,
+        105
+      ],
+      [
+        "Effacer",
+        "J1512907",
+        9,
+        104
+      ],
+      [
+        "Profil",
+        "J1512907",
+        9,
+        104
+      ],
+      [
+        "En pied",
+        "J1512907",
+        9,
+        104
+      ]
+    ],
+    "exportTest": {
+      "isolated": true,
+      "accepted": 3,
+      "rejected": 2
+    },
+    "generatedPagesChangedOnRebuild": 0
+  },
+  "surfaces": {
+    "vertices": 10630588,
+    "unique": 3534,
+    "checked": 3967,
+    "errors": 0,
+    "maxDrift": 0.03505152689430491,
+    "examples": [],
+    "slots": 3744,
+    "originals": 401
+  },
+  "loaded": {
+    "uniqueInSquads": 3534,
+    "last": 3967,
+    "errors": [],
+    "first": 1,
+    "shapes": 3967,
+    "seconds": 1157.5625642528757,
+    "assigned": 3744,
+    "maxTriangles": 35692,
+    "cuts": 119,
+    "failed": 0,
+    "total": 3967
+  },
+  "anatomy": {
+    "actors": 3,
+    "repeated": 210,
+    "invalid": 25,
+    "variants": 1920,
+    "generic": 0,
+    "settings": 105,
+    "reserves": 2160,
+    "roster": 3744,
+    "keepers": 432
+  },
+  "identity": {
+    "redo": true,
+    "zone": true,
+    "hair1": 0.4101598858833313,
+    "slots": 3744,
+    "generic": 0,
+    "hair2": 0.4433358907699585,
+    "undo": true,
+    "appearance": true,
+    "isolated": true
+  },
+  "relief": {
+    "minDelta": 0.0013699978590011597,
+    "pairs": 20,
+    "steps": 420,
+    "rejected": 200,
+    "recipes": 3967
+  },
+  "pilots": {
+    "proportions": [
+      {
+        "chinY": -0.2065129578113556,
+        "farProfile": {
+          "taper": 0.8790547473529429,
+          "reach": 0.13186529651284218,
+          "underChinY": -0.21210157871246338,
+          "breadth": 0.7947325350002152,
+          "slope": 0.1442628602186839
+        },
+        "eyeToChin": 0.6656176169009056,
+        "id": "J1390649",
+        "variations": {
+          "cases": 8,
+          "maxWidthDrift": 0.025979889859396144
+        },
+        "expressions": {
+          "disappointed": {
+            "gap": 0.002229658632565787,
+            "checks": 493
+          },
+          "satisfied": {
+            "gap": 0.007410218381306469,
+            "checks": 493
+          },
+          "focus": {
+            "gap": 0.0007494986057281494,
+            "checks": 493
+          },
+          "protest": {
+            "gap": 0.011480658765781915,
+            "checks": 493
+          },
+          "effort": {
+            "gap": 0.009260418656487246,
+            "checks": 493
+          }
+        },
+        "faceWidth": 0.3245394229888916,
+        "profile": {
+          "taper": 0.8886344361121363,
+          "reach": 0.1220475323498249,
+          "underChinY": -0.21328295767307281,
+          "breadth": 0.8029283458608357,
+          "slope": 0.16785239179929098
+        },
+        "colors": 4454,
+        "far": {
+          "jaw": {
+            "depth": 0.4034593105316162,
+            "front": -0.19834646582603455,
+            "width": 0.24185577034950256
+          },
+          "cheek": {
+            "depth": 0.4435976892709732,
+            "front": -0.22348731756210327,
+            "width": 0.27688145637512207
+          },
+          "cheekbone": {
+            "depth": 0.4544573575258255,
+            "front": -0.2148418426513672,
+            "width": 0.3043234795331955
+          },
+          "neck": {
+            "depth": 0.2420841082930565,
+            "front": -0.052500806748867035,
+            "width": 0.21819230914115906
+          },
+          "chin": {
+            "depth": 0.3895164132118225,
+            "front": -0.19323857128620148,
+            "width": 0.21260446310043335
+          }
+        },
+        "close": {
+          "jaw": {
+            "depth": 0.40218062698841095,
+            "front": -0.1965286284685135,
+            "width": 0.24523970484733582
+          },
+          "cheek": {
+            "depth": 0.4377288967370987,
+            "front": -0.21839600801467896,
+            "width": 0.2749503552913666
+          },
+          "cheekbone": {
+            "depth": 0.4531649053096771,
+            "front": -0.21362946927547455,
+            "width": 0.30543161928653717
+          },
+          "neck": {
+            "depth": 0.2428947575390339,
+            "front": -0.05371374264359474,
+            "width": 0.22079040110111237
+          },
+          "chin": {
+            "depth": 0.38274402916431427,
+            "front": -0.1860625147819519,
+            "width": 0.217928446829319
+          }
+        },
+        "mouthToChin": 0.2811473804323631
+      },
+      {
+        "chinY": -0.20789703726768494,
+        "farProfile": {
+          "taper": 0.8379538845739615,
+          "reach": 0.14377860724925995,
+          "underChinY": -0.21095603704452515,
+          "breadth": 0.8272281300955323,
+          "slope": 0.08357266585032146
+        },
+        "eyeToChin": 0.6309036972038149,
+        "id": "J342229",
+        "variations": {
+          "cases": 8,
+          "maxWidthDrift": 0.028999005498144936
+        },
+        "expressions": {
+          "disappointed": {
+            "gap": 0.002124590544987967,
+            "checks": 493
+          },
+          "satisfied": {
+            "gap": 0.007305150293728635,
+            "checks": 493
+          },
+          "focus": {
+            "gap": 0.0006444305181503296,
+            "checks": 493
+          },
+          "protest": {
+            "gap": 0.011375590678204095,
+            "checks": 493
+          },
+          "effort": {
+            "gap": 0.009155350568909426,
+            "checks": 493
+          }
+        },
+        "faceWidth": 0.3376125991344452,
+        "profile": {
+          "taper": 0.8409150996982903,
+          "reach": 0.13776512444019318,
+          "underChinY": -0.21198701858520508,
+          "breadth": 0.844367497363615,
+          "slope": 0.11037960648536682
+        },
+        "colors": 4454,
+        "far": {
+          "jaw": {
+            "depth": 0.40621113777160645,
+            "front": -0.20109811425209045,
+            "width": 0.27336713671684265
+          },
+          "cheek": {
+            "depth": 0.4326953738927841,
+            "front": -0.21170231699943542,
+            "width": 0.30485667288303375
+          },
+          "cheekbone": {
+            "depth": 0.45064735412597656,
+            "front": -0.20843835175037384,
+            "width": 0.33046160638332367
+          },
+          "neck": {
+            "depth": 0.23438379913568497,
+            "front": -0.044800497591495514,
+            "width": 0.23236581683158875
+          },
+          "chin": {
+            "depth": 0.39165376126766205,
+            "front": -0.19537591934204102,
+            "width": 0.2290690541267395
+          }
+        },
+        "close": {
+          "jaw": {
+            "depth": 0.40520916879177094,
+            "front": -0.19952526688575745,
+            "width": 0.27983351051807404
+          },
+          "cheek": {
+            "depth": 0.4290749728679657,
+            "front": -0.20893307030200958,
+            "width": 0.3032330274581909
+          },
+          "cheekbone": {
+            "depth": 0.4505692273378372,
+            "front": -0.2084210067987442,
+            "width": 0.3314119875431061
+          },
+          "neck": {
+            "depth": 0.23558197170495987,
+            "front": -0.04640095680952072,
+            "width": 0.23554296791553497
+          },
+          "chin": {
+            "depth": 0.38600291311740875,
+            "front": -0.1893211454153061,
+            "width": 0.2353162243962288
+          }
+        },
+        "mouthToChin": 0.260865083406755
+      },
+      {
+        "chinY": -0.21328039467334747,
+        "farProfile": {
+          "taper": 0.8329266256465259,
+          "reach": 0.14954330772161484,
+          "underChinY": -0.21707649528980255,
+          "breadth": 0.8834966904472837,
+          "slope": 0.09104510148366293
+        },
+        "eyeToChin": 0.690108297233104,
+        "id": "S137-07",
+        "variations": {
+          "cases": 8,
+          "maxWidthDrift": 0.02425105244465864
+        },
+        "expressions": {
+          "disappointed": {
+            "gap": 0.0023028978573195608,
+            "checks": 493
+          },
+          "satisfied": {
+            "gap": 0.007483457148914949,
+            "checks": 493
+          },
+          "focus": {
+            "gap": 0.0008227378129959106,
+            "checks": 493
+          },
+          "protest": {
+            "gap": 0.011553897038314137,
+            "checks": 493
+          },
+          "effort": {
+            "gap": 0.009333657436810333,
+            "checks": 493
+          }
+        },
+        "faceWidth": 0.32347559928894043,
+        "profile": {
+          "taper": 0.8422764251493237,
+          "reach": 0.14490245655179024,
+          "underChinY": -0.2181830108165741,
+          "breadth": 0.8873644567649408,
+          "slope": 0.12289037307103476
+        },
+        "colors": 4454,
+        "far": {
+          "jaw": {
+            "depth": 0.4024498611688614,
+            "front": -0.1973370611667633,
+            "width": 0.27808624505996704
+          },
+          "cheek": {
+            "depth": 0.4502706974744797,
+            "front": -0.23040874302387238,
+            "width": 0.2918144017457962
+          },
+          "cheekbone": {
+            "depth": 0.4648382216691971,
+            "front": -0.2259763777256012,
+            "width": 0.3147564083337784
+          },
+          "neck": {
+            "depth": 0.23533935472369194,
+            "front": -0.04575605317950249,
+            "width": 0.23000302910804749
+          },
+          "chin": {
+            "depth": 0.39200258255004883,
+            "front": -0.1957247406244278,
+            "width": 0.23162543773651123
+          }
+        },
+        "close": {
+          "jaw": {
+            "depth": 0.4019632488489151,
+            "front": -0.19631992280483246,
+            "width": 0.2793648838996887
+          },
+          "cheek": {
+            "depth": 0.44490984082221985,
+            "front": -0.22580811381340027,
+            "width": 0.2905440777540207
+          },
+          "cheekbone": {
+            "depth": 0.46434275805950165,
+            "front": -0.22557370364665985,
+            "width": 0.3148254156112671
+          },
+          "neck": {
+            "depth": 0.2362474463880062,
+            "front": -0.04706643149256706,
+            "width": 0.23266920447349548
+          },
+          "chin": {
+            "depth": 0.385179728269577,
+            "front": -0.18849828839302063,
+            "width": 0.23530245572328568
+          }
+        },
+        "mouthToChin": 0.2987515247778707
+      },
+      {
+        "chinY": -0.22472438216209412,
+        "farProfile": {
+          "taper": 0.8798191596239412,
+          "reach": 0.14923082292079926,
+          "underChinY": -0.22879235446453094,
+          "breadth": 0.8114507590183614,
+          "slope": 0.09459952513376872
+        },
+        "eyeToChin": 0.6686881571223952,
+        "id": "J418560",
+        "variations": {
+          "cases": 8,
+          "maxWidthDrift": 0.021385467039116368
+        },
+        "expressions": {
+          "disappointed": {
+            "gap": 0.0023245418318759703,
+            "checks": 493
+          },
+          "satisfied": {
+            "gap": 0.007505101363502964,
+            "checks": 493
+          },
+          "focus": {
+            "gap": 0.0008443817496299744,
+            "checks": 493
+          },
+          "protest": {
+            "gap": 0.011575541211562457,
+            "checks": 493
+          },
+          "effort": {
+            "gap": 0.009355301844427427,
+            "checks": 493
+          }
+        },
+        "faceWidth": 0.353527694940567,
+        "profile": {
+          "taper": 0.882162790418745,
+          "reach": 0.14235178753733635,
+          "underChinY": -0.23035414516925812,
+          "breadth": 0.8165198763401988,
+          "slope": 0.13887012998263043
+        },
+        "colors": 4454,
+        "far": {
+          "jaw": {
+            "depth": 0.40386585891246796,
+            "front": -0.1987529993057251,
+            "width": 0.27174045145511627
+          },
+          "cheek": {
+            "depth": 0.43786200881004333,
+            "front": -0.217701718211174,
+            "width": 0.30411942303180695
+          },
+          "cheekbone": {
+            "depth": 0.4628011882305145,
+            "front": -0.22313885390758514,
+            "width": 0.3348822444677353
+          },
+          "neck": {
+            "depth": 0.24763323366641998,
+            "front": -0.05804993212223053,
+            "width": 0.23776544630527496
+          },
+          "chin": {
+            "depth": 0.39722031354904175,
+            "front": -0.20094247162342072,
+            "width": 0.2390824556350708
+          }
+        },
+        "close": {
+          "jaw": {
+            "depth": 0.4033227413892746,
+            "front": -0.1976671814918518,
+            "width": 0.2745678573846817
+          },
+          "cheek": {
+            "depth": 0.42931710183620453,
+            "front": -0.20995216071605682,
+            "width": 0.3037114292383194
+          },
+          "cheekbone": {
+            "depth": 0.46280044317245483,
+            "front": -0.22324532270431519,
+            "width": 0.3362659811973572
+          },
+          "neck": {
+            "depth": 0.24713894724845886,
+            "front": -0.057957932353019714,
+            "width": 0.24023883044719696
+          },
+          "chin": {
+            "depth": 0.38761216402053833,
+            "front": -0.19093063473701477,
+            "width": 0.24221354722976685
+          }
+        },
+        "mouthToChin": 0.2862656577438956
+      }
+    ],
+    "builds": [
+      {
+        "number": 11,
+        "cm": 178,
+        "shirt": 1.0003700256347656,
+        "slot": 11,
+        "loaded": true,
+        "arm": 0.19682693481445312,
+        "width": 0.8434290493624542,
+        "cut": 99,
+        "chest": 0.9274290493624542,
+        "club": "ENC",
+        "key": "J1390649",
+        "driver": 0.9780219793319702,
+        "scale": 0.9780219793319702,
+        "kg": 68,
+        "player": "Kaito Toriyama",
+        "match": true
+      },
+      {
+        "arm": 0.1948256641626358,
+        "cm": 178,
+        "scale": 0.9780219793319702,
+        "match": true,
+        "club": "ENC",
+        "key": "J342229",
+        "kg": 75,
+        "slot": 10,
+        "width": 0.8875688044438833,
+        "chest": 0.9715688044438833,
+        "player": "Mario Montel",
+        "directPoints": 2600,
+        "number": 10,
+        "shirt": 1.0346362590789795,
+        "loaded": true,
+        "cut": 57,
+        "driver": 0.9780219793319702
+      },
+      {
+        "number": 9,
+        "cm": 185,
+        "shirt": 1.0732016563415527,
+        "slot": 9,
+        "loaded": true,
+        "arm": 0.19919125735759735,
+        "width": 0.8731208911614317,
+        "cut": 34,
+        "chest": 0.9731208911614316,
+        "club": "POR",
+        "key": "S137-07",
+        "driver": 1.0164835453033447,
+        "scale": 1.0164835453033447,
+        "kg": 80,
+        "player": "Vasco Torreira",
+        "match": true
+      },
+      {
+        "number": 10,
+        "cm": 195,
+        "shirt": 1.1249799728393555,
+        "slot": 10,
+        "loaded": true,
+        "arm": 0.21361052989959717,
+        "width": 0.8883086785009862,
+        "cut": 106,
+        "chest": 0.9643086785009861,
+        "club": "WES",
+        "key": "J418560",
+        "driver": 1.0714285373687744,
+        "scale": 1.0714285373687744,
+        "kg": 94,
+        "player": "Joe Barlow",
+        "match": true
+      }
+    ],
+    "seams": {
+      "players": [
+        {
+          "player": "Kaito Toriyama",
+          "key": "J1390649",
+          "far": 288,
+          "hair": 17058,
+          "near": 2392
+        },
+        {
+          "player": "Mario Montel",
+          "key": "J342229",
+          "far": 288,
+          "hair": 2340,
+          "near": 2392
+        },
+        {
+          "player": "Vasco Torreira",
+          "key": "S137-07",
+          "far": 288,
+          "hair": 5168,
+          "near": 2340
+        },
+        {
+          "player": "Joe Barlow",
+          "key": "J418560",
+          "far": 288,
+          "hair": 7513,
+          "near": 2340
+        }
+      ],
+      "control": "Ryan Harlock",
+      "broken": 0,
+      "samples": 976,
+      "maximumAngleError": 0
+    },
+    "bindings": [
+      {
+        "number": 11,
+        "player": "Kaito Toriyama",
+        "key": "J1390649",
+        "slot": 11,
+        "loaded": true,
+        "match": true,
+        "club": "ENC",
+        "cut": 99
+      },
+      {
+        "number": 10,
+        "player": "Mario Montel",
+        "key": "J342229",
+        "slot": 10,
+        "loaded": true,
+        "match": true,
+        "club": "ENC",
+        "cut": 57
+      },
+      {
+        "number": 9,
+        "player": "Vasco Torreira",
+        "key": "S137-07",
+        "slot": 9,
+        "loaded": true,
+        "match": true,
+        "club": "POR",
+        "cut": 34
+      },
+      {
+        "number": 10,
+        "player": "Joe Barlow",
+        "key": "J418560",
+        "slot": 10,
+        "loaded": true,
+        "match": true,
+        "club": "WES",
+        "cut": 106
+      }
+    ]
+  },
+  "cost": {
+    "method": "22 constructions en série par essai dans Studio, tests simultanés en arrière-plan. Total des triangles disponibles tous niveaux confondus. Wide correspond au plan large. Le temps de construction ne mesure pas les FPS.",
+    "VES_ONY": {
+      "before": {
+        "elapsed": 7.4025304000024335,
+        "total": 457391,
+        "n": 440,
+        "failed": 0,
+        "arms": 29920,
+        "boots": 20768,
+        "wide": 201294,
+        "hair": 7730
+      },
+      "after": {
+        "elapsed": 7.858337199999369,
+        "total": 494405,
+        "n": 418,
+        "failed": 0,
+        "arms": 29920,
+        "boots": 20768,
+        "wide": 195046,
+        "hair": 7730
+      }
+    },
+    "ENC_WES": {
+      "before": {
+        "elapsed": 7.8136054999995395,
+        "total": 481185,
+        "n": 438,
+        "failed": 0,
+        "arms": 29920,
+        "boots": 20768,
+        "wide": 202556,
+        "hair": 9652
+      },
+      "after": {
+        "elapsed": 8.115260800001124,
+        "total": 512217,
+        "n": 419,
+        "failed": 0,
+        "arms": 29920,
+        "boots": 20768,
+        "wide": 197160,
+        "hair": 9652
+      }
+    }
+  },
+  "neck": {
+    "firstMatch": "VES-ONY",
+    "result": {
+      "actors": 22,
+      "neck": 0.00011344416270731017,
+      "wrong": 0,
+      "frames": 1218,
+      "first": [],
+      "bad": [],
+      "seen": {
+        "?": 66,
+        "Playing": 26730
+      },
+      "broken": 0,
+      "calc": 26796,
+      "skull": 0.10785854607820511,
+      "hair": 0.15451167523860931
+    },
+    "secondMatch": "SUR-NAT",
+    "second": {
+      "actors": 22,
+      "neck": 0.00011669195373542607,
+      "wrong": 0,
+      "frames": 1303,
+      "first": [],
+      "bad": [],
+      "seen": {
+        "Goal": 1210,
+        "?": 198,
+        "Playing": 27258
+      },
+      "broken": 0,
+      "calc": 28666,
+      "skull": 0.10531903058290482,
+      "hair": 0.14815309643745422
+    }
+  },
+  "lineups": [
+    {
+      "A01": {
+        "id": "J743515",
+        "near": false,
+        "wide": true
+      },
+      "A02": {
+        "id": "J344886",
+        "near": false,
+        "wide": true
+      },
+      "A03": {
+        "id": "J655217",
+        "near": false,
+        "wide": true
+      },
+      "A04": {
+        "id": "J605184",
+        "near": false,
+        "wide": true
+      },
+      "A05": {
+        "id": "J631927",
+        "near": false,
+        "wide": true
+      },
+      "A06": {
+        "id": "J748445",
+        "near": false,
+        "wide": true
+      },
+      "A07": {
+        "id": "J402008",
+        "near": false,
+        "wide": true
+      },
+      "A08": {
+        "id": "J344600",
+        "near": false,
+        "wide": true
+      },
+      "A09": {
+        "id": "J776798",
+        "near": false,
+        "wide": true
+      },
+      "A10": {
+        "id": "J344152",
+        "near": true,
+        "wide": false
+      },
+      "A11": {
+        "id": "J184892",
+        "near": false,
+        "wide": true
+      },
+      "H01": {
+        "id": "J315253",
+        "near": false,
+        "wide": true
+      },
+      "H02": {
+        "id": "J181778",
+        "near": false,
+        "wide": true
+      },
+      "H03": {
+        "id": "J807165",
+        "near": false,
+        "wide": true
+      },
+      "H04": {
+        "id": "J361914",
+        "near": true,
+        "wide": false
+      },
+      "H05": {
+        "id": "J370846",
+        "near": false,
+        "wide": true
+      },
+      "H06": {
+        "id": "J127189",
+        "near": false,
+        "wide": true
+      },
+      "H07": {
+        "id": "J167799",
+        "near": false,
+        "wide": true
+      },
+      "H08": {
+        "id": "J392770",
+        "near": false,
+        "wide": true
+      },
+      "H09": {
+        "id": "J653610",
+        "near": false,
+        "wide": true
+      },
+      "H10": {
+        "id": "J418659",
+        "near": false,
+        "wide": true
+      },
+      "H11": {
+        "id": "J1183719",
+        "near": false,
+        "wide": true
+      }
+    },
+    {
+      "A01": {
+        "id": "J363772",
+        "near": false,
+        "wide": true
+      },
+      "A02": {
+        "id": "J235863",
+        "near": false,
+        "wide": true
+      },
+      "A03": {
+        "id": "J740297",
+        "near": false,
+        "wide": true
+      },
+      "A04": {
+        "id": "J225639",
+        "near": false,
+        "wide": true
+      },
+      "A05": {
+        "id": "J863066",
+        "near": false,
+        "wide": true
+      },
+      "A06": {
+        "id": "J103146",
+        "near": false,
+        "wide": true
+      },
+      "A07": {
+        "id": "J432957",
+        "near": false,
+        "wide": true
+      },
+      "A08": {
+        "id": "J740493",
+        "near": false,
+        "wide": true
+      },
+      "A09": {
+        "id": "J1512907",
+        "near": false,
+        "wide": true
+      },
+      "A10": {
+        "id": "J68465",
+        "near": true,
+        "wide": false
+      },
+      "A11": {
+        "id": "J977484",
+        "near": false,
+        "wide": true
+      },
+      "H01": {
+        "id": "J320739",
+        "near": true,
+        "wide": false
+      },
+      "H02": {
+        "id": "J660140",
+        "near": true,
+        "wide": false
+      },
+      "H03": {
+        "id": "J1533085",
+        "near": false,
+        "wide": true
+      },
+      "H04": {
+        "id": "J538374",
+        "near": false,
+        "wide": true
+      },
+      "H05": {
+        "id": "J120443",
+        "near": false,
+        "wide": true
+      },
+      "H06": {
+        "id": "J1123368",
+        "near": false,
+        "wide": true
+      },
+      "H07": {
+        "id": "J1298534",
+        "near": false,
+        "wide": true
+      },
+      "H08": {
+        "id": "J1240381",
+        "near": false,
+        "wide": true
+      },
+      "H09": {
+        "id": "J928647",
+        "near": false,
+        "wide": true
+      },
+      "H10": {
+        "id": "J461608",
+        "near": false,
+        "wide": true
+      },
+      "H11": {
+        "id": "J974336",
+        "near": false,
+        "wide": true
+      }
+    }
+  ],
+  "closeups": [
+    {
+      "slot": "H05",
+      "close": 0,
+      "collar": "0, 0, 0, 0.997944653, -0.00269640982, -0.0640313029, -8.92579556e-06, 0.999108672, -0.0422123708, 0.0640881583, 0.042126067, 0.997054994",
+      "hair": 3426,
+      "key": "J370846",
+      "far": 1,
+      "wideHead": 644,
+      "wideHair": 302,
+      "skin": 5176,
+      "texture": -10
+    },
+    {
+      "slot": "H08",
+      "close": 0,
+      "collar": "0, 0, 0, 0.997316718, -0.00352799147, -0.0731234848, 2.01016665e-05, 0.99885124, -0.0479177535, 0.0732085407, 0.0477876402, 0.996171236",
+      "hair": 3427,
+      "key": "J392770",
+      "far": 1,
+      "wideHead": 644,
+      "wideHair": 302,
+      "skin": 5176,
+      "texture": -10
+    },
+    {
+      "slot": "H01",
+      "close": 0,
+      "collar": "0, 0, 0, 0.999979019, 0, -0.00647411682, 0, 1, 0, 0.00647411682, 0, 0.999979019",
+      "hair": 5992,
+      "key": "J315253",
+      "far": 1,
+      "wideHead": 644,
+      "wideHair": 302,
+      "skin": 5176,
+      "texture": -10
+    },
+    {
+      "slot": "A09",
+      "close": 0,
+      "collar": "0, 0, 0, 0.937047541, -0.0789507553, -0.340159774, 0.0432156846, 0.992836773, -0.111389033, 0.346517384, 0.0896765813, 0.933747172",
+      "hair": 7474,
+      "key": "J1512907",
+      "far": 1,
+      "wideHead": 644,
+      "wideHair": 902,
+      "skin": 5176,
+      "texture": -9
+    },
+    {
+      "slot": "H03",
+      "close": 0,
+      "collar": "0, 0, 0, 0.996479988, 0, 0.0838311389, -0, 1, 0, -0.0838311389, -0, 0.996479988",
+      "hair": 5898,
+      "key": "J1533085",
+      "far": 1,
+      "wideHead": 644,
+      "wideHair": 304,
+      "skin": 5176,
+      "texture": -9
+    }
+  ],
+  "characters": {
+    "faceBones": 286,
+    "faceShapes": 22,
+    "meshParts": 418,
+    "handwear": 4,
+    "integrated": 22,
+    "hairStyles": 16,
+    "triangles": 494405,
+    "textures": 44,
+    "visibleTriangles": 195046,
+    "flexions": 370,
+    "maxJointGap": 0.031675636768341064,
+    "players": 22,
+    "hems": 22,
+    "correctives": 88,
+    "portraits": 0,
+    "wide": 22,
+    "fabric": 22,
+    "motors": 286
+  },
+  "kits": {
+    "actors": 25,
+    "meshes": 475,
+    "woven": 25,
+    "links": 503
+  },
+  "shirtH05": {
+    "pivotMax": 0.06852804166478502,
+    "p95": 3.18604312397294,
+    "pivotP95": 0.03956468118525214,
+    "max": 3.6893941283004414,
+    "measures": 2175,
+    "frames": 435,
+    "moving": 407
+  },
+  "replayClones": {
+    "expressions": 110,
+    "blink": 22,
+    "inset": 22,
+    "full": 22
+  },
+  "media": {
+    "photos": 50,
+    "clips": [
+      {
+        "name": "Portraits",
+        "duration": 26.07
+      },
+      {
+        "name": "Terrain",
+        "duration": 8.2
+      }
+    ]
+  },
+  "warningsOrErrors": {
+    "logProf259": [],
+    "final259a": [],
+    "final259b": [],
+    "last259": [],
+    "effectifsLogs259": [],
+    "logSweep259": []
+  },
+  "limits": [
+    "Contrôle visuel sur échantillon, sans notation de ressemblance des 3 967 personnes.",
+    "Matchs partiels, caméra rapprochée de contrôle, replays vérifiés par clonage.",
+    "Pas de mesure sur matériel mobile, ni de reconnexion publique."
+  ]
+}

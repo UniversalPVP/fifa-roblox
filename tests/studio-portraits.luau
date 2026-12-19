@@ -4,8 +4,7 @@ local Config = require(root.Config)
 local Portraits = require(root.ClubPortraits)
 local Design = require(root.PlayerDesign)
 local Model = require(root.FootballerModel)
-local owners = require(root.PortraitData.Owner)
-local bindings = require(root.PortraitData.Bindings)
+local owners, bindings = Portraits.catalogue()
 local Http = game:GetService("HttpService")
 local s = Config.newTeam("H", 1, 1, "4-3-3", { ["103"] = 2 })
 assert(s[3].portraitId == 203 and s[3].clubIndex == 1, "Identité après transfert")
@@ -32,6 +31,9 @@ for slot, key in bindings do
 	used[key] = slot
 end
 local function material(part)
+	if part:GetAttribute("VertexPigment") then
+		return part.TextureContent ~= Content.none
+	end
 	local mat = part:FindFirstChildOfClass("SurfaceAppearance")
 	return mat and mat.ColorMapContent ~= Content.none and mat.RoughnessMapContent ~= Content.none
 end
@@ -50,6 +52,7 @@ local function check(id)
 	if not used[id] then
 		p.portraitId = id
 	end
+	p.matchKit = true
 	local rig = Model.new(p)
 	local model = rig.model
 	Model.prepareDisplay(rig)
@@ -63,12 +66,16 @@ local function check(id)
 			return (model:GetAttribute("SculptPending") or 0) == 0
 				and material(head["Visage sculpté"])
 				and material(head.Coiffure)
-				and material(model["Cou sculpté"])
+				and head["Visage sculpté"]:FindFirstChild("BaseCou", true)
+				and head["Visage distant"]:FindFirstChild("BaseCou", true)
+				and not model:FindFirstChild("Cou sculpté")
 		end
 		repeat
 			task.wait()
 		until ready() or time() > finish
 		assert(ready(), "Chargement " .. id)
+		assert(head:GetAttribute("IntegratedNeck") and model:GetAttribute("SurfaceSource"), "Surface " .. id)
+		assert(model:GetAttribute("ReferenceCm") or model:GetAttribute("DesignCm"), "Gabarit " .. id)
 		assert(
 			model:GetAttribute("HairStyle") == portrait.cut
 				and model:GetAttribute("BeardStyle") == portrait.morph.beard - 1,
@@ -103,6 +110,7 @@ for lane = 1, laneCount do
 			local ok, err = pcall(check, ids[j])
 			if not ok then
 				table.insert(failures, { ids[j], tostring(err):sub(1, 120) })
+				workspace:SetAttribute("LastPortraitError", tostring(err):sub(1, 300))
 				workspace:SetAttribute("PortraitFailures", Http:JSONEncode(failures))
 			end
 			completed += 1
@@ -127,5 +135,6 @@ return {
 	shapes = count(faces),
 	maxTriangles = maxTriangles,
 	failed = #failures,
+	errors = failures,
 	seconds = time() - t0,
 }

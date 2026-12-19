@@ -113,7 +113,7 @@ for n = 1, #Config.Clubs do
 		end
 	end
 end
-assert(total == 3744 and hidden == 309, "Couverture des effectifs")
+assert(total == 3744 and hidden == 0, "Couverture des effectifs")
 return {
 	slots = total,
 	generic = hidden,

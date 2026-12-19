@@ -1,6 +1,8 @@
 -- Local mesh recipes. The game never requests a photograph or a name from the web.
 local Design = require(script.Parent.PlayerDesign)
 local data = script.Parent.PortraitData
+local pages = script.Parent.RosterData
+local extra = require(pages.Extra)
 local fields = require(data.Fields)
 local slots = require(data.Bindings)
 local owners = require(data.Owner)
@@ -9,19 +11,34 @@ local api = {}
 local cache = setmetatable({}, { __mode = "v" })
 
 function api.key(id)
-	return if type(id) == "number" then slots[id] else id
+	return if type(id) == "number" then slots[id] or extra[id] else id
+end
+
+-- Used only for local gallery and QA enumeration. Don't load all pages
+-- to build a single XI or duplicate dual registrations.
+function api.catalogue()
+	local all, assignments = table.clone(owners), table.clone(slots)
+	for id, value in extra do
+		if type(id) == "number" then
+			assignments[id] = value
+		else
+			all[id] = value
+		end
+	end
+	return all, assignments
 end
 
 function api.get(id)
 	local uid = api.key(id)
-	local page = owners[uid]
+	local page = owners[uid] or extra[uid]
 	if not page then
 		return nil
 	end
 	if cache[uid] then
 		return cache[uid]
 	end
-	local raw = require(data[tostring(page)])[uid]
+	local baked = require(pages[tostring(math.ceil(page / 8))])[uid]
+	local raw = if owners[uid] then require(data[tostring(page)])[uid] else baked:sub(145)
 	assert(raw and #raw == 17 + #fields * 2, "Portrait incomplet " .. uid)
 	local d = Design.defaults()
 	d.photo = true
@@ -69,6 +86,8 @@ function api.get(id)
 	end
 	local look = table.freeze({
 		uid = uid,
+		section = baked,
+		source = baked:sub(1, 1),
 		skin = skin,
 		hair = hair,
 		cut = cut,

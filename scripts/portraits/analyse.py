@@ -72,7 +72,7 @@ def mask_data(im):
     return seg.segment(read(im)).category_mask.numpy_view().squeeze().copy()
 
 
-def extract(uid, p):
+def extract(uid, p, *, surface=False):
     rel = p["fichier"]
     f = (base / rel).resolve()
     assert f.is_relative_to(base)
@@ -160,6 +160,11 @@ def extract(uid, p):
         width=short(fw),
         angle="profil" if yaw > 58 else "trois-quarts" if yaw > 23 else "face",
     )
+    if surface:
+        # Keep landmarks in memory only. Use dimensions relative to the skull
+        # and a local frame independent of the camera's roll and yaw.
+        r["surface"] = pts / fw
+        return r
     # Areas are in normalised anatomical coordinates, not fixed pixel offsets.
     box = np.float32(
         [
@@ -255,25 +260,26 @@ def extract(uid, p):
     return r
 
 
-pilot = ["J17965", "J342229", "J1281422", "J370846", "J707447", "S047-23"]
-order = pilot + [k for k in people if k not in pilot]
-path = dest / "readings"
-path.mkdir(exist_ok=True)
-for j, uid in enumerate(order):
-    if len(sys.argv) == 3 and not int(sys.argv[1]) <= j < int(sys.argv[2]):
-        continue
-    assert re.fullmatch(r"[A-Za-z0-9-]+", uid)
-    dst = path / (uid + ".json")
-    if dst.exists() and [
-        (r["path"], r.get("sha256"))
-        for r in json.loads(dst.read_text(encoding="utf-8"))
-    ] == [(p["fichier"], p["sha256"]) for p in people[uid]["photos"]]:
-        continue
-    report = [extract(uid, p) for p in people[uid]["photos"]]
-    for r, p in zip(report, people[uid]["photos"]):
-        r["sha256"] = p["sha256"]
-    dst.write_text(json.dumps(report, ensure_ascii=False), encoding="utf-8")
-    if j < 6 or j % 100 == 99:
-        print(j + 1, uid, len(report), sum("geo" in r for r in report))
-    if "--pilot" in sys.argv and j == 5:
-        break
+if __name__ == "__main__":
+    pilot = ["J17965", "J342229", "J1281422", "J370846", "J707447", "S047-23"]
+    order = pilot + [k for k in people if k not in pilot]
+    path = dest / "readings"
+    path.mkdir(exist_ok=True)
+    for j, uid in enumerate(order):
+        if len(sys.argv) == 3 and not int(sys.argv[1]) <= j < int(sys.argv[2]):
+            continue
+        assert re.fullmatch(r"[A-Za-z0-9-]+", uid)
+        dst = path / (uid + ".json")
+        if dst.exists() and [
+            (r["path"], r.get("sha256"))
+            for r in json.loads(dst.read_text(encoding="utf-8"))
+        ] == [(p["fichier"], p["sha256"]) for p in people[uid]["photos"]]:
+            continue
+        report = [extract(uid, p) for p in people[uid]["photos"]]
+        for r, p in zip(report, people[uid]["photos"]):
+            r["sha256"] = p["sha256"]
+        dst.write_text(json.dumps(report, ensure_ascii=False), encoding="utf-8")
+        if j < 6 or j % 100 == 99:
+            print(j + 1, uid, len(report), sum("geo" in r for r in report))
+        if "--pilot" in sys.argv and j == 5:
+            break

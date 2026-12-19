@@ -10,6 +10,20 @@ local profiles = {
 local Builds = {}
 function Builds.fit(portrait, body)
 	local p = profiles[portrait.uid]
+	local key = portrait.section
+	if not p and key then
+		local shoulder, arm, thigh, calf = key:byte(8, 11)
+		p = {
+			cm = tonumber(key:sub(3, 5)),
+			kg = tonumber(key:sub(6, 7)),
+			trunk = 0.966 + (shoulder - 65) * 0.00165,
+			upper = 0.891 + (arm - 65) * 0.00172,
+			thigh = 0.982 + (thigh - 65) * 0.00235,
+			calf = 0.963 + (calf - 65) * 0.0021,
+			estimatedHeight = key:sub(2, 2) == "P",
+			estimatedMass = true,
+		}
+	end
 	if not p then
 		return nil
 	end
@@ -29,7 +43,7 @@ function Builds.fit(portrait, body)
 		upper += delta + (d.muscle - base.muscle) * 0.0076
 		scale += (d.height - base.height) * 2 / 182
 	end
-	body.scale = math.clamp(scale, 162 / 182, 202 / 182)
+	body.scale = math.clamp(scale, 160 / 182, 205 / 182)
 	body.breadth = math.clamp(waist, 0.89, 1.12)
 	body.width = math.clamp(upper, 0.84, 1.12)
 	body.chest = math.clamp(trunk, 0.87, 1.14)

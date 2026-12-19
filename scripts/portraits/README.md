@@ -2,14 +2,14 @@
 
 ## Voir et retoucher un joueur
 
-Ouvrir `build/Galerie.rbxl` dans Roblox Studio et lancer **Play**. Le jeu reste dans `build/PleinAxe-v2.51.0.rbxl`. Les deux constructions emploient FootballerModel, FootballerFace, FootballerHair et FootballerKit. Le code de la galerie ne fait pas partie du jeu.
+Ouvrir `build/Galerie.rbxl` dans Roblox Studio et lancer **Play**. Le jeu reste dans `build/PleinAxe-v2.59.0.rbxl`. Les deux constructions emploient FootballerModel, FootballerFace, FootballerHair et FootballerKit. Le code de la galerie ne fait pas partie du jeu.
 
 La galerie propose les mêmes réglages fins que l’atelier de carrière. Les quinze nouveaux champs suivent la couleur de l’iris. Les cinq autres conservent leur place dans les données existantes. Depuis **Coupe**, la flèche précédente mène directement à **Arc des lèvres**.
 
 1. Rechercher un nom fictif, un code d’équipe ou un identifiant dans la galerie. Valider par Entrée. Pour un nom civil, chercher dans `build/Atelier250/Suivi.html`, puis reporter l’identifiant. Les doubles inscriptions partagent une seule apparence.
-2. Les flèches changent de fiche. Espace bascule entre visage et corps. Glisser sur le joueur pour pivoter. **Visage nu** masque les cheveux et la pilosité. Les boutons de zone amènent au premier réglage. Le libellé central fait avancer d’un champ. Les touches + et − ajustent le champ courant. Une fiche sans référence reste vide pour éviter une confusion.
+2. Les flèches changent de fiche. Espace bascule entre visage et corps. Glisser sur le joueur pour pivoter. **Visage nu** masque les cheveux et la pilosité. Les boutons de zone amènent au premier réglage. Le libellé central fait avancer d’un champ. Les touches + et − ajustent le champ courant. La recherche `original` permet de retrouver les visages sans photo. Les fiches correspondantes portent la mention **Création originale**.
 3. **Avant** et **Après** comparent la retouche au profil chargé. Les modifications restent locales à la séance. **Effacer** retire le brouillon. Une sortie sans export le perd.
-4. **Exporter** sélectionne le code de la retouche. Le copier, exécuter `scripts/portraits/Enregistrer-retouche.ps1` dans PowerShell depuis le projet, puis coller le code et valider. Le script contrôle les bornes, met à jour `edits.json` et le module PortraitEdits, puis crée `build/Galerie-personnalisee.rbxl` et `build/PleinAxe-personnalise.rbxl` avec Rojo. Ouvrir ces nouveaux fichiers. Les données générées ne remplacent jamais PortraitEdits. Une retouche ne peut pas attribuer une identité à une fiche dépourvue de référence.
+4. **Exporter** sélectionne le code de la retouche. Le copier, exécuter `scripts/portraits/Enregistrer-retouche.ps1` dans PowerShell depuis le projet, puis coller le code et valider. Le script contrôle les bornes, met à jour `edits.json` et le module PortraitEdits, puis crée `build/Galerie-personnalisee.rbxl` et `build/PleinAxe-personnalise.rbxl` avec Rojo. Ouvrir ces nouveaux fichiers. Les données générées ne remplacent jamais PortraitEdits. Une retouche conserve l’identifiant et le statut documentaire de la fiche.
 
 ## Reproduire les sources
 
@@ -23,15 +23,21 @@ python scripts/portraits/analyse.py
 python scripts/portraits/produce.py --pilot
 python scripts/portraits/produce.py
 python scripts/portraits/report.py
-rojo build tests/portraits.project.json -o build/Atelier250/Galerie.rbxl
-rojo build -o build/PleinAxe-v2.50.0.rbxl
+python scripts/portraits/sample_surface.py
+python scripts/portraits/bake_surfaces.py
+rojo build tests/portraits.project.json -o build/Galerie.rbxl
+rojo build -o build/PleinAxe-v2.59.0.rbxl
 ```
 
 `analyse.py` conserve un relevé par identifiant. Les paramètres numériques de début et fin permettent de reprendre une tranche, par exemple `python scripts/portraits/analyse.py 0 6`. La fin est exclue. Les lectures anciennes sans empreinte sont recalculées au prochain passage. Pour une nouvelle photo, mettre à jour le manifeste, son inventaire et la liste des références manquantes dans une copie de travail. Ne pas modifier le lot d’origine. La collection est verrouillée à 3 899 identifiants et 4 115 inscriptions. Une évolution de ces totaux nécessite une nouvelle vérification des effectifs.
 
+En 2.59, `sample_surface.py` conserve le relevé de chaque visage dans `build/Atelier250/sections`. Seules les photos de face ou suffisamment lisibles contribuent au relief. Les empreintes permettent de reprendre le calcul. En cas de changement de la méthode de mesure, repartir avec un dossier sections vide. Les relevés précédents restent privés.
+
+`bake_surfaces.py` part des 3 899 identifiants, conserve les affectations existantes et ajoute 68 créations aux places sans correspondance. On obtient 3 967 personnes pour 4 183 fiches en comptant les doubles inscriptions. La galerie montre aussi les réserves hors équipe. Les codes A, S et O séparent les reliefs mesurés, les études sur vues partielles et les créations originales. Les quatre sculptures dédiées priment sur leurs relevés. `surface-report.json` distingue tout le catalogue, les 3 744 places jouables et les personnes distinctes affectées à ces places. Les modules générés vont dans `src/shared/RosterData`. Ne pas les retoucher à la main.
+
 `teams.json` contient les 144 effectifs fictifs de Config, exportés depuis Studio dans l’ordre des fiches de championnat. Chaque entrée donne le numéro du club, son code, son nom, ses 26 triples [identifiant, poste, nom] et l’indicateur de sélection. `legacy.json` préserve les anciens rapprochements. La répartition est une proposition artistique par club et poste, puis par ligne de jeu avec distinction gardien/champ. Les fiches hors des 26 restent en galerie. Les numéros documentaires figurent dans Affectations.csv. Le jeu conserve ses propres numéros et identités.
 
-`studies.json` décrit les 58 études provisoires dans l’ordre suivant. Teint, cheveux, coupe, barbe, crâne, mâchoire, nez, lèvres, épaules, hauteur du crâne, joues, menton, arête, yeux, écartement, sourcils, oreilles, cou, musculature et corpulence. Les traits cachés sont interprétés. `stature.json` conserve les correspondances uniques de hauteur trouvées via Wikidata. Les hauteurs non renseignées restent neutres ou dirigées sur les six témoins. Les réglages sont bornés entre 162 et 202 cm. `height.py` complète le relevé privé en reprenant les lots non chargés quand le service répond. Vérifier `build/Atelier250/stature.json` avant de reporter les données dans `scripts/portraits/stature.json`.
+`studies.json` décrit les 58 études provisoires dans l’ordre suivant. Teint, cheveux, coupe, barbe, crâne, mâchoire, nez, lèvres, épaules, hauteur du crâne, joues, menton, arête, yeux, écartement, sourcils, oreilles, cou, musculature et corpulence. Les traits cachés sont interprétés. `stature.json` conserve les correspondances uniques de hauteur trouvées via Wikidata. Les hauteurs manquantes sont générées par poste entre 165 et 200 cm. La masse est estimée en fonction de la taille et du poste sauf pour les quatre fiches de référence. `height.py` complète le relevé privé en reprenant les lots non chargés quand le service répond. Vérifier `build/Atelier250/stature.json` avant de reporter les données dans `scripts/portraits/stature.json`.
 
 `report.py` produit le suivi privé, les contrôles de proximité sur 18 paramètres hors accessoires, les affectations et les relevés d’images. Les résultats web locaux et exact-wiki.json sont facultatifs pour reconstruire les personnages. Le rapprochement de noms dans les résultats est indicatif. Pour reprendre la collecte, filtrer **Sans piste** dans Suivi.html, puis **Sans photo**. Vérifier manuellement les sources et les angles avant tout ajout. Les doublons de noms restent des fiches indépendantes.
 

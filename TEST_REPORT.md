@@ -1,5 +1,51 @@
 # Rapport de tests
 
+## Version 2.59.0 · Modèles des 144 équipes · 19 décembre 2026
+
+### Ce que l’on voit
+
+Le menton, l’angle de la mâchoire, les pommettes, le relief des yeux et la base du nez changent par identité. Le cou descend de la tête jusqu’au maillot. Le raccord de la nuque suit le mouvement du buste. Une première inspection a révélé une barbe qui s’étendait sous la mâchoire sur la peau du cou. Le pigment a été corrigé avant les comparaisons. Les épaules, manches, bras, cuisses et mollets suivent des coupes individuelles. Les quatre joueurs de référence gardent leurs sculptures dédiées.
+
+La galerie affichait des numéros et des postes issus des documents de référence. Sur les 3 676 inscriptions rapprochées, 3 385 numéros et 676 postes différaient de ceux du jeu. La fiche et le maillot de chaque joueur affecté utilisent maintenant les données de l’effectif. Vérification dans la galerie reconstruite, dont Pedro Valença, ailier gauche numéro 9, vu de dos puis comparé au match.
+
+### Couverture et limites documentaires
+
+| Population | Total | Relevés sur photo et quatre références | Études partielles | Créations originales |
+|---|---:|---:|---:|---:|
+| Catalogue, personnes distinctes | 3 967 | 3 508 | 58 | 401 |
+| Personnes distinctes des 144 équipes | 3 534 | 3 173 | 52 | 309 |
+| Places des effectifs, doubles inscriptions incluses | 3 744 | 3 382 | 53 | 309 |
+
+Sur 4 056 images locales examinées par le programme, 3 944 participent aux relevés. Les 112 autres vues ont été écartées du calcul de relief. Les 3 967 modèles utilisent une topologie commune avec des surfaces et des proportions propres. Ils sont construits dans Roblox. Les 433 personnes hors des 26 restent en galerie. Les 4 183 fiches de la galerie incluent les doubles inscriptions. Les photos et données sources privées restent locales.
+
+La taille est documentée pour 1 116 personnes et estimée pour 2 851. La masse est estimée pour tous sauf les quatre références. Les valeurs de composition prennent comme repères les [moyennes par poste du Mondial 2018](https://www.topendsports.com/sport/soccer/anthropometry-worldcup.htm). Les noms et les identités de jeu demeurent fictifs.
+
+### Essais dans Roblox Studio sur PC
+
+- Le contrôle des deux résolutions a examiné 10 630 588 points sur 3 967 identités. Aucune signature géométrique identique dans l’échantillonnage des sommets. Aucune inversion hors tolérance détectée sur les anneaux contrôlés. L’écart maximal entre les deux maillages sur cinq largeurs du bas du visage atteint 3,51 % pour une limite de 5 %.
+- Studio a construit et contrôlé les 3 967 modèles en cinq files, en 1158 s. Chaque modèle a été monté dans la scène de test, puis détruit. Les contrôles portaient sur l’identité, la présence du gabarit et de la nuque intégrée, le chargement du visage et des cheveux, la coiffure et la barbe attendues, le nombre de triangles, les collisions et l’absence de volume de secours. Aucun échec. 3 967 signatures de visage et 119 coupes de cheveux. La galerie de ce test précède uniquement la correction des libellés de poste et du numéro. Les modules des personnages sont identiques.
+- Les 3 744 places comprennent 2 160 remplaçants et 432 gardiens. Aucune place sans portrait. Les 210 inscriptions répétées conservent les mêmes dimensions. On compte 1 920 combinaisons de buste, bras, cuisse et mollet à deux décimales. Les quatre références ont passé les tests de profil, d’affectation, de gabarit et de raccord sur 976 mesures.
+- Deux matchs rapides ont été lancés par les boutons Continuer et Jouer sur une copie de contrôle du jeu. L’introduction avait été marquée comme faite sur la copie uniquement. Le second essai a utilisé des indices de clubs différents dans les préférences de test. L’accueil normal est revenu après Pause et Retour dans les deux cas. Aucun changement de sauvegarde publique.
+- VES contre ONY, 1 218 images en dix secondes et 26 796 observations. SUR contre NAT, 1 303 images et 28 666 observations incluant une séquence de but. Aucune rupture détectée entre le cou et la tête ni désaccord de visibilité du maillot sur les 55 462 observations. Les deux équipes complètes avaient leurs identifiants. Le premier match comptait 22 nuques intégrées, 22 formes faciales, 16 coupes, quatre gants et 44 surfaces texturées de visage et de cheveux. Les deux niveaux de détail ont été observés. Cinq gros plans confirment l’activation du visage détaillé et le masquage de la version distante.
+- Sur Tolmar en mouvement, 435 images dont 407 en déplacement. Pour les quatre pivots des manches et du short, 95 % des écarts angulaires sont inférieurs à 0,040°. Test de clonage du replay sur 22 joueurs dans chacun des deux formats, avec 110 essais d’expression et 22 clignements. Le test utilise les copies hors scène.
+- Fiche personnalisée, maintien des formats existants, 105 valeurs anatomiques, 25 saisies invalides rejetées et conservation du joueur personnel en carrière. Galerie, recherche de six identités incluant un gardien hors effectif. Changement de coupe 104 vers 105, annuler, rétablir, effacer, profil, en pied, dos. Trois retouches enregistrées dans une copie isolée et deux entrées invalides rejetées.
+- Aucune erreur ni alerte relevée dans les historiques clients consultés à la fin de ces essais.
+
+### Coût du rendu
+
+| Rencontre | Triangles du plan large 2.58 → 2.59 | Tous niveaux réunis 2.58 → 2.59 | Maillages 2.58 → 2.59 |
+|---|---:|---:|---:|
+| VES contre ONY | 201 294 → 195 046 | 457 391 → 494 405 | 440 → 418 |
+| ENC contre WES | 202 556 → 197 160 | 481 185 → 512 217 | 438 → 419 |
+
+Les deux versions ont été comparées dans une même session, en construisant 22 personnages successifs par groupe. Les triangles du plan large diminuent de 3,1 % et de 2,7 %. En comptant tous les détails disponibles, le coût géométrique total augmente de 8,1 % et de 6,4 %. Les deux niveaux ne s’affichent pas ensemble. La préparation en série a pris 7,40 à 7,86 s et 7,81 à 8,12 s sur ces essais, avec un autre contrôle Studio simultané. Ce protocole ne mesure ni les FPS sur téléphone ni le délai normal d’entrée en match.
+
+### Pièces de contrôle et réserves
+
+Consulter `tests/results/studio-2.59.0.json` et `build/PLEIN-AXE-Captures/A-LIRE.html`. Le lot contient 50 captures de 1 920 × 852 et deux clips muets. Comparaison avant et après sur douze joueurs, rotations et expressions sur six en studio de comparaison, suivi de trois joueurs en match avec une caméra rapprochée de contrôle. Les clips durent environ 26 et 8 secondes. Un passage masqué par un autre joueur a été coupé au montage. Les vêtements, coiffures et visages sont stylisés. Certaines coupes se répètent. Le contrôle automatique des maillages ne valide pas la ressemblance individuelle. Les 3 967 joueurs n’ont pas tous fait l’objet d’une revue artistique manuelle. Ni match entier, ni parcours complet de replay, ni essai sur téléphone physique, ni reconnexion en ligne dans cette passe.
+
+Compilation Luau, Selene et StyLua sur les fichiers concernés. Ruff sur les trois scripts Python. Deuxième génération identique pour les 19 modules de données. Les deux constructions Rojo ont été reproduites à l’identique. Aucune publication Roblox.
+
 ## Version 2.58.0 · Bras, carrures et raccord du menton · 19 décembre 2026
 
 ### Ce qui change

@@ -27,6 +27,7 @@ local report = {
 	triangles = 0,
 	visibleTriangles = 0,
 	correctives = 0,
+	integrated = 0,
 	portraits = 0,
 	wide = 0,
 	textures = 0,
@@ -39,6 +40,17 @@ for _, actor in players do
 	faces[actor:GetAttribute("FaceShape")] = true
 	hairstyles[actor:GetAttribute("HairStyle")] = true
 	local motors, joints, close, wide = 0, 0, 0, 0
+	local head = actor["Tête"]
+	if head:GetAttribute("IntegratedNeck") then
+		assert(
+			not actor:FindFirstChild("Cou sculpté")
+				and head["Visage sculpté"].Base.BaseCou
+				and head["Visage sculpté"].Base.BaseCouFlex
+				and head["Visage distant"].Base.BaseCou,
+			"Raccord des deux têtes"
+		)
+		report.integrated += 1
+	end
 	local portrait = actor["Tête"]["Visage sculpté"].Transparency == 0
 	if portrait then
 		report.portraits += 1
@@ -61,8 +73,12 @@ for _, actor in players do
 				wide += 1
 			end
 			if part.Name == "Visage sculpté" or part.Name == "Coiffure" then
-				local mat = assert(part:FindFirstChildOfClass("SurfaceAppearance"), part.Name)
-				assert(mat.ColorMapContent ~= Content.none, "Texture absente")
+				if part:GetAttribute("VertexPigment") then
+					assert(part.TextureContent ~= Content.none, "Texture de coiffure absente")
+				else
+					local mat = assert(part:FindFirstChildOfClass("SurfaceAppearance"), part.Name)
+					assert(mat.ColorMapContent ~= Content.none, "Texture absente")
+				end
 				report.textures += 1
 			end
 			if part:GetAttribute("WovenDetail") then
@@ -111,7 +127,7 @@ for _, actor in players do
 end
 assert(
 	report.hems == 22
-		and report.faceBones == 242
+		and report.faceBones == 242 + 2 * report.integrated
 		and report.textures == 44
 		and report.correctives == 88
 		and report.fabric == 22,

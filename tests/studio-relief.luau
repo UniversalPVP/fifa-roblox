@@ -80,7 +80,8 @@ for _, n in { 1, 21 } do
 	end
 	build(sample)
 end
-for id in require(S.PortraitData.Owner) do
+local catalogue = P.catalogue()
+for id in catalogue do
 	local recipe = P.get(id)
 	local traits = G.traits(1, recipe.morph)
 	G.portrait(traits, recipe.morph, recipe)

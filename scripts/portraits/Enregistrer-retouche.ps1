@@ -6,6 +6,7 @@ $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
 Push-Location -LiteralPath $root
 try {
     $owners = Get-Content -Raw -LiteralPath src/shared/PortraitData/Owner.luau
+    $owners += Get-Content -Raw -LiteralPath src/shared/RosterData/Extra.luau
     $keys = Get-Content -Raw -LiteralPath src/shared/PortraitData/Fields.luau
     $design = Get-Content -Raw -LiteralPath src/shared/PlayerDesign.luau
     $detail = [regex]::Match($design, '(?s)Design\.detail = \{(.*?)\r?\n\}')
@@ -19,7 +20,7 @@ try {
         foreach ($item in $json.PSObject.Properties) { $edits[$item.Name] = $item.Value }
     }
     function Confirm-PortraitId([string]$key) {
-        if ($key -cnotmatch '^[JS][0-9-]+$' -or -not $owners.Contains('["' + $key + '"]')) { throw 'Identifiant inconnu' }
+        if ($key -cnotmatch '^[JSR][0-9-]+$' -or -not $owners.Contains('["' + $key + '"]')) { throw 'Identifiant inconnu' }
     }
     Confirm-PortraitId $change.id
     if ($change.values -isnot [PSCustomObject]) { throw 'Retouche non reconnue' }

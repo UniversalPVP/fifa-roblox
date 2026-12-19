@@ -14,13 +14,39 @@ for line in require(root.Parent:WaitForChild("Directory")):gmatch("[^\n\r]+") do
 	local uid, c, n, role, num, exists = unpack(line:split("|"))
 	local team, slot = tonumber(c), tonumber(n)
 	local club = Config.Clubs[team]
-	local title = if slot > 0 then Config.player(team, slot).name else "Réserve " .. uid
+	-- The directory describes the reference photo. For playable entries
+	-- the name, position and shirt must all come from the same game slot.
+	local player = if slot > 0 then Config.player(team, slot) else nil
+	local title = if player then player.name else "Réserve " .. uid
+	if player then
+		role, num = player.role, tostring(slot)
+	end
 	local row =
 		{ uid = uid, team = team, slot = slot, title = title, number = num, role = role, exists = exists == "1" }
 	row.tags = string.lower(
-		table.concat({ uid, club.name, club.code, title, role, if row.exists then "modèle" else "absent" }, " ")
+		table.concat({ uid, club.name, club.code, title, role, if row.exists then "modèle" else "original" }, " ")
 	)
 	table.insert(actors, row)
+end
+-- Positions without an entry in the local photo directory also have a
+-- dedicated design and can be inspected like any other roster player.
+for team, club in Config.Clubs do
+	for slot = 1, 26 do
+		local uid = Portraits.key(team * 100 + slot)
+		if uid and uid:sub(1, 1) == "R" then
+			local p = Config.player(team, slot)
+			local role = p.role
+			table.insert(actors, {
+				uid = uid,
+				team = team,
+				slot = slot,
+				title = p.name,
+				number = tostring(slot),
+				role = role,
+				tags = string.lower(table.concat({ uid, club.name, club.code, p.name, role, "original" }, " ")),
+			})
+		end
+	end
 end
 found = actors
 local rgb, v = Color3.fromRGB, Vector3.new
@@ -178,7 +204,7 @@ export.TextEditable = false
 local parameter, compare, mask
 local function current()
 	local row = found[index]
-	if not row or not row.exists then
+	if not row then
 		return
 	end
 	if not drafts[row.uid] then
@@ -212,6 +238,8 @@ local function refresh(editOnly)
 		then "Sans modèle de référence"
 		elseif baseOnly then "Comparaison   /   Original"
 		elseif next(d.patch) then "Retouche locale   ·   Exporter pour la conserver"
+		elseif ref.source == "O" then "Création originale   ·   Sans référence photo"
+		elseif ref.source == "S" then "Étude de silhouette   ·   Photo partielle"
 		else "Glisse pour tourner   ·   Espace pour zoomer"
 	export.Text = ""
 end

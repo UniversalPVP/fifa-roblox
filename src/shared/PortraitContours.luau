@@ -3,6 +3,7 @@
 -- height, muscle relief and throat setback use the finished neck space.
 -- Rake is the change in height per stud from the hinge toward the chin.
 local Contours = {}
+local Squad = require(script.Parent.SquadSculpt)
 local yNodes = { -0.422, -0.408, -0.386, -0.356, -0.309, -0.258, -0.202, -0.159, -0.110, -0.063, 0.011, 0.094 }
 -- Half widths from the keel of the chin to the temples. The angle of
 -- the mandible, chin pad and cheek are independently drawn in each row.
@@ -225,8 +226,12 @@ local function adjust(base, d, source)
 	p.part = 0.024 * delta("hairPart")
 	return p
 end
-function Contours.apply(t, id, d, reference)
+function Contours.apply(t, id, d, reference, section)
 	local p = rows[id]
+	if not p and section then
+		p = Squad.contour(section, reference or d)
+		t.sections = section
+	end
 	if not p then
 		return
 	end
