@@ -2,7 +2,16 @@
 
 ## Voir et retoucher un joueur
 
-Ouvrir `build/Galerie.rbxl` dans Roblox Studio et lancer **Play**. Le jeu reste dans `build/PleinAxe-v2.64.0.rbxl`. Les deux constructions emploient FootballerModel, FootballerFace, FootballerHair et FootballerKit. Le code de la galerie ne fait pas partie du jeu.
+Ouvrir `build/Galerie.rbxl` dans Roblox Studio et lancer **Play**. Le jeu reste dans `build/PleinAxe-v2.65.0.rbxl`. Les deux constructions emploient FootballerModel, FootballerFace, FootballerHair et FootballerKit. Le code de la galerie ne fait pas partie du jeu.
+
+### Contrôle des visages 2.65
+
+1. Repartir des masques locaux 2.63 avec `scripts/portraits/coiffures.py`. Le premier caractère désigne la famille. Seize mesures suivent, dont la hauteur de chaque patte et la densité de chaque tempe. Une lecture impossible laisse les coefficients neutres. Les données de réglage restent dans `HairProfiles`.
+2. Dans Studio, exécuter `tests/studio-portrait-angles.luau` sur le client de la galerie avec l’attribut de Workspace `Portrait265` et un `Pair265` de 1 à 5. Les cadrages présentent la face et le trois-quarts, les deux profils, la nuque et la plongée, la tempe puis le bas du visage. Pour la rotation, utiliser une planche de quatre joueurs puis `tests/studio-portrait-turntable.luau` et passer `Turn265` à vrai.
+3. Le serveur de la galerie renvoie dans `tests/studio-portrait-grades.luau` les codes des 3 967 fiches triées. Conserver cette chaîne dans `grades.txt` à côté des relevés de géométrie, des 24 identifiants rapprochés et de l’audit photo. Fixer `PA_WORK` à `build/QA265`.
+4. Générer les 199 planches puis reprendre les identifiants de `corrections.json` par groupes de 20 dans `Envoi/Captures/Reprise001.jpg` et les suivants. Comparer avec `check_scalps.py --retakes --previous build/QA265/Ancien264` avant de déplacer le dossier Envoi. Le score d’intersection sur union porte sur la zone capillaire frontalement visible. Les reprises et les gros plans priment sur la première passe. Consulter les photos en cas de doute sur la pose ou l’occlusion. Les mesures de profondeur sont des estimations monoculaires.
+5. Régénérer l’index avec `compare_catalogue.py`, puis les deux vues avec `comparatif.py` et `comparatif.py --private --previous build/QA265/Ancien264`. Le jeu d’images précédent exige le même ordre de joueurs et le même cadrage. La version partageable ne contient aucun chemin vers les originaux.
+6. Pour l’essai sur 22 têtes, utiliser les 22 premières entrées de `closeups.json` sur une planche de six colonnes et quatre lignes, puis `tests/studio-portrait-benchmark.luau`. Lire `Perf265` dans Workspace après trois séries de 240 images. Ce test isole les visages. Le test du match doit se faire dans la construction complète.
 
 ### Ajustement frontal 2.64
 

@@ -1,5 +1,34 @@
 # Rapport de tests
 
+## Version 2.65.0 · Implantations, pilosité et traits du visage · 19 décembre 2026
+
+[Relevés et empreintes des fichiers](tests/results/studio-2.65.0.json) · référence 2.64.0, commit 3dc6610.
+
+### Périmètre et corrections
+
+La nouvelle base sert aux 3 967 portraits. Les surfaces de peau, la pilosité, les cheveux, le nez et la bouche ont été repris. Le gameplay, les menus du jeu, le stade et les sauvegardes restent inchangés.
+
+- La même ligne d’implantation pilote la pigmentation du crâne et l’émergence des mèches. Les tempes gauche et droite, le dessus des oreilles et la nuque sont traités séparément. Trois hauteurs de taper, quatre profils de fade et un dégradé classique couvrent 3 099 modèles. Les autres gardent une coupe ou une implantation spécifique.
+- 178 dessus ondulés courts emploient des couches de mèches courbes. Les dégradés mêlent densité et fibres courtes. La première passe laissait des points en ligne sur certains fronts rasés et relevait trop les franges. Les reprises corrigent ces deux familles, des raies et des teintes individuelles. Pour 17 portraits tressés, les longueurs libres quittent le crâne au-dessus de l’oreille. La version distante simplifie chaque tresse.
+- Les poils de barbe et de moustache suivent la surface du visage. Les teintes des racines et de la barbe peuvent différer. Le nez a une arête, une pointe, des ailes, une columelle et des narines en relief. Les deux lèvres, leur arc central, les commissures et le philtrum ont des volumes distincts.
+- Une carte de rugosité partagée de 224 × 224 pixels module la lumière sur le nez, le front, les joues et le menton. La carte de normales essayée sur les UV symétriques laissait une couture visible. Elle a été retirée. Le matériau mat sert de repli quand la création d’image n’est pas disponible.
+
+### Comparaisons dans Studio
+
+- William Gomes a servi au réglage des cinq paires de captures en éclairage fixe. Elles couvrent huit vues, dont les deux profils, le dos, la plongée, les tempes et le bas du visage. Les clichés fournis ne documentent pas chaque angle. Le profil opposé et l’arrière restent des interprétations.
+- 199 planches de base, 19 de reprises couvrant 378 fiches et 6 de gros plans couvrant 24 joueurs. Le contrôle final des deux index retrouve 7 934 vues distinctes du modèle, 3 967 de face et 3 967 de profil, et vérifie les chemins des 4 056 photos privées. Le fichier Controle.csv indique le cliché à consulter pour chaque joueur. Ouvrir le comparatif pour voir directement la version corrigée de chaque fiche.
+- 3 566 identités ont au moins une photo. 3 491 profils capillaires ont des mesures exploitables, 71 reposent sur une lecture visuelle et 4 ont une coupe dédiée. Pour les 401 identités restantes, le rendu commun évolue mais l’implantation existante reste faute de photo vérifiée. Aucune nouvelle photo web n’a été retenue.
+- Les 3 508 identités mesurables ont été comparées à 13 repères. L’écart absolu moyen en fraction de largeur des joues passe de 0,021964 à 0,021443. Il baisse pour 3 310 joueurs, augmente pour 197 et reste identique pour un. Sur les dix repères frontaux seuls, il passe de 0,012223 à 0,012098. L’estimation de profondeur du nez se rapproche de la cible, celle du menton s’en éloigne légèrement. Une paire sur 7 866 561 reste sous 0,20 de distance morphologique. Leurs coiffures diffèrent. Les valeurs de profondeur déduites d’une photo de face restent peu fiables.
+- Sur 3 360 paires frontales exploitables, l’intersection sur union moyenne des masques de cheveux passe de 51,88 % à 52,35 % entre les deux versions. Elle augmente pour 1 791 fiches, diminue pour 1 562 et reste stable pour 7. Sensible à la pose, aux fonds, aux cheveux clairs et à la segmentation, ce score renseigne sur la silhouette de face. Il ne valide ni la texture, ni la ressemblance individuelle. Inspection visuelle ciblée, sans validation artistique manuelle des 3 967 joueurs.
+
+### Animation, coût et limites
+
+- Contrôle Studio des 3 967 fiches, des 1 902 coiffures directionnelles avec deux niveaux de détail et des limites de géométrie. Maximum observé pour ce groupe de 19 260 triangles en gros plan et 1 350 à distance. Contrôle de pilosité sur 18 géométries dont 13 essais de moustache. Animation de repos à 30 et 60 Hz sur quatre portraits, 2 880 échantillons, plus 480 sur un aperçu sans cheveux. Rotation filmée de quatre portraits.
+- Banc isolé sur 22 têtes animées, trois séries de 240 images après échauffement, fenêtre de 2 531 × 1 124 et qualité Studio 13. Le temps médian de mise à jour des expressions des 22 têtes va de 0,135 à 0,148 ms en 2.64 et de 0,121 à 0,133 ms en 2.65. Les deux essais atteignent environ 240 images/s. Le banc isole les expressions et ne mesure pas le chargement.
+- Match rapide local Vesper Rive contre Forge d’Onyx lancé depuis le menu sur une copie de contrôle dont le tutoriel était déjà validé. 22 peaux avec la même carte de rugosité, 22 textures de cheveux, 44 ancrages et 286 os faciaux. Les cheveux des deux équipes passent de 187 501 triangles cumulés en haute définition à 10 206 en vue large. Sur huit secondes de jeu sans enregistrement, 1 056 images, moyenne de 131,9 images/s et 95e centile de 9,17 ms. Second essai avec rapprochements de caméra de contrôle, 1 037 images, 40 bascules sans mélange de couches, 95e centile de 15,92 ms et maximum de 32,12 ms. Ces mesures concernent ce PC.
+- Contrôle des copies de replay sur les 22 joueurs dans les deux formats, avec les expressions et les attaches, et vérification des 3 744 places des effectifs, du changement de coupe et de l’annulation dans la création. Consoles client et serveur sans avertissement ni erreur aux relevés finaux. Compilation Luau, analyse Selene, formatage, contrôle Python et constructions Rojo effectués.
+- Le clip Terrain utilise une caméra de contrôle temporaire. Le clip Match montre la caméra de jeu. Aucun changement de caméra n’est livré avec le jeu. Pas de match complet chronométré, de mesure sur mobile réel, de test en ligne ni de publication Roblox. Les silhouettes, les reflets ponctuels et les implantations cachées par la perspective méritent encore une vérification individuelle.
+
 ## Version 2.64.0 · Visages au repos et coiffures · 19 décembre 2026
 
 [Relevés Studio et empreintes des fichiers](tests/results/studio-2.64.0.json) · référence 2.63.0, commit d40f3ec.

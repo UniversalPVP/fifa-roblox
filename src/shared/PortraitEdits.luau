@@ -1,5 +1,12 @@
 -- Individual art corrections. Maintained by Enregistrer-retouche.ps1
 return {
+	["J397458"] = { beard = 2, stache = 2 },
+	["J182893"] = { beard = 3, stache = 3 },
+	["J348778"] = { beard = 3, stache = 2 },
+	["J309397"] = { beard = 2, stache = 2 },
+	["J227078"] = { beard = 2, stache = 2 },
+	["J487505"] = { beard = 2, stache = 2 },
+	["J277469"] = { beard = 2, stache = 2 },
 	["J1002127"] = {
 		hair = "39251C",
 	},

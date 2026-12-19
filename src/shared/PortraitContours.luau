@@ -232,7 +232,20 @@ end
 -- wings independent of the tip, and the chin independent of the throat.
 -- No correction from a distant action shot without a usable face.
 local refinements = {
+	J225639 = { shadow = 0.92, whisker = "201820" },
+	J401922 = { tuft = true, shadow = 0.93, whisker = "161311" },
+	J435338 = { tuft = true, shadow = 0.97, soft = 0.57, whisker = "211817" },
+	J527276 = { tuft = true, shadow = 0.91, whisker = "231D1A" },
+	J1186789 = { tuft = true, shadow = 0.75, whisker = "211717" },
+	J397458 = { shadow = 0.31, soft = 0.32, whisker = "241915" },
+	J182893 = { shadow = 0.97, whisker = "191312" },
+	J348778 = { shadow = 0.94, whisker = "2B1D16" },
+	J309397 = { shadow = 0.42, soft = 0.36, whisker = "624331" },
+	J227078 = { shadow = 0.34, soft = 0.34, whisker = "755033" },
+	J487505 = { shadow = 0.34, soft = 0.55, whisker = "68422A" },
+	J277469 = { shadow = 0.58, soft = 0.57, whisker = "201819" },
 	-- Short beard, goatee and fine moustache do not require a wider chin.
+	J1004725 = { shadow = 0.79, whisker = "251D19", soft = 0.89 },
 	J875337 = { fuzz = 2, stache = 3, shadow = 0.49 },
 	J367149 = { fuzz = 2, stache = 2, shadow = 0.65, tuft = true, whisker = "302426" },
 	J548028 = { stache = 3, shadow = 0.74 },

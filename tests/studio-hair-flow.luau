@@ -20,6 +20,8 @@ local result = {
 	far = 0,
 	examples = 0,
 	types = {},
+	grades = {},
+	crops = 0,
 }
 local seen = {}
 for uid in Portraits.catalogue() do
@@ -41,9 +43,9 @@ for uid in Portraits.catalogue() do
 	local t = Geo.clubHead(0, p.morph, p)
 	t.complexion = p.skin
 	local f = t.fitHair
-	assert(#raw == 13 and f and f.cut == p.cut and f.category == string.sub(raw, 1, 1), uid)
+	assert(#raw == 17 and f and f.cut == p.cut and f.category == string.sub(raw, 1, 1), uid)
 	result.classed += 1
-	if raw:sub(2) ~= "MMMMMMMMMMMM" then
+	if raw:sub(2) ~= string.rep("M", 16) then
 		result.measured += 1
 	end
 	if not seen[raw] then
@@ -53,6 +55,11 @@ for uid in Portraits.catalogue() do
 	if examples[uid] then
 		assert(f.direct and f.kind == examples[uid] and not f.mirror, uid)
 		result.examples += 1
+	end
+	local grade = f.grade or "kept"
+	result.grades[grade] = (result.grades[grade] or 0) + 1
+	if f.crop then
+		result.crops += 1
 	end
 	t.hairRoots = Hair.roots(p.cut, t)
 	for step = 1, 16 do

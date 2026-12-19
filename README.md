@@ -2,9 +2,11 @@
 
 Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en passant d’un footballeur à l’autre depuis une caméra télévisée. L’ordinateur anime les autres joueurs. Les 128 clubs fictifs et 16 sélections partagent quatre architectures de stade. Le centre des Rives accueille les entraînements.
 
-## Visages et coiffures · 2.64.0
+## Visages et coiffures · 2.65.0
 
-Lancez `build/PleinAxe-v2.64.0.rbxl` dans Studio. Les 144 équipes ont 26 joueurs chacune. Les 3 744 places correspondent à 3 534 identités visuelles. Un même joueur en sélection et en club garde son visage, sa coupe et son gabarit. La création du joueur personnel reste indépendante.
+Lancez `build/PleinAxe-v2.65.0.rbxl` dans Studio. Les 144 équipes ont 26 joueurs chacune. Les 3 744 places correspondent à 3 534 identités visuelles. Un même joueur en sélection et en club garde son visage, sa coupe et son gabarit. La création du joueur personnel reste indépendante.
+
+La passe 2.65 traite le cuir chevelu, la pilosité et le relief du nez et des lèvres. Les dégradés reposent sur la couverture visible des tempes et du dessus des oreilles. Les zones cachées restent estimées. Dans le comparatif privé, le bouton « Voir la version 2.64 » montre l'ancienne capture pour chaque fiche. Conservez `build/QA265/Ancien264` pour ce retour visuel.
 
 La [galerie locale](scripts/portraits/README.md) permet d’inspecter les 3 967 modèles, dont 433 hors des effectifs jouables. Ouvrez `build/PLEIN-AXE-Captures/A-LIRE.html` pour comparer 24 joueurs avant et après. Maintenez la barre d’espace pour revoir la version précédente. `Comparatif.html` donne accès à toutes les vues de face et de profil. La version privée `build/Comparatif-local.html` affiche aussi les photos disponibles sur le poste. La recherche accepte un nom, un club, un identifiant ou un type de coiffure.
 

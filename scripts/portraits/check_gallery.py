@@ -12,7 +12,7 @@ from urllib.request import url2pathname
 
 import numpy as np
 from calibrate import measurements, read, work
-from compare_catalogue import crop, directory
+from compare_catalogue import crop, directory, retakes
 from PIL import Image
 
 
@@ -37,6 +37,7 @@ def verify(root):
     cards = directory()
     details = read("closeups.json") if (work / "closeups.json").exists() else []
     index = {uid: i for i, uid in enumerate(details)}
+    replacements = retakes(ids, details)
     local = payload(work / "Comparatif-local.html")
     share = payload(root / "Comparatif.html")
     assert share["root"] == "" and local["root"].startswith("file:")
@@ -76,7 +77,13 @@ def verify(root):
         }
         counters["localPhotos"] += len(actual)
         for side, field in enumerate(["face", "profile"]):
-            assert b[field] == crop(i, side, index.get(uid))
+            assert b[field] == crop(i, side, index.get(uid), replacements.get(uid))
+            if field == "face":
+                assert csv_rows[i][6] == b[field][0]
+                slot = index[uid] % 4 if uid in index else replacements.get(uid, i) % 20
+                assert csv_rows[i][7] == str(1 + slot)
+            if uid in replacements:
+                assert b[("beforeFace", "beforeProfile")[side]] == crop(i, side)
             file, x, y, w, h, sw, sh = b[field]
             assert sw == 1920 and sh == 852
             files.setdefault(unquote(file), []).append((x, y, w, h, uid, field))

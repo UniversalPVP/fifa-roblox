@@ -62,6 +62,24 @@ def measure(uid, record):
     # from curl texture. Occluded or cropped photographs get less weight.
     long = hair[150:243, 24:102].sum() + hair[150:243, 154:232].sum()
     temples = hair[116:151, 30:77].sum() + hair[116:151, 179:226].sum()
+
+    # Read each side independently. An exposed band at eye level may
+    # coexist with a dense bridge above it (temple taper). A fade also
+    # reduces coverage higher up. Ignore the far side if strongly turned.
+    def temple(strip):
+        band = strip[94:151, 34:81].sum(1)
+        level = np.where(band >= 6)[0]
+        if len(level) < 3:
+            return -12, -12
+        lower = np.quantile(level, 0.94) + 94
+        bridge = np.mean(band[4:26]) - 0.44 * np.mean(band[33:])
+        return (lower - 128) * 0.59, (bridge - 13) * 0.80
+
+    lt, lb = temple(hair)
+    rt, rb = temple(hair[:, ::-1])
+    weight = max(0, min(1, (ref.get("yaw", 0) - 12) / 20))
+    lt, rt = (v + weight * (max(lt, rt) - v) for v in (lt, rt))
+    lb, rb = (v + weight * (max(lb, rb) - v) for v in (lb, rb))
     heights = [h[0] for h in (a, b, c)]
     lengths = [h[1] for h in (a, b, c)]
     mid = hair[30:114, 92:164]
@@ -82,6 +100,10 @@ def measure(uid, record):
             part * 0.36,
             (left - right) * 0.62,
             (texture - 5) * 1.5,
+            lt,
+            rt,
+            lb,
+            rb,
         )
     ]
 
@@ -105,7 +127,7 @@ def main():
             count["reviewOnly"] += 1
         else:
             count["measured"] += 1
-        code = kind + "".join(chr(65 + n) for n in (v or [12] * 12))
+        code = kind + "".join(chr(65 + n) for n in (v or [12] * 16))
         lines.append(f'\t["{uid}"] = "{code}",')
     lines += ["})", ""]
     Path("src/shared/HairMeasures.luau").write_text("\n".join(lines), encoding="utf8")

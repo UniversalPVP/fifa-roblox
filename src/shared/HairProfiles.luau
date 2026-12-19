@@ -35,6 +35,57 @@ local styles = { m = 1, ["8"] = 2, ["7"] = 3, ["9"] = 4, w = 2, f = 5, ["5"] = 5
 -- Additional corrections from the face/profile pass. Keep the measured
 -- roots and handedness when correcting a fringe, a dye or a cropped photo.
 local tailoring = {
+	-- Length below the bend, opening at the forehead and strand radius.
+	J1186789 = { braids = Vector3.new(0.54, 1.14, 0.015), tint = "141118" },
+	J1227109 = { braids = Vector3.new(0.41, 1.27, 0.018) },
+	J411975 = { braids = Vector3.new(0.34, 0.59, 0.024), tint = "1C1719" },
+	J479999 = { braids = Vector3.new(0.56, 1.74, 0.018) },
+	J491280 = { braids = Vector3.new(0.59, 1.77, 0.020) },
+	J566723 = { braids = Vector3.new(0.62, 1.54, 0.016) },
+	J659516 = { braids = Vector3.new(0.56, 1.71, 0.016) },
+	J680806 = { braids = Vector3.new(0.47, 0.99, 0.014), tint = "171419" },
+	J741501 = { braids = Vector3.new(0.47, 1.76, 0.019) },
+	J903666 = { braids = Vector3.new(0.52, 1.66, 0.018) },
+	J923831 = { braids = Vector3.new(0.46, 1.26, 0.017) },
+	["S138-05"] = { braids = Vector3.new(0.57, 1.58, 0.018), tint = "32221E" },
+	J527276 = { braids = Vector3.new(0.29, 0.77, 0.024) },
+	J962149 = { braids = Vector3.new(0.28, 1.75, 0.013) },
+	["S044-28"] = { braids = Vector3.new(0.58, 2.49, 0.021) },
+	J1078163 = { braids = Vector3.new(0.36, 1.10, 0.016) },
+	J401922 = { braids = Vector3.new(0.40, 0.76, 0.016), tint = "181516" },
+	J400548 = { volume = 0.93, part = 0.077, nape = 0.13, tint = "725441", mirror = false },
+	J435338 = { tint = "161419", side = -0.68 },
+	J225639 = { tint = "16131A", side = -0.35 },
+	J1275274 = { volume = 0.76, nape = 0.1, tint = "2A1D18" },
+	-- Backlit stubble, bleached brush, fine down and swept partings.
+	-- Separate the tint of a dyed crown from the facial hair.
+	J397458 = { tint = "241B1B", side = -0.22 },
+	J182893 = { tint = "342420", side = -0.18 },
+	J348778 = { tint = "786854", side = -0.34 },
+	J1193579 = { tint = "725037", volume = 0.79, tip = 0.078, comb = 0.83, nape = 0.14 },
+	J1191562 = { part = 0.004, nape = 0.09, volume = 0.74, tint = "261A1B" },
+	J309397 = { tint = "372119", volume = 0.69, nape = 0.09, side = 0.21, mirror = true },
+	J1053009 = { volume = 0.75, nape = 0.15, side = -0.22, part = 0.078, tint = "B18754" },
+	J227078 = { volume = 0.73, nape = 0.11, side = -0.16, tint = "977144", comb = -0.6 },
+	J487505 = { tint = "271513", volume = 0.79, width = 0.76, side = 0.26, comb = 0.39 },
+	J277469 = { volume = 0.66, nape = 0.08, tint = "121316", side = -0.34 },
+	-- The medial part and overhanging fringe are distinct from a short
+	-- forward crop, despite a similar overall length at the temples.
+	J1443006 = {
+		kind = 1,
+		part = 0.018,
+		nape = 0.14,
+		volume = 0.92,
+		temple = 0.017,
+		side = 0.82,
+		tint = "211B1A",
+		edge = Vector3.new(-0.31, 0.27, -0.61),
+	},
+	J1257109 = { comb = -0.67, volume = 0.84, tint = "2E211B" },
+	J1254493 = { comb = 0.105, volume = 0.72, tint = "171615" },
+	J1010296 = { comb = 0.072, volume = 0.76, nape = 0.091, tint = "141317" },
+	J1046963 = { tint = "120E0F" },
+	J1220141 = { tint = "302725" },
 	-- Individual part, temple and nape corrections after comparing similar faces.
 	J282429 = {
 		volume = 0.76,
@@ -168,6 +219,9 @@ local tailoring = {
 	J1004301 = { tint = "171315" },
 	J1004385 = { tint = "39221A", width = 0.83, side = 0.82, tail = 0.55 },
 	J1004725 = {
+		pilot = true,
+		grade = "midFade",
+		tint = "211B19",
 		volume = 0.79,
 		nape = 0.08,
 		tip = 0.041,
@@ -188,6 +242,36 @@ local tailoring = {
 	J1130054 = { tint = "1B1513" },
 	J936271 = { tint = "211718", volume = 1.14, nape = 0.25, tip = 0.093, comb = 0.33, temple = 0.012 },
 }
+-- Estimate only what is visible. A dark upper bridge with a cut-out at
+-- eye level keeps more weight behind the ear than a continuous fade.
+local function finish(p)
+	local class = p.category
+	if p.pilot then
+		p.crop = true
+		return
+	end
+	if p.direct or class == "0" or p.tail > 0.14 or (p.nape or 0) > 0.58 then
+		return
+	end
+	local bridge = (p.bridge.X + p.bridge.Y) * 0.5
+	local temple = (p.temples.X + p.temples.Y) * 0.5
+	local cover = 0.46 * p.side + 0.36 * temple + 0.18 * bridge
+	local isCurl = class == "2" or class == "3" or class == "4"
+	local wide = p.width > 0.4 and cover > 0.36
+	if (class == "m" or class == "w" or class == "l" or class == "d" or class == "9") and wide then
+		return
+	end
+	if cover > 0.43 or (wide and not isCurl) then
+		p.grade = "classic"
+	elseif isCurl and p.tail > -0.31 and p.side < -0.09 and p.width > -0.16 then
+		p.grade = "burstFade"
+	elseif bridge > 0.23 or (bridge > 0.04 and p.side > -0.14) then
+		p.grade = if cover < -0.16 then "highTaper" elseif cover < 0.17 then "midTaper" else "lowTaper"
+	else
+		p.grade = if cover < -0.405 then "skinFade" elseif cover < 0.043 then "midFade" else "lowFade"
+	end
+	p.crop = p.kind == 5 and class == "5" and (p.nape or 0) < 0.43 and p.edge.Y > -0.62 and not p.tip
+end
 local Profiles = {}
 function Profiles.get(id)
 	local raw = measured[id]
@@ -205,6 +289,8 @@ function Profiles.get(id)
 	local kind = styles[category]
 	local p = {
 		category = category,
+		temples = Vector2.new(read(13), read(14)),
+		bridge = Vector2.new(read(15), read(16)),
 		cut = cuts[category],
 		kind = kind,
 		edge = Vector3.new(x, y, z),
@@ -245,6 +331,7 @@ function Profiles.get(id)
 			p[field] = value
 		end
 	end
+	finish(p)
 	return table.freeze(p)
 end
 return table.freeze(Profiles)

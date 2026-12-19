@@ -1,0 +1,590 @@
+{
+  "version": "2.65.0",
+  "baselineCommit": "3dc6610",
+  "build": "Local Rojo game + local gallery. Studio Play. No publication.",
+  "sha256": {
+    "PleinAxe-v2.65.0.rbxl": "39431a40cca02d58a3544b793ee99e51e9f883076bb25b0e4659dfc313c75675",
+    "Galerie.rbxl": "cc06112ffa037eba4c06c4c2ae3c6d62f6829baaa847083f7ea06dd3b0582749",
+    "Coiffures.mp4": "53b65b092e4db60adb48a6a0fba239d447704b13c72cd692422c75619e807118",
+    "Match.mp4": "efdd7f8fccfe0fa905cf0508825e8649df6569861665dd8413a6f28768a1cc2e",
+    "Terrain.mp4": "8feb1407f40cbb34dbd62d83a1993650e5371aedd441822ffd661a5cffcf596a"
+  },
+  "front10": {
+    "reference": 0.012223,
+    "current": 0.012098,
+    "lowerError": 828
+  },
+  "profileComparison": {
+    "models": 3967,
+    "pairs": 7866561,
+    "changed": 3966,
+    "sources": {
+      "A": 3504,
+      "O": 401,
+      "S": 58,
+      "pilot": 4
+    },
+    "photos": 4056,
+    "photosUsed": 3944,
+    "usable": 3508,
+    "frontal": 3360,
+    "baseline": {
+      "under_020": 0,
+      "under_025": 232,
+      "min": 0.201771,
+      "involved": 0
+    },
+    "final": {
+      "under_020": 1,
+      "under_025": 227,
+      "min": 0.191379,
+      "involved": 2
+    },
+    "lowerError": 3310,
+    "higherError": 197,
+    "MAE": [
+      0.021964,
+      0.021443
+    ],
+    "perMetric": {
+      "eyeToChin": [
+        0.043781,
+        0.043781
+      ],
+      "eyeSpacing": [
+        0.001956,
+        0.001956
+      ],
+      "eyeWidth": [
+        0.001115,
+        0.001115
+      ],
+      "noseWidth": [
+        0.002046,
+        0.002046
+      ],
+      "mouthWidth": [
+        0.005581,
+        0.005581
+      ],
+      "noseY": [
+        0.012101,
+        0.012041
+      ],
+      "mouthY": [
+        0.005336,
+        0.005336
+      ],
+      "jaw45": [
+        0.023414,
+        0.022214
+      ],
+      "jaw65": [
+        0.012879,
+        0.012886
+      ],
+      "jaw80": [
+        0.01402,
+        0.01402
+      ],
+      "jaw90": [
+        0.125127,
+        0.125127
+      ],
+      "noseDepth": [
+        0.024057,
+        0.017729
+      ],
+      "chinDepth": [
+        0.014117,
+        0.01493
+      ]
+    }
+  },
+  "scalpSilhouettes": {
+    "attempted": 3515,
+    "frontalPairs": 3360,
+    "median": [
+      0.5454600000000001,
+      0.54843
+    ],
+    "mean": [
+      0.5187996130952366,
+      0.5235358392857142
+    ],
+    "improved": 1791,
+    "lower": 1562
+  },
+  "studio": {
+    "hair": {
+      "total": 3967,
+      "crops": 178,
+      "classed": 3562,
+      "grades": {
+        "burstFade": 10,
+        "classic": 745,
+        "lowFade": 541,
+        "midFade": 861,
+        "midTaper": 219,
+        "kept": 463,
+        "lowTaper": 402,
+        "highTaper": 36,
+        "skinFade": 285
+      },
+      "near": 19260,
+      "preserved": 4,
+      "examples": 4,
+      "recipes": 3508,
+      "far": 1350,
+      "directional": 1902,
+      "measured": 3491,
+      "noPhoto": 401,
+      "types": {
+        "1": 111,
+        "2": 259,
+        "3": 634,
+        "4": 177,
+        "5": 435,
+        "6": 286
+      }
+    },
+    "grooming": {
+      "minChinTone": 0.3156035542488098,
+      "maxRelief": 1400,
+      "minEarProjection": 0.020647302269935608,
+      "sampled": 18,
+      "haircuts": {
+        "1": 1,
+        "2": 3,
+        "3": 5,
+        "4": 3,
+        "5": 2,
+        "6": 4,
+        "7": 3,
+        "8": 4,
+        "9": 6,
+        "10": 1,
+        "12": 3,
+        "13": 185,
+        "14": 6,
+        "15": 2,
+        "17": 5,
+        "18": 3,
+        "19": 658,
+        "20": 3,
+        "21": 2,
+        "22": 7,
+        "23": 1,
+        "24": 1,
+        "25": 2,
+        "26": 3,
+        "27": 5,
+        "28": 5,
+        "29": 4,
+        "30": 5,
+        "31": 3,
+        "32": 4,
+        "33": 5,
+        "34": 638,
+        "35": 287,
+        "36": 2,
+        "37": 7,
+        "38": 3,
+        "39": 3,
+        "40": 6,
+        "41": 3,
+        "42": 7,
+        "43": 282,
+        "44": 2,
+        "45": 4,
+        "46": 159,
+        "47": 2,
+        "48": 1,
+        "49": 113,
+        "50": 8,
+        "51": 4,
+        "52": 176,
+        "53": 4,
+        "54": 2,
+        "55": 3,
+        "56": 3,
+        "57": 178,
+        "58": 8,
+        "59": 6,
+        "60": 3,
+        "61": 4,
+        "62": 3,
+        "63": 3,
+        "64": 5,
+        "65": 302,
+        "66": 5,
+        "67": 2,
+        "68": 4,
+        "69": 2,
+        "70": 1,
+        "71": 1,
+        "72": 17,
+        "73": 246,
+        "74": 76,
+        "75": 7,
+        "76": 4,
+        "77": 2,
+        "78": 2,
+        "79": 2,
+        "80": 4,
+        "81": 1,
+        "82": 5,
+        "83": 8,
+        "84": 37,
+        "85": 5,
+        "86": 6,
+        "87": 2,
+        "88": 3,
+        "89": 4,
+        "90": 94,
+        "91": 3,
+        "92": 1,
+        "93": 2,
+        "94": 4,
+        "95": 3,
+        "96": 5,
+        "97": 5,
+        "98": 6,
+        "99": 90,
+        "100": 1,
+        "101": 3,
+        "102": 2,
+        "103": 5,
+        "104": 2,
+        "105": 2,
+        "106": 4,
+        "107": 64,
+        "108": 7,
+        "109": 4,
+        "110": 4,
+        "111": 3,
+        "112": 5,
+        "113": 2,
+        "114": 3,
+        "115": 2,
+        "116": 6,
+        "117": 2,
+        "118": 3,
+        "119": 5,
+        "120": 4
+      },
+      "moustaches": [
+        2152,
+        1133,
+        682
+      ],
+      "lipTests": 13,
+      "maxFeatures": 3414,
+      "identities": 3967,
+      "maxEarProjection": 0.03139108419418335,
+      "beards": [
+        1893,
+        730,
+        886,
+        458
+      ]
+    },
+    "idle": {
+      "sources": 8,
+      "bareSamples": 480,
+      "portraits": {
+        "J1000674": {
+          "hz30": {
+            "lidPeak": 0.012440849016315435,
+            "gazeX": 0.004226,
+            "targetChecks": 2,
+            "corner": 0.001404,
+            "brow": 0.001659,
+            "blinks": 3,
+            "gazeY": 0.001773,
+            "stillChecks": 2,
+            "lip": 0.001495
+          },
+          "hz60": {
+            "lidPeak": 0.012440849016315435,
+            "gazeX": 0.004226,
+            "targetChecks": 2,
+            "corner": 0.001404,
+            "brow": 0.001659,
+            "blinks": 3,
+            "gazeY": 0.001773,
+            "stillChecks": 2,
+            "lip": 0.001495
+          }
+        },
+        "J1004301": {
+          "hz30": {
+            "lidPeak": 0.012440849316412202,
+            "gazeX": 0.004226,
+            "targetChecks": 2,
+            "corner": 0.001404,
+            "brow": 0.001659,
+            "blinks": 3,
+            "gazeY": 0.001773,
+            "stillChecks": 2,
+            "lip": 0.001495
+          },
+          "hz60": {
+            "lidPeak": 0.012440849316412202,
+            "gazeX": 0.004226,
+            "targetChecks": 2,
+            "corner": 0.001404,
+            "brow": 0.001659,
+            "blinks": 3,
+            "gazeY": 0.001773,
+            "stillChecks": 2,
+            "lip": 0.001495
+          }
+        },
+        "J344600": {
+          "hz30": {
+            "lidPeak": 0.012440849654050675,
+            "gazeX": 0.004226,
+            "targetChecks": 2,
+            "corner": 0.001404,
+            "brow": 0.001659,
+            "blinks": 3,
+            "gazeY": 0.001773,
+            "stillChecks": 2,
+            "lip": 0.001495
+          },
+          "hz60": {
+            "lidPeak": 0.012440849654050675,
+            "gazeX": 0.004226,
+            "targetChecks": 2,
+            "corner": 0.001404,
+            "brow": 0.001659,
+            "blinks": 3,
+            "gazeY": 0.001773,
+            "stillChecks": 2,
+            "lip": 0.001495
+          }
+        },
+        "J1000688": {
+          "hz30": {
+            "lidPeak": 0.012440849784831816,
+            "gazeX": 0.004226,
+            "targetChecks": 2,
+            "corner": 0.001404,
+            "brow": 0.001659,
+            "blinks": 3,
+            "gazeY": 0.001773,
+            "stillChecks": 2,
+            "lip": 0.001495
+          },
+          "hz60": {
+            "lidPeak": 0.012440849784831816,
+            "gazeX": 0.004226,
+            "targetChecks": 2,
+            "corner": 0.001404,
+            "brow": 0.001659,
+            "blinks": 3,
+            "gazeY": 0.001773,
+            "stillChecks": 2,
+            "lip": 0.001495
+          }
+        }
+      },
+      "samples": 2880,
+      "seconds": 8,
+      "bare": {
+        "lidPeak": 0.012401143436903482,
+        "gazeX": 0.006362,
+        "targetChecks": 2,
+        "corner": 0.001404,
+        "brow": 0.001659,
+        "blinks": 2,
+        "gazeY": 0.003151,
+        "stillChecks": 2,
+        "lip": 0.001495
+      }
+    },
+    "portraitBench": {
+      "before": {
+        "actors": 22,
+        "viewport": "2531, 1124",
+        "runs": [
+          {
+            "p95Ms": 5.213399883359671,
+            "facesP95Ms": 0.2012999975704588,
+            "facesMedianMs": 0.14829999781795777,
+            "medianMs": 4.412800073623657,
+            "p99Ms": 5.858500022441149,
+            "frames": 240,
+            "fps": 240.08071535982182
+          },
+          {
+            "p95Ms": 5.000200122594833,
+            "facesP95Ms": 0.21440000273287296,
+            "facesMedianMs": 0.14759999976377003,
+            "medianMs": 4.463400226086378,
+            "p99Ms": 5.6755999103188515,
+            "frames": 240,
+            "fps": 239.9217612251543
+          },
+          {
+            "p95Ms": 5.553999915719032,
+            "facesP95Ms": 0.16350000078091398,
+            "facesMedianMs": 0.13450000187731348,
+            "medianMs": 4.436499904841185,
+            "p99Ms": 6.007499992847443,
+            "frames": 240,
+            "fps": 239.99625530348877
+          }
+        ]
+      },
+      "after": {
+        "actors": 22,
+        "viewport": "2531, 1124",
+        "runs": [
+          {
+            "p95Ms": 5.132699850946665,
+            "facesP95Ms": 0.1736999984132126,
+            "facesMedianMs": 0.13020000187680125,
+            "medianMs": 4.447299987077713,
+            "p99Ms": 5.676200147718191,
+            "frames": 240,
+            "fps": 239.953089121151
+          },
+          {
+            "p95Ms": 5.138800013810396,
+            "facesP95Ms": 0.15610000264132395,
+            "facesMedianMs": 0.1326000019616913,
+            "medianMs": 4.413099959492683,
+            "p99Ms": 5.972700193524361,
+            "frames": 240,
+            "fps": 240.09589380033339
+          },
+          {
+            "p95Ms": 5.135899875313044,
+            "facesP95Ms": 0.14350000128615648,
+            "facesMedianMs": 0.12109999806853011,
+            "medianMs": 4.437500145286322,
+            "p99Ms": 6.153900176286697,
+            "frames": 240,
+            "fps": 239.99820008361178
+          }
+        ]
+      }
+    },
+    "match": {
+      "actors": 22,
+      "shared": true,
+      "maxMs": 22.31770008802414,
+      "swaps": 0,
+      "worstHair": 17224,
+      "frames": 1056,
+      "fps": 131.88547885966491,
+      "p95Ms": 9.16569959372282,
+      "p99Ms": 10.700499638915062,
+      "medianMs": 7.408100180327892,
+      "hairFar": 10206,
+      "rough": 22,
+      "hairNear": 187501,
+      "partial": 0,
+      "texture": 22
+    },
+    "closeups": {
+      "faceBones": 286,
+      "faceShapes": 22,
+      "meshParts": 416,
+      "handwear": 4,
+      "integrated": 22,
+      "hairStyles": 9,
+      "pigmentedFaces": 22,
+      "triangles": 623988,
+      "players": 22,
+      "hairRoots": 44,
+      "visibleTriangles": 239377,
+      "flexions": 370,
+      "maxJointGap": 0.000007864199687901419,
+      "textures": 22,
+      "hems": 22,
+      "wide": 19,
+      "portraits": 3,
+      "correctives": 88,
+      "fabric": 22,
+      "motors": 286
+    },
+    "lodChanges": {
+      "actors": 22,
+      "shared": true,
+      "maxMs": 32.12390094995499,
+      "swaps": 40,
+      "worstHair": 17224,
+      "frames": 1037,
+      "fps": 129.24561073405454,
+      "p95Ms": 15.918700024485588,
+      "p99Ms": 23.567499592900276,
+      "medianMs": 6.90389983355999,
+      "hairFar": 10206,
+      "rough": 22,
+      "hairNear": 187501,
+      "partial": 0,
+      "texture": 22
+    },
+    "characters": {
+      "faceBones": 286,
+      "faceShapes": 22,
+      "meshParts": 416,
+      "handwear": 4,
+      "integrated": 22,
+      "hairStyles": 9,
+      "pigmentedFaces": 22,
+      "triangles": 623988,
+      "players": 22,
+      "hairRoots": 44,
+      "visibleTriangles": 201186,
+      "flexions": 370,
+      "maxJointGap": 0.026893312111496925,
+      "textures": 22,
+      "hems": 22,
+      "wide": 22,
+      "portraits": 0,
+      "correctives": 88,
+      "fabric": 22,
+      "motors": 286
+    },
+    "replayRigs": {
+      "blink": 22,
+      "expressions": 110,
+      "bound": 88,
+      "inset": 22,
+      "full": 22
+    },
+    "identity": {
+      "redo": true,
+      "zone": true,
+      "hair1": 0.4843938946723938,
+      "slots": 3744,
+      "generic": 0,
+      "hair2": 0.517569899559021,
+      "undo": true,
+      "appearance": true,
+      "isolated": true
+    },
+    "turnFrames": 2402
+  },
+  "gallery": {
+    "base": 199,
+    "detail": 24,
+    "retakes": 378,
+    "verified": {
+      "localPhotos": 4056,
+      "face": 3967,
+      "profile": 3967,
+      "unique": 7934,
+      "detailPlayers": 24,
+      "files": 224
+    }
+  },
+  "notes": [
+    "All 3967 UIDs rendered in Studio, not manually approved likenesses. Unseen angles are inferred. Geometry and hair coverage scores are proxies.",
+    "QA local profile with tutorial complete. Match sampled, no mobile hardware test or network save. Frame cost of portraits measured separately from quick match."
+  ]
+}

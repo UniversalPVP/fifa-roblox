@@ -57,7 +57,16 @@ def neighbours(x, count):
     return nearest, d.min(1), stats
 
 
-def crop(i, view, detail=None):
+def retakes(ids, details):
+    file = work / "corrections.json"
+    if not file.exists():
+        return {}
+    order = read(file.name)
+    assert len(set(order)) == len(order) and set(order) <= set(ids) - set(details)
+    return {uid: i for i, uid in enumerate(order)}
+
+
+def crop(i, view, detail=None, retake=None):
     if detail is not None:
         return [
             f"Captures/Detail{detail // 4 + 1}.jpg",
@@ -68,9 +77,11 @@ def crop(i, view, detail=None):
             1920,
             852,
         ]
-    cell = i % 20
+    position = i if retake is None else retake
+    path = "Planches/PA" if retake is None else "Captures/Reprise"
+    cell = position % 20
     return [
-        f"Planches/PA{i // 20 + 1:03d}.jpg",
+        f"{path}{position // 20 + 1:03d}.jpg",
         (2 * (cell % 5) + view) * 192,
         213 * (cell // 5),
         192,
@@ -87,6 +98,7 @@ def main():
     details = read("closeups.json") if (work / "closeups.json").exists() else []
     assert len(details) == len(set(details)) and set(details) <= cards.keys()
     detail = {uid: i for i, uid in enumerate(details)}
+    replacements = retakes(ids, details)
     audit = read("photo_audit.json")
     assert original == ids == sorted(audit) == sorted(cards)
     src = Path(
@@ -101,9 +113,11 @@ def main():
     after, dist1, stats1 = neighbours(x, 3)
     records = []
     grooms = {}
-    if work.name in ("QA263", "QA264"):
+    if work.name in ("QA263", "QA264", "QA265"):
         shapes = Path("src/shared/HairMeasures.luau").read_text(encoding="utf-8")
-        codes = dict(re.findall(r'\["([^"]+)"\] = "([a-z0-9][A-Y]{12})"', shapes))
+        codes = dict(
+            re.findall(r'\["([^"]+)"\] = "([a-z0-9][A-Y]{12}(?:[A-Y]{4})?)"', shapes)
+        )
         labels = {
             "0": "Crâne rasé",
             "b": "Très court",
@@ -130,10 +144,38 @@ def main():
         }
         for uid, code in codes.items():
             grooms[uid] = labels[code[0]] + (
-                " · lecture visuelle seule" if code[1:] == "M" * 12 else ""
+                " · lecture visuelle seule" if set(code[1:]) == {"M"} else ""
             )
-        if work.name == "QA264":
+        if work.name in ("QA264", "QA265"):
             grooms["J711374"] = labels["6"]
+            if work.name == "QA265":
+                grooms["J1443006"] = labels["m"]
+        if work.name == "QA265":
+            grades = (work / "grades.txt").read_text(encoding="utf-8").strip()
+            names_by_grade = dict(
+                zip(
+                    "abcdefgh",
+                    (
+                        "Low taper",
+                        "Mid taper",
+                        "High taper",
+                        "Low fade",
+                        "Mid fade",
+                        "Skin fade",
+                        "Burst fade",
+                        "Dégradé classique",
+                    ),
+                    strict=True,
+                )
+            )
+            for uid, key in zip(ids, grades, strict=True):
+                assert key.lower() in names_by_grade or key in "xo"
+                if key.lower() in names_by_grade:
+                    if key.isupper():
+                        grooms[uid] = (
+                            "Ondulations courtes" + grooms[uid][len(labels["5"]) :]
+                        )
+                    grooms[uid] += " · " + names_by_grade[key.lower()]
     (work / "Envoi").mkdir(exist_ok=True)
     with (work / "Envoi/Controle.csv").open(
         "w", encoding="utf-8-sig", newline=""
@@ -211,8 +253,13 @@ def main():
                     "groom": groom,
                     "closestBefore": closest if dist0[i] < 0.20 else "",
                     "near": [ids[j] for j in after[i]],
-                    "face": crop(i, 0, detail.get(k)),
-                    "profile": crop(i, 1, detail.get(k)),
+                    "face": crop(i, 0, detail.get(k), replacements.get(k)),
+                    "profile": crop(i, 1, detail.get(k), replacements.get(k)),
+                    **(
+                        {"beforeFace": crop(i, 0), "beforeProfile": crop(i, 1)}
+                        if k in replacements
+                        else {}
+                    ),
                     "metrics": [
                         [round(100 * float(v), 1) for v in group]
                         for group in zip(ref[i], base[i], x[i], strict=True)
@@ -238,8 +285,10 @@ def main():
                         "S": "Vue partielle",
                         "O": "Sans photo",
                     }[source],
-                    i // 20 + 1,
-                    i % 20 + 1,
+                    records[-1]["face"][0],
+                    detail[k] % 4 + 1
+                    if k in detail
+                    else replacements.get(k, i) % 20 + 1,
                     closest,
                     fr(dist0[i]),
                     ids[after[i, 0]],

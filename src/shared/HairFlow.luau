@@ -2,6 +2,8 @@
 -- hairline and colour, broad curved strips carry the comb direction. Each
 -- strip has its own UVs along the guide so the fibre grain bends with it.
 local Geometry = require(script.Parent.FootballerFaceGeometry)
+local Blend = require(script.Parent.ScalpBlend)
+local Crop = require(script.Parent.CroppedWaves)
 local Flow = {}
 local v = Vector3.new
 local sin, cos, abs, pi = math.sin, math.cos, math.abs, math.pi
@@ -18,6 +20,9 @@ end
 
 -- A temple, sideburn, ear clearance and nape are independent of curl size.
 function Flow.roots(p)
+	if p.grade then
+		return Blend.roots(p)
+	end
 	local k, sign, length = p.kind, orientation(p), p.nape
 	return function(a)
 		local x, z = -sin(a) * sign, cos(a)
@@ -257,6 +262,9 @@ end
 function Flow.build(g, scale, far, traits, color)
 	Geometry.custom(g, traits, scale)
 	local p = traits.flow
+	if p.crop then
+		return Crop.build(g, scale, far, traits, color)
+	end
 	local k, mirror = p.kind, orientation(p)
 	local loft, length = p.volume, p.nape
 	local part = p.part
@@ -268,7 +276,10 @@ function Flow.build(g, scale, far, traits, color)
 		tones[i] = if i <= 19 then color:Lerp(Color3.new(), (19 - i) * 0.041) else color:Lerp(warm, (i - 19) / 27)
 	end
 	local function point(x, light, u, t)
-		local id = g:point(x * scale, tones[math.clamp(math.round(light), 0, 36)])
+		local id = g:point(
+			x * scale,
+			if typeof(light) == "Color3" then light else tones[math.clamp(math.round(light), 0, 36)]
+		)
 		if not far then
 			uv[g.points[id].p] = Vector2.new(u, 0.12 + 0.86 * t)
 		end
@@ -293,6 +304,9 @@ function Flow.build(g, scale, far, traits, color)
 			local front = math.max(c, 0)
 			local back = smooth((-c - 0.18) / 0.42)
 			local edge = bottom + 0.81 * band + 0.004 * sin(26 * a + seed)
+			if p.grade then
+				edge = math.max(edge, 0.002 + 0.012 * c)
+			end
 			local y = edge + (0.410 - edge) * sin(t * pi * 0.5)
 			local h = Geometry.skull(traits, y, a)
 			local taper = smooth(t * 6 + 0.16)
@@ -560,8 +574,8 @@ function Flow.build(g, scale, far, traits, color)
 		local count = if far then 10 else 23
 		for i = 1, count do
 			local f = 2 * (i - 0.5) / count - 1
-			local a = f * 1.04
-			local wave = sin(seed + 4.4 * i)
+			local a = f * 1.04 + 0.020 * sin(1.762 * i + seed)
+			local wave = 0.57 * sin(seed + 6.2 * f) + 0.43 * sin(4.4 * i + seed)
 			local parting = p.split * 0.46 + p.lean * 0.29 + 0.098 * wave
 			local path = {}
 			for j = 0, 6 do
@@ -573,8 +587,11 @@ function Flow.build(g, scale, far, traits, color)
 				if p.comb then
 					az += p.comb * (t - 0.63) * (1.0 - 0.60 * f * f)
 				end
+				if forward then
+					az += smooth((t - 0.51) / 0.49) * (0.117 * sin(seed + 3.8 * f) + 0.11 * p.lean)
+				end
 				local base = roots(az)
-				local tip = if p.category == "f" then 0.080 elseif forward then 0.041 else 0
+				local tip = if p.category == "f" then 0.059 elseif forward then 0.032 else 0
 				if p.tip then
 					tip = p.tip * (1 + 0.41 * sin(seed + 3.9 * f))
 				end
@@ -586,8 +603,10 @@ function Flow.build(g, scale, far, traits, color)
 				local norm = v(sin(az), 0, -cos(az))
 				local shape = math.max(0, 1 - f * f)
 				local height = (if forward then 0.052 else 0.082) * loft * (0.74 + 0.26 * shape + 0.22 * wave)
-				local sweep = if forward then 0.048 * loft * (0.82 + 0.30 * sin(seed + 2 * i)) else height * 0.64
-				local distance = if forward then sweep * (smooth(4 * t) + 0.4 * contact) else sweep * sin(pi * t)
+				local sweep = if forward then 0.038 * loft * (0.88 + 0.18 * sin(seed + 2 * i)) else height * 0.64
+				local distance = if forward
+					then sweep * (smooth(4 * t) + 0.15 * contact - 0.28 * smooth((t - 0.73) * 3.7))
+					else sweep * sin(pi * t)
 				local drop = if forward
 					then math.min(tip * shape * (0.81 + 0.30 * wave + 0.36 * sin(4.6 * f + seed)), base - 0.054)
 						* contact
@@ -674,6 +693,9 @@ function Flow.build(g, scale, far, traits, color)
 					* (angle - (1 - t) * (if k == 3 then 0.85 else 0.46) + sway * sin(phase + t * 9) * sin(t * pi))
 				local fadeBottom, band = roots(sign * angle)
 				local root = fadeBottom + band * (if k == 3 or k >= 5 then 0.83 else 0.44)
+				if p.grade then
+					root = math.max(root, 0.014 + 0.017 * cos(angle))
+				end
 				local y = 0.382 + (root - 0.382) * t ^ 1.47
 				local fall = length * back * (0.075 + 0.026 * sin(phase)) * t ^ 3
 				local h = Geometry.skull(traits, math.max(y, -0.16), az)
@@ -688,6 +710,9 @@ function Flow.build(g, scale, far, traits, color)
 			local width = if far then 0.065 elseif k == 3 then 0.023 else 0.032
 			group(path, width * (0.96 + 0.21 * sin(phase)), false)
 		end
+	end
+	if not far then
+		Blend.follicles(g, traits, scale, color, point, if p.grade then 735 else 270)
 	end
 end
 

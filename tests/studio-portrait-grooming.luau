@@ -46,7 +46,25 @@ local function inspect(p)
 		end
 	end
 	if t.fuzz >= 3 then
-		assert(chin < 0.61, p.uid .. " beard pigment")
+		-- A light beard cannot be held to a dark beard's red channel.
+		-- Compare with the clean-shaven surface of this exact player.
+		local shaved = table.clone(t)
+		shaved.fuzz = 1
+		local control = Mesh.new()
+		G.build(control, shaved, 0.638, false)
+		local painted = 0
+		for i = 1, shell.earStart - 1 do
+			local p1 = shell.points[i]
+			if p1.p.Y < -0.175 and p1.p.Z < -0.135 and math.abs(p1.p.X) < 0.025 then
+				local unshaded = control.points[i].shade
+				local old = if type(unshaded) == "number" then unshaded else unshaded.R
+				local color = if type(p1.shade) == "number" then p1.shade else p1.shade.R
+				if old - color > 0.28 * math.max(0.10, old - t.whisker.R) then
+					painted += 1
+				end
+			end
+		end
+		assert(painted >= 3, p.uid .. " beard pigment " .. painted)
 		stats.minChinTone = math.min(stats.minChinTone, chin)
 	end
 	local relief = Mesh.new()

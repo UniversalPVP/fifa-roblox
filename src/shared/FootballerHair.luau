@@ -2,6 +2,7 @@ local Geometry = require(script.Parent.FootballerFaceGeometry)
 local Garment = require(script.Parent.GarmentMesh)
 local PortraitHair = require(script.Parent.PortraitHair)
 local Flow = require(script.Parent.HairFlow)
+local Blend = require(script.Parent.ScalpBlend)
 local Hair = {}
 local v = Vector3.new
 local sin, cos, abs = math.sin, math.cos, math.abs
@@ -572,9 +573,54 @@ function Hair.roots(style, traits)
 		return Flow.roots(traits.flow)
 	end
 	if traits.sections then
+		local fit = traits.fitHair
+		if fit and fit.grade then
+			return Blend.roots(fit)
+		elseif not fit and traits.skinPhase then
+			-- No photographic estimate. Retain the artist's choice and
+			-- existing meridian instead of assigning a fictional fade.
+			traits.trim = { phase = traits.skinPhase }
+		end
 		return stations(patterns[style] or style, style, traits)
 	end
 	return nil
+end
+
+-- A loose braid follows the crown until the bend above the ear. After
+-- that point, let gravity set the direction instead of tracing the skull.
+-- The two wound strands collapse into one at broadcast distance.
+local function hangingBraids(g, scale, distant, fit, envelope)
+	local seed = fit.phase
+	local length, start, radius = fit.braids.X, fit.braids.Y, fit.braids.Z
+	local count = if distant then 7 elseif radius > 0.016 then 10 else 14
+	for i = 0, count - 1 do
+		local a = start + (2 * math.pi - 2 * start) * i / (count - 1) + 0.065 * sin(seed + 11 * i)
+		local depth = 0.21 + 0.065 * sin(7 * i + seed)
+		local anchor = envelope(a, depth)
+		local stagger = 0.045 * cos(i * 5 + seed) + 0.028 * sin(i * 2.71)
+		local fall = length * (1 - 0.47 * math.max(0, cos(a))) + stagger
+		local spread = 0.042 + 0.041 * sin(a) ^ 2 + 0.025 * cos(a * 11 + seed)
+		local thickness = radius * (1 + 0.11 * sin(i * 31.4 + seed))
+		for side = if distant then 0 else -1, 1, 2 do
+			strand(g, scale, if distant then 6 else 21, function(t)
+				local release = smooth(t * 3.3)
+				local phase = 37 * t + 5.32 * i + seed
+				local sweep = a + 0.09 * t * sin(i * 3.71) + 0.058 * t * sin(9 * t + i)
+				local radial = v(sin(sweep), 0, -cos(sweep))
+				local cross = v(radial.Z, 0, -radial.X)
+				local root = if t < 0.31 then envelope(a, depth + 0.28 * (1 - release)) else anchor
+				local bend = spread * release + 0.018 * sin(8 * t + i) * t
+				local drop = math.max(0, t - 0.18) / 0.82
+				local position = root
+					+ radial * (bend - 0.012 * (1 - release))
+					- v(0, math.min(0.33 + anchor.Y, drop * fall), 0)
+				local twist = thickness * (1 - 0.57 * smooth((t - 0.81) / 0.19))
+				return position + (radial * cos(phase) + cross * sin(phase)) * (side * twist * 0.49),
+					twist * (if distant then 1.21 else 0.76),
+					0.94
+			end)
+		end
+	end
 end
 
 -- Each pattern has its own front, crown, sideburns and nape. The distant surface
@@ -599,6 +645,9 @@ local function catalogue(g, scale, style, distant)
 		local base, fade = hairRoot(a)
 		local fuzz = (0.0026 * sin(23 * a + k) + 0.0019 * sin(49 * a - 2 * part))
 		local line = base + (if head.hairRoots then (0.73 + 0.14 * (1 - front)) * fade else 0.42 * fade) + fuzz
+		if fit and fit.grade then
+			line = math.max(line, 0.006 + 0.017 * c)
+		end
 		local y = line + (0.410 - line) * sin(t * math.pi * 0.5)
 		local p = Geometry.skull(head, y, a)
 		if curlsAt then
@@ -782,6 +831,9 @@ local function catalogue(g, scale, style, distant)
 	elseif family <= 8 then
 		return
 	elseif family == 10 then
+		if fit and fit.braids then
+			hangingBraids(g, scale, distant, fit, envelope)
+		end
 		-- Paired braids grow from parallel scalp paths to a tapered nape.
 		for j = 0, 4 + k do
 			local u = (j / (4 + k) - 0.5) * 1.71
@@ -894,10 +946,20 @@ local function hair(g, style, dir, scale, distant)
 			local t = i / rows
 			local ring = g:ring(if distant then 22 else 64, function(a)
 				local base, fade = hairRoot(a)
-				local root = base + 0.67 * fade
+				local root = math.max(
+					base + 0.67 * fade,
+					if g.scalp.fitHair and g.scalp.fitHair.grade then 0.022 else -0.24
+				)
 				local y = root + (0.410 - root) * sin(t * math.pi * 0.5)
 				local p = Geometry.skull(g.scalp, y, a)
 				local density = 0.51 + 0.28 * smooth((y - root) / (0.082 - 0.037 * cos(a)))
+				if g.scalp.fitHair and g.scalp.fitHair.category == "b" then
+					local fit = g.scalp.fitHair
+					local level = math.clamp(0.76 + 0.20 * fit.side + 0.09 * fit.width, 0.55, 0.93)
+					local grain = math.noise(p.X * 85, p.Y * 91, p.Z * 78)
+					density =
+						math.clamp(level * (0.67 + 0.38 * smooth((y - root) / 0.064)) + 0.105 * grain, 0.20, 0.98)
+				end
 				if g.scalp.fitHair and g.scalp.fitHair.category == "0" then
 					density = 0.06
 				end
@@ -1129,6 +1191,9 @@ function Hair.make(head, color, style, sweep, scale, distant, traits, matchKit)
 			end
 			hair(g, style, dir, scale, distant)
 			if g.ink then
+				if not distant then
+					Blend.follicles(g, traits, scale, color, nil, if style == 13 then 320 else 690)
+				end
 				for _, pt in g.points do
 					if type(pt.shade) == "number" then
 						pt.shade = g.ink(0.23 + pt.shade * 0.44)

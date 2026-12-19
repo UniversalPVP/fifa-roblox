@@ -71,6 +71,9 @@ def prepare(data, private):
         ids.add(uid)
         for key in ("face", "profile"):
             row[key] = crop(item[key], uid)
+        for key in ("beforeFace", "beforeProfile"):
+            if key in item:
+                row[key] = crop(item[key], uid)
         row["changed"] = bool(item.get("changed"))
         row["closestBefore"] = item.get("closestBefore") or ""
         row["near"] = list(
@@ -108,14 +111,25 @@ def main():
         default=Path("build/PLEIN-AXE-Captures"),
         help="Dossier contenant les planches, pour la version privée",
     )
+    parser.add_argument(
+        "--previous",
+        type=Path,
+        help="Dossier privé des captures précédentes de même cadrage",
+    )
     args = parser.parse_args()
+    if args.previous and not args.private:
+        parser.error("--previous nécessite --private")
     output = args.output or WORK / (
         "Comparatif-local.html" if args.private else "Envoi/Comparatif.html"
     )
     rows = prepare(json.loads(args.input.read_text(encoding="utf-8-sig")), args.private)
     root = args.root.resolve().as_uri() + "/" if args.private else ""
     payload = json.dumps(
-        {"root": root, "rows": rows},
+        {
+            "root": root,
+            "rows": rows,
+            "previous": args.previous.resolve().as_uri() + "/" if args.previous else "",
+        },
         ensure_ascii=False,
         separators=(",", ":"),
         allow_nan=False,
@@ -125,6 +139,7 @@ def main():
         "QA262": ("2.61", "2.62"),
         "QA263": ("2.62", "2.63"),
         "QA264": ("2.63", "2.64"),
+        "QA265": ("2.64", "2.65"),
     }.get(WORK.name, ("2.59", "2.60"))
     html = (
         TEMPLATE.replace("__BEFORE__", before)
@@ -318,6 +333,7 @@ dialog::backdrop{background:#000c}
      <p id="club"></p>
     </div>
     <div class="row" id="controls">
+     <button id="swap" class="tab" hidden aria-pressed="false">Voir la version __BEFORE__</button>
      <span id="position" class="muted"></span>
      <button id="prev" class="icon" aria-label="Joueur précédent" title="Joueur précédent (←)"><svg><use href="#left"/></svg></button>
      <button id="next" class="icon" aria-label="Joueur suivant" title="Joueur suivant (→)"><svg><use href="#right"/></svg></button>
@@ -366,7 +382,15 @@ dialog::backdrop{background:#000c}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const {root,rows}=JSON.parse($("data").textContent);
+const {root,rows,previous}=JSON.parse($("data").textContent);
+let earlier=false;
+$("swap").hidden=!previous;
+$("swap").onclick=()=>{
+ earlier=!earlier;
+ $("swap").textContent=earlier?"Revenir à la version __AFTER__":"Voir la version __BEFORE__";
+ $("swap").setAttribute("aria-pressed",String(earlier));
+ views();
+};
 if(!rows.some(p=>p.closestBefore))document.querySelector('option[value="close"]').remove();
 $("data").remove();
 const byId=new Map(rows.map(p=>[p.id,p]));
@@ -474,10 +498,11 @@ window.onhashchange=()=>{
 function tile(parent,p,kind){
  const ref=kind==="photo", enlarged=parent===$("zoomStage");
  const fig=el(parent,"figure","","tile");
- const caption=ref?"Référence":kind==="face"?"Face":"Profil";
+ const caption=ref?"Référence":(kind==="face"?"Face":"Profil")+(previous?(earlier?" · __BEFORE__":" · __AFTER__"):"");
  el(fig,"div",caption,"viewname");
  const frame=el(fig,"button","","art");
- const [file,x,y,w,h,W,H]=ref?p.photos[photoNo]:p[kind];
+ const oldKey=kind==="face"?"beforeFace":"beforeProfile";
+ const [file,x,y,w,h,W,H]=ref?p.photos[photoNo]:(earlier&&p[oldKey]||p[kind]);
  const title=ref?(x||"Photo locale"):p.label;
  const alt=p.label+" · "+caption;
  frame.setAttribute("aria-label",(enlarged?"Zoom · ":"Agrandir · ")+alt);
@@ -499,7 +524,7 @@ function tile(parent,p,kind){
  }
  im.onerror=missing;
  im.onload=()=>{if(!ref&&(im.naturalWidth!==W||im.naturalHeight!==H))missing()};
- im.src=ref?file:root+file;
+ im.src=ref?file:(earlier?previous:root)+file;
  if(!enlarged){
   frame.insertAdjacentHTML("beforeend",'<svg aria-hidden="true"><use href="#magnify"/></svg>');
   frame.onclick=()=>{detail(ref?"face":kind);$("zoom").showModal()};

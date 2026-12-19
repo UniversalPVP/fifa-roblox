@@ -248,6 +248,7 @@ local function makePlate(style)
 	return sheet
 end
 local roughness = {}
+local portraitSkin = require(game:GetService("ReplicatedStorage").PleinAxe.PortraitSkin)
 local function portraitMaterial(sheet, style)
 	local group = if style == -2 then "fabric" elseif style < 0 and style > -5 then "hair" else "face"
 	if not roughness[group] then
@@ -630,7 +631,7 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 		-- The facial mask belongs to the skin vertices. Using a second
 		-- editable colour map here erased the pigment on some clients.
 		surface:SetAttribute("Complexion", -9 - beard)
-		require(script.Parent.CharacterMesh).matte(surface)
+		portraitSkin(surface)
 	else
 		dress(
 			surface,
