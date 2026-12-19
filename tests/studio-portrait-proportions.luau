@@ -5,6 +5,72 @@ local C, F = require(S.Config), require(S.FootballerModel)
 local G, W, P = require(S.FootballerFaceGeometry), require(S.GarmentMesh), require(S.ClubPortraits)
 local Face = require(S.FootballerFace)
 local out = {}
+-- Intersect the longitudinal edges with fixed head-space planes. The
+-- rows turn upward at the ear, so taking the widest vertex in one row
+-- would compare different heights. Exclude ears and separate detail.
+local function section(g, n, level, id)
+	local lo, hi = math.huge, -math.huge
+	local front, back = math.huge, -math.huge
+	local count = 0
+	for j = 1, n do
+		for k = j, #g.points - n, n do
+			local a, b = g.points[k].p, g.points[k + n].p
+			if a.Y <= level and b.Y > level then
+				local p = a:Lerp(b, (level - a.Y) / (b.Y - a.Y))
+				lo, hi = math.min(lo, p.X), math.max(hi, p.X)
+				front, back = math.min(front, p.Z), math.max(back, p.Z)
+				count += 1
+				break
+			end
+		end
+	end
+	assert(count == n and hi > lo and back > front, id .. " incomplete section at " .. level)
+	return { width = hi - lo, depth = back - front }
+end
+local function silhouette(g, n, id)
+	local bands = {}
+	for label, y in { cheekbone = -0.043, cheek = -0.088, jaw = -0.132, chin = -0.174, neck = -0.245 } do
+		bands[label] = section(g, n, y, id)
+	end
+	return bands
+end
+-- Cross the two extremes of the cheek, jaw and neck controls. A smaller
+-- neck must not taper the cheek, and jaw edits must still move the mesh.
+local function variations(p, id, factor)
+	local reference = table.clone(p)
+	reference.baseMorph = p.morph
+	local shapes = {}
+	local maxDrift = 0
+	for index = 0, 7 do
+		local d = table.clone(p.morph)
+		d.cheek = if bit32.btest(index, 1) then 21 else 1
+		d.jaw = if bit32.btest(index, 2) then 21 else 1
+		d.neck = if bit32.btest(index, 4) then 21 else 1
+		local t = G.traits(1, d)
+		G.portrait(t, d, reference)
+		local near, wide = W.new(), W.new()
+		G.build(near, t, factor, false)
+		G.build(wide, t, factor, true)
+		local a, b = silhouette(near, 52, id), silhouette(wide, 18, id)
+		for name, band in a do
+			maxDrift = math.max(maxDrift, math.abs(1 - b[name].width / band.width))
+		end
+		shapes[index] = a
+		if index >= 4 then
+			local slim = shapes[index - 4]
+			assert(slim.neck.width < a.neck.width, id .. " neck control")
+			assert(math.abs(slim.cheek.width - a.cheek.width) < 0.001, id .. " cheek follows neck")
+		end
+		if bit32.btest(index, 2) then
+			assert(shapes[index - 2].jaw.width < a.jaw.width, id .. " jaw control")
+		end
+		if bit32.btest(index, 1) then
+			assert(shapes[index - 1].cheek.width < a.cheek.width, id .. " cheek control")
+		end
+	end
+	assert(maxDrift < 0.05, id .. " silhouette pop " .. maxDrift)
+	return { cases = 8, maxWidthDrift = maxDrift }
+end
 local function inspect(r, id)
 	local p = P.get(id)
 	local t = G.traits(1, p.morph)
@@ -34,8 +100,26 @@ local function inspect(r, id)
 		mouthToChin = (mouth - chin.Y) / width,
 		expressions = {},
 	}
+	local wide = W.new()
+	G.build(wide, t, factor, true)
+	summary.close = silhouette(g, 52, id)
+	summary.far = silhouette(wide, 18, id)
+	summary.variations = variations(p, id, factor)
 	local skin = W.new()
 	G.relief(skin, t, factor)
+	local details = W.new()
+	G.features(details, t, factor)
+	local colors = 0
+	for _, layer in { g, wide, skin, details } do
+		for i, point in layer.points do
+			local c = point.shade
+			if typeof(c) == "Color3" then
+				assert(math.min(c.R, c.G, c.B) >= 0 and math.max(c.R, c.G, c.B) <= 1, id .. " colour " .. i)
+				colors += 1
+			end
+		end
+	end
+	summary.colors = colors
 	local lips = {}
 	for _, point in skin.points do
 		if point.axis == "Levre" or point.axis == "Sourire" then

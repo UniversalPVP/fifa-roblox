@@ -1,0 +1,991 @@
+{
+  "version": "2.56.0",
+  "baseline": "eb96c2d",
+  "date": "2026-12-19",
+  "sha256": "AE8555A24505E0A90554C7149FF4B86D04FE3DA104CCDCE9082459E21A3898A0",
+  "validation": "Studio Windows local. Profil256 = témoin 2.55 + copie Essai pour les comparaisons. Final256 = copie de test du jeu compilé. Introduction terminée et titulaires présélectionnés seulement dans les copies de contrôle.",
+  "modules": {
+    "bench": [
+      "PortraitContours:true",
+      "FootballerFaceGeometry:true",
+      "FootballerFace:true"
+    ],
+    "match": [
+      "PortraitContours:true",
+      "FootballerFaceGeometry:true",
+      "FootballerFace:true"
+    ]
+  },
+  "roster": [
+    {
+      "number": 11,
+      "player": "Kaito Toriyama",
+      "key": "J1390649",
+      "slot": 11,
+      "loaded": true,
+      "match": true,
+      "club": "ENC",
+      "cut": 99
+    },
+    {
+      "number": 10,
+      "player": "Mario Montel",
+      "key": "J342229",
+      "slot": 10,
+      "loaded": true,
+      "match": true,
+      "club": "ENC",
+      "cut": 57
+    },
+    {
+      "number": 9,
+      "player": "Vasco Torreira",
+      "key": "S137-07",
+      "slot": 9,
+      "loaded": true,
+      "match": true,
+      "club": "POR",
+      "cut": 34
+    },
+    {
+      "number": 10,
+      "player": "Joe Barlow",
+      "key": "J418560",
+      "slot": 10,
+      "loaded": true,
+      "match": true,
+      "club": "WES",
+      "cut": 106
+    }
+  ],
+  "before": [
+    {
+      "chinY": -0.21537812054157257,
+      "eyeToChin": 0.6929791881217615,
+      "id": "J1390649",
+      "variations": {
+        "cases": 8,
+        "maxWidthDrift": 0.01883084369034338
+      },
+      "expressions": {
+        "disappointed": {
+          "gap": 0.0020106414007022982,
+          "checks": 493
+        },
+        "satisfied": {
+          "gap": 0.0071912012808025005,
+          "checks": 493
+        },
+        "focus": {
+          "gap": 0.0005304813385009766,
+          "checks": 493
+        },
+        "protest": {
+          "gap": 0.011261641755700103,
+          "checks": 493
+        },
+        "effort": {
+          "gap": 0.009041401594877235,
+          "checks": 493
+        }
+      },
+      "faceWidth": 0.3245181441307068,
+      "far": {
+        "jaw": {
+          "depth": 0.39746445417404175,
+          "width": 0.24509567767381668
+        },
+        "cheek": {
+          "depth": 0.44388246536254883,
+          "width": 0.27453169226646423
+        },
+        "cheekbone": {
+          "depth": 0.45698264241218567,
+          "width": 0.30422258377075195
+        },
+        "neck": {
+          "depth": 0.276366151869297,
+          "width": 0.22704771161079407
+        },
+        "chin": {
+          "depth": 0.3862703889608383,
+          "width": 0.2213171422481537
+        }
+      },
+      "close": {
+        "jaw": {
+          "depth": 0.3968189060688019,
+          "width": 0.2451307699084282
+        },
+        "cheek": {
+          "depth": 0.4356829822063446,
+          "width": 0.27441583573818207
+        },
+        "cheekbone": {
+          "depth": 0.4557330459356308,
+          "width": 0.3052987903356552
+        },
+        "neck": {
+          "depth": 0.28060996532440186,
+          "width": 0.22979192435741425
+        },
+        "chin": {
+          "depth": 0.38237668573856354,
+          "width": 0.22496313601732254
+        }
+      },
+      "mouthToChin": 0.2954570897184339
+    },
+    {
+      "chinY": -0.21723246574401855,
+      "eyeToChin": 0.6579239332662491,
+      "id": "J342229",
+      "variations": {
+        "cases": 8,
+        "maxWidthDrift": 0.020088100538646625
+      },
+      "expressions": {
+        "disappointed": {
+          "gap": 0.0019358822396290803,
+          "checks": 493
+        },
+        "satisfied": {
+          "gap": 0.007116441988369748,
+          "checks": 493
+        },
+        "focus": {
+          "gap": 0.00045572221279144287,
+          "checks": 493
+        },
+        "protest": {
+          "gap": 0.011186882372845208,
+          "checks": 493
+        },
+        "effort": {
+          "gap": 0.00896664226355054,
+          "checks": 493
+        }
+      },
+      "faceWidth": 0.33677276968955994,
+      "far": {
+        "jaw": {
+          "depth": 0.3931399881839752,
+          "width": 0.2683996111154556
+        },
+        "cheek": {
+          "depth": 0.43820543587207794,
+          "width": 0.2970210015773773
+        },
+        "cheekbone": {
+          "depth": 0.4542252719402313,
+          "width": 0.3244796246290207
+        },
+        "neck": {
+          "depth": 0.2760520651936531,
+          "width": 0.2380845695734024
+        },
+        "chin": {
+          "depth": 0.3829059302806854,
+          "width": 0.23774483799934387
+        }
+      },
+      "close": {
+        "jaw": {
+          "depth": 0.3918384462594986,
+          "width": 0.2677736282348633
+        },
+        "cheek": {
+          "depth": 0.4325554221868515,
+          "width": 0.29686103761196136
+        },
+        "cheekbone": {
+          "depth": 0.45366837084293365,
+          "width": 0.3252760320901871
+        },
+        "neck": {
+          "depth": 0.28073469549417496,
+          "width": 0.24135138094425201
+        },
+        "chin": {
+          "depth": 0.3790447860956192,
+          "width": 0.241849847137928
+        }
+      },
+      "mouthToChin": 0.28460547976990536
+    },
+    {
+      "chinY": -0.21881665289402008,
+      "eyeToChin": 0.7020964547565113,
+      "id": "S137-07",
+      "variations": {
+        "cases": 8,
+        "maxWidthDrift": 0.02121005842506285
+      },
+      "expressions": {
+        "disappointed": {
+          "gap": 0.002065373365767287,
+          "checks": 493
+        },
+        "satisfied": {
+          "gap": 0.007245933245867503,
+          "checks": 493
+        },
+        "focus": {
+          "gap": 0.000585213303565979,
+          "checks": 493
+        },
+        "protest": {
+          "gap": 0.011316373720765105,
+          "checks": 493
+        },
+        "effort": {
+          "gap": 0.009096133559942238,
+          "checks": 493
+        }
+      },
+      "faceWidth": 0.325837641954422,
+      "far": {
+        "jaw": {
+          "depth": 0.4008045047521591,
+          "width": 0.27499279379844666
+        },
+        "cheek": {
+          "depth": 0.44971808791160583,
+          "width": 0.298695832490921
+        },
+        "cheekbone": {
+          "depth": 0.46117521822452545,
+          "width": 0.3191313147544861
+        },
+        "neck": {
+          "depth": 0.2789048030972481,
+          "width": 0.24325881898403168
+        },
+        "chin": {
+          "depth": 0.39118921756744385,
+          "width": 0.242167666554451
+        }
+      },
+      "close": {
+        "jaw": {
+          "depth": 0.40087829530239105,
+          "width": 0.2750162184238434
+        },
+        "cheek": {
+          "depth": 0.4433068335056305,
+          "width": 0.2990858256816864
+        },
+        "cheekbone": {
+          "depth": 0.46055614948272705,
+          "width": 0.3200298398733139
+        },
+        "neck": {
+          "depth": 0.28373464941978455,
+          "width": 0.24638427793979645
+        },
+        "chin": {
+          "depth": 0.387237548828125,
+          "width": 0.24700221419334412
+        }
+      },
+      "mouthToChin": 0.2952338164782316
+    },
+    {
+      "chinY": -0.2225208878517151,
+      "eyeToChin": 0.6579630758331937,
+      "id": "J418560",
+      "variations": {
+        "cases": 8,
+        "maxWidthDrift": 0.020509632875520323
+      },
+      "expressions": {
+        "disappointed": {
+          "gap": 0.002079946721459558,
+          "checks": 493
+        },
+        "satisfied": {
+          "gap": 0.007260506253086552,
+          "checks": 493
+        },
+        "focus": {
+          "gap": 0.000599786639213562,
+          "checks": 493
+        },
+        "protest": {
+          "gap": 0.011330946101146044,
+          "checks": 493
+        },
+        "effort": {
+          "gap": 0.009110706734011015,
+          "checks": 493
+        }
+      },
+      "faceWidth": 0.35594138503074646,
+      "far": {
+        "jaw": {
+          "depth": 0.39711302518844604,
+          "width": 0.2824057936668396
+        },
+        "cheek": {
+          "depth": 0.4395182281732559,
+          "width": 0.31191204488277435
+        },
+        "cheekbone": {
+          "depth": 0.4647381603717804,
+          "width": 0.34030961990356445
+        },
+        "neck": {
+          "depth": 0.2780526876449585,
+          "width": 0.24902278184890747
+        },
+        "chin": {
+          "depth": 0.38678254187107086,
+          "width": 0.24946196377277374
+        }
+      },
+      "close": {
+        "jaw": {
+          "depth": 0.397343710064888,
+          "width": 0.283677339553833
+        },
+        "cheek": {
+          "depth": 0.4292795956134796,
+          "width": 0.3128070831298828
+        },
+        "cheekbone": {
+          "depth": 0.4647270441055298,
+          "width": 0.34178900718688965
+        },
+        "neck": {
+          "depth": 0.2831975668668747,
+          "width": 0.25235140323638916
+        },
+        "chin": {
+          "depth": 0.3820997029542923,
+          "width": 0.2541883736848831
+        }
+      },
+      "mouthToChin": 0.27048202561228113
+    }
+  ],
+  "after": [
+    {
+      "chinY": -0.2171487659215927,
+      "eyeToChin": 0.6985690491147236,
+      "id": "J1390649",
+      "variations": {
+        "cases": 8,
+        "maxWidthDrift": 0.019989393154406065
+      },
+      "expressions": {
+        "disappointed": {
+          "gap": 0.0022282281564548617,
+          "checks": 493
+        },
+        "satisfied": {
+          "gap": 0.007408788036555064,
+          "checks": 493
+        },
+        "focus": {
+          "gap": 0.00074806809425354,
+          "checks": 493
+        },
+        "protest": {
+          "gap": 0.011479228511452666,
+          "checks": 493
+        },
+        "effort": {
+          "gap": 0.009258988350629799,
+          "checks": 493
+        }
+      },
+      "faceWidth": 0.3244560658931732,
+      "colors": 4454,
+      "far": {
+        "jaw": {
+          "depth": 0.3973335325717926,
+          "width": 0.22932055592536926
+        },
+        "cheek": {
+          "depth": 0.4450437128543854,
+          "width": 0.25580625236034393
+        },
+        "cheekbone": {
+          "depth": 0.457753986120224,
+          "width": 0.28797447681427
+        },
+        "neck": {
+          "depth": 0.25814905017614365,
+          "width": 0.19747713208198547
+        },
+        "chin": {
+          "depth": 0.3812435269355774,
+          "width": 0.2022232711315155
+        }
+      },
+      "close": {
+        "jaw": {
+          "depth": 0.39652034640312195,
+          "width": 0.23126911371946335
+        },
+        "cheek": {
+          "depth": 0.4370946139097214,
+          "width": 0.25851064920425415
+        },
+        "cheekbone": {
+          "depth": 0.4564890116453171,
+          "width": 0.2937285304069519
+        },
+        "neck": {
+          "depth": 0.26260289549827576,
+          "width": 0.19868549704551697
+        },
+        "chin": {
+          "depth": 0.37698255479335785,
+          "width": 0.20534354448318481
+        }
+      },
+      "mouthToChin": 0.30468984440897484
+    },
+    {
+      "chinY": -0.22072733938694,
+      "eyeToChin": 0.6714391150436104,
+      "id": "J342229",
+      "variations": {
+        "cases": 8,
+        "maxWidthDrift": 0.017932744203026263
+      },
+      "expressions": {
+        "disappointed": {
+          "gap": 0.002121565609265616,
+          "checks": 493
+        },
+        "satisfied": {
+          "gap": 0.007302125358006284,
+          "checks": 493
+        },
+        "focus": {
+          "gap": 0.0006414055824279785,
+          "checks": 493
+        },
+        "protest": {
+          "gap": 0.011372565742481744,
+          "checks": 493
+        },
+        "effort": {
+          "gap": 0.009152325633187075,
+          "checks": 493
+        }
+      },
+      "faceWidth": 0.3351990282535553,
+      "colors": 4454,
+      "far": {
+        "jaw": {
+          "depth": 0.3958371728658676,
+          "width": 0.25260378420352936
+        },
+        "cheek": {
+          "depth": 0.44157785177230835,
+          "width": 0.27697180211544037
+        },
+        "cheekbone": {
+          "depth": 0.45767179131507874,
+          "width": 0.30753497779369354
+        },
+        "neck": {
+          "depth": 0.25926870107650757,
+          "width": 0.2060212939977646
+        },
+        "chin": {
+          "depth": 0.38012367486953735,
+          "width": 0.21750785410404205
+        }
+      },
+      "close": {
+        "jaw": {
+          "depth": 0.3945261389017105,
+          "width": 0.2525996267795563
+        },
+        "cheek": {
+          "depth": 0.4356737732887268,
+          "width": 0.2790331691503525
+        },
+        "cheekbone": {
+          "depth": 0.45702405273914337,
+          "width": 0.31301599740982056
+        },
+        "neck": {
+          "depth": 0.2649231553077698,
+          "width": 0.2074948102235794
+        },
+        "chin": {
+          "depth": 0.37502357363700867,
+          "width": 0.22034936398267746
+        }
+      },
+      "mouthToChin": 0.2948214624998655
+    },
+    {
+      "chinY": -0.22588199377059937,
+      "eyeToChin": 0.7329507984486453,
+      "id": "S137-07",
+      "variations": {
+        "cases": 8,
+        "maxWidthDrift": 0.015341030087311025
+      },
+      "expressions": {
+        "disappointed": {
+          "gap": 0.0023041793750599032,
+          "checks": 493
+        },
+        "satisfied": {
+          "gap": 0.0074847392551601055,
+          "checks": 493
+        },
+        "focus": {
+          "gap": 0.0008240193128585815,
+          "checks": 493
+        },
+        "protest": {
+          "gap": 0.011555179730057707,
+          "checks": 493
+        },
+        "effort": {
+          "gap": 0.00933493956923484,
+          "checks": 493
+        }
+      },
+      "faceWidth": 0.32176074385643005,
+      "colors": 4454,
+      "far": {
+        "jaw": {
+          "depth": 0.39989806711673737,
+          "width": 0.2637426108121872
+        },
+        "cheek": {
+          "depth": 0.4513705223798752,
+          "width": 0.27796752750873566
+        },
+        "cheekbone": {
+          "depth": 0.46256668865680695,
+          "width": 0.30293071269989014
+        },
+        "neck": {
+          "depth": 0.26453882455825806,
+          "width": 0.20698241889476776
+        },
+        "chin": {
+          "depth": 0.3874300867319107,
+          "width": 0.22377264499664307
+        }
+      },
+      "close": {
+        "jaw": {
+          "depth": 0.3997371792793274,
+          "width": 0.26325729489326477
+        },
+        "cheek": {
+          "depth": 0.4448533356189728,
+          "width": 0.28093360364437103
+        },
+        "cheekbone": {
+          "depth": 0.4619466960430145,
+          "width": 0.3076452612876892
+        },
+        "neck": {
+          "depth": 0.27541546523571014,
+          "width": 0.2079748809337616
+        },
+        "chin": {
+          "depth": 0.3822798579931259,
+          "width": 0.2268775776028633
+        }
+      },
+      "mouthToChin": 0.32712951670722146
+    },
+    {
+      "chinY": -0.2278878390789032,
+      "eyeToChin": 0.6766491422068635,
+      "id": "J418560",
+      "variations": {
+        "cases": 8,
+        "maxWidthDrift": 0.023405355485149215
+      },
+      "expressions": {
+        "disappointed": {
+          "gap": 0.002326039398575952,
+          "checks": 493
+        },
+        "satisfied": {
+          "gap": 0.007506598930202946,
+          "checks": 493
+        },
+        "focus": {
+          "gap": 0.0008458793163299561,
+          "checks": 493
+        },
+        "protest": {
+          "gap": 0.011577038778262438,
+          "checks": 493
+        },
+        "effort": {
+          "gap": 0.009356799411127409,
+          "checks": 493
+        }
+      },
+      "faceWidth": 0.35404351353645325,
+      "colors": 4454,
+      "far": {
+        "jaw": {
+          "depth": 0.3966561406850815,
+          "width": 0.2610006183385849
+        },
+        "cheek": {
+          "depth": 0.4395534545183182,
+          "width": 0.28678569197654724
+        },
+        "cheekbone": {
+          "depth": 0.4648262858390808,
+          "width": 0.3184254616498947
+        },
+        "neck": {
+          "depth": 0.2610349655151367,
+          "width": 0.21459293365478516
+        },
+        "chin": {
+          "depth": 0.3811902403831482,
+          "width": 0.2264169603586197
+        }
+      },
+      "close": {
+        "jaw": {
+          "depth": 0.39708559215068817,
+          "width": 0.26263855397701263
+        },
+        "cheek": {
+          "depth": 0.42904891073703766,
+          "width": 0.29138806462287903
+        },
+        "cheekbone": {
+          "depth": 0.464816689491272,
+          "width": 0.3258632719516754
+        },
+        "neck": {
+          "depth": 0.27246472984552383,
+          "width": 0.2159905880689621
+        },
+        "chin": {
+          "depth": 0.3766840100288391,
+          "width": 0.22971077263355255
+        }
+      },
+      "mouthToChin": 0.28131504514959893
+    }
+  ],
+  "widthChangesPercent": [
+    {
+      "id": "J1390649",
+      "cheekbone": -3.8,
+      "cheek": -5.8,
+      "jaw": -5.7,
+      "chin": -8.7,
+      "neck": -13.5
+    },
+    {
+      "id": "J342229",
+      "cheekbone": -3.8,
+      "cheek": -6,
+      "jaw": -5.7,
+      "chin": -8.9,
+      "neck": -14
+    },
+    {
+      "id": "S137-07",
+      "cheekbone": -3.9,
+      "cheek": -6.1,
+      "jaw": -4.3,
+      "chin": -8.1,
+      "neck": -15.6
+    },
+    {
+      "id": "J418560",
+      "cheekbone": -4.7,
+      "cheek": -6.8,
+      "jaw": -7.4,
+      "chin": -9.6,
+      "neck": -14.4
+    }
+  ],
+  "seams": {
+    "players": [
+      {
+        "player": "Kaito Toriyama",
+        "key": "J1390649",
+        "far": 288,
+        "hair": 17058,
+        "near": 2392
+      },
+      {
+        "player": "Mario Montel",
+        "key": "J342229",
+        "far": 288,
+        "hair": 2340,
+        "near": 2392
+      },
+      {
+        "player": "Vasco Torreira",
+        "key": "S137-07",
+        "far": 288,
+        "hair": 5168,
+        "near": 2340
+      },
+      {
+        "player": "Joe Barlow",
+        "key": "J418560",
+        "far": 288,
+        "hair": 7513,
+        "near": 2340
+      }
+    ],
+    "control": "Ryan Harlock",
+    "broken": 0,
+    "samples": 976,
+    "maximumAngleError": 0
+  },
+  "geometry": {
+    "fixture": "17 vs 9 / 4-3-3. Deux onze assemblés séquentiellement, détail des maillages. Ne mesure pas les FPS.",
+    "before": {
+      "elapsed": 4.922289099999034,
+      "total": 481269,
+      "n": 438,
+      "failed": 0,
+      "arms": 29920,
+      "boots": 20768,
+      "wide": 202556,
+      "hair": 9652
+    },
+    "after": {
+      "elapsed": 4.387151700000686,
+      "total": 481277,
+      "n": 438,
+      "failed": 0,
+      "arms": 29920,
+      "boots": 20768,
+      "wide": 202556,
+      "hair": 9652
+    }
+  },
+  "relief": {
+    "minDelta": 0.0013699978590011597,
+    "pairs": 20,
+    "steps": 420,
+    "rejected": 200,
+    "recipes": 3566
+  },
+  "media": {
+    "comparisons": 16,
+    "onPitch": 5,
+    "clipsSeconds": [
+      22.37,
+      11
+    ]
+  },
+  "discarded": {
+    "actors": 22,
+    "neck": 0.000023205122488434426,
+    "wrong": 0,
+    "frames": 1491,
+    "first": [],
+    "bad": [],
+    "seen": {
+      "?": 22,
+      "Goal": 13948,
+      "Kickoff": 18832
+    },
+    "broken": 0,
+    "calc": 32802,
+    "skull": 0.0927075445652008,
+    "hair": 0.16997213661670685
+  },
+  "neck": {
+    "durationSecondsPerRun": 10,
+    "fixture": "ENC-WES",
+    "result": {
+      "actors": 22,
+      "neck": 0.00011249340604990721,
+      "wrong": 0,
+      "frames": 1333,
+      "first": [],
+      "bad": [],
+      "seen": {
+        "Kickoff": 9328,
+        "Goal": 15114,
+        "?": 154,
+        "Playing": 4730
+      },
+      "broken": 0,
+      "calc": 29326,
+      "skull": 0.09270820021629333,
+      "hair": 0.16997341811656952
+    },
+    "otherFixture": "ENC-POR",
+    "second": {
+      "actors": 22,
+      "neck": 0.00011649401130853221,
+      "wrong": 0,
+      "frames": 1220,
+      "first": [],
+      "bad": [],
+      "seen": {
+        "Goal": 8514,
+        "?": 132,
+        "Playing": 18194
+      },
+      "broken": 0,
+      "calc": 26840,
+      "skull": 0.09077546000480652,
+      "hair": 0.147058367729187
+    },
+    "excluded": "Première prise ENC-WES sans phase Playing. Seulement but et engagement. Voir discarded."
+  },
+  "wide": {
+    "first": {
+      "A10": {
+        "close": 1,
+        "collar": "0, 0, 0, 0.994608045, 0, -0.103705309, 0, 1, 0, 0.103705309, 0, 0.994608045",
+        "hair": 7513,
+        "key": "J418560",
+        "far": 0,
+        "wideHead": 644,
+        "wideHair": 602,
+        "skin": 5176,
+        "texture": -7
+      },
+      "H11": {
+        "close": 1,
+        "collar": "0, 0, 0, 0.994554162, 0, -0.104221143, 0, 1, 0, 0.104221143, 0, 0.994554162",
+        "hair": 17058,
+        "key": "J1390649",
+        "far": 0,
+        "wideHead": 644,
+        "wideHair": 1342,
+        "skin": 5176,
+        "texture": -8
+      },
+      "H10": {
+        "close": 1,
+        "collar": "0, 0, 0, 0.999801219, 0, 0.0199393947, -0, 1, 0, -0.0199393947, -0, 0.999801219",
+        "hair": 2340,
+        "key": "J342229",
+        "far": 0,
+        "wideHead": 644,
+        "wideHair": 406,
+        "skin": 5188,
+        "texture": -5
+      }
+    },
+    "second": {
+      "A09": {
+        "close": 1,
+        "collar": "0, 0, 0, 0.999985695, 0, -0.00535194576, 0, 1, 0, 0.00535194576, 0, 0.999985695",
+        "hair": 5168,
+        "key": "S137-07",
+        "far": 0,
+        "wideHead": 644,
+        "wideHair": 404,
+        "skin": 5176,
+        "texture": -6
+      },
+      "H11": {
+        "close": 1,
+        "collar": "0, 0, 0, 0.998776734, 0, 0.0494473837, -0, 1, 0, -0.0494473837, -0, 0.998776734",
+        "hair": 17058,
+        "key": "J1390649",
+        "far": 0,
+        "wideHead": 644,
+        "wideHair": 1342,
+        "skin": 5176,
+        "texture": -8
+      },
+      "H10": {
+        "close": 1,
+        "collar": "0, 0, 0, 0.999740303, 0, 0.0227875318, -0, 1, 0, -0.0227875318, -0, 0.999740303",
+        "hair": 2340,
+        "key": "J342229",
+        "far": 0,
+        "wideHead": 644,
+        "wideHair": 406,
+        "skin": 5188,
+        "texture": -5
+      }
+    }
+  },
+  "close": {
+    "A09": {
+      "close": 0,
+      "collar": "0, 0, 0, 0.994995296, 0, -0.0999219865, 0, 1, 0, 0.0999219865, 0, 0.994995296",
+      "hair": 5168,
+      "key": "S137-07",
+      "far": 1,
+      "wideHead": 644,
+      "wideHair": 404,
+      "skin": 5176,
+      "texture": -6
+    },
+    "A10": {
+      "close": 0,
+      "collar": "0, 0, 0, 0.995588422, -0.00381397456, -0.0937564373, 7.74860382e-07, 0.999173999, -0.0406375676, 0.0938338935, 0.0404581428, 0.994765878",
+      "hair": 7513,
+      "key": "J418560",
+      "far": 1,
+      "wideHead": 644,
+      "wideHair": 602,
+      "skin": 5176,
+      "texture": -7
+    },
+    "H10": {
+      "close": 0,
+      "collar": "0, 0, 0, 0.999127209, 0, 0.0417707376, -0, 1, 0, -0.0417707376, -0, 0.999127209",
+      "hair": 2340,
+      "key": "J342229",
+      "far": 1,
+      "wideHead": 644,
+      "wideHair": 406,
+      "skin": 5188,
+      "texture": -5
+    },
+    "H11": {
+      "close": 0,
+      "collar": "0, 0, 0, 0.998049617, -0.00239518657, -0.0623799562, 2.09622085e-05, 0.999276698, -0.0380335264, 0.0624258518, 0.0379580557, 0.997327507",
+      "hair": 17058,
+      "key": "J1390649",
+      "far": 1,
+      "wideHead": 644,
+      "wideHair": 1342,
+      "skin": 5176,
+      "texture": -8
+    }
+  },
+  "replayClones": {
+    "expressions": 110,
+    "blink": 22,
+    "inset": 22,
+    "full": 22
+  },
+  "identity": {
+    "redo": true,
+    "zone": true,
+    "hair1": 0.4101598858833313,
+    "slots": 3744,
+    "generic": 309,
+    "hair2": 0.4433358907699585,
+    "undo": true,
+    "appearance": true,
+    "isolated": true
+  },
+  "clientWarningsAndErrors": [
+    [],
+    []
+  ],
+  "checkSame": true
+}

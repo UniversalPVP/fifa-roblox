@@ -1,5 +1,34 @@
 # Rapport de tests
 
+## Version 2.56.0 · Joues, mâchoire et cou · 19 décembre 2026
+
+### Changements et mesures
+
+La surface qui reliait la tempe à la mâchoire remplissait le creux de la joue. La nouvelle géométrie sépare pommette, creux de joue, angle mandibulaire, menton et cou. Chaque portrait a ses propres réglages pour le relief latéral, les paupières, les sourcils, le nez et la bouche. Le premier essai créait des ombres trop creusées. Les déplacements ont été adoucis après examen de trois quarts. La texture de peau porte une légère barbe naissante sur trois des visages. Le grain disparaît avant la zone comprimée sous le menton. Le coin supérieur de l'œil produisait 16 avertissements de couleur. Le calcul du cumul des ombres a été corrigé puis testé à nouveau.
+
+| Largeur face à la version 2.55 | Pommettes | Joues | Mâchoire | Menton | Cou |
+|---|---:|---:|---:|---:|---:|
+| Kaito Toriyama | −3,8 % | −5,8 % | −5,7 % | −8,7 % | −13,5 % |
+| Mario Montel | −3,8 % | −6,0 % | −5,7 % | −8,9 % | −14,0 % |
+| Vasco Torreira | −3,9 % | −6,1 % | −4,3 % | −8,1 % | −15,6 % |
+| Joe Barlow | −4,7 % | −6,8 % | −7,4 % | −9,6 % | −14,4 % |
+
+Mesures de la surface au repos dans son repère local, en excluant les oreilles et les cheveux. Les cinq plans de coupe sont identiques entre les deux versions. Ces chiffres décrivent le modèle, sans mesurer la ressemblance avec une personne.
+
+### Contrôles dans Studio sur PC
+
+- Capture de chaque portrait de face, de trois quarts, de profil et de dos en comparaison avec eb96c2d. Film de 22 secondes, rotation et expressions. Rendu de près encore stylisé, surtout les yeux et les contours des lèvres. Les identités restent fictives.
+- Quatre bons titulaires chargés sans modèle de secours. Cinq expressions vérifiées pour chacun. Les 17 816 couleurs de sommet examinées sont dans la plage attendue. Aucune dérive d'orientation sur les 976 mesures du cou sur modèles et clones.
+- Trente-deux combinaisons extrêmes des commandes de joue, de mâchoire et de cou contrôlées sur le maillage. Écart maximal de largeur de 2,35 % ou moins entre les deux niveaux de détail dans ces essais. Le changement de largeur du cou reste indépendant du volume des joues.
+- Deux onze ENC et WES construits successivement dans chaque version. 438 éléments de maillage dans les deux cas. Total hors détails des portraits inchangé à 202 556 triangles. Toutes couches comptées, 481 277 contre 481 269. Ces chiffres ne mesurent pas les performances sur mobile.
+- Deux extraits lancés par Continuer puis Jouer, coup d'envoi à la souris puis retour par Pause et Retour. Seuls les choix initiaux des équipes et le statut du tutoriel étaient préparés dans la copie locale. Les quatre joueurs ont été vus dans la caméra de télévision puis avec une caméra de contrôle rapprochée. Les modèles détaillés ont pris le relais. Les mesures de largeur prises sur la construction finale correspondent aux comparatifs.
+- Le premier relevé ENC–WES ne contenait que les phases de but et d'engagement. Il a été exclu des tests en jeu actif. Deux fenêtres valides de dix secondes ont ensuite été relevées, une par rencontre (ENC–WES et ENC–POR), avec jeu actif et interruptions. 2 553 images sur 22 joueurs, soit 56 166 contrôles sans rupture au seuil du test ni désaccord de visibilité du maillot et de la tête. Les journaux clients des deux essais finaux sont exempts d'erreur et d'avertissement.
+- Vérification des copies de replay hors scène (22 rapprochées, 22 vignettes, 22 clignements et 110 poses), de l'éditeur et des contrôles de compatibilité des données. 3 566 recettes lues, 3 744 emplacements vérifiés. Compilation Luau, Selene, StyLua et deux constructions Rojo. Résultats détaillés dans `tests/results/studio-2.56.0.json`.
+
+### Limites
+
+Seuls les quatre portraits pilotes ont fait l'objet d'une comparaison visuelle. Les tests de données ne valident pas la ressemblance du catalogue. Extraits de matchs sur PC, sans test de match intégral, de lecture complète d'un replay, de téléphone physique ou de reconnexion à un serveur publié. Les clips sont muets. Les angles rapprochés de contrôle ne changent pas la caméra de jeu.
+
 ## Version 2.55.0 · Portraits de face · 19 décembre 2026
 
 ### Ce qui change

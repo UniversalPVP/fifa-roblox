@@ -1,4 +1,4 @@
--- Client Studio de comparaison. PleinAxe 2.54 à gauche et copie locale des modules 2.55 dans Essai à droite.
+-- Client Studio de comparaison. PleinAxe 2.55 à gauche et copie locale des modules 2.56 dans Essai à droite.
 local rs, run = game.ReplicatedStorage, game:GetService("RunService")
 local gui = game.Players.LocalPlayer.PlayerGui
 if workspace:FindFirstChild("Etude") then
@@ -51,7 +51,7 @@ local versions = {
 	rs.PleinAxe,
 	rs:WaitForChild("Essai"),
 }
-for k, str in { "AVANT    /    2.54", "APRÈS    /    2.55" } do
+for k, str in { "AVANT    /    2.55", "APRÈS    /    2.56" } do
 	local l = Instance.new("TextLabel")
 	l.Parent = label
 	l.Text = str

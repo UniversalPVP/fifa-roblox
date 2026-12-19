@@ -73,6 +73,11 @@ local function closeFade(style)
 			line = 0.197 + 0.012 * math.sin(5 * a) - 0.168 * temple - 0.197 * nape
 			spread = 0.033 + 0.111 * side + 0.078 * nape
 		end
+		-- Measured in the cylindrical skin chart. The growth line climbs
+		-- towards the ear while the skin under the chin fades out.
+		local density = if style == -8 then 1.1 elseif style == -5 then 0.67 elseif style == -6 then 0.21 else 0
+		local edge = -0.323 + 0.117 * math.clamp((a - 0.26) / 1.07, 0, 1)
+		local chin = -0.343 + 0.066 * math.clamp((a - 0.19) / 1.13, 0, 1)
 		local u = math.clamp(math.floor(104 + math.sin(math.min(a, 1.56)) * 76), 0, 207)
 		for j = 0, h - 1 do
 			local y = (0.5 - (j + 0.5) / h) * 0.86
@@ -101,6 +106,20 @@ local function closeFade(style)
 				gate = gate * gate * (3 - 2 * gate)
 				skin -= gate * (beard * (4 + 9 * grain ^ 4) + lid * 10 - pores)
 				warm = math.clamp(warm + gate * (blush * (8 + 5 * patches) + lid * 3), 0, 30)
+			end
+			if density > 0 and y < -0.152 and y > -0.39 and a < 1.53 then
+				local lower = math.clamp((y - chin) / 0.035, 0, 1)
+				lower = lower * lower * (3 - 2 * lower)
+				local upper = math.clamp((edge + 0.066 - y) / 0.085, 0, 1)
+				local hairs = lower * upper * math.clamp((1.53 - a) * 3.2, 0, 1)
+				local moustache = math.exp(-((y + 0.196 + 0.037 * a) / 0.017) ^ 2)
+					* math.clamp((0.36 - a) * 8, 0, 1)
+				local strength = density * math.max(hairs, 0.51 * moustache)
+				-- Stop the dots above the compressed underside of the chin.
+				-- Retain a continuous low-frequency tone below it.
+				local dots = math.clamp((y + 0.323) * 30, 0, 1)
+				skin -= strength * (24 + (84 * grain ^ 5 + 19 * fine) * dots)
+				warm = math.max(0, warm - strength * 6)
 			end
 			local shade = math.clamp(
 				skin * (1 - d)
@@ -558,7 +577,7 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 				and not traits.bare
 				and style == 57
 			then -5
-			elseif collar and not traits.bare then (if style == 106 then -7 else -6)
+			elseif collar and not traits.bare then (if style == 106 then -7 elseif style == 99 then -8 else -6)
 			elseif d then 4 + beard + 4 * (d.stache - 1) + 12 * (d.marks - 1)
 			else beard
 	)

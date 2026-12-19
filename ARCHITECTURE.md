@@ -1,5 +1,11 @@
 # Architecture
 
+## Volumes latéraux des portraits · 2.56.0
+
+Les quatre profils de `PortraitContours` contiennent les mesures de creux de joue, la hauteur du relief de la pommette, les retraits du menton et du cou et la saillie de la mandibule. Les déplacements dans `planes` utilisent les coordonnées après mise à l'échelle de la tête, avant le calcul des normales. La zone du col, l'attache au torse et les bords animés des lèvres et des paupières gardent leurs repères. La correction est effectuée à la création du maillage dans les deux niveaux de détail. Elle ne s'exécute pas à chaque image. La barbe naissante utilise la texture de peau mise en cache. Sa composante granuleuse disparaît avant la zone comprimée sous le menton.
+
+Pour surveiller une série, `tests/studio-portrait-proportions.luau` mesure cinq sections horizontales sur les arêtes longitudinales des deux maillages. Le test croise huit combinaisons extrêmes des curseurs de cou, de joue et de mâchoire, compare les niveaux de détail, contrôle les couleurs et simule cinq expressions. Le seuil de 5 % surveille la différence de largeur entre les modèles proche et lointain d'une même personne. La validation de la ressemblance reste visuelle. Garder les anciennes mesures et comparer chaque identité à sa propre référence.
+
 ## Visage et expressions · 2.55.0
 
 Les quatre fiches de `PortraitContours` dissocient le relèvement du menton, le volume latéral de la mandibule, le pavillon de l'oreille et les commissures. Dans `FootballerFaceGeometry`, le lissage pondéré par la longueur des segments intervient avant la couture et le calcul des normales. Il conserve les points de la nuque, les repères centraux et les poids de l'attache au torse. Le pavillon rejoint la couche de peau proche, avec ses propres couleurs de sommet. Le grain du visage se fond avant les limites de la projection et la zone comprimée du cou. La coiffure attachée emploie la même projection sans dégradé rasé.
