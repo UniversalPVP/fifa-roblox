@@ -1,5 +1,48 @@
 # Rapport de tests
 
+## Version 2.68.0 · Portrait pilote J1004725 · 20 décembre 2026
+
+**Périmètre.** Les essais artistiques concernent William Gomes. La vue de trois quarts fournie guide les volumes du front, des cheveux, du nez, des lèvres et du menton. Les profils et la nuque sont interprétés. Les quatre captures du jeu de référence montrent d’autres joueurs et servent à comparer le détail des mèches et le comportement de la peau à la lumière. La ressemblance et la qualité photoréaliste restent à valider avant généralisation.
+
+### Construction et corrections
+
+- Au-dessus de l’oreille, la 2.67 présentait une bande sombre régulière. La coupe proche suit les triangles du crâne. Elle combine une base moins brillante, 113 groupes de mèches, des fibres fines ajourées et 142 petites implantations sur la bordure. Le dégradé reprend la même ligne sur la peau. La nuque utilise une continuité de la texture au passage de la couture.
+- Les essais successifs dans Studio ont révélé un grain trop fort, une tache sous la nuque et des stries parallèles au sommet. Correction des coordonnées du col et des tempes, réduction du contraste des pores et séparation des reflets des mèches et de la couche inférieure. Les fibres ajourées restent masquées tant que la texture se prépare.
+- La tête proche utilise une carte de couleur à couverture partielle, des normales et une rugosité locales. La couche mobile des paupières et des lèvres partage les trois cartes de peau de 896 × 480. Les deux couches de cheveux partagent trois cartes de 1 024 × 448. Les six cartes occupent environ 10,17 Mio en RGBA brut, hors copies, mémoire de travail et filtrage. Leur calcul initial est fractionné et mutualisé par client.
+- Nouvelles sections du nez et du contour des yeux, lobe mieux ancré, atténuation des ombres de joue, paupières articulées, iris, cils, moustache, bouc, sillons des lèvres et sourcils repris. La tête proche passe de 32 070 à 36 350 triangles. La coupe seule passe à 18 947, dont 4 348 pour les fibres.
+- Le passage par la recherche de l’Atelier révélait une régression invisible sur le banc. Une fiche intacte y activait le modèle paramétrique à 6 608 triangles de peau. Correction de la distinction entre portrait d’origine, essai d’une autre coupe et édition de la morphologie. Une modification réelle des traits continue d’utiliser la base éditable.
+
+### Vérifications visuelles et en mouvement
+
+- Dans la galerie lancée en Play, recherche J1004725 par clic et clavier, face, profil, dos, suppression puis rétablissement de la pilosité, coupe suivante, comparaison et annulation. La peau reste à 7 356 triangles et conserve son relief. La coupe opaque passe de 14 599 à 7 720 triangles puis revient à 14 599.
+- Quatorze comparaisons 2.67 et 2.68 au même cadrage, dont soleil, ombre et projecteurs. Trois prises de la vue frontale après reconstruction, changement de lumière et retour au cadrage donnent des fichiers identiques. Une rotation de dix secondes couvre quatre expressions et quatre clignements sur 2 402 images de simulation. Écart maximal des attaches de 0,000008 stud.
+- Relecture des modèles du client dans Blender. Dix angles par version. Le premier export révélait 30 triangles de texture aplatis aux commissures. Après correction, aucun triangle géométrique dégénéré ni aucune coordonnée de texture aplatie sur les quatre couches texturées. La couche Expression utilise des couleurs de sommet. Les fichiers Blender sont des relevés statiques avec des normales recalculées et une approximation des matériaux du jeu.
+- Compilation Luau, Selene et vérification du format réussies. Les trois portraits J1004725, J1390649 et J1002127 passent le contrôle des rendus et du mouvement des cheveux. Banc de 22 têtes avec un seul pilote, trois séries de 240 images en qualité 13 sur ce PC. Le 95e centile du temps d’image passe de 4,94–5,19 ms à 4,93–5,32 ms. Les résultats se recouvrent. La médiane du calcul des expressions des 22 joueurs se situe entre 0,136 et 0,144 ms sur la nouvelle version. Ce banc exclut l’IA, le stade et le premier chargement.
+
+### Match rapide local dans Studio
+
+Le test utilise une copie de la construction locale avec l’introduction terminée et le portrait de J1004725 affecté à H03, pour le retrouver à coup sûr sur le terrain. Lancement par le menu. Le nom, le numéro et l’équipe affichés restent ceux du match d’essai. La copie de test et sa caméra de contrôle ne sont pas livrées. Les mesures de rendu sont prises hors enregistrement, après chargement, en qualité 13 sur ce PC. Chaque ligne représente huit secondes de jeu dans des situations différentes.
+
+| Cadrage | Images | Im./s moyennes | Temps sous lequel passent 95 % des images | Pic | Changements de détail | Couches partielles |
+|---|---:|---:|---:|---:|---:|---:|
+| Caméra TV | 861 | 107,5 | 12,37 ms | 31,21 ms | 0 | 0 |
+| Gros plan suivi | 1 331 | 166,2 | 7,75 ms | 27,68 ms | 3 | 0 |
+| iPhone 13 simulé sur PC | 1 217 | 151,9 | 7,49 ms | 17,92 ms | 0 | 0 |
+| Zoom forcé, essai 1 | 1 080 | 134,7 | 17,97 ms | 52,44 ms | 59 | 0 |
+| Zoom forcé, essai 2 | 1 285 | 160,5 | 9,29 ms | 33,21 ms | 45 | 0 |
+
+- 22 coiffures chargées, 22 visages avec rugosité, un seul avec la nouvelle peau. Contrôle de la taille et du partage des cartes au sein des deux paires de couches. Le portrait distant du pilote garde 1 372 triangles. Le passage entre les deux représentations fait varier le total visible des maillages des joueurs de 201 422 à 236 400 triangles lorsqu’un seul portrait est rapproché.
+- 2 020 contrôles des cinq couches du pilote sur 404 images dont 403 en mouvement. Aucun écart de position mesuré, écart angulaire maximal de 0,000977 radian. Le contrôle des 286 articulations des joueurs passe de près et de loin. Le test de matériaux distingue la nouvelle couleur en superposition des teintes de sommet des autres joueurs.
+- Pour les ralentis, le test reconstruit hors scène 22 copies en incrustation et 22 en plein écran. Vérification de 106 attaches, de 22 clignements et de 110 expressions. Exercice des douze paramètres capillaires, 147 valeurs et quatre anciens formats d’apparence. Aucune erreur ni alerte dans les historiques client et serveur consultés à la fin du test de match.
+
+### Limites et contrôle visuel restant
+
+Le dessus est encore trop régulier sous une lumière rasante et certaines pointes se détachent en gros plan. La moustache est plus fine que sur la photo, le bouc plus étroit, le haut de la lèvre manque de volume et le regard paraît encore fixe par moments. La peau utilise une approximation de la diffusion. Les captures ne permettent pas d’exclure tout scintillement des fibres ou toute intersection dans toutes les poses.
+
+Le pic de 52,44 ms au zoom reste à étudier. Ces mesures n’isolent pas une cause et ne démontrent aucun gain de fréquence en match. Pas de mesure sur téléphone physique ni de test de 22 nouvelles têtes simultanées. Ce contrôle ciblé ne couvre ni un match entier, ni la persistance de la carrière après reconnexion, ni toutes les cinématiques. Aucun déploiement public.
+
+Le comparateur local propose quatorze paires de vues. Les films Studio montrent une rotation, puis un suivi avec caméra rapprochée sur le terrain et interface masquée pour le contrôle. Les scènes Blender sont destinées à l’inspection. Les places locales contiennent les noms de l’étude. Les photos et captures de référence externes sont absentes du dossier d’envoi.
+
 ## Version 2.67.0 · Étude de la tête J1004725 · 20 décembre 2026
 
 **Décision artistique en attente.** Le pilote est visible dans la galerie et en match. Sa coupe, sa peau et sa nouvelle anatomie restent réservées à ce portrait. Le visage est encore stylisé. Le mouvement des cheveux au-dessus des tempes, la régularité des sourcils, le bord des paupières et le fondu du bouc restent à travailler en très gros plan. La photo du joueur ne montre qu’un angle. On ne peut pas valider la fidélité des deux profils et de la nuque à partir de cette seule vue.

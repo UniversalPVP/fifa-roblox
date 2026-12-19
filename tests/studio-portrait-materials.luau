@@ -17,6 +17,15 @@ local r = {
 	partial = 0,
 }
 local reference
+local function inspectPortrait(head, a, b, mode, size)
+	local x, y =
+		head[a]:FindFirstChildOfClass("SurfaceAppearance"), head[b]:FindFirstChildOfClass("SurfaceAppearance")
+	assert(x and y and x.AlphaMode == Enum.AlphaMode.Overlay and y.AlphaMode == mode, a)
+	for _, map in { "NormalMapContent", "RoughnessMapContent", "ColorMapContent" } do
+		local content = x[map]
+		assert(content.Object and content.Object.Size == size and content == y[map], map)
+	end
+end
 local layers = {}
 for _, actor in models do
 	local h = actor["Tête"]
@@ -29,6 +38,15 @@ for _, actor in models do
 				mat.NormalMapContent ~= Content.none and actor:GetAttribute("PortraitKey") == "J1004725",
 				"Pilot skin assigned to a different head"
 			)
+			inspectPortrait(
+				h,
+				"Visage sculpté",
+				"Paupières et lèvres",
+				Enum.AlphaMode.Overlay,
+				Vector2.new(896, 480)
+			)
+			inspectPortrait(h, "Coiffure", "Fibres", Enum.AlphaMode.Transparency, Vector2.new(1024, 448))
+			assert(h.Fibres.LocalTransparencyModifier == 0, "Fibres non chargées")
 			r.referenceSkin += 1
 		else
 			reference = reference or mat.RoughnessMapContent

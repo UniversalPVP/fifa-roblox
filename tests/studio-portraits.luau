@@ -31,11 +31,16 @@ for slot, key in bindings do
 	used[key] = slot
 end
 local function material(part, beard)
+	local pilot = part.Parent:GetAttribute("SculptId") == "J1004725"
 	if part.Name == "Visage sculpté" and part:GetAttribute("VertexPigment") then
 		local mat = part:FindFirstChildOfClass("SurfaceAppearance")
 		return mat
 			and mat.Color == part.Color
-			and mat.ColorMapContent == Content.none
+			and (if pilot
+				then mat.ColorMapContent ~= Content.none
+					and mat.AlphaMode == Enum.AlphaMode.Overlay
+					and part:GetAttribute("MicroNormal")
+				else mat.ColorMapContent == Content.none)
 			and part.TextureContent == Content.none
 			and part:GetAttribute("Complexion") == -9 - beard
 	end
@@ -43,6 +48,18 @@ local function material(part, beard)
 	if part.Name == "Coiffure" then
 		local c = part.Parent:FindFirstChild("Fibres")
 		local a = c and c:FindFirstChildOfClass("SurfaceAppearance")
+		if pilot then
+			return a
+				and mat
+				and part.TextureContent == Content.none
+				and mat.ColorMapContent ~= Content.none
+				and mat.AlphaMode == Enum.AlphaMode.Overlay
+				and mat.NormalMapContent ~= Content.none
+				and mat.RoughnessMapContent ~= Content.none
+				and mat.ColorMapContent == a.ColorMapContent
+				and a.AlphaMode == Enum.AlphaMode.Transparency
+				and a.Color == c.Color
+		end
 		return not mat
 			and part.TextureContent ~= Content.none
 			and (

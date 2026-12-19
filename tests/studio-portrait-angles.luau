@@ -96,10 +96,26 @@ do
 
 	m.Name = "A"
 	m.Parent = folder
-	local deadline = os.clock() + 2
-	while m.PrimaryPart["Visage sculpté"]:GetAttribute("SkinRelief") == nil and os.clock() < deadline do
+	local deadline = os.clock() + 8
+	local function ready()
+		local head = m.PrimaryPart
+		if id == "J1004725" then
+			local fibres = head:FindFirstChild("Fibres")
+			if
+				not fibres
+				or fibres.LocalTransparencyModifier > 0
+				or not head.Coiffure:GetAttribute("HairFibers")
+				or not head["Paupières et lèvres"]:GetAttribute("MicroNormal")
+			then
+				return false
+			end
+		end
+		return head["Visage sculpté"]:GetAttribute("SkinRelief") ~= nil
+	end
+	while not ready() and os.clock() < deadline do
 		task.wait()
 	end
+	assert(id ~= "J1004725" or ready(), "Pilot materials failed to load")
 	local copy = m:Clone()
 	copy.Name = "B"
 	copy.Parent = folder

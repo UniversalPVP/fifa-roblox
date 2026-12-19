@@ -2,11 +2,11 @@
 
 Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en passant d’un footballeur à l’autre depuis une caméra télévisée. L’ordinateur anime les autres joueurs. Les 128 clubs fictifs et 16 sélections partagent quatre architectures de stade. Le centre des Rives accueille les entraînements.
 
-## Tête pilote · 2.67.0
+## Tête pilote · 2.68.0
 
-Ouvrez `build/Galerie.rbxl` dans Studio et cherchez William Gomes, référence J1004725. Seul ce portrait utilise le nouveau crâne, les traits, le matériau cutané et la coupe de référence. Le profil de carrière personnalisé conserve ses réglages et ses propres proportions. La version d'essai du match se trouve dans `build/PleinAxe-v2.67.0.rbxl`.
+Ouvrez `build/Galerie.rbxl` dans Studio, lancez la partie et cherchez `J1004725` (William Gomes). Vérifiez la ligne frontale, le fondu autour de l’oreille, les paupières et la moustache en tournant le modèle. Ce portrait utilise deux jeux de textures partagées entre le visage et ses parties mobiles, puis entre la coupe et ses fibres. La carrière personnalisée conserve son propre modèle. Le match local se trouve dans `build/PleinAxe-v2.68.0.rbxl`.
 
-Le dossier `build/PLEIN-AXE-Captures` propose le comparateur `A-LIRE.html`, deux films et les relevés. La page privée `build/Etude-pilote-267.html` compare le pilote à la photo et aux captures de référence locales. Elle n'est pas distribuée dans l'archive. La généralisation de cette anatomie reste suspendue à la validation visuelle du pilote.
+Le dossier `build/PLEIN-AXE-Captures` contient le comparateur `A-LIRE.html`, deux films et les relevés. La page privée `build/Etude-pilote-268.html` met le modèle en regard des références locales. Les images sources restent hors de l’archive. La généralisation de cette anatomie reste suspendue à la validation visuelle du pilote.
 
 ## Coiffures · historique 2.66.0
 

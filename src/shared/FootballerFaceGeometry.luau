@@ -187,12 +187,12 @@ function G.clubHead(identity, d, portrait)
 			-- The generic photographic width compensation was fitted to the
 			-- stock cranium. Keep the final jaw pass in the pilot's own frame.
 			local c = t.contour
-			c.stretch, c.angle, c.liftJaw = 0.043, 0.051, 0.021
-			c.sideCheek, c.sideJaw, c.sideChin = 0.005, 0.002, 0.001
-			c.frontCheek, c.frontJaw, c.frontChin = 0.002, 0.002, 0.002
-			c.definition, c.masseter, c.gonion = 0.0034, 0.0032, -0.001
-			c.throatIn, c.throatSet, c.neck = 0.022, 0.005, 1.005
-			c.padZ, c.tipRound, c.flat = 0.0035, 0.003, 0.265
+			c.stretch, c.angle, c.liftJaw = 0.043, 0.049, 0.020
+			c.sideCheek, c.sideJaw, c.sideChin = 0.006, 0.003, 0.002
+			c.frontCheek, c.frontJaw, c.frontChin = 0.003, 0.002, 0.003
+			c.definition, c.masseter, c.gonion = 0.0039, 0.0043, 0.0004
+			c.throatIn, c.throatSet, c.neck = 0.031, 0.007, 1.011
+			c.padZ, c.tipRound, c.flat = 0.0025, 0.0036, 0.294
 			c.submental = {
 				{ 8, 2 },
 				{ 15, 3 },
@@ -203,10 +203,10 @@ function G.clubHead(identity, d, portrait)
 				{ 4, 5 },
 				{ 3, 3 },
 			}
-			t.ear, t.earTilt = 0.912, 0.006
+			t.ear, t.earTilt = 0.898, 0.0045
 			local n = t.nasolabial
-			n.wing, n.wingRadius, n.tipRadius = 0.055, 0.023, 0.036
-			n.nostrilX, n.nostrilY, n.nostrilRadius = 0.037, -0.161, 0.0145
+			n.wing, n.wingRadius, n.tipRadius = 0.055, 0.021, 0.033
+			n.nostrilX, n.nostrilY, n.nostrilRadius = 0.038, -0.161, 0.015
 		end
 	end
 	return t
@@ -527,40 +527,47 @@ local function pilotFront(t, x, y, cs, depth, center)
 	end
 	local lateral = a - t.eye
 	local orbitY = y - t.y - lateral * 0.048 + x * 0.009
-	local browY = orbitY - 0.049 + lateral * 0.082 + lateral * lateral * 1.7
+	local browY = orbitY - 0.050 + lateral * 0.082 + lateral * lateral * 1.7
+	local canthus = lateral + 0.041
+	local infraorbital = orbitY + 0.035 - 0.12 * lateral - 2.7 * lateral * lateral
 	local reliefZ = 0.006 * bell((a - 0.096) / 0.105) * bell((y - 0.121) / 0.074)
 		- 0.011 * bell((a - 0.223) / 0.044) * bell((y - 0.064) / 0.095)
-		+ 0.020 * bell((lateral + 0.009) / 0.094) * bell(browY / 0.039)
-		- 0.014 * bell(lateral / 0.072) * bell(orbitY / 0.045)
-		- 0.004 * bell((lateral + 0.037) / 0.036) * bell((orbitY + 0.026) / 0.025)
-	local malarY = y + 0.102 - 0.29 * (a - 0.142) + 0.014 * x
-	local malar = 0.016 * bell((a - 0.151) / 0.086) * bell(malarY / 0.078)
-		+ 0.010 * bell((a - 0.113) / 0.071) * bell((y + 0.148) / 0.090)
-		- 0.004 * bell((a - 0.182) / 0.055) * bell((malarY + 0.110) / 0.085)
+		+ 0.024 * bell((lateral + 0.009) / 0.089) * bell(browY / 0.037)
+		+ 0.004 * bell((a - 0.038) / 0.038) * bell((y - 0.036) / 0.046)
+		- 0.018 * bell((lateral + 0.015) / 0.067) * bell((orbitY - 0.006) / 0.037)
+		- 0.005 * bell(canthus / 0.031) * bell((orbitY + 0.012) / 0.029)
+		+ 0.006 * bell(lateral / 0.060) * bell(infraorbital / 0.022)
+		- 0.003 * bell(canthus / 0.034) * bell((infraorbital + 0.009 + 0.31 * canthus) / 0.016)
+	local malarY = y + 0.097 - 0.24 * (a - 0.142) + 0.015 * x
+	local malar = (0.018 + 0.007 * x) * bell((a - 0.158) / 0.076) * bell(malarY / 0.073)
+		+ 0.013 * bell((a - 0.122) / 0.079) * bell((y + 0.151) / 0.083)
+		- 0.0032 * bell((a - 0.182) / 0.055) * bell((malarY + 0.115) / 0.085)
 	reliefZ += malar
 	if a < 0.165 and y < 0.16 then
 		local n = t.nasolabial
 		local ny = y + t.length
 		local u = smooth((-ny - 0.022) / 0.120)
-		local dorsum = 0.017 + 0.026 * u + 0.0085 * bell((ny + 0.078) / 0.039)
-		local spine = dorsum * bell((x + 0.002 * u) / (0.038 + 0.005 * u))
-		spine *= smooth((0.105 - ny) / 0.083) * (1 - smooth((-ny - 0.109) / 0.078))
-		local tip = 0.022 * (bell((x - 0.017) / n.tipRadius) + bell((x + 0.018) / n.tipRadius))
-		local ala = (a - n.wing) / n.wingRadius
+		local dorsum = 0.015 + 0.024 * u + 0.009 * bell((ny + 0.083) / 0.045)
+		local spine = dorsum * bell((x + 0.002 * u) / (0.034 + 0.007 * u))
+		spine *= smooth((0.105 - ny) / 0.083) * (1 - smooth((-ny - 0.115) / 0.068))
+		local tip = 0.024 * bell((x - 0.017) / n.tipRadius) + 0.023 * bell((x + 0.019) / n.tipRadius)
+		local ala = (a - n.wing - 0.015 * x) / n.wingRadius
 		local naris = (a - n.nostrilX) / n.nostrilRadius
-		local alarBase = 0.030 * bell(ala) * bell((ny + 0.148 + 0.002 * ala) / 0.025)
-			- 0.004 * bell((ala - 1.03) / 0.72) * bell((ny + 0.145) / 0.028)
-			+ 0.013 * bell(x / 0.016) * bell((ny + 0.164) / 0.021)
-			- 0.004 * bell(naris) * bell((ny - n.nostrilY - 0.003 * naris) / 0.012)
-		reliefZ += spine + tip * bell((ny + 0.137) / 0.033) + alarBase
+		local alarY = ny + 0.149 + 0.003 * ala - 0.013 * x
+		local alarBase = 0.034 * bell(ala) * bell(alarY / 0.022)
+			- 0.008 * bell((ala - 1.08 + 4.1 * abs(alarY)) / 0.62) * bell(alarY / 0.026)
+			+ 0.014 * bell(x / 0.016) * bell((ny + 0.164) / 0.020)
+			- 0.005 * bell(naris) * bell((ny - n.nostrilY - 0.003 * naris) / 0.012)
+		reliefZ += spine + tip * bell((ny + 0.138) / 0.035) + alarBase
 	end
 	local lipY = y - t.lip
-	local column = 0.023 - 0.010 * smooth((lipY - 0.013) / 0.058)
-	local muzzle = 0.036 * bell(x / 0.103) * bell((lipY - 0.002) / 0.069)
-		+ 0.005 * (bell((a - column) / 0.014) - 0.42 * bell(x / 0.013)) * bell((lipY - 0.038) / 0.027)
-		- 0.004 * bell((a - 0.074 + 0.51 * (y + 0.145)) / 0.017) * bell((y + 0.186) / 0.055)
-		- 0.005 * bell(x / 0.069) * bell((lipY + 0.063) / 0.027)
-		+ 0.014 * bell(x / 0.090) * bell((y + 0.343) / 0.052)
+	local column = 0.024 - 0.011 * smooth((lipY - 0.013) / 0.058)
+	local muzzle = 0.036 * bell(x / 0.111) * bell((lipY - 0.009) / 0.072)
+		+ 0.007 * (bell((a - column) / 0.013) - 0.49 * bell(x / 0.014)) * bell((lipY - 0.038) / 0.025)
+		- 0.004 * bell((a - 0.074 + 0.52 * (y + 0.145)) / 0.017) * bell((y + 0.186) / 0.055)
+		+ 0.005 * bell((a - 0.108) / 0.038) * bell((lipY + 0.010) / 0.043)
+		- 0.004 * bell(x / 0.069) * bell((lipY + 0.062) / 0.024)
+		+ 0.017 * bell((x - 0.002) / 0.092) * bell((y + 0.332) / 0.054)
 	return plane - (reliefZ + muzzle) * smooth(cs / 0.55) * (1 - smooth((y - 0.197) / 0.083))
 end
 function G.front(t, x, y)
@@ -665,9 +672,54 @@ local heights = {
 	0.41,
 }
 
+-- Sample the pilot's unwarped chart for both fixed skin and animated
+-- margins. Pores belong to the material. Vertex colours only carry broad
+-- pigment, vascular zones and the innermost contact of the folds.
+function G.pigment(t, x, y)
+	local a = abs(x)
+	local eye = a - t.eye
+	local dy = y - t.y
+	local ny = y + t.length
+	local lip = y - t.lip
+	local phase = t.skinPhase
+	local cloud = math.noise(15 * x, 12 * y, phase)
+	local mottling = math.noise(37 * x, 32 * y, phase + 1.53)
+	local orbital = bell(eye / 0.071) * bell((dy - 0.007) / 0.046)
+	local trough = bell((eye + 0.012) / 0.057) * bell((dy + 0.036 + 0.14 * eye) / 0.018)
+	local inner = bell((eye + 0.049) / 0.022) * bell((dy - 0.003) / 0.031)
+	local cheek = bell((a - 0.156) / 0.068) * bell((y + 0.119 - 0.19 * (a - 0.135)) / 0.069)
+	local alar = bell((a - 0.046) / 0.049) * bell((ny + 0.135) / 0.044)
+	local nostril = bell((a - 0.038) / 0.032) * bell((ny + 0.160) / 0.013)
+	local sulcus = bell((a - 0.078 + 0.46 * (y + 0.145)) / 0.014) * bell((ny + 0.173) / 0.033)
+	local chin = bell(x / 0.075) * bell((lip + 0.047) / 0.022)
+	local corner = bell((a - 0.097) / 0.017) * bell((lip + 0.005) / 0.015)
+	local beard = smooth((-y - 0.151) / 0.108) * smooth((a - 0.087) / 0.081)
+	local freckle = math.max(0, -mottling + 0.27 * cloud - 0.215) * cheek
+	local tint = 0.030 * cloud + 0.025 * mottling - 0.20 * freckle
+	local blood = (0.43 * cheek + 0.88 * alar + 0.47 * inner) * (1 + 0.28 * cloud)
+	local contact = 0.116 * orbital
+		+ 0.090 * trough
+		+ 0.056 * inner
+		+ 0.196 * nostril
+		+ 0.089 * sulcus
+		+ 0.10 * chin
+		+ 0.092 * corner
+	local base = 0.978 + tint - contact - 0.038 * beard - 0.053 * smooth((-y - 0.168) / 0.168)
+	local rim = orbital + 0.48 * trough
+	return Color3.new(
+		math.clamp(base - 0.106 + 0.069 * blood - 0.014 * rim - 0.017 * beard, 0, 1),
+		math.clamp(base - 0.048 * blood - 0.058 * rim + 0.012 * mottling, 0, 1),
+		math.clamp(base - 0.072 * blood - 0.045 * rim - 0.018 * cloud + 0.023 * beard, 0, 1)
+	)
+end
+
 local function skin(t, p)
 	local x, y = abs(p.X), p.Y
 	local front = smooth((0.015 - p.Z) * 7)
+	if t.pilot267 then
+		local side = Color3.new(0.935, 0.96, 0.947)
+		return if front == 0 then side else side:Lerp(G.pigment(t, p.X, y), front)
+	end
 	local hollow = bell((x - t.eye) / 0.078) * bell((y - t.y) / 0.049)
 	local lower = bell((x - 0.125) / 0.065) * bell((y - t.y + 0.038) / 0.016)
 	local warm = bell((x - 0.165) / 0.075) * bell((y + 0.108) / 0.065)
@@ -707,18 +759,6 @@ local function skin(t, p)
 			local tint = (0.018 * cloud + 0.012 * grain - 0.074 * spot) * front
 			local base = value + tint
 			local olive = if t.olive then 0.087 else 0
-			if t.pilot267 then
-				-- Pigmentation around the orbit follows the lower rim, not
-				-- the full width of the cheek. Break up the hue along the
-				-- nose, temples and beard without baking a light direction.
-				local trough = bell((x - 0.108) / 0.073) * bell((y - t.y + 0.030 + 0.11 * (x - 0.108)) / 0.019)
-				local recess = bell((x - 0.104) / 0.078) * bell((y - t.y - 0.018) / 0.046)
-				local beard = smooth((-y - 0.124) / 0.128) * smooth((x - 0.087) / 0.066)
-				local melanin = 0.019 * cloud + 0.016 * grain - 0.078 * spot
-				base += front * (melanin - 0.075 * trough - 0.074 * recess - 0.035 * beard)
-				olive = 0.090 + 0.022 * beard
-				blush = blush * 0.68 + 0.24 * trough
-			end
 			return Color3.new(
 				math.clamp(base - front * (0.028 * orbital + olive), 0, 1),
 				math.clamp(base - front * (0.068 * blush + 0.036 * orbital - 0.012 * cloud), 0, 1),
@@ -807,8 +847,8 @@ local function pinna(g, s, t, f, distant, warp)
 			if t.pilot267 then
 				-- Rotate the upper ear backwards independently of the lobule.
 				-- The lower rim blends into the cheek just ahead of the canal.
-				u = b * (1 + 0.12 * upper - 0.086 * lobe) + 0.18 * h - 0.065 * (1 - radius)
-				rise = h + 0.074 * b * (1 - lobe) - 0.086 * (1 - radius) + 0.065 * lobe
+				u = b * (1 + 0.09 * upper - 0.092 * lobe) + 0.176 * h - 0.065 * (1 - radius)
+				rise = h + 0.063 * b * (1 - lobe) - 0.086 * (1 - radius) + 0.049 * lobe
 			end
 			local y = base.Y + (rise + 1) * span * 0.5
 			local z = base.Z + f * height * (0.061 * width * u + 0.005 * h - 0.004 * lobe)
@@ -821,26 +861,34 @@ local function pinna(g, s, t, f, distant, warp)
 			local value = 0.88
 			if t.pilot267 then
 				local cartilage = 1 - smooth(back / 0.016)
-				local concha = bell((u + 0.079) / 0.34) * bell((h + 0.137) / 0.35)
-				local helix = bell((radius - 0.901) / 0.108) * (1 - lobe) * smooth((u + 0.87) / 0.52)
-				local groove = bell((radius - 0.726) / 0.12) * (1 - lobe)
-				local antihelix = bell((u - 0.395 + 0.64 * (h + 0.09) ^ 2) / 0.156) * bell(h / 0.565)
-				local crus = bell((h - 0.247 + 0.31 * u) / 0.112) * bell((u - 0.06) / 0.43)
-				local tragus = bell((u + 0.496) / 0.159) * bell((h + 0.160) / 0.181)
-				local antitragus = bell((u - 0.040) / 0.23) * bell((h + 0.477) / 0.139)
+				local concha = bell((u + 0.044) / 0.32) * bell((h + 0.119) / 0.30)
+				local helix = bell((radius - 0.892) / 0.112) * (1 - lobe) * smooth((u + 0.87) / 0.50)
+				local groove = bell((radius - 0.718) / 0.123) * (1 - lobe)
+				local antihelix = bell((u - 0.384 + 0.88 * (h + 0.06) ^ 2) / 0.163) * bell(h / 0.551)
+				local crus = bell((h - 0.248 + 0.41 * u) / 0.118) * bell((u - 0.06) / 0.37)
+				local root = bell((h - 0.040 + 0.29 * u) / 0.125) * bell((u + 0.363) / 0.295)
+				local tragus = bell((u + 0.487) / 0.161) * bell((h + 0.174) / 0.159)
+				local antitragus = bell((u - 0.040) / 0.21) * bell((h + 0.435) / 0.145)
 				local canal = bell((u + 0.260) / 0.15) * bell((h + 0.158) / 0.135)
-				local fold = 0.010 * helix
+				local fold = 0.011 * helix
 					- 0.004 * groove
 					- 0.009 * concha
 					- 0.004 * canal
-					+ 0.013 * antihelix
-					+ 0.009 * crus
-					+ 0.017 * tragus
-					+ 0.008 * antitragus
-				x += 0.003 + cartilage * fold + lobe * (0.003 - 0.011 * u)
-				z += f * (0.007 + 0.004 * upper - 0.005 * lobe - 0.46 * cartilage * fold)
-				local rim = 0.088 * helix - 0.158 * groove - 0.15 * concha - 0.32 * canal
-				value += rim + 0.072 * (antihelix + crus + tragus + antitragus)
+					+ 0.012 * antihelix
+					+ 0.010 * crus
+					+ 0.009 * root
+					+ 0.018 * tragus
+					+ 0.009 * antitragus
+				local insertion = smooth((-u - 0.09) / 0.48) * smooth((-h - 0.12) / 0.47)
+				x += 0.002 + cartilage * fold + lobe * (0.001 - 0.009 * u) - 0.004 * insertion
+				z += f * (0.010 + 0.009 * u + 0.002 * upper - 0.003 * lobe - 0.44 * cartilage * fold)
+				local rim = 0.070 * helix - 0.160 * groove - 0.16 * concha - 0.31 * canal
+				value += rim + 0.059 * (antihelix + crus + root + tragus + antitragus)
+				local warmth = 0.52 * concha + 0.30 * groove + 0.19 * lobe + 0.17 * helix
+				local shade = math.clamp(value + (0.84 - value) * smooth(back / 0.016) - back * 1.5, 0.36, 1)
+				local tint = Color3.new(shade, shade * (0.945 - 0.10 * warmth), shade * (0.914 - 0.080 * warmth))
+				local blended = tint:Lerp(Color3.new(0.916, 0.919, 0.916), 0.62 * insertion)
+				return v(s * (temple(rise) + f * (x - back)), y, z), blended
 			elseif not distant then
 				local rim = bell((radius - 0.914) / 0.095) * (1 - lobe) * smooth((u + 0.78) * 4)
 				local scapha = bell((radius - 0.743) / 0.114) * (1 - lobe)
@@ -996,6 +1044,14 @@ local function planes(g, rows, c, t)
 				local crest = bell((h - 0.014) / 0.028)
 				local under = bell((h + 0.027) / 0.035)
 				local projection = jaw * c.definition * (crest - 1.31 * under)
+				if t.pilot267 then
+					-- The masseter bulges above the angle, then tucks into
+					-- the neck. Its anterior edge stops short of the lips.
+					local muscle = bell((z + 0.034 - 0.32 * (y + 0.116)) / 0.056)
+					local anglePad = (0.0040 + 0.008 * p.X) * bell((h - 0.021) / 0.038)
+					local undercut = 0.0026 * bell((h + 0.023) / 0.025)
+					projection += jaw * muscle * (anglePad - undercut)
+				end
 				jawX += projection
 				jawZ -= projection * 0.47 * smooth((0.021 - z) / 0.122)
 				-- Occlusion follows the underside, not a band of fixed height
@@ -1163,7 +1219,8 @@ local function mandible(g, t, f, distant)
 			local scm = bell(band / 0.218) + 0.48 * bell((band - 0.34 * (1 - h)) / 0.28)
 			local base = smooth((i - 1) / 2) * (1 - smooth((i - 9) / 4))
 			local larynx = bell((i - 4.65) / 1.13) * bell(side / 0.247) * front
-			local reliefNeck = base * (0.0065 * scm + 0.006 * larynx + 0.003 * rear * side)
+			local nape = bell((side - 0.39) / 0.28) * rear * bell((i - 7) / 3.9)
+			local reliefNeck = base * (0.0086 * scm + 0.006 * larynx + 0.004 * nape)
 			x += reliefNeck * s
 			z -= reliefNeck * c
 			shade -= 0.025 * base * bell((band + 0.273) / 0.19)
@@ -1212,10 +1269,23 @@ local function mandible(g, t, f, distant)
 			}
 	)
 	if t.pilot267 and not distant then
-		-- Split only the coarse intervals across the alar rim and supratip.
-		-- Leave the TV mesh and the angular follicle sampling unchanged.
-		table.insert(levels, table.find(levels, -0.128), -0.134)
-		table.insert(levels, table.find(levels, -0.095), -0.105)
+		-- Closely sample the nostril rim, eyelid transition and brow only
+		-- on the portrait mesh. The follicle meridians stay in register.
+		for _, y in { -0.145, -0.134, -0.105, -0.056, -0.025, -0.009, 0.008 } do
+			table.insert(levels, y)
+		end
+		table.sort(levels)
+	end
+	if t.pilot267 and not distant then
+		-- The nape lies higher than the chin in object space. Its UVs
+		-- must still progress monotonically from the collar to the crown.
+		g.latitudes = {}
+		for i = 1, #throat do
+			table.insert(g.latitudes, -0.60 + 0.265 * (i - 1) / (#throat - 1))
+		end
+		for _, y in levels do
+			table.insert(g.latitudes, y)
+		end
 	end
 	for _, y in levels do
 		join(g:ring(n, function(a)
@@ -1277,6 +1347,33 @@ local function mandible(g, t, f, distant)
 	return rows[#rows]
 end
 
+-- The strips around the nose and the orbit have unequal widths. Estimate
+-- tangents along the two anatomical directions, weighting the shorter
+-- segment more heavily, to remove the diagonal bias of the triangle fan.
+local function facialNormals(points, last, n)
+	local function tangent(a, b)
+		local l, r = a.Magnitude, b.Magnitude
+		return a * (r / l) + b * (l / r)
+	end
+	for i = n + 1, last - n do
+		local point = points[i]
+		local p = point.p
+		if p.Z > -0.07 or p.Y < -0.22 or p.Y > 0.125 then
+			continue
+		end
+		local left = if i % n == 1 then i + n - 1 else i - 1
+		local right = if i % n == 0 then i - n + 1 else i + 1
+		local across = tangent(p - points[left].p, points[right].p - p)
+		local rise = tangent(p - points[i - n].p, points[i + n].p - p)
+		local normal = rise:Cross(across)
+		local weight = smooth((-p.Z - 0.07) / 0.054) * smooth((p.Y + 0.22) / 0.046)
+		weight *= 1 - smooth((p.Y - 0.06) / 0.065)
+		if normal.Magnitude > 0.0000001 then
+			point.normal = point.normal.Unit:Lerp(normal.Unit, 0.78 * weight)
+		end
+	end
+end
+
 function G.build(g, t, f, distant)
 	G.custom(g, t, f)
 	-- Continue the chart in depth along the jaw. A flat projection
@@ -1323,6 +1420,9 @@ function G.build(g, t, f, distant)
 		if t.contour and y < 0.055 then
 			continue
 		end
+		if g.latitudes then
+			table.insert(g.latitudes, y)
+		end
 		local ring = g:ring(if distant then 18 else 52, function(a)
 			a -= 0.61 * sin(a)
 			local p = G.skull(t, y, a)
@@ -1345,6 +1445,7 @@ function G.build(g, t, f, distant)
 		last = ring
 	end
 	if t.pilot267 and not distant then
+		facialNormals(g.points, #g.points, #last)
 		-- Start the fan at the wider posterior intervals. Around the
 		-- forehead the densest triangles fall below the mesh area cutoff.
 		local ordered = table.create(#last)
@@ -1412,12 +1513,12 @@ local function lipHeight(t, u, upper)
 	local x = abs(u)
 	local weight = math.max(0, 1 - u * u)
 	if t.pilot267 then
-		local shoulder = smooth((x - 0.53) / 0.47)
+		local shoulder = smooth((x - 0.43) / 0.57)
 		if upper then
-			local bow = 0.0032 * bell((x - 0.235) / 0.185) - 0.0014 * bell(x / 0.145)
-			return (n.upper * 1.08 + bow) * weight ^ 0.61 * (1 - 0.33 * shoulder)
+			local bow = 0.0035 * bell((x - 0.245 - 0.018 * u) / 0.17) - 0.0014 * bell((u - 0.025) / 0.15)
+			return (n.upper * 1.22 + bow) * weight ^ 0.58 * (1 - 0.31 * shoulder)
 		end
-		return n.lower * weight ^ 0.65 * (1 - 0.42 * shoulder)
+		return n.lower * 1.15 * weight ^ 0.72 * (1 - 0.40 * shoulder + 0.03 * u)
 	end
 	if upper then
 		local bow = n.bow * (bell((x - 0.245) / 0.165) - 0.49 * bell(x / 0.147))
@@ -1433,12 +1534,13 @@ local function lips(t, u)
 			-- The medial tubercle sits just below the paired peaks. The
 			-- rounded lateral pads narrow independently at the commissure.
 			local line = t.lip
-				+ 0.0016 * bell((abs(u) - 0.37) / 0.29)
-				- 0.0011 * bell((u - 0.016) / 0.18)
-				- 0.0027 * corner
-				+ 0.00155 * u
+				+ 0.0019 * bell((abs(u) - 0.36) / 0.32)
+				- 0.0015 * bell((u - 0.015) / 0.21)
+				- 0.0025 * corner
+				+ 0.0019 * u
+				+ 0.0014 * smooth((abs(u) - 0.86) / 0.14)
 			local pad = math.max(0, 1 - u * u) ^ 0.57 * (1 - 0.18 * corner)
-			return x, line, G.front(t, x, line) - 0.0016 - 0.0036 * pad, corner, pad
+			return x, line, G.front(t, x, line) - 0.0013 - 0.0033 * pad, corner, pad
 		end
 		local line = t.lip
 			+ t.contour.lipArch * (0.0016 * bell((abs(u) - 0.31) / 0.24) - 0.0022 * bell(u / 0.21))
@@ -1490,18 +1592,20 @@ end
 -- close onto one curve even at the tear duct and lateral canthus.
 local function palpebralArc(t, s, u)
 	local side = s * u
-	local x = s * t.eye + u * t.span * 0.464
+	local x = s * t.eye + u * t.span * 0.446
+	local tear = bell((side + 0.835) / 0.178)
 	local y = t.y
-		+ 0.0015
-		+ 0.0019 * side
-		+ 0.00062 * s
-		- 0.0027 * bell((side + 0.84) / 0.23)
-		- 0.0021 * bell((side - 0.92) / 0.31)
+		+ 0.0011
+		+ 0.0015 * side
+		+ 0.00054 * s
+		- 0.0028 * tear
+		- 0.0027 * bell((side - 0.88) / 0.38)
+		- 0.0011 * bell((side - 0.21) / 0.43)
 	local width = math.max(0, 1 - u * u)
-	local top = 0.766 * width ^ 0.91 * (1 - 0.197 * side - s * 0.031)
-	local bottom = 0.817 * width ^ 0.82 * (1 + 0.19 * side)
+	local top = 0.752 * width ^ 1.03 * (1 - 0.22 * side - s * 0.022 - 0.19 * tear)
+	local bottom = 0.779 * width ^ 0.96 * (1 + 0.22 * side + 0.014 * s)
 	-- The corneal pole is slightly nasal to the centre of the opening.
-	local pole = G.front(t, s * t.eye, t.y) - 0.009
+	local pole = G.front(t, s * t.eye, t.y) - 0.0071
 	local z = pole + 0.013 * u * u + 0.009 * side
 	local rim = G.front(t, x, y) - 0.0038
 	z = math.min(z, rim) + math.max(0, rim - z) * u ^ 6
@@ -1518,91 +1622,112 @@ local function blinkWeight(g, t, f, x, y, dy, upper, overlap)
 	return math.min(1, abs(edge - origin) / travel + overlap)
 end
 
--- Average edge normals into the adjacent skin. Sample the slope once
--- per column, leaving the free margin and the upper fold independent.
-local function softenMargin(g, t, f, start, columns, rows, upper, amount)
+-- Capture the edge slope on the same anatomical chart as the cheek.
+-- Taking differences after the vertical stretch put the sample below
+-- the moving margin and formed a bright outline at grazing angles.
+local function marginGrid(g, t, f, n, rows, upper, falloff, pointAt)
+	local columns = n + 1
+	local start = #g.points
+	local guides = table.create(columns)
+	grid(g, n, rows, function(a, r)
+		local u, w = 2 * a - 1, if upper then r else 1 - r
+		local p, tone, bone, weight = pointAt(u, w)
+		if w == 1 then
+			local x, y = p.X, p.Y
+			local dx = G.front(t, x + 0.002, y) - G.front(t, x - 0.002, y)
+			local dy = G.front(t, x, y + 0.002) - G.front(t, x, y - 0.002)
+			table.insert(guides, v(dx, dy, -0.004).Unit)
+		end
+		local mix = math.max(smooth((w - falloff) / (0.87 - falloff)), smooth((abs(u) - 0.76) / 0.24))
+		if mix > 0 then
+			tone = tone:Lerp(G.pigment(t, p.X, p.Y), mix)
+		end
+		return p * f, tone, bone, weight
+	end)
 	for col = 1, columns do
-		local edge = g.points[start + col + (if upper then (rows - 1) * columns else 0)].p
-		local x = edge.X / f
-		local y = edge.Y / f - t.offset.Y
-		local z = G.front(t, x, y)
-		local normal = v(G.front(t, x + 0.003, y) - z, G.front(t, x, y + 0.003) - z, -0.003).Unit
-		for row = 0, rows - 1 do
-			local point = g.points[start + col + row * columns]
-			local w = (if upper then row else rows - 1 - row) / (rows - 1)
+		local u = 2 * (col - 1) / n - 1
+		for row, r in rows do
+			local point = g.points[start + col + (row - 1) * columns]
+			local w = if upper then r else 1 - r
+			if g.lipBorders then
+				-- At each corner the lip margin turns into the mouth.
+				-- Keep the rows apart in UV space as the height reaches zero.
+				g.lipBorders[point.p] = (if upper then w else -w) * 0.0058 * u ^ 8
+			end
+			local amount = math.max(smooth((w - 0.033) / (0.27 + 0.93 * falloff)), u ^ 6)
 			if point.normal.Magnitude > 0.00001 then
-				point.normal = point.normal.Unit:Lerp(normal, amount * smooth((w - 0.12) / 0.70))
+				point.normal = point.normal.Unit:Lerp(guides[col], amount)
 			end
 		end
 	end
 end
 
 local function portraitLids(g, t, f, s)
+	local rows = { 0, 0.045, 0.135, 0.266, 0.42, 0.55, 0.70, 0.85, 1 }
+	local arc = {}
 	for _, k in { -1, 1 } do
 		local upper = k == 1
-		local start = #g.points
-		grid(g, 26, { 0, 0.048, 0.13, 0.27, 0.42, 0.55, 0.69, 0.84, 1 }, function(a, r)
-			local u = 2 * a - 1
-			local w = if upper then r else 1 - r
-			local x, y, z, top, bottom = palpebralArc(t, s, u)
+		local closure = {}
+		marginGrid(g, t, f, 26, rows, upper, if upper then 0.45 else 0.12, function(u, w)
+			arc[u] = arc[u] or { palpebralArc(t, s, u) }
+			local x, y, z, top, bottom = table.unpack(arc[u])
 			local weight = if upper then top else bottom
 			local span = (if upper then 0.0195 else 0.0135) * t.open * weight
 			local pad = 1 - u * u
-			local closure = blinkWeight(g, t, f, x, y, k * span, upper, 0.035 * pad)
-			x += (if upper then 0.009 else 0.004) * w * u
-			local thickness = if upper then 0.005 + 0.023 * pad else 0.003 + 0.014 * pad
+			closure[u] = closure[u] or blinkWeight(g, t, f, x, y, k * span, upper, 0.035 * pad)
+			local side = s * u
+			x += (if upper then 0.012 else 0.008) * w * u
+			local thickness = if upper then 0.009 + 0.022 * pad else 0.0038 + 0.0143 * pad
 			y += k * (span + w * thickness)
 			local skinZ = G.front(t, x, y)
-			local fold = if upper then bell((w - 0.49 - 0.055 * s * u) / 0.118) else 0
-			local roll = bell((w - 0.19) / 0.23)
-			local depth = z - 0.0025 - 0.0062 * pad + pad * (0.0024 * fold - 0.0016 * roll)
-			local eased = smooth((w - 0.27) / 0.76)
+			local fold = if upper then bell((w - 0.421 - 0.063 * side) / 0.108) else 0
+			local roll = bell((w - 0.147) / 0.188)
+			local depth = z - 0.0024 - 0.0061 * pad + pad * (0.0029 * fold - 0.0014 * roll)
+			local eased = smooth((w - 0.18) / 0.77)
 			local blend = eased + (1 - eased) * u ^ 4
-			depth += (skinZ - 0.0007 - depth) * blend + 0.0045 * w ^ 4
-			local rim = if upper then 0.35 else 0.20
-			local c = 0.865 + pad * (0.026 * roll - 0.164 * fold - rim * bell(w / 0.085))
-			c -= (if upper then 0.056 else 0.086) * smooth(w / 0.75)
+			depth += (skinZ - 0.0014 - depth) * blend + 0.0062 * w ^ 4
+			local rim = if upper then 0.343 else 0.14
+			local c = 0.742 + pad * (0.065 * roll - 0.183 * fold - rim * bell(w / 0.088))
+			local wet = if upper then 0 else bell((w - 0.055) / 0.052) * pad * (0.58 + 0.24 * sin(11 * u + s))
+			local shade = Color3.new(0.965 * c, c, 0.99 * c):Lerp(Color3.new(0.98, 0.96, 0.96), wet)
 			if not upper then
-				c -= 0.086 * bell((w - 0.46) / 0.36) * pad
+				local trough = bell((w - 0.50) / 0.29) * pad ^ 0.46
+				shade = shade:Lerp(Color3.new(0.555, 0.536, 0.544), 0.62 * trough)
 			end
-			return v(x, y, depth) * f,
-				Color3.new(0.962 * c, c, 0.998 * c),
-				if upper then "Haut" else "Bas",
-				closure * (1 - smooth(w))
+			return v(x, y, depth), shade, if upper then "Haut" else "Bas", closure[u] * (1 - smooth(w))
 		end)
-		softenMargin(g, t, f, start, 27, 9, upper, if upper then 0.59 else 0.94)
 	end
 end
 
 local function portraitLips(g, t, f)
+	g.lipBorders = {}
+	local rows = { 0, 0.059, 0.131, 0.257, 0.398, 0.505, 0.653, 0.774, 0.902, 1 }
+	local contour = {}
 	for _, s in { -1, 1 } do
 		local upper = s == 1
-		local start = #g.points
-		grid(g, 40, { 0, 0.066, 0.156, 0.30, 0.47, 0.64, 0.78, 0.91, 1 }, function(a, r)
-			local u = 2 * a - 1
-			local w = if upper then r else 1 - r
-			local x, y, z, corner, pad = lips(t, u)
+		marginGrid(g, t, f, 52, rows, upper, if upper then 0.53 else 0.59, function(u, w)
+			contour[u] = contour[u] or { lips(t, u) }
+			local x, y, z, corner, pad = table.unpack(contour[u])
 			local bone, weight = mouthWeight(corner, pad, if upper then 0 else 1, u)
 			local middle = bell((u - 0.012) / 0.24)
 			local lobes = bell((abs(u) - 0.32) / 0.265)
 			local height = lipHeight(t, u, upper)
-			y += s * (0.00058 * pad + height * w)
-			local volume = if upper then 0.0031 + 0.0013 * middle else 0.0041 + 0.0014 * lobes
-			local ripple = sin(52 * u + 1.6 * w + sin(13 * u)) + 0.55 * sin(31 * u - 2 * w)
-			local depth = z + (G.front(t, x, y) - z) * smooth(w) + 0.0012 * w ^ 5
-			depth -= sin(math.pi * w) * pad * (volume + 0.00013 * ripple)
-			local tone = if upper then Color3.new(0.674, 0.583, 0.632) else Color3.new(0.98, 0.854, 0.992)
+			y += s * (0.00048 * pad + height * w)
+			local volume = if upper then 0.0036 + 0.0018 * middle else 0.0059 + 0.0018 * lobes
+			-- Short vertical furrows radiate across each pad. Their ends
+			-- soften before the border where the skin takes over.
+			local q = u * (1 - w * 0.048) + 0.006 * sin(5.3 * w + u * 6)
+			local grain = math.noise(18.9 * q, 0.72 * w, s + 0.2)
+			local furrow = math.max(0, grain + 0.24 * sin(71 * q + 1.63 * sin(15 * q))) * bell((w - 0.35) / 0.31)
+			local depth = z + (G.front(t, x, y) - z) * smooth(w) + 0.0016 * w ^ 5
+			depth -= sin(math.pi * w) * pad * (volume - 0.00125 * furrow)
+			local tone = if upper then Color3.new(0.683, 0.613, 0.746) else Color3.new(0.974, 0.913, 0.997)
 			local pigment = tone:Lerp(
-				Color3.new(0.38, 0.25, 0.30),
-				math.clamp(0.44 * bell(w / 0.146) + 0.13 * corner + 0.035 * ripple, 0, 1)
+				Color3.new(0.42, 0.317, 0.36),
+				math.clamp(0.46 * bell(w / 0.146) + 0.105 * corner + 0.235 * furrow - 0.038 * lobes, 0, 1)
 			)
-			local fade = math.max(smooth((w - 0.46) / 0.49), 0.85 * corner)
-			return v(x, y, depth) * f,
-				pigment:Lerp(Color3.new(0.829, 0.863, 0.872), fade),
-				bone,
-				weight * (1 - 0.84 * smooth(w))
+			return v(x, y, depth), pigment, bone, weight * (1 - 0.84 * smooth(w))
 		end)
-		softenMargin(g, t, f, start, 41, 9, upper, 0.67)
 	end
 end
 
@@ -1762,47 +1887,59 @@ local function wisp(g, root, bend, tip, half, tint, weight, joint, normal)
 	end
 end
 
+-- The expression layer is white. Convert the neighbouring skin tint
+-- once at the roots so the ends of the follicle beds melt into the cheek.
+local function hairBase(t, x, y)
+	local p = G.pigment(t, x, y)
+	local c = t.complexion
+	return Color3.new(c.R * p.R, c.G * p.G, c.B * p.B)
+end
+
 local function portraitBrow(g, t, f, s)
 	local ink = t.whisker:Lerp(rgb(26, 22, 21), 0.53)
 	local function sample(u, h)
 		-- The medial hairs rise from the bridge. The lateral hairs turn
 		-- almost horizontal, then point down around the orbital rim.
-		local x = s * (t.eye - 0.073 + 0.157 * u)
-		local tail = smooth((u - 0.57) / 0.42)
-		local head = 1 - smooth(u / 0.16)
+		local x = s * (t.eye - 0.078 + 0.154 * u)
+		local tail = smooth((u - 0.56) / 0.49)
+		local head = 1 - smooth(u / 0.22)
 		local y = t.y
-			+ 0.0415
+			+ 0.0441
 			+ 0.35 * t.browLevel
 			+ 0.0017 * s
-			+ 0.0061 * sin(3.5 * u - 0.27)
-			+ 0.0026 * bell((u - 0.66 - 0.05 * s) / 0.19)
-			- 0.012 * tail
-			+ 0.0132 * h * (1 - 0.63 * head - 0.94 * tail)
-		local cover = smooth(u / 0.14) * (1 - smooth((u - 0.69) / 0.29))
+			+ 0.0040 * sin(3.2 * u - 0.21)
+			+ 0.0019 * bell((u - 0.57 - 0.06 * s) / 0.27)
+			- (0.0125 + 0.0013 * s) * tail
+			+ 0.0150 * h * (1 - 0.36 * head - 0.62 * tail)
+		local cover = smooth(u / 0.18) * (1 - smooth((u - 0.68) / 0.33))
 		local layer = cover * math.max(0, 1 - h * h)
-		local depth = 0.0008 + 0.0037 * layer - 0.0027 * (1 - cover) ^ 3
-		return v(x, y, G.front(t, x, y) - depth) * f, layer
+		local depth = 0.0007 + 0.0026 * layer - 0.0019 * (1 - cover) ^ 3
+		return v(x, y, G.front(t, x, y) - depth) * f, layer, x, y
 	end
-	grid(g, 26, { -1, -0.75, -0.36, 0.24, 0.65, 1 }, function(a, h)
+	grid(g, 28, { -1, -0.76, -0.41, 0.15, 0.58, 0.82, 1 }, function(a, h)
 		local u = if s > 0 then a else 1 - a
-		local p, layer = sample(u, h + 0.053 * sin(31 * u + 2.4 * h + s))
-		local density = 0.052 + (0.84 + 0.069 * cos(63 * u - h)) * layer ^ 0.73
-		return p, t.complexion:Lerp(ink, density), if u < 0.51 then "Interne" else "Arc", 0.78
+		local broken = math.noise(10 * u, 1.15 * h, 0.61 * s)
+		local p, layer, x, y = sample(u, h + 0.14 * broken)
+		local density = (0.824 + 0.094 * broken) * layer ^ 0.79
+		return p, hairBase(t, x, y):Lerp(ink, density), if u < 0.51 then "Interne" else "Arc", 0.78
 	end)
-	for i = 1, 84 do
+	-- Stagger the short line of roots below the longer guard hairs.
+	-- Interlocking directions break up the underside of the brow.
+	for i = 1, 124 do
 		local phase = i * 2.399 + 0.64 * s
 		local wave = sin(phase)
-		local u = (i - 0.4 + 0.34 * wave) / 91
-		local rootH = -0.42 + 0.47 * sin(phase * 2.33)
+		local u = 0.015 + (i - 0.4 + 0.34 * wave) / 137
 		local turn = smooth(u / 0.48)
-		local run = (0.029 + 0.035 * turn) * (1 + 0.24 * wave)
-		local rise = (0.87 - 0.52 * turn) * (1 + 0.16 * cos(phase))
+		local guard = i % 3 == 0 and u > 0.21
+		local rootH = (if guard then 0.38 else -0.45) + 0.39 * sin(phase * 2.33)
+		local run = (0.019 + 0.055 * turn) * (1 + 0.26 * wave)
+		local rise = (if guard then -0.44 else 1.07 - 0.61 * turn) * (1 + 0.24 * cos(phase))
 		local root = sample(u, rootH)
-		local bend = sample(u + run * 0.37, rootH + 0.70 * rise)
+		local bend = sample(u + run * 0.39, rootH + 0.68 * rise + 0.05 * wave)
 		local tip = sample(u + run, rootH + rise)
-		local weight = 0.77 + 0.09 * wave - 0.21 * u ^ 6
-		local width = v(-f * (0.00062 + 0.00019 * wave), f * s * 0.00038 * turn, 0)
-		local edge = v(0, 0, 0.0009 * f)
+		local weight = 0.721 + 0.091 * wave - 0.29 * u ^ 6 - 0.21 * (1 - u) ^ 9
+		local width = v(-rise, run * 10 * s, 0).Unit * f * (0.00058 + 0.00015 * wave)
+		local edge = v(0, 0, (0.00124 + 0.00031 * wave) * f)
 		wisp(
 			g,
 			root,
@@ -1812,7 +1949,7 @@ local function portraitBrow(g, t, f, s)
 			t.complexion:Lerp(ink, weight),
 			0.78,
 			if u < 0.51 then "Interne" else "Arc",
-			v(s * (0.21 + 0.53 * u), -0.13 + 0.042 * wave, -1).Unit
+			v(s * (0.21 + 0.53 * u), -0.082 + 0.093 * wave, -1).Unit
 		)
 	end
 end
@@ -1820,22 +1957,33 @@ end
 local function portraitEye(g, t, f, s)
 	-- The white is covered by the same upper and lower arc as the skin.
 	-- Warming the medial recess locally leaves the exposed sclera neutral.
+	local arc = {}
+	local function column(u)
+		arc[u] = arc[u] or { palpebralArc(t, s, u) }
+		return table.unpack(arc[u])
+	end
 	grid(g, 26, { -1, -0.76, -0.42, 0, 0.42, 0.78, 1 }, function(a, h)
 		local u = 2 * a - 1
-		local x, y, z, top, bottom = palpebralArc(t, s, u)
+		local x, y, z, top, bottom = column(u)
 		local weight = if h > 0 then top else bottom
 		local dy = h * weight * (if h > 0 then 0.0195 else 0.0135) * t.open
-		local duct = smooth((-u * s - 0.68) / 0.27)
-		local shade = 0.546 - 0.194 * u * u - 0.213 * math.max(h, 0) - 0.063 * h * h
-		local sclera = Color3.new(shade, 0.964 * shade, 0.928 * shade):Lerp(rgb(126, 74, 62), duct * 0.81)
-		return v(x, y + dy, z + 6.72 * dy * dy - 0.0016 * duct) * f,
+		local side = u * s
+		local duct = smooth((-side - 0.63 + 0.043 * h) / 0.29)
+		local caruncle = bell((side + 0.824) / 0.094) * bell((h + 0.14) / 0.54)
+		local occlusion = 0.178 * math.max(h + 0.18, 0) + 0.065 * h * h + 0.197 * u * u
+		local shade = math.max(0.082, 0.441 - occlusion + 0.019 * sin(9.0 * side - 2 * h))
+		local warm = 0.017 * abs(u) + 0.033 * bell((side - 0.78) / 0.19)
+		local sclera = Color3.new(shade + warm, 0.973 * shade, 0.956 * shade)
+			:Lerp(rgb(115, 64, 56), duct * 0.92)
+			:Lerp(rgb(153, 94, 77), 0.72 * caruncle)
+		return v(x, y + dy, z + 6.72 * dy * dy - 0.0005 * duct - 0.0024 * caruncle) * f,
 			sclera,
 			if h > 0 then "Haut" else "Bas",
 			blinkWeight(g, t, f, x, y, dy, h > 0, 0)
 	end)
-	local x, y, z = palpebralArc(t, s, 0)
-	x -= 0.0022 * s
-	y += 0.0022
+	local x, y, z = column(0)
+	x -= 0.0032 * s
+	y += 0.00275
 	local function cornea(dx, dy)
 		return v(x + dx, y + dy, z - 0.0053 + 0.188 * s * dx + 8.3 * dx * dx + 19.1 * dy * dy)
 	end
@@ -1843,19 +1991,24 @@ local function portraitEye(g, t, f, s)
 	for _, spec in
 		{
 			{ 0.0016, 0 },
-			{ 0.0084, 0 },
-			{ 0.0092, 0.79 },
-			{ 0.012, 1 },
-			{ 0.0178, 0.76 },
-			{ 0.0197, 0.22 },
-			{ 0.0208, 0.07 },
+			{ 0.0086, 0 },
+			{ 0.0094, 0.53 },
+			{ 0.0111, 1 },
+			{ 0.0127, 0.76 },
+			{ 0.0168, 0.89 },
+			{ 0.0194, 0.60 },
+			{ 0.0206, 0.15 },
+			{ 0.0216, 0.09 },
 		}
 	do
-		local ring = g:ring(24, function(a)
-			local radius = spec[1]
-			local spoke = 0.067 * sin(11 * a) + 0.045 * cos(7 * a + s)
-			local pigment = spec[2] * (0.69 - 0.23 * sin(a) + spoke)
-			local tint = rgb(13, 12, 14):Lerp(rgb(77, 47, 29), math.clamp(pigment, 0, 1))
+		local ring = g:ring(40, function(a)
+			-- The pupillary border is circular. The collarette has
+			-- unequal projections and dark grooves in the radial fibres.
+			local fluting = sin(13 * a + s) + 0.62 * sin(7 * a + 0.7 * s)
+			local radius = spec[1] + 0.00049 * fluting * bell((spec[1] - 0.0113) / 0.0019)
+			local spoke = 0.101 * fluting + 0.101 * sin(19 * a + 126 * radius + s)
+			local pigment = spec[2] * (0.62 - 0.239 * sin(a) + spoke)
+			local tint = rgb(11, 12, 14):Lerp(rgb(68, 42, 27), math.clamp(pigment, 0, 1))
 			-- Roll the limbus under the lids as the pupil follows the gaze.
 			-- The iris centre and catchlight keep the full displacement.
 			local travel = 1 - 0.45 * smooth((radius - 0.003) / 0.018)
@@ -1868,15 +2021,17 @@ local function portraitEye(g, t, f, s)
 		end
 		previous = ring
 	end
-	-- A small off-axis reflection with a soft edge follows the gaze.
-	grid(g, 5, { -1, -0.53, 0, 0.53, 1 }, function(a, r)
-		local u = 2 * a - 1
-		local p = cornea(0.0052 + 0.0030 * u * (1 - 0.47 * r * r), 0.0051 + 0.00218 * r)
-		local light = 0.94 - 0.56 * math.min(1, u * u + r * r)
-		return (p - v(0, 0, 0.00095)) * f, Color3.new(light, light, 0.95 * light), "Regard", 1
-	end)
+	-- Broad soft reflection of the sky above the bright corneal point.
+	for _, spec in { { 0.0045, 0.0052, 0.0026, 0.00187, 0.9 }, { -0.0033, 0.0069, 0.0036, 0.0012, 0.32 } } do
+		grid(g, 5, { -1, -0.53, 0, 0.53, 1 }, function(a, r)
+			local u = 2 * a - 1
+			local p = cornea(spec[1] + spec[3] * u * (1 - 0.53 * r * r), spec[2] + spec[4] * (r + 0.26 * u))
+			local light = spec[5] * (1 - 0.72 * math.min(1, u * u + r * r))
+			return (p - v(0, 0, 0.00097)) * f, Color3.new(0.95 * light, light, light), "Regard", 1
+		end)
+	end
 	local function lash(u)
-		local px, py, pz, weight = palpebralArc(t, s, u)
+		local px, py, pz, weight = column(u)
 		local pad = 1 - u * u
 		local depth = pz - 0.0031 - 0.0075 * pad
 		local dy = 0.0195 * t.open * weight
@@ -1889,17 +2044,17 @@ local function portraitEye(g, t, f, s)
 	end)
 	for i = 1, 22 do
 		local wave = sin(i * 5.29 + s)
-		local side = -0.73 + 1.64 * (i + 0.32 * wave) / 22
+		local side = -0.67 + 1.59 * (i + 0.39 * wave) / 22
 		local p, weight = lash(s * side)
-		local length = 0.0059 + 0.0013 * wave + 0.0016 * side
-		local out = v(s * (0.26 + 0.47 * side), 0.18, -1) * length
+		local length = 0.0051 + 0.0013 * wave + 0.0015 * side
+		local out = v(s * (0.29 + 0.42 * side + 0.16 * wave), 0.13, -1) * length
 		wisp(
 			g,
 			p * f,
 			(p + out * 0.53) * f,
-			(p + out + v(0, 0.0019, 0)) * f,
-			v(-0.00062 * f, 0, 0),
-			rgb(47, 33, 26),
+			(p + out + v(0, 0.0014 + 0.0004 * wave, 0)) * f,
+			v(-0.00054 * f, 0, 0),
+			rgb(57, 39, 32),
 			weight,
 			"Haut"
 		)
@@ -1927,9 +2082,9 @@ local function jawFibres(g, t, f)
 		local length = if crop then 0.0039 elseif tuft then 0.016 else 0.010
 		local count = if crop then 1 elseif tuft then 5 else 2
 		if t.pilot267 then
-			local tuftMask = bell(p.X / (0.046 * f))
-			length = 0.0040 + 0.014 * tuftMask
-			count = 2 + math.floor(4 * density)
+			local tuftMask = bell(p.X / (0.060 * f)) * smooth((-p.Y - 0.162) / 0.045)
+			length = 0.0039 + 0.0105 * tuftMask
+			count = 3 + math.floor(5 * density)
 		end
 		for j = 1, count do
 			local phase = 157.24 * i + 4.65 * j + patch
@@ -1948,11 +2103,11 @@ local function jawFibres(g, t, f)
 			if t.pilot267 then
 				-- Short perimeter stubble gives way to small inward-curling
 				-- groups under the centre of the chin.
-				local curl = edge * (reach * (0.19 * cos(phase) - 0.26 * math.sign(p.X)))
-				bend += curl * 0.23
-				tip += curl - normal * (reach * 0.18)
-				half *= 0.76
-				amount *= 0.70 + 0.25 * density
+				local curl = edge * (reach * (0.33 * cos(phase) + 0.07 * math.sign(p.X)))
+				bend += curl * 0.39 + normal * (reach * 0.14)
+				tip += curl - normal * (reach * 0.11)
+				half *= 0.65 + 0.13 * sin(phase * 2.45)
+				amount *= 0.52 + 0.37 * density
 			end
 			local guide = if t.pilot267 then (normal - v(0, 0.30 + 0.08 * tilt, 0)).Unit else nil
 			wisp(g, root, bend, tip, half, t.complexion:Lerp(t.whisker, amount), nil, nil, guide)
@@ -1961,7 +2116,61 @@ local function jawFibres(g, t, f)
 	g.warp = warp
 end
 
+-- The upper edge follows the base of the nasal wings. The lower edge
+-- turns around the corners of the mouth independently of Cupid's bow.
+local function portraitMoustache(g, t, f)
+	local ink = t.whisker:Lerp(rgb(26, 22, 21), 0.27)
+	local function sample(u, r)
+		local a = abs(u)
+		local x = u * t.mouth * 0.587 * (1 - 0.083 * r)
+		local cleft = bell((u + 0.018 - 0.052 * r) / 0.133)
+		local corner = smooth((a - 0.60) / 0.36)
+		local arch = smooth((a - 0.085) / 0.92)
+		local low = 0.0231 * (1 - arch) - 0.0078 * corner + 0.0021 * u
+		local high = 0.0465
+			- 0.0340 * smooth((a - 0.127) / 0.872)
+			+ 0.0024 * bell((u - 0.315) / 0.19)
+			- 0.0021 * cleft
+			+ 0.0014 * u
+		local roots = math.noise(13.2 * u, 1.73 * r, 1.248)
+		local y = t.lip + low + r * (high - low) + 0.0021 * roots
+		local cover = (1 - smooth((a - 0.68) / 0.32)) * (1 - 0.23 * cleft)
+		local core = smooth(r / 0.31) * (1 - smooth((r - 0.64) / 0.36)) * cover
+		local depth = 0.0014 + 0.0015 * core - 0.0028 * (1 - cover) ^ 4
+		local p = v(x, y, G.front(t, x, y) - depth) * f
+		local density = (0.782 + 0.13 * roots) * core ^ 0.69
+		return p, density, 0.45 * corner * (1 - r), x, y
+	end
+	grid(g, 44, { 0, 0.13, 0.32, 0.56, 0.73, 0.89, 1 }, function(a, r)
+		local p, density, weight, x, y = sample(a * 2 - 1, r)
+		return p, hairBase(t, x, y):Lerp(ink, density), "Sourire", weight
+	end)
+	-- Interleave short roots with longer outward-swept fibres. An
+	-- individual tip can cross the soft border of the underlying bed.
+	for i = 1, 150 do
+		local phase = 2.399 * i + 0.41
+		local wave = sin(phase)
+		local u = 1.70 * ((i - 0.46 + 0.38 * wave) / 150 - 0.5)
+		local flow = math.sign(u) * smooth(abs(u) / 0.27)
+		local sweep = flow * (0.049 + 0.016 * wave) + 0.008 * cos(phase * 1.77)
+		local start = 0.686 + 0.211 * sin(1.47 * phase)
+		local finish = math.max(0.032, start - 0.40 - 0.15 * wave)
+		local root = sample(u - sweep * 0.36, start)
+		local bend, _, weight = sample(u + 0.17 * sweep, 0.58 * finish + 0.42 * start)
+		local tip = sample(u + sweep, finish)
+		local guide = v(0.51 * u, 0.086 + 0.076 * wave, -1).Unit
+		local width = f * (0.00057 + 0.00016 * wave)
+		local tint = t.complexion:Lerp(ink, 0.60 + 0.093 * wave - 0.43 * u ^ 4)
+		local lift = v(0, 0, f * (0.0015 + 0.00047 * wave))
+		wisp(g, root, bend - lift, tip - lift * 0.73, v(width, width * flow * 0.43, 0), tint, weight, nil, guide)
+	end
+end
+
 local function upperWhiskers(g, t, f)
+	if t.pilot267 then
+		portraitMoustache(g, t, f)
+		return
+	end
 	local dense = t.stache == 3
 	local pigment = t.whisker:Lerp(rgb(39, 27, 21), 0.08)
 	local phase = t.mouth * 167 + t.chin * 24
@@ -1980,38 +2189,22 @@ local function upperWhiskers(g, t, f)
 		local taper = 1 - 0.49 * w ^ 2
 		local arch = (if dense then 0.033 else 0.021) * (1 - 0.095 * cleft) * taper
 		local height = arch + 0.0035 * cleft
-		if t.pilot267 then
-			-- Ease the arch independently of the vermilion as it crosses
-			-- the corners. The cleft is thinner and exposes the philtrum.
-			cleft = bell((u + 0.058 - 0.061 * r) / 0.146)
-			base = lip + 0.0015 + upper * 0.88 - 0.0035 * smooth((w - 0.66) / 0.29) - 0.0027 * u
-			height = (0.024 + 0.0056 * bell((w - 0.49 - 0.074 * u) / 0.34))
-				* (1 - 0.29 * cleft - 0.34 * w ^ 2 + 0.091 * u + 0.073 * sin(11 * u))
-		end
 		local y = base + r * height + 0.0011 * strand + 0.0012 * sin(18 * u + phase)
 		local depth = 0.0020
 			+ (if dense then 0.005 else 0.003) * taper * sin(2.87 * r + 0.38)
 			- 0.007 * smooth((w - 0.83) / 0.17)
 			- 0.003 * r ^ 5
-		if t.pilot267 then
-			depth = 0.00085 + 0.0028 * sin(math.pi * r) - 0.003 * smooth((w - 0.83) / 0.16)
-		end
 		local point = v(x, y, G.front(t, x, y) - depth) * f
 		local edge = 1 - 0.74 * r ^ 4 - 0.27 * (1 - r) ^ 4
 		local density = (if dense then 0.82 else 0.59) + 0.11 * strand + 0.045 * sin(24 * u + phase)
 		local fade = (1 - smooth((w - 0.74) / 0.265)) * (1 - 0.28 * cleft)
-		if t.pilot267 then
-			edge = 0.28 + 0.72 * math.max(0, sin(math.pi * r)) ^ 0.51
-			fade *= 1 - 0.21 * cleft
-			density = 0.91 + 0.046 * strand + 0.032 * sin(24 * u + phase)
-		end
 		local ink = t.complexion:Lerp(pigment, (0.12 + 0.88 * density * edge * fade) * opacity)
 		return point, ink, "Sourire", smooth((w - 0.56) / 0.34) * (1 - r) * 0.48
 	end
 	grid(g, 50, { 0, 0.18, 0.53, 0.82, 1 }, function(a, r)
 		return sample(a * 2 - 1, r)
 	end)
-	local count = if t.pilot267 then 110 elseif dense then 62 else 38
+	local count = if dense then 62 else 38
 	for i = 1, count do
 		local wave = sin(7.43 * i + phase)
 		local u = 1.76 * ((i - 0.50 + 0.33 * wave) / count - 0.50)
@@ -2021,15 +2214,7 @@ local function upperWhiskers(g, t, f)
 		local tip = sample(u + sweep, 0.12 + 0.13 * sin(5.4 * i))
 		local shade = t.complexion:Lerp(pigment, opacity * ((if dense then 0.88 else 0.71) + 0.11 * wave))
 		local width = f * (0.00111 + 0.00037 * wave)
-		if t.pilot267 then
-			local lean = (0.75 + 0.29 * cos(phase + 2.96 * i)) * smooth(abs(u) / 0.18)
-			root = sample(u - sweep * lean, 0.72 + 0.14 * wave)
-			tip = sample(u + sweep * lean, 0.22 + 0.17 * sin(2.94 * i + phase))
-			shade = t.complexion:Lerp(pigment, 0.62 + 0.085 * wave - 0.15 * u ^ 6)
-			width *= 0.53
-		end
-		local guide = if t.pilot267 then v(0.65 * u, -0.073 + 0.05 * wave, -1).Unit else nil
-		wisp(g, root, bend - v(0, 0, 0.0016), tip - v(0, 0, 0.0007), v(width, 0, 0), shade, weight, nil, guide)
+		wisp(g, root, bend - v(0, 0, 0.0016), tip - v(0, 0, 0.0007), v(width, 0, 0), shade, weight)
 	end
 end
 

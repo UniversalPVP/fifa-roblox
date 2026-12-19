@@ -436,9 +436,14 @@ while gui.Parent do
 		else Config.newBench("H", row.team, 1)[slot - 11]
 	local look = table.clone(ref)
 	look.morph = table.clone(ref.morph)
-	look.baseMorph = ref.morph
+	-- Presence of baseMorph selects the editable contour rig. The initial
+	-- view, comparison and undo must show the exact in-match portrait.
 	if not baseOnly then
 		for k, n in d.patch do
+			local original = ref.morph[k]
+			if k ~= "cut" and n ~= original then
+				look.baseMorph = ref.morph
+			end
 			if k == "cut" then
 				look.cut = n
 			else

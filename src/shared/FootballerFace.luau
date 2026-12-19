@@ -145,7 +145,8 @@ end
 local function paintCombs(pixels, w, h, style)
 	local random = Random.new(83051 + style)
 	local tile = w / 8
-	local bent = if style == -3 then 2.45 elseif style == -4 then 1.5 else 1
+	local crop = style == -13
+	local bent = if crop then 1.24 elseif style == -3 then 2.45 elseif style == -4 then 1.5 else 1
 	local pad = 7
 	for col = 0, 7 do
 		local base = col * tile
@@ -160,7 +161,7 @@ local function paintCombs(pixels, w, h, style)
 			local wave = random:NextNumber(0.7, 1.3) * bent
 			local offset = random:NextNumber(0, 6.28)
 			local width = random:NextNumber(0.76, 1.32)
-			local luminance = random:NextNumber(116, 262)
+			local luminance = if crop then random:NextNumber(150, 269) else random:NextNumber(116, 262)
 			for y = 0, math.floor((h - 2 * pad) * length) do
 				local t = y / (h - 2 * pad)
 				local q = t / length
@@ -186,18 +187,112 @@ local function paintCombs(pixels, w, h, style)
 				for j = -1, 2 do
 					local coverage = math.clamp(radius + 0.43 - math.abs(math.floor(x) + j - x), 0, 1)
 					local pos = origin + j * 4
-					local alpha = math.floor(255 * coverage)
+					local alpha = math.floor(255 * coverage * (if crop then 0.96 - 0.39 * q ^ 4 else 1))
 					if alpha > 0 and alpha >= buffer.readu8(pixels, pos + 3) then
 						buffer.writeu32(pixels, pos, ink + 16777216 * alpha)
 					end
 				end
 			end
 		end
+		if crop then
+			task.wait()
+		end
 	end
 	-- Clamp UV bleeding across the wrap seam at v=0 (unmapped faces).
 	for j = 2 * h - 5, 2 * h - 1 do
 		buffer.fill(pixels, j * w * 4, 255, 4 * w)
 	end
+end
+
+-- Shared by the pilot's opaque groom (overlay) and its fine tapered
+-- edges (cutout). The two charts never need a second transparent shell.
+local function cropMaterial(paint)
+	local w, h = 1024, 224
+	local size = Vector2.new(w, h * 2)
+	local pixels = buffer.create(w * h * 8)
+	local gloss = buffer.create(w * h * 8)
+	local normal = buffer.create(w * h * 8)
+	local function unit(x)
+		return math.clamp(x, 0, 1)
+	end
+	local stamp = os.clock()
+	for j = 0, h - 1 do
+		local t = j / h
+		local low = t < 0.45
+		local fade = if low
+			then unit((t - 0.058) * 18) * unit((0.448 - t) * 30)
+			else unit((t - 0.457) * 21) * unit((1 - t) * 28)
+		for i = 0, w - 1 do
+			local k = (w * j + i) * 4
+			-- Bend the tangent along each wave, keeping fine changes
+			-- transverse to the fibre and broad ones along it.
+			local drift = math.noise(i * 0.021, j * 0.012, 8.35)
+			local lock = math.noise(i * 0.008, j * 0.013, 5.75)
+			local u = i + drift * 5.49 + lock * 7.32 + 0.96 * math.sin(0.073 * j + 0.042 * i)
+			local group = math.noise(u * 0.12, j * 0.024, 4.223)
+			local fine = math.noise(u * 0.478, j * 0.017, 0.35)
+			local split = math.noise((u + 0.23 * j) * 0.319, j * 0.019, 1.98)
+			local lobe = math.max(0, math.cos(j * 0.081 + lock * 5 + drift * 3.2))
+			local ridge = math.sin(1.63 * u + 3.2 * group + 2.92 * split)
+			local braid = math.noise(u * 0.054 + 0.33 * split, j * 0.049, 7.88)
+			local glint =
+				unit((fine * 0.86 + group * 0.23 + ridge * 0.06 + split * 0.31 + braid * 0.53 - 0.041) * 1.39)
+			local tone = if low
+				then math.floor(32 + glint * 30 + 6 * lobe + 9 * braid)
+				else math.floor(51 + glint * 49 + 11 * lobe + 12 * braid)
+			local a = math.floor(fade * (17 + glint * (69 + 57 * lobe)))
+			buffer.writeu32(
+				pixels,
+				k,
+				tone + math.floor(tone * 0.86) * 256 + math.floor(tone * 0.78) * 65536 + a * 16777216
+			)
+			local base = math.floor(math.clamp(217 + group * 16 + lock * 9 - glint * 42 - 12 * lobe, 159, 240))
+			buffer.writeu32(gloss, k, 0xff000000 + 65793 * (if low then math.min(base + 21, 245) else base))
+			local dx = fade
+				* (if low then 0.68 else 1)
+				* (0.048 * ridge + group * 0.23 + 0.34 * fine + 0.23 * split + 0.23 * braid)
+			local dy = fade
+				* (if low then 0.7 else 1)
+				* (0.021 * ridge + lock * 0.18 + 0.16 * braid + 0.063 * math.sin(j * 0.121 + drift * 10.1))
+			local z = 127 / math.sqrt(1 + dx * dx + dy * dy)
+			buffer.writeu32(
+				normal,
+				k,
+				0xff000000
+					+ math.round(128 + dx * z)
+					+ math.round(128 + dy * z) * 256
+					+ math.round(128 + z) * 65536
+			)
+			local card = k + 4 * w * h
+			buffer.writeu32(normal, card, 0xffff8080)
+			buffer.writeu32(gloss, card, 0xff000000 + 65793 * math.min(244, base + 17))
+		end
+		if os.clock() - stamp > 0.002 then
+			task.wait()
+			stamp = os.clock()
+		end
+	end
+	paint(pixels, w, h, -13)
+	local function alloc(data)
+		local img = Assets:CreateEditableImage({ Size = size })
+		if img then
+			img:WritePixelsBuffer(Vector2.zero, size, data)
+			task.wait()
+		end
+		return img
+	end
+	local sheet = alloc(pixels)
+	if not sheet then
+		return nil
+	end
+	local rough = alloc(gloss)
+	local bump = if rough then alloc(normal) else nil
+	local template = Assets:CreateSurfaceAppearanceAsync({
+		ColorMap = Content.fromObject(sheet),
+		RoughnessMap = if rough then Content.fromObject(rough) else nil,
+		NormalMap = if bump then Content.fromObject(bump) else nil,
+	})
+	return template, sheet
 end
 
 local function makePlate(style)
@@ -379,6 +474,11 @@ local function dress(part, style)
 		end
 		task.defer(function()
 			local ok, template = pcall(function()
+				if style == -13 then
+					local mat, atlas = cropMaterial(paintCombs)
+					record.sheet = atlas
+					return mat
+				end
 				local sheet = makePlate(style)
 				if sheet then
 					record.sheet = sheet
@@ -400,9 +500,10 @@ local function dress(part, style)
 	elseif record.waiting then
 		table.insert(record.waiting, part)
 	elseif record.material then
-		local combs = style == -1 or style == -3 or style == -4
+		local combs = style == -1 or style == -3 or style == -4 or style == -13
 		if
 			part.Name ~= "Fibres"
+			and style ~= -13
 			and (combs or part:GetAttribute("VertexPigment") or part:GetAttribute("CareerScalp"))
 		then
 			part.TextureContent = Content.fromObject(record.sheet)
@@ -411,7 +512,9 @@ local function dress(part, style)
 		end
 		local material = record.material:Clone()
 		if combs then
-			material.AlphaMode = Enum.AlphaMode.Transparency
+			material.AlphaMode = if part.Name == "Fibres"
+				then Enum.AlphaMode.Transparency
+				else Enum.AlphaMode.Overlay
 		end
 		material.Color = part.Color
 		local previous = part:FindFirstChildOfClass("SurfaceAppearance")
@@ -419,8 +522,11 @@ local function dress(part, style)
 			previous:Destroy()
 		end
 		material.Parent = part
+		if style == -13 and part.Name == "Fibres" then
+			part.LocalTransparencyModifier = 0
+		end
 		if style ~= -2 then
-			part:SetAttribute(if style < 0 and style > -5 then "HairFibers" else "Complexion", style)
+			part:SetAttribute(if combs then "HairFibers" else "Complexion", if style == -13 then -1 else style)
 		end
 	end
 end
@@ -571,6 +677,9 @@ local function animated(head, t, label, key, draw, tint)
 		label,
 		function(g)
 			draw(g, t, factor)
+			if t.pilot267 and key == "skin" then
+				portraitSkin.unwrap(g, t, factor)
+			end
 		end,
 		tint,
 		Enum.Material.SmoothPlastic,
@@ -581,7 +690,9 @@ local function animated(head, t, label, key, draw, tint)
 	part.CastShadow = false
 	-- Keep the vertex palette (pupils, brows, whiskers and lip contours).
 	-- A colour map here would replace those colours with a flat material.
-	if t.contour then
+	if t.pilot267 and key == "skin" then
+		portraitSkin.apply(part, true, t.pilotCrop and t.hairRoots)
+	elseif t.contour then
 		require(script.Parent.CharacterMesh).matte(part)
 	elseif t.sculpt then
 		part.Material = Enum.Material.Plastic
@@ -646,6 +757,9 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 		Hair.configure(style, traits, d)
 	end
 	traits.complexion = skin
+	-- Changing just the haircut in the gallery must not replace the face
+	-- or stamp this crop's shaved roots on a different hairstyle.
+	traits.pilotCrop = traits.pilot267 and traits.flow and traits.flow.pilot
 	if traits.sections then
 		traits.key ..= "/beard/" .. traits.fuzz
 	end
@@ -753,10 +867,10 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 	end
 	if traits.sections then
 		surface:SetAttribute("VertexPigment", true)
-		-- The facial mask belongs to the skin vertices. Using a second
-		-- editable colour map here erased the pigment on some clients.
+		-- The pilot overlays sparse root and pore pigment. Preserve the
+		-- main complexion on the vertices even when the atlas is unavailable.
 		surface:SetAttribute("Complexion", -9 - beard)
-		portraitSkin.apply(surface, traits.pilot267)
+		portraitSkin.apply(surface, traits.pilot267, traits.pilotCrop and traits.hairRoots)
 	else
 		dress(
 			surface,
@@ -815,8 +929,8 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 		cut.Material = Enum.Material.Fabric
 		cut:SetAttribute("VertexPigment", true)
 	end
-	local fibreChart = if traits.pilot267
-		then -1
+	local fibreChart = if traits.pilotCrop
+		then -13
 		elseif traits.flow and traits.flow.crop then -3
 		elseif traits.flow then -1
 		elseif style == 13 or style == 24 or (curled and groom) then -4
@@ -824,7 +938,9 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 		else -1
 	dress(cut, fibreChart)
 	if combs then
-		if traits.pilot267 then
+		if traits.pilotCrop then
+			-- Never expose the untextured ribbon while the cutout is being built.
+			combs.LocalTransparencyModifier = 1
 			combs.Color = hair:Lerp(Color3.fromRGB(62, 49, 42), 0.19)
 		end
 		dress(combs, fibreChart)

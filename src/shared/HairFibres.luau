@@ -269,7 +269,7 @@ function Fibres.finish(g, traits, scale, style, distant)
 			scale,
 			(traits and traits.skinPhase) or style,
 			style == 57 and traits and traits.contour and traits.contour.cut == 57,
-			traits and traits.pilot267
+			traits and traits.pilot267 and traits.flow and traits.flow.pilot
 		)
 	end
 	local t = traits and traits.tune

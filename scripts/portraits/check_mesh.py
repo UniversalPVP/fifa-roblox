@@ -88,8 +88,13 @@ for a in parts:
         t.image = img
         if key == "tex":
             mix = n.new("ShaderNodeMixRGB")
-            mix.blend_type = "MULTIPLY"
-            mix.inputs[0].default_value = 1
+            # Overlay keeps the vertex tint visible under cutaneous pigment.
+            if a.get("overlay"):
+                mix.blend_type = "MIX"
+                link(t.outputs[1], mix.inputs[0])
+            else:
+                mix.blend_type = "MULTIPLY"
+                mix.inputs[0].default_value = 1
             link(result, mix.inputs[1])
             link(t.outputs[0], mix.inputs[2])
             result = mix.outputs[0]
@@ -106,6 +111,8 @@ for a in parts:
     f2 = UV.reshape(-1, 3, 2)
     area = np.linalg.norm(np.cross(f3[:, 1] - f3[:, 0], f3[:, 2] - f3[:, 0]), axis=1)
     uvA = np.cross(f2[:, 1] - f2[:, 0], f2[:, 2] - f2[:, 0])
+    if "tex" in a and "overlay" in a:
+        assert (np.abs(uvA) >= 1e-10).all(), f"Collapsed texture coordinates on {name}"
     report[name] = {
         "verts": len(V),
         "tris": len(I),

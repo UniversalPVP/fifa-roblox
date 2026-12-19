@@ -52,6 +52,7 @@ for _, p in a:GetChildren() do
 			v = pack(vb),
 			f = pack(fb),
 			tint = s and s.Color:ToHex() or p.Color:ToHex(),
+			overlay = s and s.AlphaMode == Enum.AlphaMode.Overlay and s.ColorMapContent ~= Content.none,
 			tex = tex(s and s.ColorMapContent or p.TextureContent),
 			rough = tex(s and s.RoughnessMapContent),
 			normal = tex(s and s.NormalMapContent),

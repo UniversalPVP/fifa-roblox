@@ -17,11 +17,11 @@ end
 -- parietal ridge. Interpolating *both* avoids a flat dark ledge at the back.
 local function cropRoots(a, seed)
 	local c, s = cos(a), sin(a)
-	local fore = ramp((c - 0.32 - 0.018 * s) / 0.39)
-	local temple = bell((c - 0.55) / 0.188)
+	local fore = ramp((c - 0.34 - 0.018 * s) / 0.396)
+	local temple = bell((c - 0.58) / 0.211)
 	local sideburn = bell((c - 0.275) / 0.135)
-	local ear = bell((c + 0.035) / 0.29)
-	local back = ramp((-c + 0.06) / 0.98)
+	local ear = bell((c + 0.032) / 0.245)
+	local back = ramp((-c + 0.021) / 0.92)
 	local fine = 0.003 * sin(18 * a + seed + sin(9 * a)) + 0.0019 * cos(37 * a + seed) + 0.0011 * sin(73 * a)
 	local part = s + 0.063
 	-- The forehead pigment is interpolated between the .110, .150 and
@@ -29,9 +29,14 @@ local function cropRoots(a, seed)
 	-- below the hairline, so the short forelocks carry them instead.
 	local brow = 0.142 - 0.004 * s + 0.006 * bell((abs(part) - 0.622) / 0.22)
 	local nape = -0.164 + 0.023 * bell((abs(part) - 0.46) / 0.17) - 0.015 * bell(part / 0.27)
-	local floor = -0.054 + 0.021 * ear + 0.085 * temple - 0.005 * sideburn
+	local floor = -0.073 + 0.032 * ear + 0.098 * temple - 0.011 * sideburn
 	floor += back * (nape - floor) + 0.006 * sin(6 * a + seed)
-	local ridge = 0.142 + 0.006 * ear - 0.007 * sideburn - 0.062 * back + 0.005 * sin(5 * a + 0.77)
+	local ridge = 0.147
+		+ 0.010 * ear
+		- 0.008 * sideburn
+		- 0.071 * back
+		+ 0.013 * sin(5 * a + 0.77)
+		+ 0.007 * sin(8 * a + seed)
 	local line = floor + fore * (brow - floor) + fine * (1 - fore)
 	local width = (ridge - floor) * (1 - fore) + fore * 0.052
 	return line, width
@@ -221,6 +226,60 @@ local function anchor(shell, y, a)
 	return pos, up:Cross(right).Unit, right.Unit
 end
 
+-- Short overlapping brush strokes grow out of the triangulated skin.
+-- Their bases follow its exact deformation around the ear and neck. A
+-- tapered opaque core supports the fine clipped hairs of the alpha card.
+function Blend.cropBorder(g, traits, color, point, track)
+	local shell = traits.scalpShell
+	if not shell or not traits.hairRoots then
+		return
+	end
+	local rng = Random.new(math.floor(3571 * traits.flow.phase) + 197)
+	local skin = traits.complexion or color
+	local count = 142
+	for i = 1, count do
+		local az = (i - rng:NextNumber(0.08, 0.92)) * 2 * pi / count
+		local line, band = traits.hairRoots(az)
+		local s, c = sin(az), cos(az)
+		local front = ramp((c - 0.33) / 0.42)
+		local patch = math.noise(6 * s, 6 * c, 2.43)
+		local root = rng:NextNumber(0.709, 0.949) + 0.055 * patch
+		local reach = rng:NextNumber(0.092, 0.179) + 0.29 * front
+		local extent = band * reach
+		local slope = -0.61 * s * (1 - front) + 0.77 * front + 0.43 * patch
+		local sweep = extent * (slope + rng:NextNumber(-0.31, 0.31)) / 0.32
+		local width = rng:NextNumber(0.0017, 0.0031) * (1 - 0.15 * front)
+		local u0 = rng:NextNumber(0.075, 0.925)
+		local rows = table.create(5)
+		for j = 0, 4 do
+			local q = j * 0.25
+			local arc = sin(q * pi)
+			local a = (az + sweep * (q + 0.19 * arc)) % (2 * pi)
+			local d = root - q * reach
+			local y = line + band * d
+			local p, normal, side = anchor(shell, y, a)
+			local across = (side * -1 - side:Cross(normal) * slope).Unit
+			local h = p + normal * (0.00125 * arc + 0.00063 * q - 0.00049 * (1 - q) ^ 4)
+			local size = width * (0.72 + 0.28 * arc - 0.63 * q ^ 3)
+			local cover = 0.18 + 0.73 * ramp((d - 0.027) / 0.83) + 0.048 * patch - 0.06 * q
+			local row = table.create(3)
+			for k = -1, 1 do
+				local ink = skin:Lerp(color, math.clamp(cover - 0.058 * k * k, 0.04, 0.99))
+				local id = point(h + across * (k * size), ink, u0 + 0.008 * k, 0.22 * q, 0)
+				g.points[id].normal = normal * 24
+				row[k + 2] = id
+				if j > 0 and k > -1 then
+					local prior = rows[j]
+					g:face(prior[k + 1], row[k + 1], prior[k + 2], "fiber")
+					g:face(prior[k + 2], row[k + 1], id, "fiber")
+				end
+			end
+			rows[j + 1] = row
+		end
+		track(g, rows)
+	end
+end
+
 -- One triangle per tapered hair. The base penetrates the skin slightly,
 -- and the free end is a single vertex. No separate parts or alpha sheets.
 function Blend.follicles(g, traits, scale, color, point, quota)
@@ -264,12 +323,13 @@ function Blend.follicles(g, traits, scale, color, point, quota)
 		-- through the skin. Neighbouring tips fan out from a common sweep.
 		-- Shorter, finer stubble remains between that strip and the ear.
 		local tuft = sin(37 * az + seed + 1.4 * sin(11 * az)) + 0.46 * cos(61 * az - seed)
-		local overlap = unit() < (if buzz then 0.28 else 0.54 + 0.22 * front)
+		local overlap = unit()
+			< (if p.pilot then 0.30 + 0.16 * front elseif buzz then 0.28 else 0.54 + 0.22 * front)
 		local density = if overlap
 			then 0.64 + 0.26 * unit() + 0.057 * tuft - 0.08 * patch
 			else 0.10 + 0.67 * math.sqrt(unit()) - 0.087 * patch
 		local y = line + band * density
-		if overlap and p.crop then
+		if overlap and p.crop and not p.pilot then
 			-- The cropped undercoat starts inside the skull. Follow its
 			-- rise to the exposed surface, leaving some shorter roots below.
 			y += (0.014 + 0.016 * front) * unit()
@@ -290,7 +350,7 @@ function Blend.follicles(g, traits, scale, color, point, quota)
 			normal = v(s, (y - 0.045) * 1.36, -c).Unit
 			side = v(c, 0, s)
 		end
-		local sweep = 0.47 * s - 0.29 * sin(4 * az + seed)
+		local sweep = if p.pilot then -0.61 * s + 0.33 * patch else 0.47 * s - 0.29 * sin(4 * az + seed)
 		local slope = sweep + (comb - sweep) * front + 0.18 * tuft + 0.49 * (unit() - 0.5)
 		local upward = not fringe and not buzz and unit() < 0.84 * front
 		local rise = (side:Cross(normal) * (if upward then 1 else -1) + side * slope).Unit
@@ -302,8 +362,8 @@ function Blend.follicles(g, traits, scale, color, point, quota)
 		if p.pilot then
 			-- Keep the low stubble close enough that its tips disappear
 			-- into the skin tone as the fade approaches the ear and neck.
-			length *= 0.39 + 0.42 * density + 0.16 * front
-			half *= 0.63 + 0.28 * density
+			length *= 0.54 + 0.52 * density + 0.26 * front
+			half *= 0.89 + 0.18 * density
 		end
 		local foot = h - normal * (if shell then 0.00023 else 0.0023)
 		local tip = h + rise * length + normal * (0.00073 + length * (0.11 + 0.12 * unit()))
