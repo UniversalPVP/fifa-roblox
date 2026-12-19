@@ -1,0 +1,1264 @@
+{
+  "version": "2.67.0",
+  "pilot": "J1004725",
+  "tag": "QA / anatomy not approved for rollout",
+  "scope": "Anatomy, material and reference haircut confined to one head. Separate earlier baseline work on hair fibres.",
+  "before": {
+    "actors": 22,
+    "viewport": "1251, 623",
+    "runs": [
+      {
+        "p95Ms": 5.489599891006947,
+        "facesP95Ms": 0.23010000222711824,
+        "facesMedianMs": 0.14759999976377003,
+        "medianMs": 4.160699900239706,
+        "p99Ms": 6.1391000635921955,
+        "frames": 240,
+        "fps": 240.10343690100646
+      },
+      {
+        "p95Ms": 5.6258998811244965,
+        "facesP95Ms": 0.24219999977503903,
+        "facesMedianMs": 0.1460999992559664,
+        "medianMs": 4.4547999277710915,
+        "p99Ms": 12.44909968227148,
+        "frames": 240,
+        "fps": 227.555124944552
+      },
+      {
+        "p95Ms": 5.297199822962284,
+        "facesP95Ms": 0.18360000103712082,
+        "facesMedianMs": 0.13889999900129624,
+        "medianMs": 4.122400190681219,
+        "p99Ms": 6.014099810272455,
+        "frames": 240,
+        "fps": 240.32032251535009
+      }
+    ]
+  },
+  "after": {
+    "actors": 22,
+    "viewport": "1251, 623",
+    "runs": [
+      {
+        "p95Ms": 5.5831000208854675,
+        "facesP95Ms": 0.1995999991777353,
+        "facesMedianMs": 0.15150000035646372,
+        "medianMs": 4.3796999379992485,
+        "p99Ms": 6.020700093358755,
+        "frames": 240,
+        "fps": 240.0316849266499
+      },
+      {
+        "p95Ms": 5.446900147944689,
+        "facesP95Ms": 0.1788000008673407,
+        "facesMedianMs": 0.15160000111791305,
+        "medianMs": 4.4387998059391975,
+        "p99Ms": 6.066800095140934,
+        "frames": 240,
+        "fps": 239.90317545824854
+      },
+      {
+        "p95Ms": 5.79879991710186,
+        "facesP95Ms": 0.1754000004439149,
+        "facesMedianMs": 0.14010000086273067,
+        "medianMs": 4.301299806684256,
+        "p99Ms": 6.144999992102385,
+        "frames": 240,
+        "fps": 240.29306202748288
+      }
+    ]
+  },
+  "ids": [
+    "J1005644",
+    "J1002283",
+    "J1002127",
+    "J100148",
+    "J1000777",
+    "J1004725",
+    "J1004036",
+    "J1000671",
+    "J1108696",
+    "J1004619",
+    "J1130054",
+    "J455661",
+    "J1004385",
+    "J1004608",
+    "J936271",
+    "J711374",
+    "J418560",
+    "J342229",
+    "S137-07",
+    "J1390649",
+    "J344600",
+    "J1000688"
+  ],
+  "turn": {
+    "poses": {
+      "disappointed": true,
+      "satisfied": true,
+      "effort": true,
+      "focus": true
+    },
+    "blinks": 4,
+    "peak": 0.014673818834125996,
+    "frames": 2400,
+    "maxSlip": 7.630849722772837e-06
+  },
+  "priorRosterPass": {
+    "maxWide": 2258,
+    "meshes": 7934,
+    "maxDetail": 19153,
+    "moving": 3678,
+    "seconds": 271.759678800001,
+    "actors": 3967,
+    "failures": [],
+    "wide": 2780624,
+    "detail": 54247116
+  },
+  "updatedStyles": [
+    {
+      "maxWide": 1366,
+      "meshes": 4,
+      "ids": [
+        "J1390649",
+        "J1002127"
+      ],
+      "maxDetail": 18856,
+      "moving": 2,
+      "seconds": 0.41844420000052196,
+      "actors": 2,
+      "failures": [],
+      "wide": 2474,
+      "detail": 34733
+    },
+    {
+      "maxWide": 1366,
+      "meshes": 4,
+      "ids": [
+        "J1390649",
+        "J1002127"
+      ],
+      "maxDetail": 18842,
+      "moving": 2,
+      "seconds": 0.3795200000022305,
+      "actors": 2,
+      "failures": [],
+      "wide": 2474,
+      "detail": 34719
+    },
+    {
+      "maxWide": 1366,
+      "meshes": 6,
+      "ids": [
+        "J1390649",
+        "J1002127",
+        "J1004725"
+      ],
+      "maxDetail": 18842,
+      "moving": 3,
+      "seconds": 0.6505510000024515,
+      "actors": 3,
+      "failures": [],
+      "wide": 3076,
+      "detail": 51032
+    },
+    {
+      "maxWide": 1366,
+      "meshes": 6,
+      "ids": [
+        "J1390649",
+        "J1002127",
+        "J1004725"
+      ],
+      "maxDetail": 18842,
+      "moving": 3,
+      "seconds": 0.44227739999769256,
+      "actors": 3,
+      "failures": [],
+      "wide": 3082,
+      "detail": 52249
+    }
+  ],
+  "blenderBefore": {
+    "Visage sculpté": {
+      "verts": 3372,
+      "tris": 6608,
+      "min": [
+        -0.2194414883852005,
+        -0.2440292239189148,
+        -0.4610007107257843
+      ],
+      "max": [
+        0.21930356323719025,
+        0.279563844203949,
+        0.2541525661945343
+      ],
+      "degenerate": 0,
+      "collapsedUV": 85,
+      "UVsign": [
+        3260,
+        3263
+      ],
+      "tex": {
+        "rough": [
+          224,
+          224
+        ]
+      },
+      "repair": false
+    },
+    "Paupières et lèvres": {
+      "verts": 856,
+      "tris": 1400,
+      "min": [
+        -0.13354618847370148,
+        -0.19589677453041077,
+        -0.17432622611522675
+      ],
+      "max": [
+        0.13354618847370148,
+        -0.10212710499763489,
+        0.048731133341789246
+      ],
+      "degenerate": 0,
+      "collapsedUV": 1400,
+      "UVsign": [
+        0,
+        0
+      ],
+      "tex": {},
+      "repair": false
+    },
+    "Expression": {
+      "verts": 3240,
+      "tris": 2985,
+      "min": [
+        -0.14796575903892517,
+        -0.2031235694885254,
+        -0.2824650704860687
+      ],
+      "max": [
+        0.14798423647880554,
+        -0.09174775332212448,
+        0.060464948415756226
+      ],
+      "degenerate": 0,
+      "collapsedUV": 2985,
+      "UVsign": [
+        0,
+        0
+      ],
+      "tex": {},
+      "repair": false
+    },
+    "Coiffure": {
+      "verts": 14142,
+      "tris": 11977,
+      "min": [
+        -0.19072140753269196,
+        -0.15165895223617554,
+        -0.03577934205532074
+      ],
+      "max": [
+        0.19180132448673248,
+        0.2878538966178894,
+        0.29583489894866943
+      ],
+      "degenerate": 0,
+      "collapsedUV": 54,
+      "UVsign": [
+        11883,
+        40
+      ],
+      "tex": {
+        "tex": [
+          512,
+          256
+        ]
+      },
+      "repair": false,
+      "skinDistancePercentiles": [
+        -0.007071703439578414,
+        -0.005104218361763842,
+        0.0007253892794665262,
+        0.00779520360265451,
+        0.04294284136267378,
+        0.05281819573021494,
+        0.06140331269125454
+      ]
+    },
+    "Fibres": {
+      "verts": 5022,
+      "tris": 4336,
+      "min": [
+        -0.1961698681116104,
+        -0.1493249237537384,
+        0.020996659994125366
+      ],
+      "max": [
+        0.19852669537067413,
+        0.28535401821136475,
+        0.30416813492774963
+      ],
+      "degenerate": 0,
+      "collapsedUV": 0,
+      "UVsign": [
+        3184,
+        1152
+      ],
+      "tex": {
+        "tex": [
+          512,
+          256
+        ],
+        "rough": [
+          8,
+          8
+        ]
+      },
+      "repair": false,
+      "skinDistancePercentiles": [
+        -0.010691055795177817,
+        -0.006041557814203315,
+        0.0015044093997893526,
+        0.01291675257289171,
+        0.046818937897842264,
+        0.05693093015369868,
+        0.06244062294717878
+      ]
+    }
+  },
+  "blender": {
+    "Visage sculpté": {
+      "verts": 4251,
+      "tris": 6836,
+      "min": [
+        -0.20383991301059723,
+        -0.2153572142124176,
+        -0.46100103855133057
+      ],
+      "max": [
+        0.2040204554796219,
+        0.281202107667923,
+        0.27318060398101807
+      ],
+      "degenerate": 0,
+      "collapsedUV": 0,
+      "UVsign": [
+        2113,
+        4723
+      ],
+      "tex": {
+        "rough": [
+          512,
+          448
+        ],
+        "normal": [
+          512,
+          448
+        ]
+      },
+      "repair": false
+    },
+    "Paupières et lèvres": {
+      "verts": 1708,
+      "tris": 2940,
+      "min": [
+        -0.11133456975221634,
+        -0.19884857535362244,
+        -0.15926536917686462
+      ],
+      "max": [
+        0.11134202033281326,
+        -0.12221582978963852,
+        0.03836999088525772
+      ],
+      "degenerate": 0,
+      "collapsedUV": 2940,
+      "UVsign": [
+        0,
+        0
+      ],
+      "tex": {},
+      "repair": false
+    },
+    "Expression": {
+      "verts": 4928,
+      "tris": 4764,
+      "min": [
+        -0.1281297355890274,
+        -0.2017154097557068,
+        -0.27247917652130127
+      ],
+      "max": [
+        0.12815655767917633,
+        -0.10898612439632416,
+        0.05105888843536377
+      ],
+      "degenerate": 0,
+      "collapsedUV": 4764,
+      "UVsign": [
+        0,
+        0
+      ],
+      "tex": {},
+      "repair": false
+    },
+    "Coiffure": {
+      "verts": 13204,
+      "tris": 13194,
+      "min": [
+        -0.19398057460784912,
+        -0.1740400791168213,
+        -0.048783719539642334
+      ],
+      "max": [
+        0.19446682929992676,
+        0.28898006677627563,
+        0.30070632696151733
+      ],
+      "degenerate": 0,
+      "collapsedUV": 0,
+      "UVsign": [
+        13010,
+        184
+      ],
+      "tex": {
+        "tex": [
+          896,
+          384
+        ]
+      },
+      "repair": false,
+      "skinDistancePercentiles": [
+        -0.004700979583475373,
+        -0.0031268482572113497,
+        0.0006284185310505563,
+        0.013387164402956842,
+        0.02920560610946266,
+        0.032632131246191416,
+        0.03796141117345542
+      ]
+    },
+    "Fibres": {
+      "verts": 4878,
+      "tris": 4336,
+      "min": [
+        -0.19655968248844147,
+        -0.17876923084259033,
+        0.04100951552391052
+      ],
+      "max": [
+        0.19786472618579865,
+        0.29277223348617554,
+        0.303579717874527
+      ],
+      "degenerate": 0,
+      "collapsedUV": 0,
+      "UVsign": [
+        4336,
+        0
+      ],
+      "tex": {
+        "tex": [
+          896,
+          384
+        ],
+        "rough": [
+          8,
+          8
+        ]
+      },
+      "repair": false,
+      "skinDistancePercentiles": [
+        -0.004749778105178848,
+        -0.001578361790498093,
+        0.013762349852186162,
+        0.02110316720791161,
+        0.03360876874503446,
+        0.03683649871731174,
+        0.04103395331185311
+      ]
+    }
+  },
+  "priorCatalogue": {
+    "wideMax": 2258,
+    "combs": 118,
+    "loaded": 120,
+    "max": 16792,
+    "atlas": 28
+  },
+  "priorEditor": {
+    "actors": 20,
+    "styles": {
+      "24": {
+        "low": 11365,
+        "high": 11662,
+        "farChanged": true,
+        "sizeDelta": 0.08563467860221863
+      },
+      "56": {
+        "low": 12101,
+        "high": 12397,
+        "farChanged": true,
+        "sizeDelta": 0.09299883991479874
+      },
+      "61": {
+        "low": 12357,
+        "high": 12426,
+        "farChanged": true,
+        "sizeDelta": 0.1101413145661354
+      },
+      "99": {
+        "low": 11869,
+        "high": 12165,
+        "farChanged": true,
+        "sizeDelta": 0.14903277158737183
+      },
+      "117": {
+        "low": 8567,
+        "high": 8863,
+        "farChanged": true,
+        "sizeDelta": 0.09767984598875046
+      }
+    },
+    "restored": 5,
+    "maxFar": 942,
+    "maxNear": 12426,
+    "meshes": 40,
+    "vertices": 191997,
+    "rootSamples": 640
+  },
+  "priorHairMotion": {
+    "sprint": 0.018915647640824318,
+    "sprint60": 0.018915560096502304,
+    "jump": -0.0014702081680297852,
+    "brake": 0.011887605302035809,
+    "turn": 0.010883744806051254,
+    "jog": 0.007881516590714455
+  },
+  "camera": "Studio Play, H03 assigned to J1004725 in test copy only. Controlled camera for Detail.jpg and Terrain.mp4",
+  "firstMatchBeforeCacheFix": {
+    "actors": 22,
+    "maxMs": 42.006801813840866,
+    "shared": true,
+    "p99Ms": 28.008200228214264,
+    "swaps": 6,
+    "worstHair": 16992,
+    "frames": 751,
+    "fps": 93.76713256399161,
+    "p95Ms": 16.24619960784912,
+    "medianMs": 9.823399595916271,
+    "partial": 0,
+    "hairFar": 10442,
+    "rough": 22,
+    "referenceSkin": 1,
+    "hairNear": 247410,
+    "texture": 22
+  },
+  "gallery": "Default 1251×623, quality 13. Blender 4.5.9, Cycles CPU. Desktop-based iPhone 13 simulation, no physical device.",
+  "confirmation": {
+    "actors": 22,
+    "viewport": "1251, 623",
+    "runs": [
+      {
+        "p95Ms": 5.101500079035759,
+        "facesP95Ms": 0.24769999799900688,
+        "facesMedianMs": 0.15100000018719584,
+        "medianMs": 4.229499958455563,
+        "p99Ms": 6.417300086468458,
+        "frames": 240,
+        "fps": 238.0575927752457
+      },
+      {
+        "p95Ms": 5.062699783593416,
+        "facesP95Ms": 0.2096999996865634,
+        "facesMedianMs": 0.14789999841013923,
+        "medianMs": 4.286100156605244,
+        "p99Ms": 5.602200049906969,
+        "frames": 240,
+        "fps": 239.89622071909872
+      },
+      {
+        "p95Ms": 4.997400101274252,
+        "facesP95Ms": 0.19500000053085387,
+        "facesMedianMs": 0.14089999967836775,
+        "medianMs": 4.207999911159277,
+        "p99Ms": 6.032399833202362,
+        "frames": 240,
+        "fps": 240.21684380205485
+      }
+    ]
+  },
+  "zoom": {
+    "actors": 22,
+    "maxMs": 28.44190038740635,
+    "shared": true,
+    "p99Ms": 22.182200103998184,
+    "swaps": 41,
+    "worstHair": 17530,
+    "frames": 1107,
+    "fps": 138.21799821128045,
+    "p95Ms": 11.808900162577629,
+    "medianMs": 6.5588997676968575,
+    "partial": 0,
+    "hairFar": 10442,
+    "rough": 22,
+    "referenceSkin": 1,
+    "hairNear": 247948,
+    "texture": 22
+  },
+  "secondPeriod": {
+    "actors": 22,
+    "maxMs": 15.413000248372555,
+    "shared": true,
+    "p99Ms": 10.920300148427486,
+    "swaps": 0,
+    "worstHair": 17530,
+    "frames": 1450,
+    "fps": 181.18659359043323,
+    "p95Ms": 9.207500144839287,
+    "medianMs": 4.965700209140778,
+    "partial": 0,
+    "hairFar": 10442,
+    "rough": 22,
+    "referenceSkin": 1,
+    "hairNear": 247948,
+    "texture": 22
+  },
+  "pairs": [
+    "0-1",
+    "0-2",
+    "0-3",
+    "0-4",
+    "1-1",
+    "1-3",
+    "2-1",
+    "3-1",
+    "4-2",
+    "6-1",
+    "6-3",
+    "7-2",
+    "8-1",
+    "9-1",
+    "10-1",
+    "11-1",
+    "12-2",
+    "13-2",
+    "14-1",
+    "15-1"
+  ],
+  "images": [
+    "Avant0-1",
+    "Apres0-1",
+    "Avant0-2",
+    "Apres0-2",
+    "Avant0-3",
+    "Apres0-3",
+    "Avant0-4",
+    "Apres0-4",
+    "Avant1-1",
+    "Apres1-1",
+    "Avant1-3",
+    "Apres1-3",
+    "Avant2-1",
+    "Apres2-1",
+    "Avant3-1",
+    "Apres3-1",
+    "Avant4-2",
+    "Apres4-2",
+    "Avant6-1",
+    "Apres6-1",
+    "Avant6-3",
+    "Apres6-3",
+    "Avant7-2",
+    "Apres7-2",
+    "Avant8-1",
+    "Apres8-1",
+    "Avant9-1",
+    "Apres9-1",
+    "Avant10-1",
+    "Apres10-1",
+    "Avant11-1",
+    "Apres11-1",
+    "Avant12-2",
+    "Apres12-2",
+    "Avant13-2",
+    "Apres13-2",
+    "Avant14-1",
+    "Apres14-1",
+    "Avant15-1",
+    "Apres15-1",
+    "Detail",
+    "Detail2",
+    "LivePC",
+    "Detail3",
+    "MatchPC",
+    "MatchMobile",
+    "Face",
+    "Photo",
+    "Front",
+    "Nuque",
+    "Dessus",
+    "Regard",
+    "Apres0-5",
+    "Clignement",
+    "PiloteSoleil",
+    "PiloteOmbre",
+    "PiloteNuit",
+    "Angles0Jour",
+    "Angles0Soir",
+    "Angles1Jour",
+    "Angles1Soir",
+    "Angles2Jour",
+    "Angles2Soir",
+    "Angles3Jour",
+    "Angles3Soir",
+    "Angles4Jour",
+    "Angles4Soir",
+    "Angles5Jour",
+    "Angles5Soir",
+    "Angles6Jour",
+    "Angles6Soir",
+    "Angles7Jour",
+    "Angles7Soir",
+    "Bavant",
+    "Bfinal"
+  ],
+  "match": {
+    "actors": 22,
+    "Paupières et lèvres": 2940,
+    "Visage sculpté": 6836,
+    "Expression": 4764,
+    "loaded": 22,
+    "Coupe distante": 608,
+    "Coiffure": 13194,
+    "reference": "J1004725",
+    "Fibres": 4336,
+    "Visage distant": 764
+  },
+  "characters": {
+    "faceBones": 286,
+    "faceShapes": 22,
+    "meshParts": 434,
+    "handwear": 4,
+    "integrated": 22,
+    "hairStyles": 10,
+    "pigmentedFaces": 22,
+    "triangles": 688077,
+    "players": 22,
+    "hairRoots": 44,
+    "visibleTriangles": 201422,
+    "flexions": 370,
+    "maxJointGap": 0.026949282735586166,
+    "hems": 22,
+    "textures": 22,
+    "hairBones": 54,
+    "combs": 18,
+    "wide": 22,
+    "portraits": 0,
+    "correctives": 88,
+    "fabric": 22,
+    "motors": 286
+  },
+  "replica": {
+    "controls": 12,
+    "steps": 147,
+    "rejected": 104,
+    "replica": true,
+    "legacy": 4
+  },
+  "replay": {
+    "blink": 22,
+    "expressions": 110,
+    "bound": 106,
+    "inset": 22,
+    "full": 22
+  },
+  "layers": {
+    "pivotMax": 0.07401874669521495,
+    "maxDrift": 0,
+    "frames": 458,
+    "moving": 421,
+    "p95": 0.03956468118525214,
+    "pivotP95": 0.03956468118525214,
+    "max": 0.07401874669521495,
+    "bound": 2290,
+    "maxAngle": 0.000845727976411581,
+    "measures": 2290
+  },
+  "opening": {
+    "actors": 22,
+    "maxMs": 21.727200597524643,
+    "shared": true,
+    "p99Ms": 11.440400034189224,
+    "swaps": 0,
+    "worstHair": 17530,
+    "frames": 1009,
+    "fps": 125.97002066779369,
+    "p95Ms": 9.50700044631958,
+    "medianMs": 7.762900087982416,
+    "partial": 0,
+    "hairFar": 10442,
+    "rough": 22,
+    "referenceSkin": 1,
+    "hairNear": 247948,
+    "texture": 22
+  },
+  "field": {
+    "actors": 22,
+    "maxMs": 30.87260015308857,
+    "shared": true,
+    "p99Ms": 9.40690003335476,
+    "swaps": 0,
+    "worstHair": 17530,
+    "frames": 1411,
+    "fps": 176.12572698121403,
+    "p95Ms": 7.708400022238493,
+    "medianMs": 5.3345998749136925,
+    "partial": 0,
+    "hairFar": 10442,
+    "rough": 22,
+    "referenceSkin": 1,
+    "hairNear": 247948,
+    "texture": 22
+  },
+  "mobileSimulator": "iphone_13 / 749, 388",
+  "simulator": {
+    "actors": 22,
+    "maxMs": 21.226700395345688,
+    "shared": true,
+    "p99Ms": 10.162499733269215,
+    "swaps": 0,
+    "worstHair": 17530,
+    "frames": 1124,
+    "fps": 140.36270934707417,
+    "p95Ms": 8.73310025781393,
+    "medianMs": 6.922199856489897,
+    "partial": 0,
+    "hairFar": 10442,
+    "rough": 22,
+    "referenceSkin": 1,
+    "hairNear": 247948,
+    "texture": 22
+  },
+  "files": {
+    "A-LIRE.html": {
+      "size": 8244,
+      "sha256": "46a135f0b018bc804e14482e281829831d3fea1be533738a1d41d6dabc688494"
+    },
+    "Bilan.md": {
+      "size": 6334,
+      "sha256": "369706b4575b39365a0599f99676f885a11b940c4835deb6fdcca2f0a053a3ca"
+    },
+    "Blender/avant.blend": {
+      "size": 4561094,
+      "sha256": "3c1412e9f4f5e1be72b565f801cd22a1c75573a63de443c9d14bc5cf22e7216d"
+    },
+    "Blender/avant0.png": {
+      "size": 274561,
+      "sha256": "26d55f8c9744e41c641f58aa7248a858e733c15bfd67f887c8e5122fb1e7f850"
+    },
+    "Blender/avant1.png": {
+      "size": 274722,
+      "sha256": "8bf5b1a6e24ddae83f459cb17348d17feba57982c3a31abebef6d019ce934cf1"
+    },
+    "Blender/avant2.png": {
+      "size": 271442,
+      "sha256": "5aed1fe1065e2c1c98951e5ad1158d083b1017c460c58f2c3fb92badf284ba03"
+    },
+    "Blender/avant3.png": {
+      "size": 274343,
+      "sha256": "6a36b5257aa380207e2e644c506f7a8bc4cab01673c62e44d92b2fcae5b83474"
+    },
+    "Blender/avant4.png": {
+      "size": 260736,
+      "sha256": "485c6f27d9bb7c102fe263ede4e0006a4c86fdce89b16210bba596132acb972a"
+    },
+    "Blender/avant5.png": {
+      "size": 270946,
+      "sha256": "ed83566607524ade2526b13dac18355c9219981cd7fb4598a065ca830e82c1d4"
+    },
+    "Blender/avant6.png": {
+      "size": 288881,
+      "sha256": "991a9b0d56b6d556cb68013da2a79ae47cad04772289050f82a41edd2bae52d2"
+    },
+    "Blender/avant7.png": {
+      "size": 306980,
+      "sha256": "7857aa7423dfead6d6c1b968428ba8fd2e57fd21a9c82739082883313820651a"
+    },
+    "Blender/avant8.png": {
+      "size": 301720,
+      "sha256": "f1d326d3fd86cad1f57699cdf7f50956b03a3431639a3e03c1197dc8690fa11c"
+    },
+    "Blender/avant9.png": {
+      "size": 279446,
+      "sha256": "2bfe19744c5fdd1e93ad715381fca42e9bec22116164e1a6498bcefa6a8842e3"
+    },
+    "Blender/reference.blend": {
+      "size": 5888542,
+      "sha256": "f22b01bdb46fda7dd87ddc64bb867778af55970e3e8722916364eb8cc3d1b126"
+    },
+    "Blender/reference0.png": {
+      "size": 277848,
+      "sha256": "6f8fda197087a5566083963c896761312d2524baff5bc74d00587fd2995c4bf6"
+    },
+    "Blender/reference1.png": {
+      "size": 276757,
+      "sha256": "f3288b0ff1e2deb33602089547aad462dde0a959951fe403db16f2610896a00f"
+    },
+    "Blender/reference2.png": {
+      "size": 272855,
+      "sha256": "890e7c244afd94639fc7df5605f8da31ddd1172c7e7b86efdc7f5cecb6fe2c42"
+    },
+    "Blender/reference3.png": {
+      "size": 274938,
+      "sha256": "1ad170bb2d9ba95c16357142c0731f32f17e6bf9eba381121dbe40d2a32c0ba7"
+    },
+    "Blender/reference4.png": {
+      "size": 262035,
+      "sha256": "be4bb8352703ef16ca21530305dcfd9bbb433c30b0bf59e07740dea8e987dfce"
+    },
+    "Blender/reference5.png": {
+      "size": 271914,
+      "sha256": "f85c6461f1d287290add874e4b12bd824d7bb296c835be0eff3928cb8788ed16"
+    },
+    "Blender/reference6.png": {
+      "size": 287141,
+      "sha256": "35cba93ee1b4610e0882baf42bb07ec3294d97212abaccfbe9d706d5ad38d3b1"
+    },
+    "Blender/reference7.png": {
+      "size": 312470,
+      "sha256": "e6ba5a7f36ace2c85b1afa5009788e91e8fc0848652baea1f5f94a6ffedbb261"
+    },
+    "Blender/reference8.png": {
+      "size": 303999,
+      "sha256": "3d82712dabd9d6aeb765a428c47aa23d04bd2439bbb1f250b05ff23b0159a03d"
+    },
+    "Blender/reference9.png": {
+      "size": 279747,
+      "sha256": "dd0b8c06c2dcc5bfcf5f7aeb35531215b277d687999dfaa027bfea4dc656b66f"
+    },
+    "Captures/Angles0Jour.jpg": {
+      "size": 174103,
+      "sha256": "c44a45b98c6b83607d51d31a07d1a38ff273a834096634fcd4b837d1d09df829"
+    },
+    "Captures/Angles0Soir.jpg": {
+      "size": 187976,
+      "sha256": "ec09494d324dcf5831f25ae3bd3f7c3339554833bd9df11195f82849c0dfbc50"
+    },
+    "Captures/Angles1Jour.jpg": {
+      "size": 211127,
+      "sha256": "0a5e086b4cecea72c7171a6bee8df1815100bc5dc32a69d22517cc45a1156a32"
+    },
+    "Captures/Angles1Soir.jpg": {
+      "size": 219065,
+      "sha256": "f01d7a58d51d538b8bd7f0f4954f2de93f4390ec263c34446dd0309de3fa571a"
+    },
+    "Captures/Angles2Jour.jpg": {
+      "size": 176921,
+      "sha256": "1bf662ee3d39d22c1d45ec0ba7512849eeed462691213b681b5e8aa956eafdda"
+    },
+    "Captures/Angles2Soir.jpg": {
+      "size": 187584,
+      "sha256": "5a4685a6ea3c84953daa9ad5297b391cd33ea8e195216974e60660847ceedc73"
+    },
+    "Captures/Angles3Jour.jpg": {
+      "size": 209625,
+      "sha256": "74f410a7900ac656219eaf9e085287bb768b2d1e52c0992f22f66bc8190bf95c"
+    },
+    "Captures/Angles3Soir.jpg": {
+      "size": 218770,
+      "sha256": "6cd4d088f261944179b15bca5bad6998a5612740f1cfa90788154375ab1d389c"
+    },
+    "Captures/Angles4Jour.jpg": {
+      "size": 223287,
+      "sha256": "2fdffc1b776bf3f1094802106f69425ca88523625753fa045abc5ca8289dc385"
+    },
+    "Captures/Angles4Soir.jpg": {
+      "size": 231989,
+      "sha256": "2ca524f8151be4d28a02789f8554878f71ef9ba9712158f5c45332398ffe5e98"
+    },
+    "Captures/Angles5Jour.jpg": {
+      "size": 231241,
+      "sha256": "bd0c7dbe0f4e42adb62907a5d0117392373e7a95f146ec3714125051f92ae255"
+    },
+    "Captures/Angles5Soir.jpg": {
+      "size": 239717,
+      "sha256": "07103d4e34c1566bc897c4bbdca0149bc5c66a02eb1a4f4f4b2619b3bca4d34a"
+    },
+    "Captures/Angles6Jour.jpg": {
+      "size": 159862,
+      "sha256": "b53f6c92702e42eefbca02c2b2d4972c6fd9f62d73220eabc8ddfa366597b563"
+    },
+    "Captures/Angles6Soir.jpg": {
+      "size": 169460,
+      "sha256": "2dec991d3b09ea51fc2f7af415334165c4450df3f84539c233fcf48c32959294"
+    },
+    "Captures/Angles7Jour.jpg": {
+      "size": 237623,
+      "sha256": "4fa0d6c22118e312dec3bd338216c18c8b20eed5b8cdb48fd26f1216d2021e70"
+    },
+    "Captures/Angles7Soir.jpg": {
+      "size": 241513,
+      "sha256": "d9bcf1ccced2381b2f8ed867e0e3f368de11e0a634ca3b022adb85f3131d7194"
+    },
+    "Captures/Apres0-1.jpg": {
+      "size": 105495,
+      "sha256": "2833f264fb8da63e0d04a2f1f59ce1f4ff72d9694800132dd6e039cd7894b597"
+    },
+    "Captures/Apres0-2.jpg": {
+      "size": 102035,
+      "sha256": "ae92df7807dd745321741147d5bc443c78cb99d6a255f3c411add2962cac7d74"
+    },
+    "Captures/Apres0-3.jpg": {
+      "size": 102814,
+      "sha256": "e3cbfd98b8816ee70c4fce0c45c46480b1de7ced93aaf00753ead70a2def0002"
+    },
+    "Captures/Apres0-4.jpg": {
+      "size": 117606,
+      "sha256": "6b671de2075ee1f02512c4a935fced23e716404477c6b079c3b5d44695db52cf"
+    },
+    "Captures/Apres0-5.jpg": {
+      "size": 81737,
+      "sha256": "201c68b3b34230c1948ddf808c51330945f962d9f38cbdf4a03225008b6961d4"
+    },
+    "Captures/Apres1-1.jpg": {
+      "size": 129362,
+      "sha256": "db238d9657e9533459ac40addb0d104fe8bdac3036bf27a8af0250eb8a099650"
+    },
+    "Captures/Apres1-3.jpg": {
+      "size": 130777,
+      "sha256": "e46bf258828e75386d2dd5ba103e23aeb7636a015c577c70c7ad3f401450678c"
+    },
+    "Captures/Apres10-1.jpg": {
+      "size": 171602,
+      "sha256": "0d2e97a212a844a7d00afe7a3daaaf849d767ca5bc28ca76c1f0c5babeb94af6"
+    },
+    "Captures/Apres11-1.jpg": {
+      "size": 119129,
+      "sha256": "7068fdb007cc6b0e19dcb981d77fbb412d516e7da71498cd6007b083694eef56"
+    },
+    "Captures/Apres12-2.jpg": {
+      "size": 112511,
+      "sha256": "e3c624fb7adcce05d3dcb45d5d9a96d4ef3025aa5239ba7018ad149482862c1d"
+    },
+    "Captures/Apres13-2.jpg": {
+      "size": 96093,
+      "sha256": "df5bce9214461af870f4340468257b1d152224435508efce255a0f74eec84c20"
+    },
+    "Captures/Apres14-1.jpg": {
+      "size": 137164,
+      "sha256": "3d527c59bbd00c445ac157f718a95ad08e1113bead923027aa9937a619c1a2d8"
+    },
+    "Captures/Apres15-1.jpg": {
+      "size": 151907,
+      "sha256": "914998f556ba94f780a2c27493d1d7bb42b8aaac840e1d938f31b914c103b52b"
+    },
+    "Captures/Apres2-1.jpg": {
+      "size": 133973,
+      "sha256": "e562619774e2333a8f8ff290dcaad2a854c93b48e8856857f168a10e2e18f7e0"
+    },
+    "Captures/Apres3-1.jpg": {
+      "size": 126272,
+      "sha256": "9fb74895c41ff4627ce45fea79e23711c6e70938a6e12a1b38ad950bd3118d78"
+    },
+    "Captures/Apres4-2.jpg": {
+      "size": 128179,
+      "sha256": "9cb75328b857e3a6e2a3e6785799564e1b25cec41a9c100a670fcb2462bebb26"
+    },
+    "Captures/Apres6-1.jpg": {
+      "size": 153929,
+      "sha256": "b6ebbe134f6d67df93312f5889d2a49e932cfe24c22718b214635b8acf53aea0"
+    },
+    "Captures/Apres6-3.jpg": {
+      "size": 163381,
+      "sha256": "85cff12d0a0d0a45c3bf172bcc63ebe1780c5838a688646bd9bbc6056f3ee086"
+    },
+    "Captures/Apres7-2.jpg": {
+      "size": 106247,
+      "sha256": "d0345416675ce851ae40faee5c71ddf0b3611a94ca1e9843ea1a2c9208cf935b"
+    },
+    "Captures/Apres8-1.jpg": {
+      "size": 105842,
+      "sha256": "aad492f166850534a99f5693b277d3271686b992f92e704d29b57ff077a52ad4"
+    },
+    "Captures/Apres9-1.jpg": {
+      "size": 140532,
+      "sha256": "063f6ba255f3741c40aff0dc75f31351e5a5a46281c4b930c0fe498f26591893"
+    },
+    "Captures/Avant0-1.jpg": {
+      "size": 111538,
+      "sha256": "7644cc70204afd5ac0de774d4b6b19dec5fe0be714f64446e1f60338f9466d30"
+    },
+    "Captures/Avant0-2.jpg": {
+      "size": 106533,
+      "sha256": "9f36739f127d906a455f336e79875b9788e89247783d8844662fd0980864f3ae"
+    },
+    "Captures/Avant0-3.jpg": {
+      "size": 105358,
+      "sha256": "b54682ae23ab816ff7e9e0d5ea5ec623cd44d3a0926af864f9fe229759da1d20"
+    },
+    "Captures/Avant0-4.jpg": {
+      "size": 119875,
+      "sha256": "9ba368cc7f0dbd11004d0e32e9dc599ff8987fd8c8eed6015a2cebe394338932"
+    },
+    "Captures/Avant1-1.jpg": {
+      "size": 128781,
+      "sha256": "c9d70063b95f19e711776cbd83d15e78f5aa3285262ae38b4c82cf0ddcbac2de"
+    },
+    "Captures/Avant1-3.jpg": {
+      "size": 131707,
+      "sha256": "323cf421477978a6d5a5fc60733a3e8c712715ee4c23385bfb929e46b6992f3a"
+    },
+    "Captures/Avant10-1.jpg": {
+      "size": 133296,
+      "sha256": "83e1d638d29fa516f2061fc910ba7a1bb2fbbd53211092faa65f40b1dd22cb24"
+    },
+    "Captures/Avant11-1.jpg": {
+      "size": 111798,
+      "sha256": "148a759307a3a3e853450df69dc00e5030d934fdce7403ec1c8c30c6c56717a7"
+    },
+    "Captures/Avant12-2.jpg": {
+      "size": 116923,
+      "sha256": "caac8700eeda3016a5079fa2ae8a9406559a0077879ca87a487db4ecc99cef91"
+    },
+    "Captures/Avant13-2.jpg": {
+      "size": 92389,
+      "sha256": "0135404b6e7c070ce2fd019c0472d4997d446690652aa078326174e1aca3e92e"
+    },
+    "Captures/Avant14-1.jpg": {
+      "size": 140349,
+      "sha256": "8bcb6e2fbe87c21d18576e7b9feef6f59f65483479542ce37f6020a37eb3a0cb"
+    },
+    "Captures/Avant15-1.jpg": {
+      "size": 156615,
+      "sha256": "8f53f98ada899eecb5ac30e41dd9010cfba0b7b811f2296a5e82eb24bd357600"
+    },
+    "Captures/Avant2-1.jpg": {
+      "size": 137676,
+      "sha256": "2cc37ff7b79fa5557b5a8768db5825e67d71026d49843c69fbc820979d59172d"
+    },
+    "Captures/Avant3-1.jpg": {
+      "size": 127066,
+      "sha256": "6c7c66dd81daf8de3190d6a06e4a78e72a1768b87fee2c0ec1aed864c35a60b8"
+    },
+    "Captures/Avant4-2.jpg": {
+      "size": 122061,
+      "sha256": "4bd0927b6a081b449405f597df3ca606825f8fc0105a0776a11776cf4453f36b"
+    },
+    "Captures/Avant6-1.jpg": {
+      "size": 142198,
+      "sha256": "0e812102adf0fa690812269247d63050df1264067544acadd6344642a0618e57"
+    },
+    "Captures/Avant6-3.jpg": {
+      "size": 147958,
+      "sha256": "8905d1f57917a788cee350f5a2259a55f7e316c42483d1474f2f1b51fa351568"
+    },
+    "Captures/Avant7-2.jpg": {
+      "size": 99779,
+      "sha256": "9f832712beb64b482f0ca10302ea25efa0bd1e17b2c68e37ffa5997c67768bf8"
+    },
+    "Captures/Avant8-1.jpg": {
+      "size": 104257,
+      "sha256": "f22f81da659e4fc1c14f2e4e91264d6bed40ba348278d21c9c39821a7faebabf"
+    },
+    "Captures/Avant9-1.jpg": {
+      "size": 134152,
+      "sha256": "0911f4ccf737d4a445a4fe15be657bd07f58cf74e75c4f0e9741c57e24b450a6"
+    },
+    "Captures/Bavant.jpg": {
+      "size": 34707,
+      "sha256": "eb08ded71f420959133e9524dff24390688b5d9f405478d5cddc4a526fc3172d"
+    },
+    "Captures/Bfinal.jpg": {
+      "size": 45474,
+      "sha256": "69c42b99cfd44bb4747eef2a69a8d2e27f4cce0db19f8a86a3128c17cdda7edf"
+    },
+    "Captures/Clignement.jpg": {
+      "size": 146112,
+      "sha256": "5789d45a9d22871efa0e4bf7d1ec9f3a936c6580e672740d7cd19a3bbfa773c4"
+    },
+    "Captures/Dessus.jpg": {
+      "size": 68534,
+      "sha256": "efdf5f5166dabb31fccb0e2282c5b3c0446acf2eba608f6558ca2cb053d6e339"
+    },
+    "Captures/Detail.jpg": {
+      "size": 454074,
+      "sha256": "18d90e43873a715ecc7e82b4301fa596533f40c79e8f47ffaad26bcd463d82f1"
+    },
+    "Captures/Detail2.jpg": {
+      "size": 455216,
+      "sha256": "26ef448132be3d03e07715e13bbccfd2d4813930511a74ff322f608c37d488d6"
+    },
+    "Captures/Detail3.jpg": {
+      "size": 469852,
+      "sha256": "b864542aea7e4afaf6b7577d0c926ce4a4bc2bb16721ecc7b306016f77d6ad72"
+    },
+    "Captures/Face.jpg": {
+      "size": 73774,
+      "sha256": "042feb959f472e8726bab0bbe1d5a8d9f4d7b6ce5e471ad0449eb4221b1ef8a6"
+    },
+    "Captures/Front.jpg": {
+      "size": 137903,
+      "sha256": "da2b84edd38b261537c03b52b2e6891bae51c453645a5ca2e8551727831e58a7"
+    },
+    "Captures/LivePC.jpg": {
+      "size": 403230,
+      "sha256": "c9bad2a69c049ee68af7ba898fb8fa6eac7d2eb3f077a74ea1580763305ef301"
+    },
+    "Captures/MatchMobile.jpg": {
+      "size": 89523,
+      "sha256": "78a5c8b6dc96b8071234139a5c7d88e00bd44059941123d5bf357c9010570e5f"
+    },
+    "Captures/MatchPC.jpg": {
+      "size": 378357,
+      "sha256": "047f502aed8d0679df636e83157cccd42c875a39a1115fcc25c6eab452206554"
+    },
+    "Captures/Nuque.jpg": {
+      "size": 69982,
+      "sha256": "6a3681a1542b47bbc02dbebf4c4cbe140429ea2a77a67d2cc14e9283e9722f94"
+    },
+    "Captures/Photo.jpg": {
+      "size": 69198,
+      "sha256": "fcb4c630bdb5a0c98c74d26953ff084a7b0cb72cc933b123ab9ffa616da87fd4"
+    },
+    "Captures/PiloteNuit.jpg": {
+      "size": 115818,
+      "sha256": "e8b4fb9e3aeced5c3267b83020cb5cc76d144a1e1fe51fbb3c1925eab02d8a0c"
+    },
+    "Captures/PiloteOmbre.jpg": {
+      "size": 85916,
+      "sha256": "396a4c3fde2b53b5a4a49c1d56fb29268ba6a05a8cf7a1484bf867625bc62ff6"
+    },
+    "Captures/PiloteSoleil.jpg": {
+      "size": 94838,
+      "sha256": "37bde8f7adee18ca4b81196177f3d4cd4f8fd278ec224974558d5d4285f5f05c"
+    },
+    "Captures/Regard.jpg": {
+      "size": 124167,
+      "sha256": "12d602c76832a5dd7147ddb4dba3bbe7ba17df255a87838c4c4968ed04c8773e"
+    },
+    "Galerie.rbxl": {
+      "size": 2447541,
+      "sha256": "be525714d94eae9349def7d8078fda256bf8ebce86dbd047e226d51836309fe8"
+    },
+    "PleinAxe-v2.67.0.rbxl": {
+      "size": 3596655,
+      "sha256": "d238944b0232f43d19b5290eda2ee69d2963a66524e107f2d65fdbaafccdd6c1"
+    },
+    "Videos/Coiffures.mp4": {
+      "size": 1780036,
+      "sha256": "d7e9c358021eae762308ec006237d8c8a2f3e58a4025a40d2b5436e925cb849b"
+    },
+    "Videos/Terrain.mp4": {
+      "size": 13283903,
+      "sha256": "51b2faf1a419b7de2a9e36a22e4c64c10c00c2b452550e3d05245f4d1e18826d"
+    }
+  },
+  "zip": {
+    "sha256": "181bd3219fc51db196d36de230d3b729776fdf72c8effe410efd14f2c384ffca",
+    "size": 40871246
+  }
+}

@@ -11,13 +11,244 @@ local function smooth(x)
 	return x * x * (3 - 2 * x)
 end
 
+-- A short forward crop. The crown is offset towards the right occipital
+-- ridge. The field below is continuous in head space, even at the crown,
+-- so the underlying volume has neither a radial seam nor a star of ridges.
+local function sweptCrop(g, scale, far, traits, color, roots, point, ink, unit)
+	local seed = traits.flow.phase
+	local function surface(a, t)
+		local c, s = cos(a), sin(a)
+		local line, width = roots(a)
+		local brow = smooth((c - 0.37) / 0.45)
+		local border = math.noise(10 * s, 10 * c, seed)
+		-- Let the painted taper descend onto the moving neck. The solid
+		-- undercoat stays on the skull, starting just below the skin.
+		-- A low wave folds over the left brow. The shorter return on
+		-- the other side leaves a small recess before the temple.
+		local roll = brow * math.exp(-((s - 0.29) / 0.315) ^ 2)
+		local recess = brow * math.exp(-((s + 0.425) / 0.233) ^ 2)
+		local raw = line
+			+ width * (0.53 + 0.074 * border)
+			- brow * (0.016 + 0.005 * s - 0.004 * sin(10 * a))
+			- 0.018 * roll
+			+ 0.008 * recess
+		local rim = 0.022 + 0.5 * (raw - 0.022 + math.sqrt((raw - 0.022) ^ 2 + 0.00052)) + 0.006 * border
+		local angle = t * pi * 0.5
+		local y = rim + (0.410 - rim) * sin(angle)
+		local h = Geometry.skull(traits, y, a)
+		local r = cos(angle)
+		local x, z = r * s, -r * c
+		local parcel = math.noise(4.2 * x + seed, 4.5 * z, 2.8 * t)
+		local grain = math.noise(10 * x, 12 * z + seed, 7 * t)
+		local ridge = 0.016 * parcel + 0.007 * grain
+		local whorl = smooth((t - 0.56) / 0.44)
+		local crest = smooth((t - 0.26) / 0.69)
+		local emergence = smooth(t / (0.32 - 0.138 * brow + 0.038 * border))
+		local fringe = brow * r * (1 - smooth((t - 0.21) / 0.58))
+		local fall = fringe * math.exp(-((t - 0.16) / 0.176) ^ 2)
+		local widthAtTemple = 0.007 + (0.034 + 0.010 * x * x) * smooth((y - 0.118) / 0.196)
+		local spread = emergence * r * (widthAtTemple + ridge + fringe * (0.007 + 0.012 * roll))
+			- 0.0075 * (1 - smooth(t / 0.106))
+		local height = crest * (0.023 + 0.019 * x - 0.018 * z + 0.035 * r)
+			+ emergence * (ridge * sin(angle) + 0.020 * fringe * t - fall * (0.009 + 0.007 * roll))
+		local pos = h + v(s * spread + 0.039 * whorl, height, -c * spread + 0.041 * whorl)
+		return pos, parcel + 0.44 * grain
+	end
+
+	local m, n = if far then 9 else 19, if far then 32 else 80
+	local scalp = table.create(m + 1)
+	local prev
+	local chart = if far then nil else "fiber"
+	for j = 0, m do
+		local t = (j / m) ^ 1.18
+		local row = table.create(n)
+		for i = 0, n - 1 do
+			local a = 2 * pi * i / n
+			local pos, tufts = surface(a, t)
+			local shade = ink(10.7 + 1.5 * t + 2.7 * tufts)
+			local front = smooth((cos(a) - 0.22) / 0.58)
+			-- The skin carries the shadow under the fade. Match the first
+			-- exposed rows to that colour before the locks turn opaque.
+			local blend = 1 - smooth((t - 0.029) / (0.200 - 0.078 * front))
+			if blend > 0 then
+				local edge = 0.259 + 0.15 * front + 0.021 * tufts
+				shade = shade:Lerp(traits.complexion or color, edge * blend)
+			end
+			local slant = 0.118 * front - 0.081 * sin(a) * (1 - front)
+			local u = 0.487 + 0.119 * math.atan2(sin(a), cos(a)) + t * (slant + 0.055 * t) + 0.014 * tufts
+			row[i + 1] = point(pos, shade, u, t)
+		end
+		if prev then
+			g:sew(prev, row, chart)
+		end
+		scalp[j + 1] = row
+		prev = row
+	end
+	-- Give the whorl a real pole. A fan from the first boundary point
+	-- flattened the UVs and left very thin triangles with no normals.
+	local pole = Vector3.zero
+	for _, id in prev do
+		pole += g.points[id].p
+	end
+	pole = pole / n + Vector3.yAxis * (0.0014 * scale)
+	local oldWarp = g.warp
+	g.warp = nil
+	local center = point(pole / scale, ink(12), 0.50, 0.93)
+	g.warp = oldWarp
+	for i, id in prev do
+		g:face(center, prev[i % n + 1], id, if far then nil else "crown")
+	end
+	if far then
+		return
+	end
+	local projectStrand = g.project
+	g.project = function(p, zone)
+		if zone == "crown" then
+			local q = (p - pole) / scale
+			return Vector2.new(0.52 + q.X, 0.58 + q.Z)
+		end
+		return projectStrand(p, zone)
+	end
+
+	-- Interpolate the actual warped triangles once the base normals are
+	-- available. Both surfaces now share lighting along the temple and
+	-- under the whorl. This also avoids resampling the skull per guide.
+	local warp = g.warp
+	g.warp = nil
+	local function fitted(a, t)
+		local i = (a / (2 * pi) % 1) * n
+		local j = t ^ (1 / 1.18) * m
+		local col, level = math.floor(i), math.floor(j)
+		local u, w = i - col, j - level
+		local lo, hi = scalp[level + 1], scalp[level + 2]
+		local left, right = col + 1, (col + 1) % n + 1
+		local points = g.points
+		local b, c = points[lo[right]], points[hi[left]]
+		local d
+		if u + w > 1 then
+			d = points[hi[right]]
+			u, w = 1 - w, 1 - u
+		else
+			d = points[lo[left]]
+		end
+		local r = 1 - u - w
+		local pos = d.p * r + b.p * u + c.p * w
+		local norm = d.normal * r + b.normal * u + c.normal * w
+		return pos / scale, if norm.Magnitude > 1e-6 then norm.Unit else Vector3.yAxis
+	end
+
+	-- A folded lock has a shaded root, a convex shoulder and a tapered tip.
+	-- Adjacent locks curl together then peel away at different heights.
+	-- Track the whole lock so the fine cutout fibres inherit its curvature.
+	local function lock(a, start, finish, front, sweep, curl, size, lift)
+		local phase = 2 * pi * unit()
+		local roll = 2 * unit() - 1
+		local tone = 9.9 + 2.4 * unit()
+		local u0 = 0.09 + 0.82 * unit()
+		local rim = 1 - smooth(finish / 0.082)
+		local release = -0.004 + unit() * 0.005 + (0.0045 + 0.0025 * front) * rim
+		local function guide(q)
+			local wave = sin(q * pi)
+			local az = a + sweep * (q + 0.055 * sin(q * 2 * pi)) + wave * (curl + 0.042 * sin(6.6 * q + phase))
+			local t = start + (finish - start) * q
+			local h, normal = fitted(az, t)
+			local arch = wave * (1 + 0.22 * sin(phase + q * 5.2))
+			local loft = lift * arch - 0.008 * (1 - q) ^ 4 + release * q ^ 3
+			local drop = front * smooth((0.16 - finish) / 0.16) * q ^ 3
+			return h + normal * loft - Vector3.yAxis * ((0.011 + 0.006 * roll) * drop), normal
+		end
+		local rows = table.create(9)
+		local last, span
+		local pos, normal = guide(0)
+		for j = 0, 8 do
+			local q = j / 8
+			local ahead, up
+			if j < 8 then
+				ahead, up = guide(q + 0.125)
+			end
+			local tangent = (ahead or pos) - (last or pos)
+			local across = normal:Cross(tangent)
+			if across.Magnitude < 1e-6 then
+				across = span or Vector3.xAxis
+			else
+				across = across.Unit
+			end
+			if span and span:Dot(across) < 0 then
+				across = -across
+			end
+			span = across
+			local breadth = size
+				* (0.49 + 0.51 * smooth(q * 3.9))
+				* (1 - 0.94 * smooth((q - 0.40 - 0.10 * roll) / (0.60 - 0.10 * roll)))
+			local light = tone + 3.8 * sin(q * pi) + 1.4 * cos(phase + 8 * q) - 3.4 * (1 - q) ^ 3
+			local row = table.create(3)
+			for k = -1, 1 do
+				local u = if k == 0 then 0.23 * roll + 0.12 * sin(5 * q + phase) else k
+				local rib = 0.11 * (1 - u * u) + u * (0.071 * roll + 0.077 * sin(phase + 4.3 * q))
+				local p = pos + (across * u + normal * rib) * breadth
+				local pigment = ink(light - 2.7 * u * u + 1.5 * u * roll)
+				if rim > 0 and q > 0.5 then
+					pigment =
+						pigment:Lerp(traits.complexion or color, rim * (0.117 - 0.080 * front) * smooth(2 * q - 1))
+				end
+				local id = point(p, pigment, u0 + u * (0.006 + 1.05 * breadth), q, 0.70 * q * q)
+				row[k + 2] = id
+				g.points[id].normal = normal * 13 + across * (1.11 * u)
+				if j > 0 and k > -1 then
+					local prior = rows[j]
+					g:face(prior[k + 1], row[k + 1], prior[k + 2], "fiber")
+					g:face(prior[k + 2], row[k + 1], id, "fiber")
+				end
+			end
+			rows[j + 1] = row
+			last, pos, normal = pos, ahead, up
+		end
+		Fibres.track(g, rows)
+	end
+	-- Distribute by available circumference. The roll at the brow lies
+	-- diagonally across the underlying roots. The shorter side locks turn
+	-- forward from the ear while the back falls towards the nape.
+	for band, count in { 51, 52, 48, 42, 37, 24 } do
+		for i = 1, count do
+			local a = (i + unit() * 0.86 + 0.33 * band) * 2 * pi / count
+			local front = smooth((cos(a) - 0.27) / 0.54)
+			local finish = if band == 1
+				then 0.014 + 0.044 * unit()
+				else (band - 1) * 0.145 + 0.015 + 0.103 * unit()
+			local start = math.min(0.998 - 0.035 * unit(), finish + 0.166 + 0.115 * unit() + 0.042 * front)
+			local spiral = smooth((start - 0.58) / 0.43)
+			local field = math.noise(3 * sin(a) + seed, 3 * cos(a), finish * 4)
+			local sweep = 0.72 * spiral
+				+ (1 - spiral) * (0.36 * front - 0.30 * sin(a) * (1 - front))
+				+ 0.23 * field
+			local curl = (0.062 + 0.078 * spiral) * sin(4 * a + seed + 5 * finish) + 0.086 * (unit() - 0.5)
+			local density = 0.68 + 0.32 * smooth((finish + 0.12 * front) / 0.29)
+			local width = (0.0065 + 0.009 * unit()) * density * (1 - 0.21 * spiral)
+			local rise = (0.0035 + 0.007 * unit()) * density * (1 + 0.15 * front)
+			lock(a, start, finish, front, sweep, curl, width, rise)
+		end
+	end
+	for i = 1, 17 do
+		local a = -1.02 + (i - unit()) * 1.53 / 17
+		lock(
+			a,
+			0.15 + 0.069 * unit(),
+			0.016 + 0.057 * unit(),
+			1,
+			0.18 + 0.18 * unit() + 0.088 * cos(4 * a),
+			0.091 * sin(a * 6 + seed),
+			0.005 + 0.006 * unit(),
+			0.005 + 0.004 * unit()
+		)
+	end
+	g.warp = warp
+	Blend.follicles(g, traits, scale, color, point, 1230)
+end
+
 function Crop.build(g, scale, far, traits, color)
 	local p = traits.flow
 	local seed = p.phase
 	local roots = traits.hairRoots or Blend.roots(p)
-	local loft = p.volume
-	local handed = if p.pilot then 1 elseif p.comb then math.sign(p.comb) elseif p.mirror then -1 else 1
-	local waveScale = if p.pilot then 1 else 1.04 + 0.35 * p.curl
 	local rng = Random.new(math.floor(3237 * seed) + 123)
 	local function unit()
 		return rng:NextNumber()
@@ -45,6 +276,12 @@ function Crop.build(g, scale, far, traits, color)
 	local function ink(k)
 		return palette[math.clamp(math.floor(k + 0.5), 0, 32)]
 	end
+	if p.pilot then
+		return sweptCrop(g, scale, far, traits, color, roots, point, ink, unit)
+	end
+	local loft = p.volume
+	local handed = if p.comb then math.sign(p.comb) elseif p.mirror then -1 else 1
+	local waveScale = 1.04 + 0.35 * p.curl
 	local function surface(a, t)
 		local c, s = cos(a), sin(a)
 		local line, width = roots(a)
@@ -77,15 +314,13 @@ function Crop.build(g, scale, far, traits, color)
 				* top
 			+ flow * fade * height * ((0.043 - 0.017 * s * handed) * front + texture + (0.012 * handed + 0.014 * p.lean) * s)
 			- 0.015 * front * math.exp(-((t - 0.14) / 0.135) ^ 2) * fade
-		if not p.pilot then
-			local cheek = if s > 0 then p.edge.X else p.edge.Z
-			local base = math.clamp(0.051 - 0.032 * p.edge.Y - 0.016 * cheek, 0.029, 0.077)
-			local fringe = smooth((c - 0.29) / 0.55) * math.exp(-((t - 0.125) / 0.20) ^ 2)
-			local crown = math.clamp(0.031 - 0.018 * p.crown.Y, 0.012, 0.049)
-			local fall = (base + 0.007 * sin(8 * a + seed) + 0.009 * gap) * fringe * fade
-			lift -= crown * top + fall + 0.021 * height * front * flow
-			spread += 0.010 * fringe * fade
-		end
+		local cheek = if s > 0 then p.edge.X else p.edge.Z
+		local base = math.clamp(0.051 - 0.032 * p.edge.Y - 0.016 * cheek, 0.029, 0.077)
+		local fringe = smooth((c - 0.29) / 0.55) * math.exp(-((t - 0.125) / 0.20) ^ 2)
+		local crown = math.clamp(0.031 - 0.018 * p.crown.Y, 0.012, 0.049)
+		local fall = (base + 0.007 * sin(8 * a + seed) + 0.009 * gap) * fringe * fade
+		lift -= crown * top + fall + 0.021 * height * front * flow
+		spread += 0.010 * fringe * fade
 		local whorl = smooth((t - 0.59) / 0.41)
 		local pos = h
 			+ v(

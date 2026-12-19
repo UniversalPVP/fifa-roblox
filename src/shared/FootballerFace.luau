@@ -613,6 +613,10 @@ function Face.startingDesign(profile)
 	d.iris = ({ 1, 2, 4, 5 })[(d.base - 1) % 4 + 1]
 	return d
 end
+-- The studio and match variants share the same face but have different
+-- hair rigs. Keep the reference scalp rows if the head is reused before
+-- the second hair rig is built. No mesh or actor is retained here.
+local referenceScalp, referenceKey
 function Face.make(model, torso, actor, driversOnly, portrait)
 	local skin, hair = actor.skin, actor.hair
 	local plan = actor.hairStyle
@@ -716,6 +720,10 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 		"Visage sculpté",
 		function(g)
 			Geometry.build(g, traits, factor)
+			if traits.pilot267 then
+				referenceScalp, referenceKey = traits.scalpShell, traits.surfaceKey
+				portraitSkin.unwrap(g, traits, factor)
+			end
 			if dye then
 				-- A colour map masks the vertex fade. Keep the editor atlas for
 				-- facial marks, with the complexion in the mesh itself.
@@ -748,7 +756,7 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 		-- The facial mask belongs to the skin vertices. Using a second
 		-- editable colour map here erased the pigment on some clients.
 		surface:SetAttribute("Complexion", -9 - beard)
-		portraitSkin(surface)
+		portraitSkin.apply(surface, traits.pilot267)
 	else
 		dress(
 			surface,
@@ -793,6 +801,9 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 	if groom and style ~= 106 then
 		hue = hair
 	end
+	if traits.pilot267 and traits.surfaceKey == referenceKey then
+		traits.scalpShell = referenceScalp
+	end
 	local cut, combs = Hair.make(head, hue, style, dir, factor, false, traits, actor.matchKit)
 	cut:SetAttribute("PortraitLayer", true)
 	local curled = style == 4 or style == 10 or style == 11 or style == 99 or (style >= 57 and style <= 80)
@@ -804,14 +815,18 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 		cut.Material = Enum.Material.Fabric
 		cut:SetAttribute("VertexPigment", true)
 	end
-	local fibreChart = if traits.flow and traits.flow.crop
-		then -3
+	local fibreChart = if traits.pilot267
+		then -1
+		elseif traits.flow and traits.flow.crop then -3
 		elseif traits.flow then -1
 		elseif style == 13 or style == 24 or (curled and groom) then -4
 		elseif curled then -3
 		else -1
 	dress(cut, fibreChart)
 	if combs then
+		if traits.pilot267 then
+			combs.Color = hair:Lerp(Color3.fromRGB(62, 49, 42), 0.19)
+		end
 		dress(combs, fibreChart)
 	end
 	if actor.matchKit then

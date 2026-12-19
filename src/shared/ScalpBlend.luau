@@ -12,6 +12,31 @@ local function bell(x)
 	return math.exp(-x * x)
 end
 
+-- A swept crop has two distinct contours. The lowest clipped hair follows
+-- the ear and dips well below the occiput. The top of the fade rises at the
+-- parietal ridge. Interpolating *both* avoids a flat dark ledge at the back.
+local function cropRoots(a, seed)
+	local c, s = cos(a), sin(a)
+	local fore = ramp((c - 0.32 - 0.018 * s) / 0.39)
+	local temple = bell((c - 0.55) / 0.188)
+	local sideburn = bell((c - 0.275) / 0.135)
+	local ear = bell((c + 0.035) / 0.29)
+	local back = ramp((-c + 0.06) / 0.98)
+	local fine = 0.003 * sin(18 * a + seed + sin(9 * a)) + 0.0019 * cos(37 * a + seed) + 0.0011 * sin(73 * a)
+	local part = s + 0.063
+	-- The forehead pigment is interpolated between the .110, .150 and
+	-- .197 skull rings. Fine variations here would bleed into triangles
+	-- below the hairline, so the short forelocks carry them instead.
+	local brow = 0.142 - 0.004 * s + 0.006 * bell((abs(part) - 0.622) / 0.22)
+	local nape = -0.164 + 0.023 * bell((abs(part) - 0.46) / 0.17) - 0.015 * bell(part / 0.27)
+	local floor = -0.054 + 0.021 * ear + 0.085 * temple - 0.005 * sideburn
+	floor += back * (nape - floor) + 0.006 * sin(6 * a + seed)
+	local ridge = 0.142 + 0.006 * ear - 0.007 * sideburn - 0.062 * back + 0.005 * sin(5 * a + 0.77)
+	local line = floor + fore * (brow - floor) + fine * (1 - fore)
+	local width = (ridge - floor) * (1 - fore) + fore * 0.052
+	return line, width
+end
+
 -- Density at the skin and the start of the longer fibres share these
 -- landmarks. A taper leaves a darker bridge behind the sideburn.
 function Blend.roots(p)
@@ -50,6 +75,14 @@ function Blend.roots(p)
 		if cached then
 			return cached[1], cached[2]
 		end
+		if p.pilot then
+			local line, width = cropRoots(a, seed)
+			if count < 144 then
+				cache[a] = { line, width }
+				count += 1
+			end
+			return line, width
+		end
 		local c, s = cos(a), sin(a)
 		local brow = ramp((c - (if lineType == 4 then 0.28 else 0.34)) / (if lineType == 2 then 0.29 else 0.395))
 		local side = bell((c - 0.29) / 0.169)
@@ -65,7 +98,7 @@ function Blend.roots(p)
 			- (0.116 + nape) * occ
 			- 0.036 * back
 			+ 0.017 * temple
-		if p.temples and not p.pilot then
+		if p.temples then
 			local depth = if s > 0 then p.temples.X else p.temples.Y
 			local dark = if s > 0 then p.bridge.X else p.bridge.Y
 			floor -= (depth * 0.029 * temple + 0.011 * dark * ear) * (1 - 0.5 * occ)
@@ -102,18 +135,12 @@ function Blend.roots(p)
 			- 0.019 * abs(s)
 			+ 0.017 * bell((abs(part) - 0.61) / 0.17)
 			- 0.007 * bell(part / 0.21)
-		if p.crop and not p.pilot then
+		if p.crop then
 			-- A forward fringe continues below the root. Keep the scalp
 			-- origin high enough to leave the forehead visible between locks.
 			fore -= math.clamp(0.021 - 0.015 * p.edge.Y, 0.013, 0.031)
 			width *= 1 + 0.18 * ear
 			floor -= 0.019 * ear
-		end
-		if p.pilot then
-			-- A low diagonal forelock, with the longer edge on the comb side.
-			fore = 0.174 - 0.016 * abs(s) + 0.018 * s + 0.005 * sin(7 * a - 0.8)
-			floor -= 0.028 * ear + 0.016 * back + 0.013
-			width += 0.010 * (1 - brow)
 		end
 		if lineType == 2 then
 			fore = 0.198 + 0.006 * p.edge.Y + 0.004 * s - 0.006 * s * s
@@ -272,6 +299,12 @@ function Blend.follicles(g, traits, scale, color, point, quota)
 		local length = if overlap then 0.009 + 0.007 * unit() + 0.002 * tuft else 0.002 + 0.014 * density ^ 2
 		length = math.min(length * growth, 0.006 + 0.85 * band * density)
 		local half = (if overlap then 0.00094 else 0.00029 + 0.00059 * density) * (0.61 + 0.65 * unit())
+		if p.pilot then
+			-- Keep the low stubble close enough that its tips disappear
+			-- into the skin tone as the fade approaches the ear and neck.
+			length *= 0.39 + 0.42 * density + 0.16 * front
+			half *= 0.63 + 0.28 * density
+		end
 		local foot = h - normal * (if shell then 0.00023 else 0.0023)
 		local tip = h + rise * length + normal * (0.00073 + length * (0.11 + 0.12 * unit()))
 		local cover = ramp(density * 1.19) + 0.061 * (unit() + patch + weight)

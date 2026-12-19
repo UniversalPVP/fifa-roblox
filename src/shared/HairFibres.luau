@@ -141,7 +141,7 @@ local function fringe(g, scale, random, uv, center, budget)
 	return count * 8
 end
 
-local function lay(g, scale, seed, fixed)
+local function lay(g, scale, seed, fixed, crop)
 	local guides = g.guides or {}
 	local old = g.project
 	-- A single texture per material, shared by every colour and every head.
@@ -199,6 +199,11 @@ local function lay(g, scale, seed, fixed)
 				prev = across
 				local normal = mid.p - center
 				normal = if normal.Magnitude > 1e-6 then normal.Unit else Vector3.yAxis
+				if crop and mid.normal.Magnitude > 1e-5 then
+					-- The raised locks curve at the temples. Keep the specular
+					-- lobe of the fibre sheet aligned with its supporting lock.
+					normal = normal:Lerp(mid.normal.Unit, 0.79).Unit
+				end
 				local s = clamp(part + 0.22 * sin(4 * q + phase) + q * 0.21 * cos(phase * 3), -1, 1)
 				local loc = mid.p:Lerp(if s > 0 then right.p else left.p, math.abs(s))
 				local spread = clamp(
@@ -218,7 +223,9 @@ local function lay(g, scale, seed, fixed)
 						travel = tangent.Unit * scale * (if broad then 0.006 else 0.013)
 					end
 				end
-				local pos = loc + (normal * height + across * drift) * scale + travel
+				local pos = loc
+					+ (normal * height + across * drift) * scale * (if crop then 0.62 else 1)
+					+ travel * (if crop then 0.56 else 1)
 				local dist = across * (scale * wing * (0.78 + arc * 0.22 - 0.18 * q ^ 4))
 				local tone = mid.shade
 				local k = gloss + 0.055 * cos(phase + q * 6) - 0.25 * (1 - q) ^ 3
@@ -237,7 +244,8 @@ local function lay(g, scale, seed, fixed)
 				points[l].hairWeight, points[h].hairWeight = weight, weight
 				-- Bias towards the underlying lock normal to prevent a flipped glint
 				-- where a card turns edge-on on a curl.
-				points[l].normal, points[h].normal = normal * 8, normal * 8
+				local bias = if crop then 30 else 8
+				points[l].normal, points[h].normal = normal * bias, normal * bias
 				if l0 then
 					g:face(l0, l, r0, "comb")
 					g:face(r0, l, h, "comb")
@@ -260,7 +268,8 @@ function Fibres.finish(g, traits, scale, style, distant)
 			g,
 			scale,
 			(traits and traits.skinPhase) or style,
-			style == 57 and traits and traits.contour and traits.contour.cut == 57
+			style == 57 and traits and traits.contour and traits.contour.cut == 57,
+			traits and traits.pilot267
 		)
 	end
 	local t = traits and traits.tune

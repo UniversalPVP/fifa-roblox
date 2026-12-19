@@ -2,13 +2,19 @@
 
 Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en passant d’un footballeur à l’autre depuis une caméra télévisée. L’ordinateur anime les autres joueurs. Les 128 clubs fictifs et 16 sélections partagent quatre architectures de stade. Le centre des Rives accueille les entraînements.
 
-## Coiffures · 2.66.0
+## Tête pilote · 2.67.0
+
+Ouvrez `build/Galerie.rbxl` dans Studio et cherchez William Gomes, référence J1004725. Seul ce portrait utilise le nouveau crâne, les traits, le matériau cutané et la coupe de référence. Le profil de carrière personnalisé conserve ses réglages et ses propres proportions. La version d'essai du match se trouve dans `build/PleinAxe-v2.67.0.rbxl`.
+
+Le dossier `build/PLEIN-AXE-Captures` propose le comparateur `A-LIRE.html`, deux films et les relevés. La page privée `build/Etude-pilote-267.html` compare le pilote à la photo et aux captures de référence locales. Elle n'est pas distribuée dans l'archive. La généralisation de cette anatomie reste suspendue à la validation visuelle du pilote.
+
+## Coiffures · historique 2.66.0
 
 Lancez `build/PleinAxe-v2.66.0.rbxl` dans Roblox Studio. Dans Carrière joueur, ouvrez Apparence. La page Cheveux permet de modifier la couleur principale. « Teintes et texture » règle les racines, les pointes, les mèches, la densité et le bouclage. La rubrique Coupes donne accès au catalogue et à « Coupe et dégradé » pour les longueurs, la ligne frontale et le type de dégradé. Les profils enregistrés en versions 1 à 4 sont relus avec les réglages supplémentaires au neutre. Seule la validation de la fiche enregistre le nouveau choix dans le parcours habituel.
 
 La [galerie de contrôle](scripts/portraits/README.md) et les scènes de match partagent la construction des cheveux. Les 3 744 places des 144 équipes correspondent à 3 534 identités, avec 433 autres portraits de travail. Un même joueur en sélection et en club garde sa coupe. Le catalogue des 120 coupes de carrière reste indépendant des profils des clubs.
 
-Ouvrez `build/PLEIN-AXE-Captures/A-LIRE.html` après extraction du ZIP. Le curseur compare les captures en 2.65 et 2.66. Les 20 paires montrent 15 joueurs. La galerie interactive `build/Galerie.rbxl` permet d’inspecter les autres modèles. Le comparatif photo privé `build/Comparatif-local.html` présente l’archive 2.65. Conservez `build/QA266/Ancien265` et `build/QA265/Ancien264` pour ses planches historiques.
+Les 20 paires entre 2.65 et 2.66 sont archivées dans `build/QA267/Ancien266`. Le comparatif photo privé `build/Comparatif-local.html` présente l’archive 2.65. Conservez `build/QA266/Ancien265` et `build/QA265/Ancien264` pour ses planches historiques.
 
 Les deux places de contrôle utilisent un dictionnaire de noms local exclu du projet Rojo de référence. Ces variantes orthographiques ne constituent pas une autorisation de diffusion. Les formes peu visibles sur les photographies sont estimées, notamment à l’arrière du crâne.
 

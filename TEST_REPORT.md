@@ -1,5 +1,42 @@
 # Rapport de tests
 
+## Version 2.67.0 · Étude de la tête J1004725 · 20 décembre 2026
+
+**Décision artistique en attente.** Le pilote est visible dans la galerie et en match. Sa coupe, sa peau et sa nouvelle anatomie restent réservées à ce portrait. Le visage est encore stylisé. Le mouvement des cheveux au-dessus des tempes, la régularité des sourcils, le bord des paupières et le fondu du bouc restent à travailler en très gros plan. La photo du joueur ne montre qu’un angle. On ne peut pas valider la fidélité des deux profils et de la nuque à partir de cette seule vue.
+
+### Diagnostic et corrections
+
+- Au début de la reconstruction du pilote, des rubans réfléchissants ressortaient sur un volume trop uniforme. La coupe suit à présent les triangles du crâne déformé, avec une vague latérale, des mèches courbes, un épi décentré, une implantation teintée dans la peau et des fibres ajourées. Les contours des tempes et de la nuque ont été revus après les essais A à E.
+- Remplacement des sections et du relief génériques sur la tête pilote. Reprise des orbites, des pommettes, de la mandibule, du cou, du nez, du cartilage des oreilles, des sourcils, des lèvres, de la moustache et du bouc. La première correction des paupières laissait passer le bord des iris vers le bas. Les poids du clignement tiennent désormais compte de la déformation verticale. Vérification du regard baissé et de la fermeture des yeux.
+- Une projection miroir inversait le sens des textures sur le nez. La tête proche utilise une projection non symétrique, avec des reliefs et rugosités de 512 × 448. La teinte reste portée par les sommets. La peau mate prend le relais quand les images ne sont pas disponibles. La saturation mémoire n’a pas été provoquée.
+- La première partie en Studio réutilisait parfois la peau sans ses points d’implantation. Après correction et relance du match, 13 194 triangles de coiffure et 4 336 triangles de fibres dans les deux scènes, contre 12 656 et 4 336 dans le premier match. La coupe distante compte 608 triangles. Le pilote complet compte 32 070 triangles de près et 1 372 en plan large. Le cadrage frontal en galerie est identique octet pour octet après correction du cache.
+
+### Vérifications réellement effectuées
+
+- Contrôle dans Blender 4.5.9 avec Cycles sur les cinq pièces extraites du client. Dix cadrages de référence avant et après. Le contrôle final ne trouve aucun triangle d’aire nulle. Le visage passe de 85 triangles à coordonnées de texture écrasées à zéro. La fermeture du sommet de la coiffure lors du dernier essai passe de 72 à zéro. Paupières, lèvres et expressions utilisent uniquement la couleur des sommets. Les normales et la lumière sont recalculées dans Blender. Les fichiers de contrôle sont des maillages statiques, sans le squelette animé de Roblox.
+- Studio en mode Play, 1 251 × 623, qualité 13. Face, trois quarts, deux profils, arrière, dessus, implantation, tempes, nuque, yeux et lèvres. Comparaison avec la photo J1004725 et les captures de référence. Trois éclairages supplémentaires. Le rendu de Studio conserve moins de séparation entre les mèches que celui de Blender.
+- Rotation de dix secondes. Quatre expressions, quatre clignements, 2 400 poses échantillonnées. Écart maximal des attaches de 0,000008 stud. La vidéo est encodée à 30 images par seconde. Le relevé ne prouve pas l’absence de toute intersection locale entre fibres et peau.
+- Deux lancements depuis le menu Match rapide sur copie de test. L’introduction est déjà validée et le modèle J1004725 est affecté à H03 pour l’essai. Le nom et le maillot restent ceux de l’équipe test. Aucun changement de composition dans le jeu livré. Caméra rapprochée de contrôle. Une tentative pendant l’arrêt n’a pas fourni assez de mouvement. Nouvel essai de 458 images, dont 421 en mouvement. Aucune dérive de position mesurée sur 2 290 attaches. Écart angulaire maximal de 0,00085 radian.
+- Les 22 joueurs ont leur tête et leur tenue. Test de clonage des 22 portraits dans chaque format de replay et de 110 expressions sur les copies hors scène. Quatre anciens formats de personnalisation et 147 variations de commandes vérifiés. Aucune erreur ni alerte dans les journaux client et serveur consultés après la reprise. Un match complet et un replay de but déclenché en direct n’ont pas été testés dans cette passe.
+- Avant la nouvelle consigne de tête unique, le contrôle numérique des coiffures communes a parcouru les 3 967 identités à deux niveaux de détail, soit 7 934 constructions sans échec, et le contrôle de l’atelier a chargé 120 coupes. Les trois recettes modifiées après le premier contrôle ont été rejouées aux deux niveaux. Ces tests vérifient des maillages, sans valider la ressemblance de l’effectif. Seul J1004725 a fait l’objet de cette reconstruction anatomique et du contrôle Blender.
+- Compilation Luau, Selene et vérification de mise en forme sur les fichiers concernés. Construction des deux places locales avec Rojo. Aucune publication Roblox.
+
+### Mesures
+
+Banc de 22 portraits, trois séries de 240 images par configuration. La médiane des trois temps médians de mise à jour des visages est de 0,146 ms en 2.66 et 0,148 ms après la correction du cache. L’écart ne permet pas de conclure à un gain. Un seul portrait porte la nouvelle anatomie.
+
+| Studio, fenêtres distinctes de huit secondes | Images | Moyen. images/s | 95 % des images sous | Pic |
+|---|---:|---:|---:|---:|
+| PC, lancement du match et coup d’envoi | 1 009 | 126,0 | 9,51 ms | 21,73 ms |
+| PC, reprise suivante | 1 411 | 176,1 | 7,71 ms | 30,87 ms |
+| PC, autre reprise | 1 450 | 181,2 | 9,21 ms | 15,41 ms |
+| PC, caméra de contrôle avec changements de distance | 1 107 | 138,2 | 11,81 ms | 28,44 ms |
+| Simulateur iPhone 13 en paysage, 749 × 388 | 1 124 | 140,4 | 8,73 ms | 21,23 ms |
+
+Les 41 changements de niveau de détail observés pendant les zooms n’ont laissé aucune couche du visage affichée au mauvais niveau. Ces fenêtres ne couvrent pas le chargement à froid. Les fréquences dépendent du PC. Aucune mesure sur téléphone physique ni avec 22 exemplaires de l’anatomie pilote. Les pics dépassent encore ponctuellement 16,7 ms.
+
+[Relevés détaillés, contrôles et empreintes des fichiers](tests/results/studio-2.67.0.json)
+
 ## Version 2.66.0 · Coiffures · 19 décembre 2026
 
 ### Ce qui change

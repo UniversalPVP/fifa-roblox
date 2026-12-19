@@ -2,7 +2,14 @@
 
 ## Voir et retoucher un joueur
 
-Ouvrir `build/Galerie.rbxl` dans Roblox Studio et lancer **Play**. Le jeu reste dans `build/PleinAxe-v2.65.0.rbxl`. Les deux constructions emploient FootballerModel, FootballerFace, FootballerHair et FootballerKit. Le code de la galerie ne fait pas partie du jeu.
+Ouvrir `build/Galerie.rbxl` dans Roblox Studio et lancer **Play**. Le jeu est dans `build/PleinAxe-v2.67.0.rbxl`. Les deux constructions emploient FootballerModel, FootballerFace, FootballerHair et FootballerKit. Le code de la galerie ne fait pas partie du jeu.
+
+### Contrôle du pilote 2.67
+
+1. En client galerie, choisir J1004725 dans l'attribut Portrait265 de Workspace et exécuter `tests/studio-portrait-angles.luau`. Attendre la présence des cinq surfaces et des textures. Préserver la distinction entre la coiffure opaque et les fibres ajourées.
+2. Pour l'inspection statique, exécuter `tests/studio-portrait-export.luau` dans le même client. Concaténer par ordre numérique les valeurs de `workspace.QA267Dump` sans séparateur dans un fichier local ignoré `reference.zst64`. Détruire le dossier temporaire après lecture. La conversion change le repère et inverse les triangles une seule fois.
+3. Depuis la racine du projet, exécuter `python scripts/portraits/check_mesh.py build/QA267/reference.zst64` dans un environnement isolé avec Python 3.11, bpy 4.5.9, NumPy 1.26 et zstandard. Le rendu CPU et le fichier de travail Blender sont écrits à côté des données. Utiliser un nom distinct par passe. Les normales sont recalculées dans Blender et les couleurs approchées. Le relief des paupières et les expressions utilisent des couleurs par sommet sans texture UV. Contrôler les déformations et l'éclairage final dans Studio.
+4. Pour la rotation, exécuter `tests/studio-portrait-pilot.luau` après le cadrage. Passer l'attribut Tour267 à vrai et lire PortraitTour267 dix secondes plus tard. Le test suppose un cadrage frontal centré. Les mesures d'attache portent sur les pièces visibles et ne mesurent pas la pénétration de chaque fibre.
 
 ### Contrôle des visages 2.65
 

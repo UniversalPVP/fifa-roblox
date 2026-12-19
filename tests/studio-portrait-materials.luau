@@ -7,6 +7,7 @@ local r = {
 	actors = #models,
 	frames = 0,
 	rough = 0,
+	referenceSkin = 0,
 	shared = true,
 	texture = 0,
 	hairNear = 0,
@@ -23,9 +24,17 @@ for _, actor in models do
 	local mat = skin:FindFirstChildOfClass("SurfaceAppearance")
 	if mat and mat.RoughnessMapContent ~= Content.none and skin:GetAttribute("SkinRelief") then
 		r.rough += 1
-		reference = reference or mat.RoughnessMapContent
-		if mat.RoughnessMapContent ~= reference then
-			r.shared = false
+		if skin:GetAttribute("MicroNormal") then
+			assert(
+				mat.NormalMapContent ~= Content.none and actor:GetAttribute("PortraitKey") == "J1004725",
+				"Pilot skin assigned to a different head"
+			)
+			r.referenceSkin += 1
+		else
+			reference = reference or mat.RoughnessMapContent
+			if mat.RoughnessMapContent ~= reference then
+				r.shared = false
+			end
 		end
 	end
 	local fiber = hair:FindFirstChildOfClass("SurfaceAppearance")
