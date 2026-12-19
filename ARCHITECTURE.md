@@ -1,5 +1,11 @@
 # Architecture
 
+## Forme de face et silhouette de profil · 2.57.0
+
+Les quatre entrées de `PortraitContours` dissocient le gabarit vu de face et la ligne mandibulaire vue de côté. Dans `FootballerFaceGeometry.planes`, la hauteur sous l'oreille (`hinge`) et la pente (`rake`) situent cette ligne dans le repère du cou. Une zone en relief et une zone en retrait dessinent la transition entre muscle et gorge selon `definition`. L'atténuation vers l'avant laisse la surface animée de la bouche à sa place. `throatSet` détermine le retrait sous le menton. `tipRound` en arrondit le profil. Ces corrections sont calculées à la construction pour les deux niveaux de détail. Les sommets, le squelette et les données de sauvegarde sont conservés.
+
+Dans le banc de comparaison Studio, les indices 1 à 4 montrent le témoin et la révision. Les indices 5 et 6 réutilisent les modèles de droite pour confronter deux identités au même grossissement. Le test de proportions mesure le rapport des largeurs mâchoire et pommettes, la largeur relative du bas du menton et l'avancée de la peau à Y = −0,200 par rapport à la gorge à Y = −0,256. Les écarts contrôlés entre paires sont des choix artistiques pour ces quatre fiches uniquement. Ne pas les appliquer comme seuils de création à tout le catalogue.
+
 ## Volumes latéraux des portraits · 2.56.0
 
 Les quatre profils de `PortraitContours` contiennent les mesures de creux de joue, la hauteur du relief de la pommette, les retraits du menton et du cou et la saillie de la mandibule. Les déplacements dans `planes` utilisent les coordonnées après mise à l'échelle de la tête, avant le calcul des normales. La zone du col, l'attache au torse et les bords animés des lèvres et des paupières gardent leurs repères. La correction est effectuée à la création du maillage dans les deux niveaux de détail. Elle ne s'exécute pas à chaque image. La barbe naissante utilise la texture de peau mise en cache. Sa composante granuleuse disparaît avant la zone comprimée sous le menton.

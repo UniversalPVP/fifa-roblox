@@ -1,5 +1,33 @@
 # Rapport de tests
 
+## Version 2.57.0 · Profils individualisés · 19 décembre 2026
+
+### Diagnostic et changements
+
+Au même niveau de coupe, Montel et Barlow avaient en 2.56 une largeur de mâchoire presque identique en proportion de leurs pommettes. La réduction générale du volume des joues et du cou rendait cette similarité plus visible. La 2.57 sépare la largeur de face, le relief sous l'oreille, la pente vers le menton et le creux de la gorge. Plusieurs essais ont servi à corriger un angle trop carré chez Montel, la projection du menton et du nez, la jonction des lèvres et les contours des paupières. Les quatre joueurs gardent leurs propres fiches et coiffures.
+
+| Joueur | Mâchoire / pommettes en 2.56 | En 2.57 | Variation de largeur des joues | Variation de largeur de la mâchoire |
+|---|---:|---:|---:|---:|
+| Mario Montel | 80,7 % | 84,4 % | +8,6 % | +10,8 % |
+| Joe Barlow | 80,6 % | 81,7 % | +4,2 % | +4,6 % |
+| Kaito Toriyama | 78,7 % | 80,3 % | +6,4 % | +6,1 % |
+| Vasco Torreira | 85,6 % | 88,7 % | +3,4 % | +6,1 % |
+
+Sections mesurées au repos sur le maillage proche sans oreilles ni coiffure. Les variations comparent chaque joueur à sa propre version 2.56. Les joues reviennent à moins de 3 % des largeurs de la version 2.55. Les rapports décrivent les maillages du jeu, sans quantifier la ressemblance avec les photos.
+
+### Essais dans Roblox Studio sur PC
+
+- Dans le banc de comparaison, 16 vues avant et après et quatre vues rapprochées par paires, au même grossissement. Rotation et expressions filmées pendant 22 secondes. Le contrôle de contraste entre les portraits échoue comme prévu sur le témoin 31febed et passe sur la 2.57. Les mesures de la version compilée correspondent à celles du banc.
+- Quatre titulaires détaillés sans maillage de secours. Cinq expressions par joueur et 17 816 couleurs vérifiées. 976 contrôles du raccord du cou sur modèles et copies sans rupture détectée. 32 combinaisons extrêmes des commandes de joue, mâchoire et cou. Écart de largeur maximal de 2,96 % ou moins entre les deux niveaux de détail mesurés. Vérification du profil de face et de la saillie du menton par rapport à la gorge.
+- Construction successive de deux onze ENC et WES, en 4-3-3. 438 éléments de maillage dans les deux versions. 202 556 triangles hors couches de portrait dans les deux cas. Toutes couches comptées, 481 277 puis 481 185 sur ces deux essais. Aucun échec de construction. Cette mesure ne permet pas de conclure à un gain de FPS.
+- Dans une copie locale du jeu compilé avec le tutoriel terminé et les équipes présélectionnées, lancement par Continuer puis Jouer, coup d'envoi à la souris, retour par Pause puis Retour. Deux extraits ENC–WES et ENC–POR. Trois fenêtres de dix secondes pour les 22 joueurs, dont la première surtout à l'engagement, la deuxième en jeu et en corner et la troisième en jeu. 4 063 images, 89 386 vérifications au total, aucune rupture au seuil du test et aucun désaccord de visibilité du maillot et de la tête. Les quatre modèles passent bien de la version distante à la version détaillée sur les plans de contrôle.
+- Journaux clients des deux rencontres sans erreur ni avertissement. Pendant la préparation séparée du banc, une requête de diagnostic a cherché la scène Etude avant sa création. Elle a été relancée après chargement. Les plans rapprochés sont filmés avec une caméra d'inspection temporaire. Une première prise avec un autre joueur devant Montel a été remplacée.
+- Contrôles de compatibilité des données et de la personnalisation, 3 566 recettes et 3 744 emplacements parcourus. Copies de replay hors scène, 22 rapprochées, 22 vignettes, 22 clignements et 110 poses. Deux constructions Rojo. Compilation Luau, Selene et StyLua. Voir `tests/results/studio-2.57.0.json` pour les résultats détaillés.
+
+### Limites
+
+Comparaison visuelle limitée à ces quatre portraits stylisés. La ressemblance exacte reste à apprécier, particulièrement les yeux et la bouche en gros plan. Aucun changement de gabarit pour les autres joueurs. Pas de match intégral, de lecture complète d'un replay, de test sur téléphone ou de reconnexion en ligne. Les deux clips sont muets. Le jeu reste local.
+
 ## Version 2.56.0 · Joues, mâchoire et cou · 19 décembre 2026
 
 ### Changements et mesures

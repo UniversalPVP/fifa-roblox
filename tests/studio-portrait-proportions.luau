@@ -25,7 +25,20 @@ local function section(g, n, level, id)
 		end
 	end
 	assert(count == n and hi > lo and back > front, id .. " incomplete section at " .. level)
-	return { width = hi - lo, depth = back - front }
+	return { width = hi - lo, depth = back - front, front = front }
+end
+-- Compare the chin with the throat in the sagittal plane, independently
+-- of jaw breadth. The posterior skull must not affect these measures.
+local function profile(g, n, bands, id)
+	local throat = section(g, n, -0.256, id)
+	local pad = section(g, n, -0.20, id)
+	local reach = throat.front - pad.front
+	assert(reach > 0, id .. " chin behind throat")
+	return {
+		reach = reach,
+		breadth = bands.jaw.width / bands.cheekbone.width,
+		taper = bands.chin.width / bands.jaw.width,
+	}
 end
 local function silhouette(g, n, id)
 	local bands = {}
@@ -104,6 +117,9 @@ local function inspect(r, id)
 	G.build(wide, t, factor, true)
 	summary.close = silhouette(g, 52, id)
 	summary.far = silhouette(wide, 18, id)
+	summary.profile = profile(g, 52, summary.close, id)
+	summary.farProfile = profile(wide, 18, summary.far, id)
+	assert(math.abs(summary.profile.reach - summary.farProfile.reach) < 0.012, id .. " profile pop")
 	summary.variations = variations(p, id, factor)
 	local skin = W.new()
 	G.relief(skin, t, factor)
@@ -193,4 +209,11 @@ for i, id in { "J1390649", "J342229", "S137-07", "J418560" } do
 	out[i] = inspect(r, id)
 	model:Destroy()
 end
+-- Authored contrasts, not a standard applied to the rest of the roster.
+-- Uniform scaling of one head could pass all absolute size checks.
+local a, b, c, d = out[1], out[2], out[3], out[4]
+assert(b.profile.breadth > d.profile.breadth + 0.02, "ENC10 jaw lost its width relative to the cheekbones")
+assert(d.eyeToChin > b.eyeToChin + 0.022, "WES10 lower face is too short relative to ENC10")
+assert(c.profile.breadth > a.profile.breadth + 0.045, "POR09 and ENC11 jaw contours converged")
+assert(c.profile.reach > a.profile.reach + 0.004, "POR09 and ENC11 chin profiles converged")
 return out

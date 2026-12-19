@@ -1,4 +1,4 @@
--- Client Studio de comparaison. PleinAxe 2.55 à gauche et copie locale des modules 2.56 dans Essai à droite.
+-- Client Studio de comparaison. PleinAxe 2.56 à gauche et copie locale des modules 2.57 dans Essai à droite.
 local rs, run = game.ReplicatedStorage, game:GetService("RunService")
 local gui = game.Players.LocalPlayer.PlayerGui
 if workspace:FindFirstChild("Etude") then
@@ -51,8 +51,11 @@ local versions = {
 	rs.PleinAxe,
 	rs:WaitForChild("Essai"),
 }
-for k, str in { "AVANT    /    2.55", "APRÈS    /    2.56" } do
+local revisions = { "AVANT    /    2.56", "APRÈS    /    2.57" }
+local labels, comparisons = {}, {}
+for k, str in revisions do
 	local l = Instance.new("TextLabel")
+	labels[k] = l
 	l.Parent = label
 	l.Text = str
 	l.BackgroundTransparency = 0.24
@@ -85,6 +88,9 @@ local function pose(dt)
 		return
 	end
 	if idx ~= last then
+		for i, l in labels do
+			l.Text = (comparisons[idx] or revisions)[i]
+		end
 		if actors[last] then
 			for _, r in actors[last] do
 				r.model.Parent = nil
@@ -120,7 +126,7 @@ local function pose(dt)
 		r.F.step(r.head, clock, dt, nil, not live)
 	end
 	cam.FieldOfView = 15
-	local target = v(0, 204 - 0.025 - (bust - 1) * 0.49, 0)
+	local target = v(0, 204 - 0.025 - (bust - 1) * (if comparisons[idx] then 0.1 else 0.49), 0)
 	cam.CFrame = CFrame.lookAt(target + v(0, 0.01, -dist), target)
 end
 run:BindToRenderStep("EtudePortraits", Enum.RenderPriority.Last.Value + 41, pose)
@@ -169,5 +175,9 @@ task.spawn(function()
 		scene:SetAttribute("Count", i)
 		task.wait(0.25)
 	end
+	-- Compare different players from the *same* revision at one scale.
+	-- Re-use the exact rigs in the A/B pairs without rebuilding the faces.
+	actors[5], comparisons[5] = { actors[2][2], actors[4][2] }, { "MONTEL   /   2.57", "BARLOW   /   2.57" }
+	actors[6], comparisons[6] = { actors[1][2], actors[3][2] }, { "TORIYAMA   /   2.57", "TORREIRA   /   2.57" }
 end)
 return "OK"
