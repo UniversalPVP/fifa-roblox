@@ -28,8 +28,10 @@ PICTURES = {
     "PortraitsNuque1": "De dos",
     "Dessus": "Implantation vue du dessus",
     "Rasante": "Lumière latérale",
+    "Rotation": "Coiffures sous lumière mobile",
 }
-FILMS = {"Priorites": "Les cas prioritaires", "Mouvement": "En mouvement", "Match": "En match"}
+FILMS = {"Coiffures": "Coiffures · tour complet", "Priorites": "Les cas prioritaires",
+         "Mouvement": "En mouvement", "Match": "En match"}
 
 
 def check(condition, message):
@@ -131,14 +133,14 @@ def inventory(partial):
     pairs, pages, files = [], [], {}
     missing = []
 
-    def sheet(group, n, k):
+    def sheet(group, n, k, sequence=order):
         src = ROOT/group/f"{n:03}.jpg"
         manifest = src.with_suffix(".json")
         if not (src.is_file() and manifest.is_file()):
             missing.append(src)
             return None
         rows = json.loads(manifest.read_bytes())
-        check([r[0] for r in rows] == order[(n-1)*k:n*k], f"Rangs différents sur {src}")
+        check([r[0] for r in rows] == sequence[(n-1)*k:n*k], f"Rangs différents sur {src}")
         return src
 
     for n in range(1, 17):
@@ -152,6 +154,14 @@ def inventory(partial):
         if shot:
             pages.append(n)
             files[f"Effectifs/{n:03}.jpg"] = shot
+    selected = json.loads((ROOT / "selection_teintes.json").read_bytes())
+    check(len(selected) == len(set(selected)) == 18 and set(selected) <= set(order),
+          "Sélection des coiffures incorrecte")
+    for n in range(1, 7):
+        for stage in ("Avant", "Apres"):
+            shot = sheet("Teintes"+stage, n, 3, selected)
+            if shot:
+                files[f"Teintes/{stage}-{n:02}.jpg"] = shot
     for key in PICTURES:
         path = ROOT/"Match"/(key+".jpg")
         if path.is_file():
@@ -174,6 +184,13 @@ def inventory(partial):
 def gallery(pairs, pages, files, durations, partial):
     total = sum(7 if n == 166 else 24 for n in pages)
     photos, movies = [], []
+    for n in range(1, 7):
+        for stage, label in (("Avant", "Avant"), ("Apres", "Après")):
+            path = f"Teintes/{stage}-{n:02}.jpg"
+            if path in files:
+                photos.append(f'<figure><a href="{path}" target="_blank" rel="noopener">'
+                              f'<img src="{path}" width="1920" height="960" loading="lazy" alt="{label}">'
+                              f'</a><figcaption>Coiffures {n:02} · {label}</figcaption></figure>')
     for key, label in PICTURES.items():
         path = f"Match/{key}.jpg"
         if path in files:
@@ -190,7 +207,7 @@ def gallery(pairs, pages, files, durations, partial):
     media = ('<section id="videos"><h2>En mouvement</h2><div class="grid">' +
              ''.join(movies) + '</div></section>' if movies else '')
     if photos:
-        media += ('<section id="match"><h2>Au bord du terrain</h2><div class="shots">' +
+        media += ('<section id="match"><h2>Coiffures et vues au stade</h2><div class="shots">' +
                   ''.join(photos) + '</div></section>')
     html = HTML.replace("@NAV@", nav).replace("@MEDIA@", media)
     html = html.replace("@PAIRS@", json.dumps(pairs)).replace("@PAGES@", json.dumps(pages))

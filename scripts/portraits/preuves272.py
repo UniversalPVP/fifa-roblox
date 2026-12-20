@@ -39,7 +39,10 @@ def main():
     eyes=load(cache) if cache.exists() else {}
     names=["Reference",args.close,"Avant","Apres"]
     stock={}
-    for group in names:
+    extra=["TeintesAvant","TeintesApres"]
+    selected=load(ROOT/"selection_teintes.json") if (ROOT/"selection_teintes.json").is_file() else []
+    assert len(set(selected))==len(selected) and set(selected)<=set(order)
+    for group in names+(extra if selected else []):
         for path in sorted((ROOT/group).glob("*.jpg")):
             manifest=path.with_suffix(".json")
             if not manifest.exists():
@@ -48,7 +51,8 @@ def main():
             n=int(path.stem)
             small=group in ["Avant","Apres"]
             rows,cols=(8,3) if small else (3,1)
-            assert [v[0] for v in items]==order[(n-1)*rows*cols:(n-1)*rows*cols+len(items)]
+            expected=selected if group in extra else order
+            assert [v[0] for v in items]==expected[(n-1)*rows*cols:(n-1)*rows*cols+len(items)]
             rgb=None
             for i, item in enumerate(items):
                 uid=item[0]
@@ -69,6 +73,9 @@ def main():
         r=stock.get(uid,{})
         near=r.get("Reference") and r.get(args.close)
         pair=[r.get(x) for x in (names[:2] if near else names[2:])]
+        if all(g in r for g in extra):
+            near=True
+            pair=[r[g] for g in extra]
         if file and i<args.count and uid not in eyes:
             with Image.open(file) as im:
                 shot=ImageOps.exif_transpose(im)

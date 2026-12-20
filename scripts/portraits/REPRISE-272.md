@@ -18,6 +18,10 @@ Le test en match utilise le jeu ordinaire. Contrôler les UID effectivement sél
 
 ## Suivi et livraison
 
+Pour les couleurs, vérifier dans `Trace/teintes.json` les dominantes de la base, de la teinte ajustée et des pointes. Les seuils de `trace272.py` signalent une couleur à examiner. La décision appartient à la lecture des photos du joueur, en particulier aux racines et aux tempes à l’ombre. Conserver les décolorations volontaires, les cheveux gris et le témoin. Enregistrer les valeurs retenues dans `finitions272.json`, puis relancer la génération. Seules les données des effectifs sont concernées.
+
+Après capture, `teintes272.py` recherche les vues où le visage n’a pas fini de se charger et relève la médiane des couleurs au sommet du crâne sur quatre vues. Décoder les JPG avant de l’exécuter. Son CSV local permet de repérer une dominante sans attribuer automatiquement la couleur des pixels au joueur. Les 18 agrandissements supplémentaires de `selection_teintes.json` utilisent le même ordre dans `TeintesAvant` et `TeintesApres`, trois joueurs par planche et cinq vues par ligne sur fond gris. Pour filmer la rotation, activer `Turntable272` dans le banc de captures avec quatre colonnes et deux rangées, puis le désactiver pour les planches fixes.
+
 Relancer `suivi272.py --verify-photos --measure` et `preuves272.py --close Final --count 3967`. Les captures de la galerie d’effectifs sont dans Avant et Apres. Les gros plans sont dans Reference et Final. Conserver les rapports antérieurs pour vérifier les régressions. Vérifier en priorité les photos incertaines, les régressions de silhouette et les fiches sans observation. Aucun classement automatique ne vaut une validation artistique.
 
 Le script `livraison272.py` assemble un dossier neuf et son archive sans photos. Il vérifie la présence des médias avant de produire l’envoi complet. Les contrôles intermédiaires avec `--partial --name Essai` ne remplacent pas le dossier d’envoi.

@@ -4,7 +4,8 @@
 local S = game.ReplicatedStorage.PleinAxe
 local neutral = workspace:GetAttribute("Neutral272") == true
 local closeUp = neutral and workspace:GetAttribute("Close272") == true
-local angles = if neutral then {0, 38, 90, -90, 180} else {0, 90, 38, 180}
+local turntable = workspace:GetAttribute("Turntable272") == true
+local angles = if turntable then {0} elseif neutral then {0, 38, 90, -90, 180} else {0, 90, 38, 180}
 local Face, P = require(S.FootballerFace), require(S.ClubPortraits)
 -- Keep multiple Studio asset conversions in flight only in the contact
 -- sheet test. Each worker loads unmodified modules into an isolated cache.
@@ -234,6 +235,32 @@ local function render(page, ids, cols, rows, offset)
 	folder:SetAttribute("View", CFrame.lookAt(origin + v(0, 0, -d), origin))
 	folder:SetAttribute("Fov", math.deg(math.atan(0.5 * high / d)) * 2)
 	folder:SetAttribute("Target", CFrame.new(origin))
+	if turntable then
+		local bases = {}
+		for _, model in folder:GetChildren() do
+			if model:IsA("Model") then
+				bases[model] = model:GetPivot()
+			end
+		end
+		local key = folder:FindFirstChildWhichIsA("PointLight", true)
+		local start = time()
+		local renderStep = game:GetService("RunService").RenderStepped
+		local connection
+		connection = renderStep:Connect(function()
+			if not folder.Parent or not workspace:GetAttribute("Turntable272") then
+				connection:Disconnect()
+				return
+			end
+			local a = (time() - start) * math.pi / 6
+			local pose = CFrame.Angles(0, a - 0.22 * math.sin(2 * a), 0)
+			for model, base in bases do
+				model:PivotTo(base * pose)
+			end
+			if key then
+				key.Parent.Position = origin + v(4.5 * math.sin(a), 3 + math.cos(a), -7)
+			end
+		end)
+	end
 end
 local ticket = game.HttpService:GenerateGUID(false)
 workspace:SetAttribute("Ticket260", ticket)

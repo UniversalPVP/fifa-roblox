@@ -1,5 +1,53 @@
 # Rapport de tests
 
+## Version 2.72.0 · Portraits et coiffures · 20 et 21 décembre 2026
+
+**Version de travail.** Cette passe couvre les 3 967 identifiants du catalogue. Les 3 744 affectations actives ne sont pas toutes uniques. Sur les 3 566 joueurs associés à une ou plusieurs photographies, les 4 095 fichiers ont une empreinte et une note de lecture. Les 401 autres restent sans référence. Le témoin J1004725 a conservé ses réglages. Les données de carrière et les commandes ne changent pas.
+
+### Modèles et contrôles
+
+- Les corrections par identifiant s'appliquent après les choix génériques. La fiche de club et la sélection partagent les mêmes paramètres. Les contrôles comparent les valeurs effectives aux valeurs de 2.71, vérifient les 633 conflits signalés et suivent aussi le cas de J182893. Un conflit revu peut conserver sa valeur après lecture de la photo.
+- Les racines, les tempes, la nuque et le dégradé suivent le crâne. Les mèches ondulées et leur volume intérieur utilisent la même courbe. Les réglages distinguent les tresses dans le dos, les longueurs ramenées derrière les oreilles, les cheveux attachés et les boucles volumineuses. Les bandeaux ajustés ont une hauteur et une largeur propres. Ajustements ciblés de barbe, moustache, pigmentation et proportions du visage.
+- La comparaison locale utilise le même ordre de joueurs et le même angle des deux côtés. Le panneau privé de comparaison contient des références photographiques. L'archive d'envoi ne les inclut pas. Les 24 cas prioritaires sont complétés par 24 cas tirés avant les retouches avec la graine 271272. Le dossier local garde aussi les observations défavorables. Les scores de contour sont sensibles au cadrage, aux ombres et aux cheveux très courts ou clairs.
+- Le banc hors Studio exécute la génération Luau avec des substituts pour les types moteur. Il contrôle tailles, UV et indices des coiffures proches et lointaines. Il ne valide ni le rendu, ni les intersections, ni le temps GPU.
+
+### Implantation et teintes
+
+Sur les 3 967 profils, 3 460 ont des paramètres effectifs modifiés depuis 2.71, dont 3 427 ajustements de coiffure, 1 168 changements de pigment de base, 735 changements de famille, 923 de dégradé et 222 de barbe. Ces groupes se recouvrent. Le banc de géométrie a vérifié 7 934 constructions, sans alerte sur les critères mesurés. La médiane passe de 18 336 triangles pour la coiffure proche à 908 au loin. Compilation Luau et analyse Selene des fichiers modifiés sans erreur ni avertissement.
+
+Le relevé des pigments de base et des reflets a signalé 47 dominantes froides sur 2.71 et 41 sur la première passe 2.72. Les 41 cas ont été confrontés à 49 photos. Les racines, côtés et zones à l'ombre ont servi à distinguer la couleur propre du cheveu de la lumière. Une seconde passe sur six cas a réduit le doré excessif et limité une décoloration au sommet et à la frange. Le contrôle automatique des paramètres ne signale plus de dominante. Une lumière froide peut toujours teinter les mèches en jeu. Le contrôle ne force aucune désaturation sur les avatars personnalisés. Les réglages de la carrière restent indépendants.
+
+Les rotations de huit portraits ont été filmées dans Studio avec une source mobile. Les 395 images de la vidéo de 1 920 × 960 pixels sont décodables. Cette prise est un contrôle des modèles dans la galerie. Elle ne constitue pas un essai d'animation de ces huit joueurs dans le match.
+
+### Cas à reprendre et résultats observés
+
+Les plus grands écarts défavorables de contour commencent par S044-13, J764859 et J540182. Sur les deux premiers, la frange et les boucles restent trop compactes. Sur le troisième, le sommet est trop vertical. Sur J351749, la teinte brune se voit bien mais l’attache et les boucles arrière manquent de volume. Sur J367149, la couleur de base passe de `#1D3469` à `#483B38`. La raie reste trop régulière. Plusieurs visages clairs manquent de contraste. À la prochaine passe de sculpture, reprendre S044-13 en premier.
+
+Sur 2 321 comparaisons de silhouette jugées mesurables, 511 sont en progrès, 375 en recul et 1 435 varient peu. Les 1 139 mesures incertaines et les 507 références insuffisantes restent à part. Ce contrôle compare des contours frontaux. Une coiffure courte, un cadrage différent ou des cheveux clairs peuvent dégrader le score indépendamment de la ressemblance. Il ne valide pas les visages.
+
+Les deux séries de 19 835 vues ont été contrôlées par lots de cinq angles, avec reprise de la planche 024 incomplète. Aucun manque détecté sur les séries finales. Les 3 967 identifiants disposent chacun d’une paire et d’une observation, dont 433 sans affectation active. Les 401 sans photo ne permettent pas de conclure sur la ressemblance. Les relevés du sommet du crâne sur quatre angles ont signalé 15 reflets froids dans les rendus finaux. À l’examen de face, ces mèches paraissent noires ou brun foncé. Pas de recoloration systématique des tons sombres. Les gros plans couvrent 48 cas prioritaires ou tirés au sort et 18 contrôles de couleur supplémentaires. Les rotations sous lumière mobile et les essais en match portent sur des sous-ensembles.
+
+Dans le dossier privé `build/QA272`, consulter `Pires1.png`, `Pires2.png`, `Aleatoire1.png` à `Aleatoire6.png`, `Teintes.png`, `VerificationBleu.png` et `Comparatifs.html`. Le suivi par identifiant se trouve dans `Suivi/suivi.csv`, les valeurs successives dans `Trace/avant.jsonl` et `Trace/apres.jsonl`, les changements dans `Trace/comparaison.csv` et le classement dans `Volumes/priorites.csv`. Le dossier d’envoi et le ZIP ont été vérifiés après remplacement. Ils contiennent 225 fichiers dont quatre vidéos, sans les photos de référence. Dans Chrome, les quatre vidéos ont démarré depuis le dossier final. Les recherches des rangs 1, 571 et 3 967 ont chargé les bonnes planches.
+
+### Essais Studio sur PC
+
+Lancement de copies locales de test avec le seul tutoriel initial déjà validé temporairement. Ouverture de Match rapide par le menu, lancement, observation du jeu avec les deux équipes et seconde série dans une nouvelle session. Les profils de test ont été remis en état. Les essais ne couvrent pas un match entier. Les gros plans au stade utilisent une caméra de contrôle. Les rotations en tenue utilisent la galerie et sont distinctes de la vidéo de match.
+
+| Série de huit secondes | Images/s | 95e centile | Pic | Mémoire totale Studio | Maillages graphiques |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 2.71 A | 61,16 | 32,59 ms | 110,35 ms | 2 136 Mo | 37,92 Mo |
+| 2.71 B | 88,06 | 17,35 ms | 34,65 ms | 2 013 Mo | 40,43 Mo |
+| 2.72 A | 91,75 | 20,43 ms | 44,05 ms | 3 462 Mo | 37,74 Mo |
+| 2.72 B | 76,65 | 27,13 ms | 60,56 ms | 3 170 Mo | 38,02 Mo |
+| 2.72 finale, galerie fermée A | 125,62 | 10,09 ms | 23,26 ms | 3 444 Mo | 39,21 Mo |
+| 2.72 finale, galerie fermée B | 118,72 | 11,16 ms | 223,73 ms | 3 461 Mo | 38,69 Mo |
+| 2.72 finale, répétition C | 130,03 | 9,34 ms | 23,84 ms | 3 461 Mo | 38,07 Mo |
+| 2.72 finale, répétition D | 109,07 | 20,64 ms | 36,93 ms | 3 490 Mo | 64,67 Mo |
+
+Les 22 joueurs des deux séries disposent des textures détectées. Une observation initiale pendant le chargement signalait les fibres indisponibles. Après stabilisation, le contrôle ne relève aucune image partielle sur les 1 349 images mesurées de la version 2.72 malgré 17 changements de niveau de détail. Les coiffures de ce onze contre onze totalisent 363 730 triangles au niveau proche et 9 919 au niveau éloigné, contre 350 807 et 10 522. Les deux niveaux ne s'affichent pas ensemble. La mémoire totale mesurée est plus élevée pendant la seconde série. La charge du poste a varié pendant les tests, notamment avec les galeries ouvertes. Ces chiffres ne suffisent pas à établir un gain de performances ou la cause de la hausse mémoire. Aucun essai sur téléphone physique.
+
+Dans la session finale, le premier relevé lancé trop tôt a échoué pendant la construction de la tête H09, à la lecture de « Visage sculpté » dans la commande de contrôle. Une fois les 22 têtes disponibles, quatre séries de huit secondes ont enregistré 3 892 images et dix changements de niveau de détail, sans désaccord détecté de visibilité entre visage et coiffure. Le pic isolé de 223,73 ms reste inexpliqué. Aucun changement de niveau de détail dans cette série. Ces mesures ne couvrent pas les images précédant le chargement complet. Le tutoriel a été rétabli dans la copie d’essai avant fermeture.
+
 ## Version 2.71.0 · Portraits des effectifs · 20 décembre 2026
 
 **Version de travail.** La ressemblance reste insuffisante sur plusieurs gros plans. Les captures de contrôle sont livrées pour revue. Les deux clubs retenus par pays et les seize sélections représentent 1 248 emplacements et 1 116 portraits distincts. Les 88 premiers réglages individuels sont conservés. Sur les 1 028 autres portraits, 981 sont associés à des photos locales, 38 restent provisoires faute de référence et 9 sont des créations du centre de formation. Sur les 981, 979 ont reçu un ajustement capillaire et deux gardent leur sculpture dédiée. Les bandes de cheveux, les sourcils, le contraste de la barbe, le teint et les proportions de la bouche, du regard et du bas du visage ont été repris. Le gameplay, les sauvegardes et l’éditeur ne changent pas.

@@ -690,14 +690,17 @@ end
 local function hangingBraids(g, scale, distant, fit, envelope)
 	local seed = fit.phase
 	local length, start, radius = fit.braids.X, fit.braids.Y, fit.braids.Z
-	local count = if fit.growth == "plaits"
+	local count = if fit.twinPlaits then 2
+		elseif fit.growth == "plaits"
 		then (if distant then 4 else 6)
 		elseif distant then 7
 		elseif radius > 0.016 then 10
 		else 14
 	for i = 0, count - 1 do
 		local a = start + (2 * math.pi - 2 * start) * i / (count - 1) + 0.065 * sin(seed + 11 * i)
-		if fit.growth == "plaits" then
+		if fit.twinPlaits then
+			a = math.pi + (if i == 0 then -0.83 else 0.83) + 0.027 * sin(seed + 11 * i)
+		elseif fit.growth == "plaits" then
 			a += 0.21 * sin(a)
 		end
 		local depth = 0.21 + 0.065 * sin(7 * i + seed)
@@ -1470,6 +1473,8 @@ function Hair.band(head, style, scale, traits, choice, accent)
 	local narrow = traits.fitHair and traits.fitHair.band
 	local darkWrap = (narrow == 3 or narrow == 5) and choice == 2
 	local wideWrap = (narrow == 3 or narrow == 4) and choice == 2
+	local lift = if narrow then traits.fitHair.bandLift or 0 else 0
+	local span = if narrow then traits.fitHair.bandWidth or (if wideWrap then 1.26 else 0.59) else 1
 	local color = if darkWrap
 		then Color3.fromRGB(28, 27, 35)
 		elseif choice == 2 then Color3.fromRGB(247, 245, 232)
@@ -1490,7 +1495,7 @@ function Hair.band(head, style, scale, traits, choice, accent)
 		}, function(row, a, j, i)
 			local ca, sa = cos(a), sin(a)
 			local y = if narrow
-				then 0.117 + 0.074 * ca + (if wideWrap then 1.26 else 0.59) * row[1]
+				then 0.117 + 0.074 * ca + lift * (0.48 + 0.52 * ca) + span * row[1]
 				else 0.075 + 0.052 * ca + row[1]
 			local p = Geometry.skull(if narrow then traits else skull, y, a)
 			local side = 1 - math.max(0, ca) ^ 5

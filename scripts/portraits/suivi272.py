@@ -22,7 +22,9 @@ PLACES={"Avant272":["Avant"],"Lumiere272":["Reference"],"Revision272":["Relectur
         "Peigne272":["Peigne"],"Brossage272":["Finition","TournagePriorites","Match/Premiere"],
         "MatchAvant272":["Match/Avant"],"GalerieFinal272":["Final","Apres"],
         "Seconde272":["Apres"],"StudioKits272":["Final","Match/Portraits"],"MatchRevu272":["Match/Final"],
-        "Salon272":["Apres"]}
+        "Salon272":["Apres"],"Effectifs272":["Apres"],"Boucles272":["Apres"],
+        "CopieBoucles272":["Apres"],"Attaches272":["Apres"],"AttachesBis272":["Apres"],
+        "Teinte272":["Apres"],"TeinteBis272":["Apres"],"TeinteTer272":["Apres"]}
 MEASURED={"variation_faible","gain_mesure","recul_mesure"}
 
 
@@ -269,6 +271,10 @@ def main(args):
     match_slots={uid:k for k,uid in lineup.items()}
     reports=load(ROOT/"observations.json",{})
     rechecked=load(ROOT/"revues_apres.json",{})
+    for path in sorted(ROOT.glob("RevueCibles*.json")):
+        revised=load(path)
+        assert all(isinstance(s,str) and s.strip() for s in revised.values()),path
+        rechecked.update(revised)
     assert rechecked.keys()<=inventory.keys()
     for path in sorted(ROOT.glob("Rendus*.json")):
         page_notes=load(path)

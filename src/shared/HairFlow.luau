@@ -267,6 +267,99 @@ local function sample(path, t)
 	return b + (c - a + ((2 * a - 5 * b + 4 * c - d) + (3 * (b - c) + d - a) * f) * f) * (0.5 * f)
 end
 
+-- Tight, high-volume curls turn underneath at the ears. Grow the sections
+-- along a single continuous surface instead of hanging two separate panels.
+local function haloCurls(g, scale, far, traits, point, tones)
+	local p = traits.flow
+	local seed = p.phase or 0
+	local volume = math.clamp(p.fullness, 0.3, 1)
+	local drop = if p.drape then p.drape.X else 0.3
+	local brow = math.clamp(0.244 + 0.127 * p.edge.Y, 0.12, 0.26)
+	local function surface(a, t)
+		local c, s = cos(a), sin(a)
+		local face = smooth((c - 0.35) / 0.40)
+		local rim = brow * face - (drop * 0.72 - 0.022) * (1 - face)
+		local bend = smooth(t / 0.20)
+		local f = math.max(0, (t - 0.20) / 0.80)
+		local arc = (f - 0.39) * 2.569
+		local summit = 0.506 + 0.054 * volume
+		local y = rim + 0.05 * (1 - bend) + (summit - rim) * (sin(arc) + 0.8425) / 1.8425
+		local skull = Geometry.skull(traits, math.clamp(y, -0.024, 0.4), a)
+		local foundation = v(skull.X * 0.95, y, skull.Z * 0.97)
+		-- Offset the tufts in two directions. A single vertical wave on the
+		-- support reads as stripes when the individual tips are sub-pixel.
+		local rough = 0.010 * sin(17 * a + seed + 2.7 * sin(19 * t))
+			+ 0.008 * cos(26 * a + seed - 39 * t) + 0.009 * sin(9 * a + 27 * t - seed)
+		local side = 0.33 + volume * 0.101
+		local frontArc = f * 1.56
+		local width = cos(arc) * (1 - face) + cos(frontArc) * face
+		local radius = (side - 0.044 * face - 0.019 * c + rough) * width
+		local height = y + (rough + 0.014 * sin(4 * a + seed)) * width
+		local mass = v(s * radius, height, 0.014 - c * radius)
+		local lift = if t < 0.20 then -1 else sin(arc)
+		local normal = v(s, lift * 1.65, -c).Unit
+		return foundation + (mass - foundation) * bend, normal, v(c, 0, s), rough
+	end
+	local rows, cols = if far then 12 else 27, if far then 32 else 72
+	local prev
+	for y = 0, rows do
+		local t = y / (rows + 0.27)
+		local ring = table.create(cols)
+		for x = 0, cols - 1 do
+			local a = x * pi * 2 / cols
+			local center, _, _, relief = surface(a, t)
+			local shade = tones[math.clamp(math.round(14 + 90 * relief + 2.8 * t), 2, 26)]
+			if p.lights then
+				shade = shade:Lerp(p.lights, 0.21 * smooth(t * 2.0) * smooth(0.39 + 14 * relief))
+			end
+			ring[x+1] = point(center, shade, x / cols, t)
+		end
+		if far then
+			if prev then
+				g:sew(prev, ring)
+			end
+		else
+			Fibres.undercoat(g, prev, ring, t, seed)
+		end
+		prev = ring
+	end
+	if far then
+		g:cap(prev, true)
+	else
+		Fibres.crown(g, prev, scale)
+	end
+	local count, steps = if far then 46 else 502, if far then 5 else 15
+	for i = 1, count do
+		local phase = 7.319 * i + seed
+		local a = i * 2.39996323 + 0.047 * sin(phase)
+		local at = 0.21 + 0.77 * ((i * 0.428731 + 0.14 * sin(i * 35.9)) % 1)
+		local root, axis, across = surface(a, at)
+		local along = axis:Cross(across)
+		local r = 0.015 + 0.005 * sin(1.7 * phase)
+		local shade = tones[math.clamp(math.round(18 + 3.8 * cos(phase)), 7, 24)]
+		local gold = p.lights and smooth(0.31 + 0.58 * sin(3.2 * phase) + 0.25 * sin(7 * a)) or 0
+		local width = if far then 0.023 else 0.011 + 0.003 * cos(i * 5.2)
+		local previous
+		local u = 0.14 + 0.71 * ((i * 0.6387) % 1)
+		for j = 0, steps do
+			local t = j / steps
+			local angle = phase + t * (10.4 + 2.1 * cos(phase))
+			local radial = across * cos(angle) + along * sin(angle)
+			local length = -0.021 + (0.062 + 0.012 * sin(phase)) * sin(2.58 * t)
+			local pos = root + axis * length + radial * r - v(0, 0.03 * t * t, 0)
+			local ink = if p.lights then shade:Lerp(p.lights, gold * smooth(t * 1.5) * 0.89) else shade
+			local span = (radial + axis * 0.44) * width * (1 - 0.93 * t ^ 4)
+			local row = {point(pos - span, ink, u - width, t), point(pos + span, ink, u + width, t)}
+			if previous then
+				local map = if far then nil else "fiber"
+				g:face(previous[1], row[1], previous[2], map)
+				g:face(previous[2], row[1], row[2], map)
+			end
+			previous = row
+		end
+	end
+end
+
 function Flow.build(g, scale, far, traits, color)
 	Geometry.custom(g, traits, scale)
 	local p = traits.flow
@@ -289,7 +382,18 @@ function Flow.build(g, scale, far, traits, color)
 		tones[i] = if i <= 19 then color:Lerp(Color3.new(), (19 - i) * 0.041) else color:Lerp(warm, (i - 19) / 27)
 	end
 	local function point(x, light, u, t)
-		if p.rollLift then
+		if p.crownTint and p.lights then
+			-- A bleached fringe keeps its dark temples and nape. Evaluate
+			-- the cut, not the strand phase or the colour of the key light.
+			local front = smooth((0.105 - x.Z) / 0.194)
+			local rise = smooth((x.Y - 0.30 + 0.14 * front) / 0.098)
+			local side = smooth((0.237 - abs(x.X)) / 0.062)
+			local ribbon = 0.5 + 0.5 * cos(61 * x.X + 11 * x.Z + seed + 0.88 * sin(18 * x.Z))
+			local weight = rise * side * (0.46 + 0.54 * front) * (0.48 + 0.46 * ribbon)
+			local base = if typeof(light) == "Color3" then light else tones[math.clamp(math.round(light), 0, 36)]
+			light = base:Lerp(p.lights, weight)
+		end
+		if p.rollLift and (p.fullness or 0) < 0.7 then
 			-- Lift the hair on each side of the part, including its backing
 			-- surface. Keep the centre close to the skin at the roots.
 			local arc = smooth((x.Y - 0.204) / 0.16) * smooth((0.2 - x.Z) / 0.27)
@@ -301,7 +405,7 @@ function Flow.build(g, scale, far, traits, color)
 			-- Compress the side locks under the fabric. The strands regain
 			-- their original thickness on both sides of the headband.
 			local az = math.atan2(x.X, 0.036 - x.Z)
-			local gap = abs(x.Y - (0.117 + 0.074 * cos(az)))
+			local gap = abs(x.Y - (0.117 + 0.074 * cos(az) + (p.bandLift or 0) * (0.48 + 0.52 * cos(az))))
 			if gap < 0.082 then
 				local h = Geometry.skull(traits, x.Y, az)
 				local outward = v(sin(az), 0, -cos(az))
@@ -320,6 +424,9 @@ function Flow.build(g, scale, far, traits, color)
 	end
 	g.project = function(x)
 		return uv[x]
+	end
+	if p.fullness and p.fullness >= 0.7 then
+		return haloCurls(g, scale, far, traits, point, tones)
 	end
 
 	local roots = traits.hairRoots or Flow.roots(p)
@@ -569,6 +676,7 @@ function Flow.build(g, scale, far, traits, color)
 		-- A generic brushed fringe would turn outwards behind the ears
 		-- and cast the same outline on both of these very different cuts.
 		local tied = p.growth == "tie"
+		local anchorY = math.clamp(p.tieHeight or 0.093, 0.05, 0.39)
 		local function guide(a, y, rise)
 			local h = Geometry.skull(traits, y, a)
 			return h + v(h.X * 1.31, h.Y - 0.095, h.Z - 0.042).Unit * rise
@@ -604,7 +712,7 @@ function Flow.build(g, scale, far, traits, color)
 							local f = t / 0.45
 							local y = if f < 1
 								then y0 + (high - y0) * sin(0.5 * pi * f)
-								else high + (0.093 - high) * smooth((t - 0.45) / 0.55)
+								else high + (anchorY - high) * smooth((t - 0.45) / 0.55)
 							path[j + 1] = guide(az, y, pathLift(t, phase) * (0.72 + 0.25 * q))
 						end
 					else
@@ -639,7 +747,11 @@ function Flow.build(g, scale, far, traits, color)
 		if tied then
 			-- A small gathered loop, returning into the tie. Anchor the
 			-- fastening on this head instead of using a fixed world offset.
-			local base = Geometry.skull(traits, 0.093, pi)
+			local base = Geometry.skull(traits, anchorY, pi)
+			local tilt = 1.15 * smooth((anchorY - 0.15) / 0.26)
+			local co, si = cos(tilt), sin(tilt)
+			local size = math.clamp(p.tieSize or 1, 0.8, 2.25)
+			local coil = math.clamp(p.tieCurl or 0, 0, 1)
 			local count = if far then 7 else 18
 			for i = 1, count do
 				local path = {}
@@ -652,12 +764,10 @@ function Flow.build(g, scale, far, traits, color)
 					if i % 3 == 0 then
 						radius *= 0.39
 					end
-					path[j + 1] = base
-						+ v(
-							radius * cos(angle),
-							radius * sin(angle) + 0.014 * sin(arc),
-							-0.017 + t * 0.126 + 0.006 * sin(az + arc)
-						)
+					radius *= size * (1 + coil * (0.21 * sin(21 * t + 5 * az) + 0.12 * sin(7 * az)))
+					local cross = radius * sin(angle) + 0.014 * sin(arc)
+					local reach = -0.017 + t * (0.126 + 0.038 * (size - 1)) + 0.006 * sin(az + arc)
+					path[j + 1] = base + v(radius * cos(angle), cross * co + reach * si, reach * co - cross * si)
 				end
 				lock(path, if far then 0.042 else 0.024, 0, 17.1 + 1.7 * sin(az), false, true)
 			end
@@ -1017,6 +1127,23 @@ function Flow.build(g, scale, far, traits, color)
 		end
 	end
 
+	-- The dense underlayer and its flyaways follow the same wave. A separate
+	-- straight support left a dark hem and strands hanging in mid-air at the ear.
+	local curlStrength = if p.ringlets and loose then math.clamp(0.55 + 0.6 * p.curl, 0.18, 1.12) else 0
+	local fullness = math.clamp(p.fullness or 0, 0, 1)
+	local function curtain(az, t)
+		local side = abs(sin(az))
+		local phase = 12 * az + seed + 1.3 * sin(4 * az + seed)
+		local cycle = 16.4 * t + phase
+		local roll = sin(cycle) + 0.42 * cos(1.7 * phase - 12 * t)
+		local flare = smooth(t * 3.2) * (1 - 0.26 * smooth((t - 0.8) * 5))
+		local extra = curlStrength * (0.020 + 0.028 * side + 0.012 * roll)
+		local spread = fullness * (0.054 + 0.079 * side + 0.011 * roll) * (0.48 + 0.52 * sin(pi * t))
+		local radius = (0.037 + extra + 0.006 * roll + spread) * flare - 0.006 * (1 - flare)
+		local crop = 0.041 * sin(phase) + 0.021 * cos(phase * 2.4) + 0.066 * side ^ 5
+		return radius, crop, roll
+	end
+
 	-- Long sides have an opaque inner curl under the translucent tips.
 	-- A second surface returns towards the neck so that the light cannot
 	-- shine through the roots when viewed from the front or from below.
@@ -1025,6 +1152,9 @@ function Flow.build(g, scale, far, traits, color)
 		local thickness = p.mantle or 0.024
 		local chart = if far then nil else "fiber"
 		local tracks, steps = if far then 14 else 22, if far then 3 else 5
+		if curlStrength > 0 then
+			tracks, steps = if far then 18 else 38, if far then 5 else 10
+		end
 		local outer, inner
 		for row = 0, steps do
 			local t = row / steps
@@ -1033,9 +1163,18 @@ function Flow.build(g, scale, far, traits, color)
 				local f = 2 * j / tracks - 1
 				local side = abs(f)
 				local az = pi + f * (2.05 - 0.37 * smooth(t * 2.4) + 0.06 * sin(7 * t + seed))
+				if curlStrength > 0 then
+					az = pi + f * (2.11 - 0.28 * smooth(t * 2.4) + 0.034 * sin(12 * t + seed))
+				end
 				local phase = az * 14 + seed
 				local ripple = sin(phase + 10 * t) + 0.41 * cos(2.4 * phase - 8 * t)
 				local endY = -drop.X + 0.04 + side ^ 5 * 0.12 + 0.025 * sin(phase) + 0.017 * ripple
+				local support
+				if curlStrength > 0 then
+					local width, crop = curtain(az, t)
+					endY = -drop.X + 0.065 + crop
+					support = width
+				end
 				local y = 0.292 + (endY - 0.292) * t
 				local radial = v(sin(az), 0, -cos(az))
 				local fall = smooth(t * 2.2)
@@ -1044,6 +1183,9 @@ function Flow.build(g, scale, far, traits, color)
 				local radius = (thickness * (0.86 + 0.29 * ripple) + 0.007) * fall
 					- 0.009 * (1 - fall)
 					- 0.028 * side ^ 12
+				if support then
+					radius = support - 0.024 * side ^ 10
+				end
 				local inside = 0.013 + 0.061 * fall * (1 - smooth((t - 0.81) / 0.19))
 				local u = 0.5 + 0.41 * f
 				local a = point(pos + radial * radius, 13 + 2.5 * ripple, u, t)
@@ -1095,7 +1237,7 @@ function Flow.build(g, scale, far, traits, color)
 			local drape = p.drape
 			-- A long curl turns around the guide, instead of waving along
 			-- just one axis. Only the guide changes, not the triangle count.
-			local spiral = if drape and loose and p.ringlets then math.clamp(0.55 + 0.6 * p.curl, 0.18, 1.12) else 0
+			local spiral = curlStrength
 			local steps = if spiral > 0 then 14 else 7
 			for j = 0, steps do
 				local t = j / steps
@@ -1106,12 +1248,20 @@ function Flow.build(g, scale, far, traits, color)
 					local turn = spiral * smooth(t * 3) * (1 - 0.39 * back)
 					local az = sign * (angleAt + 0.062 * sin(phase + 7 * t) + 0.104 * turn * cos(ring))
 					local tip = -drape.X + 0.084 * (1 - back) + 0.026 * sin(phase)
+					local support
+					if spiral > 0 then
+						local width, crop = curtain(az, t)
+						tip = -drape.X + crop + 0.013 + 0.019 * sin(phase)
+						support = width
+					end
 					local y = start + (tip - start) * t ^ 1.14
 					local head = Geometry.skull(traits, math.max(y, -0.035), az)
 					local roll = drape.Y * sin(t * 12 + phase) + 0.016 * cos(t * 9 + sign)
 					local out = (0.046 + roll) * smooth(t * 3.2) + 0.035 * smooth((t - 0.79) / 0.21)
-					out += turn * (0.043 + 0.026 * sin(ring))
-					if p.mantle then
+					if support then
+						out = support + smooth(t * 4) * (0.009 + 0.008 * cos(phase)) + turn * 0.014 * sin(ring)
+						y += 0.012 * turn * cos(ring)
+					elseif p.mantle then
 						out += p.mantle * (0.32 + 0.18 * cos(phase + 7 * t)) * smooth(t * 2.9)
 					end
 					path[j + 1] = v(head.X + sin(az) * out, y, head.Z - cos(az) * out + drape.Z * t * t)

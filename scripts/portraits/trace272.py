@@ -26,6 +26,22 @@ PortraitStudyClubs PortraitFinishClubs PortraitOriginals PortraitRoster
 MbappeSculpt SquadSculpt ClubPortraits PortraitContours FootballerFaceGeometry
 """.split()
 FIELDS = "skin hair cut category grade beard stache".split()
+
+
+def pigment_alerts(rows):
+    """Keep dyed hair possible. Flag cold casts for photo review, never recolour in a shader."""
+    out = {}
+    for record in rows:
+        uid = record["uid"]
+        final = record["final"]
+        fit = final.get("fitHair") or {}
+        for field, value in (("hair", final.get("hair")), ("tint", fit.get("tint")), ("lights", fit.get("lights"))):
+            if not value:
+                continue
+            red, green, blue = bytes.fromhex(value)
+            if blue > red + 4 or (blue > green + 5 and red > green + 6) or green > red + 7:
+                out.setdefault(uid, {})[field] = value
+    return out
 BASE = "520c97c70ed493239a58e72d74b23896b0f95183"
 
 
@@ -212,7 +228,12 @@ def summarize(before, after, control):
     counts["distinctConflicts"] = len(diff)
     if control:
         counts["matchedControl"] = verify(control, diff, counts)
-    for label, data in [("ecarts", diff), ("modifications", changed), ("bilan", {**counts, **tally})]:
+    casts = {}
+    for source, label in ((before, "avant"), (after, "apres")):
+        with source.open(encoding="utf-8") as lines:
+            casts[label] = pigment_alerts(map(json.loads, lines))
+        counts["dominantes_" + label] = len(casts[label])
+    for label, data in [("teintes", casts), ("ecarts", diff), ("modifications", changed), ("bilan", {**counts, **tally})]:
         (ROOT / f"{label}.json").write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
     print(json.dumps({**counts, **tally}, indent=2))
 
