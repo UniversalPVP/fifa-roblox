@@ -10,6 +10,7 @@ local roster = require(script.Parent.PortraitRoster)
 local edits = require(script.Parent.PortraitEdits)
 local fits = require(script.Parent.PortraitFit)
 local profiles = require(script.Parent.HairProfiles)
+local reviews = require(script.Parent.PortraitReview)
 local api = {}
 local cache = setmetatable({}, { __mode = "v" })
 
@@ -118,6 +119,25 @@ function api.get(id)
 		cut = fitHair.cut
 		if fitHair.tint then
 			hair = Color3.fromHex(fitHair.tint)
+		end
+	end
+	-- Review is keyed by the canonical UID, never by a team slot. A
+	-- verified colour also applies to heads without a measured scalp.
+	local review = reviews[uid]
+	if review then
+		if review.skin and not study then
+			skin = Color3.fromHex(review.skin)
+		end
+		if review.hair and not fitHair then
+			hair = Color3.fromHex(review.hair)
+		end
+		cut = review.cut or cut
+		if review.form then
+			for key, value in review.form do
+				if type(d[key]) == "number" then
+					d[key] = value
+				end
+			end
 		end
 	end
 	local look = table.freeze({

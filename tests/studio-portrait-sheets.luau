@@ -46,6 +46,9 @@ for _ = 2, math.clamp(workers, 1, 6) do
 	do
 		S[module]:Clone().Parent = bundle
 	end
+	if S:FindFirstChild("PortraitReview") then
+		S.PortraitReview:Clone().Parent = bundle
+	end
 	table.insert(renderers, require(bundle.FootballerFace))
 end
 local l = game:GetService("Lighting")

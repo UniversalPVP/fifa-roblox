@@ -16,17 +16,17 @@ local function smooth(x)
 	x = math.clamp(x, 0, 1)
 	return x * x * (3 - 2 * x)
 end
-local function strand(g, scale, steps, path)
+local function strand(g, scale, steps, path, pinned)
 	local prev
 	-- Transport the cross-section down the lock. A fixed world reference
 	-- flips when a bend crosses the axis and creates shiny broken facets.
 	local track = if g.fibers then {} else nil
 	local previousNormal
-	local p, d, flat = path(0)
+	local p, d, flat, dye = path(0)
 	local last = p
 	for k = 0, steps do
 		local t = k / steps
-		local following, radius, aspect = path(math.min(1, (k + 1) / steps))
+		local following, radius, aspect, nextDye = path(math.min(1, (k + 1) / steps))
 		local diff = following - last
 		local axis = if diff.Magnitude > 1e-6 then diff.Unit else Vector3.yAxis
 		local reference = if abs(axis.X) < 0.93 then Vector3.xAxis else Vector3.zAxis
@@ -36,8 +36,9 @@ local function strand(g, scale, steps, path)
 		previousNormal = normal
 		local ring = g:ring(if g.fibers then 5 else 4, function(a)
 			local width = d * (0.945 + 0.073 * sin(3 * a + 17 * t) + 0.032 * cos(5 * a + 39 * t))
+			local shade = (0.65 + 0.16 * sin(3 * a + 9 * t) + 0.14 * sin(t * math.pi)) * (g.crownTint or 1)
 			return (p + (across * cos(a) + normal * sin(a) * flat) * width) * scale,
-				(0.65 + 0.16 * sin(3 * a + 9 * t) + 0.14 * sin(t * math.pi)) * (g.crownTint or 1)
+				if dye then dye:Lerp(Color3.new(), 0.43 - 0.41 * shade) else shade
 		end)
 		if track then
 			Fibres.trace(
@@ -48,7 +49,7 @@ local function strand(g, scale, steps, path)
 				0.003 + d * 1.32
 			)
 			for _, idx in ring do
-				g.points[idx].hairWeight = t * t
+				g.points[idx].hairWeight = if pinned then 0 else t * t
 			end
 			table.insert(track, { ring[1], ring[2], ring[3] })
 		end
@@ -58,7 +59,7 @@ local function strand(g, scale, steps, path)
 			g:cap(ring, false)
 		end
 		prev = ring
-		last, p, d, flat = p, following, radius, aspect
+		last, p, d, flat, dye = p, following, radius, aspect, nextDye
 	end
 	if track then
 		Fibres.track(g, track)
@@ -424,6 +425,11 @@ local function curlSurface(family, k, fit, distant)
 	local flank = (if tight then 0.012 elseif full then 0.068 else 0.035)
 		+ (0.024 * width + 0.014 * sides) * (if tight then 0.54 else 1)
 	local spread = if tight then 0.009 elseif full then 0.023 else 0.017
+	if fit and fit.fibre then
+		spread *= 1 + 0.23 * fit.fibre.X
+		top = math.max(0.005, top + fit.loft * amount * 0.20)
+		angle += fit.fibre.Y * 0.35
+	end
 	local frequency = (if tight then 26 elseif full then 14 else 19) * (1 + density * 0.19)
 	return function(p, a, y, line, fade)
 		local front = math.max(0, cos(a))
@@ -454,12 +460,17 @@ local function curlSurface(family, k, fit, distant)
 			length = flank
 				+ (volume.X - flank) * lift
 				+ bias * 0.45
-				+ relief * volume.Y
+				+ relief * volume.Y * (if tight then 1.31 else 1.11)
 				+ volume.Z * front * (1 - lift) * weight
 		end
 		local support = (if distant then 0.009 else 0.004) * emergence - 0.005 * (1 - emergence)
 		local shape = p + normal * (support + weight * math.max(0, length))
 		local shade = 0.65 + weight * (0.07 + 0.28 * tuft + 0.29 * wave)
+		if fit and fit.coil then
+			-- A raised cluster catches the light on its upper surface.
+			-- Keep the shadows under the neighbouring coils dark.
+			shade += weight * (0.08 + 0.14 * tuft + 0.13 * wave)
+		end
 		return shape, shade, 1 - emergence, normal, weight
 	end
 end
@@ -467,7 +478,7 @@ end
 -- Short paired hooks emerge from the underlayer. Both ends are planted
 -- in the same patch. Their length and profile follow the local fade.
 local function curlTips(g, scale, surface, family, k, fit)
-	local count = if family == 6 then 305 else 282
+	local count = if fit and fit.growth == "locks" then 171 elseif family == 6 then 305 else 282
 	local phase0 = k + (if fit then fit.phase else 0)
 	local base = if family == 6 then 0.008 elseif family == 8 then 0.017 else 0.012
 	for i = 1, count do
@@ -485,14 +496,14 @@ local function curlTips(g, scale, surface, family, k, fit)
 		local turn = 3.9 + 1.06 * cos(seed * 2.7)
 		-- Dyed curls share their dark roots. Select a lock once so its
 		-- companion strand follows the same colour, even in motion.
-		local highlight = fit and fit.lights and u > 0.19 and (i * 0.618 + phase0) % 1 < fit.scatter
+		local highlight = fit and fit.lights and u > 0.19 and (i * 0.618 + phase0) % 1 < (fit.scatter or 0)
 		if highlight and fit.glaze then
 			radius *= 1.27
 			turn += 0.74
 		end
 		local forelock = fit and fit.coil and math.max(0, cos(a)) ^ 3 * smooth((0.59 - u) / 0.27) or 0
 		if fit and fit.coil then
-			radius *= 1 + forelock * (0.66 + 0.34 * sin(i)) + 0.17 * cos(seed)
+			radius *= 1.21 + forelock * (0.55 + 0.28 * sin(i)) + 0.14 * cos(seed)
 			turn += 1.35 * forelock
 		end
 		for thread = 0, 1 do
@@ -679,9 +690,16 @@ end
 local function hangingBraids(g, scale, distant, fit, envelope)
 	local seed = fit.phase
 	local length, start, radius = fit.braids.X, fit.braids.Y, fit.braids.Z
-	local count = if distant then 7 elseif radius > 0.016 then 10 else 14
+	local count = if fit.growth == "plaits"
+		then (if distant then 4 else 6)
+		elseif distant then 7
+		elseif radius > 0.016 then 10
+		else 14
 	for i = 0, count - 1 do
 		local a = start + (2 * math.pi - 2 * start) * i / (count - 1) + 0.065 * sin(seed + 11 * i)
+		if fit.growth == "plaits" then
+			a += 0.21 * sin(a)
+		end
 		local depth = 0.21 + 0.065 * sin(7 * i + seed)
 		local anchor = envelope(a, depth)
 		local stagger = 0.045 * cos(i * 5 + seed) + 0.028 * sin(i * 2.71)
@@ -710,8 +728,133 @@ local function hangingBraids(g, scale, distant, fit, envelope)
 	end
 end
 
+-- Close, individually rooted rows and their partings share this coordinate
+-- system. The first span opens into a fan from one point near the brow.
+local function cornrowLayout(mode, t)
+	if mode == "fan" then
+		local open = smooth(t / 0.36)
+		return 0.235 * sin(2 * math.pi * t) - 0.045, 0.51 + 0.74 * open
+	elseif mode == "plaits" then
+		return 0.098 * sin(2 * math.pi * t), 1.32
+	end
+	return 0.052 * sin(math.pi * t), 1.17
+end
+
+local function cornrows(g, scale, distant, fit, envelope, intervals)
+	local mode = fit.growth
+	local small = mode == "rows"
+	local blond = Color3.fromRGB(161, 130, 99)
+	for j = 0, intervals do
+		local strandX = 2 * j / intervals - 1
+		local width = (if small then 0.0058 elseif mode == "fan" then 0.009 else 0.008)
+			* (1.01 + 0.09 * cos(j * 7.3 + fit.phase))
+		for side = if distant then 0 else -1, 1, 2 do
+			strand(g, scale, if distant then 9 else 34, function(t)
+				local offset, span = cornrowLayout(mode, t)
+				local phase = t * 76 + j * 2.3 + 0.47 * cos(t * 17 + j)
+				local angle = offset + span * strandX + side * width * 2.7 * sin(phase)
+				local swing = t * math.pi
+				local az = math.atan2(sin(angle), cos(swing) * cos(angle))
+				local lat = math.asin(math.min(1, sin(swing) * cos(angle))) * 2 / math.pi
+				local p = envelope(az, lat)
+				local axis = v(sin(az) * (1 - lat), lat, -cos(az) * (1 - lat)).Unit
+				local grown = smooth(t * 11) * smooth((1 - t) * 10)
+				local rise = (width * (0.73 + side * 0.44 * cos(phase)) + 0.002) * grown - 0.006 * (1 - grown)
+				local size = width * (if distant then 1.42 else 1) * (0.26 + 0.74 * grown)
+				local dye
+				if mode == "fan" and side >= 0 and g.ink then
+					local touch = if strandX > 0.2 then 0.78 * gauss((t - 0.226) / 0.134) else 0
+					local tip = smooth((t - 0.57 - 0.081 * cos(j)) / 0.19)
+					dye = g.ink(0.54):Lerp(blond, (touch + tip) * (0.70 + 0.21 * sin(phase)) * grown)
+				end
+				return p + axis * rise, size, 0.94, dye
+			end, true)
+		end
+	end
+end
+
+-- A close curly crown, with longer lengths held together at the back.
+-- Use the fitted occiput to place the band and clear the nape as they fall.
+local function gatheredLocks(g, scale, distant, fit, envelope)
+	local count = if distant then 7 else 18
+	for i = 1, count do
+		local phase = i * 2.39996 + fit.phase
+		local lane = 2 * (i - 0.5) / count - 1
+		local drop = 0.416 + 0.131 * sin(phase + 2.83) + 0.086 * cos(i * 3.64)
+		local root = math.pi - lane * 0.88
+		local width = (if distant then 0.028 else 0.016) * (1 + 0.13 * sin(phase))
+		strand(g, scale, if distant then 8 else 17, function(t)
+			local pull = smooth(t / 0.34)
+			local fall = math.max(0, (t - 0.28) / 0.72)
+			local base = envelope(root + (math.pi - root) * pull, 0.38 - 0.20 * pull)
+			local sway = 0.012 * sin(t * 12 + phase) + 0.003 * sin(t * 23 + phase)
+			local spread = 0.045 + 0.195 * fall
+			local back = 0.043 + fall * (-0.028 - 0.089 * lane * lane + 0.035 * sin(phase))
+			local offset = v(spread * lane + sway, 0.029 * cos(phase) - fall * drop, back + sway)
+			local p = base + offset * pull + v(0, 0, 0.015 * sin(math.pi * pull) - 0.007 * (1 - pull))
+			local endWeight = 1 - 0.66 * smooth((t - 0.943) / 0.057)
+			local pigment
+			if fit.lights and g.ink then
+				local falloff = smooth((fall - 0.48 - 0.19 * cos(phase)) / 0.35)
+				pigment = g.ink(0.52):Lerp(fit.lights, falloff * (0.72 + 0.21 * sin(phase)))
+			end
+			return v(p.X, math.max(-0.49, p.Y), p.Z), width * endWeight * (1 + 0.087 * sin(47 * t + phase)), 0.97, pigment
+		end)
+	end
+end
+
 -- Each pattern has its own front, crown, sideburns and nape. The distant surface
 -- follows the same envelope as the close mesh, including tied and free lengths.
+-- The part, the root and the falling section stay in the same local
+-- frame. Both levels keep the same outline, including the front tips.
+local function looseLocks(g, scale, distant, fit, envelope)
+	local dyed = fit.growth == "tips"
+	local length, start, radius = fit.braids.X, fit.braids.Y, fit.braids.Z
+	local perimeter = fit.perimeter or (if dyed then 19 else 23)
+	local count = if distant then perimeter else perimeter + (fit.inner or (if dyed then 18 else 14))
+	for i = 0, count - 1 do
+		local inner = i >= perimeter
+		local phase = i * 2.396 + fit.phase
+		local f = if inner then (i - perimeter + 0.5) / (count - perimeter) else (i + 0.5) / perimeter
+		local a = start + (2 * math.pi - 2 * start) * f + 0.061 * sin(phase)
+		local front = math.max(0, cos(a))
+		local endAngle = a + 0.069 * sin(phase * 2)
+		local root = if inner then 0.73 + 0.17 * cos(phase) else 0.42 + 0.11 * sin(phase)
+		local base = envelope(endAngle, 0.12)
+		local drop = math.min(
+			base.Y + 0.375 + 0.055 * sin(3.12 * phase),
+			length * (1 + 0.25 * sin(phase) + 0.084 * cos(5 * phase)) * (if inner then 0.69 else 1)
+		)
+		local width = radius * (1 + 0.14 * cos(phase)) * (if distant then 1.16 else 1)
+		local bleach = 0.38 + 0.14 * sin(phase * 3)
+		strand(g, scale, if distant then 7 else 17, function(t)
+			local release = smooth((t - 0.29) / 0.38)
+			local q = endAngle + (0.25 * sin(phase + 2.5 * t) + a - endAngle) * (1 - release)
+			local h = envelope(q, root + (0.12 - root) * smooth(t / 0.64))
+			local fall = math.max(0, (t - 0.52) / 0.48)
+			local swing = (if dyed then 0.009 else 0.017) * sin(9 * t + phase) * fall
+				+ (if dyed then 0.004 else 0.048) * sin(phase) * fall
+			local ripple = 0.0033 * sin(23 * t + phase)
+			if fit.kink then
+				-- Arc apart below the temples. The new displacement starts at
+				-- zero on the hairline and is shared by the two mesh levels.
+				local loosen = fit.kink * smooth(fall * 2.5)
+				swing += loosen * (0.014 * sin(13 * fall + phase) + 0.018 * sin(phase * 2.6))
+				ripple += loosen * (0.009 * cos(10 * fall + phase) + 0.014 * fall)
+			end
+			local out = -0.014 + smooth(5 * t) * (0.024 + 0.021 * sin(math.pi * t) + ripple)
+				+ release * (0.031 + 0.019 * cos(phase) + 0.018 * front)
+			local p = h + v(sin(q) * out + cos(q) * swing, 0.021 * sin(t * math.pi) - drop * fall, -cos(q) * out + sin(q) * swing)
+			local tone
+			if dyed and g.ink then
+				local mix = smooth((t - bleach) / 0.30) * (0.84 + 0.11 * cos(phase))
+				tone = g.ink(0.52):Lerp(fit.lights, mix)
+			end
+			return p, width * (1 + 0.092 * sin(37 * t + phase)) * (1 - 0.64 * smooth((t - 0.91) / 0.09)), 0.91, tone
+		end)
+	end
+end
+
 local function catalogue(g, scale, style, distant)
 	local pattern = patterns[style] or style
 	local family = math.floor((pattern - 17) / 8) + 1
@@ -724,6 +867,12 @@ local function catalogue(g, scale, style, distant)
 	local lift = math.clamp((head.profileLift or 0) * 12, -1, 1)
 	local hairRoot = head.hairRoots or stations(pattern, style, head)
 	local fit = head.fitHair
+	local mode = fit and fit.growth
+	local rowsAcross = if family == 10 and mode == "rows"
+		then 10
+		elseif family == 10 and mode == "fan" then 8
+		elseif family == 10 and mode == "plaits" then 7
+		else nil
 	local curlsAt = if curly then curlSurface(family, k, fit, distant) else nil
 	local function envelope(a, t)
 		local s, c = sin(a), cos(a)
@@ -739,6 +888,22 @@ local function catalogue(g, scale, style, distant)
 		local p = Geometry.skull(head, y, a)
 		if curlsAt then
 			return curlsAt(p, a, y, line, fade)
+		end
+		if rowsAcross then
+			local lat = t * math.pi * 0.5
+			local travel = math.atan2(sin(lat), cos(lat) * c) / math.pi
+			local offset, span = cornrowLayout(mode, travel)
+			local lane = (math.asin(s * cos(lat)) - offset) / span
+			local index = (lane + 1) * rowsAcross * 0.5
+			local d = index - math.floor(index) - 0.5
+			local parting = gauss(d / 0.176) * smooth((1 - abs(lane)) * 11)
+			local rise = smooth(t * 11)
+			local normal = v(s * cos(lat), sin(lat), -c * cos(lat))
+			local relief = rise * (0.0078 - 0.005 * parting) - 0.005 * (1 - rise)
+			local grain = 0.062 * sin(a * 31 + 18 * t) * (1 - t)
+			return p + normal * relief,
+				0.51 + grain,
+				(if mode == "rows" then 0.36 else 0.49) * parting + 0.23 * (1 - rise)
 		end
 		local loft = math.max(0, sin(math.pi * t))
 		local comb = sin((9 + k) * a + sin(7 * t) * 0.82 + k * t)
@@ -842,15 +1007,20 @@ local function catalogue(g, scale, style, distant)
 	-- normals avoids isolated hooks and costs fewer triangles than tubes.
 	local tight = not distant and curly
 	local crop = not distant and family <= 2
-	local rows = if distant then 6 elseif tight then 31 elseif crop then 25 else 16
-	local columns = if distant then 22 elseif tight then 88 elseif crop or family == 10 then 80 else 56
+	local rows = if distant then 6 elseif tight then 31 elseif crop then 25 elseif rowsAcross then 20 else 16
+	local columns = if distant
+		then 22
+		elseif tight then 88
+		elseif rowsAcross then 96
+		elseif crop or family == 10 then 80
+		else 56
 	for i = 0, rows do
 		local blendAt = {}
 		local u = (i / rows) ^ (if distant then 1 else 1.16)
 		local ring = g:ring(columns, function(a, j)
 			local pos, shade, blend, normal, weight = envelope(a, u)
 			blendAt[j + 1] = blend
-			if family == 10 and g.ink and not distant then
+			if family == 10 and g.ink and not distant and not rowsAcross then
 				local lane = sin(a) * cos(u * math.pi * 0.5)
 				local x = (lane / 1.71 + 0.5) * (4 + k)
 				local region = smooth(u * 7) * smooth((1 - u) * 7)
@@ -877,7 +1047,14 @@ local function catalogue(g, scale, style, distant)
 				pos -= v(sin(a), 0.03, -cos(a)) * (if distant then 0.0105 else 0.0045)
 			end
 			local tint = if g.ink
-				then g.ink(0.23 + shade * 0.41, if head.hairRoots then blend * 0.28 else blend)
+				then g.ink(
+					0.23 + shade * 0.41,
+					if rowsAcross
+						then math.min(0.59, blend * 0.67)
+						elseif fit and fit.coil then blend * 0.10
+						elseif head.hairRoots then blend * 0.28
+						else blend
+				)
 				else shade
 			if g.ink and fit and fit.glaze and weight then
 				-- Carry the dye through the upper curl instead of isolated
@@ -915,7 +1092,7 @@ local function catalogue(g, scale, style, distant)
 		sweepLayer(g, scale, envelope, style, family, k, center, part)
 	elseif tight then
 		curlTips(g, scale, envelope, family, k, fit)
-	elseif style == 99 and not distant then
+	elseif style == 99 and not distant and mode ~= "free" and mode ~= "tips" then
 		feather(g, scale, style, envelope, center - 0.06, 1.05)
 	end
 	if style == 56 then
@@ -943,6 +1120,10 @@ local function catalogue(g, scale, style, distant)
 		end
 	end
 	if style == 99 then
+		if (mode == "free" or mode == "tips") and fit.braids then
+			looseLocks(g, scale, distant, fit, envelope)
+			return
+		end
 		-- Short twists grow upwards and then drop, with staggered tips.
 		-- Both levels share the perimeter. The distant level omits inner rows.
 		for i = 1, (if distant then 15 else 115) do
@@ -976,10 +1157,17 @@ local function catalogue(g, scale, style, distant)
 			end)
 		end
 	elseif family <= 8 then
+		if mode == "locks" then
+			gatheredLocks(g, scale, distant, fit, envelope)
+		end
 		return
 	elseif family == 10 then
 		if fit and fit.braids then
 			hangingBraids(g, scale, distant, fit, envelope)
+		end
+		if rowsAcross then
+			cornrows(g, scale, distant, fit, envelope, rowsAcross)
+			return
 		end
 		-- Paired braids grow from parallel scalp paths to a tapered nape.
 		for j = 0, 4 + k do
@@ -1280,12 +1468,11 @@ end
 
 function Hair.band(head, style, scale, traits, choice, accent)
 	local narrow = traits.fitHair and traits.fitHair.band
-	local darkWrap = narrow == 3 and choice == 2
-	local wideWrap = darkWrap or (narrow == 4 and choice == 2)
+	local darkWrap = (narrow == 3 or narrow == 5) and choice == 2
+	local wideWrap = (narrow == 3 or narrow == 4) and choice == 2
 	local color = if darkWrap
 		then Color3.fromRGB(28, 27, 35)
-		elseif choice == 2
-		then Color3.fromRGB(247, 245, 232)
+		elseif choice == 2 then Color3.fromRGB(247, 245, 232)
 		elseif choice == 3 then Color3.fromRGB(26, 33, 44)
 		else accent
 	Garment.fit(head, head, "band/" .. style .. (traits.hairKey or ""), "Bandeau", function(g)

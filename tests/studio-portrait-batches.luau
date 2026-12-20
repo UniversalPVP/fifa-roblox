@@ -2,6 +2,9 @@
 -- layers. Clone workers only for independent mesh build queues. Wait for
 -- the recorded page before replacing it. The caller saves each result.
 local S = game.ReplicatedStorage.PleinAxe
+local neutral = workspace:GetAttribute("Neutral272") == true
+local closeUp = neutral and workspace:GetAttribute("Close272") == true
+local angles = if neutral then {0, 38, 90, -90, 180} else {0, 90, 38, 180}
 local Face, P = require(S.FootballerFace), require(S.ClubPortraits)
 -- Keep multiple Studio asset conversions in flight only in the contact
 -- sheet test. Each worker loads unmodified modules into an isolated cache.
@@ -47,6 +50,9 @@ for _ = 2, math.clamp(workers, 1, 6) do
 	do
 		S[module]:Clone().Parent = bundle
 	end
+	if S:FindFirstChild("PortraitReview") then
+		S.PortraitReview:Clone().Parent = bundle
+	end
 	table.insert(renderers, require(bundle.FootballerFace))
 end
 local l = game:GetService("Lighting")
@@ -70,7 +76,7 @@ local function render(page, ids, cols, rows, offset)
 		p.CanCollide = false
 		p.Size = size
 		p.CFrame = cf
-		p.Color = Color3.fromRGB(49, 75, 82)
+		p.Color = if neutral then Color3.fromRGB(112, 112, 112) else Color3.fromRGB(49, 75, 82)
 		p.Material = Enum.Material.SmoothPlastic
 		p.CastShadow = false
 		p.Parent = folder
@@ -81,7 +87,7 @@ local function render(page, ids, cols, rows, offset)
 	local rowsData = {}
 	local high = pitch * rows
 	local wide = high * cam.ViewportSize.X / cam.ViewportSize.Y
-	local d = high * (if cols == 2 then 2.65 else 4.2)
+	local d = high * (if neutral then 6 elseif cols == 2 then 2.65 else 4.2)
 	block(CFrame.new(origin + v(0, 0, 1.3)), v(wide * 1.35, high * 1.35, 0.2))
 	local function lamp(pos, intensity, color)
 		local p = block(CFrame.new(origin + pos), v(0.01, 0.01, 0.01))
@@ -92,8 +98,12 @@ local function render(page, ids, cols, rows, offset)
 		a.Range = 18
 		a.Parent = p
 	end
-	lamp(v(2, 4, -6), 0.65, Color3.fromRGB(255, 244, 234))
-	lamp(v(-2, 4, 1), 1.55, Color3.fromRGB(185, 221, 255))
+	if neutral then
+		lamp(v(0, 3, -8), if closeUp then 0.38 else 1.35, Color3.new(1, 1, 1))
+	else
+		lamp(v(2, 4, -6), 0.65, Color3.fromRGB(255, 244, 234))
+		lamp(v(-2, 4, 1), 1.55, Color3.fromRGB(185, 221, 255))
+	end
 	local pending = {}
 	for index, id in ids do
 		local p = P.get(id)
@@ -208,13 +218,14 @@ local function render(page, ids, cols, rows, offset)
 			m:GetAttribute("HairStyle"),
 		}
 		table.insert(rowsData, item)
-		for a = 0, 3 do
+		for a = 0, #angles - 1 do
 			local actor = if a == 0 then m else m:Clone()
-			local x = (0.5 - (((index - 1) % cols) * 4 + a + 0.5) / (4 * cols)) * wide
+			local x = (0.5 - (((index - 1) % cols) * #angles + a + 0.5) / (#angles * cols)) * wide
 			local y = (0.5 - (math.floor((index - 1) / cols) + 0.5) / rows) * high - 0.052
-			local point = origin + v(x - (if a == 1 then 0.053 elseif a == 2 then 0.032 else 0), y, 0)
+			local offsetX = if neutral then 0.045 * math.sin(math.rad(angles[a+1])) elseif a == 1 then 0.053 elseif a == 2 then 0.032 else 0
+			local point = origin + v(x - offsetX, y, 0)
 			local toward = CFrame.lookAt(point, origin + v(0, 0, -d))
-			actor:PivotTo(toward * CFrame.Angles(0, ({ 0, math.pi * 0.5, math.rad(38), math.pi })[a + 1], 0))
+			actor:PivotTo(toward * CFrame.Angles(0, math.rad(angles[a+1]), 0))
 			actor.Parent = folder
 		end
 	end
@@ -239,6 +250,15 @@ l.Brightness = 1.03
 l.ClockTime = 13.8
 l.Ambient = Color3.fromRGB(160, 165, 171)
 l.OutdoorAmbient = Color3.fromRGB(168, 172, 181)
+if neutral then
+	l.Ambient = if closeUp then Color3.fromRGB(175, 175, 175) else Color3.fromRGB(196, 196, 196)
+	l.OutdoorAmbient = l.Ambient
+	l.EnvironmentDiffuseScale = 0
+	l.EnvironmentSpecularScale = 0.04
+	l.ExposureCompensation = if closeUp then 0.26 else 0.36
+	l.Brightness = 1.04
+	l.GlobalShadows = closeUp
+end
 cam.CameraType = Enum.CameraType.Scriptable
 local function show(page)
 	local f = workspace:FindFirstChild("Planche" .. page)
@@ -273,7 +293,7 @@ task.spawn(function()
 				-- Mesh creation can finish before Studio displays the first
 				-- skin and fibre maps. Keep the capture harness on this sheet
 				-- before starting a second batch of conversions. QA only.
-				task.wait(5.3)
+				task.wait(if neutral then 0.8 else 5.3)
 				if workspace:GetAttribute("Ticket260") ~= ticket then
 					return
 				end

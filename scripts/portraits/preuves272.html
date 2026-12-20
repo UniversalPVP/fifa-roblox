@@ -1,0 +1,76 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>PLEIN AXE · Contrôle des portraits</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;background:#0b1413;color:#f5fbf7;font:15px "Segoe UI",sans-serif}header,nav,footer{display:flex;align-items:center;gap:12px;padding:18px 4vw}header{border-bottom:1px solid #253430;justify-content:space-between}b{color:#61f795;font-style:italic;letter-spacing:1.6px}
+button,input,select{background:#152821;color:#ebfaf5;border-radius:5px;border:1px solid #39554a;padding:9px;font:inherit}button{cursor:pointer}button:hover,button.on{color:#06241b;background:#6af4a5}
+nav{flex-wrap:wrap;padding-top:12px;padding-bottom:12px}nav+nav{padding-top:0}#current{font-size:21px;font-weight:650;margin-right:auto}main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:0 4vw}article{min-width:0}label{display:block;color:#aac0bb;margin-bottom:8px;font-size:13px;font-weight:600;letter-spacing:.6px}
+.cell{background:#17201f;position:relative;overflow:hidden;aspect-ratio:1/1.04;display:grid;place-items:center}.cell img{position:absolute;max-width:none;transform-origin:0 0}.st{color:#8edfb3}footer{justify-content:space-between;color:#c0d0cc}#scrub{max-width:22vw}.print header,.print nav,.print footer{display:none}.print main{display:block;margin:0 18px}.print section{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.print h3{margin:14px 0 7px;font-size:16px}.print .cell{aspect-ratio:1.06}.print .st{font-size:12px;float:right;font-weight:400}.print label{font-size:12px;margin:3px 0 6px}
+@media(max-width:680px){header,nav,footer{flex-wrap:wrap;padding:9px 3vw;gap:6px}#current{font-size:16px;flex-basis:100%}button,input,select{padding:6px}label{font-size:10px;letter-spacing:0}main{margin:0 2vw}footer{font-size:12px}#seek{max-width:48vw}}
+</style>
+<header><b>PLEIN AXE</b><div>PORTRAITS &nbsp; / &nbsp; Contrôle local</div><input id="seek" placeholder="Nom, identifiant ou rang"></header>
+<nav><button id="prev">←</button><button id="next">→</button><span id="current"></span><span id="counter"></span><select id="group"><option value="0">Priorités</option><option value="24">Tirage initial</option><option value="48">Suite des effectifs</option></select></nav>
+<nav id="angles"><button>Face</button><button>Trois quarts</button><button>Profil droit</button><button>Profil gauche</button><button>Nuque</button><button id="align">Caler les yeux</button><span>Superposer la photo</span><input id="scrub" type="range" min="0" max="90" value="0"></nav>
+<main></main><footer><div id="status"></div><span>Flèches gauche et droite pour défiler</span></footer>
+<script>
+const data=/*DATA*/[],params=new URLSearchParams(location.search), $=s=>document.querySelector(s), m=$('main'),want=params.get('print')
+const risks=/*RISKS*/[]
+let index=0, angle=0, aligned=true
+if(risks.length){
+ const risk=document.createElement('button')
+ risk.textContent='Écart de coiffure suivant'
+ risk.title="La silhouette s’écarte davantage de la photo selon la mesure automatique. À contrôler à l’œil."
+ risk.onclick=()=>go(risks[(risks.indexOf(index)+1)%risks.length])
+ $('#group').after(risk)
+}
+const fit=(e,src,w,h,dx,dy,r=0,opacity=1)=>{
+ const img=document.createElement('img');img.src=src;Object.assign(img.style,{width:w*100+'%',height:h*100+'%',left:dx*100+'%',top:dy*100+'%',transform:'rotate('+r+'rad)',opacity});e.append(img)
+}
+function render(o,root){
+ let ok=aligned&&angle===0&&o.eye&&o.items.every(x=>x&&x[4])
+ const card=t=>{let a=document.createElement('article');a.innerHTML='<label>'+t+'</label><div class="cell"></div>';root.append(a);return a.lastChild}
+ let box=card('PHOTO FOURNIE')
+ const ratio=box.offsetWidth/box.offsetHeight, target=.202
+ function reg(e,src,pt,f=1){
+  const img=new Image()
+  img.onload=()=>{
+   let w=target/pt[2],h=w*img.naturalHeight/img.naturalWidth,a=-pt[3],u=pt[0]*w,v=pt[1]*h
+   fit(e,src,w,h*ratio,.5-u*Math.cos(a)+v*Math.sin(a),.535-(v*Math.cos(a)+u*Math.sin(a))*ratio,a,f)
+  };img.src=src
+ }
+ if(!o.ref)box.textContent='Photo manquante'
+ else if(ok)reg(box,o.ref,o.eye)
+ else{let img=document.createElement('img');img.src=o.ref;img.style='width:100%;height:100%;object-fit:contain';box.append(img)}
+ for(let j=0;j<2;j++){
+  const e=card(j?'APRÈS  /  STUDIO':'AVANT  /  STUDIO'),q=o.items[j]
+  if(!q){e.textContent='Vue en attente'; continue}
+  let [file,i,r,c,pt]=q
+  const w=2*r/(5*c),k=ok?Math.min(1.86,Math.max(1/ratio,1/w,target/(pt[2]*w))):Math.max(1/ratio,1/w)
+  const x=(i%c)*5+angle,y=Math.floor(i/c)
+  const clamp=(a,b)=>Math.max(1-b,Math.min(0,a))
+  fit(e,file,2*r*k,r*k*ratio,clamp(.5-w*k*(ok?pt[0]:.5),w*k)-x*w*k,
+   clamp((ok?.535:.5)-k*ratio*(ok?pt[1]:.5),k*ratio)-y*k*ratio)
+  if(ok&&j&&+$('#scrub').value)reg(e,o.ref,o.eye,+$('#scrub').value/100)
+ }
+ return ok?'Recalage sur les pupilles':'Cadrage original'
+}
+function draw(){
+ const o=data[index];m.innerHTML=''
+ $('#current').textContent=o.nom+'  ·  '+o.id
+ $('#counter').textContent=(index+1)+' / '+data.length
+ $('#status').textContent=render(o,m)+'  ·  '+(o.near?'Vues rapprochées':'Planche d’effectif')+'  ·  '+(o.items.every(Boolean)?'Deux versions disponibles':'Comparatif incomplet')
+ $('#align').classList.toggle('on',aligned)
+ document.querySelectorAll('#angles button').forEach((b,i)=>{if(i<5)b.classList.toggle('on',angle===i)})
+}
+function go(n){index=Math.max(0,Math.min(data.length-1,n));draw()}
+$('#next').onclick=()=>go(index+1);$('#prev').onclick=()=>go(index-1)
+onkeydown=e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowRight')go(index+1);if(e.key==='ArrowLeft')go(index-1)}
+$('#group').onchange=e=>go(+e.target.value)
+$('#scrub').oninput=draw;$('#align').onclick=()=>{aligned=!aligned;draw()}
+$('#seek').onchange=e=>{const s=e.target.value.trim().toLowerCase();let n=/^\d+$/.test(s)?+s-1:data.findIndex(o=>(o.nom+' '+o.id).toLowerCase().includes(s));if(n>=0)go(n)}
+document.querySelectorAll('#angles button').forEach((b,i)=>{if(i<5)b.onclick=()=>{angle=i;draw()}})
+if(want){
+ document.body.className='print'
+ angle=+(params.get('a')||0)
+ for(let n of want.split(',').map(Number)){let o=data[n],title=document.createElement('h3'),s=document.createElement('section')
+ title.textContent=o.nom+'   ·   '+o.id;m.append(title,s);let tag=document.createElement('span');tag.className='st';tag.textContent=render(o,s);title.prepend(tag)}
+}else{onresize=draw;go(+params.get('n')||0)}
+</script></html>

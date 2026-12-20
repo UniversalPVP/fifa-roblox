@@ -1,0 +1,9215 @@
+{
+  "S142-06": {
+    "groom": {
+      "growth": "locks",
+      "side": -0.28,
+      "tail": 0.07,
+      "lights": "CCA267"
+    }
+  },
+  "J548348": {
+    "groom": {
+      "growth": "rows",
+      "braids": false,
+      "edge": [
+        0.49,
+        0.65,
+        0.46
+      ],
+      "tail": -0.21,
+      "side": -0.31
+    }
+  },
+  "J1496178": {
+    "category": "t",
+    "cut": 99,
+    "grade": "highFade",
+    "groom": {
+      "growth": "free",
+      "braids": [
+        0.105,
+        1.94,
+        0.01
+      ],
+      "tail": -0.55,
+      "side": -0.56
+    }
+  },
+  "J706815": {
+    "study": {
+      "whiskerSpan": 1.16,
+      "join": 0.94
+    },
+    "category": "7",
+    "cut": 34,
+    "groom": {
+      "part": 0.121,
+      "nape": 0.25,
+      "volume": 0.92,
+      "sweep": [
+        0.55,
+        0.31,
+        0.81
+      ]
+    }
+  },
+  "J360518": {
+    "groom": {
+      "kind": 3,
+      "growth": "comb",
+      "edge": [
+        0.54,
+        0.81,
+        0.59
+      ],
+      "nape": 0.16,
+      "part": 0.135,
+      "volume": 0.86,
+      "rollLift": 0.032
+    }
+  },
+  "J76158": {
+    "groom": {
+      "kind": 3,
+      "growth": "comb",
+      "edge": [
+        0.26,
+        0.15,
+        0.28
+      ],
+      "nape": 0.09,
+      "part": 0.118,
+      "volume": 0.94,
+      "rollLift": 0.041
+    }
+  },
+  "J920470": {
+    "hair": "362622",
+    "category": "b",
+    "cut": 13,
+    "groom": {
+      "growth": "coil",
+      "lights": "CFB9A3",
+      "clip": 2.55,
+      "density": 0.81,
+      "side": -0.36,
+      "edge": [
+        0.12,
+        0.52,
+        0.16
+      ],
+      "tail": -0.32
+    }
+  },
+  "J460529": {
+    "category": "2",
+    "cut": 57,
+    "grade": "highTaper",
+    "groom": {
+      "coil": [
+        0.047,
+        1.22,
+        0.013
+      ],
+      "edge": [
+        0.76,
+        0.86,
+        0.75
+      ],
+      "crown": [
+        -0.5,
+        -0.4,
+        -0.54
+      ],
+      "side": -0.31,
+      "tail": -0.32,
+      "width": -0.22,
+      "curl": 0.61
+    },
+    "form": {
+      "beard": 4,
+      "stache": 2
+    },
+    "study": {
+      "shadow": 0.62,
+      "soft": 0.49,
+      "width": 1.04,
+      "soul": 0.17,
+      "tuft": true,
+      "whisker": "271D1B"
+    }
+  },
+  "J1179195": {
+    "category": "b",
+    "cut": 13,
+    "groom": {
+      "growth": "coil",
+      "clip": 2.25,
+      "density": 0.94,
+      "edge": [
+        0.06,
+        0.15,
+        0.13
+      ],
+      "side": -0.29,
+      "tail": -0.26
+    }
+  },
+  "J741630": {
+    "groom": {
+      "growth": "coil",
+      "clip": 1.32,
+      "density": 0.82,
+      "edge": [
+        0.15,
+        0.59,
+        0.22
+      ],
+      "side": -0.47,
+      "tail": -0.22
+    },
+    "study": {
+      "chinDensity": 1.19,
+      "basse": 0.33,
+      "soft": 0.49
+    }
+  },
+  "J264176": {
+    "groom": {
+      "volume": 0.82,
+      "nape": 0.14,
+      "part": 0.118,
+      "sweep": [
+        0.55,
+        0.32,
+        1.1
+      ]
+    },
+    "study": {
+      "shadow": 0.98,
+      "lengthBeard": 0.008,
+      "basse": 0.26,
+      "join": 0.61
+    }
+  },
+  "J746837": {
+    "groom": {
+      "growth": "rows",
+      "braids": [
+        0.36,
+        2.38,
+        0.011
+      ],
+      "side": -0.29,
+      "tail": -0.11,
+      "edge": [
+        0.17,
+        0.54,
+        0.19
+      ]
+    },
+    "study": {
+      "width": 1.32,
+      "chinDensity": 0.83,
+      "soul": 0.19,
+      "tuft": true
+    }
+  },
+  "J589006": {
+    "groom": {
+      "volume": 1.1,
+      "fringe": [
+        0.37,
+        0.65,
+        0.032
+      ],
+      "tip": 0.044,
+      "edge": [
+        -0.02,
+        0.34,
+        -0.03
+      ],
+      "nape": 0.11,
+      "comb": -0.21
+    },
+    "study": {
+      "join": 0.86,
+      "whiskerSpan": 1.11,
+      "soft": 0.88
+    }
+  },
+  "J102226": {
+    "category": "8",
+    "cut": 73,
+    "groom": {
+      "volume": 0.71,
+      "curl": 0.54,
+      "edge": [
+        0.32,
+        0.42,
+        0.28
+      ],
+      "nape": 0.09,
+      "recede": 0.033,
+      "side": -0.4
+    }
+  },
+  "J709187": {
+    "hair": "261C1A",
+    "groom": {
+      "growth": "tips",
+      "side": -0.32,
+      "tail": -0.35,
+      "lights": "E8BF88",
+      "braids": [
+        0.174,
+        0,
+        0.017
+      ],
+      "edge": [
+        -0.08,
+        -0.14,
+        -0.07
+      ]
+    },
+    "skin": "744B3A"
+  },
+  "J560725": {
+    "groom": {
+      "growth": "free",
+      "perimeter": 17,
+      "inner": 8,
+      "kink": 1.0,
+      "side": 0.26,
+      "tail": 0.84,
+      "braids": [
+        0.63,
+        1.28,
+        0.0114
+      ],
+      "edge": [
+        0.17,
+        0.21,
+        0.23
+      ]
+    },
+    "study": {
+      "soft": 0.47,
+      "shadow": 0.68,
+      "width": 1.17
+    }
+  },
+  "S143-12": {
+    "category": "7",
+    "cut": 34,
+    "groom": {
+      "growth": "comb",
+      "band": 3,
+      "rollLift": 0.042,
+      "backFlow": 0.28,
+      "volume": 1.13,
+      "kind": 3,
+      "tail": 0.89,
+      "nape": 0.56,
+      "part": 0.014,
+      "edge": [
+        0.25,
+        0.25,
+        0.25
+      ],
+      "mirror": false,
+      "side": 0.24
+    }
+  },
+  "J826795": {
+    "category": "7",
+    "cut": 34,
+    "groom": {
+      "growth": "comb",
+      "rollLift": 0.054,
+      "volume": 1.03,
+      "nape": 0.19,
+      "part": 0.025,
+      "mirror": false,
+      "edge": [
+        0.44,
+        0.26,
+        0.45
+      ]
+    }
+  },
+  "J501585": {
+    "hair": "4C3528",
+    "skin": "B07F60",
+    "groom": {
+      "sweep": [
+        0.94,
+        0.69,
+        0.65
+      ],
+      "volume": 1.13,
+      "part": 0.152,
+      "nape": 0.52,
+      "side": 0.52,
+      "lights": "BC8D57",
+      "glaze": 0.74,
+      "scatter": 0.53
+    }
+  },
+  "J1145176": {
+    "hair": "554639",
+    "groom": {
+      "volume": 0.9,
+      "part": 0.005,
+      "tail": 0.58,
+      "nape": 0.81,
+      "curl": -0.62,
+      "lights": "E8C587",
+      "glaze": 0.85,
+      "scatter": 0.72
+    }
+  },
+  "J405398": {
+    "groom": {
+      "drift": 1.0,
+      "volume": 1.08,
+      "part": 0.008,
+      "tip": 0.121,
+      "fringe": [
+        -0.11,
+        1.05,
+        0.033
+      ],
+      "side": 0.21,
+      "nape": 0.32,
+      "comb": 0.27,
+      "edge": [
+        -0.49,
+        -0.56,
+        -0.44
+      ]
+    },
+    "skin": "BA8467"
+  },
+  "J867137": {
+    "groom": {
+      "volume": 1.12,
+      "tip": 0.047,
+      "fringe": [
+        0.22,
+        0.95,
+        0.036
+      ],
+      "tail": 0.66,
+      "nape": 0.82,
+      "comb": 0.39
+    }
+  },
+  "S048-13": {
+    "groom": {
+      "volume": 0.91,
+      "nape": 0.61,
+      "part": 0.014,
+      "curl": -0.56
+    }
+  },
+  "S144-07": {
+    "groom": {
+      "volume": 0.88,
+      "nape": 0.49,
+      "curl": 0.11,
+      "side": 0.43,
+      "edge": [
+        -0.32,
+        -0.21,
+        -0.35
+      ],
+      "recede": 0.008
+    }
+  },
+  "S044-12": {
+    "groom": {
+      "volume": 1.21,
+      "coil": true,
+      "lights": "82543D",
+      "scatter": 0.39,
+      "glaze": 0.39,
+      "nape": 0.36,
+      "edge": [
+        -0.49,
+        -0.31,
+        -0.34
+      ],
+      "curl": 0.91,
+      "side": 0.42
+    }
+  },
+  "J559327": {
+    "groom": {
+      "volume": 1.03,
+      "edge": [
+        0.05,
+        -0.13,
+        -0.25
+      ],
+      "curl": 0.72,
+      "side": -0.27,
+      "nape": 0.18,
+      "part": 0.03
+    }
+  },
+  "J42205": {
+    "groom": {
+      "volume": 0.89,
+      "nape": 0.88,
+      "part": 0.022,
+      "tail": 0.8,
+      "drape": [
+        0.335,
+        0.011,
+        0.001
+      ],
+      "mantle": 0.037
+    }
+  },
+  "J576028": {
+    "groom": {
+      "volume": 0.87,
+      "nape": 0.13,
+      "part": 0.166,
+      "mirror": true,
+      "sweep": [
+        -0.84,
+        0.66,
+        0.64
+      ]
+    }
+  },
+  "J495601": {
+    "grade": "midFade",
+    "groom": {
+      "volume": 1.11,
+      "nape": 0.16,
+      "part": 0.144,
+      "mirror": true,
+      "sweep": [
+        -0.97,
+        0.58,
+        0.91
+      ]
+    }
+  },
+  "J1004726": {
+    "form": {
+      "beard": 4,
+      "stache": 3
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "1E171A",
+      "whisker": "1F1815",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 4,
+      "stache": 3,
+      "tuft": true,
+      "shadow": 0.66,
+      "soft": 0.82,
+      "lengthBeard": 0.007,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "AD7554"
+    },
+    "category": "3",
+    "cut": 65,
+    "hair": "38241C",
+    "grade": "lowTaper",
+    "groom": {
+      "side": 0.09,
+      "curl": 0.89,
+      "coil": [
+        0.072,
+        1.79,
+        0.019
+      ],
+      "width": 0.16
+    }
+  },
+  "J1016015": {
+    "form": {
+      "beard": 4,
+      "stache": 3
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "1E171A",
+      "whisker": "191416",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 4,
+      "stache": 3,
+      "tuft": true,
+      "shadow": 0.66,
+      "soft": 0.82,
+      "lengthBeard": 0.007,
+      "soul": 0.83,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "663E30"
+    }
+  },
+  "J105470": {
+    "form": {
+      "beard": 3,
+      "stache": 3
+    },
+    "study": {
+      "iris": "645136",
+      "ink": "2A201D",
+      "whisker": "241E1D",
+      "weight": 141,
+      "rouge": 2,
+      "beard": 3,
+      "stache": 3,
+      "tuft": false,
+      "shadow": 0.93,
+      "soft": 1.13,
+      "lengthBeard": 0.035,
+      "soul": 0.61,
+      "join": 1
+    },
+    "category": "l",
+    "cut": 103,
+    "hair": "30201A",
+    "grade": "classic",
+    "groom": {
+      "band": 2,
+      "curl": 0.61,
+      "tail": 0.44,
+      "width": 0.12,
+      "side": 0.02
+    }
+  },
+  "J1063246": {
+    "form": {
+      "beard": 4,
+      "stache": 3
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "1E171A",
+      "whisker": "191618",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 4,
+      "stache": 3,
+      "tuft": true,
+      "shadow": 0.66,
+      "soft": 0.82,
+      "lengthBeard": 0.007,
+      "soul": 0.78,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "A6684D"
+    }
+  },
+  "J1081995": {
+    "form": {
+      "beard": 1,
+      "stache": 1
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "1E171A",
+      "whisker": "291F1C",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 1,
+      "stache": 1,
+      "tuft": false,
+      "shadow": 0.0,
+      "soft": 0.0,
+      "lengthBeard": 0.0,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "795038"
+    },
+    "category": "t",
+    "cut": 99,
+    "hair": "251918",
+    "grade": "classic",
+    "groom": {
+      "growth": "free",
+      "braids": [
+        0.265,
+        0.17,
+        0.012
+      ],
+      "side": 0.09,
+      "tail": 0.47
+    }
+  },
+  "J1095326": {
+    "form": {
+      "beard": 1,
+      "stache": 1
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "1E171A",
+      "whisker": "1F1919",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 1,
+      "stache": 1,
+      "tuft": false,
+      "shadow": 0.0,
+      "soft": 0.0,
+      "lengthBeard": 0.0,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "D49770"
+    },
+    "category": "8",
+    "cut": 73,
+    "hair": "1D1718",
+    "grade": "lowTaper",
+    "groom": {
+      "volume": 0.92,
+      "nape": 0.17,
+      "curl": 0.68,
+      "kind": 2,
+      "lean": 0.17,
+      "tip": 0.061,
+      "side": -0.12
+    }
+  },
+  "J1178961": {
+    "form": {
+      "beard": 4,
+      "stache": 2
+    },
+    "study": {
+      "iris": "663D1E",
+      "ink": "48281A",
+      "whisker": "5C4029",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 4,
+      "stache": 2,
+      "tuft": true,
+      "shadow": 0.66,
+      "soft": 0.49,
+      "lengthBeard": 0.007,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "DBAC8E"
+    },
+    "category": "8",
+    "cut": 73,
+    "hair": "493122",
+    "grade": "classic",
+    "groom": {
+      "volume": 0.97,
+      "nape": 0.33,
+      "curl": 0.57,
+      "kind": 2,
+      "lean": 0.32,
+      "tip": 0.044,
+      "side": 0.23
+    }
+  },
+  "J1184725": {
+    "form": {
+      "beard": 1,
+      "stache": 1
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "6E4527",
+      "whisker": "938056",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 1,
+      "stache": 1,
+      "tuft": false,
+      "shadow": 0.0,
+      "soft": 0.0,
+      "lengthBeard": 0.0,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "E6BB97"
+    },
+    "category": "f",
+    "cut": 46,
+    "hair": "DEBF81",
+    "grade": "highFade",
+    "groom": {
+      "volume": 1.02,
+      "nape": 0.09,
+      "kind": 5,
+      "tip": 0.091,
+      "comb": 0.27,
+      "side": -0.41,
+      "lights": "FFF2CF",
+      "glaze": 0.71,
+      "scatter": 0.65
+    }
+  },
+  "J1191293": {
+    "form": {
+      "beard": 1,
+      "stache": 1
+    },
+    "study": {
+      "iris": "663D1E",
+      "ink": "48281A",
+      "whisker": "4E3727",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 1,
+      "stache": 1,
+      "tuft": false,
+      "shadow": 0.0,
+      "soft": 0.0,
+      "lengthBeard": 0.0,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "DBB08D"
+    },
+    "category": "f",
+    "cut": 46,
+    "hair": "795735",
+    "grade": "classic",
+    "groom": {
+      "band": 5,
+      "volume": 1.22,
+      "nape": 0.62,
+      "curl": 0.27,
+      "kind": 5,
+      "tip": 0.097,
+      "comb": -0.13,
+      "side": 0.21,
+      "fringe": [
+        -0.19,
+        0.18,
+        0.012
+      ]
+    }
+  },
+  "J125004": {
+    "form": {
+      "beard": 3,
+      "stache": 3
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "1E171A",
+      "whisker": "1F1818",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 3,
+      "stache": 3,
+      "tuft": false,
+      "shadow": 0.85,
+      "soft": 0.82,
+      "lengthBeard": 0.014,
+      "soul": 0.75,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "AE7F63"
+    },
+    "category": "7",
+    "cut": 34,
+    "hair": "191617",
+    "grade": "lowFade",
+    "groom": {
+      "volume": 0.77,
+      "nape": 0.15,
+      "kind": 3,
+      "part": 0.17,
+      "comb": 0.67,
+      "side": -0.14
+    }
+  },
+  "J1310402": {
+    "form": {
+      "beard": 1,
+      "stache": 2
+    },
+    "study": {
+      "iris": "663D1E",
+      "ink": "1E171A",
+      "whisker": "2B1C18",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 1,
+      "stache": 2,
+      "tuft": false,
+      "shadow": 0.0,
+      "soft": 0.49,
+      "lengthBeard": 0.0,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "BB8460"
+    },
+    "category": "l",
+    "cut": 103,
+    "hair": "38221A",
+    "grade": "classic",
+    "groom": {
+      "curl": 0.87,
+      "tail": 0.93,
+      "width": 0.62,
+      "side": 0.48
+    }
+  },
+  "J133911": {
+    "form": {
+      "beard": 3,
+      "stache": 3
+    },
+    "study": {
+      "iris": "663D1E",
+      "ink": "1E171A",
+      "whisker": "2D221D",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 3,
+      "stache": 3,
+      "tuft": false,
+      "shadow": 0.85,
+      "soft": 0.82,
+      "lengthBeard": 0.014,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1.26,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "AD7A5F"
+    },
+    "category": "5",
+    "cut": 43,
+    "hair": "35241C",
+    "grade": "highFade",
+    "groom": {
+      "volume": 0.74,
+      "nape": 0.08,
+      "kind": 5,
+      "side": -0.49,
+      "comb": 0.22
+    }
+  },
+  "J1405641": {
+    "form": {
+      "beard": 3,
+      "stache": 3
+    },
+    "study": {
+      "iris": "8B652B",
+      "ink": "1E171A",
+      "whisker": "201714",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 3,
+      "stache": 3,
+      "tuft": false,
+      "shadow": 0.85,
+      "soft": 0.82,
+      "lengthBeard": 0.014,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "AD7656"
+    },
+    "category": "l",
+    "cut": 103,
+    "hair": "291918",
+    "grade": "classic",
+    "groom": {
+      "curl": 0.84,
+      "tail": 0.88,
+      "width": 0.44,
+      "side": 0.32
+    }
+  },
+  "J181136": {
+    "form": {
+      "beard": 2,
+      "stache": 1
+    },
+    "study": {
+      "iris": "8B652B",
+      "ink": "1E171A",
+      "whisker": "67492F",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 2,
+      "stache": 1,
+      "tuft": false,
+      "shadow": 0.53,
+      "soft": 0.0,
+      "lengthBeard": 0.0038,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "DCB89D"
+    }
+  },
+  "J184892": {
+    "form": {
+      "beard": 1,
+      "stache": 1
+    },
+    "study": {
+      "iris": "663D1E",
+      "ink": "1E171A",
+      "whisker": "3F291D",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 1,
+      "stache": 1,
+      "tuft": false,
+      "shadow": 0.0,
+      "soft": 0.0,
+      "lengthBeard": 0.0,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "D1A07B"
+    },
+    "category": "l",
+    "cut": 103,
+    "hair": "543425",
+    "grade": "classic",
+    "groom": {
+      "band": 5,
+      "curl": 0.42,
+      "tail": 0.42,
+      "width": 0.12,
+      "side": 0.02
+    }
+  },
+  "J215390": {
+    "form": {
+      "beard": 4,
+      "stache": 3
+    },
+    "study": {
+      "iris": "52341F",
+      "ink": "181519",
+      "whisker": "473B30",
+      "weight": 122,
+      "rouge": 2,
+      "beard": 4,
+      "stache": 3,
+      "tuft": true,
+      "shadow": 0.66,
+      "soft": 0.82,
+      "lengthBeard": 0.007,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1.24,
+      "cheekDensity": 1,
+      "width": 1
+    },
+    "category": "8",
+    "cut": 73,
+    "hair": "1A1515",
+    "grade": "lowTaper",
+    "groom": {
+      "volume": 0.93,
+      "nape": 0.19,
+      "curl": 0.68,
+      "kind": 2,
+      "tip": 0.081,
+      "lean": 0.37,
+      "side": 0.12
+    }
+  },
+  "J239255": {
+    "form": {
+      "beard": 3,
+      "stache": 3
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "1E171A",
+      "whisker": "221914",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 3,
+      "stache": 3,
+      "tuft": false,
+      "shadow": 0.85,
+      "soft": 0.82,
+      "lengthBeard": 0.014,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1.22,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "AB704D"
+    },
+    "category": "8",
+    "cut": 73,
+    "hair": "251815",
+    "grade": "midFade",
+    "groom": {
+      "volume": 0.82,
+      "nape": 0.14,
+      "curl": 0.75,
+      "kind": 2,
+      "tip": 0.069,
+      "lean": 0.29,
+      "side": -0.28
+    }
+  },
+  "J27992": {
+    "form": {
+      "beard": 3,
+      "stache": 2
+    },
+    "study": {
+      "iris": "663D1E",
+      "ink": "48281A",
+      "whisker": "735033",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 3,
+      "stache": 2,
+      "tuft": false,
+      "shadow": 0.85,
+      "soft": 0.49,
+      "lengthBeard": 0.014,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1.25,
+      "cheekDensity": 0.42,
+      "width": 1,
+      "skin": "D8AC86"
+    },
+    "category": "l",
+    "cut": 103,
+    "hair": "805B3B",
+    "grade": "classic",
+    "groom": {
+      "band": 5,
+      "curl": 0.32,
+      "tail": 0.41,
+      "width": 0.13,
+      "side": 0.06
+    }
+  },
+  "J284730": {
+    "form": {
+      "beard": 4,
+      "stache": 1
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "1E171A",
+      "whisker": "221716",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 4,
+      "stache": 1,
+      "tuft": true,
+      "shadow": 0.66,
+      "soft": 0.0,
+      "lengthBeard": 0.007,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 0.66,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "93573D"
+    }
+  },
+  "J311044": {
+    "form": {
+      "beard": 3,
+      "stache": 2
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "1E171A",
+      "whisker": "38271E",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 3,
+      "stache": 2,
+      "tuft": false,
+      "shadow": 0.85,
+      "soft": 0.49,
+      "lengthBeard": 0.014,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 0.32,
+      "width": 1,
+      "skin": "AC7A6C"
+    },
+    "category": "l",
+    "cut": 103,
+    "hair": "37251D",
+    "grade": "classic",
+    "groom": {
+      "band": 3,
+      "curl": 0.34,
+      "tail": 0.78,
+      "width": 0.08,
+      "side": 0.04
+    }
+  },
+  "J323910": {
+    "form": {
+      "beard": 1,
+      "stache": 1
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "1E171A",
+      "whisker": "1D1515",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 1,
+      "stache": 1,
+      "tuft": false,
+      "shadow": 0.0,
+      "soft": 0.0,
+      "lengthBeard": 0.0,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "AE7956"
+    },
+    "category": "1",
+    "cut": 19,
+    "hair": "1F1816",
+    "grade": "midFade",
+    "groom": {
+      "curl": 0.54
+    }
+  },
+  "J366744": {
+    "form": {
+      "beard": 3,
+      "stache": 2
+    },
+    "study": {
+      "iris": "3C709F",
+      "ink": "1E171A",
+      "whisker": "1B1515",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 3,
+      "stache": 2,
+      "tuft": false,
+      "shadow": 0.85,
+      "soft": 0.49,
+      "lengthBeard": 0.014,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "7E5040"
+    },
+    "category": "3",
+    "cut": 65,
+    "hair": "34231C",
+    "grade": "highFade",
+    "groom": {
+      "side": -0.45,
+      "curl": 0.78,
+      "coil": [
+        0.082,
+        1.57,
+        0.013
+      ],
+      "lights": "BE8546",
+      "glaze": 0.69,
+      "scatter": 0.76,
+      "width": -0.41
+    }
+  },
+  "J372712": {
+    "form": {
+      "beard": 3,
+      "stache": 3
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "48281A",
+      "whisker": "1F1819",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 3,
+      "stache": 3,
+      "tuft": false,
+      "shadow": 0.85,
+      "soft": 0.82,
+      "lengthBeard": 0.014,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 0.73,
+      "width": 1,
+      "skin": "774837"
+    },
+    "category": "1",
+    "cut": 19,
+    "hair": "22191A",
+    "grade": "classic",
+    "groom": {
+      "curl": 0.62
+    }
+  },
+  "J393378": {
+    "form": {
+      "beard": 2,
+      "stache": 2
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "1E171A",
+      "whisker": "201615",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 2,
+      "stache": 2,
+      "tuft": false,
+      "shadow": 0.53,
+      "soft": 0.49,
+      "lengthBeard": 0.0038,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "C59071"
+    },
+    "category": "k",
+    "cut": 107,
+    "hair": "211817",
+    "grade": "classic",
+    "groom": {
+      "growth": "tie",
+      "volume": 0.86,
+      "nape": 0.34,
+      "kind": 3,
+      "part": 0.004
+    }
+  },
+  "J405564": {
+    "form": {
+      "beard": 2,
+      "stache": 3
+    },
+    "study": {
+      "iris": "663D1E",
+      "ink": "1E171A",
+      "whisker": "34251C",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 2,
+      "stache": 3,
+      "tuft": false,
+      "shadow": 0.53,
+      "soft": 0.82,
+      "lengthBeard": 0.0038,
+      "soul": 0.79,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "CEA17F"
+    },
+    "category": "7",
+    "cut": 34,
+    "hair": "33231D",
+    "grade": "highFade",
+    "groom": {
+      "growth": "comb",
+      "volume": 0.72,
+      "nape": 0.14,
+      "kind": 3,
+      "part": 0.17,
+      "side": -0.45
+    }
+  },
+  "J406042": {
+    "form": {
+      "beard": 1,
+      "stache": 2
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "1E171A",
+      "whisker": "2E211B",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 1,
+      "stache": 2,
+      "tuft": false,
+      "shadow": 0.0,
+      "soft": 0.49,
+      "lengthBeard": 0.0,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "B88873"
+    },
+    "category": "m",
+    "cut": 49,
+    "hair": "493324",
+    "grade": "classic",
+    "groom": {
+      "band": 5,
+      "volume": 0.85,
+      "nape": 0.44,
+      "curl": 0.21,
+      "part": 0.005,
+      "kind": 1
+    }
+  },
+  "J441986": {
+    "form": {
+      "beard": 4,
+      "stache": 2
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "1E171A",
+      "whisker": "171215",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 4,
+      "stache": 2,
+      "tuft": true,
+      "shadow": 0.66,
+      "soft": 0.49,
+      "lengthBeard": 0.007,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "684A3C"
+    },
+    "category": "t",
+    "cut": 99,
+    "hair": "211715",
+    "grade": "midFade",
+    "groom": {
+      "growth": "free",
+      "braids": [
+        0.318,
+        0.94,
+        0.023
+      ],
+      "side": 0.24,
+      "tail": 0.49
+    }
+  },
+  "J442258": {
+    "form": {
+      "beard": 4,
+      "stache": 3
+    },
+    "study": {
+      "iris": "663D1E",
+      "ink": "1E171A",
+      "whisker": "231816",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 4,
+      "stache": 3,
+      "tuft": true,
+      "shadow": 0.66,
+      "soft": 0.82,
+      "lengthBeard": 0.007,
+      "soul": 0.92,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "C0937B"
+    },
+    "category": "1",
+    "cut": 19,
+    "hair": "231B1A",
+    "grade": "highFade",
+    "groom": {
+      "curl": 0.49
+    }
+  },
+  "J452584": {
+    "form": {
+      "beard": 4,
+      "stache": 2
+    },
+    "study": {
+      "iris": "663D1E",
+      "ink": "1E171A",
+      "whisker": "1F1A1A",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 4,
+      "stache": 2,
+      "tuft": true,
+      "shadow": 0.66,
+      "soft": 0.49,
+      "lengthBeard": 0.007,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 0.66,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "754330"
+    },
+    "category": "t",
+    "cut": 99,
+    "hair": "1A1416",
+    "grade": "classic",
+    "groom": {
+      "growth": "free",
+      "braids": [
+        0.445,
+        0.76,
+        0.012
+      ],
+      "side": 0.22,
+      "tail": 0.71
+    }
+  },
+  "J489935": {
+    "form": {
+      "beard": 1,
+      "stache": 1
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "1E171A",
+      "whisker": "3A271E",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 1,
+      "stache": 1,
+      "tuft": false,
+      "shadow": 0.0,
+      "soft": 0.0,
+      "lengthBeard": 0.0,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "CA8766"
+    },
+    "category": "l",
+    "cut": 103,
+    "hair": "493025",
+    "grade": "classic",
+    "groom": {
+      "curl": 0.68,
+      "tail": 0.99,
+      "width": 0.56,
+      "side": 0.4
+    }
+  },
+  "J530851": {
+    "form": {
+      "beard": 1,
+      "stache": 1
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "1E171A",
+      "whisker": "1A1415",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 1,
+      "stache": 1,
+      "tuft": false,
+      "shadow": 0.0,
+      "soft": 0.0,
+      "lengthBeard": 0.0,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "76442E"
+    }
+  },
+  "J580451": {
+    "form": {
+      "beard": 1,
+      "stache": 1
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "1E171A",
+      "whisker": "2D2218",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 1,
+      "stache": 1,
+      "tuft": false,
+      "shadow": 0.0,
+      "soft": 0.0,
+      "lengthBeard": 0.0,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "D39E74"
+    },
+    "category": "5",
+    "cut": 43,
+    "hair": "382A20",
+    "grade": "highFade",
+    "groom": {
+      "volume": 0.96,
+      "nape": 0.12,
+      "curl": 0.31,
+      "kind": 5,
+      "tip": 0.068,
+      "comb": -0.56,
+      "side": -0.34,
+      "fringe": [
+        0.26,
+        -0.31,
+        0.016
+      ]
+    }
+  },
+  "J598491": {
+    "form": {
+      "beard": 1,
+      "stache": 2
+    },
+    "study": {
+      "iris": "663D1E",
+      "ink": "1E171A",
+      "whisker": "181415",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 1,
+      "stache": 2,
+      "tuft": false,
+      "shadow": 0.0,
+      "soft": 0.49,
+      "lengthBeard": 0.0,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "CA9062"
+    },
+    "category": "m",
+    "cut": 49,
+    "hair": "1D1313",
+    "grade": "lowTaper",
+    "groom": {
+      "band": 2,
+      "volume": 1.13,
+      "nape": 0.29,
+      "curl": 0.43,
+      "part": 0.009,
+      "kind": 1
+    }
+  },
+  "J617074": {
+    "form": {
+      "beard": 1,
+      "stache": 1
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "1E171A",
+      "whisker": "211917",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 1,
+      "stache": 1,
+      "tuft": false,
+      "shadow": 0.0,
+      "soft": 0.0,
+      "lengthBeard": 0.0,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "7E492D"
+    },
+    "category": "p",
+    "cut": 90,
+    "hair": "201614",
+    "grade": "highFade",
+    "groom": {
+      "growth": "plaits",
+      "braids": [
+        0.42,
+        1.75,
+        0.014
+      ],
+      "side": -0.31
+    }
+  },
+  "J641036": {
+    "form": {
+      "beard": 1,
+      "stache": 1
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "1E171A",
+      "whisker": "211816",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 1,
+      "stache": 1,
+      "tuft": false,
+      "shadow": 0.0,
+      "soft": 0.0,
+      "lengthBeard": 0.0,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "663F31"
+    },
+    "category": "t",
+    "cut": 99,
+    "hair": "291B19",
+    "grade": "classic",
+    "groom": {
+      "growth": "free",
+      "braids": [
+        0.238,
+        0.39,
+        0.021
+      ],
+      "side": 0.18,
+      "tail": 0.38
+    }
+  },
+  "J684318": {
+    "form": {
+      "beard": 4,
+      "stache": 1
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "48281A",
+      "whisker": "3A251B",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 4,
+      "stache": 1,
+      "tuft": true,
+      "shadow": 0.66,
+      "soft": 0.0,
+      "lengthBeard": 0.007,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 0.58,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "7D4A32"
+    },
+    "category": "t",
+    "cut": 99,
+    "hair": "48291F",
+    "grade": "classic",
+    "groom": {
+      "growth": "tips",
+      "braids": [
+        0.303,
+        0.11,
+        0.015
+      ],
+      "side": 0.19,
+      "tail": 0.5,
+      "lights": "A4643F"
+    }
+  },
+  "J74229": {
+    "form": {
+      "beard": 3,
+      "stache": 3
+    },
+    "study": {
+      "iris": "663D1E",
+      "ink": "48281A",
+      "whisker": "2D1E17",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 3,
+      "stache": 3,
+      "tuft": false,
+      "shadow": 0.85,
+      "soft": 0.82,
+      "lengthBeard": 0.014,
+      "soul": 0.84,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "CE9267"
+    },
+    "category": "6",
+    "cut": 35,
+    "hair": "291E19",
+    "grade": "lowFade",
+    "groom": {
+      "volume": 0.96,
+      "nape": 0.16,
+      "curl": 0.48,
+      "kind": 6
+    }
+  },
+  "J816064": {
+    "form": {
+      "beard": 3,
+      "stache": 3
+    },
+    "study": {
+      "iris": "663D1E",
+      "ink": "1E171A",
+      "whisker": "261C18",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 3,
+      "stache": 3,
+      "tuft": false,
+      "shadow": 0.85,
+      "soft": 0.82,
+      "lengthBeard": 0.014,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 0.61,
+      "width": 1,
+      "skin": "AA6D4A"
+    },
+    "category": "p",
+    "cut": 90,
+    "hair": "241816",
+    "grade": "highFade",
+    "groom": {
+      "growth": "rows",
+      "braids": [
+        0.27,
+        1.77,
+        0.013
+      ],
+      "side": -0.27
+    }
+  },
+  "J85864": {
+    "form": {
+      "beard": 3,
+      "stache": 2
+    },
+    "study": {
+      "iris": "663D1E",
+      "ink": "48281A",
+      "whisker": "885E3C",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 3,
+      "stache": 2,
+      "tuft": false,
+      "shadow": 0.85,
+      "soft": 0.49,
+      "lengthBeard": 0.014,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "D49D77"
+    },
+    "category": "k",
+    "cut": 107,
+    "hair": "987348",
+    "grade": "classic",
+    "groom": {
+      "growth": "tie",
+      "volume": 0.95,
+      "nape": 0.34,
+      "kind": 3,
+      "part": 0.004
+    }
+  },
+  "J874066": {
+    "form": {
+      "beard": 1,
+      "stache": 1
+    },
+    "study": {
+      "iris": "663D1E",
+      "ink": "48281A",
+      "whisker": "462B1F",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 1,
+      "stache": 1,
+      "tuft": false,
+      "shadow": 0.0,
+      "soft": 0.0,
+      "lengthBeard": 0.0,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "B78576"
+    },
+    "category": "8",
+    "cut": 73,
+    "hair": "74503B",
+    "grade": "midFade",
+    "groom": {
+      "volume": 1.02,
+      "nape": 0.16,
+      "curl": 0.65,
+      "kind": 2,
+      "lean": 0.27,
+      "tip": 0.079,
+      "side": -0.18
+    }
+  },
+  "J890721": {
+    "form": {
+      "beard": 1,
+      "stache": 2
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "1E171A",
+      "whisker": "1C1416",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 1,
+      "stache": 2,
+      "tuft": false,
+      "shadow": 0.0,
+      "soft": 0.49,
+      "lengthBeard": 0.0,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "855034"
+    },
+    "category": "2",
+    "cut": 57,
+    "hair": "201718",
+    "grade": "lowTaper",
+    "groom": {
+      "side": 0.06,
+      "curl": 0.87,
+      "coil": [
+        0.047,
+        1.99,
+        0.013
+      ]
+    }
+  },
+  "J919620": {
+    "form": {
+      "beard": 4,
+      "stache": 2
+    },
+    "study": {
+      "iris": "663D1E",
+      "ink": "1E171A",
+      "whisker": "191618",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 4,
+      "stache": 2,
+      "tuft": true,
+      "shadow": 0.66,
+      "soft": 0.49,
+      "lengthBeard": 0.007,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "774132"
+    },
+    "category": "p",
+    "cut": 90,
+    "hair": "181619",
+    "grade": "classic",
+    "groom": {
+      "growth": "rows",
+      "braids": [
+        0.2,
+        1.77,
+        0.013
+      ],
+      "side": 0.06
+    }
+  },
+  "J980242": {
+    "form": {
+      "beard": 4,
+      "stache": 1
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "1E171A",
+      "whisker": "191416",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 4,
+      "stache": 1,
+      "tuft": true,
+      "shadow": 0.66,
+      "soft": 0.0,
+      "lengthBeard": 0.007,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 0.56,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "714332"
+    },
+    "category": "t",
+    "cut": 99,
+    "hair": "171416",
+    "grade": "classic",
+    "groom": {
+      "growth": "free",
+      "band": 3,
+      "braids": [
+        0.57,
+        1.2,
+        0.016
+      ],
+      "side": 0.29,
+      "tail": 0.94
+    }
+  },
+  "J996140": {
+    "form": {
+      "beard": 4,
+      "stache": 3
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "1E171A",
+      "whisker": "1A1416",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 4,
+      "stache": 3,
+      "tuft": true,
+      "shadow": 0.66,
+      "soft": 0.82,
+      "lengthBeard": 0.007,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "643B2E"
+    },
+    "category": "t",
+    "cut": 99,
+    "hair": "181415",
+    "grade": "classic",
+    "groom": {
+      "growth": "free",
+      "band": 3,
+      "braids": [
+        0.427,
+        1.02,
+        0.016
+      ],
+      "side": 0.24,
+      "tail": 0.8
+    }
+  },
+  "S142-10": {
+    "form": {
+      "beard": 4,
+      "stache": 2
+    },
+    "study": {
+      "iris": "352318",
+      "ink": "2A201D",
+      "whisker": "2D2721",
+      "weight": 109,
+      "rouge": 3,
+      "beard": 4,
+      "stache": 2,
+      "tuft": true,
+      "shadow": 0.51,
+      "soft": 0.69,
+      "lengthBeard": 0.006,
+      "soul": 0.16,
+      "join": 0.68,
+      "width": 1.47
+    },
+    "category": "1",
+    "cut": 19,
+    "hair": "141214",
+    "grade": "highFade",
+    "groom": {
+      "side": -0.45,
+      "curl": 0.63,
+      "edge": [
+        0.39,
+        0.12,
+        0.41
+      ]
+    }
+  },
+  "J1036559": {
+    "form": {
+      "beard": 3,
+      "stache": 3
+    },
+    "study": {
+      "iris": "663D1E",
+      "ink": "1E171A",
+      "whisker": "291C17",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 3,
+      "stache": 3,
+      "tuft": false,
+      "shadow": 0.85,
+      "soft": 0.82,
+      "lengthBeard": 0.014,
+      "soul": 0,
+      "join": 0.79,
+      "chinDensity": 1,
+      "cheekDensity": 0.42,
+      "width": 1,
+      "skin": "A7745C"
+    },
+    "category": "6",
+    "cut": 35,
+    "hair": "281A19",
+    "grade": "midFade",
+    "groom": {
+      "volume": 0.78,
+      "nape": 0.14,
+      "kind": 6
+    }
+  },
+  "J1083091": {
+    "form": {
+      "beard": 1,
+      "stache": 1
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "1E171A",
+      "whisker": "1F1613",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 1,
+      "stache": 1,
+      "tuft": false,
+      "shadow": 0.0,
+      "soft": 0.0,
+      "lengthBeard": 0.0,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "CD9D83"
+    },
+    "category": "2",
+    "cut": 57,
+    "hair": "201612",
+    "grade": "highFade",
+    "groom": {
+      "side": -0.29,
+      "curl": 0.83,
+      "coil": [
+        0.043,
+        1.63,
+        0.011
+      ]
+    }
+  },
+  "J1087009": {
+    "form": {
+      "beard": 1,
+      "stache": 1
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "1E171A",
+      "whisker": "1B1617",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 1,
+      "stache": 1,
+      "tuft": false,
+      "shadow": 0.0,
+      "soft": 0.0,
+      "lengthBeard": 0.0,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "5B432A"
+    },
+    "category": "1",
+    "cut": 19,
+    "hair": "1A1718",
+    "grade": "highFade",
+    "groom": {
+      "side": -0.49,
+      "curl": 0.59
+    }
+  },
+  "J1143430": {
+    "form": {
+      "beard": 4,
+      "stache": 2
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "1E171A",
+      "whisker": "1F1A18",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 4,
+      "stache": 2,
+      "tuft": true,
+      "shadow": 0.66,
+      "soft": 0.49,
+      "lengthBeard": 0.007,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 0.62,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "835039"
+    },
+    "category": "4",
+    "cut": 74,
+    "hair": "211B18",
+    "grade": "highFade",
+    "groom": {
+      "side": 0.46,
+      "curl": 0.92,
+      "coil": [
+        0.109,
+        1.37,
+        0.024
+      ],
+      "width": 0.54
+    }
+  },
+  "J1159792": {
+    "form": {
+      "beard": 1,
+      "stache": 1
+    },
+    "study": {
+      "iris": "8B652B",
+      "ink": "48281A",
+      "whisker": "422922",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 1,
+      "stache": 1,
+      "tuft": false,
+      "shadow": 0.0,
+      "soft": 0.0,
+      "lengthBeard": 0.0,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "DDAC91"
+    },
+    "category": "1",
+    "cut": 19,
+    "hair": "6F442D",
+    "grade": "classic",
+    "groom": {
+      "curl": 0.05
+    }
+  },
+  "J1176215": {
+    "form": {
+      "beard": 1,
+      "stache": 1
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "1E171A",
+      "whisker": "1A1416",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 1,
+      "stache": 1,
+      "tuft": false,
+      "shadow": 0.0,
+      "soft": 0.0,
+      "lengthBeard": 0.0,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "6D4333"
+    },
+    "category": "3",
+    "cut": 65,
+    "hair": "3B2A23",
+    "grade": "classic",
+    "groom": {
+      "side": 0.2,
+      "tail": 0.56,
+      "curl": 0.91,
+      "coil": [
+        0.07,
+        1.8,
+        0.021
+      ],
+      "width": 0.29
+    }
+  },
+  "J1182817": {
+    "form": {
+      "beard": 2,
+      "stache": 2
+    },
+    "study": {
+      "iris": "8B652B",
+      "ink": "1E171A",
+      "whisker": "211614",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 2,
+      "stache": 2,
+      "tuft": false,
+      "shadow": 0.53,
+      "soft": 0.49,
+      "lengthBeard": 0.0038,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "C88961"
+    },
+    "category": "5",
+    "cut": 43,
+    "hair": "2A1D18",
+    "grade": "midFade",
+    "groom": {
+      "volume": 1.05,
+      "nape": 0.17,
+      "curl": 0.54,
+      "kind": 5,
+      "fringe": [
+        0.2,
+        -0.35,
+        0.018
+      ],
+      "comb": -0.38,
+      "tip": 0.064
+    }
+  },
+  "J121254": {
+    "form": {
+      "beard": 3,
+      "stache": 3
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "6E4527",
+      "whisker": "A47E55",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 3,
+      "stache": 3,
+      "tuft": false,
+      "shadow": 0.85,
+      "soft": 0.82,
+      "lengthBeard": 0.014,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "DEB190"
+    },
+    "category": "7",
+    "cut": 34,
+    "hair": "CBA981",
+    "grade": "lowFade",
+    "groom": {
+      "volume": 0.76,
+      "nape": 0.18,
+      "part": 0.148,
+      "kind": 3
+    }
+  },
+  "J1223636": {
+    "form": {
+      "beard": 4,
+      "stache": 3
+    },
+    "study": {
+      "iris": "663D1E",
+      "ink": "1E171A",
+      "whisker": "201515",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 4,
+      "stache": 3,
+      "tuft": true,
+      "shadow": 0.66,
+      "soft": 0.82,
+      "lengthBeard": 0.007,
+      "soul": 0.75,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "B37759"
+    },
+    "category": "7",
+    "cut": 34,
+    "hair": "1B1515",
+    "grade": "lowFade",
+    "groom": {
+      "volume": 0.79,
+      "nape": 0.17,
+      "curl": 0.32,
+      "part": 0.149,
+      "kind": 3
+    }
+  },
+  "J12282": {
+    "form": {
+      "beard": 3,
+      "stache": 2
+    },
+    "study": {
+      "iris": "536977",
+      "ink": "78523B",
+      "whisker": "6F4F39",
+      "weight": 93,
+      "rouge": 1,
+      "beard": 3,
+      "stache": 2,
+      "tuft": false,
+      "shadow": 0.85,
+      "soft": 0.49,
+      "lengthBeard": 0.014,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1
+    }
+  },
+  "J129693": {
+    "form": {
+      "beard": 4,
+      "stache": 2
+    },
+    "study": {
+      "iris": "52341F",
+      "ink": "534032",
+      "whisker": "463738",
+      "weight": 81,
+      "rouge": 3,
+      "beard": 4,
+      "stache": 2,
+      "tuft": true,
+      "shadow": 0.42,
+      "soft": 0.65,
+      "lengthBeard": 0.004,
+      "soul": 0.07,
+      "join": 0.02,
+      "width": 1.28
+    },
+    "category": "9",
+    "cut": 52,
+    "hair": "231717",
+    "grade": "classic",
+    "groom": {
+      "volume": 0.92,
+      "nape": 0.21,
+      "curl": 0.22,
+      "part": -0.032,
+      "kind": 4
+    }
+  },
+  "J1349430": {
+    "form": {
+      "beard": 1,
+      "stache": 1
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "1E171A",
+      "whisker": "201612",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 1,
+      "stache": 1,
+      "tuft": false,
+      "shadow": 0.0,
+      "soft": 0.0,
+      "lengthBeard": 0.0,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "94644B"
+    },
+    "category": "m",
+    "cut": 49,
+    "hair": "191514",
+    "grade": "classic",
+    "groom": {
+      "volume": 0.94,
+      "nape": 0.68,
+      "curl": 0.14,
+      "part": 0.013,
+      "kind": 1
+    }
+  },
+  "J1458978": {
+    "form": {
+      "beard": 4,
+      "stache": 1
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "48281A",
+      "whisker": "1C1716",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 4,
+      "stache": 1,
+      "tuft": true,
+      "shadow": 0.66,
+      "soft": 0.0,
+      "lengthBeard": 0.007,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 0.48,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "774D3A"
+    },
+    "category": "2",
+    "cut": 57,
+    "hair": "C7B890",
+    "grade": "midFade",
+    "groom": {
+      "side": -0.18,
+      "curl": 0.82,
+      "coil": [
+        0.038,
+        1.54,
+        0.008
+      ],
+      "lights": "E9DAA7",
+      "glaze": 0.53,
+      "scatter": 0.73
+    }
+  },
+  "J1460484": {
+    "form": {
+      "beard": 4,
+      "stache": 1
+    },
+    "study": {
+      "iris": "663D1E",
+      "ink": "1E171A",
+      "whisker": "161416",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 4,
+      "stache": 1,
+      "tuft": true,
+      "shadow": 0.66,
+      "soft": 0.0,
+      "lengthBeard": 0.007,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 0.39,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "704438"
+    },
+    "category": "1",
+    "cut": 19,
+    "hair": "191414",
+    "grade": "lowFade",
+    "groom": {
+      "curl": 0.56
+    }
+  },
+  "J146509": {
+    "form": {
+      "beard": 1,
+      "stache": 1
+    },
+    "study": {
+      "iris": "663D1E",
+      "ink": "48281A",
+      "whisker": "4E3325",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 1,
+      "stache": 1,
+      "tuft": false,
+      "shadow": 0.0,
+      "soft": 0.0,
+      "lengthBeard": 0.0,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "D49B75"
+    },
+    "category": "5",
+    "cut": 43,
+    "hair": "63422B",
+    "grade": "highFade",
+    "groom": {
+      "volume": 0.71,
+      "nape": 0.08,
+      "kind": 5
+    }
+  },
+  "J1496567": {
+    "form": {
+      "beard": 4,
+      "stache": 1
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "1E171A",
+      "whisker": "1A1516",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 4,
+      "stache": 1,
+      "tuft": true,
+      "shadow": 0.66,
+      "soft": 0.0,
+      "lengthBeard": 0.007,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 0.46,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "5C382E"
+    },
+    "category": "1",
+    "cut": 19,
+    "hair": "191516",
+    "grade": "lowTaper",
+    "groom": {
+      "curl": 0.54
+    }
+  },
+  "J154351": {
+    "form": {
+      "beard": 2,
+      "stache": 2
+    },
+    "study": {
+      "iris": "536977",
+      "ink": "78523B",
+      "whisker": "88563B",
+      "weight": 102,
+      "rouge": 2,
+      "beard": 2,
+      "stache": 2,
+      "tuft": false,
+      "shadow": 0.37,
+      "soft": 0.74,
+      "lengthBeard": 0.004,
+      "soul": 0.14,
+      "join": 0.06
+    },
+    "category": "9",
+    "cut": 52,
+    "hair": "623624",
+    "grade": "highFade",
+    "groom": {
+      "volume": 1.13,
+      "nape": 0.09,
+      "curl": 0.47,
+      "part": -0.039,
+      "kind": 4,
+      "side": -0.37,
+      "width": 0.26,
+      "lean": 0.38
+    }
+  },
+  "J166237": {
+    "form": {
+      "beard": 3,
+      "stache": 2
+    },
+    "study": {
+      "iris": "645136",
+      "ink": "2A201D",
+      "whisker": "44332C",
+      "weight": 121,
+      "rouge": 2,
+      "beard": 3,
+      "stache": 2,
+      "tuft": false,
+      "shadow": 0.85,
+      "soft": 0.49,
+      "lengthBeard": 0.014,
+      "soul": 0.97,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 0.49,
+      "width": 1
+    },
+    "category": "7",
+    "cut": 34,
+    "hair": "22191A",
+    "grade": "highFade",
+    "groom": {
+      "volume": 0.82,
+      "nape": 0.11,
+      "part": 0.172,
+      "kind": 3,
+      "comb": 0.73,
+      "side": -0.38
+    }
+  },
+  "J171068": {
+    "form": {
+      "beard": 3,
+      "stache": 2
+    },
+    "study": {
+      "iris": "663D1E",
+      "ink": "48281A",
+      "whisker": "2D201A",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 3,
+      "stache": 2,
+      "tuft": false,
+      "shadow": 0.85,
+      "soft": 0.49,
+      "lengthBeard": 0.014,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 0.52,
+      "width": 1,
+      "skin": "D0A185"
+    },
+    "category": "7",
+    "cut": 34,
+    "hair": "452D22",
+    "grade": "classic",
+    "groom": {
+      "volume": 0.94,
+      "nape": 0.24,
+      "part": 0.183,
+      "kind": 3,
+      "comb": 0.83,
+      "side": 0.07
+    }
+  },
+  "J17259": {
+    "form": {
+      "beard": 2,
+      "stache": 2
+    },
+    "study": {
+      "iris": "536977",
+      "ink": "3D2E25",
+      "whisker": "705539",
+      "weight": 107,
+      "rouge": 1,
+      "beard": 2,
+      "stache": 2,
+      "tuft": false,
+      "shadow": 0.3,
+      "soft": 0.26,
+      "lengthBeard": 0.004,
+      "soul": 0.24,
+      "join": 0.09
+    }
+  },
+  "J17965": {
+    "form": {
+      "beard": 3,
+      "stache": 3
+    },
+    "study": {
+      "iris": "645136",
+      "ink": "78523B",
+      "whisker": "3B2820",
+      "weight": 78,
+      "rouge": 1,
+      "beard": 3,
+      "stache": 3,
+      "tuft": false,
+      "shadow": 0.85,
+      "soft": 0.87,
+      "lengthBeard": 0.024,
+      "soul": 0.78,
+      "join": 0.73
+    }
+  },
+  "J188915": {
+    "form": {
+      "beard": 1,
+      "stache": 1
+    },
+    "study": {
+      "iris": "352318",
+      "ink": "2A201D",
+      "whisker": "342521",
+      "weight": 106,
+      "rouge": 1,
+      "beard": 1,
+      "stache": 1,
+      "tuft": false,
+      "shadow": 0.0,
+      "soft": 0.0,
+      "lengthBeard": 0.0,
+      "soul": 0,
+      "join": 0
+    },
+    "category": "7",
+    "cut": 34,
+    "hair": "171415",
+    "grade": "lowTaper",
+    "groom": {
+      "growth": "comb",
+      "volume": 0.93,
+      "nape": 0.23,
+      "part": 0.169,
+      "kind": 3
+    }
+  },
+  "J245202": {
+    "form": {
+      "beard": 3,
+      "stache": 3
+    },
+    "study": {
+      "iris": "663D1E",
+      "ink": "1E171A",
+      "whisker": "191417",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 3,
+      "stache": 3,
+      "tuft": false,
+      "shadow": 0.85,
+      "soft": 0.82,
+      "lengthBeard": 0.014,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1.28,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "A1694B"
+    }
+  },
+  "J255749": {
+    "form": {
+      "beard": 3,
+      "stache": 3
+    },
+    "study": {
+      "iris": "352318",
+      "ink": "3D2E25",
+      "whisker": "41393A",
+      "weight": 111,
+      "rouge": 2,
+      "beard": 3,
+      "stache": 3,
+      "tuft": false,
+      "shadow": 0.72,
+      "soft": 0.94,
+      "lengthBeard": 0.015,
+      "soul": 0.68,
+      "join": 0.61
+    },
+    "category": "6",
+    "cut": 35,
+    "hair": "251A18",
+    "grade": "midFade",
+    "groom": {
+      "volume": 0.94,
+      "nape": 0.17,
+      "curl": 0.34,
+      "kind": 6
+    }
+  },
+  "J255942": {
+    "form": {
+      "beard": 1,
+      "stache": 1
+    },
+    "study": {
+      "iris": "645136",
+      "ink": "534032",
+      "whisker": "54422C",
+      "weight": 128,
+      "rouge": 1,
+      "beard": 1,
+      "stache": 1,
+      "tuft": false,
+      "shadow": 0.0,
+      "soft": 0.0,
+      "lengthBeard": 0.0,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1
+    },
+    "category": "7",
+    "cut": 34,
+    "hair": "906737",
+    "grade": "classic",
+    "groom": {
+      "volume": 0.94,
+      "nape": 0.22,
+      "curl": 0.32,
+      "part": 0.156,
+      "kind": 3,
+      "comb": 0.71,
+      "side": 0.14
+    }
+  },
+  "J257814": {
+    "form": {
+      "beard": 3,
+      "stache": 2
+    },
+    "study": {
+      "iris": "536977",
+      "ink": "3D2E25",
+      "whisker": "673F29",
+      "weight": 118,
+      "rouge": 2,
+      "beard": 3,
+      "stache": 2,
+      "tuft": false,
+      "shadow": 0.85,
+      "soft": 0.49,
+      "lengthBeard": 0.014,
+      "soul": 0.85,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 0.38,
+      "width": 1
+    },
+    "category": "f",
+    "cut": 46,
+    "hair": "412A20",
+    "grade": "midFade",
+    "groom": {
+      "volume": 0.85,
+      "nape": 0.12,
+      "kind": 5,
+      "tip": 0.072,
+      "comb": 0.16,
+      "fringe": [
+        -0.06,
+        0.09,
+        0.011
+      ]
+    }
+  },
+  "J264142": {
+    "form": {
+      "beard": 1,
+      "stache": 1
+    },
+    "study": {
+      "iris": "663D1E",
+      "ink": "48281A",
+      "whisker": "452D20",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 1,
+      "stache": 1,
+      "tuft": false,
+      "shadow": 0.0,
+      "soft": 0.0,
+      "lengthBeard": 0.0,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "E1AE88"
+    },
+    "category": "f",
+    "cut": 46,
+    "hair": "745030",
+    "grade": "classic",
+    "groom": {
+      "volume": 1.15,
+      "nape": 0.29,
+      "curl": 0.44,
+      "part": 0.129,
+      "kind": 5,
+      "tip": 0.094,
+      "comb": 0.59,
+      "side": 0.16,
+      "lights": "AE8150",
+      "scatter": 0.42,
+      "glaze": 0.44
+    }
+  },
+  "J297257": {
+    "form": {
+      "beard": 3,
+      "stache": 3
+    },
+    "study": {
+      "iris": "663D1E",
+      "ink": "1E171A",
+      "whisker": "291C18",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 3,
+      "stache": 3,
+      "tuft": false,
+      "shadow": 0.85,
+      "soft": 0.82,
+      "lengthBeard": 0.014,
+      "soul": 0.93,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "C28561"
+    },
+    "category": "8",
+    "cut": 73,
+    "hair": "291B16",
+    "grade": "lowFade",
+    "groom": {
+      "volume": 0.74,
+      "nape": 0.19,
+      "curl": 0.77,
+      "kind": 2,
+      "tip": 0.058,
+      "side": -0.09
+    }
+  },
+  "J315779": {
+    "form": {
+      "beard": 2,
+      "stache": 2
+    },
+    "study": {
+      "iris": "645136",
+      "ink": "3D2E25",
+      "whisker": "4E453E",
+      "weight": 112,
+      "rouge": 1,
+      "beard": 2,
+      "stache": 2,
+      "tuft": false,
+      "shadow": 0.55,
+      "soft": 0.71,
+      "lengthBeard": 0.004,
+      "soul": 0.37,
+      "join": 0.46
+    },
+    "category": "6",
+    "cut": 35,
+    "hair": "30201B",
+    "grade": "lowFade",
+    "groom": {
+      "volume": 0.84,
+      "nape": 0.16,
+      "curl": 0.41,
+      "kind": 6
+    }
+  },
+  "J315858": {
+    "form": {
+      "beard": 3,
+      "stache": 3
+    },
+    "study": {
+      "iris": "645136",
+      "ink": "3D2E25",
+      "whisker": "3F332C",
+      "weight": 116,
+      "rouge": 1,
+      "beard": 3,
+      "stache": 3,
+      "tuft": false,
+      "shadow": 0.79,
+      "soft": 0.91,
+      "lengthBeard": 0.019,
+      "soul": 0.82,
+      "join": 0.78
+    }
+  },
+  "J344600": {
+    "form": {
+      "beard": 4,
+      "stache": 2
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "1E171A",
+      "whisker": "34231A",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 4,
+      "stache": 2,
+      "tuft": true,
+      "shadow": 0.66,
+      "soft": 0.49,
+      "lengthBeard": 0.007,
+      "soul": 0.66,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "D9A080"
+    },
+    "category": "5",
+    "cut": 43,
+    "hair": "33201A",
+    "grade": "midFade",
+    "groom": {
+      "volume": 0.71,
+      "nape": 0.13,
+      "curl": 0.35,
+      "kind": 5,
+      "comb": 0.1,
+      "side": -0.24
+    }
+  },
+  "J361905": {
+    "form": {
+      "beard": 3,
+      "stache": 3
+    },
+    "study": {
+      "iris": "3C709F",
+      "ink": "1E171A",
+      "whisker": "171516",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 3,
+      "stache": 3,
+      "tuft": false,
+      "shadow": 0.85,
+      "soft": 0.82,
+      "lengthBeard": 0.014,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1.23,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "854F38"
+    },
+    "category": "6",
+    "cut": 35,
+    "hair": "1E1616",
+    "grade": "midFade",
+    "groom": {
+      "volume": 1.02,
+      "nape": 0.16,
+      "curl": 0.46,
+      "kind": 6
+    }
+  },
+  "J364405": {
+    "form": {
+      "beard": 1,
+      "stache": 1
+    },
+    "study": {
+      "iris": "3C709F",
+      "ink": "1E171A",
+      "whisker": "171417",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 1,
+      "stache": 1,
+      "tuft": false,
+      "shadow": 0.0,
+      "soft": 0.0,
+      "lengthBeard": 0.0,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "633F32"
+    },
+    "category": "2",
+    "cut": 57,
+    "hair": "151418",
+    "grade": "classic",
+    "groom": {
+      "side": 0.14,
+      "curl": 0.89
+    }
+  },
+  "J370846": {
+    "form": {
+      "beard": 4,
+      "stache": 2
+    },
+    "study": {
+      "iris": "352318",
+      "ink": "181519",
+      "whisker": "191419",
+      "weight": 96,
+      "rouge": 3,
+      "beard": 4,
+      "stache": 2,
+      "tuft": true,
+      "shadow": 0.66,
+      "soft": 0.49,
+      "lengthBeard": 0.007,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 0.51,
+      "cheekDensity": 1,
+      "width": 1
+    },
+    "category": "b",
+    "cut": 13,
+    "hair": "171415",
+    "grade": "classic",
+    "groom": {
+      "clip": 2.21,
+      "density": 0.98,
+      "growth": "coil"
+    }
+  },
+  "J371998": {
+    "form": {
+      "beard": 1,
+      "stache": 1
+    },
+    "study": {
+      "iris": "352318",
+      "ink": "181519",
+      "whisker": "271C18",
+      "weight": 114,
+      "rouge": 2,
+      "beard": 1,
+      "stache": 1,
+      "tuft": false,
+      "shadow": 0.0,
+      "soft": 0.0,
+      "lengthBeard": 0.0,
+      "soul": 0,
+      "join": 0
+    },
+    "category": "3",
+    "cut": 65,
+    "hair": "1A1515",
+    "grade": "highFade",
+    "groom": {
+      "side": -0.28,
+      "curl": 0.91,
+      "coil": [
+        0.075,
+        1.87,
+        0.016
+      ],
+      "width": -0.17
+    }
+  },
+  "J387611": {
+    "form": {
+      "beard": 3,
+      "stache": 3
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "1E171A",
+      "whisker": "1F1612",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 3,
+      "stache": 3,
+      "tuft": false,
+      "shadow": 0.85,
+      "soft": 0.82,
+      "lengthBeard": 0.014,
+      "soul": 0.92,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 0.55,
+      "width": 1,
+      "skin": "A06A4B"
+    },
+    "category": "6",
+    "cut": 35,
+    "hair": "191513",
+    "grade": "classic",
+    "groom": {
+      "volume": 0.82,
+      "nape": 0.29,
+      "curl": 0.53,
+      "kind": 6
+    }
+  },
+  "J388516": {
+    "form": {
+      "beard": 2,
+      "stache": 2
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "1E171A",
+      "whisker": "925733",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 2,
+      "stache": 2,
+      "tuft": false,
+      "shadow": 0.53,
+      "soft": 0.49,
+      "lengthBeard": 0.0038,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "EABAA8"
+    },
+    "category": "7",
+    "cut": 34,
+    "hair": "312521",
+    "grade": "highFade",
+    "groom": {
+      "volume": 0.82,
+      "nape": 0.1,
+      "part": 0.184,
+      "kind": 3
+    }
+  },
+  "J392956": {
+    "form": {
+      "beard": 2,
+      "stache": 2
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "1E171A",
+      "whisker": "241818",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 2,
+      "stache": 2,
+      "tuft": false,
+      "shadow": 0.53,
+      "soft": 0.49,
+      "lengthBeard": 0.0038,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "B87D55"
+    },
+    "category": "5",
+    "cut": 43,
+    "hair": "211718",
+    "grade": "classic",
+    "groom": {
+      "volume": 0.95,
+      "nape": 0.27,
+      "curl": 0.42,
+      "kind": 5,
+      "comb": 0.37,
+      "tip": 0.048
+    }
+  },
+  "J418659": {
+    "form": {
+      "beard": 3,
+      "stache": 3
+    },
+    "study": {
+      "iris": "52341F",
+      "ink": "3D2E25",
+      "whisker": "211916",
+      "weight": 126,
+      "rouge": 1,
+      "beard": 3,
+      "stache": 3,
+      "tuft": false,
+      "shadow": 0.87,
+      "soft": 0.89,
+      "lengthBeard": 0.022,
+      "soul": 0.59,
+      "join": 0.29
+    },
+    "category": "1",
+    "cut": 19,
+    "hair": "34231C",
+    "grade": "midFade",
+    "groom": {
+      "curl": 0.17
+    }
+  },
+  "J430280": {
+    "form": {
+      "beard": 1,
+      "stache": 1
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "6E4527",
+      "whisker": "765D41",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 1,
+      "stache": 1,
+      "tuft": false,
+      "shadow": 0.0,
+      "soft": 0.0,
+      "lengthBeard": 0.0,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "E4B78D"
+    },
+    "category": "7",
+    "cut": 34,
+    "hair": "AC8B63",
+    "grade": "highFade",
+    "groom": {
+      "volume": 0.84,
+      "nape": 0.11,
+      "part": 0.171,
+      "kind": 3,
+      "comb": 0.68,
+      "side": -0.35
+    }
+  },
+  "J44352": {
+    "form": {
+      "beard": 2,
+      "stache": 2
+    },
+    "study": {
+      "iris": "352318",
+      "ink": "2A201D",
+      "whisker": "3C3029",
+      "weight": 117,
+      "rouge": 2,
+      "beard": 2,
+      "stache": 2,
+      "tuft": false,
+      "shadow": 0.28,
+      "soft": 0.48,
+      "lengthBeard": 0.003,
+      "soul": 0.21,
+      "join": 0.13
+    }
+  },
+  "J444523": {
+    "form": {
+      "beard": 3,
+      "stache": 3
+    },
+    "study": {
+      "iris": "352318",
+      "ink": "181519",
+      "whisker": "242125",
+      "weight": 143,
+      "rouge": 3,
+      "beard": 3,
+      "stache": 3,
+      "tuft": false,
+      "shadow": 0.8,
+      "soft": 1.05,
+      "lengthBeard": 0.015,
+      "soul": 0.73,
+      "join": 0.92
+    },
+    "category": "7",
+    "cut": 34,
+    "hair": "191415",
+    "grade": "classic",
+    "groom": {
+      "volume": 0.91,
+      "nape": 0.27,
+      "curl": 0.28,
+      "part": 0.149,
+      "kind": 3,
+      "comb": -0.71,
+      "side": 0.03
+    }
+  },
+  "J481367": {
+    "form": {
+      "beard": 1,
+      "stache": 2
+    },
+    "study": {
+      "iris": "352318",
+      "ink": "181519",
+      "whisker": "453123",
+      "weight": 114,
+      "rouge": 1,
+      "beard": 1,
+      "stache": 2,
+      "tuft": false,
+      "shadow": 0.0,
+      "soft": 0.49,
+      "lengthBeard": 0.0,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1
+    },
+    "category": "6",
+    "cut": 35,
+    "hair": "271A1A",
+    "grade": "lowTaper",
+    "groom": {
+      "volume": 0.74,
+      "nape": 0.17,
+      "kind": 6
+    }
+  },
+  "J487469": {
+    "form": {
+      "beard": 4,
+      "stache": 3
+    },
+    "study": {
+      "iris": "352318",
+      "ink": "181519",
+      "whisker": "2C201C",
+      "weight": 116,
+      "rouge": 1,
+      "beard": 4,
+      "stache": 3,
+      "tuft": true,
+      "shadow": 0.8,
+      "soft": 0.98,
+      "lengthBeard": 0.016,
+      "soul": 0.98,
+      "join": 0.04,
+      "width": 1.49
+    },
+    "category": "m",
+    "cut": 49,
+    "hair": "201614",
+    "grade": "lowTaper",
+    "groom": {
+      "band": 5,
+      "volume": 1.15,
+      "nape": 0.22,
+      "curl": 0.44,
+      "part": 0.037,
+      "kind": 1,
+      "width": 0.38,
+      "side": 0.29
+    }
+  },
+  "J495667": {
+    "form": {
+      "beard": 4,
+      "stache": 2
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "1E171A",
+      "whisker": "1C1514",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 4,
+      "stache": 2,
+      "tuft": true,
+      "shadow": 0.66,
+      "soft": 0.49,
+      "lengthBeard": 0.007,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "A96648"
+    },
+    "category": "5",
+    "cut": 43,
+    "hair": "422220",
+    "grade": "midFade",
+    "groom": {
+      "volume": 0.72,
+      "nape": 0.13,
+      "kind": 5
+    }
+  },
+  "J502670": {
+    "form": {
+      "beard": 3,
+      "stache": 3
+    },
+    "study": {
+      "iris": "645136",
+      "ink": "3D2E25",
+      "whisker": "463123",
+      "weight": 109,
+      "rouge": 2,
+      "beard": 3,
+      "stache": 3,
+      "tuft": false,
+      "shadow": 0.72,
+      "soft": 0.93,
+      "lengthBeard": 0.016,
+      "soul": 0.61,
+      "join": 0.36
+    },
+    "category": "6",
+    "cut": 35,
+    "hair": "4A3423",
+    "grade": "lowTaper",
+    "groom": {
+      "volume": 1.01,
+      "nape": 0.19,
+      "curl": 0.32,
+      "kind": 6
+    }
+  },
+  "J507374": {
+    "form": {
+      "beard": 1,
+      "stache": 1
+    },
+    "study": {
+      "iris": "352318",
+      "ink": "534032",
+      "whisker": "493527",
+      "weight": 97,
+      "rouge": 3,
+      "beard": 1,
+      "stache": 1,
+      "tuft": false,
+      "shadow": 0.0,
+      "soft": 0.0,
+      "lengthBeard": 0.0,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1
+    },
+    "category": "6",
+    "cut": 35,
+    "hair": "37251A",
+    "grade": "highFade",
+    "groom": {
+      "volume": 1.08,
+      "nape": 0.08,
+      "curl": 0.35,
+      "kind": 6
+    }
+  },
+  "J521122": {
+    "form": {
+      "beard": 1,
+      "stache": 1
+    },
+    "study": {
+      "iris": "663D1E",
+      "ink": "48281A",
+      "whisker": "4D3324",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 1,
+      "stache": 1,
+      "tuft": false,
+      "shadow": 0.0,
+      "soft": 0.0,
+      "lengthBeard": 0.0,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "D59D75"
+    },
+    "category": "m",
+    "cut": 49,
+    "hair": "855E42",
+    "grade": "classic",
+    "groom": {
+      "volume": 1.03,
+      "nape": 0.36,
+      "curl": 0.37,
+      "part": 0.008,
+      "kind": 1,
+      "lights": "CB986D",
+      "glaze": 0.32,
+      "scatter": 0.59
+    }
+  },
+  "J532938": {
+    "form": {
+      "beard": 1,
+      "stache": 1
+    },
+    "study": {
+      "iris": "352318",
+      "ink": "2A201D",
+      "whisker": "35281F",
+      "weight": 114,
+      "rouge": 3,
+      "beard": 1,
+      "stache": 1,
+      "tuft": false,
+      "shadow": 0.0,
+      "soft": 0.0,
+      "lengthBeard": 0.0,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1
+    },
+    "category": "9",
+    "cut": 52,
+    "hair": "1C1616",
+    "grade": "highFade",
+    "groom": {
+      "volume": 0.77,
+      "nape": 0.11,
+      "curl": 0.37,
+      "part": 0.009,
+      "kind": 4
+    }
+  },
+  "J54781": {
+    "form": {
+      "beard": 3,
+      "stache": 3
+    },
+    "study": {
+      "iris": "352318",
+      "ink": "2A201D",
+      "whisker": "482C1E",
+      "weight": 131,
+      "rouge": 2,
+      "beard": 3,
+      "stache": 3,
+      "tuft": false,
+      "shadow": 0.86,
+      "soft": 0.89,
+      "lengthBeard": 0.022,
+      "soul": 0.65,
+      "join": 0.67
+    }
+  },
+  "J552472": {
+    "form": {
+      "beard": 1,
+      "stache": 1
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "48281A",
+      "whisker": "201816",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 1,
+      "stache": 1,
+      "tuft": false,
+      "shadow": 0.0,
+      "soft": 0.0,
+      "lengthBeard": 0.0,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "CCA086"
+    },
+    "category": "5",
+    "cut": 43,
+    "hair": "413B37",
+    "grade": "highFade",
+    "groom": {
+      "volume": 0.75,
+      "nape": 0.09,
+      "kind": 5,
+      "tip": 0.057,
+      "comb": 0.39,
+      "fringe": [
+        0.23,
+        -0.33,
+        0.012
+      ]
+    }
+  },
+  "J552955": {
+    "form": {
+      "beard": 3,
+      "stache": 2
+    },
+    "study": {
+      "iris": "645136",
+      "ink": "534032",
+      "whisker": "69482C",
+      "weight": 105,
+      "rouge": 2,
+      "beard": 3,
+      "stache": 2,
+      "tuft": false,
+      "shadow": 0.85,
+      "soft": 0.49,
+      "lengthBeard": 0.014,
+      "soul": 0.62,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1
+    },
+    "category": "6",
+    "cut": 35,
+    "hair": "A47844",
+    "grade": "classic",
+    "groom": {
+      "volume": 0.95,
+      "nape": 0.18,
+      "kind": 6
+    }
+  },
+  "J580195": {
+    "form": {
+      "beard": 4,
+      "stache": 1
+    },
+    "study": {
+      "iris": "352318",
+      "ink": "2A201D",
+      "whisker": "392B23",
+      "weight": 134,
+      "rouge": 2,
+      "beard": 4,
+      "stache": 1,
+      "tuft": true,
+      "shadow": 0.66,
+      "soft": 0.0,
+      "lengthBeard": 0.007,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 0.39,
+      "cheekDensity": 1,
+      "width": 1
+    },
+    "category": "2",
+    "cut": 57,
+    "hair": "32241D",
+    "grade": "lowTaper",
+    "groom": {
+      "side": 0.06,
+      "curl": 0.91,
+      "coil": [
+        0.043,
+        1.93,
+        0.017
+      ]
+    }
+  },
+  "J581678": {
+    "form": {
+      "beard": 4,
+      "stache": 2
+    },
+    "study": {
+      "iris": "52341F",
+      "ink": "2A201D",
+      "whisker": "36271F",
+      "weight": 122,
+      "rouge": 1,
+      "beard": 4,
+      "stache": 2,
+      "tuft": true,
+      "shadow": 0.35,
+      "soft": 0.35,
+      "lengthBeard": 0.004,
+      "soul": 0.73,
+      "join": 0.02,
+      "width": 0.89
+    },
+    "category": "3",
+    "cut": 65,
+    "hair": "1E1716",
+    "grade": "midFade",
+    "groom": {
+      "side": -0.14,
+      "curl": 0.91,
+      "coil": [
+        0.068,
+        1.86,
+        0.016
+      ]
+    }
+  },
+  "J598577": {
+    "form": {
+      "beard": 4,
+      "stache": 2
+    },
+    "study": {
+      "iris": "645136",
+      "ink": "534032",
+      "whisker": "493324",
+      "weight": 106,
+      "rouge": 1,
+      "beard": 4,
+      "stache": 2,
+      "tuft": true,
+      "shadow": 0.28,
+      "soft": 0.32,
+      "lengthBeard": 0.002,
+      "soul": 0.02,
+      "join": 0,
+      "width": 1.33
+    },
+    "category": "5",
+    "cut": 43,
+    "hair": "463426",
+    "grade": "midFade",
+    "groom": {
+      "volume": 0.68,
+      "nape": 0.16,
+      "kind": 5
+    }
+  },
+  "J626953": {
+    "form": {
+      "beard": 1,
+      "stache": 1
+    },
+    "study": {
+      "iris": "663D1E",
+      "ink": "48281A",
+      "whisker": "462D1E",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 1,
+      "stache": 1,
+      "tuft": false,
+      "shadow": 0.0,
+      "soft": 0.0,
+      "lengthBeard": 0.0,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "CF9166"
+    },
+    "category": "7",
+    "cut": 34,
+    "hair": "493126",
+    "grade": "lowFade",
+    "groom": {
+      "volume": 0.84,
+      "nape": 0.19,
+      "curl": 0.35,
+      "part": 0.147,
+      "kind": 3
+    }
+  },
+  "J651977": {
+    "form": {
+      "beard": 1,
+      "stache": 1
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "1E171A",
+      "whisker": "1A1517",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 1,
+      "stache": 1,
+      "tuft": false,
+      "shadow": 0.0,
+      "soft": 0.0,
+      "lengthBeard": 0.0,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "B2866C"
+    },
+    "category": "5",
+    "cut": 43,
+    "hair": "181415",
+    "grade": "lowTaper",
+    "groom": {
+      "volume": 0.74,
+      "nape": 0.17,
+      "curl": 0.45,
+      "kind": 5
+    }
+  },
+  "J68290": {
+    "form": {
+      "beard": 3,
+      "stache": 3
+    },
+    "study": {
+      "iris": "52341F",
+      "ink": "3D2E25",
+      "whisker": "502C20",
+      "weight": 102,
+      "rouge": 2,
+      "beard": 3,
+      "stache": 3,
+      "tuft": false,
+      "shadow": 0.77,
+      "soft": 0.91,
+      "lengthBeard": 0.019,
+      "soul": 0.76,
+      "join": 0.59
+    },
+    "category": "2",
+    "cut": 57,
+    "hair": "4A3026",
+    "grade": "highFade",
+    "groom": {
+      "side": -0.33,
+      "curl": 0.89,
+      "coil": [
+        0.04,
+        1.86,
+        0.008
+      ],
+      "lights": "CBA174",
+      "glaze": 0.54,
+      "scatter": 0.46
+    }
+  },
+  "J683840": {
+    "form": {
+      "beard": 2,
+      "stache": 2
+    },
+    "study": {
+      "iris": "52341F",
+      "ink": "2A201D",
+      "whisker": "37271E",
+      "weight": 130,
+      "rouge": 2,
+      "beard": 2,
+      "stache": 2,
+      "tuft": false,
+      "shadow": 0.28,
+      "soft": 0.4,
+      "lengthBeard": 0.004,
+      "soul": 0.97,
+      "join": 0.04
+    },
+    "category": "7",
+    "cut": 34,
+    "hair": "201616",
+    "grade": "highFade",
+    "groom": {
+      "volume": 0.91,
+      "nape": 0.09,
+      "part": 0.174,
+      "kind": 3,
+      "comb": 0.81,
+      "side": -0.36
+    }
+  },
+  "J737821": {
+    "form": {
+      "beard": 1,
+      "stache": 1
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "1E171A",
+      "whisker": "1A1619",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 1,
+      "stache": 1,
+      "tuft": false,
+      "shadow": 0.0,
+      "soft": 0.0,
+      "lengthBeard": 0.0,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "784733"
+    },
+    "category": "2",
+    "cut": 57,
+    "hair": "19161B",
+    "grade": "highFade",
+    "groom": {
+      "side": -0.37,
+      "curl": 0.89,
+      "coil": [
+        0.036,
+        1.69,
+        0.009
+      ]
+    }
+  },
+  "J745181": {
+    "form": {
+      "beard": 4,
+      "stache": 3
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "1E171A",
+      "whisker": "1A1618",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 4,
+      "stache": 3,
+      "tuft": true,
+      "shadow": 0.66,
+      "soft": 0.82,
+      "lengthBeard": 0.007,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "744432"
+    },
+    "category": "4",
+    "cut": 74,
+    "hair": "191516",
+    "grade": "lowTaper",
+    "groom": {
+      "side": 0.36,
+      "curl": 0.96,
+      "coil": [
+        0.104,
+        1.62,
+        0.029
+      ],
+      "width": 0.43
+    }
+  },
+  "J75411": {
+    "form": {
+      "beard": 3,
+      "stache": 3
+    },
+    "study": {
+      "iris": "663D1E",
+      "ink": "48281A",
+      "whisker": "503324",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 3,
+      "stache": 3,
+      "tuft": false,
+      "shadow": 0.85,
+      "soft": 0.82,
+      "lengthBeard": 0.014,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "CD976F"
+    },
+    "category": "6",
+    "cut": 35,
+    "hair": "4E3626",
+    "grade": "lowTaper",
+    "groom": {
+      "volume": 0.85,
+      "nape": 0.21,
+      "curl": 0.34,
+      "kind": 6
+    }
+  },
+  "J787618": {
+    "form": {
+      "beard": 1,
+      "stache": 1
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "1E171A",
+      "whisker": "1F1716",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 1,
+      "stache": 1,
+      "tuft": false,
+      "shadow": 0.0,
+      "soft": 0.0,
+      "lengthBeard": 0.0,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "946B59"
+    },
+    "category": "6",
+    "cut": 35,
+    "hair": "211816",
+    "grade": "midFade",
+    "groom": {
+      "volume": 0.94,
+      "nape": 0.16,
+      "curl": 0.38,
+      "kind": 6
+    }
+  },
+  "J798167": {
+    "form": {
+      "beard": 4,
+      "stache": 1
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "1E171A",
+      "whisker": "1B1716",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 4,
+      "stache": 1,
+      "tuft": true,
+      "shadow": 0.66,
+      "soft": 0.0,
+      "lengthBeard": 0.007,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "AD7549"
+    },
+    "category": "3",
+    "cut": 65,
+    "hair": "1B1816",
+    "grade": "midFade",
+    "groom": {
+      "side": -0.05,
+      "curl": 0.84,
+      "coil": [
+        0.067,
+        1.59,
+        0.015
+      ],
+      "width": 0.03
+    }
+  },
+  "J812625": {
+    "form": {
+      "beard": 4,
+      "stache": 3
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "1E171A",
+      "whisker": "1F1716",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 4,
+      "stache": 3,
+      "tuft": true,
+      "shadow": 0.66,
+      "soft": 0.82,
+      "lengthBeard": 0.007,
+      "soul": 0.9,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "C38B62"
+    },
+    "category": "5",
+    "cut": 43,
+    "hair": "191514",
+    "grade": "lowFade",
+    "groom": {
+      "volume": 0.84,
+      "nape": 0.16,
+      "curl": 0.47,
+      "kind": 5
+    }
+  },
+  "J814473": {
+    "form": {
+      "beard": 1,
+      "stache": 1
+    },
+    "study": {
+      "iris": "663D1E",
+      "ink": "1E171A",
+      "whisker": "2B1E16",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 1,
+      "stache": 1,
+      "tuft": false,
+      "shadow": 0.0,
+      "soft": 0.0,
+      "lengthBeard": 0.0,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "DAA991"
+    },
+    "category": "f",
+    "cut": 46,
+    "hair": "29201E",
+    "grade": "highFade",
+    "groom": {
+      "volume": 0.94,
+      "nape": 0.09,
+      "kind": 5,
+      "tip": 0.081,
+      "comb": 0.15,
+      "fringe": [
+        -0.33,
+        0.14,
+        0.015
+      ],
+      "side": -0.37
+    }
+  },
+  "J852024": {
+    "form": {
+      "beard": 4,
+      "stache": 2
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "1E171A",
+      "whisker": "1A1617",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 4,
+      "stache": 2,
+      "tuft": true,
+      "shadow": 0.66,
+      "soft": 0.49,
+      "lengthBeard": 0.007,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "71442F"
+    },
+    "category": "2",
+    "cut": 57,
+    "hair": "181316",
+    "grade": "highFade",
+    "groom": {
+      "side": -0.12,
+      "curl": 0.85,
+      "coil": [
+        0.049,
+        1.49,
+        0.008
+      ],
+      "width": 0.09
+    }
+  },
+  "J861410": {
+    "form": {
+      "beard": 1,
+      "stache": 1
+    },
+    "study": {
+      "iris": "645136",
+      "ink": "534032",
+      "whisker": "342A22",
+      "weight": 100,
+      "rouge": 1,
+      "beard": 1,
+      "stache": 1,
+      "tuft": false,
+      "shadow": 0.0,
+      "soft": 0.0,
+      "lengthBeard": 0.0,
+      "soul": 0,
+      "join": 0
+    },
+    "category": "5",
+    "cut": 43,
+    "hair": "372719",
+    "grade": "midFade",
+    "groom": {
+      "volume": 0.86,
+      "nape": 0.14,
+      "kind": 5
+    }
+  },
+  "J88755": {
+    "form": {
+      "beard": 3,
+      "stache": 2
+    },
+    "study": {
+      "iris": "536977",
+      "ink": "78523B",
+      "whisker": "A16739",
+      "weight": 97,
+      "rouge": 2,
+      "beard": 3,
+      "stache": 2,
+      "tuft": false,
+      "shadow": 0.85,
+      "soft": 0.49,
+      "lengthBeard": 0.014,
+      "soul": 0.84,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 0.53,
+      "width": 1
+    },
+    "category": "9",
+    "cut": 52,
+    "hair": "B5824C",
+    "grade": "classic",
+    "groom": {
+      "volume": 1.14,
+      "nape": 0.36,
+      "curl": 0.35,
+      "part": 0.029,
+      "kind": 4,
+      "lights": "DAB372",
+      "scatter": 0.64,
+      "glaze": 0.48
+    }
+  },
+  "J892932": {
+    "form": {
+      "beard": 2,
+      "stache": 2
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "1E171A",
+      "whisker": "2C2018",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 2,
+      "stache": 2,
+      "tuft": false,
+      "shadow": 0.53,
+      "soft": 0.49,
+      "lengthBeard": 0.0038,
+      "soul": 0.74,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "CB966E"
+    },
+    "category": "f",
+    "cut": 46,
+    "hair": "281B19",
+    "grade": "highFade",
+    "groom": {
+      "volume": 1.15,
+      "nape": 0.11,
+      "kind": 5,
+      "tip": 0.097,
+      "comb": 0.45,
+      "fringe": [
+        0.24,
+        -0.24,
+        0.014
+      ],
+      "side": -0.36
+    }
+  },
+  "J928323": {
+    "form": {
+      "beard": 4,
+      "stache": 2
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "1E171A",
+      "whisker": "201817",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 4,
+      "stache": 2,
+      "tuft": true,
+      "shadow": 0.66,
+      "soft": 0.49,
+      "lengthBeard": 0.007,
+      "soul": 0.61,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "B67C51"
+    },
+    "category": "5",
+    "cut": 43,
+    "hair": "191416",
+    "grade": "midFade",
+    "groom": {
+      "volume": 0.69,
+      "nape": 0.14,
+      "kind": 5
+    }
+  },
+  "J936739": {
+    "form": {
+      "beard": 4,
+      "stache": 1
+    },
+    "study": {
+      "iris": "2E1F14",
+      "ink": "1E171A",
+      "whisker": "171416",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 4,
+      "stache": 1,
+      "tuft": true,
+      "shadow": 0.66,
+      "soft": 0.0,
+      "lengthBeard": 0.007,
+      "soul": 0.68,
+      "join": 0,
+      "chinDensity": 0.26,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "8C5635"
+    },
+    "category": "8",
+    "cut": 73,
+    "hair": "191515",
+    "grade": "classic",
+    "groom": {
+      "volume": 1.04,
+      "nape": 0.41,
+      "curl": 0.85,
+      "kind": 2,
+      "tip": 0.077,
+      "width": 0.27
+    }
+  },
+  "J943837": {
+    "form": {
+      "beard": 2,
+      "stache": 2
+    },
+    "study": {
+      "iris": "52341F",
+      "ink": "2A201D",
+      "whisker": "392C26",
+      "weight": 111,
+      "rouge": 3,
+      "beard": 2,
+      "stache": 2,
+      "tuft": false,
+      "shadow": 0.37,
+      "soft": 0.72,
+      "lengthBeard": 0.004,
+      "soul": 0.27,
+      "join": 0.27
+    },
+    "category": "2",
+    "cut": 57,
+    "hair": "171312",
+    "grade": "lowFade",
+    "groom": {
+      "curl": 0.78
+    }
+  },
+  "J946093": {
+    "form": {
+      "beard": 1,
+      "stache": 1
+    },
+    "study": {
+      "iris": "663D1E",
+      "ink": "6E4527",
+      "whisker": "856045",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 1,
+      "stache": 1,
+      "tuft": false,
+      "shadow": 0.0,
+      "soft": 0.0,
+      "lengthBeard": 0.0,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "D6916B"
+    },
+    "category": "m",
+    "cut": 49,
+    "hair": "201715",
+    "grade": "classic",
+    "groom": {
+      "volume": 0.96,
+      "nape": 0.53,
+      "curl": 0.26,
+      "part": 0.012,
+      "kind": 1
+    }
+  },
+  "J953857": {
+    "form": {
+      "beard": 1,
+      "stache": 2
+    },
+    "study": {
+      "iris": "663D1E",
+      "ink": "1E171A",
+      "whisker": "261916",
+      "weight": 100,
+      "rouge": 0,
+      "beard": 1,
+      "stache": 2,
+      "tuft": false,
+      "shadow": 0.0,
+      "soft": 0.49,
+      "lengthBeard": 0.0,
+      "soul": 0,
+      "join": 0,
+      "chinDensity": 1,
+      "cheekDensity": 1,
+      "width": 1,
+      "skin": "996145"
+    },
+    "category": "3",
+    "cut": 65,
+    "hair": "32211A",
+    "grade": "lowTaper",
+    "groom": {
+      "side": 0.03,
+      "curl": 0.91,
+      "coil": [
+        0.073,
+        1.69,
+        0.015
+      ],
+      "lights": "83573B",
+      "scatter": 0.39,
+      "glaze": 0.32
+    }
+  },
+  "J997903": {
+    "form": {
+      "beard": 1,
+      "stache": 1
+    },
+    "study": {
+      "iris": "352318",
+      "ink": "3D2E25",
+      "whisker": "221A18",
+      "weight": 85,
+      "rouge": 3,
+      "beard": 1,
+      "stache": 1,
+      "tuft": false,
+      "shadow": 0.0,
+      "soft": 0.0,
+      "lengthBeard": 0.0,
+      "soul": 0,
+      "join": 0
+    },
+    "category": "2",
+    "cut": 57,
+    "hair": "171415",
+    "grade": "classic",
+    "groom": {
+      "side": 0.05,
+      "curl": 0.83
+    }
+  },
+  "S142-16": {
+    "form": {
+      "beard": 4,
+      "stache": 2
+    },
+    "study": {
+      "iris": "352318",
+      "ink": "2A201D",
+      "whisker": "272329",
+      "weight": 126,
+      "rouge": 3,
+      "beard": 4,
+      "stache": 2,
+      "tuft": true,
+      "shadow": 0.42,
+      "soft": 0.19,
+      "lengthBeard": 0.005,
+      "soul": 0.09,
+      "join": 0,
+      "width": 1.28
+    },
+    "category": "1",
+    "cut": 19,
+    "hair": "191516",
+    "grade": "highFade",
+    "groom": {
+      "curl": 0.67
+    }
+  },
+  "J631927": {
+    "category": "b",
+    "cut": 13,
+    "grade": "midFade",
+    "groom": {
+      "growth": "coil",
+      "clip": 1.55,
+      "density": 0.9,
+      "side": -0.24,
+      "tail": -0.07,
+      "edge": [
+        0.18,
+        0.13,
+        0.21
+      ]
+    },
+    "hair": "171416"
+  },
+  "J627248": {
+    "category": "b",
+    "cut": 13,
+    "grade": "lowTaper",
+    "groom": {
+      "growth": "coil",
+      "clip": 1.87,
+      "density": 0.93,
+      "side": -0.05,
+      "tail": 0.09,
+      "edge": [
+        0.19,
+        0.18,
+        0.24
+      ]
+    },
+    "hair": "1D1515"
+  },
+  "J591796": {
+    "category": "b",
+    "cut": 13,
+    "grade": "classic",
+    "groom": {
+      "growth": "coil",
+      "clip": 1.34,
+      "density": 0.73,
+      "side": 0.18,
+      "tail": 0.07,
+      "edge": [
+        0.29,
+        0.34,
+        0.27
+      ]
+    },
+    "hair": "191619"
+  },
+  "J634692": {
+    "category": "2",
+    "cut": 57,
+    "grade": "lowTaper",
+    "groom": {
+      "coil": [
+        0.037,
+        1.56,
+        0.009
+      ],
+      "side": 0.07,
+      "width": 0.15,
+      "curl": 0.77,
+      "edge": [
+        0.36,
+        0.41,
+        0.37
+      ]
+    },
+    "hair": "211713"
+  },
+  "J632372": {
+    "category": "m",
+    "cut": 49,
+    "grade": "classic",
+    "groom": {
+      "kind": 1,
+      "part": 0.006,
+      "volume": 1.11,
+      "nape": 0.39,
+      "side": 0.38,
+      "width": 0.51,
+      "edge": [
+        0.28,
+        0.39,
+        0.33
+      ],
+      "recede": 0.075,
+      "rollLift": 0.031,
+      "curl": -0.15
+    },
+    "hair": "191516"
+  },
+  "J600857": {
+    "category": "3",
+    "cut": 65,
+    "grade": "skinFade",
+    "groom": {
+      "side": -0.84,
+      "width": -0.92,
+      "tail": -0.32,
+      "curl": 0.94,
+      "coil": [
+        0.094,
+        1.73,
+        0.014
+      ],
+      "edge": [
+        0.91,
+        0.37,
+        0.93
+      ]
+    },
+    "hair": "1A1314"
+  },
+  "J627200": {
+    "category": "t",
+    "cut": 99,
+    "grade": "classic",
+    "groom": {
+      "growth": "tips",
+      "braids": [
+        0.36,
+        0.14,
+        0.012
+      ],
+      "width": 0.36,
+      "side": 0.15,
+      "tail": 0.19,
+      "lights": "AE6539",
+      "glaze": 0.74,
+      "scatter": 0.93,
+      "edge": [
+        0.31,
+        0.27,
+        0.39
+      ]
+    },
+    "hair": "2C1914"
+  },
+  "J635807": {
+    "category": "3",
+    "cut": 65,
+    "grade": "lowFade",
+    "groom": {
+      "coil": [
+        0.071,
+        1.52,
+        0.012
+      ],
+      "side": -0.13,
+      "width": 0.09,
+      "tail": -0.12,
+      "curl": 0.73,
+      "edge": [
+        0.47,
+        0.36,
+        0.38
+      ]
+    },
+    "hair": "27211D"
+  },
+  "J595240": {
+    "category": "f",
+    "cut": 46,
+    "grade": "highFade",
+    "groom": {
+      "kind": 5,
+      "volume": 1.15,
+      "nape": 0.15,
+      "side": -0.16,
+      "tip": 0.074,
+      "edge": [
+        0.32,
+        0.19,
+        0.28
+      ],
+      "fringe": [
+        0.39,
+        0.14,
+        0.024
+      ],
+      "lights": "BF8E5D",
+      "scatter": 0.63,
+      "glaze": 0.34
+    },
+    "hair": "74492F"
+  },
+  "J599567": {
+    "category": "7",
+    "cut": 34,
+    "grade": "midFade",
+    "groom": {
+      "kind": 3,
+      "growth": "comb",
+      "part": 0.154,
+      "volume": 0.87,
+      "nape": 0.16,
+      "side": -0.23,
+      "edge": [
+        0.28,
+        0.36,
+        0.46
+      ]
+    },
+    "hair": "191515"
+  },
+  "J580193": {
+    "category": "t",
+    "cut": 99,
+    "grade": "midFade",
+    "groom": {
+      "growth": "free",
+      "braids": [
+        0.213,
+        0.13,
+        0.017
+      ],
+      "side": -0.21,
+      "width": 0.12,
+      "tail": 0.16,
+      "edge": [
+        0.23,
+        0.26,
+        0.27
+      ]
+    },
+    "hair": "181212"
+  },
+  "J612161": {
+    "category": "7",
+    "cut": 34,
+    "grade": "highFade",
+    "groom": {
+      "kind": 3,
+      "growth": "comb",
+      "part": 0.124,
+      "mirror": true,
+      "volume": 0.77,
+      "nape": 0.15,
+      "side": -0.24,
+      "edge": [
+        0.46,
+        0.44,
+        0.44
+      ]
+    },
+    "hair": "241C19"
+  },
+  "J620832": {
+    "category": "t",
+    "cut": 99,
+    "grade": "classic",
+    "groom": {
+      "growth": "free",
+      "braids": [
+        0.71,
+        1.54,
+        0.021
+      ],
+      "width": 0.13,
+      "side": 0.26,
+      "tail": 0.49,
+      "edge": [
+        0.38,
+        0.42,
+        0.41
+      ]
+    },
+    "hair": "171315"
+  },
+  "J632131": {
+    "category": "1",
+    "cut": 19,
+    "grade": "midFade",
+    "groom": {
+      "side": -0.15,
+      "tail": -0.17,
+      "edge": [
+        0.39,
+        0.08,
+        0.37
+      ],
+      "crown": [
+        -0.07,
+        0.14,
+        -0.12
+      ]
+    },
+    "hair": "201A1B"
+  },
+  "J635599": {
+    "category": "2",
+    "cut": 57,
+    "grade": "lowTaper",
+    "groom": {
+      "coil": [
+        0.024,
+        1.13,
+        0.004
+      ],
+      "side": 0.09,
+      "width": 0.21,
+      "tail": 0.14,
+      "curl": 0.32,
+      "edge": [
+        0.29,
+        0.17,
+        0.27
+      ]
+    },
+    "hair": "181413"
+  },
+  "J647787": {
+    "category": "p",
+    "cut": 90,
+    "grade": "midFade",
+    "groom": {
+      "growth": "rows",
+      "braids": false,
+      "side": -0.39,
+      "tail": -0.29,
+      "width": -0.16,
+      "edge": [
+        0.46,
+        0.27,
+        0.39
+      ]
+    },
+    "hair": "191314"
+  },
+  "J657225": {
+    "category": "b",
+    "cut": 13,
+    "grade": "midFade",
+    "groom": {
+      "growth": "coil",
+      "clip": 1.55,
+      "density": 0.9,
+      "side": -0.17,
+      "tail": -0.09,
+      "edge": [
+        0.27,
+        0.13,
+        0.24
+      ]
+    },
+    "hair": "1A1416"
+  },
+  "J681814": {
+    "category": "b",
+    "cut": 13,
+    "grade": "lowTaper",
+    "groom": {
+      "growth": "coil",
+      "clip": 1.21,
+      "density": 0.83,
+      "side": -0.17,
+      "tail": -0.08,
+      "edge": [
+        0.18,
+        0.19,
+        0.28
+      ]
+    },
+    "hair": "21191A"
+  },
+  "J683324": {
+    "category": "m",
+    "cut": 49,
+    "grade": "classic",
+    "groom": {
+      "kind": 1,
+      "part": 0.014,
+      "volume": 1.02,
+      "nape": 0.32,
+      "side": 0.42,
+      "width": 0.38,
+      "edge": [
+        0.31,
+        0.48,
+        0.28
+      ],
+      "curl": -0.36,
+      "recede": 0.058,
+      "rollLift": 0.031
+    },
+    "hair": "211719"
+  },
+  "J646750": {
+    "category": "2",
+    "cut": 57,
+    "grade": "lowFade",
+    "groom": {
+      "coil": [
+        0.033,
+        1.39,
+        0.007
+      ],
+      "width": 0.12,
+      "side": -0.11,
+      "tail": -0.15,
+      "edge": [
+        0.26,
+        0.24,
+        0.31
+      ],
+      "curl": 0.89
+    },
+    "hair": "1B1715"
+  },
+  "J670848": {
+    "category": "t",
+    "cut": 99,
+    "grade": "midFade",
+    "groom": {
+      "growth": "free",
+      "braids": [
+        0.291,
+        0.17,
+        0.017
+      ],
+      "side": 0.21,
+      "tail": 0.27,
+      "width": 0.26,
+      "edge": [
+        0.32,
+        0.29,
+        0.21
+      ]
+    },
+    "hair": "171314"
+  },
+  "J649679": {
+    "category": "7",
+    "cut": 34,
+    "grade": "lowFade",
+    "groom": {
+      "growth": "comb",
+      "kind": 3,
+      "part": 0.149,
+      "mirror": false,
+      "volume": 0.73,
+      "nape": 0.12,
+      "side": -0.16,
+      "edge": [
+        0.25,
+        0.25,
+        0.31
+      ]
+    },
+    "hair": "281E1B"
+  },
+  "J680218": {
+    "category": "p",
+    "cut": 90,
+    "grade": "lowTaper",
+    "groom": {
+      "growth": "plaits",
+      "braids": [
+        0.266,
+        1.27,
+        0.013
+      ],
+      "side": 0.22,
+      "width": 0.27,
+      "tail": 0.12,
+      "edge": [
+        0.39,
+        0.3,
+        0.38
+      ]
+    },
+    "hair": "1E1515"
+  },
+  "J677512": {
+    "category": "4",
+    "cut": 74,
+    "grade": "classic",
+    "groom": {
+      "coil": [
+        0.16,
+        1.62,
+        0.023
+      ],
+      "side": 0.89,
+      "width": 0.98,
+      "tail": 0.94,
+      "curl": 0.96,
+      "edge": [
+        0.51,
+        0.49,
+        0.43
+      ]
+    },
+    "hair": "181212"
+  },
+  "J655629": {
+    "category": "m",
+    "cut": 49,
+    "grade": "lowTaper",
+    "groom": {
+      "kind": 1,
+      "part": 0.038,
+      "volume": 1.16,
+      "nape": 0.36,
+      "side": 0.31,
+      "width": 0.43,
+      "curl": 0.64,
+      "recede": 0.079,
+      "rollLift": 0.037,
+      "edge": [
+        0.34,
+        0.27,
+        0.36
+      ]
+    },
+    "hair": "281A16"
+  },
+  "J660140": {
+    "category": "b",
+    "cut": 13,
+    "grade": "midFade",
+    "groom": {
+      "growth": "shave",
+      "clip": 1.34,
+      "density": 0.93,
+      "side": -0.18,
+      "tail": -0.14,
+      "edge": [
+        0.19,
+        0.09,
+        0.16
+      ]
+    },
+    "hair": "20181B"
+  },
+  "J661131": {
+    "category": "7",
+    "cut": 34,
+    "grade": "midFade",
+    "groom": {
+      "growth": "comb",
+      "kind": 3,
+      "part": 0.072,
+      "volume": 1.06,
+      "nape": 0.16,
+      "side": -0.12,
+      "edge": [
+        0.31,
+        0.23,
+        0.33
+      ]
+    },
+    "hair": "251818"
+  },
+  "J655143": {
+    "category": "b",
+    "cut": 13,
+    "grade": "lowTaper",
+    "groom": {
+      "growth": "coil",
+      "clip": 1.87,
+      "density": 0.89,
+      "side": 0.13,
+      "tail": 0.21,
+      "edge": [
+        0.17,
+        0.23,
+        0.26
+      ]
+    },
+    "hair": "241C1A"
+  },
+  "J653725": {
+    "category": "7",
+    "cut": 34,
+    "grade": "midFade",
+    "groom": {
+      "growth": "comb",
+      "kind": 3,
+      "part": 0.088,
+      "volume": 1.01,
+      "nape": 0.24,
+      "side": -0.15,
+      "edge": [
+        0.36,
+        0.41,
+        0.42
+      ]
+    },
+    "hair": "2C1B14"
+  },
+  "J671479": {
+    "category": "b",
+    "cut": 13,
+    "grade": "midFade",
+    "groom": {
+      "growth": "shave",
+      "clip": 1.19,
+      "density": 0.72,
+      "side": -0.21,
+      "tail": -0.12,
+      "edge": [
+        0.18,
+        0.16,
+        0.19
+      ]
+    },
+    "hair": "483725"
+  },
+  "J663237": {
+    "category": "7",
+    "cut": 34,
+    "grade": "lowTaper",
+    "groom": {
+      "growth": "comb",
+      "kind": 3,
+      "part": 0.11,
+      "volume": 1.19,
+      "nape": 0.31,
+      "side": 0.16,
+      "edge": [
+        0.31,
+        0.33,
+        0.28
+      ],
+      "lights": "CCA66A",
+      "glaze": 0.59,
+      "scatter": 0.67
+    },
+    "hair": "754D2A"
+  },
+  "S046-18": {
+    "category": "2",
+    "cut": 57,
+    "grade": "highFade",
+    "groom": {
+      "growth": "locks",
+      "lights": "C1A35C",
+      "scatter": 0,
+      "side": -0.56,
+      "width": -0.38,
+      "coil": [
+        0.047,
+        1.56,
+        0.014
+      ],
+      "edge": [
+        0.07,
+        -0.12,
+        0.1
+      ],
+      "tail": -0.07
+    },
+    "hair": "27201C"
+  },
+  "S140-04": {
+    "category": "7",
+    "cut": 34,
+    "grade": "classic",
+    "groom": {
+      "growth": "comb",
+      "kind": 3,
+      "part": 0.012,
+      "volume": 0.74,
+      "nape": 0.54,
+      "backFlow": 0.475,
+      "edge": [
+        0.64,
+        0.25,
+        0.62
+      ],
+      "side": 0.21
+    },
+    "hair": "241D1B"
+  },
+  "J1005007": {
+    "category": "3",
+    "grade": "highFade",
+    "cut": 65,
+    "hair": "3C241B",
+    "groom": {
+      "curl": 0.92,
+      "coil": [
+        0.072,
+        1.88,
+        0.018
+      ],
+      "width": 0.16,
+      "side": 0.06,
+      "edge": [
+        0.14,
+        0.12,
+        0.19
+      ]
+    }
+  },
+  "J1005835": {
+    "category": "8",
+    "grade": "midFade",
+    "cut": 73,
+    "hair": "894728",
+    "groom": {
+      "volume": 0.88,
+      "nape": 0.17,
+      "curl": 0.74,
+      "kind": 2,
+      "part": 0.039,
+      "side": -0.22,
+      "lean": 0.26,
+      "tip": 0.057,
+      "lights": "C88952",
+      "scatter": 0.43,
+      "glaze": 0.53
+    }
+  },
+  "J1015089": {
+    "category": "8",
+    "grade": "classic",
+    "cut": 73,
+    "hair": "55412E",
+    "groom": {
+      "volume": 0.94,
+      "nape": 0.47,
+      "curl": 0.77,
+      "kind": 2,
+      "lean": 0.27,
+      "side": 0.24,
+      "tail": 0.32,
+      "tip": 0.08,
+      "lights": "A18B63",
+      "scatter": 0.54,
+      "glaze": 0.59
+    }
+  },
+  "J1028125": {
+    "category": "t",
+    "grade": "classic",
+    "cut": 99,
+    "hair": "231718",
+    "groom": {
+      "growth": "tips",
+      "band": 5,
+      "braids": [
+        0.385,
+        0.57,
+        0.018
+      ],
+      "side": 0.27,
+      "width": 0.17,
+      "tail": 0.48,
+      "lights": "A57141"
+    }
+  },
+  "J1048590": {
+    "category": "p",
+    "grade": "midFade",
+    "cut": 90,
+    "hair": "181518",
+    "groom": {
+      "growth": "rows",
+      "width": -0.24,
+      "side": -0.32,
+      "edge": [
+        0.09,
+        0.13,
+        0.16
+      ]
+    }
+  },
+  "J1048594": {
+    "category": "f",
+    "grade": "midFade",
+    "cut": 46,
+    "hair": "1B1515",
+    "groom": {
+      "volume": 0.91,
+      "nape": 0.14,
+      "kind": 5,
+      "tip": 0.078,
+      "comb": 0.12,
+      "width": 0.09,
+      "fringe": [
+        -0.13,
+        0.17,
+        0.011
+      ]
+    }
+  },
+  "J1052786": {
+    "category": "b",
+    "grade": "classic",
+    "cut": 13,
+    "hair": "39241C",
+    "groom": {
+      "clip": 1.75,
+      "growth": "coil",
+      "density": 0.94,
+      "side": 0.01,
+      "width": 0.02
+    }
+  },
+  "J1058363": {
+    "category": "w",
+    "grade": "classic",
+    "cut": 72,
+    "hair": "532B19",
+    "groom": {
+      "volume": 1.14,
+      "nape": 0.92,
+      "curl": 0.78,
+      "kind": 2,
+      "part": 0.015,
+      "side": 0.44,
+      "lean": 0.47,
+      "tail": 0.89,
+      "width": 0.61,
+      "tip": 0.11
+    }
+  },
+  "J1058514": {
+    "category": "8",
+    "grade": "classic",
+    "cut": 73,
+    "hair": "69412C",
+    "groom": {
+      "volume": 1.17,
+      "nape": 0.52,
+      "curl": 0.93,
+      "kind": 2,
+      "side": 0.39,
+      "width": 0.54,
+      "lean": 0.31,
+      "lights": "D6A561",
+      "scatter": 0.76,
+      "glaze": 0.75
+    }
+  },
+  "J1064103": {
+    "category": "8",
+    "grade": "highFade",
+    "cut": 73,
+    "hair": "38241B",
+    "groom": {
+      "volume": 0.84,
+      "nape": 0.08,
+      "curl": 0.68,
+      "kind": 2,
+      "part": 0.027,
+      "side": -0.46,
+      "lean": 0.22,
+      "tip": 0.073
+    }
+  },
+  "J1081092": {
+    "category": "7",
+    "grade": "lowFade",
+    "cut": 34,
+    "hair": "36251F",
+    "groom": {
+      "volume": 0.88,
+      "nape": 0.17,
+      "part": 0.182,
+      "kind": 3,
+      "comb": 0.61,
+      "side": -0.23,
+      "lean": 0.19
+    }
+  },
+  "J1100298": {
+    "category": "w",
+    "grade": "classic",
+    "cut": 72,
+    "hair": "46271C",
+    "groom": {
+      "volume": 1.16,
+      "nape": 0.99,
+      "curl": 0.82,
+      "kind": 2,
+      "side": 0.47,
+      "width": 0.64,
+      "tail": 0.91,
+      "lean": 0.31,
+      "tip": 0.092
+    }
+  },
+  "J1107726": {
+    "category": "p",
+    "grade": "classic",
+    "cut": 90,
+    "hair": "37251C",
+    "groom": {
+      "growth": "plaits",
+      "braids": [
+        0.36,
+        1.2,
+        0.016
+      ],
+      "side": 0.04,
+      "width": 0.02
+    }
+  },
+  "J1132043": {
+    "category": "8",
+    "grade": "midFade",
+    "cut": 73,
+    "hair": "2C1C1B",
+    "groom": {
+      "volume": 0.99,
+      "nape": 0.14,
+      "curl": 0.87,
+      "kind": 2,
+      "part": 0.025,
+      "side": -0.33,
+      "tip": 0.079,
+      "lean": 0.22
+    }
+  },
+  "J1135160": {
+    "category": "t",
+    "grade": "classic",
+    "cut": 99,
+    "hair": "171415",
+    "groom": {
+      "growth": "free",
+      "braids": [
+        0.251,
+        0.11,
+        0.015
+      ],
+      "side": 0.09,
+      "tail": 0.22
+    }
+  },
+  "J1176890": {
+    "category": "8",
+    "grade": "highFade",
+    "cut": 73,
+    "hair": "171416",
+    "groom": {
+      "volume": 0.85,
+      "nape": 0.09,
+      "curl": 0.86,
+      "kind": 2,
+      "side": -0.46,
+      "tip": 0.076,
+      "lean": 0.34
+    }
+  },
+  "J1177162": {
+    "category": "3",
+    "grade": "classic",
+    "cut": 65,
+    "hair": "2C1B18",
+    "groom": {
+      "side": 0.29,
+      "curl": 0.92,
+      "coil": [
+        0.072,
+        1.81,
+        0.023
+      ],
+      "width": 0.32,
+      "tail": 0.23
+    }
+  },
+  "J1194144": {
+    "category": "8",
+    "grade": "midFade",
+    "cut": 73,
+    "hair": "211614",
+    "groom": {
+      "volume": 0.81,
+      "nape": 0.14,
+      "curl": 0.87,
+      "kind": 2,
+      "part": 0.029,
+      "side": -0.21,
+      "tip": 0.063
+    }
+  },
+  "J1198887": {
+    "category": "w",
+    "grade": "classic",
+    "cut": 72,
+    "hair": "291B19",
+    "groom": {
+      "volume": 1.11,
+      "nape": 0.78,
+      "curl": 0.53,
+      "kind": 2,
+      "width": 0.43,
+      "side": 0.49,
+      "lean": 0.37,
+      "tip": 0.072,
+      "part": 0.019,
+      "tail": 0.68
+    }
+  },
+  "J1209302": {
+    "category": "f",
+    "grade": "classic",
+    "cut": 46,
+    "hair": "211517",
+    "groom": {
+      "volume": 1.19,
+      "nape": 0.28,
+      "kind": 5,
+      "width": 0.28,
+      "side": 0.16,
+      "tip": 0.093,
+      "comb": -0.12,
+      "fringe": [
+        0.08,
+        -0.06,
+        0.008
+      ]
+    }
+  },
+  "J1214906": {
+    "category": "t",
+    "grade": "classic",
+    "cut": 99,
+    "hair": "482E20",
+    "groom": {
+      "growth": "tips",
+      "braids": [
+        0.391,
+        0.26,
+        0.018
+      ],
+      "lights": "A16B3F",
+      "width": 0.28,
+      "tail": 0.79
+    }
+  },
+  "J1236856": {
+    "category": "w",
+    "grade": "classic",
+    "cut": 72,
+    "hair": "291B19",
+    "groom": {
+      "volume": 0.99,
+      "nape": 0.86,
+      "curl": 0.47,
+      "kind": 2,
+      "lean": 0.68,
+      "tip": 0.051,
+      "part": 0.071,
+      "side": 0.15,
+      "tail": 0.64
+    }
+  },
+  "J1241207": {
+    "category": "t",
+    "grade": "classic",
+    "cut": 99,
+    "hair": "3B291D",
+    "groom": {
+      "growth": "tips",
+      "braids": [
+        0.56,
+        1.12,
+        0.016
+      ],
+      "lights": "B08858",
+      "side": 0.02,
+      "width": 0.24,
+      "tail": 0.91
+    }
+  },
+  "J1247360": {
+    "category": "3",
+    "grade": "highFade",
+    "cut": 65,
+    "hair": "201515",
+    "groom": {
+      "side": -0.14,
+      "curl": 0.92,
+      "coil": [
+        0.075,
+        1.92,
+        0.025
+      ],
+      "width": 0.22,
+      "tail": 0.08
+    }
+  },
+  "J1274436": {
+    "category": "6",
+    "grade": "highFade",
+    "cut": 35,
+    "hair": "1E1615",
+    "groom": {
+      "volume": 1.02,
+      "nape": 0.11,
+      "curl": 0.45,
+      "kind": 6,
+      "side": -0.38,
+      "comb": 0.24,
+      "width": 0.15
+    }
+  },
+  "J1298516": {
+    "category": "7",
+    "grade": "classic",
+    "cut": 34,
+    "hair": "59331F",
+    "groom": {
+      "volume": 0.81,
+      "nape": 0.27,
+      "part": 0.157,
+      "kind": 3,
+      "comb": -0.69,
+      "side": 0.08,
+      "lean": -0.08,
+      "lights": "89523A",
+      "glaze": 0.31,
+      "scatter": 0.38
+    }
+  },
+  "J1302206": {
+    "category": "3",
+    "grade": "highFade",
+    "cut": 65,
+    "hair": "291C17",
+    "groom": {
+      "curl": 0.94,
+      "coil": [
+        0.077,
+        1.94,
+        0.027
+      ],
+      "side": -0.31,
+      "width": 0.12
+    }
+  },
+  "J1320230": {
+    "category": "8",
+    "grade": "classic",
+    "cut": 73,
+    "hair": "1D1717",
+    "groom": {
+      "volume": 0.76,
+      "nape": 0.26,
+      "curl": 0.81,
+      "kind": 2,
+      "side": 0.21,
+      "width": 0.16,
+      "part": 0.029,
+      "tip": 0.04
+    }
+  },
+  "J1340011": {
+    "category": "3",
+    "grade": "classic",
+    "cut": 65,
+    "hair": "171415",
+    "groom": {
+      "side": 0.17,
+      "curl": 0.96,
+      "coil": [
+        0.063,
+        1.78,
+        0.022
+      ],
+      "width": 0.18,
+      "tail": 0.07
+    }
+  },
+  "J1356044": {
+    "category": "w",
+    "grade": "classic",
+    "cut": 72,
+    "hair": "654128",
+    "groom": {
+      "volume": 0.83,
+      "nape": 0.83,
+      "curl": 0.67,
+      "kind": 2,
+      "tail": 0.79,
+      "side": 0.1,
+      "part": 0.055,
+      "tip": 0.062,
+      "lights": "996345",
+      "scatter": 0.43,
+      "glaze": 0.46
+    }
+  },
+  "J1422254": {
+    "category": "t",
+    "grade": "classic",
+    "cut": 99,
+    "hair": "261918",
+    "groom": {
+      "growth": "free",
+      "braids": [
+        0.539,
+        1.19,
+        0.015
+      ],
+      "side": 0.08,
+      "width": 0.22,
+      "tail": 0.81
+    }
+  },
+  "J632797": {
+    "hair": "C8B99D",
+    "category": "5",
+    "cut": 43,
+    "grade": "lowTaper",
+    "groom": {
+      "volume": 0.72,
+      "nape": 0.09,
+      "tip": 0.027,
+      "comb": 0.13,
+      "side": -0.28,
+      "lights": "E9D1A4",
+      "glaze": 0.48,
+      "scatter": 0.55
+    }
+  },
+  "J633057": {
+    "hair": "795F4E",
+    "category": "7",
+    "cut": 34,
+    "grade": "lowTaper",
+    "groom": {
+      "kind": 3,
+      "growth": "comb",
+      "part": 0.149,
+      "volume": 0.72,
+      "nape": 0.08,
+      "side": -0.38
+    }
+  },
+  "J637632": {
+    "hair": "975B39",
+    "category": "w",
+    "cut": 72,
+    "grade": "classic",
+    "groom": {
+      "curl": 0.86,
+      "nape": 0.84,
+      "part": 0.078,
+      "volume": 1.07,
+      "side": 0.33,
+      "tail": 0.32
+    }
+  },
+  "J644032": {
+    "category": "b",
+    "cut": 13,
+    "grade": "lowTaper",
+    "groom": {
+      "growth": "coil",
+      "clip": 1.39,
+      "density": 0.83,
+      "edge": [
+        0.28,
+        0.1,
+        0.29
+      ]
+    }
+  },
+  "J650861": {
+    "category": "b",
+    "cut": 13,
+    "grade": "midFade",
+    "groom": {
+      "growth": "coil",
+      "clip": 1.55,
+      "density": 0.81,
+      "side": -0.33,
+      "edge": [
+        0.28,
+        0.21,
+        0.23
+      ]
+    }
+  },
+  "J654814": {
+    "category": "b",
+    "cut": 13,
+    "grade": "midFade",
+    "groom": {
+      "growth": "shave",
+      "clip": 1.65,
+      "density": 0.88,
+      "side": -0.31,
+      "edge": [
+        0.19,
+        0.15,
+        0.21
+      ]
+    }
+  },
+  "J659264": {
+    "category": "7",
+    "cut": 34,
+    "grade": "midFade",
+    "groom": {
+      "kind": 3,
+      "growth": "comb",
+      "part": 0.123,
+      "volume": 0.69,
+      "nape": 0.07,
+      "side": -0.37
+    }
+  },
+  "J669511": {
+    "hair": "B3976D",
+    "category": "w",
+    "cut": 72,
+    "grade": "classic",
+    "groom": {
+      "curl": 0.91,
+      "volume": 1.17,
+      "nape": 1.01,
+      "side": 0.64,
+      "part": 0.05
+    }
+  },
+  "J677035": {
+    "category": "7",
+    "cut": 34,
+    "grade": "lowTaper",
+    "groom": {
+      "kind": 3,
+      "growth": "comb",
+      "volume": 0.74,
+      "part": -0.127,
+      "nape": 0.1,
+      "side": -0.32
+    }
+  },
+  "J68102": {
+    "category": "b",
+    "cut": 13,
+    "grade": "midFade",
+    "groom": {
+      "growth": "shave",
+      "clip": 1.62,
+      "density": 0.89,
+      "side": -0.49,
+      "edge": [
+        0.39,
+        0.24,
+        0.42
+      ]
+    }
+  },
+  "J683812": {
+    "hair": "C7B5A4",
+    "category": "5",
+    "cut": 43,
+    "grade": "classic",
+    "groom": {
+      "volume": 0.79,
+      "nape": 0.26,
+      "tip": 0.052,
+      "side": 0.14,
+      "lights": "E4D8C6",
+      "glaze": 0.46,
+      "scatter": 0.55
+    }
+  },
+  "J692591": {
+    "hair": "D8BB79",
+    "category": "4",
+    "cut": 74,
+    "grade": "classic",
+    "groom": {
+      "curl": 0.86,
+      "side": 0.5,
+      "tail": 0.15,
+      "width": 0.56,
+      "lights": "F1D497",
+      "glaze": 0.39,
+      "scatter": 0.55
+    }
+  },
+  "J701491": {
+    "hair": "6F3E21",
+    "category": "5",
+    "cut": 43,
+    "grade": "lowTaper",
+    "groom": {
+      "volume": 0.72,
+      "nape": 0.19,
+      "tip": 0.037,
+      "side": -0.26,
+      "edge": [
+        0.19,
+        0.1,
+        0.15
+      ]
+    }
+  },
+  "J708265": {
+    "category": "p",
+    "cut": 90,
+    "grade": "classic",
+    "groom": {
+      "growth": "plaits",
+      "braids": [
+        0.36,
+        1.59,
+        0.012
+      ],
+      "tail": 0.37,
+      "side": 0.31,
+      "lights": "BCA272",
+      "glaze": 0.48,
+      "scatter": 0.55
+    }
+  },
+  "J711625": {
+    "hair": "A8997F",
+    "category": "5",
+    "cut": 43,
+    "grade": "midFade",
+    "groom": {
+      "volume": 0.7,
+      "nape": 0.09,
+      "tip": 0.025,
+      "side": -0.29,
+      "lights": "C7B894",
+      "glaze": 0.46,
+      "scatter": 0.55
+    }
+  },
+  "J720286": {
+    "hair": "D3BA8F",
+    "category": "7",
+    "cut": 34,
+    "grade": "classic",
+    "groom": {
+      "kind": 3,
+      "growth": "comb",
+      "part": -0.167,
+      "volume": 0.84,
+      "nape": 0.16,
+      "side": -0.24
+    }
+  },
+  "J730581": {
+    "category": "p",
+    "cut": 90,
+    "grade": "classic",
+    "groom": {
+      "growth": "rows",
+      "side": -0.08,
+      "tail": 0.32,
+      "edge": [
+        0.27,
+        0.34,
+        0.25
+      ]
+    }
+  },
+  "J743381": {
+    "category": "7",
+    "cut": 34,
+    "grade": "midFade",
+    "groom": {
+      "kind": 3,
+      "growth": "comb",
+      "volume": 0.84,
+      "nape": 0.1,
+      "part": 0.16,
+      "side": -0.45
+    }
+  },
+  "J743594": {
+    "category": "w",
+    "cut": 72,
+    "grade": "classic",
+    "groom": {
+      "nape": 0.92,
+      "side": 0.52,
+      "curl": 0.43,
+      "part": 0.029,
+      "volume": 1.06
+    }
+  },
+  "J754470": {
+    "hair": "755E46",
+    "category": "5",
+    "cut": 43,
+    "grade": "highFade",
+    "groom": {
+      "volume": 0.8,
+      "nape": 0.07,
+      "side": -0.31,
+      "tip": 0.05,
+      "lights": "DAC6A4",
+      "glaze": 0.46,
+      "scatter": 0.55
+    }
+  },
+  "J786000": {
+    "category": "b",
+    "cut": 13,
+    "grade": "midFade",
+    "groom": {
+      "growth": "shave",
+      "clip": 1.46,
+      "density": 0.86,
+      "side": -0.3,
+      "edge": [
+        0.26,
+        0.15,
+        0.26
+      ]
+    }
+  },
+  "J802513": {
+    "hair": "C07436",
+    "category": "8",
+    "cut": 73,
+    "grade": "lowTaper",
+    "groom": {
+      "curl": 0.8,
+      "nape": 0.18,
+      "part": 0.025,
+      "volume": 0.94,
+      "side": 0.05
+    }
+  },
+  "J815017": {
+    "hair": "999E99",
+    "category": "6",
+    "cut": 35,
+    "grade": "midFade",
+    "groom": {
+      "volume": 0.98,
+      "nape": 0.07,
+      "side": -0.4,
+      "comb": 0.17,
+      "lights": "C2C5C6",
+      "glaze": 0.37,
+      "scatter": 0.55
+    }
+  },
+  "J848089": {
+    "category": "w",
+    "cut": 72,
+    "grade": "classic",
+    "groom": {
+      "volume": 1.2,
+      "nape": 1.06,
+      "side": 0.69,
+      "curl": 0.97,
+      "part": 0.02,
+      "tail": 0.45
+    }
+  },
+  "J87812": {
+    "category": "6",
+    "cut": 35,
+    "grade": "midFade",
+    "groom": {
+      "volume": 1.02,
+      "nape": 0.07,
+      "comb": 0.05,
+      "side": -0.41,
+      "edge": [
+        0.22,
+        0.19,
+        0.26
+      ]
+    }
+  },
+  "J901877": {
+    "hair": "E1D0BD",
+    "category": "m",
+    "cut": 49,
+    "grade": "highFade",
+    "groom": {
+      "volume": 0.9,
+      "nape": 0.18,
+      "side": -0.12,
+      "part": 0.012,
+      "curl": 0.1
+    }
+  },
+  "J912110": {
+    "category": "k",
+    "cut": 107,
+    "grade": "midFade",
+    "groom": {
+      "kind": 3,
+      "growth": "tie",
+      "volume": 0.74,
+      "nape": 0.21,
+      "side": -0.4,
+      "part": 0.011,
+      "tail": 0.11
+    }
+  },
+  "J924885": {
+    "category": "w",
+    "cut": 72,
+    "grade": "classic",
+    "groom": {
+      "volume": 1.12,
+      "nape": 1.05,
+      "curl": 0.81,
+      "part": -0.039,
+      "side": 0.61,
+      "tail": 0.41
+    }
+  },
+  "J933914": {
+    "hair": "CABA9F",
+    "category": "5",
+    "cut": 43,
+    "grade": "lowTaper",
+    "groom": {
+      "volume": 0.74,
+      "nape": 0.19,
+      "side": -0.03,
+      "tip": 0.031,
+      "lights": "E7D7C6",
+      "glaze": 0.54,
+      "scatter": 0.55
+    }
+  },
+  "J955360": {
+    "category": "4",
+    "cut": 74,
+    "grade": "classic",
+    "groom": {
+      "curl": 0.8,
+      "width": 0.75,
+      "side": 0.69,
+      "tail": 0.34,
+      "edge": [
+        0.16,
+        -0.28,
+        0.14
+      ]
+    }
+  },
+  "J981196": {
+    "hair": "E0C480",
+    "category": "8",
+    "cut": 73,
+    "grade": "classic",
+    "groom": {
+      "volume": 1.1,
+      "nape": 0.1,
+      "side": 0.17,
+      "curl": 0.93,
+      "part": -0.035
+    }
+  },
+  "J989599": {
+    "hair": "96877E",
+    "category": "7",
+    "cut": 34,
+    "grade": "lowTaper",
+    "groom": {
+      "kind": 3,
+      "growth": "comb",
+      "volume": 0.74,
+      "nape": 0.12,
+      "part": 0.156,
+      "side": -0.21
+    }
+  },
+  "J989995": {
+    "category": "p",
+    "cut": 90,
+    "grade": "classic",
+    "groom": {
+      "growth": "rows",
+      "side": -0.04,
+      "tail": 0.49,
+      "edge": [
+        0.3,
+        0.28,
+        0.32
+      ]
+    }
+  },
+  "J99397": {
+    "hair": "736968",
+    "category": "b",
+    "cut": 13,
+    "grade": "midFade",
+    "groom": {
+      "growth": "shave",
+      "clip": 1.57,
+      "density": 0.9,
+      "edge": [
+        0.21,
+        0.09,
+        0.19
+      ],
+      "side": -0.44
+    }
+  },
+  "S044-30": {
+    "hair": "B09468",
+    "category": "5",
+    "cut": 43,
+    "grade": "midFade",
+    "groom": {
+      "volume": 0.77,
+      "nape": 0.11,
+      "side": -0.33,
+      "tip": 0.039,
+      "lights": "CBB790",
+      "glaze": 0.43,
+      "scatter": 0.55
+    }
+  },
+  "J552912": {
+    "category": "7",
+    "cut": 34,
+    "grade": "lowTaper",
+    "hair": "211F1B",
+    "groom": {
+      "kind": 3,
+      "comb": -0.49,
+      "part": 0.083,
+      "nape": 0.19,
+      "side": 0.081,
+      "volume": 0.83,
+      "edge": [
+        0.25,
+        0.16,
+        0.12
+      ]
+    }
+  },
+  "J236045": {
+    "category": "p",
+    "cut": 90,
+    "grade": "highFade",
+    "hair": "211513",
+    "groom": {
+      "growth": "plaits",
+      "braids": [
+        0.164,
+        0.42,
+        0.012
+      ],
+      "side": -0.28,
+      "tail": -0.22,
+      "edge": [
+        0.34,
+        0.33,
+        0.31
+      ]
+    }
+  },
+  "J478940": {
+    "category": "2",
+    "cut": 57,
+    "grade": "lowTaper",
+    "hair": "221A19",
+    "groom": {
+      "coil": [
+        0.042,
+        1.52,
+        0.009
+      ],
+      "side": 0.21,
+      "width": 0.07,
+      "tail": 0.22,
+      "edge": [
+        0.19,
+        0.14,
+        0.17
+      ]
+    }
+  },
+  "J187809": {
+    "category": "7",
+    "cut": 34,
+    "grade": "midFade",
+    "hair": "2E1E1A",
+    "groom": {
+      "kind": 3,
+      "growth": "comb",
+      "part": 0.142,
+      "mirror": false,
+      "side": -0.22,
+      "nape": 0.114,
+      "volume": 0.89,
+      "edge": [
+        0.22,
+        0.21,
+        0.23
+      ]
+    }
+  },
+  "J241481": {
+    "category": "4",
+    "cut": 74,
+    "grade": "classic",
+    "hair": "302118",
+    "groom": {
+      "coil": [
+        0.147,
+        1.72,
+        0.016
+      ],
+      "side": 0.81,
+      "width": 0.9,
+      "tail": 0.87,
+      "edge": [
+        0.27,
+        0.33,
+        0.23
+      ],
+      "curl": 0.83
+    }
+  },
+  "J356099": {
+    "category": "p",
+    "cut": 90,
+    "grade": "highFade",
+    "hair": "181619",
+    "groom": {
+      "growth": "rows",
+      "braids": false,
+      "side": -0.58,
+      "tail": -0.43,
+      "width": -0.25,
+      "edge": [
+        0.39,
+        0.31,
+        0.38
+      ]
+    }
+  },
+  "J543501": {
+    "category": "p",
+    "cut": 90,
+    "grade": "lowTaper",
+    "hair": "1D1717",
+    "groom": {
+      "growth": "plaits",
+      "braids": false,
+      "side": -0.08,
+      "tail": -0.19,
+      "width": -0.1,
+      "edge": [
+        0.24,
+        0.31,
+        0.26
+      ]
+    }
+  },
+  "J590091": {
+    "category": "m",
+    "cut": 49,
+    "grade": "classic",
+    "hair": "AB8459",
+    "groom": {
+      "kind": 1,
+      "part": 0.004,
+      "volume": 0.98,
+      "nape": 0.41,
+      "side": 0.37,
+      "width": 0.38,
+      "curl": -0.38,
+      "edge": [
+        0.23,
+        0.38,
+        0.28
+      ],
+      "recede": 0.062,
+      "rollLift": 0.027,
+      "lights": "E2BE86",
+      "scatter": 0.67,
+      "glaze": 0.62
+    }
+  },
+  "J292818": {
+    "category": "p",
+    "cut": 90,
+    "grade": "lowFade",
+    "hair": "171417",
+    "groom": {
+      "growth": "rows",
+      "braids": false,
+      "side": -0.14,
+      "tail": 0.01,
+      "edge": [
+        0.28,
+        0.25,
+        0.23
+      ]
+    }
+  },
+  "J324214": {
+    "category": "6",
+    "cut": 35,
+    "grade": "highFade",
+    "hair": "39281F",
+    "groom": {
+      "kind": 6,
+      "volume": 1.19,
+      "nape": 0.083,
+      "side": -0.31,
+      "width": -0.12,
+      "edge": [
+        0.42,
+        0.27,
+        0.39
+      ],
+      "comb": 0.22
+    }
+  },
+  "J308214": {
+    "category": "m",
+    "cut": 49,
+    "grade": "classic",
+    "hair": "231B1B",
+    "groom": {
+      "kind": 1,
+      "part": 0.008,
+      "volume": 0.82,
+      "nape": 0.33,
+      "side": 0.14,
+      "width": 0.24,
+      "curl": -0.45,
+      "edge": [
+        0.25,
+        0.37,
+        0.31
+      ],
+      "recede": 0.054,
+      "rollLift": 0.023
+    }
+  },
+  "J491553": {
+    "category": "3",
+    "cut": 65,
+    "grade": "highFade",
+    "hair": "1E161C",
+    "groom": {
+      "coil": [
+        0.089,
+        1.56,
+        0.014
+      ],
+      "side": -0.45,
+      "width": -0.12,
+      "edge": [
+        0.34,
+        0.37,
+        0.29
+      ],
+      "curl": 0.78
+    }
+  },
+  "J1498219": {
+    "category": "4",
+    "cut": 74,
+    "grade": "classic",
+    "hair": "462418",
+    "groom": {
+      "coil": [
+        0.139,
+        1.81,
+        0.023
+      ],
+      "side": 0.87,
+      "width": 0.93,
+      "tail": 0.97,
+      "edge": [
+        0.07,
+        0.08,
+        0.07
+      ],
+      "lights": "985325",
+      "glaze": 0.72,
+      "scatter": 0.79,
+      "curl": 0.91
+    }
+  },
+  "J594997": {
+    "category": "7",
+    "cut": 34,
+    "grade": "midFade",
+    "hair": "32201B",
+    "groom": {
+      "kind": 3,
+      "growth": "comb",
+      "part": 0.132,
+      "mirror": false,
+      "side": -0.22,
+      "nape": 0.113,
+      "volume": 0.87,
+      "edge": [
+        0.31,
+        0.27,
+        0.29
+      ]
+    }
+  },
+  "J452477": {
+    "category": "p",
+    "cut": 90,
+    "grade": "midFade",
+    "hair": "201A1A",
+    "groom": {
+      "growth": "plaits",
+      "braids": [
+        0.276,
+        1.57,
+        0.011
+      ],
+      "side": -0.18,
+      "tail": -0.11,
+      "width": -0.08,
+      "edge": [
+        0.23,
+        0.24,
+        0.21
+      ]
+    }
+  },
+  "J565436": {
+    "category": "t",
+    "cut": 99,
+    "grade": "classic",
+    "hair": "211918",
+    "groom": {
+      "growth": "free",
+      "braids": [
+        0.467,
+        0.97,
+        0.019
+      ],
+      "band": 3,
+      "width": 0.31,
+      "tail": 0.51,
+      "side": 0.33,
+      "edge": [
+        0.49,
+        0.54,
+        0.42
+      ],
+      "perimeter": 15,
+      "inner": 10,
+      "kink": 0.76
+    }
+  },
+  "J594731": {
+    "category": "8",
+    "cut": 73,
+    "grade": "classic",
+    "hair": "201F21",
+    "groom": {
+      "kind": 2,
+      "part": 0.014,
+      "volume": 0.99,
+      "nape": 0.28,
+      "width": 0.24,
+      "curl": 0.91,
+      "side": 0.27,
+      "edge": [
+        0.18,
+        0.16,
+        0.28
+      ]
+    }
+  },
+  "J306166": {
+    "category": "p",
+    "cut": 90,
+    "grade": "lowTaper",
+    "hair": "191316",
+    "groom": {
+      "growth": "plaits",
+      "braids": [
+        0.341,
+        1.42,
+        0.009
+      ],
+      "side": 0.16,
+      "tail": 0.24,
+      "edge": [
+        0.31,
+        0.29,
+        0.26
+      ]
+    }
+  },
+  "J1495908": {
+    "category": "t",
+    "cut": 99,
+    "grade": "classic",
+    "hair": "1C1716",
+    "groom": {
+      "growth": "free",
+      "braids": [
+        0.59,
+        0.78,
+        0.017
+      ],
+      "width": 0.39,
+      "tail": 0.59,
+      "side": 0.33,
+      "edge": [
+        0.31,
+        0.45,
+        0.36
+      ],
+      "perimeter": 26,
+      "inner": 13,
+      "kink": 0.32
+    }
+  },
+  "J215128": {
+    "category": "t",
+    "cut": 99,
+    "grade": "classic",
+    "hair": "261B19",
+    "groom": {
+      "growth": "free",
+      "braids": [
+        0.275,
+        0.064,
+        0.012
+      ],
+      "edge": [
+        0.11,
+        -0.13,
+        0.13
+      ],
+      "width": 0.21,
+      "side": 0.24,
+      "tail": 0.34,
+      "perimeter": 21,
+      "inner": 13
+    }
+  },
+  "J329145": {
+    "category": "p",
+    "cut": 90,
+    "grade": "highFade",
+    "hair": "221916",
+    "groom": {
+      "growth": "fan",
+      "braids": false,
+      "side": -0.47,
+      "tail": -0.24,
+      "edge": [
+        0.26,
+        0.28,
+        0.22
+      ]
+    }
+  },
+  "J339337": {
+    "category": "p",
+    "cut": 90,
+    "grade": "midFade",
+    "hair": "211614",
+    "groom": {
+      "growth": "fan",
+      "braids": [
+        0.278,
+        2.77,
+        0.014
+      ],
+      "side": -0.23,
+      "tail": -0.15,
+      "edge": [
+        0.21,
+        0.19,
+        0.16
+      ]
+    }
+  },
+  "J341051": {
+    "category": "p",
+    "cut": 90,
+    "grade": "lowTaper",
+    "hair": "1C1716",
+    "groom": {
+      "growth": "plaits",
+      "braids": false,
+      "side": 0.04,
+      "tail": 0.12,
+      "width": 0.11,
+      "edge": [
+        0.42,
+        0.34,
+        0.38
+      ]
+    }
+  },
+  "J344830": {
+    "category": "4",
+    "cut": 74,
+    "grade": "classic",
+    "hair": "281D18",
+    "groom": {
+      "coil": [
+        0.166,
+        1.83,
+        0.023
+      ],
+      "width": 1,
+      "side": 0.96,
+      "tail": 0.97,
+      "lights": "BA905B",
+      "glaze": 0.78,
+      "scatter": 0.88,
+      "edge": [
+        -0.13,
+        -0.28,
+        -0.11
+      ],
+      "curl": 0.96
+    }
+  },
+  "J354361": {
+    "category": "2",
+    "cut": 57,
+    "grade": "highFade",
+    "hair": "21191B",
+    "groom": {
+      "growth": "locks",
+      "side": -0.51,
+      "width": -0.33,
+      "tail": 0.14,
+      "coil": [
+        0.063,
+        1.72,
+        0.016
+      ],
+      "edge": [
+        0.31,
+        0.1,
+        0.29
+      ]
+    }
+  },
+  "J371009": {
+    "category": "3",
+    "cut": 65,
+    "grade": "lowFade",
+    "hair": "171617",
+    "groom": {
+      "coil": [
+        0.073,
+        1.93,
+        0.014
+      ],
+      "band": 5,
+      "side": -0.11,
+      "width": 0.17,
+      "tail": 0.15,
+      "edge": [
+        0.34,
+        0.39,
+        0.33
+      ],
+      "curl": 0.79
+    }
+  },
+  "J379752": {
+    "category": "5",
+    "cut": 43,
+    "grade": "highFade",
+    "hair": "ABA89F",
+    "groom": {
+      "kind": 5,
+      "tip": 0.038,
+      "comb": 0.13,
+      "fringe": [
+        0.29,
+        0.12,
+        0.007
+      ],
+      "volume": 1.03,
+      "nape": 0.093,
+      "side": -0.41,
+      "lights": "E9EADE",
+      "glaze": 0.86,
+      "scatter": 0.79,
+      "edge": [
+        0.21,
+        0.21,
+        0.18
+      ]
+    }
+  },
+  "J385394": {
+    "category": "7",
+    "cut": 34,
+    "grade": "classic",
+    "hair": "251618",
+    "groom": {
+      "growth": "comb",
+      "backFlow": 0.36,
+      "kind": 3,
+      "volume": 0.81,
+      "part": 0.028,
+      "nape": 0.51,
+      "side": 0.21,
+      "edge": [
+        0.34,
+        0.41,
+        0.38
+      ]
+    }
+  },
+  "J406040": {
+    "category": "t",
+    "cut": 99,
+    "grade": "classic",
+    "hair": "201A14",
+    "groom": {
+      "growth": "free",
+      "braids": [
+        0.581,
+        0.75,
+        0.015
+      ],
+      "width": 0.29,
+      "tail": 0.47,
+      "side": 0.29,
+      "edge": [
+        0.44,
+        0.43,
+        0.39
+      ],
+      "perimeter": 18,
+      "inner": 11,
+      "kink": 0.41
+    }
+  },
+  "J408562": {
+    "category": "4",
+    "cut": 74,
+    "grade": "classic",
+    "hair": "493126",
+    "groom": {
+      "coil": [
+        0.157,
+        1.87,
+        0.022
+      ],
+      "width": 0.91,
+      "side": 0.98,
+      "tail": 0.96,
+      "band": 3,
+      "lights": "8D613B",
+      "glaze": 0.66,
+      "scatter": 0.79,
+      "edge": [
+        0.44,
+        0.63,
+        0.36
+      ],
+      "curl": 0.94
+    }
+  },
+  "J482769": {
+    "category": "5",
+    "cut": 43,
+    "grade": "highFade",
+    "hair": "D3BB8B",
+    "groom": {
+      "kind": 5,
+      "tip": 0.036,
+      "comb": 0.73,
+      "fringe": [
+        0.32,
+        0.08,
+        0.004
+      ],
+      "volume": 0.83,
+      "nape": 0.079,
+      "side": -0.47,
+      "lights": "F8ECCE",
+      "glaze": 0.74,
+      "scatter": 0.72
+    }
+  },
+  "J496094": {
+    "category": "4",
+    "cut": 74,
+    "grade": "classic",
+    "hair": "221B19",
+    "groom": {
+      "coil": [
+        0.159,
+        1.67,
+        0.022
+      ],
+      "width": 0.86,
+      "side": 0.84,
+      "tail": 0.71,
+      "edge": [
+        0.04,
+        0.01,
+        0.09
+      ],
+      "curl": 0.88
+    }
+  },
+  "J550549": {
+    "category": "4",
+    "cut": 74,
+    "grade": "classic",
+    "hair": "1B1514",
+    "groom": {
+      "coil": [
+        0.151,
+        1.82,
+        0.017
+      ],
+      "width": 0.98,
+      "side": 0.96,
+      "tail": 1,
+      "edge": [
+        0.23,
+        0.45,
+        0.28
+      ],
+      "curl": 0.96
+    }
+  },
+  "J566723": {
+    "category": "p",
+    "cut": 90,
+    "grade": "lowTaper",
+    "hair": "201B1A",
+    "groom": {
+      "growth": "rows",
+      "braids": [
+        0.625,
+        1.55,
+        0.015
+      ],
+      "side": 0.17,
+      "tail": 0.49,
+      "edge": [
+        0.37,
+        0.32,
+        0.34
+      ]
+    }
+  },
+  "J620317": {
+    "category": "t",
+    "cut": 99,
+    "grade": "classic",
+    "hair": "161416",
+    "groom": {
+      "growth": "free",
+      "braids": [
+        0.441,
+        1.11,
+        0.014
+      ],
+      "band": 3,
+      "side": 0.24,
+      "tail": 0.37,
+      "width": 0.31,
+      "edge": [
+        0.43,
+        0.56,
+        0.45
+      ],
+      "perimeter": 24,
+      "inner": 12
+    }
+  },
+  "J431003": {
+    "category": "9",
+    "hair": "A98963",
+    "cut": 52,
+    "grade": "classic",
+    "groom": {
+      "kind": 4,
+      "part": -0.029,
+      "volume": 1.09,
+      "nape": 0.36,
+      "side": 0.39,
+      "tip": 0.032,
+      "lights": "DABF94",
+      "glaze": 0.63,
+      "scatter": 0.61
+    }
+  },
+  "J437993": {
+    "category": "w",
+    "hair": "351F17",
+    "cut": 72,
+    "grade": "classic",
+    "groom": {
+      "volume": 1.24,
+      "side": 0.85,
+      "width": 0.81,
+      "tail": 0.84,
+      "curl": 1.0,
+      "nape": 1.02,
+      "edge": [
+        0.13,
+        0.53,
+        0.19
+      ],
+      "recede": 0.056,
+      "lights": "975C33",
+      "glaze": 0.46,
+      "scatter": 0.48,
+      "kind": 2,
+      "drape": [
+        0.3,
+        0.02,
+        0.008
+      ],
+      "mantle": 0.036,
+      "ringlets": true
+    }
+  },
+  "J469952": {
+    "category": "f",
+    "hair": "A48962",
+    "cut": 46,
+    "grade": "classic",
+    "groom": {
+      "kind": 5,
+      "volume": 0.94,
+      "nape": 0.41,
+      "side": 0.15,
+      "edge": [
+        -0.24,
+        -0.41,
+        -0.16
+      ],
+      "tip": 0.071,
+      "comb": 0.34,
+      "lights": "D6C098",
+      "glaze": 0.63,
+      "scatter": 0.65
+    }
+  },
+  "J474800": {
+    "category": "5",
+    "hair": "1A1515",
+    "cut": 43,
+    "grade": "classic",
+    "groom": {
+      "kind": 5,
+      "volume": 0.65,
+      "nape": 0.11,
+      "edge": [
+        0.11,
+        -0.07,
+        0.08
+      ],
+      "side": -0.22,
+      "tip": 0.023,
+      "comb": -0.12
+    }
+  },
+  "J475413": {
+    "category": "t",
+    "hair": "211516",
+    "cut": 99,
+    "grade": "classic",
+    "groom": {
+      "growth": "tips",
+      "braids": [
+        0.55,
+        0.88,
+        0.02
+      ],
+      "perimeter": 24,
+      "inner": 18,
+      "kink": 0.69,
+      "lights": "D8AF76",
+      "side": 0.74,
+      "tail": 0.96,
+      "edge": [
+        -0.1,
+        0.5,
+        -0.13
+      ]
+    }
+  },
+  "J479999": {
+    "category": "p",
+    "hair": "181519",
+    "cut": 90,
+    "grade": "lowTaper",
+    "groom": {
+      "growth": "rows",
+      "braids": [
+        0.52,
+        1.53,
+        0.019
+      ],
+      "tail": 0.86,
+      "side": 0.25,
+      "edge": [
+        0.34,
+        0.42,
+        0.29
+      ]
+    }
+  },
+  "J480168": {
+    "category": "m",
+    "hair": "181518",
+    "cut": 49,
+    "grade": "classic",
+    "groom": {
+      "kind": 1,
+      "part": 0.023,
+      "volume": 1.03,
+      "nape": 0.92,
+      "side": 0.53,
+      "tail": 0.73,
+      "drape": [
+        0.21,
+        0.029,
+        0.012
+      ],
+      "mantle": 0.023,
+      "edge": [
+        -0.28,
+        0.25,
+        -0.36
+      ]
+    }
+  },
+  "J480692": {
+    "category": "3",
+    "hair": "26211F",
+    "cut": 65,
+    "grade": "midFade",
+    "groom": {
+      "coil": [
+        0.067,
+        1.72,
+        0.017
+      ],
+      "width": 0.33,
+      "side": 0.21,
+      "curl": 0.91,
+      "lights": "CABD94",
+      "glaze": 0.64,
+      "scatter": 0.57
+    }
+  },
+  "J514887": {
+    "category": "m",
+    "hair": "191414",
+    "cut": 49,
+    "grade": "classic",
+    "groom": {
+      "kind": 1,
+      "part": -0.013,
+      "nape": 0.81,
+      "volume": 0.96,
+      "tail": 0.52,
+      "side": 0.47,
+      "edge": [
+        -0.13,
+        0.27,
+        -0.11
+      ],
+      "drape": [
+        0.17,
+        0.041,
+        0.018
+      ],
+      "mantle": 0.022
+    }
+  },
+  "J571149": {
+    "category": "w",
+    "hair": "251915",
+    "cut": 72,
+    "grade": "classic",
+    "groom": {
+      "volume": 1.21,
+      "nape": 1.0,
+      "curl": 0.98,
+      "side": 0.92,
+      "width": 0.89,
+      "tail": 0.95,
+      "edge": [
+        -0.39,
+        0.32,
+        -0.28
+      ],
+      "recede": 0.043,
+      "lights": "61412B",
+      "glaze": 0.42,
+      "scatter": 0.57,
+      "kind": 2,
+      "drape": [
+        0.3,
+        0.02,
+        0.008
+      ],
+      "mantle": 0.036,
+      "ringlets": true
+    }
+  },
+  "J589128": {
+    "category": "m",
+    "hair": "191617",
+    "cut": 49,
+    "grade": "classic",
+    "groom": {
+      "kind": 1,
+      "band": 2,
+      "part": -0.012,
+      "volume": 1.04,
+      "nape": 0.37,
+      "side": 0.64,
+      "tail": 0.16,
+      "edge": [
+        -0.41,
+        0.46,
+        -0.56
+      ]
+    }
+  },
+  "J592979": {
+    "category": "0",
+    "hair": "1D1715",
+    "cut": 13,
+    "grade": false,
+    "groom": {
+      "side": 0,
+      "tail": 0,
+      "width": 0,
+      "edge": [
+        0,
+        0,
+        0
+      ],
+      "crown": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "J616341": {
+    "category": "b",
+    "hair": "1B1716",
+    "cut": 13,
+    "grade": "midFade",
+    "groom": {
+      "growth": "coil",
+      "density": 0.9,
+      "clip": 2.05,
+      "edge": [
+        0.48,
+        0.46,
+        0.54
+      ],
+      "side": -0.35,
+      "tail": -0.26
+    }
+  },
+  "J623095": {
+    "category": "m",
+    "hair": "543F31",
+    "cut": 49,
+    "grade": "classic",
+    "groom": {
+      "kind": 1,
+      "part": -0.043,
+      "volume": 0.93,
+      "nape": 0.34,
+      "side": 0.12,
+      "edge": [
+        0.12,
+        0.32,
+        -0.39
+      ],
+      "lean": 0.23,
+      "lights": "927356",
+      "glaze": 0.43,
+      "scatter": 0.43
+    }
+  },
+  "J631112": {
+    "category": "m",
+    "hair": "1D1717",
+    "cut": 49,
+    "grade": "classic",
+    "groom": {
+      "kind": 1,
+      "part": 0.017,
+      "volume": 1.08,
+      "nape": 0.66,
+      "tail": 0.52,
+      "side": 0.53,
+      "edge": [
+        -0.28,
+        0.39,
+        -0.44
+      ],
+      "curl": 0.63,
+      "drape": [
+        0.12,
+        0.028,
+        0.01
+      ],
+      "mantle": 0.018
+    }
+  },
+  "J646740": {
+    "category": "8",
+    "hair": "3C2C20",
+    "cut": 73,
+    "grade": "lowFade",
+    "groom": {
+      "kind": 2,
+      "volume": 1.08,
+      "part": 0.105,
+      "nape": 0.21,
+      "curl": 0.68,
+      "side": 0.08,
+      "lean": 0.45,
+      "lights": "9A7851",
+      "glaze": 0.52,
+      "scatter": 0.46
+    }
+  },
+  "J655006": {
+    "category": "t",
+    "hair": "211718",
+    "cut": 99,
+    "grade": "classic",
+    "groom": {
+      "growth": "free",
+      "braids": [
+        0.56,
+        0.95,
+        0.012
+      ],
+      "perimeter": 28,
+      "inner": 19,
+      "kink": 0.16,
+      "side": 0.57,
+      "tail": 0.92,
+      "edge": [
+        0,
+        0.48,
+        -0.1
+      ]
+    }
+  },
+  "J659089": {
+    "category": "w",
+    "hair": "514030",
+    "cut": 72,
+    "grade": "classic",
+    "groom": {
+      "part": 0.022,
+      "volume": 1.1,
+      "nape": 0.91,
+      "side": 0.81,
+      "tail": 0.66,
+      "curl": 0.54,
+      "recede": 0.065,
+      "lights": "BF9F69",
+      "glaze": 0.64,
+      "scatter": 0.52,
+      "kind": 2,
+      "drape": [
+        0.3,
+        0.02,
+        0.008
+      ],
+      "mantle": 0.036,
+      "ringlets": true
+    }
+  },
+  "J667965": {
+    "category": "3",
+    "hair": "332520",
+    "cut": 65,
+    "grade": "classic",
+    "groom": {
+      "coil": [
+        0.071,
+        1.88,
+        0.021
+      ],
+      "width": 0.65,
+      "side": 0.58,
+      "curl": 0.84,
+      "edge": [
+        0.03,
+        0.47,
+        0.12
+      ],
+      "lights": "C69D64",
+      "glaze": 0.63,
+      "scatter": 0.7
+    }
+  },
+  "J701057": {
+    "category": "t",
+    "hair": "171416",
+    "cut": 99,
+    "grade": "lowTaper",
+    "groom": {
+      "growth": "free",
+      "braids": [
+        0.145,
+        0.001,
+        0.017
+      ],
+      "perimeter": 28,
+      "inner": 21,
+      "kink": 0.83,
+      "tail": 0.06,
+      "side": 0.56,
+      "edge": [
+        -0.36,
+        -0.16,
+        -0.29
+      ]
+    }
+  },
+  "J708454": {
+    "category": "m",
+    "hair": "896D43",
+    "cut": 49,
+    "grade": "classic",
+    "groom": {
+      "kind": 1,
+      "part": 0.032,
+      "volume": 0.97,
+      "nape": 0.94,
+      "tail": 0.57,
+      "side": 0.68,
+      "drape": [
+        0.215,
+        0.024,
+        0.021
+      ],
+      "mantle": 0.024,
+      "lights": "C7AA70",
+      "glaze": 0.51,
+      "scatter": 0.65
+    }
+  },
+  "J730861": {
+    "category": "8",
+    "hair": "35231A",
+    "cut": 73,
+    "grade": "classic",
+    "groom": {
+      "kind": 2,
+      "part": 0.033,
+      "volume": 1.19,
+      "side": 0.47,
+      "nape": 0.76,
+      "tail": 0.5,
+      "curl": 0.91,
+      "edge": [
+        -0.34,
+        -0.59,
+        -0.41
+      ],
+      "drape": [
+        0.14,
+        0.018,
+        0.009
+      ],
+      "mantle": 0.021,
+      "lights": "795033",
+      "glaze": 0.38,
+      "scatter": 0.48,
+      "ringlets": true
+    }
+  },
+  "J745200": {
+    "category": "8",
+    "hair": "231815",
+    "cut": 73,
+    "grade": "classic",
+    "groom": {
+      "kind": 2,
+      "part": 0.014,
+      "volume": 1.22,
+      "nape": 0.93,
+      "tail": 0.66,
+      "curl": 0.99,
+      "side": 0.84,
+      "width": 0.87,
+      "edge": [
+        -0.53,
+        -0.42,
+        -0.49
+      ],
+      "drape": [
+        0.195,
+        0.021,
+        0.01
+      ],
+      "mantle": 0.034,
+      "lights": "63432F",
+      "glaze": 0.33,
+      "scatter": 0.45,
+      "ringlets": true
+    }
+  },
+  "J787912": {
+    "category": "t",
+    "hair": "151418",
+    "cut": 99,
+    "grade": "classic",
+    "groom": {
+      "growth": "free",
+      "braids": [
+        0.222,
+        0.18,
+        0.018
+      ],
+      "perimeter": 15,
+      "inner": 9,
+      "kink": 0.2,
+      "side": 0.33,
+      "tail": 0.26,
+      "edge": [
+        -0.17,
+        0.13,
+        -0.14
+      ]
+    }
+  },
+  "J820374": {
+    "category": "t",
+    "hair": "181416",
+    "cut": 99,
+    "grade": "classic",
+    "groom": {
+      "growth": "free",
+      "braids": [
+        0.096,
+        0.15,
+        0.014
+      ],
+      "perimeter": 20,
+      "inner": 12,
+      "kink": 0.91,
+      "side": 0.32,
+      "tail": 0.04,
+      "edge": [
+        0.02,
+        0.16,
+        -0.05
+      ]
+    }
+  },
+  "J843877": {
+    "category": "m",
+    "hair": "653A27",
+    "cut": 49,
+    "grade": "classic",
+    "groom": {
+      "kind": 1,
+      "part": -0.007,
+      "volume": 1.16,
+      "nape": 0.58,
+      "side": 0.72,
+      "tail": 0.21,
+      "edge": [
+        -0.74,
+        -0.08,
+        -0.68
+      ],
+      "curl": 0.25,
+      "lights": "A36441",
+      "glaze": 0.57,
+      "scatter": 0.5
+    }
+  },
+  "J867174": {
+    "category": "m",
+    "hair": "1D1717",
+    "cut": 49,
+    "grade": "classic",
+    "groom": {
+      "kind": 1,
+      "part": 0.024,
+      "nape": 0.81,
+      "volume": 1.12,
+      "curl": 0.67,
+      "side": 0.57,
+      "tail": 0.47,
+      "edge": [
+        -0.41,
+        0.29,
+        -0.39
+      ],
+      "drape": [
+        0.17,
+        0.017,
+        0.021
+      ],
+      "mantle": 0.018
+    }
+  },
+  "J883007": {
+    "category": "t",
+    "hair": "211B18",
+    "cut": 99,
+    "grade": "classic",
+    "groom": {
+      "growth": "free",
+      "braids": [
+        0.206,
+        0.069,
+        0.0185
+      ],
+      "perimeter": 17,
+      "inner": 11,
+      "kink": 0.27,
+      "side": 0.42,
+      "tail": 0.26,
+      "edge": [
+        -0.19,
+        0.06,
+        -0.27
+      ]
+    }
+  },
+  "J892611": {
+    "category": "9",
+    "hair": "1A1515",
+    "cut": 52,
+    "grade": "classic",
+    "groom": {
+      "kind": 4,
+      "part": -0.025,
+      "volume": 1.14,
+      "nape": 0.44,
+      "side": 0.44,
+      "curl": 0.42,
+      "edge": [
+        0.03,
+        0.31,
+        0.06
+      ]
+    }
+  },
+  "J909998": {
+    "category": "m",
+    "hair": "9C866C",
+    "cut": 49,
+    "grade": "classic",
+    "groom": {
+      "kind": 1,
+      "part": 0.044,
+      "volume": 1.05,
+      "nape": 0.39,
+      "side": 0.52,
+      "edge": [
+        -0.51,
+        0.05,
+        -0.34
+      ],
+      "lights": "E0CCA4",
+      "glaze": 0.72,
+      "scatter": 0.71
+    }
+  },
+  "J920585": {
+    "category": "w",
+    "hair": "35221A",
+    "cut": 72,
+    "grade": "classic",
+    "groom": {
+      "part": 0.008,
+      "volume": 1.19,
+      "nape": 0.96,
+      "side": 0.91,
+      "width": 0.89,
+      "tail": 0.94,
+      "curl": 0.94,
+      "edge": [
+        -0.42,
+        0.21,
+        -0.51
+      ],
+      "recede": 0.047,
+      "lights": "825133",
+      "glaze": 0.45,
+      "scatter": 0.47,
+      "kind": 2,
+      "drape": [
+        0.3,
+        0.02,
+        0.008
+      ],
+      "mantle": 0.036,
+      "ringlets": true
+    }
+  },
+  "J964087": {
+    "category": "4",
+    "hair": "1F1818",
+    "cut": 74,
+    "grade": "classic",
+    "groom": {
+      "coil": [
+        0.094,
+        1.79,
+        0.019
+      ],
+      "side": 0.69,
+      "width": 0.84,
+      "curl": 0.96,
+      "edge": [
+        -0.11,
+        0.28,
+        -0.04
+      ],
+      "crown": [
+        0.63,
+        0.65,
+        0.76
+      ],
+      "tail": 0.24
+    }
+  },
+  "S044-01": {
+    "category": "w",
+    "hair": "392A1D",
+    "cut": 72,
+    "grade": "classic",
+    "groom": {
+      "band": 2,
+      "part": 0.035,
+      "volume": 1.04,
+      "nape": 0.98,
+      "side": 0.72,
+      "width": 0.49,
+      "tail": 0.85,
+      "curl": 0.62,
+      "recede": 0.091,
+      "edge": [
+        0.27,
+        0.64,
+        0.31
+      ],
+      "lights": "947447",
+      "glaze": 0.42,
+      "scatter": 0.6,
+      "kind": 2,
+      "drape": [
+        0.3,
+        0.02,
+        0.008
+      ],
+      "mantle": 0.036,
+      "ringlets": true
+    }
+  },
+  "S044-20": {
+    "category": "f",
+    "hair": "4E4039",
+    "cut": 46,
+    "grade": "midFade",
+    "groom": {
+      "kind": 5,
+      "volume": 1.03,
+      "nape": 0.17,
+      "edge": [
+        -0.41,
+        -0.78,
+        -0.39
+      ],
+      "tip": 0.093,
+      "comb": -0.18,
+      "lights": "927866",
+      "glaze": 0.31,
+      "scatter": 0.39
+    }
+  },
+  "S045-25": {
+    "category": "3",
+    "hair": "33221F",
+    "cut": 65,
+    "grade": "lowTaper",
+    "groom": {
+      "coil": [
+        0.058,
+        1.78,
+        0.018
+      ],
+      "width": 0.39,
+      "side": 0.42,
+      "tail": 0.09,
+      "curl": 0.93,
+      "edge": [
+        0.41,
+        0.63,
+        0.36
+      ]
+    }
+  },
+  "S046-26": {
+    "category": "b",
+    "hair": "191519",
+    "cut": 13,
+    "grade": "midFade",
+    "groom": {
+      "growth": "coil",
+      "density": 0.91,
+      "clip": 2.19,
+      "edge": [
+        0.27,
+        0.28,
+        0.31
+      ],
+      "side": -0.22,
+      "tail": -0.29
+    }
+  },
+  "J228948": {
+    "category": "p",
+    "cut": 90,
+    "hair": "1C1719",
+    "grade": "lowTaper",
+    "groom": {
+      "growth": "fan",
+      "braids": [
+        0.252,
+        2.77,
+        0.013
+      ],
+      "side": -0.04,
+      "tail": 0.21,
+      "edge": [
+        0.23,
+        0.25,
+        0.19
+      ]
+    }
+  },
+  "J375137": {
+    "category": "3",
+    "cut": 65,
+    "hair": "201A1B",
+    "grade": "burstFade",
+    "groom": {
+      "coil": [
+        0.086,
+        1.92,
+        0.017
+      ],
+      "side": -0.24,
+      "tail": 0.15,
+      "width": 0.25,
+      "curl": 0.94,
+      "edge": [
+        0.21,
+        0.26,
+        0.18
+      ]
+    }
+  },
+  "J282411": {
+    "category": "w",
+    "cut": 72,
+    "hair": "705338",
+    "grade": "classic",
+    "groom": {
+      "kind": 2,
+      "part": 0.017,
+      "volume": 1.09,
+      "tail": 0.81,
+      "nape": 0.915,
+      "side": 0.41,
+      "width": 0.3485,
+      "edge": [
+        0.35,
+        0.51,
+        0.29
+      ],
+      "drape": [
+        0.3,
+        0.02,
+        0.008
+      ],
+      "mantle": 0.036,
+      "band": 5,
+      "curl": 0.52,
+      "rollLift": 0.023,
+      "lights": "C7AA79",
+      "glaze": 0.63,
+      "scatter": 0.65,
+      "ringlets": true
+    }
+  },
+  "J292985": {
+    "category": "p",
+    "cut": 90,
+    "hair": "32251B",
+    "grade": "highFade",
+    "groom": {
+      "growth": "plaits",
+      "braids": false,
+      "side": -0.53,
+      "width": -0.5,
+      "tail": -0.34,
+      "edge": [
+        0.42,
+        0.17,
+        0.48
+      ]
+    }
+  },
+  "J318528": {
+    "category": "p",
+    "cut": 90,
+    "hair": "191619",
+    "grade": "highFade",
+    "groom": {
+      "growth": "plaits",
+      "braids": [
+        0.415,
+        2.41,
+        0.016
+      ],
+      "side": -0.44,
+      "width": -0.24,
+      "tail": 0.03,
+      "edge": [
+        0.42,
+        0.37,
+        0.45
+      ]
+    }
+  },
+  "J353108": {
+    "category": "7",
+    "cut": 34,
+    "hair": "22191B",
+    "grade": "highFade",
+    "groom": {
+      "kind": 3,
+      "part": 0.118,
+      "volume": 1.19,
+      "nape": 0.15,
+      "side": -0.27,
+      "width": 0.06,
+      "edge": [
+        0.34,
+        0.31,
+        0.29
+      ],
+      "sweep": [
+        0.72,
+        0.39,
+        0.93
+      ],
+      "rollLift": 0.028
+    }
+  },
+  "J483348": {
+    "category": "p",
+    "cut": 90,
+    "hair": "171418",
+    "grade": "lowTaper",
+    "groom": {
+      "growth": "rows",
+      "braids": [
+        0.622,
+        1.45,
+        0.019
+      ],
+      "side": 0.16,
+      "tail": 0.53,
+      "edge": [
+        0.27,
+        0.43,
+        0.31
+      ],
+      "width": 0.14
+    }
+  },
+  "J486049": {
+    "category": "t",
+    "cut": 99,
+    "hair": "261A14",
+    "grade": "classic",
+    "groom": {
+      "growth": "tips",
+      "braids": [
+        0.592,
+        1.36,
+        0.018
+      ],
+      "lights": "B28754",
+      "band": 3,
+      "width": 0.24,
+      "tail": 0.77,
+      "side": 0.14,
+      "kink": 0.87,
+      "perimeter": 19,
+      "inner": 13,
+      "edge": [
+        0.51,
+        0.59,
+        0.56
+      ]
+    }
+  },
+  "J502821": {
+    "category": "w",
+    "cut": 72,
+    "hair": "271C19",
+    "grade": "classic",
+    "groom": {
+      "kind": 2,
+      "part": 0.007,
+      "volume": 0.82,
+      "tail": 0.81,
+      "nape": 0.915,
+      "side": 0.13,
+      "width": 0.1105,
+      "edge": [
+        0.41,
+        0.62,
+        0.47
+      ],
+      "drape": [
+        0.3,
+        0.02,
+        0.008
+      ],
+      "mantle": 0.036,
+      "band": 5,
+      "curl": 0.22,
+      "rollLift": 0.013,
+      "ringlets": true
+    }
+  },
+  "J503987": {
+    "category": "t",
+    "cut": 99,
+    "hair": "191619",
+    "grade": "lowTaper",
+    "groom": {
+      "growth": "tips",
+      "braids": [
+        0.174,
+        1.55,
+        0.014
+      ],
+      "lights": "9A723F",
+      "band": 3,
+      "width": 0.02,
+      "tail": 0.08,
+      "side": -0.02,
+      "kink": 0.32,
+      "perimeter": 14,
+      "inner": 8,
+      "edge": [
+        0.48,
+        0.61,
+        0.52
+      ]
+    }
+  },
+  "J505653": {
+    "category": "w",
+    "cut": 72,
+    "hair": "251D1B",
+    "grade": "classic",
+    "groom": {
+      "kind": 2,
+      "part": 0.032,
+      "volume": 1.12,
+      "tail": 0.81,
+      "nape": 0.915,
+      "side": 0.62,
+      "width": 0.527,
+      "edge": [
+        0.13,
+        0.37,
+        0.19
+      ],
+      "drape": [
+        0.3,
+        0.02,
+        0.008
+      ],
+      "mantle": 0.036,
+      "band": 1,
+      "curl": 0.92,
+      "rollLift": 0.023,
+      "ringlets": true
+    }
+  },
+  "J583255": {
+    "category": "t",
+    "cut": 99,
+    "hair": "271E1B",
+    "grade": "highFade",
+    "groom": {
+      "growth": "free",
+      "braids": [
+        0.598,
+        1.85,
+        0.012
+      ],
+      "width": -0.22,
+      "tail": 0.47,
+      "side": -0.42,
+      "kink": 0.27,
+      "perimeter": 17,
+      "inner": 10,
+      "edge": [
+        0.46,
+        0.39,
+        0.44
+      ]
+    }
+  },
+  "J910905": {
+    "category": "2",
+    "cut": 57,
+    "hair": "211C1C",
+    "grade": "lowFade",
+    "groom": {
+      "coil": [
+        0.032,
+        1.22,
+        0.007
+      ],
+      "width": -0.22,
+      "side": -0.19,
+      "curl": 0.68,
+      "edge": [
+        0.27,
+        0.28,
+        0.26
+      ]
+    }
+  },
+  "J990144": {
+    "category": "p",
+    "cut": 90,
+    "hair": "191717",
+    "grade": "midFade",
+    "groom": {
+      "growth": "fan",
+      "braids": false,
+      "side": -0.29,
+      "tail": -0.11,
+      "width": -0.12,
+      "edge": [
+        0.44,
+        0.55,
+        0.49
+      ]
+    }
+  },
+  "J1108466": {
+    "category": "p",
+    "cut": 90,
+    "hair": "1C1718",
+    "grade": "lowTaper",
+    "groom": {
+      "growth": "rows",
+      "braids": [
+        0.271,
+        1.08,
+        0.015
+      ],
+      "side": 0.17,
+      "width": 0.18,
+      "tail": 0.22,
+      "edge": [
+        0.23,
+        0.28,
+        0.21
+      ]
+    }
+  },
+  "J1228661": {
+    "category": "2",
+    "cut": 57,
+    "hair": "1D1917",
+    "grade": "lowTaper",
+    "groom": {
+      "coil": [
+        0.043,
+        1.35,
+        0.008
+      ],
+      "width": -0.09,
+      "side": 0.06,
+      "curl": 0.75,
+      "edge": [
+        0.34,
+        0.43,
+        0.32
+      ]
+    }
+  },
+  "J284857": {
+    "category": "w",
+    "cut": 72,
+    "hair": "1C1616",
+    "grade": "classic",
+    "groom": {
+      "kind": 2,
+      "part": 0.015,
+      "volume": 1.19,
+      "tail": 0.9855,
+      "nape": 1.0,
+      "side": 0.83,
+      "width": 0.7054999999999999,
+      "edge": [
+        0.35,
+        0.49,
+        0.39
+      ],
+      "drape": [
+        0.365,
+        0.02,
+        0.008
+      ],
+      "mantle": 0.036,
+      "curl": 0.98,
+      "rollLift": 0.029,
+      "ringlets": true
+    }
+  },
+  "J451276": {
+    "category": "w",
+    "cut": 72,
+    "hair": "271E19",
+    "grade": "classic",
+    "groom": {
+      "kind": 2,
+      "part": 0.002,
+      "volume": 0.87,
+      "tail": 0.7722,
+      "nape": 0.8961,
+      "side": 0.21,
+      "width": 0.1785,
+      "edge": [
+        0.31,
+        0.45,
+        0.34
+      ],
+      "drape": [
+        0.286,
+        0.02,
+        0.008
+      ],
+      "mantle": 0.036,
+      "band": 5,
+      "curl": 0.31,
+      "rollLift": 0.02,
+      "ringlets": true
+    }
+  },
+  "J484547": {
+    "category": "p",
+    "cut": 90,
+    "hair": "171517",
+    "grade": "lowTaper",
+    "groom": {
+      "growth": "rows",
+      "braids": [
+        0.246,
+        0.58,
+        0.018
+      ],
+      "side": 0.21,
+      "width": 0.22,
+      "tail": 0.29,
+      "edge": [
+        0.26,
+        0.43,
+        0.29
+      ]
+    }
+  },
+  "J548254": {
+    "category": "p",
+    "cut": 90,
+    "hair": "201719",
+    "grade": "lowTaper",
+    "groom": {
+      "growth": "rows",
+      "braids": [
+        0.381,
+        2.43,
+        0.015
+      ],
+      "side": -0.09,
+      "tail": 0.22,
+      "edge": [
+        0.41,
+        0.47,
+        0.42
+      ]
+    }
+  },
+  "J711999": {
+    "category": "2",
+    "cut": 57,
+    "hair": "1B1617",
+    "grade": "highFade",
+    "groom": {
+      "coil": [
+        0.058,
+        1.79,
+        0.011
+      ],
+      "width": -0.19,
+      "side": -0.44,
+      "tail": -0.17,
+      "edge": [
+        0.34,
+        0.31,
+        0.28
+      ],
+      "curl": 0.89
+    }
+  },
+  "J811778": {
+    "category": "w",
+    "cut": 72,
+    "hair": "251A18",
+    "grade": "classic",
+    "groom": {
+      "kind": 2,
+      "part": -0.017,
+      "volume": 0.85,
+      "tail": 0.6534,
+      "nape": 0.8367,
+      "side": 0.14,
+      "width": 0.11900000000000001,
+      "edge": [
+        0.21,
+        0.36,
+        0.33
+      ],
+      "drape": [
+        0.242,
+        0.02,
+        0.008
+      ],
+      "mantle": 0.036,
+      "band": 5,
+      "curl": 0.25,
+      "rollLift": 0.018,
+      "ringlets": true
+    }
+  },
+  "J955223": {
+    "category": "b",
+    "cut": 13,
+    "hair": "211C19",
+    "grade": "midFade",
+    "groom": {
+      "growth": "coil",
+      "clip": 2.59,
+      "density": 0.89,
+      "side": -0.37,
+      "width": -0.28,
+      "edge": [
+        0.77,
+        -0.36,
+        0.75
+      ],
+      "tail": -0.22
+    }
+  },
+  "J1008508": {
+    "category": "8",
+    "cut": 73,
+    "hair": "271B16",
+    "grade": "classic",
+    "groom": {
+      "kind": 2,
+      "volume": 1.21,
+      "part": 0.063,
+      "side": 0.52,
+      "width": 0.59,
+      "edge": [
+        0.13,
+        0.09,
+        0.19
+      ],
+      "curl": 0.98,
+      "nape": 0.27,
+      "rollLift": 0.034
+    }
+  },
+  "J1046464": {
+    "category": "w",
+    "cut": 72,
+    "hair": "47291D",
+    "grade": "classic",
+    "groom": {
+      "kind": 2,
+      "part": 0.041,
+      "volume": 1.11,
+      "tail": 0.6345,
+      "nape": 0.82725,
+      "side": 0.56,
+      "width": 0.47600000000000003,
+      "edge": [
+        0.12,
+        0.18,
+        0.15
+      ],
+      "drape": [
+        0.235,
+        0.02,
+        0.008
+      ],
+      "mantle": 0.036,
+      "curl": 0.89,
+      "rollLift": 0.034,
+      "lights": "93583A",
+      "scatter": 0.42,
+      "glaze": 0.46,
+      "ringlets": true
+    }
+  },
+  "J1048118": {
+    "category": "6",
+    "cut": 35,
+    "hair": "1C1718",
+    "grade": "highFade",
+    "groom": {
+      "kind": 6,
+      "volume": 1.21,
+      "comb": 0.13,
+      "side": -0.33,
+      "nape": 0.11,
+      "edge": [
+        0.12,
+        0.16,
+        0.17
+      ],
+      "rollLift": 0.039
+    }
+  },
+  "J1054214": {
+    "category": "9",
+    "cut": 52,
+    "hair": "51301F",
+    "grade": "lowTaper",
+    "groom": {
+      "kind": 4,
+      "part": -0.048,
+      "volume": 1.04,
+      "side": 0.07,
+      "width": 0.18,
+      "edge": [
+        0.4,
+        0.51,
+        0.33
+      ],
+      "nape": 0.28,
+      "rollLift": 0.035
+    }
+  },
+  "J1055358": {
+    "category": "2",
+    "cut": 57,
+    "hair": "694C30",
+    "grade": "midFade",
+    "groom": {
+      "coil": [
+        0.031,
+        1.35,
+        0.003
+      ],
+      "side": -0.24,
+      "width": -0.12,
+      "tail": -0.23,
+      "edge": [
+        0.19,
+        0.24,
+        0.21
+      ]
+    }
+  },
+  "J1075577": {
+    "category": "4",
+    "cut": 74,
+    "hair": "38251D",
+    "grade": "lowTaper",
+    "groom": {
+      "coil": [
+        0.109,
+        1.75,
+        0.013
+      ],
+      "side": 0.29,
+      "width": 0.39,
+      "tail": 0.19,
+      "curl": 0.83,
+      "edge": [
+        0.28,
+        0.39,
+        0.26
+      ],
+      "lights": "6A402C",
+      "scatter": 0.47,
+      "glaze": 0.51
+    }
+  },
+  "J1097139": {
+    "category": "w",
+    "cut": 72,
+    "hair": "181516",
+    "grade": "classic",
+    "groom": {
+      "kind": 2,
+      "part": 0.009,
+      "volume": 1.16,
+      "tail": 0.8019000000000001,
+      "nape": 0.91095,
+      "side": 0.74,
+      "width": 0.629,
+      "edge": [
+        0.43,
+        0.48,
+        0.41
+      ],
+      "drape": [
+        0.297,
+        0.02,
+        0.008
+      ],
+      "mantle": 0.036,
+      "band": 5,
+      "curl": 0.91,
+      "rollLift": 0.031,
+      "ringlets": true
+    }
+  },
+  "J1134199": {
+    "category": "2",
+    "cut": 57,
+    "hair": "1C1718",
+    "grade": "lowFade",
+    "groom": {
+      "coil": [
+        0.033,
+        1.31,
+        0.009
+      ],
+      "side": -0.16,
+      "width": -0.19,
+      "tail": 0.04,
+      "edge": [
+        0.29,
+        0.33,
+        0.32
+      ]
+    }
+  },
+  "J1187640": {
+    "category": "4",
+    "cut": 74,
+    "hair": "1C1718",
+    "grade": "midFade",
+    "groom": {
+      "coil": [
+        0.131,
+        1.85,
+        0.016
+      ],
+      "side": -0.12,
+      "width": 0.57,
+      "tail": 0.11,
+      "curl": 0.94,
+      "edge": [
+        0.12,
+        0.17,
+        0.16
+      ]
+    }
+  },
+  "J1193849": {
+    "category": "t",
+    "cut": 99,
+    "hair": "30211B",
+    "grade": "lowTaper",
+    "groom": {
+      "growth": "tips",
+      "braids": [
+        0.116,
+        0.075,
+        0.018
+      ],
+      "lights": "865E3C",
+      "side": 0.36,
+      "width": 0.33,
+      "tail": 0.22,
+      "edge": [
+        -0.07,
+        -0.18,
+        0.01
+      ],
+      "kink": 1.1,
+      "perimeter": 17,
+      "inner": 17
+    }
+  },
+  "J1194905": {
+    "category": "2",
+    "cut": 57,
+    "hair": "231C1B",
+    "grade": "lowTaper",
+    "groom": {
+      "coil": [
+        0.037,
+        1.3,
+        0.006
+      ],
+      "width": -0.24,
+      "side": -0.14,
+      "tail": 0.01,
+      "edge": [
+        0.23,
+        0.19,
+        0.24
+      ]
+    }
+  },
+  "J1261029": {
+    "category": "w",
+    "cut": 72,
+    "hair": "261B19",
+    "grade": "classic",
+    "groom": {
+      "kind": 2,
+      "part": 0.024,
+      "volume": 1.18,
+      "tail": 0.9315,
+      "nape": 0.97575,
+      "side": 0.76,
+      "width": 0.646,
+      "edge": [
+        0.21,
+        0.41,
+        0.23
+      ],
+      "drape": [
+        0.345,
+        0.02,
+        0.008
+      ],
+      "mantle": 0.036,
+      "band": 3,
+      "curl": 0.94,
+      "rollLift": 0.032,
+      "ringlets": true
+    }
+  },
+  "J1291698": {
+    "category": "w",
+    "cut": 72,
+    "hair": "392B22",
+    "grade": "classic",
+    "groom": {
+      "kind": 2,
+      "part": 0.037,
+      "volume": 1.24,
+      "tail": 0.8478000000000001,
+      "nape": 0.9339000000000001,
+      "side": 0.81,
+      "width": 0.6885,
+      "edge": [
+        -0.11,
+        -0.19,
+        -0.17
+      ],
+      "drape": [
+        0.314,
+        0.02,
+        0.008
+      ],
+      "mantle": 0.036,
+      "curl": 0.99,
+      "rollLift": 0.042,
+      "lights": "816246",
+      "glaze": 0.54,
+      "scatter": 0.57,
+      "ringlets": true
+    }
+  },
+  "J1375227": {
+    "category": "8",
+    "cut": 73,
+    "hair": "51341F",
+    "grade": "midFade",
+    "groom": {
+      "kind": 2,
+      "part": 0.082,
+      "volume": 1.24,
+      "side": -0.19,
+      "width": 0.21,
+      "edge": [
+        0.03,
+        -0.12,
+        0.07
+      ],
+      "curl": 0.82,
+      "nape": 0.17,
+      "rollLift": 0.03,
+      "lights": "AA794C",
+      "glaze": 0.71,
+      "scatter": 0.63
+    }
+  },
+  "J1397296": {
+    "category": "t",
+    "cut": 99,
+    "hair": "161319",
+    "grade": "classic",
+    "groom": {
+      "growth": "free",
+      "braids": [
+        0.434,
+        0.97,
+        0.014
+      ],
+      "width": 0.32,
+      "tail": 0.47,
+      "side": 0.18,
+      "edge": [
+        0.36,
+        0.49,
+        0.26
+      ],
+      "kink": 0.47,
+      "perimeter": 21,
+      "inner": 11
+    }
+  },
+  "J159471": {
+    "category": "p",
+    "cut": 90,
+    "hair": "211815",
+    "grade": "midFade",
+    "groom": {
+      "growth": "fan",
+      "braids": [
+        0.435,
+        1.97,
+        0.012
+      ],
+      "side": -0.31,
+      "width": -0.17,
+      "tail": 0.39,
+      "edge": [
+        0.37,
+        0.39,
+        0.24
+      ]
+    }
+  },
+  "J215616": {
+    "category": "f",
+    "cut": 46,
+    "hair": "473F3D",
+    "grade": "highFade",
+    "groom": {
+      "kind": 5,
+      "comb": -0.96,
+      "lean": -0.69,
+      "tip": 0.087,
+      "volume": 0.94,
+      "nape": 0.081,
+      "edge": [
+        -0.29,
+        -0.18,
+        0.35
+      ],
+      "side": -0.41,
+      "fringe": [
+        -0.33,
+        0.21,
+        0.009
+      ],
+      "lights": "DBD6CC",
+      "scatter": 0.81,
+      "glaze": 0.85
+    }
+  },
+  "J264372": {
+    "category": "7",
+    "cut": 34,
+    "hair": "533823",
+    "grade": "midFade",
+    "groom": {
+      "kind": 3,
+      "part": 0.137,
+      "sweep": [
+        0.44,
+        0.36,
+        0.71
+      ],
+      "side": -0.16,
+      "volume": 0.85,
+      "nape": 0.11,
+      "edge": [
+        0.21,
+        0.28,
+        0.35
+      ],
+      "lights": "956D4A",
+      "glaze": 0.43,
+      "scatter": 0.46
+    }
+  },
+  "J272855": {
+    "category": "b",
+    "cut": 13,
+    "hair": "120F10",
+    "grade": "lowTaper",
+    "groom": {
+      "growth": "coil",
+      "density": 0.97,
+      "clip": 2.35,
+      "side": 0.02,
+      "width": 0.08,
+      "tail": 0.04,
+      "edge": [
+        0.26,
+        0.29,
+        0.26
+      ]
+    }
+  },
+  "J295059": {
+    "category": "7",
+    "cut": 34,
+    "hair": "291B19",
+    "grade": "lowTaper",
+    "groom": {
+      "kind": 3,
+      "part": 0.139,
+      "sweep": [
+        0.52,
+        0.38,
+        0.83
+      ],
+      "volume": 0.96,
+      "nape": 0.19,
+      "edge": [
+        0.32,
+        0.37,
+        0.28
+      ],
+      "side": 0.12,
+      "mirror": true
+    }
+  },
+  "J318219": {
+    "category": "w",
+    "cut": 72,
+    "hair": "241B19",
+    "grade": "classic",
+    "groom": {
+      "kind": 2,
+      "part": 0.014,
+      "volume": 0.92,
+      "tail": 0.6291000000000001,
+      "nape": 0.8245500000000001,
+      "side": 0.19,
+      "width": 0.1615,
+      "edge": [
+        0.18,
+        0.31,
+        0.12
+      ],
+      "drape": [
+        0.233,
+        0.02,
+        0.008
+      ],
+      "mantle": 0.036,
+      "curl": 0.53,
+      "rollLift": 0.024,
+      "ringlets": true
+    }
+  },
+  "J323831": {
+    "category": "6",
+    "cut": 35,
+    "hair": "967854",
+    "grade": "highFade",
+    "groom": {
+      "kind": 6,
+      "volume": 1.19,
+      "side": -0.55,
+      "width": -0.45,
+      "edge": [
+        0.35,
+        0.21,
+        0.37
+      ],
+      "rollLift": 0.039,
+      "nape": 0.078,
+      "comb": 0.13,
+      "lights": "F1E2BE",
+      "scatter": 0.97,
+      "glaze": 0.91
+    }
+  },
+  "J326330": {
+    "category": "9",
+    "cut": 52,
+    "hair": "755036",
+    "grade": "lowTaper",
+    "groom": {
+      "kind": 4,
+      "part": -0.068,
+      "volume": 1.02,
+      "side": 0.19,
+      "width": 0.14,
+      "edge": [
+        0.26,
+        0.34,
+        0.21
+      ],
+      "nape": 0.29,
+      "rollLift": 0.051,
+      "lights": "C8A57B",
+      "glaze": 0.55,
+      "scatter": 0.58
+    }
+  }
+}

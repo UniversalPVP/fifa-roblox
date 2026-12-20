@@ -248,7 +248,7 @@ end
 local function nasolabial(t, pilot)
 	local c = t.contour
 	local flare = math.clamp(t.flare or 1, 0.80, 1.21)
-	local breadth = math.clamp(t.ala, 0.74, 1.4)
+	local breadth = math.clamp(t.ala, 0.74, if t.study and t.study.alarDetail then 1.57 else 1.4)
 	local wing = 0.047 * breadth
 	local fullness = 0.6 + 0.4 * t.full
 	local width = if pilot then 0.057 else 0.049 * (0.62 * c.tipBreadth + 0.38 * breadth)
@@ -261,18 +261,18 @@ local function nasolabial(t, pilot)
 		tipHeight = 0.128 + (t.tip or 0) * 0.68 + slope * 0.41,
 		tipDepth = math.clamp(0.056 * t.projection * t.bridge, 0.036, if pilot then 0.056 else 0.072),
 		wing = wing,
-		wingRadius = 0.021 * flare + 0.003 * breadth,
+		wingRadius = 0.021 * flare + 0.003 * breadth + (if t.study then t.study.alarDetail or 0 else 0),
 		slope = slope,
 		nostrilX = wing * 0.71,
 		nostrilY = -0.159 - slope + 0.12 * (c.septum - 0.019),
-		nostrilRadius = math.min(wing * 0.45, 0.016 * flare),
-		upper = if t.study then math.clamp(top, 0.009, 0.034) else math.clamp(top, 0.011, 0.025),
+		nostrilRadius = math.min(wing * 0.45, 0.016 * flare + (if t.study then t.study.alarDetail or 0 else 0)),
+		upper = if t.study then math.clamp(top, 0.009, t.study.upperLimit or 0.034) else math.clamp(top, 0.011, 0.025),
 		lower = if pilot
 			then 0.030
 			else math.clamp(
 				0.0215 * fullness * (c.lowerLip or 1),
 				if t.study then 0.011 else 0.014,
-				if t.study then 0.042 else 0.029
+				if t.study then t.study.lowerLimit or 0.042 else 0.029
 			),
 		bow = math.clamp(0.0025 * c.lipArch + 0.35 * (t.bow or 0), 0.0015, 0.005),
 		roll = math.clamp(0.0026 + c.projectionLip * 0.13, 0.0026, 0.0048),
@@ -1147,6 +1147,15 @@ local function planes(g, rows, c, t, f)
 						density = math.max(density, link * 0.91)
 						moustacheLink = moustacheLink or link > 0.3
 					end
+				end
+				if t.study and t.study.chinDensity then
+					-- The chin can have a dense goatee even when the sides
+					-- are sparse. Blend on the deformed jaw, below the lips.
+					local centre = (1 - smooth((a - 0.048) / 0.073)) * smooth((-z - 0.078) / 0.052)
+					local flankDensity = t.study.cheekDensity or 1
+					local gain = flankDensity + centre * (t.study.chinDensity - flankDensity)
+					local growth = smooth((-y - 0.159) / 0.048) * centre
+					density = math.clamp(math.max(density, growth * 0.84) * gain, 0, 1)
 				end
 				if join then
 					local grain = math.noise(156 * a, 120 * y, 122 * z + seed)

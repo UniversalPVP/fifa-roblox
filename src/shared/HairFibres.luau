@@ -191,8 +191,13 @@ local function fringe(g, scale, random, uv, center, budget)
 	return count * 8
 end
 
-local function lay(g, scale, seed, fixed, pilot, compact)
+local function lay(g, scale, seed, fixed, pilot, compact, groom)
 	local guides = g.guides or {}
+	-- Keep the direction of the guide under the highlights. A wide,
+	-- randomly tilted translucent strip reads as grey speckle on dark
+	-- hair and can float above the parting on short, laid-down styles.
+	local laid = groom and (groom.growth == "comb" or groom.growth == "tie" or groom.category == "p")
+	local standOff = if laid then 0.41 elseif groom then 0.72 else 1
 	local old = g.project
 	-- A single texture per material, shared by every colour and every head.
 	-- Keep opaque scalp UVs safely inside the top half, even with mipmaps.
@@ -282,8 +287,8 @@ local function lay(g, scale, seed, fixed, pilot, compact)
 				)
 				local wing = (tip or spread) * 0.45 + spread * 0.55
 				tip = wing
-				local drift = (if broad then 0.005 else 0.013) * sin(phase + q * 3.1) * q * q
-				local height = arcHeight * (arc + 0.34 * q ^ 3) * (0.94 + 0.22 * sin(phase + q * 7))
+				local drift = (if broad then 0.005 else 0.013) * sin(phase + q * 3.1) * q * q * standOff
+				local height = arcHeight * (arc + 0.34 * q ^ 3) * (0.94 + 0.22 * sin(phase + q * 7)) * standOff
 					- 0.003 * (1 - q) ^ 7
 				local travel = Vector3.zero
 				if r == #path and not fixed then
@@ -297,14 +302,14 @@ local function lay(g, scale, seed, fixed, pilot, compact)
 						then 0.62
 						elseif compact then 0.54
 						else 0.88)
-					+ travel * (if pilot then 0.56 elseif compact then 0.38 else 0.79)
+					+ travel * (if pilot then 0.56 elseif compact then 0.38 else 0.79) * standOff
 				local dist = across * (scale * wing * (0.78 + arc * 0.22 - 0.18 * q ^ 4))
 				local tone = mid.shade
 				local k = gloss + 0.055 * cos(phase + q * 6) - 0.25 * (1 - q) ^ 3
 				if typeof(tone) == "Color3" then
 					tone = tone:Lerp(
 						if k < 0 then Color3.new() else Color3.new(0.68, 0.55, 0.45),
-						math.abs(k) * (if k < 0 then 1 else 0.39)
+						math.abs(k) * (if k < 0 then 1 elseif laid then 0.24 elseif groom then 0.30 else 0.39)
 					)
 				else
 					tone = clamp(tone * (1 + k), 0.14, 1.33)
@@ -336,6 +341,7 @@ end
 
 function Fibres.finish(g, traits, scale, style, distant)
 	if not distant then
+		local fit = traits and traits.fitHair
 		lay(
 			g,
 			scale,
@@ -345,7 +351,8 @@ function Fibres.finish(g, traits, scale, style, distant)
 			style == 13
 				or (style >= 17 and style <= 32)
 				or (style >= 57 and style <= 65)
-				or (traits and traits.flow and traits.flow.crop)
+				or (traits and traits.flow and traits.flow.crop),
+			if fit and fit.grade and not fit.direct and not fit.pilot and not traits.pilot267 then fit else nil
 		)
 	end
 	local t = traits and traits.tune

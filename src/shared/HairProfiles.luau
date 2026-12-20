@@ -2,6 +2,7 @@
 -- 1 parted waves, 2 loose curl, 3 combed across, 4 lifted parting.
 local measured = require(script.Parent.HairMeasures)
 local clubs = require(script.Parent.HairClubs)
+local reviews = require(script.Parent.PortraitReview)
 local custom = table.freeze({
 	J1002283 = { kind = 1, tint = "241813", nape = 1, volume = 1, part = 0.025 },
 	J1002127 = { kind = 2, nape = 0.93, volume = 1, part = 0.074 },
@@ -33,6 +34,12 @@ local cuts = {
 	l = 103,
 }
 local styles = { m = 1, ["8"] = 2, ["7"] = 3, ["9"] = 4, w = 2, f = 5, ["5"] = 5, ["6"] = 6 }
+local family = {}
+for category, cut in cuts do
+	if category ~= "0" then
+		family[cut] = category
+	end
+end
 -- Additional corrections from the face/profile pass. Keep the measured
 -- roots and handedness when correcting a fringe, a dye or a cropped photo.
 local tailoring = {
@@ -1661,17 +1668,38 @@ end
 local Profiles = {}
 function Profiles.get(id)
 	local raw = measured[id]
-	if not raw then
+	local review = reviews[id]
+	local groom = review and review.groom
+	local requested = review and (review.category or (groom and groom.category))
+	if not raw and not requested then
 		return nil
 	end
+	-- A reviewed portrait without a scalp scan starts with neutral
+	-- landmarks. Do not invent a measured family for unreviewed heads.
+	raw = raw or (requested .. "MMMMMMMMMMMMMMMM")
 	local trim = tailoring[id]
-	local category = (trim and trim.category) or raw:sub(1, 1)
+	local original = (trim and trim.category) or raw:sub(1, 1)
 	local club = clubs[id]
-	if club and club.category ~= category then
-		-- An old cut-specific option (waves, knot, mirrored guides) must
-		-- never survive a new reading of the silhouette.
+	local previous = if club then club.category else original
+	if review and review.cut and not requested and review.cut ~= cuts[previous] then
+		requested = family[review.cut]
+		if not requested then
+			-- A standalone editor style must not inherit a fitted hair mesh.
+			return nil
+		end
+	end
+	local category = requested or previous
+	local direct = custom[id]
+	local tint
+	if category ~= previous then
+		-- Retain measured pigment across a family change, never old plaits,
+		-- fades, waves or mirror guides. Reuse an earlier compatible trim.
+		tint = (club and club.tint) or (trim and trim.tint) or (direct and direct.tint)
+		club = nil
+		direct = nil
+	end
+	if original ~= category then
 		trim = nil
-		category = club.category
 	end
 	local function read(i)
 		return (raw:byte(i + 1) - 77) / 12
@@ -1680,7 +1708,7 @@ function Profiles.get(id)
 	local left, mid, right = read(4), read(5), read(6)
 	local width, side, length = read(7), read(8), read(9)
 	local part, lean, curl = read(10), read(11), read(12)
-	local kind = styles[category]
+	local kind = (groom and groom.kind) or styles[category]
 	local p = {
 		category = category,
 		temples = Vector2.new(read(13), read(14)),
@@ -1715,7 +1743,6 @@ function Profiles.get(id)
 		-- of flesh. Use the fibre pigment and the measured coverage separately.
 		p.density = math.clamp(0.95 + 0.046 * side + 0.052 * width, 0.84, 0.99)
 	end
-	local direct = custom[id]
 	if direct then
 		for field, value in direct do
 			p[field] = value
@@ -1734,7 +1761,22 @@ function Profiles.get(id)
 			p[field] = value
 		end
 	end
+	if groom then
+		for field, value in groom do
+			p[field] = value
+		end
+	end
+	if review then
+		p.cut = review.cut or p.cut
+		p.tint = review.hair or p.tint or tint
+		if review.grade ~= nil then
+			p.grade = review.grade
+		end
+	end
 	finish(p)
+	if review and review.grade == false then
+		p.grade = nil
+	end
 	return table.freeze(p)
 end
 return table.freeze(Profiles)

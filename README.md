@@ -2,6 +2,14 @@
 
 Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en passant d’un footballeur à l’autre depuis une caméra télévisée. L’ordinateur anime les autres joueurs. Les 128 clubs fictifs et 16 sélections partagent quatre architectures de stade. Le centre des Rives accueille les entraînements.
 
+## Portraits et coiffures · 2.72.0
+
+Le jeu charge les retouches par identifiant depuis `src/shared/PortraitReview.luau`. Un joueur convoqué en sélection retrouve ses réglages de club. Le créateur de carrière reste indépendant. William Gomes, J1004725, conserve les valeurs de la version 2.71. Les photographies et les noms de référence restent sur le poste de travail.
+
+Pour la revue locale, ouvrir `build/QA272/Comparatifs.html`. La navigation permet de confronter la photographie principale à deux captures Studio et de parcourir cinq angles. Le curseur de superposition fonctionne de face quand les yeux ont été repérés. Le bouton de contrôle des écarts parcourt les reculs de silhouette mesurés. Un score de silhouette ne mesure ni la coiffure entière ni la ressemblance du visage.
+
+Le fichier `build/QA272/Suivi/suivi.csv` distingue les photographies relues, les modifications des paramètres effectifs, les planches capturées, les observations et les contrôles en match. Les observations concernent la passe indiquée au moment du contrôle. Voir [le protocole de reprise](scripts/portraits/REPRISE-272.md) avant de produire un autre lot.
+
 ## Visages des effectifs · 2.71.0
 
 Les deux clubs retenus dans chacun des 16 pays et les 16 sélections disposent de portraits individuels pour leurs 26 places, réservistes compris. Les joueurs présents à la fois en club et en sélection conservent le même visage. Les 1 248 places correspondent à 1 116 joueurs distincts. Les 88 premiers réglages restent en place. Parmi les 1 028 autres joueurs, 981 ont une référence photo, 38 une apparence provisoire faute de photo et 9 une création originale du centre de formation.

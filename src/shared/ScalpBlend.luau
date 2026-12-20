@@ -73,6 +73,8 @@ function Blend.roots(p)
 		low, span = -0.023, 0.084
 	end
 	local nape = math.clamp(p.tail, -1, 1) * 0.041
+	local fibre = p.fibre
+	local forehead = p.forehead
 	local flank = math.clamp(p.side + 0.72 * sides, -1, 1)
 	local cache, count = {}, 0
 	return function(a)
@@ -140,7 +142,33 @@ function Blend.roots(p)
 			- 0.019 * abs(s)
 			+ 0.017 * bell((abs(part) - 0.61) / 0.17)
 			- 0.007 * bell(part / 0.21)
-		if p.clip then
+		if p.growth == "coil" or p.growth == "shave" then
+			-- A natural short growth follows the round of the forehead.
+			-- A guard length alone used to force a level clipper line here.
+			local shave = p.growth == "shave"
+			local bias = p.edge.Y + (rim - p.edge.Y) * ramp(abs(s) / 0.88)
+			fore = (if shave then 0.234 else 0.247)
+				+ 0.042 * bias
+				- (if shave then 0.091 else 0.111) * s * s
+				+ 0.004 * sin(7 * a + seed)
+			width += if shave then 0.074 + 0.067 * occ else 0.019 * (1 - 0.4 * occ)
+		elseif p.growth == "tie" or p.growth == "comb" then
+			local tied = p.growth == "tie"
+			local seam = s + p.part * 3.8
+			local arc = p.edge.Y + (rim - p.edge.Y) * abs(s)
+			fore = (if tied then 0.207 else 0.185)
+				+ 0.035 * arc
+				- (if tied then 0.087 else 0.025) * s * s
+				+ 0.009 * bell(seam / 0.11)
+				- 0.004 * cos(7 * a + seed)
+			if tied then
+				-- Keep the dark bridge all the way behind the ear.
+				floor -= 0.018 * side
+				width *= 0.69
+			elseif p.rollLift then
+				fore += p.rollLift * (0.93 - 1.65 * s * s)
+			end
+		elseif p.clip then
 			-- A close line-up follows the hairline, with a much straighter
 			-- front than the swept cuts and recession confined to each corner.
 			fore = 0.187
@@ -176,8 +204,23 @@ function Blend.roots(p)
 			+ 0.0022 * sin(39 * a + seed)
 			+ 0.0015 * sin(71 * a - 1.6 * seed)
 		local edgeNoise = if lineType == 2 then 1 - 0.74 * brow else 1
+		if fibre then
+			-- The face mesh, sideburns and longer strands sample this same
+			-- boundary. Broaden a graded temple around its midpoint rather
+			-- than pushing the bottom into the ear or raising the hairline.
+			local delta = width * fibre.Z * (0.13 * ear + 0.19 * temple)
+			width += delta
+			floor -= delta * 0.45
+			local outer = if s > 0 then forehead.X else forehead.Z
+			local arc = forehead.Y + (outer - forehead.Y) * ramp(abs(s) / 0.74)
+			fore += 0.016 * arc * (if lineType == 2 then 0.4 else 1)
+			edgeNoise *= 1 + 0.39 * fibre.X
+		end
 		local line = math.clamp(floor + (fore - floor) * brow + jitter * edgeNoise, -0.191, 0.291)
 		local frontWidth = if lineType == 2 then 0.032 else 0.043 + 0.005 * sin(8 * a + seed)
+		if p.growth == "shave" then
+			frontWidth += 0.039
+		end
 		local fade = math.clamp(width + (frontWidth - width) * brow, 0.024, 0.358 - line)
 		if count < 144 then
 			cache[a] = { line, fade }
@@ -349,6 +392,38 @@ local function edgeStrokes(g, traits, scale, color, point, fit)
 	Blend.cropBorder(g, traits, color, point or place, track, count)
 end
 
+-- A small curved clump with both ends returning to the head. Its base and
+-- normal come from the same triangles that receive the clipped pigment.
+local function coil(g, scale, h, normal, direction, size, pigment, phase)
+	local lateral = normal:Cross(direction)
+	local side = if sin(phase) < 0 then -1 else 1
+	local arc = 2.4 + 0.9 * cos(phase)
+	local l, r
+	for j = 0, 4 do
+		local t = j / 4
+		local lift = sin(pi * t)
+		local sweep = side * arc * t
+		local span = (lateral * cos(sweep) - direction * sin(sweep)) * size * (0.046 + 0.13 * lift)
+		local pos = h
+			+ (
+					direction * (0.49 * sin(sweep) * side)
+					+ lateral * (0.49 * (1 - cos(sweep)) * side)
+					+ normal * (lift * 0.35 - 0.066)
+				)
+				* size
+		local ink = pigment:Lerp(Color3.fromRGB(66, 59, 52), lift * (0.07 + 0.045 * cos(phase + 2 * t)))
+		local a = g:point((pos - span) * scale, ink)
+		local b = g:point((pos + span) * scale, ink)
+		if l then
+			g:face(l, a, r, "fiber")
+			g:face(r, a, b, "fiber")
+		end
+		g.points[a].normal, g.points[b].normal = normal * 12, normal * 12
+		g.points[a].hairWeight, g.points[b].hairWeight = 0, 0
+		l, r = a, b
+	end
+end
+
 -- One triangle per tapered hair. The base penetrates the skin slightly,
 -- and the free end is a single vertex. No separate parts or alpha sheets.
 -- A shaved or clippered head uses the pigment already painted on the skin.
@@ -357,15 +432,39 @@ end
 function Blend.stubble(g, traits, scale, color, distant)
 	local p = traits.fitHair
 	local shaved = p.category == "0"
+	local cropped = p.growth == "coil"
+	local sparse = p.growth == "shave"
 	local shell = if distant then nil else traits.scalpShell
 	local seed = p.phase
 	local rng = Random.new(1087 + math.floor(seed * 649))
 	local warp = g.warp
 	if shell then
+		if (cropped or sparse) and shell[#shell][0] == 0.39 then
+			-- The shared skin cache stops below the apex, which is hidden
+			-- under ordinary locks. Reproduce the final two skull rings just
+			-- for stubble, without mutating that cache or cloning the head.
+			local cols = #shell[#shell]
+			shell = table.clone(shell)
+			for _, y in { 0.402, 0.410 } do
+				local row = table.create(cols)
+				row[0] = y
+				for j = 1, cols do
+					local a = (j - 1) * 2 * pi / cols
+					local h = Geometry.skull(traits, y, a - 0.61 * sin(a))
+					row[j] = if warp then warp(h * scale) / scale else h
+				end
+				table.insert(shell, row)
+			end
+		end
 		g.warp = nil
 	end
 	local skin = traits.complexion
-	local total = if distant then 144 elseif shaved then 860 else 6810
+	local total = if distant
+		then 144
+		elseif shaved then 860
+		elseif cropped then 5400
+		elseif sparse then 7100
+		else 6810
 	local lo = if shell then shell[1][0] else 0.058
 	local hi = if shell then shell[#shell][0] else 0.385
 	for i = 1, total do
@@ -377,7 +476,13 @@ function Blend.stubble(g, traits, scale, color, distant)
 			continue
 		end
 		local q = rng:NextNumber()
-		if not shaved and i % 4 == 0 then
+		if sparse then
+			-- A shaved head should not have a dark band behind the ears.
+			-- Move the extra fibres used for the fade onto the crown.
+			if i % 3 == 0 then
+				q = 0.57 + 0.43 * q
+			end
+		elseif not shaved and i % 4 == 0 then
 			q *= math.min(1, 1.22 * band / math.max(0.01, top - base))
 		end
 		local y = base + (top - base) * q
@@ -411,6 +516,26 @@ function Blend.stubble(g, traits, scale, color, distant)
 			span *= 1 + 0.36 * cap * (p.clip - 1)
 			pigment *= 1 + 0.083 * cap * patch
 		end
+		if sparse then
+			-- Let a low density control scalp coverage, not the darkness of
+			-- every individual hair. Short dark tips remain on exposed skin.
+			local cap = ramp((y - 0.009) / 0.26)
+			size *= 0.54 + 0.85 * cap
+			span *= 0.69 + 1.48 * cap
+			pigment = fade * (0.54 + 0.46 * cap) * rng:NextNumber(0.82, 1)
+		elseif cropped then
+			if not distant and i % 3 == 1 and fade > 0.21 then
+				local radius = (0.42 + 0.40 * ramp((y - 0.058) / 0.27)) * size
+				local tone = skin:Lerp(color, math.min(1, fade * 1.22))
+				if p.lights then
+					tone = tone:Lerp(p.lights, ramp((y - 0.157) / 0.21) * (0.74 + 0.25 * sin(i * 3.79)))
+				end
+				coil(g, scale, h, normal, tangent, radius, tone, seed + i * 4.13)
+				continue
+			end
+			size *= 0.63
+			span *= 1.31
+		end
 		if p.waves then
 			-- Vary root length and value along arcs on the same skin, without
 			-- adding a dark rim at the boundary of a second scalp surface.
@@ -424,6 +549,9 @@ function Blend.stubble(g, traits, scale, color, distant)
 			color,
 			if shaved then 0.27 * fade else math.clamp(pigment + rng:NextNumber(-0.06, 0.1), 0, 1)
 		)
+		if cropped and p.lights then
+			shade = shade:Lerp(p.lights, ramp((y - 0.141) / 0.215) * fade * (0.55 + 0.40 * sin(i * 2.84)))
+		end
 		local foot = h - normal * (if shell then 0.00018 else 0.0024)
 		local tip = h + tangent * size + normal * (0.00058 + 0.34 * size)
 		local l, r = g:point((foot - span) * scale, shade), g:point((foot + span) * scale, shade)
@@ -458,6 +586,10 @@ function Blend.follicles(g, traits, scale, color, point, quota)
 	local trim = if p.tune then p.tune.sides or 0 else 0
 	local buzz = p.category == "b"
 	local comb = p.comb or (if p.mirror then -0.45 else 0.45)
+	local grain = p.fibre
+	if grain and not p.comb then
+		comb += 0.47 * grain.Y
+	end
 	local fringe = p.crop or p.category == "f" or p.kind == 2 or p.kind == 5
 	local rng = Random.new(math.floor(7721 * seed) + 91)
 	local function unit()
@@ -522,6 +654,9 @@ function Blend.follicles(g, traits, scale, color, point, quota)
 		local across = normal:Cross(rise)
 		local growth = if buzz then 0.42 else 1 + 0.23 * trim * (1 - front)
 		local length = if overlap then 0.009 + 0.007 * unit() + 0.002 * tuft else 0.002 + 0.014 * density ^ 2
+		if grain then
+			length *= 1 + 0.24 * grain.X * tuft + 0.11 * grain.Z * (1 - front)
+		end
 		length = math.min(length * growth, 0.006 + 0.85 * band * density)
 		local half = (if overlap then 0.00094 else 0.00029 + 0.00059 * density) * (0.61 + 0.65 * unit())
 		if shell or p.pilot then
