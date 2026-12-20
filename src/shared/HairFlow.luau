@@ -4,6 +4,7 @@
 local Geometry = require(script.Parent.FootballerFaceGeometry)
 local Blend = require(script.Parent.ScalpBlend)
 local Crop = require(script.Parent.CroppedWaves)
+local Sections = require(script.Parent.HairSections)
 local Flow = {}
 local v = Vector3.new
 local sin, cos, abs, pi = math.sin, math.cos, math.abs, math.pi
@@ -430,6 +431,8 @@ function Flow.build(g, scale, far, traits, color)
 	end
 
 	local roots = traits.hairRoots or Flow.roots(p)
+	local section = p.section
+	local surface = section and Sections.surface(section, traits, roots, Geometry.skull)
 	local rows, cols = if far then 6 else 15, if far then 24 else 60
 	local prev
 	local waved = k == 1 or k == 2
@@ -439,6 +442,12 @@ function Flow.build(g, scale, far, traits, color)
 		local ring = table.create(cols)
 		for j = 0, cols - 1 do
 			local a = 2 * pi * j / cols
+			if surface then
+				local x, value = surface(a, t)
+				local shade = tones[math.clamp(math.round(value), 1, 26)]
+				ring[j + 1] = point(x, shade, 0.1 + 0.8 * j / cols, t)
+				continue
+			end
 			local c, s = cos(a), sin(a)
 			local bottom, band = roots(a)
 			local front = math.max(c, 0)
@@ -533,13 +542,14 @@ function Flow.build(g, scale, far, traits, color)
 	local serial = 0
 	local function lock(path, width, offset, accent, fine, close)
 		serial += 1
-		local steps = if far
+		local steps = if far and section then 4
+			elseif far
 			then 5
 			elseif fine and offset == 0 then 20
 			elseif fine then 10
 			elseif loose then 15
 			else 14
-		local n = if fine then 1 elseif close and not far then 4 else 2
+		local n = if fine or (section and far) then 1 elseif close and not far and not section then 4 else 2
 		local track = if not far and not fine then {} else nil
 		local phase = seed + serial * 3.721
 		local u0 = 0.15 + 0.69 * ((serial * 0.61803) % 1)
@@ -552,6 +562,13 @@ function Flow.build(g, scale, far, traits, color)
 			local endPoint = path[#path]
 			local field = math.noise(11 * endPoint.X, 15 * endPoint.Y + seed, 8 * endPoint.Z)
 			highlight = p.glaze * smooth((field + (p.scatter or 0.56) - 0.30) * 2.4)
+			if section then
+				highlight = p.glaze * math.clamp(0.58 + field * 0.51 + 0.26 * cos(phase), 0.13, 1)
+				-- The tips catching light are on top, not down at the
+				-- sideburns. Avoid drawing a bright line across a taper.
+				local mid = path[math.ceil(#path / 2)]
+				highlight *= 0.19 + 0.81 * smooth((math.max(endPoint.Y, mid.Y) - 0.128) / 0.19)
+			end
 		end
 		-- Split locks share the root and separate over the roll. They
 		-- finish at different stations along the same authored curve.
@@ -575,7 +592,9 @@ function Flow.build(g, scale, far, traits, color)
 			-- Change the taper and the distance from the parent guide
 			-- independently. Fine tips have to split before the last ring.
 			local release = (if k == 5 then 0.50 else 0.41) + 0.12 * cos(phase)
-			if fitted and close then
+			if section then
+				release = (if section.form == "crop" then 0.48 else 0.70) + 0.094 * sin(phase)
+			elseif fitted and close then
 				release = 0.74 + 0.06 * cos(phase)
 			elseif loose and not fine then
 				release = 0.76 + 0.05 * sin(phase)
@@ -616,7 +635,12 @@ function Flow.build(g, scale, far, traits, color)
 				local pt = pos + (axis * u + up * rib) * baseWidth
 				if highlight and highlight > 0 then
 					local shade = tones[math.clamp(math.round(light), 0, 36)]
-					light = shade:Lerp(p.lights, highlight * smooth((t - 0.19) / 0.55) * (1 - 0.26 * u * u))
+					local weight = smooth((t - 0.19) / 0.55) * (1 - 0.26 * u * u)
+					if section then
+						local wave = 0.72 + 0.28 * sin(t * 11.3 + phase + 1.8 * u)
+						weight = smooth((t - 0.10) / 0.50) * (1 - 0.45 * u * u) * wave
+					end
+					light = shade:Lerp(p.lights, highlight * weight)
 				end
 				if fine and not far then
 					pt += axis * (0.0025 * math.sin(8 * t + phase) * d)
@@ -669,6 +693,14 @@ function Flow.build(g, scale, far, traits, color)
 				pt.normal = radial:Lerp(facing, if fine then 0.39 else 0.55) * 9
 			end
 		end
+	end
+
+	if surface then
+		Sections.build(section, surface, lock, far, seed, g, point)
+		if not far then
+			Blend.follicles(g, traits, scale, color, point, 1440)
+		end
+		return
 	end
 
 	if fitted then
@@ -750,9 +782,9 @@ function Flow.build(g, scale, far, traits, color)
 			local base = Geometry.skull(traits, anchorY, pi)
 			local tilt = 1.15 * smooth((anchorY - 0.15) / 0.26)
 			local co, si = cos(tilt), sin(tilt)
-			local size = math.clamp(p.tieSize or 1, 0.8, 2.25)
+			local size = if p.looseTail then 1.33 else math.clamp(p.tieSize or 1, 0.8, 2.25)
 			local coil = math.clamp(p.tieCurl or 0, 0, 1)
-			local count = if far then 7 else 18
+			local count = if far then 7 elseif p.looseTail then 12 else 18
 			for i = 1, count do
 				local path = {}
 				local az = i * 2 * pi / count
@@ -770,6 +802,9 @@ function Flow.build(g, scale, far, traits, color)
 					path[j + 1] = base + v(radius * cos(angle), cross * co + reach * si, reach * co - cross * si)
 				end
 				lock(path, if far then 0.042 else 0.024, 0, 17.1 + 1.7 * sin(az), false, true)
+			end
+			if p.looseTail then
+				Sections.tail(base, lock, far, seed, g, point)
 			end
 		end
 		if p.backFlow then

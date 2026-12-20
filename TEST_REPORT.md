@@ -1,5 +1,28 @@
 # Rapport de tests
 
+## Version 2.73.0 · Implantation et volume des cheveux
+
+### Choix des portraits
+
+Les seize premiers cas de `build/QA272/Volumes/priorites.csv` ont été repris dans leur ordre d’origine, puis J351749 pour son attache. Le classement mesure le recul de la silhouette capillaire de face entre les versions précédentes. Il ne permet pas de classer la ressemblance générale des visages. Le témoin J1004725 reste inchangé. Les photos de référence restent sur le poste de travail.
+
+### Corrections et contrôles
+
+- Les boucles ne suivent plus une frange unique sur les profils concernés. La hauteur, la raie, les retours sur le front, la direction et les pointes dépendent du portrait. La teinte des racines est distincte des reflets. La nuque des cheveux longs et l’attache ont une surface intérieure. Les mèches à côté des oreilles de J999127 avaient des faces invisibles en vue rasante. Le second contrôle de face et de trois quarts montre une ligne continue après fermeture des brins exposés.
+- L’essai du maillage distant a révélé une référence à des coordonnées de texture absentes sur la nuque et l’attache. Le niveau distant utilise désormais la couleur des sommets sur ces surfaces. Le test hors Studio vérifie également les coordonnées des surfaces texturées. Les 18 portraits ont passé le contrôle des deux niveaux, soit 36 maillages capillaires.
+- Comparaison des valeurs résolues des 3 967 identifiants avant et après. Les 3 950 autres fiches restent identiques. Les 17 retouches conservent les traits du visage. La couleur de la pilosité faciale suit celle des cheveux sur 13 profils. Le dégradé de J1005835 utilise désormais la carte de cuir chevelu adaptée. Aucun changement de sauvegarde, de composition ou de simulation.
+- Compilation Luau et analyse Selene des trois modules et des trois scripts Studio modifiés ou créés. Constructions Rojo du jeu et de la galerie. Captures Studio de face, trois quarts, deux profils et dos des 18 portraits dans les deux versions, à cadrage constant. Inspection des trois enregistrements à plusieurs instants. Les vidéos sont des rotations de galerie avec variation d’éclairage.
+- Sur les 17 coiffures dans Studio, la médiane des triangles de près, fibres comprises, passe de 19 452 à 19 417 avec un maximum de 19 750. De loin, le total médian visage et cheveux passe de 1 872 à 1 624. Ce sont des comptes de triangles et non un gain de fréquence d’affichage mesuré.
+- Dans Studio, `tests/studio-portrait-sections.luau` a chargé les 17 coiffures et le témoin depuis leurs fiches réelles. Deux séquences hors terrain à pas simulés de 30 puis 60 Hz ont imposé accélération, rotation et freinage à chaque tête. Les 18 coiffures ont bougé. Sur 1 656 étapes, aucune racine mobile, aucune divergence des transformations des fibres et aucun dépassement des bornes de déplacement et de rotation.
+- 16 des 166 planches d’effectifs ont été recapturées dans Studio, soit 384 portraits. Contrôle automatique de présence dans leurs 1 920 cases. Les 150 autres planches reprennent les images de 2.72. Le dossier et le ZIP ont été remplacés après vérification des 182 fichiers et du décodage des trois vidéos. La galerie privée charge les 18 références locales et change d’angle. Le dossier d’envoi exclut les photographies et les identités de référence.
+- Match rapide lancé depuis le menu d’une copie locale avec introduction déjà validée pour ce profil de test. Rétablissement du réglage initial après le test. L’affiche par défaut ne contient aucun des 17 portraits. Trois fenêtres de huit secondes sur 22 acteurs ont donné 107,1, 137,4 et 106,2 images/s sur ce poste Studio. Temps de rendu au 95e centile de 18,03, 8,74 et 20,92 ms. Aucun basculement partiel des niveaux de détail sur 2 809 images, 18 changements observés. Pas de comparaison de performance directe avant et après sur les mêmes équipes retouchées.
+- Une tentative supplémentaire a été interrompue par l’assertion « Fibres non chargées » du contrôle local. Lors de la répétition instrumentée, sur 19 acteurs dotés de fibres, jusqu’à huit étaient masqués localement en même temps que leur coiffure et leur visage. Tous sont redevenus visibles. Ce comportement est compatible avec le masquage du replay. La cause exacte au premier instant n’a pas été enregistrée. Aucun autre message d’erreur dans la console du match.
+- Vérification distincte des titulaires et remplaçants après le test en match. Création hors terrain avec `FootballerModel.new` à partir des données réelles. 16 des 17 portraits ont une affectation et ont chargé le bon identifiant sans modèle de secours. J1346738 est présent au catalogue sans affectation. Aucune équipe n’a été modifiée pour ce test.
+
+### Limites et reprise
+
+Le volume de J351749 reste plus compact que sur la photo. Les mèches latérales de J999127 sont encore épaisses, la boucle devant le front de J1346738 paraît trop régulière et certains blonds restent trop dorés. Les photos de face ne permettent pas de vérifier exactement le dos des coupes. Pas de nouvelle validation sur mobile ni de match intégral. Les tests de mouvement ne démontrent pas l’absence de tout chevauchement en cinématique. La prochaine entrée de la liste de priorités initiale est J372267.
+
 ## Version 2.72.0 · Portraits et coiffures · 20 et 21 décembre 2026
 
 **Version de travail.** Cette passe couvre les 3 967 identifiants du catalogue. Les 3 744 affectations actives ne sont pas toutes uniques. Sur les 3 566 joueurs associés à une ou plusieurs photographies, les 4 095 fichiers ont une empreinte et une note de lecture. Les 401 autres restent sans référence. Le témoin J1004725 a conservé ses réglages. Les données de carrière et les commandes ne changent pas.

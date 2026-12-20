@@ -58,6 +58,9 @@ local function run(uid,far,t,hue,style,dir)
  for _,face in g.faces do for j=1,3 do
  local pt=g.points[face[j]]
  assert(pt,"index")
+  if far and face[4] then
+   assert(g.project and g.project(pt.p,face[4]),"far mesh requested a missing UV")
+  end
  if g.project and not far then local tex=g.project(pt.p,face[4]);assert(tex and tex.Magnitude<2,"uv") uv+=1 end
  end end
  local p=t.fitHair or {}

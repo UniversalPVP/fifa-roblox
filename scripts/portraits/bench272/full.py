@@ -14,7 +14,7 @@ trace=(out.parent/'Trace/apres.luau').read_text(encoding='utf-8-sig')
 pre+='\n'+trace[trace.index('function Color3.fromHex'):trace.index('function Color3:Lerp')]
 pre+='\nP.AthletePose={HeadOffset={Position=v.new(0,.269,-.065)}}\nP.PortraitData={} P.RosterData={}\n'
 modules=re.findall('^script.Parent(.+?)=\\(function\\(\\)',trace,re.M)
-modules+=['["'+m+'"]' for m in 'GarmentMesh ScalpBlend HairFibres CroppedWaves HairFlow PortraitHair HairMotion FootballerHair'.split()]
+modules+=['["'+m+'"]' for m in 'GarmentMesh ScalpBlend HairFibres CroppedWaves HairSections HairFlow PortraitHair HairMotion FootballerHair'.split()]
 digests={}
 for m in modules:
     key='/'.join(re.findall('"([^"]+)"',m))

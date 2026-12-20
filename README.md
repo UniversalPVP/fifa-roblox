@@ -2,6 +2,14 @@
 
 Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en passant d’un footballeur à l’autre depuis une caméra télévisée. L’ordinateur anime les autres joueurs. Les 128 clubs fictifs et 16 sélections partagent quatre architectures de stade. Le centre des Rives accueille les entraînements.
 
+## Coiffures · 2.73.0
+
+Pour examiner les portraits, ouvrir `build/QA273/Comparatifs.html` sur le poste qui contient les photos. Le sélecteur change l’angle des deux rendus Studio ensemble. L’ordre reprend les seize premiers reculs de silhouette de `build/QA272/Volumes/priorites.csv`, puis J351749 et le témoin J1004725. Pour partager les captures seules, décompresser `build/PLEIN-AXE-Captures.zip` et ouvrir `A-LIRE.html`.
+
+Les réglages par portrait se trouvent dans `PortraitReview.luau`. `HairSections.luau` guide les mèches sur le cuir chevelu, avec un tracé commun aux deux niveaux de détail. Vérifier les changements dans la galerie avec `tests/studio-portrait-batches.luau` et la tenue des racines avec `tests/studio-portrait-sections.luau`. Après export local des planches et des rotations dans `build/QA273`, `scripts/portraits/coiffures273.py` produit le comparatif et une archive séparée sans les photos.
+
+Pour reprendre, vérifier les volumes de face et les reflets des nouvelles mèches en lumière de stade, puis poursuivre la liste de la version 2.72 à partir de J372267. Le classement initial ne tient pas compte des retouches de cette version.
+
 ## Portraits et coiffures · 2.72.0
 
 Le jeu charge les retouches par identifiant depuis `src/shared/PortraitReview.luau`. Un joueur convoqué en sélection retrouve ses réglages de club. Le créateur de carrière reste indépendant. William Gomes, J1004725, conserve les valeurs de la version 2.71. Les photographies et les noms de référence restent sur le poste de travail.

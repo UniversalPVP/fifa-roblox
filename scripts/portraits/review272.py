@@ -117,7 +117,10 @@ def lua(v, key=""):
 
 def generate():
     prior = SOURCE.read_text("utf8").split(MARK)[0].split("return table.freeze(corrections)")[0].rstrip()
-    authored = set(re.findall(r'(?:^|\n)\s*(?:\["|)([SJ]\d+(?:-\d+)?)(?:"\]|)\s*=\s*\{', prior))
+    sculptures = prior.partition("local sections = {")[0]
+    # Hair sections layer onto measured faces. Only the original full
+    # sculptures skip automatic contour measurements.
+    authored = set(re.findall(r'(?:^|\n)\s*(?:\["|)([SJ]\d+(?:-\d+)?)(?:"\]|)\s*=\s*\{', sculptures))
     assert len(authored) >= 8 and PILOT not in authored
     inventory = read("build/QA269/Inventaire.json")
     audit = read("build/QA263/photo_audit.json")
@@ -200,7 +203,7 @@ local cache = {}
 local function unpackReview(_, uid)
 	local data = packed[uid]
 	if not data then
-		return hand[uid]
+		return comb(hand[uid], uid)
 	end
 	if cache[uid] then
 		return cache[uid]
@@ -225,7 +228,7 @@ local function unpackReview(_, uid)
 		g.loft = read(23) / 50
 		row.groom = g
 	end
-	cache[uid] = table.freeze(row)
+	cache[uid] = table.freeze(comb(row, uid))
 	return row
 end
 return table.freeze(setmetatable(corrections, { __index = unpackReview }))
