@@ -41,8 +41,12 @@ for cut = 1, 120 do
 	)
 	local material = hair:FindFirstChildOfClass("SurfaceAppearance")
 	assert(
-		not material
-			and hair.TextureContent ~= Content.none
+		material
+			and material.AlphaMode == Enum.AlphaMode.Overlay
+			and material.ColorMapContent ~= Content.none
+			and material.NormalMapContent ~= Content.none
+			and material.RoughnessMapContent ~= Content.none
+			and hair.TextureContent == Content.none
 			and hair:GetAttribute("HairFibers")
 			and hair.Material == Enum.Material.Fabric,
 		"Base " .. cut
@@ -52,7 +56,7 @@ for cut = 1, 120 do
 		local effect = c:FindFirstChildOfClass("SurfaceAppearance")
 		assert(
 			effect
-				and effect.ColorMapContent == hair.TextureContent
+				and effect.ColorMapContent == material.ColorMapContent
 				and effect.AlphaMode == Enum.AlphaMode.Transparency
 				and effect.RoughnessMapContent ~= Content.none
 				and effect.Color == c.Color
@@ -61,7 +65,7 @@ for cut = 1, 120 do
 		)
 		results.combs += 1
 	end
-	local sheet = hair.TextureContent.Object
+	local sheet = material.ColorMapContent.Object
 	assert(sheet and sheet:IsA("EditableImage") and sheet.Size.X >= 512, "Découpe " .. cut)
 	local half = sheet.Size.Y / 2
 	local x = sheet.Size.X
@@ -70,14 +74,14 @@ for cut = 1, 120 do
 	for block = 0, 7 do
 		local dark, clear = false, false
 		for u = x * block / 8, x * (block + 1) / 8 - 1 do
-			assert(buffer.readu8(opaque, u * 4 + 3) == 255, "Cuir chevelu percé")
+			assert(buffer.readu8(opaque, u * 4 + 3) < 255, "Pigment du cuir chevelu masqué")
 			local alpha = buffer.readu8(sample, u * 4 + 3)
 			dark = dark or alpha >= 170
 			clear = clear or alpha <= 30
 		end
 		assert(dark and clear, "Découpe de fibre absente")
 	end
-	if hair:GetAttribute("HairFibers") == -3 then
+	if sheet.Size == Vector2.new(1024, 448) then
 		results.atlas += 1
 	end
 	results.max =

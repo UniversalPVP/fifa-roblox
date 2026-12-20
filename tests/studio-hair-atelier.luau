@@ -81,14 +81,16 @@ local function build(style, design)
 		end
 		assert(model:GetAttribute("HairStyle") == style and not model:GetAttribute("PortraitKey"), "Carrière")
 		local skin = head["Visage sculpté"]
-		while not skin:GetAttribute("Complexion") and os.clock() - start < 10 do
+		while not skin:GetAttribute("MicroNormal") and os.clock() - start < 10 do
 			task.wait()
 		end
 		assert(
 			skin:GetAttribute("CareerScalp")
-				and skin.TextureContent ~= Content.none
-				and not skin:FindFirstChildOfClass("SurfaceAppearance")
-				and skin.Material == Enum.Material.Fabric,
+				and skin.TextureContent == Content.none
+				and skin:GetAttribute("MicroNormal")
+				and skin:GetAttribute("PigmentOverlay")
+				and skin:GetAttribute("SkinRelief")
+				and skin:FindFirstChildOfClass("SurfaceAppearance").AlphaMode == Enum.AlphaMode.Overlay,
 			"Dégradé caché par la texture du visage"
 		)
 		return {

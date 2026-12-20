@@ -84,6 +84,13 @@ local function strand(g, scale, ink, path, steps, flat, tone, gold)
 			return p * scale, shade
 		end)
 		if track then
+			Fibres.trace(
+				g,
+				ring,
+				u,
+				0.12 + ((if g.guides then #g.guides else 0) * 0.618 % 1) * 0.76,
+				0.004 + widths[k]
+			)
 			table.insert(track, { ring[1], ring[2], ring[3] })
 			for _, index in ring do
 				g.points[index].hairWeight = u * u
@@ -190,6 +197,7 @@ local function sweep(g, scale, ink, cap, style)
 					g:face(previous[j + 1], row[j], row[j + 1], "fiber")
 				end
 			end
+			Fibres.trace(g, row, t, 0.12 + (i * 0.618 % 1) * 0.76, 0.004 + width)
 			previous = row
 			table.insert(track, row)
 		end
@@ -257,16 +265,35 @@ local function tie(g, scale, ink, far)
 		previous = ring
 	end
 	g:cap(previous, true)
-	local count = if far then 5 else 20
+	-- A tapered core keeps the locks together in side view. Its axis
+	-- stays behind the nape, then sweeps around the outside of the neck.
+	local function path(t)
+		return v(0.165 * smooth((t - 0.17) / 0.82), 0.113 - 0.374 * t, 0.472 + 0.060 * sin(pi * t) - 0.124 * t ^ 2)
+	end
+	local last
+	local segments = if far then 6 else 13
+	for i = 0, segments do
+		local t = i / segments
+		local r = (0.045 + 0.020 * sin(pi * t)) * (1 - 0.86 * t ^ 4)
+		local ring = g:ring(if far then 7 else 17, function(a)
+			local b = a + t * 1.54
+			return (path(t) + v(r * cos(b), 0, r * sin(b))) * scale, ink(0.39 + 0.076 * sin(7 * a))
+		end)
+		if last then
+			g:sew(last, ring)
+		else
+			g:cap(ring, false)
+		end
+		last = ring
+	end
+	g:cap(last, true)
+	local count = if far then 5 else 18
 	for i = 1, count do
 		local phi = i * 2 * pi / count
 		strand(g, scale, ink, function(t)
 			local a = phi + 1.76 * t
-			local r = (0.048 + 0.035 * sin(pi * t)) * (0.94 + 0.21 * sin(i * 3.38))
-			local y = 0.105 - (0.47 + 0.073 * cos(i * 7.2)) * t
-			local x = 0.244 * smooth((t - 0.17) / 0.82) + 0.017 * sin(10 * t + phi)
-			local z = 0.482 + 0.048 * sin(pi * t) - 0.322 * t ^ 2
-			local p = v(x + r * cos(a), y, z + r * sin(a))
+			local r = (0.045 + 0.024 * sin(pi * t)) * (1 - 0.54 * t ^ 3) * (1 + 0.09 * sin(i * 3.38))
+			local p = path(t) + v(r * cos(a) + 0.005 * sin(10 * t + phi), -0.035 * t * cos(i * 7.2), r * sin(a))
 			return p, (if far then 0.031 else 0.012 + 0.003 * sin(phi * 3)) * (1 - 0.88 * t ^ 7)
 		end, if far then 6 else 15, 0.67, 0.535 + 0.061 * cos(i * 13))
 	end
@@ -308,6 +335,14 @@ local function waves(g, scale, ink, traits)
 	end
 end
 
+function Hair.coiledRoots(a)
+	local aa = abs(atan(sin(a), cos(a)))
+	local temple = smooth((aa - 0.88) / 0.37)
+	local nape = smooth((-cos(a) - 0.13) / 0.83)
+	local line = 0.172 - 0.175 * temple - 0.133 * nape + 0.008 * sin(a * 4.36) ^ 2 + 0.0016 * cos(37 * a)
+	return line, 0.037 + 0.152 * temple + 0.034 * nape
+end
+
 function Hair.build(g, scale, style, far, traits, color)
 	Geometry.custom(g, traits, scale)
 	local contour = traits.contour
@@ -338,6 +373,22 @@ function Hair.build(g, scale, style, far, traits, color)
 			0.5 + 0.13 * a + comb + 0.011 * sin(5 * a + 11 * h),
 			math.clamp(0.27 + 1.53 * h, 0.01, 0.99)
 		)
+	end
+	if coiled and far and traits.sculptId then
+		-- The broad colour and taper live on the distant head itself.
+		for i = 0, 17 do
+			local a = i * 2 * pi / 18
+			local p = Geometry.skull(traits, 0.256 + 0.09 * sin(7 * a), a)
+			local d = v(cos(a), 0, sin(a)) * 0.005
+			local n = v(sin(a), 0.87, -cos(a)) * 0.002
+			g:face(
+				g:point((p - d - n) * scale, ink(0.47)),
+				g:point((p + n + v(0, 0.008, 0)) * scale, ink(0.61)),
+				g:point((p + d - n) * scale, ink(0.46)),
+				"fiber"
+			)
+		end
+		return
 	end
 	if coiled and not far then
 		-- Small curls over the textured crown only. Two buried ends per
@@ -454,9 +505,10 @@ function Hair.build(g, scale, style, far, traits, color)
 			local p, tint = cap(a, k / steps)
 			return p * scale, tint
 		end)
-		if last then
-			g:sew(last, ring, if far then nil else "fiber")
-		else
+		if not far then
+			Fibres.undercoat(g, last, ring, k / steps, style)
+		end
+		if not last then
 			-- Roll the perimeter into the scalp instead of spanning the hairline
 			-- with a fan that can emerge through the forehead or the temples.
 			local inside = g:ring(n, function(a)
@@ -464,13 +516,19 @@ function Hair.build(g, scale, style, far, traits, color)
 				return (p - v(sin(a), -0.3, -cos(a)) * 0.016) * scale, ink(0.33, 0.15)
 			end)
 			g:sew(inside, ring, if far then nil else "fiber")
+		elseif far then
+			g:sew(last, ring)
 		end
 		if style == 99 and not far and k <= 4 then
 			Fibres.edge(g, ring)
 		end
 		last = ring
 	end
-	g:cap(last, true)
+	if far then
+		g:cap(last, true)
+	else
+		Fibres.crown(g, last, scale)
+	end
 	if style == 99 then
 		locs(g, scale, ink, cap, far)
 	end

@@ -2,11 +2,19 @@
 
 Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en passant d’un footballeur à l’autre depuis une caméra télévisée. L’ordinateur anime les autres joueurs. Les 128 clubs fictifs et 16 sélections partagent quatre architectures de stade. Le centre des Rives accueille les entraînements.
 
-## Tête pilote · 2.68.0
+## Visages des effectifs · 2.69.0
+
+Le pilote J1004725 sert de référence pour le relief des yeux, des lèvres, des oreilles, de la peau et des cheveux. Chaque portrait conserve ses dimensions, ses couleurs et son implantation. Les modèles proches et distants partagent le tracé du dégradé. Les crânes rasés ne portent plus de coque capillaire sur le sommet.
+
+Le comparateur local `build/QA269/Selection.html` présente les 88 portraits prioritaires. Il rapproche les photographies disponibles des vues de face, de profil, de trois quarts et de dos prises dans Studio. Le choix couvre deux clubs par pays dans quinze pays, complétés par des internationaux. Le pilote reste inchangé pour la couleur et les volumes. Les autres portraits ont reçu une correction individuelle du teint et des proportions du visage. Pour 59 joueurs, la couleur des poils, la densité, la longueur et le raccord de la moustache à la barbe sont réglés séparément. Le contrôle automatique des silhouettes et des proportions ne garantit pas la ressemblance individuelle. Consulter `TEST_REPORT.md` et `scripts/portraits/README.md` pour la couverture exacte.
+
+La version locale du jeu est `build/PleinAxe-v2.69.0.rbxl`. La visionneuse Studio se trouve dans `build/Galerie.rbxl`. Le dossier `build/PLEIN-AXE-Captures` propose un index sans photographies sources dans `A-LIRE.html`.
+
+## Tête pilote · historique 2.68.0
 
 Ouvrez `build/Galerie.rbxl` dans Studio, lancez la partie et cherchez `J1004725` (William Gomes). Vérifiez la ligne frontale, le fondu autour de l’oreille, les paupières et la moustache en tournant le modèle. Ce portrait utilise deux jeux de textures partagées entre le visage et ses parties mobiles, puis entre la coupe et ses fibres. La carrière personnalisée conserve son propre modèle. Le match local se trouve dans `build/PleinAxe-v2.68.0.rbxl`.
 
-Le dossier `build/PLEIN-AXE-Captures` contient le comparateur `A-LIRE.html`, deux films et les relevés. La page privée `build/Etude-pilote-268.html` met le modèle en regard des références locales. Les images sources restent hors de l’archive. La généralisation de cette anatomie reste suspendue à la validation visuelle du pilote.
+La page privée `build/Etude-pilote-268.html` met le modèle de référence en regard des photographies locales. Les images sources restent hors de l’archive.
 
 ## Coiffures · historique 2.66.0
 

@@ -35,8 +35,12 @@ for _, actor in models do
 		r.rough += 1
 		if skin:GetAttribute("MicroNormal") then
 			assert(
-				mat.NormalMapContent ~= Content.none and actor:GetAttribute("PortraitKey") == "J1004725",
-				"Pilot skin assigned to a different head"
+				mat.NormalMapContent ~= Content.none
+					and (
+						skin:GetAttribute("SkinChart") ~= "reference"
+						or actor:GetAttribute("PortraitKey") == "J1004725"
+					),
+				"Implantation du pilote réutilisée"
 			)
 			inspectPortrait(
 				h,
@@ -45,18 +49,24 @@ for _, actor in models do
 				Enum.AlphaMode.Overlay,
 				Vector2.new(896, 480)
 			)
-			inspectPortrait(h, "Coiffure", "Fibres", Enum.AlphaMode.Transparency, Vector2.new(1024, 448))
-			assert(h.Fibres.LocalTransparencyModifier == 0, "Fibres non chargées")
-			r.referenceSkin += 1
-		else
-			reference = reference or mat.RoughnessMapContent
-			if mat.RoughnessMapContent ~= reference then
-				r.shared = false
+			if h:FindFirstChild("Fibres") then
+				inspectPortrait(h, "Coiffure", "Fibres", Enum.AlphaMode.Transparency, Vector2.new(1024, 448))
+				assert(h.Fibres.LocalTransparencyModifier == 0, "Fibres non chargées")
 			end
+			r.referenceSkin += 1
+		end
+		reference = reference or mat.RoughnessMapContent
+		if mat.RoughnessMapContent ~= reference then
+			r.shared = false
 		end
 	end
 	local fiber = hair:FindFirstChildOfClass("SurfaceAppearance")
-	if hair.TextureContent ~= Content.none or (fiber and fiber.ColorMapContent ~= Content.none) then
+	if
+		fiber
+		and fiber.ColorMapContent ~= Content.none
+		and fiber.NormalMapContent ~= Content.none
+		and fiber.AlphaMode == Enum.AlphaMode.Overlay
+	then
 		r.texture += 1
 	end
 	local combs = h:FindFirstChild("Fibres")
@@ -69,6 +79,10 @@ for _, actor in models do
 	r.worstHair = math.max(r.worstHair, nearCount)
 	table.insert(layers, { skin, hair, far, remote, hair.Transparency == 0, combs })
 end
+assert(
+	r.shared and r.rough == 22 and r.texture == 22 and r.referenceSkin == 22,
+	"Cartes manquantes ou dupliquées"
+)
 assert(r.worstHair < 20000 and r.hairNear > r.hairFar, "Coût du niveau de détail capillaire")
 task.spawn(function()
 	local start = time()

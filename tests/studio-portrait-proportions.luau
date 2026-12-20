@@ -157,9 +157,9 @@ local function inspect(r, id)
 			table.insert(lips, point)
 		end
 	end
-	local cols = 31
+	local cols = 53
 	local rows = #lips / cols
-	assert(rows == 18, id .. " lip grid changed")
+	assert(rows == 20, id .. " lip grid changed")
 	F.prepareDisplay(r)
 	F.stand(r, CFrame.identity, 0)
 	local layer = r.head["Paupières et lèvres"]
@@ -188,7 +188,7 @@ local function inspect(r, id)
 				checks += 1
 			end
 		end
-		local gap = sample(10, 16) - sample(9, 16)
+		local gap = sample(11, 27) - sample(10, 27)
 		if m ~= "focus" then
 			assert(gap > summary.expressions.focus.gap, id .. " frozen " .. m)
 		end

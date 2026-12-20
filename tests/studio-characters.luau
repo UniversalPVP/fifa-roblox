@@ -85,54 +85,34 @@ for _, actor in players do
 				wide += 1
 			end
 			if part.Name == "Visage sculpté" or part.Name == "Coiffure" then
-				local pilot = head:GetAttribute("SculptId") == "J1004725"
-				if part:GetAttribute("CareerScalp") then
+				local mat = assert(part:FindFirstChildOfClass("SurfaceAppearance"), actor.Name)
+				assert(
+					part.TextureContent == Content.none
+						and mat.Color == part.Color
+						and mat.AlphaMode == Enum.AlphaMode.Overlay
+						and mat.ColorMapContent ~= Content.none
+						and mat.NormalMapContent ~= Content.none
+						and mat.RoughnessMapContent ~= Content.none,
+					actor.Name .. " matériau incomplet"
+				)
+				if part.Name == "Visage sculpté" then
 					assert(
-						part.TextureContent ~= Content.none and not part:FindFirstChildOfClass("SurfaceAppearance"),
-						"Cuir chevelu masqué"
-					)
-				elseif part.Name == "Visage sculpté" and part:GetAttribute("VertexPigment") then
-					-- The pilot overlays sparse freckles on the vertex tint. Legacy faces have no colour map.
-					local mat = assert(part:FindFirstChildOfClass("SurfaceAppearance"), actor.Name)
-					assert(
-						part.TextureContent == Content.none
-							and (if pilot
-								then mat.ColorMapContent ~= Content.none
-									and mat.AlphaMode == Enum.AlphaMode.Overlay
-									and mat.NormalMapContent ~= Content.none
-									and mat.RoughnessMapContent ~= Content.none
-									and part:GetAttribute("MicroNormal")
-								else mat.ColorMapContent == Content.none)
-							and mat.Color == part.Color
+						part:GetAttribute("VertexPigment")
+							and part:GetAttribute("MicroNormal")
 							and part:GetAttribute("Complexion") == -9 - actor:GetAttribute("BeardStyle"),
 						actor.Name .. " pigment masqué ou teinte incohérente"
 					)
 					report.pigmentedFaces += 1
 				elseif part.Name == "Coiffure" then
 					local combs = head:FindFirstChild("Fibres")
-					local mat = part:FindFirstChildOfClass("SurfaceAppearance")
-					local color = part.TextureContent
-					if pilot then
-						assert(
-							combs
-								and mat
-								and color == Content.none
-								and mat.AlphaMode == Enum.AlphaMode.Overlay
-								and mat.ColorMapContent ~= Content.none
-								and mat.NormalMapContent ~= Content.none
-								and mat.RoughnessMapContent ~= Content.none,
-							"Base de cheveux du portrait incomplète"
-						)
-						color = mat.ColorMapContent
-					else
-						assert(color ~= Content.none and not mat, "Base opaque absente")
-					end
+					local color = mat.ColorMapContent
 					if combs then
 						local surface = assert(combs:FindFirstChildOfClass("SurfaceAppearance"), actor.Name)
 						assert(
 							surface.AlphaMode == Enum.AlphaMode.Transparency
 								and surface.ColorMapContent == color
-								and (not pilot or (surface.NormalMapContent == mat.NormalMapContent and surface.RoughnessMapContent == mat.RoughnessMapContent))
+								and surface.NormalMapContent == mat.NormalMapContent
+								and surface.RoughnessMapContent == mat.RoughnessMapContent
 								and surface.RoughnessMapContent ~= Content.none
 								and surface.Color == combs.Color
 								and combs.Transparency == part.Transparency,
@@ -140,11 +120,7 @@ for _, actor in players do
 						)
 						report.combs = (report.combs or 0) + 1
 					end
-				else
-					local mat = assert(part:FindFirstChildOfClass("SurfaceAppearance"), part.Name)
-					assert(mat.ColorMapContent ~= Content.none, "Texture absente")
-				end
-				if part.Name == "Coiffure" or not part:GetAttribute("VertexPigment") then
+
 					report.textures += 1
 				end
 			end

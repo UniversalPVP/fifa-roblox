@@ -1,5 +1,27 @@
 # PLEIN AXE · Atelier des effectifs
 
+## Contrôle des lots 2.69
+
+Depuis la racine du dépôt, `python scripts/portraits/inventory269.py` croise le catalogue, les effectifs et les relevés de référence. Le dossier local `build/QA269` contient le manifeste par identifiant, les inscriptions multiples, les homonymes, les photos indisponibles et les états de traitement. Conserver les clés du catalogue quand un joueur change de club. L’option `--measure` recalcule les repères source sur le poste équipé des données et des modèles locaux.
+
+Dans la galerie locale lancée en mode Play, `tests/studio-portrait-batches.luau` attend la construction de chaque tête avant de placer ses quatre vues sur une planche de 15. Régler `From260` et `To260` pour reprendre un intervalle, `SheetWorkers` à 3 pour la file de création et `Pick260` à une liste d’identifiants séparés par des virgules pour les reprises. Attendre `Active260`, enregistrer la capture Studio en 2:1 et la valeur de `PlancheN.Report` dans `Lots/001.jpg` et `Lots/001.json` pour le premier lot. Utiliser trois chiffres pour tous les noms de fichier. Demander la page suivante avec `Advance260` seulement après avoir enregistré les deux fichiers. Contrôler `Fail260` en cas d’arrêt. Les lots de correction utilisent les sous-dossiers `Retouches`, puis `Finitions`. Une nouvelle prise remplace uniquement les portraits du lot concerné dans l’index.
+
+1. Avec les dépendances de `analyse.py`, lancer `python scripts/portraits/check_batches.py --watch` pendant la première série. La reprise utilise les captures déjà présentes et vérifie les identifiants dans l’ordre du catalogue.
+2. Après les corrections, lancer `python scripts/portraits/check_landmarks.py`, puis `python scripts/portraits/check_batches.py` sans option. Le premier compare onze mesures de face aux repères des clichés exploitables. Le second contrôle les vues et signale les recouvrements de silhouette capillaire inférieurs à 0,42, les écarts de proportions atypiques, les doublons stricts et les anomalies de rendu. Le seuil des proportions est fixé à quatre fois la dispersion robuste des écarts. Une expression, un cadrage différent ou une photographie de profil peuvent fausser ces mesures.
+3. Régénérer la revue locale avec `python scripts/portraits/sheets269.py`. L’option `--portable` utilise les planches copiées dans `Envoi/Planches` et exclut les noms, photos, chemins privés et liens de recherche.
+4. En Play dans le jeu, `tests/studio-portrait-links.luau` vérifie les identifiants de tous les acteurs reconstruits depuis leurs attributs. Les essais de matériaux dans un match réel et les essais de rotation dans la galerie restent distincts de ce contrôle.
+
+Les retouches spécifiques de coupe sont dans `src/shared/HairProfiles.luau`. Un changement de famille précède le calcul des paramètres de volume et de raie. Les corrections faciales restent synchronisées entre `edits.json` et `PortraitEdits.luau`. Ne pas versionner le contenu de `build`.
+
+### Sélection des clubs et des internationaux
+
+`selection269.json` organise les 88 identifiants par équipe de référence. Un joueur inscrit en club et en sélection conserve un seul modèle. Le lot complet sert d’historique. Les dernières retouches individuelles se limitent à cette sélection.
+
+1. Les planches initiales de la sélection sont les pages 015 à 020 de `Finitions`. Seules ces pages alimentent `fit_selection.py` et les petits écarts de proportions versionnés dans `PortraitFinish.luau`. Ne jamais réinjecter les portraits corrigés. Le profil de William Gomes reste témoin.
+2. À partir de la page 021, refaire les planches dans la galerie avec la même lumière et les mêmes angles. Chaque page contient les vues de quinze joueurs au maximum. Chaque rapport JSON doit rester associé à sa capture. Le fichier le plus récent par numéro de planche et par joueur fait foi.
+3. Relancer `check_landmarks.py`, `check_batches.py --selection` puis `sheets269.py --selection` depuis la racine en préfixant les noms par `python scripts/portraits/`. L’option `--portable` de la dernière commande prépare l’index sans photos.
+4. `skin_review.py` compare le rendu frontal et la première référence exploitable par joueur. Conserver une copie du premier `Skin88.json` avant de relancer le contrôle. Le front et les joues dépendent de la lumière. Une mesure de contraste près de la bouche varie aussi selon le sourire et le placement de la moustache. Vérifier les vues de profil, la pilosité et les raccords en gros plan dans Studio avant de retoucher les valeurs de `PortraitContours`.
+
 ## Voir et retoucher un joueur
 
 Ouvrir `build/Galerie.rbxl` dans Roblox Studio et lancer **Play**. Le jeu est dans `build/PleinAxe-v2.67.0.rbxl`. Les deux constructions emploient FootballerModel, FootballerFace, FootballerHair et FootballerKit. Le code de la galerie ne fait pas partie du jeu.

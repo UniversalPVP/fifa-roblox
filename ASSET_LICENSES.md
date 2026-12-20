@@ -1,5 +1,7 @@
 # Registre des ressources
 
+**Effectifs 2.69.0.** Les surfaces des têtes, les fibres, les microreliefs et les cartes de matériaux sont produits localement par le code de PLEIN AXE. Les prises de vue de contrôle proviennent de la version locale dans Roblox Studio. Les photos du dossier du propriétaire, les liens de recherche, les masques et les planches qui renvoient à ces photos sont réservés au comparateur privé. Les pistes externes ne constituent ni des attributions confirmées ni des autorisations de publication. Aucun maillage, texture ou visuel de jeu tiers n’a été importé dans cette révision.
+
 | Ressource | Provenance | Conditions et suivi |
 |---|---|---|
 | Étude 2.68.0 | Maillages et cartes de couleur, de normales et de rugosité créés pour PLEIN AXE. Les images d’étude portent sur le même pilote que la 2.67. | Les photographies fournies et les quatre vues externes sont consultées en local. Les captures et les vidéos de contrôle proviennent de Studio. Les scènes Blender proviennent des maillages du client. Aucune autorisation de publication de l’identité n’est déduite des références. |

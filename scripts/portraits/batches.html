@@ -1,0 +1,85 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Effectifs · PLEIN AXE</title>
+<style>
+*{box-sizing:border-box}html{background:#071614;color:#f6faf8;font:16px/1.5 system-ui,sans-serif;color-scheme:dark;scroll-padding-top:112px}body{max-width:1520px;width:94%;margin:auto}
+header,nav,.line,.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.line{justify-content:space-between}header{margin:2em 0}header b{font-size:26px;font-style:italic;letter-spacing:-.05em}header span,.accent,a,summary{color:#7ef0b1}h1{font-size:clamp(28px,4vw,48px);letter-spacing:-.045em;line-height:1.04;margin:32px 0 12px}
+h2{font-size:clamp(18px,2.1vw,27px);margin:0}p,.desc,figcaption,small{color:#afc4bb;margin:3px 0 9px}nav{background:#071614f5;position:sticky;top:0;padding:16px 0;z-index:2;border-top:1px solid #335354;border-bottom:1px solid #335354}
+button,select,input{font:inherit;border:1px solid #325047;border-radius:5px;background:#102824;padding:9px 13px;color:inherit;max-width:100%;min-width:0}button,select,summary{cursor:pointer}button:hover,select:hover{background:#254b40}button:disabled{opacity:.4;cursor:default}input{flex:1;min-width:170px}input:focus-visible,button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #83fdb8}
+article{border-bottom:1px solid #2e4541;padding:26px 0}.meta{font-size:14px;letter-spacing:.02em}.strip{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;margin-top:12px}.sources .strip{grid-template-columns:repeat(5,1fr)}figure{margin:0}figure>div,figure>img{width:100%;aspect-ratio:160/192;display:block;background-color:#122724}figure>img{object-fit:contain}figure>div{background-size:1200% 500%;background-repeat:no-repeat}figcaption{padding:7px 0;text-align:center;font-size:14px}figure button{font-size:12px;padding:4px}footer{margin:28px 0 60px}.missing{display:grid;place-items:center;color:#abc0b8;padding:8px;text-align:center}.hint{max-width:84ch}a{text-decoration:none}a:hover{text-decoration:underline}details a{display:inline-block;margin:4px;padding:3px}
+@media(max-width:750px){.sources .strip,.strip{grid-template-columns:1fr 1fr}.sources figure:first-child{grid-column:span 2}.sources figure img,.sources .missing{height:240px}nav{gap:5px}input{flex-basis:100%}button,select{padding:6px}nav span{font-size:12px}header{margin:12px 0}}
+</style></head>
+<body><header><b>PLEIN AXE</b><span>PORTRAITS &nbsp; / &nbsp; 2.69</span></header>
+<h1>Revue des effectifs</h1><p class="hint" id="help"></p>
+<nav><input id="q" type="search" aria-label="Recherche"><select id="kind" aria-label="Filtre"><option value="">Tous les portraits</option><option value="again">Nouvelle capture</option></select><select id="lot" aria-label="Planche"></select><button id="prev" aria-label="Précédent">←</button><button id="next" aria-label="Suivant">→</button><span id="count" aria-live="polite"></span></nav>
+<main id="cards"></main><footer><p>Captures réalisées dans Roblox Studio. Les vues de profil, de trois quarts et de dos peuvent être interprétées à partir d’une seule photographie.</p></footer>
+<script>
+const groups=__LOTS__,priv=__PRIVATE__, el=k=>document.getElementById(k), pages=Object.keys(groups).sort(),all=pages.flatMap(k=>groups[k]);
+if(priv)document.body.classList.add('sources');
+el('q').placeholder=priv?'Nom, équipe ou identifiant':'Identifiant du portrait';
+el('help').textContent=priv?'Chaque ligne réunit les références locales et quatre angles du modèle. Les contrôles de silhouette estiment la forme des cheveux. La ressemblance reste à juger visuellement.':'Chaque ligne montre le même joueur sous quatre angles. Les photographies et les noms de référence restent dans l’atelier privé.';
+const tag=(name,p,txt,cls)=>{let o=document.createElement(name);if(txt)o.textContent=txt;if(cls)o.className=cls;p.appendChild(o);return o};
+const fmt=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+let page=0, result=[], n=0;
+if(priv){
+ el('kind').add(new Option('À examiner','warning'));
+ el('kind').add(new Option('Sans photo locale','missing'));
+ el('kind').add(new Option('Photo non mesurable','unusable'));
+ el('kind').add(new Option('Effectifs actifs','club'));
+ el('kind').add(new Option('Galerie uniquement','extra'));
+}
+function match(p){
+ switch(el('kind').value){
+  case 'again':return !!p.folder;
+  case 'warning':return p.status.includes('à revoir');
+  case 'missing':return !p.photos.length;
+  case 'unusable':return p.status.includes('non mesurable');
+  case 'club':return p.slots>0;
+  case 'extra':return !p.slots;
+  default:return true;
+ }
+}
+function card(p){
+ const a=tag('article',el('cards'));let div=tag('div',a,'','line');tag('h2',div,p.name||p.id);
+ const url=(p.folder||'Lots')+'/'+p.page+'.jpg', link=tag('a',div,(p.folder?'Reprise ':'Planche ')+p.page+' ↗');link.href=url;link.target='_blank';
+ if(priv)tag('div',a,p.id+'   /   '+p.team+'   /   '+p.roles,'desc');
+ const grid=tag('div',a,'','strip');
+ if(priv){const f=tag('figure',grid);if(!p.photos.length){tag('div',f,'Aucune photographie','missing');tag('figcaption',f,'Référence absente')}else{
+ let j=0;const img=tag('img',f);img.loading='lazy';img.alt='Photo de référence';const cap=tag('figcaption',f),src=tag('a',cap);src.target='_blank';
+ function show(){img.src=src.href=p.photos[j];src.textContent='Photo '+(j+1)+' / '+p.photos.length+' ↗ '}
+ if(p.photos.length>1)tag('button',cap,'Suivante').onclick=()=>{j=(j+1)%p.photos.length;show()};show()}}
+ for(let k=0;k<4;k++){const f=tag('figure',grid),v=tag('div',f);v.style.backgroundImage='url("'+url+'")';v.style.backgroundPosition=((p.order%3*4+k)*100/11)+'% '+(Math.floor(p.order/3)*25)+'%';tag('figcaption',f,['Face','Profil','Trois quarts','Nuque'][k])}
+ if (p.before) {
+  const button=tag('button',div,'Comparer · avant');
+  let old=false;
+  button.onclick=()=>{
+   old=!old;
+   const order=old?p.before[1]:p.order;
+   link.href=old?'Lots/'+p.before[0]+'.jpg':url;
+   link.textContent=old?'Première passe ↗':'Dernière passe ↗';
+   button.textContent=old?'Revoir la retouche':'Comparer · avant';
+   for(let k=0;k<4;k++){
+    const v=grid.children[k+1].children[0];
+    v.style.backgroundImage='url("'+link.href+'")';
+    v.style.backgroundPosition=((order%3*4+k)*100/11)+'% '+(Math.floor(order/3)*25)+'%';
+   }
+  }
+ }
+ if(priv)tag('div',a,p.status,'meta accent');
+ if(priv&&p.leads?.length){
+  const row=tag('div',a,'Sources à confirmer  ·  ','meta');
+  for(const href of p.leads){const l=tag('a',row,new URL(href).hostname.replace(/^www\./,'')+' ↗  ');l.href=href;l.target='_blank';l.rel='noreferrer noopener'}
+ }
+ tag('small',a,'Coupe '+p.cut+'   ·   '+p.tris.toLocaleString('fr')+' triangles en gros plan   ·   '+p.lod.toLocaleString('fr')+' au loin')
+}
+function show(){
+ el('cards').replaceChildren();el('lot').value=page;el('prev').disabled=page===0;el('next').disabled=page>=n-1;
+ const items=result[page]||[];items.forEach(card);if(!items.length)tag('p',el('cards'),'Aucun joueur trouvé.');
+ el('count').textContent=result.flat().length.toLocaleString('fr')+' / '+all.length.toLocaleString('fr')+' portraits';window.scrollTo(0,0)
+}
+function filter(){
+ const q=fmt(el('q').value.trim());page=0;result=[];el('lot').replaceChildren();
+ for(const k of pages){let a=groups[k].filter(p=>match(p)&&(!q||fmt([p.name,p.id,p.team,p.roles,p.group,p.ref].join(' ')).includes(q)));if(a.length){el('lot').add(new Option(a[0].ref||a[0].group||'Lot '+k,result.length));result.push(a)}}
+ n=result.length;show()
+}
+el('kind').onchange=filter;el('q').oninput=filter;el('lot').onchange=e=>{page=Number(e.target.value);show()};el('prev').onclick=()=>{page--;show()};el('next').onclick=()=>{page++;show()};filter();
+</script></body></html>

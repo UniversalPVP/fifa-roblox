@@ -1,58 +1,23 @@
 local Assets = game:GetService("AssetService")
 local matte = require(script.Parent.CharacterMesh).matte
--- A mirrored half-face UV folds along the nose. A tangent-space map
--- produced a sharp, inverted seam there when streaming successive
--- meshes in Studio. Store pore detail in isotropic roughness instead.
-local atlases = {}
-local function makeDermis(dermis)
-	local r = 224
-	local gloss = buffer.create(r * r * 4)
-	-- G.fadeUV is a half-cylinder, starting at the bridge and ending at
-	-- the nape. Its final rows compress the throat below the jaw.
-	local central, bridge, lateral = table.create(r), table.create(r), table.create(r)
-	for i = 1, r do
-		local a = (i - 0.5) * math.pi / r
-		central[i] = math.exp(-(a / 0.58) ^ 2)
-		bridge[i] = math.exp(-(a / 0.169) ^ 2)
-		lateral[i] = math.exp(-((a - 0.61) / 0.35) ^ 2)
+local atlas
+
+-- A single strand chart for dark tapers. Each meridian has a different
+-- pair of real scalp heights. Map only the shaded interval onto the shared
+-- chart, reconnecting monotonically to the face, collar and crown.
+local clipGuide = require(script.Parent.ScalpBlend).roots(require(script.Parent.HairProfiles).get("J1004725"))
+local function remap(y, line, width, lo, span)
+	local start = math.min(line, lo) - 0.07
+	if y <= start or y >= 0.414 then
+		return y
 	end
-	for j = 0, r - 1 do
-		local y = (0.5 - (j + 0.5) / r) * 0.86
-		local tip = math.exp(-((y + 0.113) / 0.088) ^ 2)
-		local forehead = math.exp(-((y - 0.122) / 0.073) ^ 2)
-		local cheek = math.exp(-((y + 0.11) / 0.092) ^ 2)
-		local chin = math.exp(-((y + 0.308) / 0.071) ^ 2)
-		local midline = forehead * 23 + chin * 12
-		for i = 0, r - 1 do
-			local value = 226
-				- tip * 39 * bridge[i + 1]
-				- midline * central[i + 1]
-				+ cheek * 9 * lateral[i + 1]
-				+ 10 * math.noise(0.23 * i, 0.22 * j, 4.77)
-				+ 17 * math.noise(0.58 * i, 0.53 * j, 1.16)
-			value = math.clamp(value, 165, 249)
-			buffer.writeu32(gloss, 4 * (j * r + i), 0xff000000 + math.round(value) * 65793)
-		end
-		if j % 56 == 55 then
-			task.wait()
-		end
+	if y < line then
+		return start + (y - start) * (lo - start) / (line - start)
 	end
-	local function map(side, data)
-		local size = Vector2.new(side, side)
-		local image = Assets:CreateEditableImage({ Size = size })
-		if image then
-			table.insert(dermis.images, image)
-			image:WritePixelsBuffer(Vector2.zero, size, data)
-			return Content.fromObject(image)
-		end
-		return nil
+	if y <= line + width then
+		return lo + (y - line) * span / width
 	end
-	local rough = map(r, gloss)
-	if not rough then
-		return nil
-	end
-	task.wait()
-	return Assets:CreateSurfaceAppearanceAsync({ RoughnessMap = rough })
+	return 0.414 - (0.414 - y) * (0.414 - lo - span) / (0.414 - line - width)
 end
 
 -- The main head is a stack of meridians, denser around the nose. Keep
@@ -68,10 +33,24 @@ local function unwrap(g, t, f)
 	local uv = {}
 	if g.earStart then
 		local cols = (g.earStart - 1) / #g.latitudes
+		local guides = {}
+		if t.clipTexture then
+			for i = 0, cols - 1 do
+				local theta = i / cols * tau
+				local a = theta - 0.61 * math.sin(theta)
+				local line, width = t.hairRoots(a)
+				local low, span = clipGuide(a)
+				guides[i] = { line, math.clamp(width, 0.012, 0.395 - line), low, span }
+			end
+		end
 		for i = 1, g.earStart - 1 do
 			local p = g.points[i].p
 			local turn = ((i - 1) / cols + 0.5) % 1
 			local y = g.latitudes[math.ceil(i / cols)]
+			local guide = guides[(i - 1) % cols]
+			if guide then
+				y = remap(y, guide[1], guide[2], guide[3], guide[4])
+			end
 			uv[p] = Vector2.new(turn, latitude(y))
 		end
 	end
@@ -206,6 +185,9 @@ local function makeReference(cache, roots)
 			end
 		end
 	end
+	-- Same pores and unpainted skin for light hair and bald heads.
+	local unshaved = buffer.create(step * h)
+	buffer.copy(unshaved, 0, pigment)
 	-- Each pin hair follows the actual clipper guide, then fans out
 	-- towards the ear. Wrap individual hairs over the posterior seam.
 	if roots then
@@ -286,6 +268,15 @@ local function makeReference(cache, roots)
 	local template =
 		Assets:CreateSurfaceAppearanceAsync({ ColorMap = color, RoughnessMap = rough, NormalMap = normal })
 	template.AlphaMode = Enum.AlphaMode.Overlay
+	local plainColor = map(unshaved)
+	if plainColor then
+		cache.plain = Assets:CreateSurfaceAppearanceAsync({
+			ColorMap = plainColor,
+			RoughnessMap = rough,
+			NormalMap = normal,
+		})
+		cache.plain.AlphaMode = Enum.AlphaMode.Overlay
+	end
 	return template
 end
 
@@ -294,7 +285,11 @@ local function applyDermis(dermis, part)
 	if not part.Parent or not previous then
 		return
 	end
-	local material = dermis.template:Clone()
+	local template = if part:GetAttribute("SkinChart") == "plain" then dermis.plain else dermis.template
+	if not template then
+		return
+	end
+	local material = template:Clone()
 	material.Color = part.Color
 	previous:Destroy()
 	material.Parent = part
@@ -303,9 +298,13 @@ local function applyDermis(dermis, part)
 	part:SetAttribute("SkinRelief", material.RoughnessMapContent ~= Content.none)
 end
 
-local function portraitSkin(part, reference, roots)
-	local key = if not reference then "roster" elseif roots then "reference" else "shaved"
-	local dermis = atlases[key]
+local function portraitSkin(part, traits)
+	-- The approved crop remains byte-for-byte independent of the order
+	-- in which other players load. No per-player texture allocation.
+	local roots = if traits.pilotCrop then traits.hairRoots elseif traits.clipTexture then clipGuide else nil
+	local key = if not roots then "plain" elseif traits.pilotCrop then "reference" else "taper"
+	part:SetAttribute("SkinChart", key)
+	local dermis = atlas
 	-- The existing matte surface remains usable on devices with no
 	-- editable image budget and while the shared maps are being drawn.
 	matte(part)
@@ -318,9 +317,9 @@ local function portraitSkin(part, reference, roots)
 		return
 	end
 	dermis = { images = {}, waiting = { part } }
-	atlases[key] = dermis
+	atlas = dermis
 	task.defer(function()
-		local ok, template = pcall(if reference then makeReference else makeDermis, dermis, roots)
+		local ok, template = pcall(makeReference, dermis, clipGuide)
 		local pending = dermis.waiting
 		dermis.waiting = nil
 		if not ok or not template then
@@ -328,6 +327,7 @@ local function portraitSkin(part, reference, roots)
 				image:Destroy()
 			end
 			table.clear(dermis.images)
+			atlas = nil
 			return
 		end
 		dermis.template = template

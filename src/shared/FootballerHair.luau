@@ -40,6 +40,13 @@ local function strand(g, scale, steps, path)
 				(0.65 + 0.16 * sin(3 * a + 9 * t) + 0.14 * sin(t * math.pi)) * (g.crownTint or 1)
 		end)
 		if track then
+			Fibres.trace(
+				g,
+				ring,
+				t,
+				0.12 + ((if g.guides then #g.guides else 0) * 0.618 % 1) * 0.76,
+				0.003 + d * 1.32
+			)
 			for _, idx in ring do
 				g.points[idx].hairWeight = t * t
 			end
@@ -388,6 +395,7 @@ local function sweepLayer(g, scale, surface, style, family, k, center, part)
 				row[edge + 2] = g:point(pos * scale, tone)
 				g.points[row[edge + 2]].hairWeight = t * t
 			end
+			Fibres.trace(g, row, t, 0.08 + 0.84 * (i * 0.618 % 1), 0.007 + strandWidth)
 			table.insert(track, row)
 			if previous then
 				for e = 1, 2 do
@@ -439,6 +447,16 @@ local function curlSurface(family, k, fit, distant)
 		local tuft = math.noise(q.X * 0.48, q.Y * 0.48, q.Z * 0.48 + seed)
 		local relief = spread * (0.85 * tuft + (if distant then 0.27 else 0.86) * wave)
 		local length = flank + (top - flank) * lift + bias + relief
+		if fit and fit.coil then
+			-- Soften the transition from cropped temple to crown. Direction
+			-- follows the skull even at the last ring where meridians meet.
+			local volume = fit.coil
+			length = flank
+				+ (volume.X - flank) * lift
+				+ bias * 0.45
+				+ relief * volume.Y
+				+ volume.Z * front * (1 - lift) * weight
+		end
 		local support = (if distant then 0.009 else 0.004) * emergence - 0.005 * (1 - emergence)
 		local shape = p + normal * (support + weight * math.max(0, length))
 		local shade = 0.65 + weight * (0.07 + 0.28 * tuft + 0.29 * wave)
@@ -465,6 +483,14 @@ local function curlTips(g, scale, surface, family, k, fit)
 		local orthogonal = side:Cross(up)
 		local radius = base * (1 + 0.32 * sin(seed * 4.93)) * weight
 		local turn = 3.9 + 1.06 * cos(seed * 2.7)
+		-- Dyed curls share their dark roots. Select a lock once so its
+		-- companion strand follows the same colour, even in motion.
+		local highlight = fit and fit.lights and u > 0.19 and (i * 0.618 + phase0) % 1 < fit.scatter
+		local forelock = fit and fit.coil and math.max(0, cos(a)) ^ 3 * smooth((0.59 - u) / 0.27) or 0
+		if fit and fit.coil then
+			radius *= 1 + forelock * (0.66 + 0.34 * sin(i)) + 0.17 * cos(seed)
+			turn += 1.35 * forelock
+		end
 		for thread = 0, 1 do
 			local track = if thread == 0 then {} else nil
 			local prev
@@ -476,12 +502,29 @@ local function curlTips(g, scale, surface, family, k, fit)
 				local point = p
 					+ axis * (radius * (0.87 + thread * 0.49))
 					+ up * (radius * ((1.85 - thread * 0.33) * arch - 0.83))
+				if forelock > 0 then
+					point += v(0.39 * sin(seed), -2.13, -0.32) * (radius * arch * forelock)
+				end
 				local width = (axis - up * (0.52 * cos(phase)))
 					* (radius * (0.28 - thread * 0.18) * (1 - 0.82 * t ^ 3) * (0.38 + 0.62 * arch))
 				local value = shade + 0.08 * sin(seed) + 0.10 * arch
 				local first = g:point((point - width) * scale, value)
 				local last = g:point((point + width) * scale, value * 0.75)
+				if highlight then
+					local mix = (0.46 + 0.20 * sin(seed)) * arch * weight
+					g.points[first].shade = g.ink(value):Lerp(fit.lights, mix)
+					g.points[last].shade = g.ink(value * 0.75):Lerp(fit.lights, mix * 0.73)
+				end
 				g.points[first].hairWeight, g.points[last].hairWeight = arch * 0.32, arch * 0.32
+				local shading = up * 11 + axis * 2.4
+				g.points[first].normal, g.points[last].normal = shading, shading
+				Fibres.trace(
+					g,
+					{ first, last },
+					t,
+					0.08 + 0.84 * ((i * 0.618 + thread * 0.05) % 1),
+					0.004 + radius * 0.54
+				)
 				if track then
 					table.insert(track, { first, first, last })
 				end
@@ -595,6 +638,17 @@ end
 -- of the groom only protrudes where the follicles already have coverage.
 Hair.configure = Fibres.configure
 function Hair.roots(style, traits)
+	if traits.studied and traits.contour and traits.contour.cut == style and (style == 34 or style == 106) then
+		return function(a)
+			local side = smooth((math.abs(math.atan2(sin(a), cos(a))) - 0.85) / 0.50)
+			return PortraitHair.hairline(style, a) - 0.008, if style == 34 then 0.034 + 0.148 * side else 0.036
+		end
+	end
+	-- The bespoke sculpt has no sampled latitude table. It still needs
+	-- pigment under its individual waves, including at broadcast distance.
+	if traits.sculptId and style == 57 then
+		return PortraitHair.coiledRoots
+	end
 	if traits.tune and traits.trim.grade then
 		return Blend.roots(traits.trim)
 	end
@@ -829,15 +883,21 @@ local function catalogue(g, scale, style, distant)
 				end
 			end
 		end
-		if prev then
-			g:sew(prev, ring, if distant then nil else "fiber")
+		if not distant then
+			Fibres.undercoat(g, prev, ring, u, if fit then fit.phase else k)
+		elseif prev then
+			g:sew(prev, ring)
 		end
 		if not distant and i <= 4 then
 			Fibres.edge(g, ring)
 		end
 		prev = ring
 	end
-	g:cap(prev, true)
+	if distant then
+		g:cap(prev, true)
+	else
+		Fibres.crown(g, prev, scale)
+	end
 	if not distant and (family <= 5 or family == 12 or family == 13) then
 		sweepLayer(g, scale, envelope, style, family, k, center, part)
 	elseif tight then
@@ -1014,6 +1074,11 @@ local function hair(g, style, dir, scale, distant)
 			g.roots[p] or math.clamp(0.32 + h * 1.25, 0.135, 1)
 		)
 	end
+	local fit = g.scalp and g.scalp.fitHair
+	if style == 13 and fit and (fit.category == "0" or fit.category == "b") and g.scalp.hairRoots then
+		Blend.stubble(g, g.scalp, scale, g.ink(0.6), distant)
+		return
+	end
 	if (style == 13 or waves) and g.ink then
 		local hairRoot = g.scalp.hairRoots or stations(17, 13, g.scalp)
 		-- Shaved stubble follows the skull, without a raised rim or a quiff.
@@ -1028,16 +1093,6 @@ local function hair(g, style, dir, scale, distant)
 				local y = root + (0.410 - root) * sin(t * math.pi * 0.5)
 				local p = Geometry.skull(g.scalp, y, a)
 				local density = 0.51 + 0.28 * smooth((y - root) / (0.082 - 0.037 * cos(a)))
-				if g.scalp.fitHair and g.scalp.fitHair.category == "b" then
-					local fit = g.scalp.fitHair
-					local level = math.clamp(0.76 + 0.20 * fit.side + 0.09 * fit.width, 0.55, 0.93)
-					local grain = math.noise(p.X * 85, p.Y * 91, p.Z * 78)
-					density =
-						math.clamp(level * (0.67 + 0.38 * smooth((y - root) / 0.064)) + 0.105 * grain, 0.20, 0.98)
-				end
-				if g.scalp.fitHair and g.scalp.fitHair.category == "0" then
-					density = 0.06
-				end
 				local n = v(sin(a) * (1 - t), t, -cos(a) * (1 - t)).Unit
 				local r = if distant then 0.0065 else 0.0037
 				local tone = 0.52 + 0.05 * math.noise(p.X * 77, p.Y * 63, p.Z * 55)
@@ -1063,12 +1118,18 @@ local function hair(g, style, dir, scale, distant)
 					g.points[vertex].hairWeight = 0
 				end
 			end
-			if prev then
-				g:sew(prev, ring, if distant then nil else "fiber")
+			if not distant then
+				Fibres.undercoat(g, prev, ring, t, g.scalp.skinPhase or style)
+			elseif prev then
+				g:sew(prev, ring)
 			end
 			prev = ring
 		end
-		g:cap(prev, true)
+		if distant then
+			g:cap(prev, true)
+		else
+			Fibres.crown(g, prev, scale)
+		end
 		return
 	end
 	if style >= 17 or g.ink then
@@ -1205,6 +1266,7 @@ local function hair(g, style, dir, scale, distant)
 end
 
 function Hair.band(head, style, scale, traits, choice, accent)
+	local narrow = traits.fitHair and traits.fitHair.band
 	local color = if choice == 2
 		then Color3.fromRGB(247, 245, 232)
 		elseif choice == 3 then Color3.fromRGB(26, 33, 44)
@@ -1223,10 +1285,13 @@ function Hair.band(head, style, scale, traits, choice, accent)
 			},
 		}, function(row, a, j, i)
 			local ca, sa = cos(a), sin(a)
-			local y = 0.075 + 0.052 * ca + row[1]
-			local p = Geometry.skull(skull, y, a)
+			local y = if narrow then 0.115 + 0.069 * ca + 0.38 * row[1] else 0.075 + 0.052 * ca + row[1]
+			local p = Geometry.skull(if narrow then traits else skull, y, a)
 			local side = 1 - math.max(0, ca) ^ 5
 			local ease = 0.012 + row[2] + side * (0.012 + (ridge[style] or 0.021))
+			if narrow then
+				ease = 0.003 + 0.47 * row[2] + 0.016 * side
+			end
 			return (p + v(sa * ease, 0, -ca * ease)) * scale,
 				if i == 2 or i == 5 then 0.69 elseif j % 2 == 1 then 0.9 else 1
 		end, true)
@@ -1279,14 +1344,15 @@ function Hair.build(g, scale, distant, traits, color, style, dir, matchKit)
 	Fibres.shape(g, scale, traits and traits.tune)
 	hair(g, style, dir, scale, distant)
 	if g.ink then
-		if not distant then
+		local clipped = style == 13 and traits.fitHair and traits.fitHair.category == "b"
+		if not distant and not clipped then
 			Blend.follicles(
 				g,
 				traits,
 				scale,
 				(traits.tune and traits.tune.root) or color,
 				nil,
-				if style == 13 then 445 else 780
+				if style == 13 then 1380 else 1560
 			)
 		end
 		for _, pt in g.points do

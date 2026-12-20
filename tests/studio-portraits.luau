@@ -31,48 +31,34 @@ for slot, key in bindings do
 	used[key] = slot
 end
 local function material(part, beard)
-	local pilot = part.Parent:GetAttribute("SculptId") == "J1004725"
-	if part.Name == "Visage sculpté" and part:GetAttribute("VertexPigment") then
-		local mat = part:FindFirstChildOfClass("SurfaceAppearance")
-		return mat
-			and mat.Color == part.Color
-			and (if pilot
-				then mat.ColorMapContent ~= Content.none
-					and mat.AlphaMode == Enum.AlphaMode.Overlay
-					and part:GetAttribute("MicroNormal")
-				else mat.ColorMapContent == Content.none)
-			and part.TextureContent == Content.none
+	local mat = part:FindFirstChildOfClass("SurfaceAppearance")
+	if
+		not mat
+		or mat.AlphaMode ~= Enum.AlphaMode.Overlay
+		or mat.Color ~= part.Color
+		or part.TextureContent ~= Content.none
+		or mat.ColorMapContent == Content.none
+		or mat.RoughnessMapContent == Content.none
+		or mat.NormalMapContent == Content.none
+	then
+		return false
+	end
+	if part.Name == "Visage sculpté" then
+		return part:GetAttribute("VertexPigment")
+			and part:GetAttribute("MicroNormal")
 			and part:GetAttribute("Complexion") == -9 - beard
 	end
-	local mat = part:FindFirstChildOfClass("SurfaceAppearance")
-	if part.Name == "Coiffure" then
-		local c = part.Parent:FindFirstChild("Fibres")
-		local a = c and c:FindFirstChildOfClass("SurfaceAppearance")
-		if pilot then
-			return a
-				and mat
-				and part.TextureContent == Content.none
-				and mat.ColorMapContent ~= Content.none
-				and mat.AlphaMode == Enum.AlphaMode.Overlay
-				and mat.NormalMapContent ~= Content.none
-				and mat.RoughnessMapContent ~= Content.none
-				and mat.ColorMapContent == a.ColorMapContent
-				and a.AlphaMode == Enum.AlphaMode.Transparency
-				and a.Color == c.Color
-		end
-		return not mat
-			and part.TextureContent ~= Content.none
-			and (
-				not c
-				or (
-					a
-					and a.AlphaMode == Enum.AlphaMode.Transparency
-					and a.ColorMapContent == part.TextureContent
-					and a.Color == c.Color
-				)
-			)
+	local c = part.Parent:FindFirstChild("Fibres")
+	if not c then
+		return part.Parent:GetAttribute("SculptId") ~= "J1004725"
 	end
-	return mat and mat.ColorMapContent ~= Content.none and mat.RoughnessMapContent ~= Content.none
+	local a = c:FindFirstChildOfClass("SurfaceAppearance")
+	return a
+		and a.AlphaMode == Enum.AlphaMode.Transparency
+		and a.Color == c.Color
+		and mat.ColorMapContent == a.ColorMapContent
+		and a.NormalMapContent == mat.NormalMapContent
+		and a.RoughnessMapContent == mat.RoughnessMapContent
 end
 local function count(t)
 	local n = 0

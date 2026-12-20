@@ -81,6 +81,56 @@ function Fibres.shape(g, scale, tune)
 	end
 end
 
+-- Partition the atlas into the matte base, the raised combed strands
+-- and the alpha cutouts. A separate seam at the nape unwraps the last
+-- triangle on the same side as its neighbour instead of crossing the chart.
+function Fibres.undercoat(g, prev, ring, u, phase)
+	local count = #ring
+	local seam = count / 2 + 1
+	local uv = g.coat or {}
+	g.coat = uv
+	for i, id in ring do
+		local fraction = (i - 1) / count
+		local a = fraction * 2 * math.pi
+		local turn = if i > seam then fraction - 1 else fraction
+		local flow = 0.031 * cos(a + phase) + 0.015 * sin(a * 2 - phase + u * 2.4)
+		uv[g.points[id].p] = Vector2.new(0.5 + 0.78 * turn + u * flow, 0.052 + 0.363 * u)
+	end
+	if prev then
+		g:sew(prev, ring, "undercoat", function(i)
+			return i == seam - 1
+		end)
+		g:face(prev[seam], ring[seam], prev[seam + 1], "underlap")
+		g:face(prev[seam + 1], ring[seam], ring[seam + 1], "underlap")
+	end
+end
+
+function Fibres.crown(g, ring, scale)
+	local top = Vector3.zero
+	for _, id in ring do
+		top += g.points[id].p
+	end
+	top = top / #ring + Vector3.yAxis * (0.0014 * scale)
+	local warp = g.warp
+	g.warp = nil
+	local center = g:point(top, g.points[ring[1]].shade)
+	g.warp = warp
+	g.pole = top
+	for i, id in ring do
+		g:face(center, ring[i % #ring + 1], id, "crown")
+	end
+end
+
+-- Stretch the fibre normals along the guide, even on a spiral or plait.
+function Fibres.trace(g, row, t, u, halfWidth)
+	local strands = g.strands or {}
+	g.strands = strands
+	for i, id in row do
+		local w = (i - 1) * 2 / (#row - 1) - 1
+		strands[g.points[id].p] = Vector2.new(u + w * halfWidth, 0.48 + 0.465 * t)
+	end
+end
+
 function Fibres.track(g, rows)
 	if not g.guides then
 		g.guides = {}
@@ -141,17 +191,32 @@ local function fringe(g, scale, random, uv, center, budget)
 	return count * 8
 end
 
-local function lay(g, scale, seed, fixed, crop)
+local function lay(g, scale, seed, fixed, pilot, compact)
 	local guides = g.guides or {}
 	local old = g.project
 	-- A single texture per material, shared by every colour and every head.
 	-- Keep opaque scalp UVs safely inside the top half, even with mipmaps.
 	local cache = {}
+	local coat, pole, strands = g.coat, g.pole, g.strands
 	g.project = function(pos, channel)
 		if channel == "comb" then
 			return cache[pos]
 		end
+		if coat and (channel == "undercoat" or channel == "underlap") then
+			local a = coat[pos]
+			local u = if channel == "underlap" and a.X < 0.5 then a.X + 0.78 else a.X
+			return Vector2.new(u, a.Y * 0.5)
+		elseif channel == "crown" and pole then
+			local q = (pos - pole) / scale
+			return Vector2.new(0.52 + q.X, 0.13 + q.Z * 0.5)
+		end
+		if strands and strands[pos] then
+			return strands[pos] * 0.5
+		end
 		local uv = if old then old(pos, channel) else Vector2.zero
+		if coat then
+			return Vector2.new(clamp(uv.X, 0.025, 0.975), 0.232 + 0.245 * clamp(uv.Y, 0.015, 0.983))
+		end
 		return Vector2.new(uv.X, clamp(uv.Y, 0.022, 0.963) * 0.5)
 	end
 	if not g.fringe and #guides == 0 then
@@ -199,10 +264,14 @@ local function lay(g, scale, seed, fixed, crop)
 				prev = across
 				local normal = mid.p - center
 				normal = if normal.Magnitude > 1e-6 then normal.Unit else Vector3.yAxis
-				if crop and mid.normal.Magnitude > 1e-5 then
+				if mid.normal.Magnitude > 1e-5 then
 					-- The raised locks curve at the temples. Keep the specular
 					-- lobe of the fibre sheet aligned with its supporting lock.
-					normal = normal:Lerp(mid.normal.Unit, 0.79).Unit
+					local lockNormal = mid.normal.Unit
+					if not pilot and normal:Dot(lockNormal) < 0 then
+						lockNormal = -lockNormal
+					end
+					normal = normal:Lerp(lockNormal, if pilot then 0.79 elseif compact then 0.66 else 0.52).Unit
 				end
 				local s = clamp(part + 0.22 * sin(4 * q + phase) + q * 0.21 * cos(phase * 3), -1, 1)
 				local loc = mid.p:Lerp(if s > 0 then right.p else left.p, math.abs(s))
@@ -224,8 +293,11 @@ local function lay(g, scale, seed, fixed, crop)
 					end
 				end
 				local pos = loc
-					+ (normal * height + across * drift) * scale * (if crop then 0.62 else 1)
-					+ travel * (if crop then 0.56 else 1)
+					+ (normal * height + across * drift) * scale * (if pilot
+						then 0.62
+						elseif compact then 0.54
+						else 0.88)
+					+ travel * (if pilot then 0.56 elseif compact then 0.38 else 0.79)
 				local dist = across * (scale * wing * (0.78 + arc * 0.22 - 0.18 * q ^ 4))
 				local tone = mid.shade
 				local k = gloss + 0.055 * cos(phase + q * 6) - 0.25 * (1 - q) ^ 3
@@ -244,7 +316,7 @@ local function lay(g, scale, seed, fixed, crop)
 				points[l].hairWeight, points[h].hairWeight = weight, weight
 				-- Bias towards the underlying lock normal to prevent a flipped glint
 				-- where a card turns edge-on on a curl.
-				local bias = if crop then 30 else 8
+				local bias = if pilot then 30 elseif compact then 24 else 17
 				points[l].normal, points[h].normal = normal * bias, normal * bias
 				if l0 then
 					g:face(l0, l, r0, "comb")
@@ -269,7 +341,11 @@ function Fibres.finish(g, traits, scale, style, distant)
 			scale,
 			(traits and traits.skinPhase) or style,
 			style == 57 and traits and traits.contour and traits.contour.cut == 57,
-			traits and traits.pilot267 and traits.flow and traits.flow.pilot
+			traits and traits.pilot267 and traits.flow and traits.flow.pilot,
+			style == 13
+				or (style >= 17 and style <= 32)
+				or (style >= 57 and style <= 65)
+				or (traits and traits.flow and traits.flow.crop)
 		)
 	end
 	local t = traits and traits.tune

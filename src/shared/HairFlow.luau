@@ -358,15 +358,21 @@ function Flow.build(g, scale, far, traits, color)
 			end
 			ring[j + 1] = point(pos, pigment, 0.5 + 0.132 * math.atan2(s, c) + 0.021 * sin(a * 4 + t * 6), t)
 		end
-		if prev then
-			g:sew(prev, ring, if far then nil else "fiber")
+		if not far then
+			Fibres.undercoat(g, prev, ring, t, seed)
+		elseif prev then
+			g:sew(prev, ring)
 		end
 		if not far and i <= 4 then
 			Fibres.edge(g, ring)
 		end
 		prev = ring
 	end
-	g:cap(prev, true)
+	if far then
+		g:cap(prev, true)
+	else
+		Fibres.crown(g, prev, scale)
+	end
 
 	local serial = 0
 	local function lock(path, width, offset, accent, fine, close)
@@ -483,7 +489,11 @@ function Flow.build(g, scale, far, traits, color)
 			local normal = pt.normal
 			if normal.Magnitude > 1e-5 then
 				local radial = (pt.p - v(0, 0.091, 0.036) * scale).Unit
-				pt.normal = normal.Unit + radial * (if fine then 1.34 else 2.4)
+				local facing = normal.Unit
+				if facing:Dot(radial) < 0 then
+					facing = -facing
+				end
+				pt.normal = radial:Lerp(facing, if fine then 0.39 else 0.55) * 9
 			end
 		end
 	end
@@ -854,8 +864,26 @@ function Flow.build(g, scale, far, traits, color)
 			lock(path, 0.0012 + 0.00045 * cos(phase), 0.0002, 20.1 + 2.71 * sin(phase), true)
 		end
 	end
+	if p.band and not far then
+		-- Behind the ears, let the swept hair emerge below the band.
+		for i = 1, 21 do
+			local phase = 2.4 * i
+			local a = pi + 2.63 * ((i - 0.5) / 21 - 0.5)
+			local path = {}
+			for j = 0, 7 do
+				local t = j / 7
+				local q = a + 0.085 * sin(5.3 * t + phase) * t
+				local h = 0.088 - 0.176 * t
+				local side = sin(q)
+				local wave = 0.012 + t * (0.057 + 0.02 * sin(7 * t + phase))
+				path[j + 1] = Geometry.skull(traits, h, q)
+					+ v(side * wave, -(0.104 + 0.023 * cos(phase)) * t ^ 2, -cos(q) * wave)
+			end
+			lock(path, 0.024 + 0.003 * sin(phase), 0, 18 + cos(phase), false)
+		end
+	end
 	if not far then
-		Blend.follicles(g, traits, scale, color, point, if p.grade then 735 else 270)
+		Blend.follicles(g, traits, scale, color, point, if p.grade then 1540 else 910)
 	end
 end
 

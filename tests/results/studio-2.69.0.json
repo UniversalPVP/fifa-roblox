@@ -1,0 +1,285 @@
+{
+  "version": "2.69.0",
+  "baseline": "a7dc98e",
+  "images": [
+    "Base22",
+    "Apres22",
+    "Visages",
+    "Comparaison",
+    "BarbesAvant",
+    "BarbesFinal",
+    "France",
+    "Etudes",
+    "DetailC",
+    "DetailB",
+    "MatchPC",
+    "MatchMobile"
+  ],
+  "videos": [
+    "Coiffures",
+    "Terrain",
+    "TestAngles"
+  ],
+  "notes": {
+    "Nuances": "Rendu RVB comparé à la photo. Les trois rapports de contraste sont des repères locaux, pas des notes de ressemblance.",
+    "Bilan88": "Comparaison des silhouettes de coiffure. Les vues antérieures sont celles du premier lot de cette passe.",
+    "base269": "22 visages en galerie sur 3 séries de 240 images, avant les changements.",
+    "newbench269": "Même banc de 22 visages après modifications.",
+    "mobileStats269": "Simulation iPhone 13 dans Studio sur le même PC.",
+    "integrity269": "Mesures logiques sur les changements de plan. Contrôle visuel séparé indispensable."
+  },
+  "Nuances": {
+    "pairs": 88,
+    "skin": {
+      "before": 29.3409,
+      "after": 15.3106,
+      "improved": 85,
+      "worse": 1
+    },
+    "moustache": {
+      "before": 0.2135,
+      "after": 0.1468,
+      "improved": 49,
+      "worse": 38
+    },
+    "chin": {
+      "before": 0.1639,
+      "after": 0.1483,
+      "improved": 47,
+      "worse": 40
+    },
+    "jaw": {
+      "before": 0.1253,
+      "after": 0.1248,
+      "improved": 43,
+      "worse": 45
+    }
+  },
+  "Bilan88": {
+    "rendered": 88,
+    "assigned": 88,
+    "slots": 132,
+    "flagged": 32,
+    "compared": 88,
+    "median": 0.47118,
+    "frontDuplicates": 0,
+    "noPhoto": 0,
+    "priorities": {
+      "signales": 33,
+      "aVerifierOuDocumenter": 33
+    },
+    "retakes": 88,
+    "paired": 88,
+    "improved": 34,
+    "declined": 30,
+    "empty": 0,
+    "budget": 0,
+    "near": {
+      "min": 21540,
+      "median": 34890,
+      "max": 42674
+    },
+    "wide": {
+      "min": 782,
+      "median": 1672,
+      "max": 2474
+    }
+  },
+  "Mesure-frontale": {
+    "mean11Start": 0.036193463842975206,
+    "mean11End": 0.029313496900826446,
+    "smallerError": 82,
+    "largerError": 6
+  },
+  "base269": {
+    "actors": 22,
+    "viewport": "1251, 623",
+    "runs": [
+      {
+        "p95Ms": 5.214800126850605,
+        "facesP95Ms": 0.22819999867351726,
+        "facesMedianMs": 0.15390000044135377,
+        "medianMs": 4.234699998050928,
+        "p99Ms": 5.969000048935413,
+        "frames": 240,
+        "fps": 238.63638442344563
+      },
+      {
+        "p95Ms": 5.17809996381402,
+        "facesP95Ms": 0.2182000025641173,
+        "facesMedianMs": 0.1497999983257614,
+        "medianMs": 4.24520019441843,
+        "p99Ms": 6.074999924749136,
+        "frames": 240,
+        "fps": 240.23737910328035
+      },
+      {
+        "p95Ms": 5.135300103574991,
+        "facesP95Ms": 0.1688999982434325,
+        "facesMedianMs": 0.1402000052621588,
+        "medianMs": 4.313900135457516,
+        "p99Ms": 6.192800123244524,
+        "frames": 240,
+        "fps": 240.27814530173626
+      }
+    ]
+  },
+  "newbench269": {
+    "actors": 22,
+    "viewport": "1251, 623",
+    "runs": [
+      {
+        "p95Ms": 5.169199779629707,
+        "facesP95Ms": 0.20529999892460182,
+        "facesMedianMs": 0.14749999536434188,
+        "medianMs": 4.23859991133213,
+        "p99Ms": 6.0744998045265675,
+        "frames": 240,
+        "fps": 240.36947179024784
+      },
+      {
+        "p95Ms": 5.334900226444006,
+        "facesP95Ms": 0.1740000006975606,
+        "facesMedianMs": 0.14749999536434188,
+        "medianMs": 4.257800057530403,
+        "p99Ms": 6.112900096923113,
+        "frames": 240,
+        "fps": 239.82857029355503
+      },
+      {
+        "p95Ms": 5.592099856585264,
+        "facesP95Ms": 0.20450000010896474,
+        "facesMedianMs": 0.1390999968862161,
+        "medianMs": 4.1853999719023705,
+        "p99Ms": 6.110699847340584,
+        "frames": 240,
+        "fps": 238.85183875463582
+      }
+    ]
+  },
+  "Check269portraitlinks": {
+    "distinct": 3534,
+    "keeperRoles": 432,
+    "teams": 144,
+    "slots": 3744,
+    "gallery": 433
+  },
+  "Check269hairmotion": {
+    "sprint": 0.018915647640824318,
+    "sprint60": 0.018915560096502304,
+    "jump": -0.0014702081680297852,
+    "brake": 0.011887605302035809,
+    "turn": 0.010883744806051254,
+    "jog": 0.007881516590714455
+  },
+  "Check269haircoverage": {
+    "wideMax": 2258,
+    "combs": 120,
+    "loaded": 120,
+    "max": 19750,
+    "atlas": 120
+  },
+  "tested267characters": {
+    "faceBones": 286,
+    "faceShapes": 22,
+    "meshParts": 434,
+    "handwear": 4,
+    "integrated": 22,
+    "hairStyles": 9,
+    "pigmentedFaces": 22,
+    "triangles": 942648,
+    "players": 22,
+    "hairRoots": 44,
+    "visibleTriangles": 200043,
+    "flexions": 370,
+    "maxJointGap": 0.027811383828520775,
+    "hems": 22,
+    "textures": 22,
+    "hairBones": 54,
+    "combs": 18,
+    "wide": 22,
+    "portraits": 0,
+    "correctives": 88,
+    "fabric": 22,
+    "motors": 286
+  },
+  "tested267portrait-replay": {
+    "blink": 22,
+    "expressions": 110,
+    "bound": 106,
+    "inset": 22,
+    "full": 22
+  },
+  "matchStats269": {
+    "actors": 22,
+    "maxMs": 29.749400913715363,
+    "shared": true,
+    "p99Ms": 22.981200367212296,
+    "swaps": 10,
+    "worstHair": 19750,
+    "frames": 1065,
+    "fps": 133.01404127298846,
+    "p95Ms": 16.11730083823204,
+    "medianMs": 6.064599845558405,
+    "partial": 0,
+    "hairFar": 9063,
+    "rough": 22,
+    "referenceSkin": 22,
+    "hairNear": 332968,
+    "texture": 22
+  },
+  "mobileStats269": {
+    "actors": 22,
+    "maxMs": 43.20970177650452,
+    "shared": true,
+    "p99Ms": 26.846200227737427,
+    "swaps": 2,
+    "worstHair": 19750,
+    "frames": 1004,
+    "fps": 125.37209682110772,
+    "p95Ms": 16.71379990875721,
+    "medianMs": 6.257299799472094,
+    "partial": 0,
+    "hairFar": 9063,
+    "rough": 22,
+    "referenceSkin": 22,
+    "hairNear": 332968,
+    "texture": 22
+  },
+  "zoomStats269": {
+    "actors": 22,
+    "maxMs": 42.48020052909851,
+    "shared": true,
+    "p99Ms": 33.28980132937431,
+    "swaps": 59,
+    "worstHair": 19750,
+    "frames": 973,
+    "fps": 121.39156861305247,
+    "p95Ms": 20.346399396657944,
+    "medianMs": 5.360799841582775,
+    "partial": 0,
+    "hairFar": 9063,
+    "rough": 22,
+    "referenceSkin": 22,
+    "hairNear": 332968,
+    "texture": 22
+  },
+  "fitStats267": {
+    "pivotMax": 0.07912936904061088,
+    "maxDrift": 0,
+    "frames": 439,
+    "moving": 439,
+    "p95": 0.048456643664523236,
+    "pivotP95": 0.03956468118525214,
+    "max": 1.8388792370812508,
+    "bound": 2195,
+    "maxAngle": 0.000845727976411581,
+    "measures": 2195
+  },
+  "integrity269": {
+    "missing": 0,
+    "late": 0,
+    "frames": 1222,
+    "near": 3286
+  }
+}

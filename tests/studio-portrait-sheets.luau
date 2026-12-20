@@ -34,6 +34,7 @@ for _ = 2, math.clamp(workers, 1, 6) do
 			"MbappeSculpt",
 			"SquadSculpt",
 			"PortraitFront",
+			"PortraitFinish",
 			"PortraitFit",
 			"PortraitContours",
 		}
