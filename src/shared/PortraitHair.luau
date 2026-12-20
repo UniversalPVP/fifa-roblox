@@ -339,7 +339,7 @@ function Hair.coiledRoots(a)
 	local aa = abs(atan(sin(a), cos(a)))
 	local temple = smooth((aa - 0.88) / 0.37)
 	local nape = smooth((-cos(a) - 0.13) / 0.83)
-	local line = 0.172 - 0.175 * temple - 0.133 * nape + 0.008 * sin(a * 4.36) ^ 2 + 0.0016 * cos(37 * a)
+	local line = 0.187 - 0.158 * temple - 0.14 * nape + 0.005 * sin(a * 4.36) ^ 2 + 0.0016 * cos(37 * a)
 	return line, 0.037 + 0.152 * temple + 0.034 * nape
 end
 
@@ -402,8 +402,9 @@ function Hair.build(g, scale, style, far, traits, color)
 			local normal = v(sin(a), 0.12 + smooth((y - 0.21) / 0.2) * 2.5, -cos(a)).Unit
 			local tangent = v(cos(a), 0, sin(a))
 			local tilt = normal:Cross(tangent)
-			local h = rng:NextNumber(0.00065, 0.0038)
-			local shade = rng:NextNumber(0.36, 0.66)
+			local cluster = 0.5 + 0.5 * sin(a * 21 + sin(48 * y)) * cos(83 * y)
+			local h = rng:NextNumber(0.0016, 0.0065) + 0.0046 * cluster
+			local shade = rng:NextNumber(0.38, 0.7) + 0.078 * cluster
 			local r = rng:NextNumber(0.002, 0.0058)
 			local base = p - normal * 0.004
 			local tip = p

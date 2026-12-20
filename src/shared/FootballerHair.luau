@@ -486,6 +486,10 @@ local function curlTips(g, scale, surface, family, k, fit)
 		-- Dyed curls share their dark roots. Select a lock once so its
 		-- companion strand follows the same colour, even in motion.
 		local highlight = fit and fit.lights and u > 0.19 and (i * 0.618 + phase0) % 1 < fit.scatter
+		if highlight and fit.glaze then
+			radius *= 1.27
+			turn += 0.74
+		end
 		local forelock = fit and fit.coil and math.max(0, cos(a)) ^ 3 * smooth((0.59 - u) / 0.27) or 0
 		if fit and fit.coil then
 			radius *= 1 + forelock * (0.66 + 0.34 * sin(i)) + 0.17 * cos(seed)
@@ -511,7 +515,7 @@ local function curlTips(g, scale, surface, family, k, fit)
 				local first = g:point((point - width) * scale, value)
 				local last = g:point((point + width) * scale, value * 0.75)
 				if highlight then
-					local mix = (0.46 + 0.20 * sin(seed)) * arch * weight
+					local mix = (0.82 + 0.16 * sin(seed)) * math.sqrt(math.max(0, arch)) * weight
 					g.points[first].shade = g.ink(value):Lerp(fit.lights, mix)
 					g.points[last].shade = g.ink(value * 0.75):Lerp(fit.lights, mix * 0.73)
 				end
@@ -872,8 +876,17 @@ local function catalogue(g, scale, style, distant)
 				-- Taper into the cranium, so the first row does not cast a hard shadow.
 				pos -= v(sin(a), 0.03, -cos(a)) * (if distant then 0.0105 else 0.0045)
 			end
-			return pos * scale,
-				if g.ink then g.ink(0.23 + shade * 0.41, if head.hairRoots then blend * 0.28 else blend) else shade
+			local tint = if g.ink
+				then g.ink(0.23 + shade * 0.41, if head.hairRoots then blend * 0.28 else blend)
+				else shade
+			if g.ink and fit and fit.glaze and weight then
+				-- Carry the dye through the upper curl instead of isolated
+				-- pixels on the tips. Keep dark roots on both model sizes.
+				local cloud = math.noise(pos.X * 15 + k, pos.Y * 19, pos.Z * 15)
+				local bright = smooth((cloud + 0.25) * 1.64) * smooth((u - 0.08) / 0.29)
+				tint = tint:Lerp(fit.lights, fit.glaze * bright * weight)
+			end
+			return pos * scale, tint
 		end)
 		if g.ink and not distant then
 			for j, idx in ring do
@@ -1285,12 +1298,12 @@ function Hair.band(head, style, scale, traits, choice, accent)
 			},
 		}, function(row, a, j, i)
 			local ca, sa = cos(a), sin(a)
-			local y = if narrow then 0.115 + 0.069 * ca + 0.38 * row[1] else 0.075 + 0.052 * ca + row[1]
+			local y = if narrow then 0.117 + 0.074 * ca + 0.59 * row[1] else 0.075 + 0.052 * ca + row[1]
 			local p = Geometry.skull(if narrow then traits else skull, y, a)
 			local side = 1 - math.max(0, ca) ^ 5
 			local ease = 0.012 + row[2] + side * (0.012 + (ridge[style] or 0.021))
 			if narrow then
-				ease = 0.003 + 0.47 * row[2] + 0.016 * side
+				ease = 0.008 + 0.92 * row[2] + 0.017 * side
 			end
 			return (p + v(sa * ease, 0, -ca * ease)) * scale,
 				if i == 2 or i == 5 then 0.69 elseif j % 2 == 1 then 0.9 else 1

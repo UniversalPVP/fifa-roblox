@@ -140,6 +140,14 @@ function Blend.roots(p)
 			- 0.019 * abs(s)
 			+ 0.017 * bell((abs(part) - 0.61) / 0.17)
 			- 0.007 * bell(part / 0.21)
+		if p.clip then
+			-- A close line-up follows the hairline, with a much straighter
+			-- front than the swept cuts and recession confined to each corner.
+			fore = 0.187
+				+ 0.042 * p.edge.Y
+				+ 0.006 * s * p.lean
+				+ 0.043 * (rim - p.edge.Y) * ramp((abs(s) - 0.37) / 0.39)
+		end
 		if p.crop then
 			-- A forward fringe continues below the root. Keep the scalp
 			-- origin high enough to leave the forehead visible between locks.
@@ -394,6 +402,15 @@ function Blend.stubble(g, traits, scale, color, distant)
 		local span = normal:Cross(tangent) * width
 		local size = if shaved then 0.0026 else (0.0044 + 0.0058 * fade) * rng:NextNumber(0.69, 1.3)
 		local pigment = (p.density or 0.94) * math.clamp(fade * 1.06, 0, 1)
+		if p.clip then
+			-- The guard length affects only the dense crown. The taper
+			-- remains flush to the skin, on the very same skull vertices.
+			local patch = sin(88 * h.X + 4 * sin(18 * h.Z)) * cos(95 * h.Z + seed)
+			local cap = fade * ramp((y - 0.087) / 0.139)
+			size *= 1 + cap * (p.clip * (1 + 0.23 * patch) - 1)
+			span *= 1 + 0.36 * cap * (p.clip - 1)
+			pigment *= 1 + 0.083 * cap * patch
+		end
 		if p.waves then
 			-- Vary root length and value along arcs on the same skin, without
 			-- adding a dark rim at the boundary of a second scalp surface.

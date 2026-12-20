@@ -6,6 +6,7 @@ local Contours = {}
 local Squad = require(script.Parent.SquadSculpt)
 local features = require(script.Parent.PortraitFeatures)
 local front = require(script.Parent.PortraitFront)
+local studies = require(script.Parent.PortraitStudy)
 local finish = require(script.Parent.PortraitFinish)
 local yNodes = { -0.422, -0.408, -0.386, -0.356, -0.309, -0.258, -0.202, -0.159, -0.110, -0.063, 0.011, 0.094 }
 -- Half widths from the keel of the chin to the temples. The angle of
@@ -245,65 +246,6 @@ local refinements = {
 	J227078 = { shadow = 0.34, soft = 0.34, whisker = "755033" },
 	J487505 = { shadow = 0.34, soft = 0.55, whisker = "68422A" },
 	J277469 = { shadow = 0.58, soft = 0.57, whisker = "201819" },
-	J181767 = { shadow = 0.86, whisker = "2A1917", soft = 0.97, lengthBeard = 0.013, join = 0.05 },
-	J288230 = { shadow = 0.35, whisker = "211817", soft = 0.88, lengthBeard = 0.007, join = 0.28 },
-	J398073 = { shadow = 0.25, whisker = "43322A", soft = 0.34, lengthBeard = 0.004, join = 0.04 },
-	J487469 = { shadow = 0.91, whisker = "221614", soft = 0.88, lengthBeard = 0.016, join = 0.03 },
-	J502670 = { shadow = 0.66, whisker = "3F2B1F", soft = 0.94, lengthBeard = 0.014, join = 0.58 },
-	J167799 = { shadow = 0.65, whisker = "50321E", soft = 0.91, lengthBeard = 0.016, join = 0.57 },
-	J361914 = { shadow = 0.1, whisker = "372923", soft = 0.1, lengthBeard = 0.003, join = 0 },
-	J418659 = { shadow = 0.71, whisker = "261E1B", soft = 0.82, lengthBeard = 0.015, join = 0.61 },
-	J653610 = { shadow = 0.62, whisker = "35251D", soft = 0.82, lengthBeard = 0.012, join = 0.45 },
-	J315858 = { shadow = 0.79, whisker = "37251E", soft = 0.97, lengthBeard = 0.016, join = 0.75 },
-	J607223 = { shadow = 0.81, whisker = "231B17", soft = 0.94, lengthBeard = 0.014, join = 0.61 },
-	J105470 = { shadow = 0.96, whisker = "211817", soft = 1.24, lengthBeard = 0.042, join = 1 },
-	J139208 = { shadow = 0.08, whisker = "2B1B16", soft = 0.36, lengthBeard = 0.004, join = 0.01 },
-	J108390 = { shadow = 0.16, whisker = "3D2B26", soft = 0.32, lengthBeard = 0.005, join = 0.06 },
-	J581678 = { shadow = 0.14, whisker = "34231D", soft = 0.27, lengthBeard = 0.004, join = 0.01 },
-	J411295 = { shadow = 0.62, whisker = "261E1B", soft = 0.53, lengthBeard = 0.012, join = 0.03 },
-	J683840 = { shadow = 0.23, whisker = "38291F", soft = 0.32, lengthBeard = 0.004, join = 0.03 },
-	J937958 = { shadow = 0.03, whisker = "39291D", soft = 0.23, lengthBeard = 0.003, join = 0 },
-	J265088 = { shadow = 0.73, whisker = "372927", soft = 0.89, lengthBeard = 0.013, join = 0.67 },
-	J182906 = { shadow = 0.62, whisker = "191315", soft = 0.95, lengthBeard = 0.013, join = 0.45 },
-	J315779 = { shadow = 0.52, whisker = "39281F", soft = 0.67, lengthBeard = 0.009, join = 0.36 },
-	J132098 = { shadow = 0.76, whisker = "5A3724", soft = 0.89, lengthBeard = 0.016, join = 0.62 },
-	J257814 = { shadow = 0.15, whisker = "4C3227", soft = 0.32, lengthBeard = 0.005, join = 0.06 },
-	J270541 = { shadow = 0.29, whisker = "281E18", soft = 0.19, lengthBeard = 0.005, join = 0.13 },
-	J102017 = { shadow = 0.8, whisker = "58331C", soft = 0.9, lengthBeard = 0.018, join = 0.65 },
-	J444523 = { shadow = 0.87, whisker = "1A1819", soft = 1.03, lengthBeard = 0.02, join = 0.89 },
-	J215390 = { shadow = 0.21, whisker = "211D18", soft = 0.5, lengthBeard = 0.006, join = 0.12 },
-	J943837 = { shadow = 0.18, whisker = "261B17", soft = 0.27, lengthBeard = 0.004, join = 0.02 },
-	J166237 = { shadow = 0.12, whisker = "4D3727", soft = 0.21, lengthBeard = 0.003, join = 0.02 },
-	J481367 = { shadow = 0.14, whisker = "402820", soft = 0.26, lengthBeard = 0.004, join = 0.04 },
-	J402733 = { shadow = 0.58, whisker = "402920", soft = 0.78, lengthBeard = 0.009, join = 0.29 },
-	J54781 = { shadow = 0.82, whisker = "291F17", soft = 0.94, lengthBeard = 0.016, join = 0.78 },
-	J129693 = { shadow = 0.12, whisker = "2D211F", soft = 0.32, lengthBeard = 0.004, join = 0.01 },
-	J257455 = { shadow = 0.17, whisker = "483023", soft = 0.1, lengthBeard = 0.003, join = 0.04 },
-	J324503 = { shadow = 0.67, whisker = "2A201D", soft = 0.88, lengthBeard = 0.014, join = 0.63 },
-	J357153 = { shadow = 0.72, whisker = "322721", soft = 0.84, lengthBeard = 0.017, join = 0.52 },
-	J12282 = { shadow = 0.26, whisker = "694E39", soft = 0.48, lengthBeard = 0.006, join = 0.19 },
-	J129554 = { shadow = 0.16, whisker = "231915", soft = 0.37, lengthBeard = 0.004, join = 0.04 },
-	J154351 = { shadow = 0.28, whisker = "75462C", soft = 0.47, lengthBeard = 0.007, join = 0.24 },
-	J588866 = { shadow = 0.64, whisker = "201515", soft = 0.82, lengthBeard = 0.011, join = 0.04 },
-	J236168 = { shadow = 0.59, whisker = "613C25", soft = 0.74, lengthBeard = 0.013, join = 0.47 },
-	J192565 = { shadow = 0.77, whisker = "251D1A", soft = 0.89, lengthBeard = 0.013, join = 0.04 },
-	J401923 = { shadow = 0.71, whisker = "231916", soft = 0.33, lengthBeard = 0.012, join = 0.01 },
-	J148455 = { shadow = 0.91, whisker = "171416", soft = 1.12, lengthBeard = 0.033, join = 0.95 },
-	J255749 = { shadow = 0.57, whisker = "2F2018", soft = 0.87, lengthBeard = 0.012, join = 0.66 },
-	J240707 = { shadow = 0.66, whisker = "241A17", soft = 0.96, lengthBeard = 0.014, join = 0.51 },
-	J238997 = { shadow = 0.24, whisker = "231A16", soft = 0.36, lengthBeard = 0.006, join = 0.06 },
-	["S142-03"] = { shadow = 0.7, whisker = "171418", soft = 0.83, lengthBeard = 0.018, join = 0.68 },
-	["S142-10"] = { shadow = 0.18, whisker = "241A18", soft = 0.37, lengthBeard = 0.004, join = 0.06 },
-	J286339 = { shadow = 0.48, whisker = "432C21", soft = 0.65, lengthBeard = 0.011, join = 0.42 },
-	J28003 = { shadow = 0.55, whisker = "573220", soft = 0.79, lengthBeard = 0.014, join = 0.45 },
-	J44352 = { shadow = 0.18, whisker = "3A2219", soft = 0.26, lengthBeard = 0.004, join = 0.07 },
-	J17965 = { shadow = 0.59, whisker = "33231F", soft = 0.87, lengthBeard = 0.014, join = 0.51 },
-	J314678 = { shadow = 0.53, whisker = "2F231A", soft = 0.31, lengthBeard = 0.007, join = 0.03 },
-	J88755 = { shadow = 0.36, whisker = "8D4822", soft = 0.54, lengthBeard = 0.008, join = 0.21 },
-	J68290 = { shadow = 0.8, whisker = "41231A", soft = 0.91, lengthBeard = 0.025, join = 0.72 },
-	J552955 = { shadow = 0.52, whisker = "804D28", soft = 0.71, lengthBeard = 0.012, join = 0.41 },
-	J255942 = { shadow = 0.17, whisker = "553120", soft = 0.31, lengthBeard = 0.004, join = 0.06 },
-	J332697 = { shadow = 0.47, whisker = "322420", soft = 0.39, lengthBeard = 0.008, join = 0.35 },
 	-- Short beard, goatee and fine moustache do not require a wider chin.
 	J1004725 = { shadow = 0.79, whisker = "251D19", soft = 0.89 },
 	J875337 = { fuzz = 2, stache = 3, shadow = 0.49 },
@@ -441,7 +383,9 @@ function Contours.apply(t, id, d, reference, section)
 		p.frontJaw = (p.frontJaw or 0) + fit2[9] * 0.00085
 		p.frontChin = (p.frontChin or 0) + fit2[10] * 0.00066 + fit2[11] * 0.00041
 		p.irisSize *= 1 + math.clamp(fit2[3] * 0.003, -0.04, 0.04)
-		p.aperture = math.clamp(p.aperture + 0.034, 0.85, 1.22)
+		p.aperture = math.clamp(p.aperture + 0.034 + fit2[14] * 0.01, 0.79, 1.30)
+		p.tilt = math.clamp(p.tilt + fit2[15] * 0.0005, -0.009, 0.009)
+		p.lipTilt = math.clamp(p.lipTilt + fit2[16] * 0.0006, -0.005, 0.007)
 		if id == "S137-07" then
 			-- Keep the high angle under the ear and narrow the chin alone.
 			p.frontCheek -= 0.0052
@@ -453,9 +397,19 @@ function Contours.apply(t, id, d, reference, section)
 			p.eyeLift += 0.0147
 			p.stretch -= 0.016
 		end
-		p.upperLip *= 1.07
-		p.lowerLip = (p.lowerLip or 1) * 1.09
+		p.upperLip *= 1.07 * (1 + fit2[12] * 0.01)
+		p.lowerLip = (p.lowerLip or 1) * 1.09 * (1 + fit2[13] * 0.01)
 		t.studied = true
+	end
+	local study = if not reference then studies[id] else nil
+	if study then
+		t.study = study
+		t.fuzz, t.stache = study.beard, study.stache
+		t.tuft, t.beardJoin = study.tuft, study.join or 0
+		t.shadow, t.softStache, t.beardLength = study.shadow or 0, study.soft or 0, study.lengthBeard or 0
+		t.whisker = Color3.fromHex(study.whisker)
+		t.browColor = Color3.fromHex(study.ink)
+		t.iris = Color3.fromHex(study.iris)
 	end
 	t.contour = p
 	if p.eyeLift then

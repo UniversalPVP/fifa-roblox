@@ -2,13 +2,11 @@
 
 Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en passant d’un footballeur à l’autre depuis une caméra télévisée. L’ordinateur anime les autres joueurs. Les 128 clubs fictifs et 16 sélections partagent quatre architectures de stade. Le centre des Rives accueille les entraînements.
 
-## Visages des effectifs · 2.69.0
+## Visages des effectifs · 2.70.0
 
-Le pilote J1004725 sert de référence pour le relief des yeux, des lèvres, des oreilles, de la peau et des cheveux. Chaque portrait conserve ses dimensions, ses couleurs et son implantation. Les modèles proches et distants partagent le tracé du dégradé. Les crânes rasés ne portent plus de coque capillaire sur le sommet.
+La sélection prioritaire comprend 88 joueurs, dont le témoin J1004725. Les 87 autres portraits disposent de réglages individuels de pilosité, sourcils, iris, teinte et proportions. Le comparateur privé `build/QA270/Selection.html` commence par les vues en tenue sans nom. Il permet ensuite de révéler la référence locale, l’ancien rendu et les vues Studio de la nouvelle version. Les réservistes apparaissent aussi dans les planches en tenue.
 
-Le comparateur local `build/QA269/Selection.html` présente les 88 portraits prioritaires. Il rapproche les photographies disponibles des vues de face, de profil, de trois quarts et de dos prises dans Studio. Le choix couvre deux clubs par pays dans quinze pays, complétés par des internationaux. Le pilote reste inchangé pour la couleur et les volumes. Les autres portraits ont reçu une correction individuelle du teint et des proportions du visage. Pour 59 joueurs, la couleur des poils, la densité, la longueur et le raccord de la moustache à la barbe sont réglés séparément. Le contrôle automatique des silhouettes et des proportions ne garantit pas la ressemblance individuelle. Consulter `TEST_REPORT.md` et `scripts/portraits/README.md` pour la couverture exacte.
-
-La version locale du jeu est `build/PleinAxe-v2.69.0.rbxl`. La visionneuse Studio se trouve dans `build/Galerie.rbxl`. Le dossier `build/PLEIN-AXE-Captures` propose un index sans photographies sources dans `A-LIRE.html`.
+Le jeu local se trouve dans `build/PleinAxe-v2.70.0.rbxl` et la galerie dans `build/Galerie.rbxl`. L’index `build/PLEIN-AXE-Captures/A-LIRE.html` réunit les captures, les vidéos et une revue sans les photos sources. Les mesures, leurs limites et la méthode de reprise figurent dans `TEST_REPORT.md` et `scripts/portraits/README.md`.
 
 ## Tête pilote · historique 2.68.0
 

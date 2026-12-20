@@ -1,5 +1,11 @@
 # PLEIN AXE · Atelier des effectifs
 
+## Comparaison 2.70
+
+1. Conserver les photos locales et les références figées de 2.69, dont les planches 015 à 020 et 048 à 053 avec leurs relevés. `fit_clubs.py --check` vérifie les 16 colonnes de PortraitFinish. `fit_selection.py` produit désormais exclusivement une archive locale de l’ancien format. Les choix artistiques de pilosité, de teint et de sourcils sont dans PortraitStudy. Le pilote J1004725 reste indépendant.
+2. Dans la galerie en mode Play, passer les 88 identifiants de `selection269.json` dans l’ordre des groupes, séparés par des virgules. Le test `studio-portrait-batches.luau` lit Pick260, avec trois colonnes et cinq lignes par planche. Conserver les captures et rapports 001 à 006 dans `build/QA270/Valides`. Dans une session neuve, `studio-portrait-kits.luau` lit Pick270. Attendre Stage270.Page, prendre la capture et renseigner Stage270.Next avec le numéro de page. Garder les vues 01 à 11 dans `build/QA270/Maillots`. Utiliser une fenêtre au format 2 pour 1.
+3. Exécuter `scripts/portraits/check_clubs.py` dans l’environnement local de mesure, puis `scripts/portraits/review270.py`. Le premier compare les mêmes références et angles. Le second crée la revue privée et une version sans noms ni photos dans Envoi. Cette dernière attend les 6 planches dans Planches/Finitions et les 11 planches en tenue dans Planches/Maillots. Ne pas envoyer les photos sources.
+
 ## Contrôle des lots 2.69
 
 Depuis la racine du dépôt, `python scripts/portraits/inventory269.py` croise le catalogue, les effectifs et les relevés de référence. Le dossier local `build/QA269` contient le manifeste par identifiant, les inscriptions multiples, les homonymes, les photos indisponibles et les états de traitement. Conserver les clés du catalogue quand un joueur change de club. L’option `--measure` recalcule les repères source sur le poste équipé des données et des modèles locaux.

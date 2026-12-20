@@ -284,6 +284,18 @@ function Flow.build(g, scale, far, traits, color)
 		tones[i] = if i <= 19 then color:Lerp(Color3.new(), (19 - i) * 0.041) else color:Lerp(warm, (i - 19) / 27)
 	end
 	local function point(x, light, u, t)
+		if p.band and x.Y > -0.015 and x.Y < 0.27 then
+			-- Compress the side locks under the fabric. The strands regain
+			-- their original thickness on both sides of the headband.
+			local az = math.atan2(x.X, 0.036 - x.Z)
+			local gap = abs(x.Y - (0.117 + 0.074 * cos(az)))
+			if gap < 0.082 then
+				local h = Geometry.skull(traits, x.Y, az)
+				local outward = v(sin(az), 0, -cos(az))
+				local excess = math.max(0, (x - h):Dot(outward) - 0.007)
+				x -= outward * excess * smooth((0.082 - gap) / 0.047)
+			end
+		end
 		local id = g:point(
 			x * scale,
 			if typeof(light) == "Color3" then light else tones[math.clamp(math.round(light), 0, 36)]
@@ -722,9 +734,26 @@ function Flow.build(g, scale, far, traits, color)
 					else 0
 				local bend = if forward then sin(t * pi) * height else smooth(t * 2) * height * (1 - t ^ 4)
 				bend += (0.012 * sin(4 * f + seed) + 0.009 * p.crown.Y) * (if forward then contact else sin(t * pi))
+				if p.fringe then
+					-- An off-centre fall, a split at the parting, and an
+					-- uneven lifted ridge along the sweep of the hair.
+					local cluster = sin(f * 9.2 + seed)
+					local tuft = cluster + 0.24 * wave
+					local crest = sin(pi * t)
+					local split = bell((f - p.fringe.X) / 0.18)
+					drop *= 1 + 0.34 * cluster - 0.62 * split
+					drop = math.min(drop, base - 0.033)
+					bend += p.fringe.Z * crest * (0.97 + 0.66 * tuft)
+					distance += 0.016 * crest + 0.009 * contact * tuft
+					h += v(cos(az), 0, sin(az)) * (p.fringe.Y * 0.16 * tuft * (crest + 0.4 * contact))
+				end
 				path[j + 1] = h + norm * distance + v(0, bend - drop, if forward then 0 else 0.16 * t ^ 3)
 			end
-			group(path, if far then 0.047 else 0.026 + 0.004 * wave, false)
+			group(
+				path,
+				if far then 0.047 elseif p.fringe then 0.031 + 0.008 * wave else 0.026 + 0.004 * wave,
+				false
+			)
 		end
 	end
 	-- Wisp bundles laid over the ridge of each wave. A second layer lies

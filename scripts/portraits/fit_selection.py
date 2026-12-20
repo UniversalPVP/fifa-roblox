@@ -55,4 +55,5 @@ for uid in sorted(subjects):
         values = ', '.join(map(str,delta(uid)))
         lines.append(f'\t["{uid}"] = {{ {values} }},')
 lines.append('})')
-Path('src/shared/PortraitFinish.luau').write_text('\n'.join(lines)+'\n', encoding='utf8')
+# Legacy eleven-column review. Only fit_clubs.py writes the live sixteen-column table.
+Path('build/QA269/PortraitFinish-legacy.luau').write_text('\n'.join(lines)+'\n', encoding='utf8')
