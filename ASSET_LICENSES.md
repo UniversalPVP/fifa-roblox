@@ -1,5 +1,7 @@
 # Registre des ressources
 
+**Effectifs 2.71.0.** Les coupes, réglages de proportions, couleurs et détails de pilosité sont produits pour PLEIN AXE. Les photographies de travail proviennent du dossier de références fourni par le propriétaire et restent locales. Les vidéos et les planches de comparaison distribuables sont des captures Studio des modèles du projet, sans inclusion des photographies. Aucun nouveau modèle ou matériau tiers importé. La revue des droits de publication et d’utilisation des ressemblances reste à effectuer avant diffusion publique.
+
 **Effectifs 2.69.0.** Les surfaces des têtes, les fibres, les microreliefs et les cartes de matériaux sont produits localement par le code de PLEIN AXE. Les prises de vue de contrôle proviennent de la version locale dans Roblox Studio. Les photos du dossier du propriétaire, les liens de recherche, les masques et les planches qui renvoient à ces photos sont réservés au comparateur privé. Les pistes externes ne constituent ni des attributions confirmées ni des autorisations de publication. Aucun maillage, texture ou visuel de jeu tiers n’a été importé dans cette révision.
 
 | Ressource | Provenance | Conditions et suivi |

@@ -2,7 +2,15 @@
 
 Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en passant d’un footballeur à l’autre depuis une caméra télévisée. L’ordinateur anime les autres joueurs. Les 128 clubs fictifs et 16 sélections partagent quatre architectures de stade. Le centre des Rives accueille les entraînements.
 
-## Visages des effectifs · 2.70.0
+## Visages des effectifs · 2.71.0
+
+Les deux clubs retenus dans chacun des 16 pays et les 16 sélections disposent de portraits individuels pour leurs 26 places, réservistes compris. Les joueurs présents à la fois en club et en sélection conservent le même visage. Les 1 248 places correspondent à 1 116 joueurs distincts. Les 88 premiers réglages restent en place. Parmi les 1 028 autres joueurs, 981 ont une référence photo, 38 une apparence provisoire faute de photo et 9 une création originale du centre de formation.
+
+Ouvrir `build/QA271/Selection.html` pour tester la reconnaissance sans nom, filtrer par équipe et choisir **Révéler et comparer**. La vue privée associe la photo locale aux deux versions Studio et permet de changer d’angle. Seul le dossier `build/PLEIN-AXE-Captures` et son ZIP sont destinés au partage. L’index `A-LIRE.html` fonctionne hors ligne avec ses planches et vidéos. Extraire l’archive avant de l’ouvrir.
+
+Le jeu local se trouve dans `build/PleinAxe-v2.71.0.rbxl` et les portraits dans `build/Galerie.rbxl`. Les fichiers publiables restent soumis à la vérification des droits par le propriétaire.
+
+## Visages des effectifs · historique 2.70.0
 
 La sélection prioritaire comprend 88 joueurs, dont le témoin J1004725. Les 87 autres portraits disposent de réglages individuels de pilosité, sourcils, iris, teinte et proportions. Le comparateur privé `build/QA270/Selection.html` commence par les vues en tenue sans nom. Il permet ensuite de révéler la référence locale, l’ancien rendu et les vues Studio de la nouvelle version. Les réservistes apparaissent aussi dans les planches en tenue.
 

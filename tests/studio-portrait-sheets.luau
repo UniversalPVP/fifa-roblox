@@ -36,6 +36,10 @@ for _ = 2, math.clamp(workers, 1, 6) do
 			"PortraitFront",
 			"PortraitFinish",
 			"PortraitStudy",
+			"PortraitRoster",
+			"PortraitFinishClubs",
+			"PortraitStudyClubs",
+			"PortraitOriginals",
 			"PortraitFit",
 			"PortraitContours",
 		}

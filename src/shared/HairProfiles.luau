@@ -1,6 +1,7 @@
 -- Authored against the supplied portraits, in the viewer's orientation.
 -- 1 parted waves, 2 loose curl, 3 combed across, 4 lifted parting.
 local measured = require(script.Parent.HairMeasures)
+local clubs = require(script.Parent.HairClubs)
 local custom = table.freeze({
 	J1002283 = { kind = 1, tint = "241813", nape = 1, volume = 1, part = 0.025 },
 	J1002127 = { kind = 2, nape = 0.93, volume = 1, part = 0.074 },
@@ -1665,6 +1666,13 @@ function Profiles.get(id)
 	end
 	local trim = tailoring[id]
 	local category = (trim and trim.category) or raw:sub(1, 1)
+	local club = clubs[id]
+	if club and club.category ~= category then
+		-- An old cut-specific option (waves, knot, mirrored guides) must
+		-- never survive a new reading of the silhouette.
+		trim = nil
+		category = club.category
+	end
 	local function read(i)
 		return (raw:byte(i + 1) - 77) / 12
 	end
@@ -1718,6 +1726,11 @@ function Profiles.get(id)
 	end
 	if trim then
 		for field, value in trim do
+			p[field] = value
+		end
+	end
+	if club then
+		for field, value in club do
 			p[field] = value
 		end
 	end

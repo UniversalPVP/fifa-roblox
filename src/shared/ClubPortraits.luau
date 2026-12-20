@@ -6,7 +6,7 @@ local extra = require(pages.Extra)
 local fields = require(data.Fields)
 local slots = require(data.Bindings)
 local owners = require(data.Owner)
-local studies = require(script.Parent.PortraitStudy)
+local roster = require(script.Parent.PortraitRoster)
 local edits = require(script.Parent.PortraitEdits)
 local fits = require(script.Parent.PortraitFit)
 local profiles = require(script.Parent.HairProfiles)
@@ -104,8 +104,9 @@ function api.get(id)
 			end
 		end
 	end
-	local study = studies[uid]
+	local study = roster.study(uid)
 	if study then
+		cut = study.cut or cut
 		d.beard, d.stache = study.beard, study.stache
 		skin = Color3.fromHex(study.skin)
 		if study.hair then

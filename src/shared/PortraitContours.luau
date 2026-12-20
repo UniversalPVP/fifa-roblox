@@ -6,8 +6,7 @@ local Contours = {}
 local Squad = require(script.Parent.SquadSculpt)
 local features = require(script.Parent.PortraitFeatures)
 local front = require(script.Parent.PortraitFront)
-local studies = require(script.Parent.PortraitStudy)
-local finish = require(script.Parent.PortraitFinish)
+local roster = require(script.Parent.PortraitRoster)
 local yNodes = { -0.422, -0.408, -0.386, -0.356, -0.309, -0.258, -0.202, -0.159, -0.110, -0.063, 0.011, 0.094 }
 -- Half widths from the keel of the chin to the temples. The angle of
 -- the mandible, chin pad and cheek are independently drawn in each row.
@@ -366,7 +365,7 @@ function Contours.apply(t, id, d, reference, section)
 	end
 	-- The residuals refer to the neutral Studio render after the initial
 	-- fit. Apply before building lids, lip margins and facial hair guides.
-	local fit2 = finish[id]
+	local fit2 = roster.shape(id)
 	if fit2 then
 		if p == rows[id] then
 			p = table.clone(p)
@@ -401,7 +400,7 @@ function Contours.apply(t, id, d, reference, section)
 		p.lowerLip = (p.lowerLip or 1) * 1.09 * (1 + fit2[13] * 0.01)
 		t.studied = true
 	end
-	local study = if not reference then studies[id] else nil
+	local study = if not reference then roster.study(id) else nil
 	if study then
 		t.study = study
 		t.fuzz, t.stache = study.beard, study.stache

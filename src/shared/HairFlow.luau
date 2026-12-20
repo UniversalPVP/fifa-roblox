@@ -347,6 +347,11 @@ function Flow.build(g, scale, far, traits, color)
 			thick += pole * (bulk * loft - thick)
 			local seam = h.X * mirror + part + 0.012 * sin(h.Z * 19 + seed) + 0.29 * (h.Z + 0.08) * p.lean
 			local split = bell(seam / 0.034) * smooth((0.11 - h.Z) / 0.18) * (1 - pole)
+			if p.sweep then
+				split *= p.sweep.Y
+				local arc = smooth(t * 3) * (1 - pole) * front
+				thick += arc * (0.019 * s * p.sweep.X + 0.006 * p.sweep.Z * comb)
+			end
 			local lift = (thick * (1 - 0.68 * split) + 0.005) * sin(t * pi * 0.5)
 			local folds = (0.004 + thick * (1 - 0.65 * front * front)) * taper * cos(t * pi * 0.5)
 			local drop = back * length * (0.010 + 0.007 * sin(6 * a + seed)) * ((1 - t) ^ 3)
@@ -401,6 +406,14 @@ function Flow.build(g, scale, far, traits, color)
 		local u0 = 0.15 + 0.69 * ((serial * 0.61803) % 1)
 		local prior, axis
 		local first = #g.points + 1
+		-- Pick a lock from its guide, not the number of strands built.
+		-- All companions and the reduced mesh retain the same dyed tips.
+		local highlight
+		if p.glaze and p.lights then
+			local endPoint = path[#path]
+			local field = math.noise(11 * endPoint.X, 15 * endPoint.Y + seed, 8 * endPoint.Z)
+			highlight = p.glaze * smooth((field + p.scatter - 0.30) * 2.4)
+		end
 		-- Split locks share the root and separate over the roll. They
 		-- finish at different stations along the same authored curve.
 		local reach = if offset == 0 then 1 else 0.933 + 0.065 * sin(phase * 2.71)
@@ -457,6 +470,10 @@ function Flow.build(g, scale, far, traits, color)
 					+ 0.89 * sin(10 * t + phase)
 					- 3.2 * (1 - t) ^ 4
 				local pt = pos + (axis * u + up * rib) * baseWidth
+				if highlight and highlight > 0 then
+					local grain = tones[math.clamp(math.round(light), 0, 36)]
+					light = grain:Lerp(p.lights, highlight * smooth((t - 0.19) / 0.55) * (1 - 0.26 * u * u))
+				end
 				if fine and not far then
 					pt += axis * (0.0025 * math.sin(8 * t + phase) * d)
 				end
@@ -553,7 +570,10 @@ function Flow.build(g, scale, far, traits, color)
 				local wave = sin(t * 9 + fluct * 0.42)
 				local az = angle + (0.32 * p.split + 0.17 * p.lean) * (1 - t) + curl * wave * smooth(4 * t)
 				local base = roots(az)
-				local y = 0.397 + (base - 0.397) * t ^ 1.6
+				-- The exposed forehead and the curls around the ears have
+				-- separate lengths. Roll the tips back into the crown.
+				local inset = (p.recede or 0) * (1 - smooth(abs(f))) * endWeight
+				local y = 0.397 + (base - 0.397) * t ^ 1.6 + inset
 				local h = Geometry.skull(traits, y, az)
 				local rise = loft * (0.077 + 0.021 * sin(fluct) + 0.016 * wave)
 				local radial = v(sin(az), 0, -cos(az))
@@ -625,6 +645,13 @@ function Flow.build(g, scale, far, traits, color)
 			elseif k == 3 then
 				z *= 1 + 0.049 * top
 				x -= mirror * 0.024 * top
+				if p.sweep then
+					local spread = sin((j - 2) * pi / (#guide - 2))
+					local roll = spread * (0.024 * p.sweep.Z + 0.032 * p.sweep.X * x * 4)
+					lift += roll * top
+					x += spread * (0.024 * p.sweep.X - 0.032 * (1 - p.sweep.Y) * mirror)
+					z -= (0.009 + 0.01 * p.sweep.Y) * spread * (1 - 0.31 * top)
+				end
 			end
 			path[j - 1] = v(x, b.Y + lift, z)
 		end
@@ -801,6 +828,60 @@ function Flow.build(g, scale, far, traits, color)
 		end
 	end
 
+	-- Long sides have an opaque inner curl under the translucent tips.
+	-- A second surface returns towards the neck so that the light cannot
+	-- shine through the roots when viewed from the front or from below.
+	if p.drape then
+		local drop = p.drape
+		local thickness = p.mantle or 0.024
+		local chart = if far then nil else "fiber"
+		local tracks, steps = if far then 14 else 22, if far then 3 else 5
+		local outer, inner
+		for row = 0, steps do
+			local t = row / steps
+			local nextOuter, nextInner = {}, {}
+			for j = 0, tracks do
+				local f = 2 * j / tracks - 1
+				local side = abs(f)
+				local az = pi + f * (2.05 - 0.37 * smooth(t * 2.4) + 0.06 * sin(7 * t + seed))
+				local phase = az * 14 + seed
+				local ripple = sin(phase + 10 * t) + 0.41 * cos(2.4 * phase - 8 * t)
+				local endY = -drop.X + 0.04 + side ^ 5 * 0.12 + 0.025 * sin(phase) + 0.017 * ripple
+				local y = 0.292 + (endY - 0.292) * t
+				local radial = v(sin(az), 0, -cos(az))
+				local fall = smooth(t * 2.2)
+				local h = Geometry.skull(traits, math.max(y, -0.024), az)
+				local pos = v(h.X, y, h.Z + t * t * drop.Z)
+				local radius = (thickness * (0.86 + 0.29 * ripple) + 0.007) * fall
+					- 0.009 * (1 - fall) - 0.028 * side ^ 12
+				local inside = 0.013 + 0.061 * fall * (1 - smooth((t - 0.81) / 0.19))
+				local u = 0.5 + 0.41 * f
+				local a = point(pos + radial * radius, 13 + 2.5 * ripple, u, t)
+				local b = point(pos + radial * (radius - inside), 9 + ripple, u, t)
+				g.points[a].normal = (radial - v(0, 0.22, 0)) * 12
+				g.points[b].normal = (-radial - v(0, 0.35, 0)) * 12
+				g.points[a].hairWeight = t * t
+				g.points[b].hairWeight = t * t
+				nextOuter[j], nextInner[j] = a, b
+				if row > 0 and j > 0 then
+					g:face(outer[j - 1], outer[j], a, chart)
+					g:face(outer[j - 1], a, nextOuter[j - 1], chart)
+					g:face(inner[j - 1], b, inner[j], chart)
+					g:face(inner[j - 1], nextInner[j - 1], b, chart)
+					if row == steps then
+						g:face(nextOuter[j - 1], a, b, chart)
+						g:face(nextOuter[j - 1], b, nextInner[j - 1], chart)
+					end
+				end
+				if row > 0 and (j == 0 or j == tracks) then
+					g:face(outer[j], a, b, chart)
+					g:face(outer[j], b, inner[j], chart)
+				end
+			end
+			outer, inner = nextOuter, nextInner
+		end
+	end
+
 	-- Side and nape guides start in the crown, sweep behind the pinna
 	-- and turn out only at the tips. Leave space for the exposed ear.
 	local count = if far then 5 elseif k >= 5 then 9 elseif k == 3 then 11 else 14
@@ -818,8 +899,28 @@ function Flow.build(g, scale, far, traits, color)
 			end
 			local start = 0.376 + 0.020 * cos(phase)
 			local path = {}
+			-- A long parting clears the ear and falls under gravity. Keep
+			-- the same strand budget, roots, UVs and follicle weights as the
+			-- other side locks. Vary the ends so there is no straight hem.
+			local drape = p.drape
 			for j = 0, 7 do
 				local t = j / 7
+				if drape then
+					local behindEar = 1.45 + 1.71 * f
+					local angleAt = behindEar - 0.67 * (1 - smooth(t * 1.6))
+					local az = sign * (angleAt + 0.062 * sin(phase + 7 * t))
+					local tip = -drape.X + 0.084 * (1 - back) + 0.026 * sin(phase)
+					local y = start + (tip - start) * t ^ 1.14
+					local head = Geometry.skull(traits, math.max(y, -0.035), az)
+					local roll = drape.Y * sin(t * 12 + phase) + 0.016 * cos(t * 9 + sign)
+					local out = (0.046 + roll) * smooth(t * 3.2)
+						+ 0.035 * smooth((t - 0.79) / 0.21)
+					if p.mantle then
+						out += p.mantle * (0.32 + 0.18 * cos(phase + 7 * t)) * smooth(t * 2.9)
+					end
+					path[j + 1] = v(head.X + sin(az) * out, y, head.Z - cos(az) * out + drape.Z * t * t)
+					continue
+				end
 				local az = sign
 					* (angle - (1 - t) * (if k == 3 then 0.85 else 0.46) + sway * sin(phase + t * 9) * sin(t * pi))
 				local y = start + (root - start) * t ^ 1.47
@@ -833,7 +934,11 @@ function Flow.build(g, scale, far, traits, color)
 				local outward = v(sin(az), 0, -cos(az))
 				path[j + 1] = h + outward * thickness + v(0, 0.038 * sin(pi * t * 1.6) * (1 - t) - fall, 0)
 			end
-			local width = if far then 0.054 elseif k == 3 then 0.017 else 0.023
+			local width = if drape and p.mantle
+				then p.mantle * (if far then 1.63 else 1)
+				elseif far then 0.054
+				elseif k == 3 then 0.017
+				else 0.023
 			group(path, width * (0.96 + 0.21 * sin(phase)), false)
 		end
 	end

@@ -1280,7 +1280,11 @@ end
 
 function Hair.band(head, style, scale, traits, choice, accent)
 	local narrow = traits.fitHair and traits.fitHair.band
-	local color = if choice == 2
+	local darkWrap = narrow == 3 and choice == 2
+	local wideWrap = darkWrap or (narrow == 4 and choice == 2)
+	local color = if darkWrap
+		then Color3.fromRGB(28, 27, 35)
+		elseif choice == 2
 		then Color3.fromRGB(247, 245, 232)
 		elseif choice == 3 then Color3.fromRGB(26, 33, 44)
 		else accent
@@ -1298,7 +1302,9 @@ function Hair.band(head, style, scale, traits, choice, accent)
 			},
 		}, function(row, a, j, i)
 			local ca, sa = cos(a), sin(a)
-			local y = if narrow then 0.117 + 0.074 * ca + 0.59 * row[1] else 0.075 + 0.052 * ca + row[1]
+			local y = if narrow
+				then 0.117 + 0.074 * ca + (if wideWrap then 1.26 else 0.59) * row[1]
+				else 0.075 + 0.052 * ca + row[1]
 			local p = Geometry.skull(if narrow then traits else skull, y, a)
 			local side = 1 - math.max(0, ca) ^ 5
 			local ease = 0.012 + row[2] + side * (0.012 + (ridge[style] or 0.021))
