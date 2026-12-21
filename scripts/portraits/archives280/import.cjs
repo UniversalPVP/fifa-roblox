@@ -5,7 +5,8 @@ const zlib = require("node:zlib");
 const sharp = require("sharp");
 const sources = require("./sources.json");
 const root = path.resolve(__dirname, "../../..");
-const folder = path.join(root, "src/client/ArchivePhotos");
+// For reproducing the historical 2.80 photo gallery only. Keep the current build free of photos.
+const folder = path.join(root, "build/QA280/ArchivePhotos");
 const originals = process.argv[2] || path.join(root, "build/QA280/Sources");
 
 async function build() {

@@ -63,7 +63,7 @@ local destinations = {
 	Academy = "Rejoue l’intro ou travaille un geste.",
 	Settings = "Règle les commandes, la caméra et le son.",
 	MatchSetup = "Choisis les clubs, le stade et la difficulté.",
-	Legends = "Dix légendes du football en photos et en chiffres.",
+	Legends = "Dix légendes à leur apogée. Choisis une vue du modèle 3D.",
 	FreeArena = "Essaie tes frappes face au gardien.",
 	Stats = "Consulte tes résultats et tes médailles.",
 }

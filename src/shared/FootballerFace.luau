@@ -264,8 +264,10 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 		Hair.configure(style, traits, d)
 	end
 	traits.complexion = skin
-	if portrait and not portrait.baseMorph and not actor.hideHair then
-		Hair.pilot(traits, portrait.uid, style)
+	local exhibit = portrait and portrait.sculpture
+
+	if portrait and not portrait.baseMorph and not actor.hideHair and not (exhibit and exhibit.hairSurface) then
+		Hair.pilot(traits, portrait.uid, style, portrait.sculpture and portrait.recipe)
 	end
 	-- Changing just the haircut in the gallery must not replace the face
 	-- or stamp this crop's shaved roots on a different hairstyle.
@@ -314,7 +316,7 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 		return head
 	end
 	if (traits.sections or traits.tune or traits.sculptId or traits.studied or traits.pilotHair) and not actor.hideHair then
-		local roots = Hair.roots(style, traits)
+		local roots = if exhibit and exhibit.roots then exhibit.roots else Hair.roots(style, traits)
 		if roots then
 			-- Hair and scalp now share a single hairline. Colour the shaved part of
 			-- the actual head, including the distant mesh, before adding locks.
@@ -406,6 +408,10 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 	end
 	local dir = if (if d then d.base else identity) % 2 == 0 then 1 else -1
 	if actor.hideHair then
+		return head
+	end
+	if exhibit and exhibit.hairSurface then
+		exhibit.hairSurface(head, traits, factor, hair)
 		return head
 	end
 	if actor.gear and actor.gear.band > 1 then

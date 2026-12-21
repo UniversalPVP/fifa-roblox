@@ -1,5 +1,22 @@
 # Registre des ressources
 
+## Modèles fixes des légendes · 2.81
+
+Les modèles de la salle des légendes sont construits localement avec les maillages et matériaux de PLEIN AXE. La version 2.81 retire les dix photographies du jeu. Les archives suivantes ont servi à choisir une période, une coiffure et des couleurs de tenue. Aucun de leurs fichiers n'est incorporé dans les maillages ou les textures. Les proportions, les tenues et les notes sont des interprétations du projet. Aucun partenariat ou droit de diffusion publique de l’image des personnes n’est revendiqué.
+
+| Joueur | Année retenue | Référence d’époque |
+| --- | --- | --- |
+| Ronaldinho | 2005 | [Abaca](https://www.purepeople.com/media/barcelona-s-ronaldinho-during-spanish_m1209218) |
+| Zinédine Zidane | 2000 | [George Herringshaw](https://www.sporting-heroes.net/football/france/zinedine-zidane-11241/uefa-championnat-d-europe-2000_a25410/) |
+| Pelé | 1970 | [The National](https://www.thenationalnews.com/opinion/obituaries/2022/12/29/pele-sunlight-samba-and-a-style-that-made-brazilian-football-shine/) |
+| Diego Maradona | 1986 | [The Guardian](https://www.theguardian.com/football/2020/nov/25/diego-maradona-obituary) |
+| Ronaldo Nazário | 1997 | [Inter](https://www.inter.it/en/news/25-july-1997-ronaldo-joins-inter) |
+| Thierry Henry | 2004 | [George Herringshaw](https://www.sporting-heroes.net/football/arsenal-fc/thierry-henry-10773/premiership-appearances-2003-04-arsenal-s-unbeaten-season_a21783/) |
+| Johan Cruyff | 1974 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Cruyff1974.jpg) |
+| David Beckham | 1999 | [Getty Images](https://www.gettyimages.co.uk/detail/news-photo/david-beckham-of-manchester-united-holds-aloft-the-european-news-photo/1210868) |
+| Paolo Maldini | 1994 | [George Herringshaw](https://www.sporting-heroes.net/football/italian-footballer/paolo-maldini-9441/fifa-campionato-del-mondo-1994_a22773/) |
+| Ronald Koeman | 1992 | [George Herringshaw](https://www.sporting-heroes.net/football/netherlands/ronald-koeman-10105/1992-european-championships_a41938/) |
+
 ## Légendes · 2.80
 
 Les dix photographies sont présentées comme documents fixes dans la galerie. Elles viennent de Wikimedia Commons. Chaque page source fournit la description, le fichier original et sa licence. Les copies locales ont été réduites à 256 × 320 pixels au maximum, converties en RGBA et compressées sans perte après réduction. L’affichage recadre les bords. La photo ne sert ni de texture d’avatar ni de référence pour une animation. Aucun soutien des personnes ou des photographes n’est revendiqué. La date de la photo peut différer de l’époque de jeu évoquée. Vérifier les autorisations relatives aux personnes et aux éventuelles marques avant toute diffusion publique.

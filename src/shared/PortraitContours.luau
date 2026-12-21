@@ -296,7 +296,7 @@ local function frontal(p, code)
 	p.frontChin = (chin - 63) * 0.00032
 end
 
-function Contours.apply(t, id, d, reference, section)
+function Contours.apply(t, id, d, reference, section, sculpture)
 	local p = rows[id]
 	if not p and section then
 		p = Squad.contour(section, reference or d, id)
@@ -365,7 +365,7 @@ function Contours.apply(t, id, d, reference, section)
 	end
 	-- The residuals refer to the neutral Studio render after the initial
 	-- fit. Apply before building lids, lip margins and facial hair guides.
-	local fit2 = roster.shape(id)
+	local fit2 = if sculpture then sculpture.shape else roster.shape(id)
 	if fit2 then
 		if p == rows[id] then
 			p = table.clone(p)
@@ -400,7 +400,7 @@ function Contours.apply(t, id, d, reference, section)
 		p.lowerLip = (p.lowerLip or 1) * 1.09 * (1 + fit2[13] * 0.01)
 		t.studied = true
 	end
-	local study = if not reference then roster.study(id) else nil
+	local study = if sculpture then sculpture.study elseif not reference then roster.study(id) else nil
 	if study then
 		t.study = study
 		t.fuzz, t.stache = study.beard, study.stache

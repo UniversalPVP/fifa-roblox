@@ -167,8 +167,8 @@ local function fit(t, r)
 	end
 	return p
 end
-function Roster.prepare(t, uid, slot, roots)
-	local r = read(uid, slot)
+function Roster.prepare(t, uid, slot, roots, sculpture)
+	local r = if sculpture then table.clone(sculpture) else read(uid, slot)
 	if not r then
 		return
 	end

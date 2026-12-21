@@ -1,17 +1,7 @@
 -- The two fictional invitation XIs have their own sporting profiles, independent
--- of the club lending its kit. The 115-point scale is for the overall only.
+-- of the club lending its kit. Average the authored marks before normalising
+-- them for simulation. Each mark counts once regardless of position.
 local profiles = {}
-local roles = { "GB", "DG", "DC", "DC", "DD", "MDC", "MC", "MC", "AG", "BU", "AD" }
-local specialist = {
-	GB = { "keeping", "diving", "handling", "reactions", "positioning", "distribution" },
-	DC = { "defense", "tackle", "interception", "positioning", "strength", "anticipation" },
-	DG = { "tackle", "speed", "stamina", "interception", "crossing", "positioning" },
-	MDC = { "interception", "anticipation", "tackle", "stamina", "shortPass", "positioning" },
-	MC = { "shortPass", "longPass", "control", "dribble", "passing", "anticipation" },
-	AG = { "speed", "acceleration", "agility", "control", "dribble", "crossing" },
-	BU = { "shooting", "power", "positioning", "control", "acceleration", "balance" },
-}
-specialist.DD, specialist.AD = specialist.DG, specialist.AG
 
 local physical = { "speed", "acceleration", "agility", "balance", "stamina", "strength", "jump" }
 local technique = { "passing", "shortPass", "longPass", "crossing", "control", "dribble", "shooting", "power" }
@@ -20,30 +10,35 @@ local keeper = { "keeping", "diving", "handling", "distribution" }
 
 local function fill(stats, keys, values)
 	assert(#keys == #values, "Incomplete retro skill group")
+	local sum = 0
 	for i, key in keys do
+		assert(not stats[key] and values[i] >= 0 and values[i] <= 100, "Invalid retro mark " .. key)
+		sum += values[i]
 		stats[key] = values[i] / 100
 	end
+	return sum
 end
 
 local function player(uid, age, foot, archetype, form, body, ball, play, gloves)
 	local stats = {}
-	fill(stats, physical, body)
-	fill(stats, technique, ball)
-	fill(stats, reading, play)
-	fill(stats, keeper, gloves or { 9, 8, 10, ball[1] })
-
-	local role = roles[tonumber(string.sub(uid, -2))]
-	local keys = specialist[role]
-	local total = 0
-	for _, key in keys do
-		total += stats[key]
+	local count = #body + #ball + #play
+	local total = fill(stats, physical, body) + fill(stats, technique, ball) + fill(stats, reading, play)
+	if gloves then
+		total += fill(stats, keeper, gloves)
+		count += #gloves
+	else
+		-- The simulation expects these keys even on outfield players.
+		-- Its four fallback values are not part of their rating.
+		fill(stats, keeper, { 9, 8, 10, ball[1] })
 	end
 	profiles[uid] = table.freeze({
 		age = age,
 		foot = foot,
 		archetype = archetype,
 		form = form,
-		rating = math.round(115 * total / #keys),
+		rating = math.round(total / count),
+		ratingTotal = total,
+		ratingCount = count,
 		stats = table.freeze(stats),
 	})
 end

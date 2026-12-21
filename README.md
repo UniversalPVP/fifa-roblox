@@ -1,10 +1,16 @@
 # PLEIN AXE
 
-**Légendes et onze rétro · 2.80** — [Ouvrir la version locale](build/PleinAxe-v2.80.0.rbxl) · [Voir la galerie et les références](build/PLEIN-AXE-Captures/A-LIRE.html) · [Extrait du match](build/PLEIN-AXE-Captures/Match-retro.mp4) · [Résultats et limites](TEST_REPORT.md).
+**Légendes en 3D · 2.81** — [Ouvrir le jeu local](build/PleinAxe-v2.81.0.rbxl) · [Voir les 40 vues et les références d’époque](build/PLEIN-AXE-Captures/A-LIRE.html) · [Rapport](TEST_REPORT.md).
+
+- **Examiner les modèles.** Ouvrir **Match rapide → Configurer → Légendes**. Sélectionner une époque et choisir Face, 3/4, Profil ou En pied. Une seule sculpture reste visible. La galerie affiche des modèles fixes, distincts des effectifs jouables. Les six valeurs sont des estimations pour l’année présentée. Leur somme divisée par six donne la note arrondie sur 100.
+- **Vérifier les titulaires rétro.** Dans **Configurer**, faire défiler **Équipe A** jusqu’à **Onze rétro 90** ou **Onze rétro 00**. Ouvrir **Mon équipe** et feuilleter les pages d’attributs. Les 22 joueurs fictifs ont une moyenne calculée sur leurs 21 caractéristiques de champ, complétées par quatre compétences spécifiques pour les gardiens.
+- **Reconstruction.** Lancer `rojo build default.project.json -o build/PleinAxe-v2.81.0.rbxl`. Les maillages sont construits localement. Les dix photos de la version 2.80 ont été retirées. Consulter les [références historiques](ASSET_LICENSES.md).
+
+**Légendes et onze rétro · 2.80** — [Ouvrir la version locale](build/PleinAxe-v2.80.0.rbxl) · [Voir la galerie et les références](build/QA280/Envoi/A-LIRE.html) · [Extrait du match](build/QA280/Envoi/Match-retro.mp4) · [Résultats et limites](TEST_REPORT.md).
 
 - **Consulter les légendes.** Dans **Match rapide → Configurer → Légendes**, sélectionner une des dix fiches, ou utiliser Précédent et Suivant sur petit écran. Chaque photo reste fixe. Les notes sur 115 et les six attributs sur 100 sont des estimations propres à PLEIN AXE. Ces joueurs réels restent hors des compositions jouables.
 - **Jouer avec les effectifs rétro.** Dans **Configurer**, faire défiler **Équipe A** de chaque côté jusqu’à **Onze rétro 90** ou **Onze rétro 00**. Ouvrir **Mon équipe** pour examiner les notes des titulaires. Les 22 joueurs fictifs ont désormais leurs propres qualités. Le club choisi fournit le maillot et les remplaçants.
-- **Reconstruction.** Utiliser `rojo build default.project.json -o build/PleinAxe-v2.80.0.rbxl`. Les modules photo sont déjà inclus. Pour les régénérer, placer les dix fichiers du [manifeste](scripts/portraits/archives280/sources.json) dans `build/QA280/Sources` en conservant leurs noms et lancer `node scripts/portraits/archives280/import.cjs` avec Sharp et une version de Node qui prend en charge Zstandard. Voir les [attributions](ASSET_LICENSES.md).
+- **Reconstruction.** Utiliser `rojo build default.project.json -o build/PleinAxe-v2.80.0.rbxl`. Les modules photo sont inclus dans le commit historique `25e10b0`. Pour les régénérer, placer les dix fichiers du [manifeste](scripts/portraits/archives280/sources.json) dans `build/QA280/Sources` en conservant leurs noms et lancer `node scripts/portraits/archives280/import.cjs` avec Sharp et une version de Node qui prend en charge Zstandard. Voir les [attributions](ASSET_LICENSES.md).
 
 **Effectifs et portraits · 2.79** — [Ouvrir la version locale](build/PleinAxe-v2.79.0.rbxl) · [Comparer 28 portraits](build/QA279/Envoi/Comparatifs.html) · [Voir les 22 créations rétro](build/QA279/Envoi/Retro.html) · [Annuaire privé](build/QA279/Prive/Joueurs.csv) · [Photos locales et rendus](build/QA279/Prive/Comparatifs.html).
 

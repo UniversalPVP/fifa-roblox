@@ -678,7 +678,7 @@ end
 Hair.configure = Fibres.configure
 -- Optional local palette, keyed by the portrait rather than its club or slot.
 local choices
-function Hair.pilot(traits, uid, style)
+function Hair.pilot(traits, uid, style, sculpture)
 	if choices == nil then
 		local m = Shared:FindFirstChild("PilotCuts")
 		if not m then return end
@@ -693,7 +693,7 @@ function Hair.pilot(traits, uid, style)
 		-- hairline or remove hand-fitted contours on the source portrait.
 		local copy = table.clone(traits)
 		local ok, item, builder, line = pcall(function()
-			return require(module).prepare(copy, uid, style, Hair.roots)
+			return require(module).prepare(copy, uid, style, Hair.roots, sculpture)
 		end)
 		if not ok then
 			warn("Coiffure d'origine conservée", uid, item)

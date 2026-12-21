@@ -330,7 +330,10 @@ function G.portrait(t, d, portrait)
 	t.mouth *= 1.032
 	t.span *= 1.01
 	t.brow *= 0.93
-	Contours.apply(t, portrait.uid, d, portrait.baseMorph, portrait.section)
+	Contours.apply(t, portrait.uid, d, portrait.baseMorph, portrait.section, portrait.sculpture and portrait)
+	if portrait.sculpture then
+		portrait.sculpture.finishFeatures(t)
+	end
 	if t.contour then
 		t.nasolabial = nasolabial(t, portrait.uid == "J1004725" and not portrait.baseMorph)
 	end
@@ -1226,6 +1229,9 @@ local function hairline(t, a, y, tone)
 	elseif fit and fit.category == "b" then
 		root *= 1 + 0.038 * cloud + 0.031 * math.noise(62 * s, 57 * c, 79 * y + seed)
 	end
+	if t.tonsure then
+		root *= 1 - 0.94 * smooth((y - 0.30 - 0.07*c + 0.026*cloud) / 0.065)
+	end
 	return tone:Lerp(t.rootTone, math.clamp(cover * root, 0, 1))
 end
 
@@ -1817,6 +1823,9 @@ local function portraitLips(g, t, f)
 			local lobes = bell((abs(u) - 0.32) / 0.265)
 			local height = lipHeight(t, u, upper)
 			y += s * (0.00048 * pad + height * w)
+			if t.portraitSmile then
+				y += (s - 0.18) * t.portraitSmile * pad * (1 - 0.18 * w)
+			end
 			local volume = if upper then 0.0036 + 0.0018 * middle else 0.0059 + 0.0018 * lobes
 			-- Short vertical furrows radiate across each pad. Their ends
 			-- soften before the border where the skin takes over.
@@ -2360,6 +2369,21 @@ function G.features(g, t, f)
 	local cavity = if t.nasolabial
 		then (t.complexion or rgb(181, 122, 89)):Lerp(rgb(58, 26, 34), 0.78)
 		else rgb(49, 24, 28)
+	if t.portraitSmile then
+		-- A still, parted smile. Both lip rims and the enamel share the
+		-- same arch. Set the teeth back slightly from the lower lip.
+		grid(g, 78, { 0, 0.11, 0.20, 0.26, 0.35, 0.64, 0.85, 0.94, 1 }, function(a, h)
+			local u = a * 2 - 1
+			local x,y,z,_,pad = lips(t,u)
+			local line = y + ((2*h-1)*(t.portraitSmile+0.001) - 0.18*t.portraitSmile) * pad
+			local enamel = smooth((0.84-abs(u))/0.30) * smooth((h-0.23-0.18*u*u)/0.14)
+			local gap = math.abs(sin(math.pi*(3.25*u+0.85*u^3)))
+			local tint = 0.48 + 0.19*sin(h*math.pi) + 0.12*math.min(1,gap*3)
+			return v(x, line, math.min(z+0.0003,G.front(t,x,line)-0.002)) * f,
+				cavity:Lerp(rgb(247,235,215),enamel*tint)
+		end)
+		return
+	end
 	grid(g, if t.contour then 30 else 18, { 0, 0.44, 0.63, 0.69, 0.88, 1 }, function(a, h)
 		local u = 2 * a - 1
 		local x, y, z, corner, full = lips(t, u)

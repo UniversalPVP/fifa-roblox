@@ -1,116 +1,78 @@
--- Photo archive. No record is a roster ID or a match option.
--- The six attributes are editorial estimates on 100, the edition grade is on 115.
 local Palette = require(script.Parent.MenuPalette)
 local Icons = require(script.Parent.MenuIcons)
-local encoder = game:GetService("EncodingService")
-local assets = game:GetService("AssetService")
+local museum = require(script.Parent.LegendSculptures)
+local records = require(script.Parent.LegendYears)
+local data, traits = records.data, records.traits
 local archive = {}
 archive.__index = archive
-local data = {
-	{
-		name = "Ronaldinho",
-		country = "Brésil",
-		role = "Meneur offensif",
-		grade = 114,
-		style = "L’art du contre-pied",
-		text = "Il ralentit devant le défenseur, feinte du regard et libère la passe dans le dos du latéral.",
-		traits = { 93, 94, 98, 100, 39, 81 },
-	},
-	{
-		name = "Zinédine Zidane",
-		country = "France",
-		role = "Meneur de jeu",
-		grade = 115,
-		style = "Maître du tempo",
-		text = "Son premier contrôle ouvre le jeu. Une rotation suffit pour effacer le pressing et renverser vers l’aile libre.",
-		traits = { 85, 94, 100, 99, 72, 90 },
-	},
-	{
-		name = "Pelé",
-		country = "Brésil",
-		role = "Second attaquant",
-		grade = 115,
-		style = "Les deux pieds et la tête",
-		text = "Il décroche pour lancer le une-deux, puis surgit devant le but. Sa détente fait la différence sur les centres.",
-		traits = { 98, 100, 95, 98, 53, 91 },
-	},
-	{
-		name = "Diego Maradona",
-		country = "Argentine",
-		role = "Meneur offensif",
-		grade = 115,
-		style = "La conduite courte",
-		text = "Ballon collé au gauche, il change d’appui au dernier instant. Quand deux adversaires sortent, il glisse la passe.",
-		traits = { 96, 97, 99, 100, 46, 83 },
-	},
-	{
-		name = "Ronaldo Nazário",
-		country = "Brésil",
-		role = "Avant-centre",
-		grade = 115,
-		style = "L’explosivité",
-		text = "Sur les premiers mètres, il attaque l’intervalle à pleine vitesse. Face au gardien, il peut encore changer de pied.",
-		traits = { 100, 100, 84, 99, 35, 92 },
-	},
-	{
-		name = "Thierry Henry",
-		country = "France",
-		role = "Attaquant",
-		grade = 112,
-		style = "L’appel en diagonale",
-		text = "Il part à gauche, accélère entre deux défenseurs et ouvre son pied droit pour chercher le petit filet opposé.",
-		traits = { 100, 98, 88, 96, 47, 86 },
-	},
-	{
-		name = "Johan Cruyff",
-		country = "Pays-Bas",
-		role = "Attaquant libre",
-		grade = 114,
-		style = "Le mouvement permanent",
-		text = "Il quitte la pointe pour créer un surnombre. Une feinte de frappe et un crochet derrière la jambe rouvrent le couloir.",
-		traits = { 94, 96, 98, 99, 59, 79 },
-	},
-	{
-		name = "David Beckham",
-		country = "Angleterre",
-		role = "Milieu droit",
-		grade = 109,
-		style = "La passe brossée",
-		text = "Depuis le côté droit, il enroule ses centres entre gardien et défense. Sur coup franc, il contourne le mur.",
-		traits = { 83, 91, 100, 87, 73, 84 },
-	},
-	{
-		name = "Paolo Maldini",
-		country = "Italie",
-		role = "Défenseur",
-		grade = 114,
-		style = "La lecture du duel",
-		text = "Il ferme la ligne de passe, guide l’attaquant vers la touche et choisit le moment où le ballon quitte le pied.",
-		traits = { 91, 61, 88, 84, 100, 94 },
-	},
-	{
-		name = "Ronald Koeman",
-		country = "Pays-Bas",
-		role = "Défenseur central",
-		grade = 110,
-		style = "La relance longue",
-		text = "Depuis l’axe, il trouve l’ailier par une longue diagonale. À distance, sa frappe puissante menace sur coup franc.",
-		traits = { 79, 94, 96, 81, 97, 91 },
-	},
-}
-local traits = { "Vitesse", "Frappe", "Passes", "Dribble", "Défense", "Physique" }
 
 function archive:clear()
-	self.photo.ImageContent = Content.none
-	self.photo.Visible = false
-	if self.image then
-		self.image:Destroy()
-		self.image = nil
+	self.request += 1
+	self.pending = nil
+	if self.model then
+		self.model:Destroy()
+		self.model = nil
 	end
 end
 
+function archive:frame(which)
+	self.view = which
+	for i, item in self.angles do
+		item:SetAttribute("MenuButtonSelected", i == which)
+		item.Marque.Visible = i == which
+	end
+	if self.model then
+		museum.frame(self.camera, self.model, which)
+	end
+end
+
+-- Selection can change while a mesh is being prepared. Keep at most one
+-- construction in flight, skipping intermediate clicks and obsolete results.
+function archive:build()
+	if self.busy then
+		return
+	end
+	self.busy = true
+	task.defer(function()
+		while self.pending and self.root.Parent do
+			local index, request = self.pending, self.request
+			self.pending = nil
+			local model = Instance.new("Model")
+			local ok, err = pcall(museum.build, model, data[index])
+			-- A first build returns before the local editable meshes have been
+			-- applied. Never present the untextured temporary volumes.
+			local deadline = os.clock() + 12
+			while ok and request == self.request and (model:GetAttribute("SculptPending") or 0) > 0 do
+				if os.clock() >= deadline then
+					break
+				end
+				task.wait()
+			end
+			if ok and model:FindFirstChild("Volume de secours", true) then
+				ok, err = false, "Maillages incomplets"
+			end
+			if ok and request == self.request then
+				ok, err = pcall(museum.fit, model)
+			end
+			if request ~= self.request or not self.root.Parent then
+				model:Destroy()
+			elseif not ok then
+				model:Destroy()
+				self.status.Text = "Modèle indisponible"
+				warn("Sculpture", data[index].name, err)
+			else
+				self.model = model
+				self:frame(self.view)
+				model.Parent = self.viewport
+				self.status.Visible = false
+			end
+		end
+		self.busy = false
+	end)
+end
+
 function archive:select(index)
-	if self.current == index and self.image then
+	if self.current == index and self.model then
 		return
 	end
 	self:clear()
@@ -122,6 +84,8 @@ function archive:select(index)
 		choice.Repere.Visible = index == i
 	end
 	self.name.Text = record.name
+	self.year.Text = tostring(record.year)
+	self.mean.Text = string.format("Moyenne   %d ÷ %d", record.total, #traits)
 	self.role.Text = record.country .. "    /    " .. record.role
 	self.grade.Text = tostring(record.grade)
 	self.style.Text, self.text.Text = record.style, record.text
@@ -130,32 +94,14 @@ function archive:select(index)
 		attr.value.Text = tostring(record.traits[i])
 		attr.fill.Size = UDim2.fromScale(record.traits[i] / 100, 1)
 	end
-	-- A single, lazily decoded still. No per-frame work or streamed URL.
-	local ok, err = pcall(function()
-		local source = require(script.Parent.ArchivePhotos["Archive" .. index])
-		assert(source.title == record.name, "Erreur de correspondance du portrait")
-		local pixels = encoder:DecompressBuffer(
-			encoder:Base64Decode(buffer.fromstring(source.data)),
-			Enum.CompressionAlgorithm.Zstd
-		)
-		self.image = assert(assets:CreateEditableImage({ Size = source.size }), "Image indisponible")
-		self.image:WritePixelsBuffer(Vector2.zero, source.size, pixels)
-		-- Keep the top of the original composition on tall press photos.
-		self.photo.ImageRectSize =
-			Vector2.new(source.size.X, math.min(source.size.Y, math.round(source.size.X * 1.28)))
-		self.photo.ImageContent = Content.fromObject(self.image)
-		self.photo.Visible = true
-		self.credit.Text = source.credit
-	end)
-	if not ok then
-		self:clear()
-		self.credit.Text = "Photographie indisponible"
-		warn("Archives PLEIN AXE", index, err)
-	end
+	self.status.Text, self.status.Visible = "Préparation du modèle…", true
+	self.pending = index
+	self:build()
 end
 
 function archive.new(root, frame, label, button, back)
-	local self = setmetatable({ choices = {}, stats = {}, current = 1 }, archive)
+	local self =
+		setmetatable({ choices = {}, stats = {}, current = 1, request = 0, view = 1, angles = {} }, archive)
 	local function line(host, key, text, x, y, w, h, size, color, font)
 		local item = label(host, key, text, x, y, w, h, size, color or Palette.paper, true)
 		item.FontFace = font or Palette.label
@@ -189,16 +135,41 @@ function archive.new(root, frame, label, button, back)
 		note.Position = UDim2.new(1, -50, 0, 0)
 		self.choices[i] = item
 	end
-	self.art = frame(root, "Photographie", 0, 0, 312, 376, Palette.slate)
-	local photo = Instance.new("ImageLabel")
-	photo.Name = "Archive"
-	photo.BackgroundTransparency = 1
-	photo.ScaleType = Enum.ScaleType.Crop
-	photo.Size = UDim2.fromScale(1, 1)
-	photo.Parent = self.art
-	self.photo = photo
-	self.credit = line(root, "Auteur", "", 0, 0, 338, 24, 14, muted)
-	self.source = line(root, "Provenance", "Wikimedia Commons  ·  Vue recadrée", 0, 0, 338, 24, 14, muted)
+	self.art = frame(root, "Atelier", 0, 0, 312, 376, Palette.slate)
+	local gradient = Instance.new("UIGradient")
+	self.art.BackgroundColor3 = Color3.new(1, 1, 1)
+	gradient.Rotation = 78
+	gradient.Color = ColorSequence.new(Color3.fromRGB(68, 96, 93), Color3.fromRGB(13, 30, 30))
+	gradient.Parent = self.art
+	local viewport = Instance.new("ViewportFrame")
+	viewport.Name, viewport.BackgroundTransparency = "Sculpture", 1
+	viewport.Interactable = false
+	viewport.Size = UDim2.fromScale(1, 1)
+	viewport.Ambient = Color3.fromRGB(143, 149, 157)
+	viewport.LightColor = Color3.fromRGB(244, 224, 207)
+	viewport.LightDirection = Vector3.new(-0.49, -0.75, 0.87).Unit
+	local camera = Instance.new("Camera")
+	camera.FieldOfView, camera.Parent = 23, viewport
+	viewport.CurrentCamera, viewport.Parent = camera, self.art
+	self.viewport, self.camera = viewport, camera
+	self.status = line(self.art, "État", "", 0, 0, 10, 10, 15, paper)
+	self.status.Size = UDim2.fromScale(1, 1)
+	self.status.TextXAlignment = Enum.TextXAlignment.Center
+	self.year = line(self.art, "Année", "", 10, 7, 85, 24, 17, paper, mono)
+	for i, text in { "Face", "3/4", "Profil", "En pied" } do
+		local b = button(root, "Vue" .. i, text, 0, 0, 68, 40, false, function()
+			self:frame(i)
+		end)
+		local mark = frame(b, "Marque", 0, 0, 20, 2, Palette.signal)
+		mark.AnchorPoint = Vector2.new(0.5, 1)
+		mark.Position = UDim2.new(0.5, 0, 1, -3)
+		mark.Interactable = false
+		self.angles[i] = b
+	end
+	self:frame(1)
+	root.Destroying:Once(function()
+		self:clear()
+	end)
 	self.detail = frame(root, "Analyse", 0, 0, 388, 462, Palette.pine, 1)
 	local d = self.detail
 	self.role = line(d, "Poste", "", 0, 0, 388, 28, 17, green)
@@ -207,7 +178,7 @@ function archive.new(root, frame, label, button, back)
 	local limit = Instance.new("UITextSizeConstraint")
 	limit.MaxTextSize, limit.Parent = 35, self.name
 	self.grade = line(d, "Note", "", 0, 87, 126, 69, 60, green, display)
-	line(d, "Echelle", "/ 115", 133, 103, 114, 42, 22, muted, mono)
+	line(d, "Echelle", "/ 100", 133, 103, 114, 42, 22, muted, mono)
 	self.style = line(d, "Signature", "", 0, 174, 388, 30, 21, paper, display)
 	self.text = line(d, "Description", "", 0, 212, 382, 76, 17, muted)
 	self.text.Font = Enum.Font.BuilderSans
@@ -222,7 +193,7 @@ function archive.new(root, frame, label, button, back)
 		local fill = frame(rail, "Niveau", 0, 0, 1, 3, green)
 		self.stats[i] = { value = value, fill = fill, row = row, caption = caption }
 	end
-	line(d, "Echelles", "Notes PLEIN AXE   /   Attributs sur 100", 0, 434, 388, 24, 14, muted)
+	self.mean = line(d, "Moyenne", "", 210, 108, 182, 30, 16, muted)
 	self.scale = Instance.new("UIScale")
 	self.scale.Parent = d
 	self:layout(false)
@@ -244,7 +215,7 @@ function archive:layout(narrow, phone)
 	end
 	self.back.Size = UDim2.fromOffset(156, if phone then 52 else 40)
 	self.back.TextSize = if phone then 20 else 15
-	self.detail.Echelles.Visible = not phone
+	self.mean.Position = UDim2.fromOffset(if phone then 198 else 208, if phone then 75 else 108)
 	self.metrics.Position = if phone then UDim2.fromOffset(430, 60) else UDim2.fromOffset(0, 300)
 	self.text.TextSize = if phone then 20 else 17
 	self.text.Position = UDim2.fromOffset(0, if phone then 164 else 212)
@@ -254,14 +225,21 @@ function archive:layout(narrow, phone)
 	self.grade.TextSize = if phone then 44 else 60
 	self.detail.Echelle.Position = UDim2.fromOffset(133, if phone then 75 else 103)
 	self.name.Position = UDim2.fromOffset(0, if phone then 16 else 26)
-	self.credit.TextWrapped = true
+	local function align(x, y, w, compact)
+		local columns, gap = if compact then 2 else 4, 4
+		local width = (w + gap) / columns
+		for i, b in self.angles do
+			b.Size = UDim2.fromOffset(width - gap, if compact then 38 else 45)
+			b.Position = UDim2.fromOffset(x + (i - 1) % columns * width, y + math.floor((i - 1) / columns) * 41)
+			b.TextSize = if compact then 16 else 14
+		end
+	end
 	if phone then
 		self.root.Size = UDim2.fromOffset(910, 356)
 		self.back.Position = UDim2.fromOffset(730, 7)
 		self.count.Position, self.count.TextSize = UDim2.fromOffset(26, 3), 16
 		self.art.Position, self.art.Size = UDim2.fromOffset(25, 41), UDim2.fromOffset(209, 235)
-		self.credit.Position, self.credit.Size = UDim2.fromOffset(25, 278), UDim2.fromOffset(217, 42)
-		self.source.Position, self.source.TextSize = UDim2.fromOffset(25, 317), 12
+		align(25, 277, 209, true)
 		self.detail.Position, self.scale.Scale = UDim2.fromOffset(260, 10), 1
 		return
 	end
@@ -284,10 +262,7 @@ function archive:layout(narrow, phone)
 	local ax, ay = if narrow then 24 else 370, if narrow then 80 else 90
 	local aw, ah = if narrow then 214 else 304, if narrow then 275 else 390
 	self.art.Position, self.art.Size = UDim2.fromOffset(ax, ay), UDim2.fromOffset(aw, ah)
-	self.credit.Position = UDim2.fromOffset(ax, ay + ah + 8)
-	self.source.Position = UDim2.fromOffset(ax, ay + ah + (if narrow then 51 else 32))
-	self.credit.Size = UDim2.fromOffset(if narrow then aw else 332, if narrow then 42 else 24)
-	self.source.TextSize = if narrow then 12 else 14
+	align(ax, ay + ah + 7, aw, narrow)
 	self.scale.Scale = if narrow then 0.79 else 1
 	self.detail.Position = UDim2.fromOffset(if narrow then 254 else 706, if narrow then 76 else 84)
 end

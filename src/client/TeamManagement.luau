@@ -254,6 +254,40 @@ local goalkeeping = {
 	{ "anticipation", "Lecture" },
 }
 
+-- A retro score can be checked by adding the displayed rows, page by page.
+-- Do not repeat overview marks in the detailed categories.
+local retroPages = {
+	{ "Synthèse", fieldTraits },
+	{ "Technique", {
+		{ "shortPass", "Passe courte" },
+		{ "longPass", "Passe longue" },
+		{ "crossing", "Centres" },
+		{ "control", "Contrôle" },
+		{ "power", "Puissance de tir" },
+	} },
+	{ "Physique", {
+		{ "acceleration", "Accélération" },
+		{ "agility", "Agilité" },
+		{ "balance", "Équilibre" },
+		{ "strength", "Force" },
+		{ "jump", "Détente" },
+	} },
+	{ "Lecture et duels", {
+		{ "positioning", "Placement" },
+		{ "anticipation", "Anticipation" },
+		{ "interception", "Interceptions" },
+		{ "tackle", "Tacles" },
+		{ "reactions", "Réflexes" },
+	} },
+}
+local retroKeeperPages = table.clone(retroPages)
+table.insert(retroKeeperPages, 1, { "Gardien", {
+	{ "keeping", "Arrêts" },
+	{ "diving", "Plongeons" },
+	{ "handling", "Prises" },
+	{ "distribution", "Relances" },
+} })
+
 function TeamManagement.new(parent, sharedConfig, matchOptions, changedCallback, present)
 	local self = setmetatable({
 		parent = parent,
@@ -381,7 +415,7 @@ function TeamManagement:buildProfile()
 	self.profileFoot = label(hero, "Pied", "", 88, 80, 96, 56, ice, 13, true)
 	self.page = 1
 	self.statsPage = action(profile, "Attributs", "", profileInset, 168, profileContent, 32, function()
-		self.page = self.page % 4 + 1
+		self.page = self.page % self.pageCount + 1
 		self:refresh()
 	end, "row")
 	for index = 1, 6 do
@@ -391,7 +425,7 @@ function TeamManagement:buildProfile()
 		value.TextXAlignment = Enum.TextXAlignment.Right
 		local rail = box(profile, "Jauge", x, y + 24, 160, 4, raised, 2)
 		local fill = box(rail, "Valeur", 0, 0, 0, 4, signal, 2)
-		self.stats[index] = { name = name, value = value, fill = fill }
+		self.stats[index] = { name = name, value = value, fill = fill, rail = rail }
 	end
 	box(profile, "Filet", profileInset, 328, profileContent, 1, line).BackgroundTransparency = 0.52
 	label(profile, "Consigne", "Consigne individuelle", profileInset, 336, profileContent, 24, gray, 13, true)
@@ -678,9 +712,9 @@ function TeamManagement:refresh()
 	self.profileName.Text = actor.name
 	self.profileRole.Text =
 		string.format("%s  ·  %d ans  ·  %s", self.config.RoleNames[role] or role, actor.age, actor.nationality)
-	self.extra.Text = if actor.retro then actor.archetype .. "  ·  Note sur 115"
+	self.extra.Text = if actor.retro then actor.archetype .. "  ·  Moyenne sur 100"
 		else string.format("%s  ·  Potentiel %d  ·  %.1f M€", actor.archetype, actor.potential, actor.value / 10)
-	self.profileRating.TextSize = if actor.retro then 35 else 46
+	self.profileRating.TextSize = if actor.rating >= 100 then 35 else 46
 	self.profileRating.Text = tostring(rating(actor))
 	self.profileFoot.Text = string.format(
 		"%s\nForme %d\nRéputation %d",
@@ -689,22 +723,34 @@ function TeamManagement:refresh()
 		actor.reputation
 	)
 	self.present(self.roster, self.numbers, actor.number, self.portrait)
+	local pages = if actor.retro then (if actor.keeper then retroKeeperPages else retroPages) else nil
+	if self.retroPages ~= pages then
+		self.retroPages, self.page = pages, 1
+	end
+	self.pageCount = if pages then #pages else 4
 	local page = self.page
-	local special = actor.keeper and page == 2
-	self.statsPage.Text = (
-		if special then "Gardien" else ({ "Synthèse", "Technique", "Physique", "Défense" })[page]
-	)
-		.. "     "
-		.. page
-		.. " / 4    ›"
-	local traits = if special
-		then goalkeeping
-		elseif page == 1 then (if actor.keeper then keeperTraits else fieldTraits)
-		else details[page - 1]
-	for i, trait in traits do
-		local row, value = self.stats[i], actor.stats[trait[1]]
-		row.name.Text, row.value.Text = trait[2], tostring(math.round(value * 100))
-		row.fill.Size = UDim2.fromScale(value, 1)
+	local traits, heading
+	if pages then
+		traits = pages[page][2]
+		heading = string.format("%s   ·   %d ÷ %d", pages[page][1], actor.ratingTotal, actor.ratingCount)
+	else
+		local special = actor.keeper and page == 2
+		heading = if special then "Gardien" else ({ "Synthèse", "Technique", "Physique", "Défense" })[page]
+		traits = if special
+			then goalkeeping
+			elseif page == 1 then (if actor.keeper then keeperTraits else fieldTraits)
+			else details[page - 1]
+	end
+	self.statsPage.Text = string.format("%s     %d / %d    ›", heading, page, self.pageCount)
+	for i, row in self.stats do
+		local trait = traits[i]
+		local visible = trait ~= nil
+		row.name.Visible, row.value.Visible, row.rail.Visible = visible, visible, visible
+		if trait then
+			local value = actor.stats[trait[1]]
+			row.name.Text, row.value.Text = trait[2], tostring(math.round(value * 100))
+			row.fill.Size = UDim2.fromScale(value, 1)
+		end
 	end
 	local note = options.instructions[tostring(actor.number)] or "Balanced"
 	local canChangeInstruction = not actor.keeper

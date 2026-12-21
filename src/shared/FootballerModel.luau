@@ -145,8 +145,8 @@ function FootballerModel.appearance(model)
 	return actor
 end
 
-function FootballerModel.new(actor, driversOnly: boolean?)
-	local model = Instance.new("Model")
+local function assemble(actor, driversOnly: boolean?, exhibit: Model?)
+	local model = exhibit or Instance.new("Model")
 	model.Name = actor.id or "Joueur"
 	model:SetAttribute("DisplayName", actor.name)
 	model:SetAttribute("Number", actor.number)
@@ -243,6 +243,25 @@ function FootballerModel.new(actor, driversOnly: boolean?)
 	shadow.Shape, shadow.Color, shadow.Transparency = Enum.PartType.Cylinder, Color3.fromRGB(23, 54, 43), 0.60
 	model.WorldPivot = CFrame.identity
 	model:ScaleTo(scale)
+	if exhibit then
+		-- A museum piece is built once in its neutral position and never rigged.
+		-- Fit the garment once to the static shoulders and thighs. Without
+		-- this step the pattern stays straight while the limbs are angled.
+		for i, driver in {
+			torso, arms[1], arms[2], legs[1], legs[2], shadow, shins[1], shins[2],
+			boots[1], boots[2], forearms[1], forearms[2], hands[1], hands[2], head,
+		} do
+			driver:SetAttribute("PoseIndex", i)
+		end
+		for _, item in model:GetDescendants() do
+			if item:IsA("BasePart") then
+				item.Anchored, item.CanCollide, item.CanTouch, item.CanQuery = true, false, false, false
+			elseif item:IsA("WeldConstraint") or item:IsA("JointInstance") then
+				item:Destroy()
+			end
+		end
+		return model
+	end
 	model.PrimaryPart = torso
 	local rig = {
 		model = model,
@@ -288,6 +307,15 @@ function FootballerModel.new(actor, driversOnly: boolean?)
 		model:AddTag("PleinAxeMatchRig")
 	end
 	return rig
+end
+
+function FootballerModel.new(actor, driversOnly: boolean?)
+	return assemble(actor, driversOnly, nil)
+end
+
+function FootballerModel.sculpture(actor, exhibit: Model)
+	assert(exhibit and actor.previewLook.sculpture, "Sculpture manquante")
+	return assemble(actor, false, exhibit)
 end
 
 function FootballerModel.prepareDisplay(rig)
