@@ -1,0 +1,110 @@
+{
+  "african-male-young.gz": [
+    "src/mpfb/data/targets/macrodetails/african-male-young.target.gz",
+    "05ed84d6df36e788cdfa8da0be15376850524b960cf2f17f3e592b9cf7d21c85"
+  ],
+  "asian-male-young.gz": [
+    "src/mpfb/data/targets/macrodetails/asian-male-young.target.gz",
+    "0928ed8b9f08f60afb9884cf9e9f33a939ed3a85d7f136de9ccc88a76981d6d7"
+  ],
+  "base.obj": [
+    "src/mpfb/data/3dobjs/base.obj",
+    "8e761e6624b8f54536409135d1636da63b32486a90d4897f84e121d144f6fb4c"
+  ],
+  "caucasian-male-young.gz": [
+    "src/mpfb/data/targets/macrodetails/caucasian-male-young.target.gz",
+    "ffe69537e53148edff2776204ba48cf3bf1f3cbc72966592c8a562ab80b07333"
+  ],
+  "chin-bones-incr.gz": [
+    "src/mpfb/data/targets/chin/chin-bones-incr.target.gz",
+    "72c76aeb7956fb083aaf0d5efa00b2cdfa0f328eefc01d5e28f4610719de50c3"
+  ],
+  "chin-prominent-incr.gz": [
+    "src/mpfb/data/targets/chin/chin-prominent-incr.target.gz",
+    "e0d5ec5e213b88719def0f43ddaa7107796fc02f7447e2b2f140d9fe513a6ac8"
+  ],
+  "chin-width-incr.gz": [
+    "src/mpfb/data/targets/chin/chin-width-incr.target.gz",
+    "68764b6ec7c923597beaaf643f71c41f00c93639d9bb522c169c279db2ad299e"
+  ],
+  "head-oval.gz": [
+    "src/mpfb/data/targets/head/head-oval.target.gz",
+    "057eea7c5535c325493b9107228052b03c78fac1bcb24905313fae6351179cb8"
+  ],
+  "head-scale-depth-incr.gz": [
+    "src/mpfb/data/targets/head/head-scale-depth-incr.target.gz",
+    "2e7eb5bf8cf73c780ff66610cb15d97a2496c5c2855612bbf6c6f8fcf36c7ddd"
+  ],
+  "head-scale-horiz-incr.gz": [
+    "src/mpfb/data/targets/head/head-scale-horiz-incr.target.gz",
+    "671542640aec14d1740c1263deb0e274f3044edec761e6d4171329f0419be084"
+  ],
+  "head-scale-vert-incr.gz": [
+    "src/mpfb/data/targets/head/head-scale-vert-incr.target.gz",
+    "be8b270ec67817578128396433d6e8ab9d530c9d81ea21db92cd1b9627a8110b"
+  ],
+  "head-square.gz": [
+    "src/mpfb/data/targets/head/head-square.target.gz",
+    "94b484ae145970e5368706d4f42711f50e18fcbf7d9f1ee800572c3fa69f855a"
+  ],
+  "l-cheek-bones-incr.gz": [
+    "src/mpfb/data/targets/cheek/l-cheek-bones-incr.target.gz",
+    "ea5aa60abcc2926e61cdabf5d40701c2b23b3f8027f949cea0b80bcbc55df301"
+  ],
+  "l-cheek-volume-decr.gz": [
+    "src/mpfb/data/targets/cheek/l-cheek-volume-decr.target.gz",
+    "202ff036e39abea154e0896ad34641184c5e8b77610dca9e1e8e4ce4a5db1bc4"
+  ],
+  "l-ear-scale-decr.gz": [
+    "src/mpfb/data/targets/ears/l-ear-scale-decr.target.gz",
+    "109583d573fa8bb334b5c21488b66019665d977fe8fec9917568ad1a0a199500"
+  ],
+  "l-eye-scale-incr.gz": [
+    "src/mpfb/data/targets/eyes/l-eye-scale-incr.target.gz",
+    "2d2d2d088931ce206eb6dad91e26318f045c7e4e6b6580acc812750b0f18f4bc"
+  ],
+  "l-eye-trans-out.gz": [
+    "src/mpfb/data/targets/eyes/l-eye-trans-out.target.gz",
+    "b74b2e4266f3db6122baaad9a4f793b81285cb2ac405f9fa4163bc72e72e56fc"
+  ],
+  "mouth-lowerlip-height-incr.gz": [
+    "src/mpfb/data/targets/mouth/mouth-lowerlip-height-incr.target.gz",
+    "13f667854a83f0c3a4481ec266bbe4d5f1dba6a403c884c1b6b44606cb41f513"
+  ],
+  "mouth-scale-horiz-incr.gz": [
+    "src/mpfb/data/targets/mouth/mouth-scale-horiz-incr.target.gz",
+    "3bd6ff8195f77f0bcb586f3efec0eea1ae615eecba516e4d121025e40ed0ead2"
+  ],
+  "mouth-upperlip-height-incr.gz": [
+    "src/mpfb/data/targets/mouth/mouth-upperlip-height-incr.target.gz",
+    "4c221c1f99e6f7c253cea0b2a3bc29d44751932928693006b352fc7ece95f6d6"
+  ],
+  "nose-scale-horiz-decr.gz": [
+    "src/mpfb/data/targets/nose/nose-scale-horiz-decr.target.gz",
+    "95d8dc4a3589bbb6105191abc6e3cae47c3c424ce189b5f0a611dc098806060d"
+  ],
+  "r-cheek-bones-incr.gz": [
+    "src/mpfb/data/targets/cheek/r-cheek-bones-incr.target.gz",
+    "c608528b9e5e1c670179cfb502dab3d9478a77bb942f7c8186cd072a7369e9b9"
+  ],
+  "r-cheek-volume-decr.gz": [
+    "src/mpfb/data/targets/cheek/r-cheek-volume-decr.target.gz",
+    "ea12455c7a85e7b3b5e6e4882b4b68823a00bcaef4ea048cc49be452a139c1bc"
+  ],
+  "r-ear-scale-decr.gz": [
+    "src/mpfb/data/targets/ears/r-ear-scale-decr.target.gz",
+    "692fbd18e31098b8dbb2373e6010c80c8b01e64ac10c62f2c36a2884eee80d90"
+  ],
+  "r-eye-scale-incr.gz": [
+    "src/mpfb/data/targets/eyes/r-eye-scale-incr.target.gz",
+    "af556b9a6f930ce74f86d64f32b2f801bb5f4bb91f49c3ed37225b7d0413c5af"
+  ],
+  "r-eye-trans-out.gz": [
+    "src/mpfb/data/targets/eyes/r-eye-trans-out.target.gz",
+    "1fc70679c7c086d10adc405b57be80d757417e925f1884625d6bc24b6a9fd05d"
+  ],
+  "young_lightskinned_male_diffuse2.png": [
+    "skins/young_caucasian_male2/young_lightskinned_male_diffuse2.png",
+    "03efe1f6b0ae52429649dcefc9dcaef6058032f874a251169cc3e2ed473c3874"
+  ]
+}

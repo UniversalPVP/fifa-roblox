@@ -1,5 +1,44 @@
 # Rapport de tests
 
+## AXE-01 · Prototype de laboratoire
+
+Copie de test construite avec Rojo depuis le projet de jeu. Tutoriel d’entrée déjà validé uniquement dans la copie de contrôle, puis ouverture du menu et du match rapide en mode Play. Aucun achat ni envoi Roblox. Le projet de jeu ne charge pas le laboratoire.
+
+- Blender 4.5, 27 fichiers sources vérifiés, 17 clés de forme de déplacement non nul. Contrôle du format, des indices et de l’aire de chaque triangle après quantification. Neuf maillages sans triangle d’aire nulle. Studio vérifie les comptes après création. Tête avec yeux et sourcils 9 552, coupe 5 742. Ensembles 15 294, 5 482 et 1 618 triangles.
+- Comparatif en match à 1 920 × 960 sur A08. Face, trois quarts des deux côtés, profil et nuque. Passage 0 → 1 → 2 → 1 → 0 à 1,7 / 10 / 33 / 10 / 1,7 studs de la tête, champ de 38°. Les trois pièces ont changé ensemble. Les portraits d’origine sont restés attachés aux 22 rigs après retour au plan large. Le bouton de pause faussait les premiers essais. Les mesures correspondantes ont été écartées.
+- Corrections apportées au laboratoire au fil des passes. Couverture de la carte des mèches, texture de la nuque, globe oculaire sous la paupière, racines, ordre de la caméra avant MatchKits, déplacement groupé des pièces. Aucun forçage du niveau graphique de la version de jeu.
+
+### Mesure du client Studio, dernière construction
+
+Alternance au clavier 9 entre A (portraits du jeu) et B (prototype partagé), sans enregistrer. Échantillons de cinq secondes sur des actions différentes avec les deux équipes. La dernière colonne additionne les distances entre position initiale et finale des 22 têtes pour contrôler que le jeu est en mouvement. Chaque relevé mémoire correspond à la fin de la fenêtre. La mémoire totale Studio inclut le moteur et ses caches.
+
+| Série | Images | i/s | Médiane (ms) | P95 (ms) | Pic (ms) | Mémoire (Mo) | Maillages (Mo) | Textures (Mo) | Déplacements (studs) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| B7 | 544 | 108,6 | 9,1 | 10,9 | 24,0 | 3656,4 | 39,5 | 29,7 | 416,3 |
+| A7 | 492 | 98,3 | 7,8 | 20,8 | 33,7 | 3694,6 | 65,0 | 29,8 | 656,6 |
+| A8 | 709 | 141,8 | 6,9 | 8,8 | 14,2 | 3664,3 | 40,4 | 29,8 | 0,7 |
+| B8 | 562 | 112,4 | 8,4 | 11,3 | 48,9 | 3658,7 | 41,6 | 29,7 | 165,5 |
+| A9 | 527 | 105,4 | 9,2 | 11,8 | 26,7 | 3626,1 | 39,5 | 29,7 | 419,9 |
+| B9 | 544 | 108,8 | 8,8 | 11,2 | 39,7 | 3534,7 | 39,6 | 29,7 | 500,7 |
+| B10 | 371 | 74,1 | 11,8 | 27,1 | 47,0 | 3412,8 | 44,9 | 29,7 | 27,9 |
+| A10 | 674 | 134,7 | 7,2 | 9,7 | 15,7 | 3124,7 | 41,4 | 29,8 | 0,7 |
+| A11 | 563 | 112,6 | 8,8 | 10,7 | 25,2 | 2772,2 | 41,6 | 29,7 | 433,2 |
+| B11 | 547 | 109,2 | 8,9 | 11,1 | 33,6 | 2547,3 | 39,3 | 29,7 | 469,8 |
+| B12 | 510 | 101,9 | 8,4 | 17,8 | 48,9 | 2465,4 | 59,0 | 29,8 | 355,7 |
+| A12 | 689 | 137,7 | 7,1 | 9,6 | 16,0 | 2362,4 | 41,9 | 29,8 | 0,7 |
+
+Sur 6732 images, le débit agrégé est de 121,7 i/s en A et 102,5 en B. La moyenne des relevés de mémoire s’établit à 3207,4 Mo et 3212,6 Mo. Les têtes d’origine restent chargées dans les deux cas, de même que les textures du prototype une fois celui-ci préparé. La différence de mémoire totale n’isole donc pas le poids du visage. Les cartes du prototype comptent 6,19 Mio bruts.
+
+Les séries TV incluent des arrêts. Le déplacement cumulé dans A8, A10 et A12 reste sous un stud. En B10, le compteur à la fin de la fenêtre a relevé 16 têtes distantes et une intermédiaire, cinq maillots étant masqués. Les 22 acteurs sont présents. Les échantillons de caméra TV ne constituent donc pas une mesure isolée du coût des cheveux. Une alternance plus rapide, sur douze fenêtres de 1,35 s, donne 101,8 contre 83,0 i/s. La moins fluide des fenêtres prototype tombe à 57 i/s. Sur cet essai, la mémoire Studio varie de plusieurs Go pour les deux versions. La prise de mesure ne permet pas de déterminer une consommation supplémentaire fiable par joueur.
+
+### Contrôle à caméra fixe
+
+Le banc cadre tout le terrain avec un champ de 53°. Les 22 repères sont dans le champ à chaque fin de mesure. Huit fenêtres de trois secondes donnent 129,5 i/s en A et 107,1 i/s en B, arrêts compris. B2 se termine avec 15 têtes de test affichées. Les paires 1 et 4 sont les seules avec mouvement cumulé supérieur à 100 studs des deux côtés et les 22 têtes de test éloignées affichées. Sur ces deux paires, 111,2 i/s en A et 103,6 en B. La mémoire totale relevée en fin de fenêtre vaut en moyenne 1 107 et 1 138 Mo. Le faible nombre de fenêtres, les mouvements différents et la variation des caches empêchent d’attribuer l’écart à la sculpture seule. [Mesures des trois essais](scripts/portraits/prototype276/mesures.csv).
+
+Vidéo finale de 578 images enregistrées dans Studio et contrôlées au décodage. La copie de test et le montage de contrôle partagent les mêmes sources de portraits. L’état d’entrée modifié pour les essais a été rétabli. Aucun message d’erreur lié au laboratoire dans la sortie consultée.
+
+Ces mesures concernent un seul PC, une copie de Studio, une seule coiffure et un seul visage partagé. Les séquences, les célébrations et la visibilité des joueurs diffèrent. Aucune extrapolation à 22 portraits uniques ou au mobile. La coupe reste assez compacte sur les côtés. Les expressions, le raccord de tous les tons de peau, la personnalisation en jeu et le remplacement des acteurs de replay restent à valider ou à développer. La vidéo montre le match actif et la caméra du laboratoire.
+
 ## Portraits · 2.75.0
 
 - Sur les 98 cas repérés à la passe précédente, les ajustements portent sur la coupe, le volume, la frange, la teinte ou la pilosité. Le contrôle des tables d’exécution a comparé 3 967 entrées. Seuls ces 98 portraits changent. J1004725 sert de témoin. Aucune modification du multijoueur, des sauvegardes ou de la physique.

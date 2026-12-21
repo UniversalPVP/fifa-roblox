@@ -1,5 +1,7 @@
 # PLEIN AXE
 
+**Prototype AXE-01** — Dans [la copie de test Studio](build/QA276/Test.rbxl), lancer un match rapide. Les touches de la rangée supérieure **9** (ancien ou nouveau) et **0** (cadrage) sont réservées au laboratoire. Le [dossier technique](scripts/portraits/prototype276/README.md) décrit les sources, les réglages Blender, les budgets et les limites. Aucun remplacement permanent des portraits par AXE-01 dans `default.project.json`.
+
 **Reprise des portraits 2.75** — La [galerie locale](build/QA275/Comparatifs.html) recense les 98 silhouettes retravaillées et les 401 recherches de référence. Elle contient des liens locaux à conserver sur le poste de travail. Utiliser uniquement le [dossier d’envoi](build/PLEIN-AXE-Captures/A-LIRE.html) pour partager les captures Studio sans les photos de tiers. Le rapport détaille les trois reculs et le cas incertain.
 
 Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en passant d’un footballeur à l’autre depuis une caméra télévisée. L’ordinateur anime les autres joueurs. Les 128 clubs fictifs et 16 sélections partagent quatre architectures de stade. Le centre des Rives accueille les entraînements.
