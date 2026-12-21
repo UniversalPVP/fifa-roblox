@@ -7,7 +7,11 @@ local KeepUps = require(script.Parent.MenuKeepUps)
 local Idle = {}
 Idle.__index = Idle
 local v = Vector3.new
-local duration = { Shirt = 3.2, Stretch = 4.7, Look = 3.8, Settle = 3.0, KeepUps = KeepUps.duration }
+-- Leave time either side of the juggling sequence to step off the ball and
+-- come back to the cover stance. Never stretch the timing of the contacts.
+local settleTime = 1.18
+local duration =
+	{ Shirt = 3.2, Stretch = 4.7, Look = 3.8, Settle = 3.0, KeepUps = KeepUps.duration + 2 * settleTime }
 local first = { Pitch = "KeepUps", Locker = "Shirt", Warmup = "Stretch", Gallery = "Look" }
 
 local function smooth(t)
@@ -26,7 +30,7 @@ function Idle.new(role, seed)
 		role = role,
 		bag = {},
 		time = 0,
-		wait = random:NextNumber(1.0, 2.8),
+		wait = if role == "Pitch" then 4.2 else random:NextNumber(1.0, 2.8),
 		nextAction = first[role],
 		side = 1,
 		elapsed = 0,
@@ -112,12 +116,31 @@ function Idle:pose(rig, facing, dt, still, ball, partner, attention, speaking, n
 	local shift = if still then 0 elseif rig.previewMotion then 0.26 * math.sin(time * 0.82) else self.weight
 	local left, right = KeepUps.stance(-1), KeepUps.stance(1)
 	local tracking, ballHeight, ballSide = 0, 0, 0
+	local cover, lead = 0, rig.preferredLeg or 1
 	if ball then
-		local lead = rig.preferredLeg
+		local clock = if action == "KeepUps" then t - settleTime else -settleTime
+		local radius = ball.Size.Y * 0.5 / rig.scale
 		local p, spin, load
-		left, right, p, spin, load =
-			KeepUps.sample(if action == "KeepUps" then t else 0, ball.Size.Y * 0.5 / rig.scale, lead)
-		tracking = if action == "KeepUps" then window(t, 0, 0.65, KeepUps.duration - 0.48, KeepUps.duration) else 0
+		left, right, p, spin, load = KeepUps.sample(math.clamp(clock, 0, KeepUps.duration), radius, lead)
+		tracking = window(clock, 0, 0.65, KeepUps.duration - 0.48, KeepUps.duration)
+		cover = 1 - window(clock, -settleTime, -0.36, KeepUps.duration + 0.24, KeepUps.duration + settleTime)
+		if cover > 0 then
+			-- Lift vertically above the leather before bringing the toe forward.
+			local planted = KeepUps.stance(lead)
+			local top = p + v(0, radius + Pose.BootHeight - 0.017, 0.06)
+			local shoe = planted:Lerp(top, smooth((cover - 0.23) / 0.77))
+			shoe = v(
+				shoe.X,
+				planted.Y + (top.Y - planted.Y) * smooth(cover / 0.71) + 0.12 * math.sin(math.pi * cover),
+				shoe.Z
+			)
+			if lead == 1 then
+				right = shoe
+			else
+				left = shoe
+			end
+			shift = shift * (1 - 0.88 * cover) - lead * 0.87 * cover
+		end
 		shift = shift * (1 - tracking) + load * tracking
 		ballHeight, ballSide = p.Y, p.X
 		if action == "KeepUps" or self.parkedRig ~= rig or self.parkedAt ~= facing then
@@ -131,12 +154,12 @@ function Idle:pose(rig, facing, dt, still, ball, partner, attention, speaking, n
 	local limit = if self.role == "Gallery" then 1.03 else 1.32
 	local turn = -math.clamp(math.atan2(toward.X, -toward.Z), -limit, limit) * social
 	local torso = CFrame.new(
-		0.12 * shift + side * stretch * 0.025,
+		0.12 * shift + side * stretch * 0.025 - lead * cover * 0.064,
 		Pose.Height + 0.064 * (1 - tracking) + breath * 0.012 - shirt * 0.047 - tracking * 0.10,
 		-shirt * 0.035
 	) * CFrame.Angles(
 		-0.037 + (if body then body.lean else 0) + breath * 0.022 - shirt * 0.10 - tracking * 0.08,
-		turn * 0.37 + shift * 0.054 + side * (look * 0.12 + stretch * 0.15),
+		turn * 0.37 + shift * 0.054 + side * (look * 0.12 + stretch * 0.15) - cover * 0.20,
 		-shift * 0.046 + side * stretch * 0.075
 	)
 	-- Lower the pelvis before the two-bone solver reaches its limit, so planted boots stay still.
@@ -158,8 +181,14 @@ function Idle:pose(rig, facing, dt, still, ball, partner, attention, speaking, n
 			- tracking * (0.50 - 0.16 * ballHeight)
 			- agree * 0.15
 			+ breath * 0.012
-			- 0.032 * scan * scan,
-		turn * 0.59 + 0.094 * scan + side * look * 0.47 - shift * 0.075 - tracking * ballSide * 0.22,
+			- 0.032 * scan * scan
+			- cover * 0.078,
+		turn * 0.59
+			+ (0.094 - cover * 0.048) * scan
+			+ side * look * 0.41
+			- shift * 0.075
+			- tracking * ballSide * 0.22
+			+ cover * 0.325,
 		side * stretch * 0.12 + shift * 0.028
 	)
 	rig.head.CFrame = world(torso * CFrame.new(0, 0.64, 0) * neck * Pose.HeadOffset)
@@ -168,10 +197,23 @@ function Idle:pose(rig, facing, dt, still, ball, partner, attention, speaking, n
 		local upper, lower, palm = Pose.arm(
 			torso,
 			sign,
-			-0.088 + sign * shift * 0.069 + breath * 0.032 + balance * 0.11,
-			0.161 + (if body then body.stance else 0) + tracking * 0.085 + balance * 0.23 + settle * 0.05,
+			-0.088 + sign * shift * 0.069 + breath * 0.032 + balance * 0.11 + cover * 0.086,
+			0.161
+				+ (if body then body.stance else 0)
+				+ tracking * 0.085
+				+ balance * 0.23
+				+ settle * 0.05
+				+ cover * 0.038,
 			0.279 + sign * shift * 0.089 + balance * 0.32 + settle * 0.14
 		)
+		-- The supporting arm settles against the waist. Blend out before reaching
+		-- across the chest so neither gesture steals the wrist from the other.
+		if sign == -lead and cover > 0 then
+			local width = rig.breadth or 1
+			local hand = v(sign * (0.454 * width - (if body then body.shoulder else 0)), -0.405, -0.255)
+			local pose = cover * (1 - math.max(shirt, stretch)) * (0.975 + 0.018 * breath)
+			upper, lower, palm = Pose.reachHand(torso, sign, torso * hand, pose, upper, lower, palm)
+		end
 		local target, weight
 		if shirt > 0 then
 			target = v(sign * (0.33 + tug * 0.035), -0.39 - tug * 0.105, -0.325 - tug * 0.065)
@@ -189,7 +231,7 @@ function Idle:pose(rig, facing, dt, still, ball, partner, attention, speaking, n
 		end
 		upper, lower, palm = Pose.fitArm(body, torso, sign, upper, lower, palm)
 		rig.arms[i].CFrame, rig.forearms[i].CFrame, rig.hands[i].CFrame = world(upper), world(lower), world(palm)
-		local heel = if sign == -side then settle * 0.075 else 0
+		local heel = if sign == -side then settle * 0.075 * (1 - cover) else 0
 		local thigh, shin, boot =
 			Pose.leg(torso, CFrame.identity, sign, if sign == -1 then left else right, heel, -0.09, nil, body)
 		rig.legs[i].CFrame, rig.shins[i].CFrame, rig.boots[i].CFrame = world(thigh), world(shin), world(boot)
@@ -211,14 +253,15 @@ function Idle:pose(rig, facing, dt, still, ball, partner, attention, speaking, n
 		end
 	end
 	Skeleton.update(rig.model)
-	Face.expression(rig.head, if social > 0.45 then "satisfied" else "focus")
-	Face.step(
-		rig.head,
-		time + self.phase,
-		dt,
-		if social > 0.15 then partner elseif tracking > 0.15 and ball then ball.Position else nil,
-		still
-	)
+	local relaxed = (ball and cover > 0.55 and look < 0.45)
+		or (self.role == "Gallery" and social == 0)
+		or (self.role == "Locker" and not rig.previewMotion)
+	Face.expression(rig.head, if social > 0.45 then "satisfied" elseif relaxed then "portrait" else "focus")
+	local target = if social > 0.15 then partner elseif tracking > 0.15 and ball then ball.Position else nil
+	if relaxed and workspace.CurrentCamera and shirt < 0.15 and look < 0.15 and stretch < 0.15 then
+		target = workspace.CurrentCamera.CFrame.Position
+	end
+	Face.step(rig.head, time + self.phase, dt, target, still)
 end
 
 return Idle

@@ -1,5 +1,9 @@
 # Registre des ressources
 
+## Personnages de l’accueil · 2.84
+
+Modèles, portraits, tenues et ballon déjà intégrés au projet. Poses et cadrages de menu réalisés pour PLEIN AXE. Le masque d’ombre de contact est calculé localement par `MenuFooting.luau`. Les captures et la vidéo proviennent des sessions Studio locales. Aucun nouvel élément graphique externe ajouté. Les réserves sur les identités sportives des versions précédentes restent applicables.
+
 ## Identités sportives · 2.83
 
 Les 144 dessins d’écussons sont générés pour PLEIN AXE par `scripts/bake-club-crests.mjs` à partir de 18 formes, de motifs et de lettres dessinés pour le jeu. Le rendu utilise resvg. Les tenues, l’alphabet du flocage et les impressions sont construits dans `KitLivery`, `KitLetters`, `FootballerKit` et `ShirtPrint`. Aucun fichier graphique officiel de club, de sponsor ou d’équipementier n’a été importé pour cette mise à jour.

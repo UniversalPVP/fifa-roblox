@@ -34,7 +34,7 @@ local function route(start, finish)
 	local points = { start }
 	local function add(p)
 		local previous = points[#points]
-		-- The warm-up loop is centred at (1.5, 16) with a 3.35 stud radius.
+		-- Keep the lane free for the stretching player and the runner behind him.
 		-- Pass outside it in either direction, including when reversing mid-route.
 		if (previous.Z - 11) * (p.Z - 11) < 0 then
 			local crossing = previous:Lerp(p, (11 - previous.Z) / (p.Z - previous.Z))

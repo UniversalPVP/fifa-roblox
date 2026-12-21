@@ -1,6 +1,11 @@
 # PLEIN AXE
 
-**Les couleurs du club · 2.83** — [Jouer en local](build/PleinAxe-v2.83.0.rbxl) · [Chercher un joueur ou un club et voir les captures](build/PLEIN-AXE-Captures/A-LIRE.html) · [Marseille – Paris](build/PLEIN-AXE-Captures/Paris-Marseille.mp4) · [Rapport](TEST_REPORT.md).
+**Les joueurs à l’affiche · 2.84** — [Jouer en local](build/PleinAxe-v2.84.0.rbxl) · [Voir la galerie et les effectifs](build/PLEIN-AXE-Captures/A-LIRE.html) · [Vidéo du menu](build/PLEIN-AXE-Captures/Presentation.mp4) · [Rapport](TEST_REPORT.md).
+
+- **Voir le joueur du club.** Aller dans **Match rapide → Configurer**, changer le club à domicile, puis revenir à l’accueil. La présentation respecte les onze titulaires. Remplacer le joueur mis en avant dans **Mon équipe** fait apparaître un autre titulaire sur le terrain d’entraînement.
+- **Reprise.** `MenuLineup` choisit les trois personnages par identifiant de portrait, qualité de la fiche et note. `MenuIdle` raccorde l’appui à la séquence de jongles. `MenuFooting` gère les ombres locales. `MenuClubCameras` cadre le joueur de pied en cap ou en buste selon la place disponible. Construire avec `rojo build default.project.json -o build/PleinAxe-v2.84.0.rbxl`.
+
+**Les couleurs du club · 2.83** — [Jouer en local](build/PleinAxe-v2.83.0.rbxl) · [Chercher un joueur ou un club et voir les captures](build/QA283/Envoi/A-LIRE.html) · [Marseille – Paris](build/QA283/Envoi/Paris-Marseille.mp4) · [Rapport](TEST_REPORT.md).
 
 - **Choisir son club.** Ouvrir **Match rapide → Configurer**. Les 128 clubs ont des noms rattachés à leur ville, par exemple Olympique Massilia (OM), Racing Lensois (RCL) et Paris Saint-Gervais (PSG). Les 16 sélections gardent leur nom de pays. L’annuaire local accepte aussi les anciens noms.
 - **Conserver les identifiants.** Les liens entre clubs, saisons et portraits utilisent les identifiants du catalogue. Modifier les libellés dans `WorldCatalog.luau`, les tenues dans `KitLivery.luau` et les écussons dans `scripts/bake-club-crests.mjs`. Les alias de l’index privé sont produits par `scripts/portraits/roster_names.py`. Les légendes ont leurs propres libellés dans `LegendYears.luau`. Conserver les clés historiques des fichiers de correspondance.

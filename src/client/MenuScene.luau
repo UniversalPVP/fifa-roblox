@@ -9,6 +9,7 @@ local Cameras = require(script.Parent.MenuClubCameras)
 local Gallery = require(script.Parent.MenuClubGallery)
 local Rooms = require(script.Parent.MenuClubRooms)
 local MenuPlayer = require(script.Parent.MenuPlayer)
+local lineup = require(script.Parent.MenuLineup)
 local Venue = require(script.Parent.MenuVenue)
 
 local MenuScene = {}
@@ -21,16 +22,16 @@ local playerOrientation = CFrame.lookAt(ground, ground + Vector3.new(0.45, 0, -1
 local dusk = {
 	ClockTime = 17.85,
 	Brightness = 2.35,
-	ExposureCompensation = 0.08,
-	Ambient = Color3.fromRGB(114, 125, 133),
-	OutdoorAmbient = Color3.fromRGB(129, 154, 165),
+	ExposureCompensation = -0.09,
+	Ambient = Color3.fromRGB(101, 109, 125),
+	OutdoorAmbient = Color3.fromRGB(114, 132, 150),
 	EnvironmentDiffuseScale = 0.46,
 	EnvironmentSpecularScale = 0.22,
 }
 
 local function trainingRoute(time: number): CFrame
 	local angle = time * 0.59
-	local position = Venue.origin + Vector3.new(1.5 + math.cos(angle) * 3.35, 0.015, 16 + math.sin(angle) * 3.1)
+	local position = Venue.origin + Vector3.new(-1.6 + math.cos(angle) * 3.35, 0.015, 21 + math.sin(angle) * 3.1)
 	local direction = Vector3.new(-math.sin(angle) * 3.35, 0, math.cos(angle) * 3.1)
 	return CFrame.lookAt(position, position + direction)
 end
@@ -61,8 +62,8 @@ function MenuScene.new(parent)
 		NumberSequenceKeypoint.new(0, 0.12),
 		NumberSequenceKeypoint.new(0.32, 0.13),
 		NumberSequenceKeypoint.new(0.51, 0.84),
-		NumberSequenceKeypoint.new(0.67, 1),
-		NumberSequenceKeypoint.new(0.72, 0.71),
+		NumberSequenceKeypoint.new(0.66, 1),
+		NumberSequenceKeypoint.new(0.723, 0.92),
 		NumberSequenceKeypoint.new(0.77, 0.065),
 		NumberSequenceKeypoint.new(1, 0.06),
 	})
@@ -92,7 +93,7 @@ function MenuScene.new(parent)
 		route = trainingRoute,
 	})
 	academyPlayer:setKit(Color3.fromRGB(42, 115, 111), Color3.fromRGB(213, 230, 211))
-	local warmupSpot = Venue.origin + Vector3.new(1.5, 0.015, 9.5)
+	local warmupSpot = Venue.origin + Vector3.new(1.45, 0.015, 14.4)
 	local warmup = MenuPlayer.new(canvas, {
 		parent = venue,
 		transform = CFrame.lookAt(warmupSpot, warmupSpot + Vector3.new(-0.49, 0, -1)),
@@ -156,8 +157,8 @@ function MenuScene.new(parent)
 		wideShade = surround.UIGradient.Transparency,
 		stackedShade = NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 0.06),
-			NumberSequenceKeypoint.new(0.39, 0.14),
-			NumberSequenceKeypoint.new(0.62, 0.90),
+			NumberSequenceKeypoint.new(0.28, 0.8),
+			NumberSequenceKeypoint.new(0.48, 1),
 			NumberSequenceKeypoint.new(0.76, 1),
 			NumberSequenceKeypoint.new(1, 0.55),
 		}),
@@ -207,9 +208,10 @@ function MenuScene:setSquad(roster, order, number, aperture)
 	local previous = self.cast.selected and self.cast.selected.actor
 	self.cast:lineup(roster, order, number)
 	self.galleryReady = false
-	self.player:setActor(roster[11])
-	self.academyPlayer:setActor(roster[8])
-	self.warmup:setActor(roster[4])
+	local hero, runner, partner = lineup(roster, order)
+	self.player:setActor(hero)
+	self.academyPlayer:setActor(runner)
+	self.warmup:setActor(partner)
 	self.teamAperture = aperture
 	if self.shot == "Gallery" and self.detail and self.cast.selected.actor ~= previous then
 		self.pendingMove = not self.reducedMotion
@@ -223,7 +225,8 @@ function MenuScene:setCareer(actor, aperture)
 end
 
 -- Keep the dark end of the gradient behind the rail, clear of the 3D preview.
-function MenuScene:layout(portrait, home, compactCareer, contentTop, fieldBottom)
+function MenuScene:layout(portrait, home, compactCareer, contentTop, fieldBottom, opening)
+	self.opening = opening
 	self.compactCareer = compactCareer
 	self.fieldBottom = fieldBottom
 	self.lower.BackgroundTransparency = if home and portrait then 0 else 1
@@ -239,8 +242,15 @@ function MenuScene:layout(portrait, home, compactCareer, contentTop, fieldBottom
 			NumberSequenceKeypoint.new(0.90, 1),
 			NumberSequenceKeypoint.new(1, 0.17),
 		})
-	elseif portrait then
+	elseif opening then
 		gradient.Transparency = self.stackedShade
+		local edge = math.clamp(opening.Y, 0.1, 0.88)
+		self.lower.UIGradient.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(edge - 0.07, 1),
+			NumberSequenceKeypoint.new(edge + 0.027, 0.095),
+			NumberSequenceKeypoint.new(1, 0.06),
+		})
 	elseif compactCareer then
 		gradient.Transparency = NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 0.46),
@@ -324,7 +334,12 @@ function MenuScene:frame(viewport, drift, breath)
 			if team then (2 - (table.find(self.cast.group, marking) or 2)) * 2.08 else 0
 		)
 	end
-	return Cameras.frame(self.shot, Venue.origin, ground, aspect, drift, breath, self.pointer, self.fieldBottom)
+	local hero = self.player.rig
+	local size = if hero then hero.scale else 1
+	if self.shot == "Pitch" and self.opening then
+		return Cameras.cover(ground, self.opening, aspect, size, drift)
+	end
+	return Cameras.frame(self.shot, Venue.origin, ground, aspect, drift, breath, self.pointer, self.fieldBottom, size)
 end
 
 function MenuScene:suspendStadiumEffect(effect: Instance)
@@ -612,6 +627,17 @@ function MenuScene:update(dt: number)
 	local rate = if self.reducedMotion then 1 else 1 - math.exp(-dt * 9)
 	self.interiorShade.BackgroundTransparency += (shadeTarget - self.interiorShade.BackgroundTransparency) * rate
 	self.focus.Enabled = outdoors
+	local focusHome = self.shot == "Pitch" and not self.travel.tween
+	local wanted = if focusHome then (frame.Position - focusPoint).Magnitude else 9
+	if self.focusHome ~= focusHome then
+		self.focusHome = focusHome
+		self.focus.InFocusRadius = if focusHome then 1.75 else 9.5
+		self.focus.FarIntensity = if focusHome then 0.28 else 0.19
+		self.focus.NearIntensity = 0
+	end
+	if math.abs(self.focus.FocusDistance - wanted) > 0.1 then
+		self.focus.FocusDistance = wanted
+	end
 	local blur = if self.shot == "Concourse" then 4.5 else 0
 	self.ambientBlur = (self.ambientBlur or 0) + (blur - (self.ambientBlur or 0)) * rate
 	if math.abs(self.ambientBlur - blur) < 0.05 then

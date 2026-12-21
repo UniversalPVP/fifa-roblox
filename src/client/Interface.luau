@@ -3119,7 +3119,14 @@ function Interface:layoutMenu(viewport)
 		end
 	end
 	local bottom = if dock and not portrait then (floorY * scale - bleed.Y) / math.max(1, full.Height) else nil
-	self.menuScene:layout(portrait, home, compactCareer, y / height, bottom)
+	-- Frame the player between the masthead and the fixture on upright screens.
+	local opening
+	if home and portrait then
+		local edge = ((top + 64) * scale - bleed.Y) / full.Height
+		local title = (self.menuContent.Position.Y.Offset * scale - bleed.Y) / full.Height
+		opening = Vector2.new(edge, title)
+	end
+	self.menuScene:layout(portrait, home, compactCareer, y / height, bottom, opening)
 	if settingsPage and not studio then
 		self:layoutSettingsPages(compactSettings, compactHeight)
 	elseif setup then

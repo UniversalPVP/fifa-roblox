@@ -38,6 +38,7 @@ local ball = venue["Ballon de présentation"]
 local warmup = venue:WaitForChild("Joueur aux étirements")
 local jogger = venue:WaitForChild("Joueur à l’échauffement")
 local jogStart = jogger.Root.Position
+local jogDistance = 0
 local left, right = hero["Crampon gauche"], hero["Crampon droit"]
 local radius = ball.Size.Y * 0.5
 -- The ball can still be on the ground while one boot is already
@@ -52,6 +53,8 @@ local rest, active, finished, peaks, direction = nil, false, false, 0, 0
 local last, contact, side, turns = nil, nil, nil, {}
 local apex, support, supportError = 0, 0, 0
 sample(95, function()
+	-- The player can complete a whole number of laps during the idle sequence.
+	jogDistance = math.max(jogDistance, (jogger.Root.Position - jogStart).Magnitude)
 	local y = ball.Position.Y
 	if
 		not rest
@@ -101,7 +104,7 @@ assert(
 )
 task.wait(0.9)
 assert((ball.Position - rest.ball.Position).Magnitude < 0.02, "Ballon au repos")
-assert((jogger.Root.Position - jogStart).Magnitude > 0.2 and warmup ~= jogger, "Atelier de terrain")
+assert(jogDistance > 2 and warmup ~= jogger, "Atelier de terrain")
 
 local function faces(a, b)
 	local axis = b["Tête"].Position - a["Tête"].Position
@@ -156,6 +159,7 @@ return {
 	height = apex,
 	plantedDrift = supportError,
 	plantedHeight = support,
+	jogDistance = jogDistance,
 	gaze = bothFace,
 	answerAfter = response - firstGesture,
 	hem = hem,

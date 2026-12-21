@@ -52,7 +52,11 @@ local deadline = os.clock() + 7.4
 while os.clock() < deadline do
 	local dt = game:GetService("RunService").Heartbeat:Wait()
 	local p = eye()
-	clearance = math.min(clearance, Vector2.new(p.X - 1.5, p.Z - 16).Magnitude - 3.35)
+	clearance = math.min(
+		clearance,
+		Vector2.new(p.X + 1.6, p.Z - 21).Magnitude - 3.35,
+		Vector2.new(p.X - 1.45, p.Z - 14.4).Magnitude
+	)
 	if p.Z > 32 and p.Z < 36 then
 		assert(p.X > 4.7 or p.Y > 5, "Passage à travers le filet")
 		bypass = true

@@ -2,6 +2,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("PleinAxe")
 local Idle = require(script.Parent.MenuIdle)
+local Footing = require(script.Parent.MenuFooting)
 local AthletePose = require(Shared.AthletePose)
 local Face = require(Shared.FootballerFace)
 local Skeleton = require(Shared.FootballerSkeleton)
@@ -56,6 +57,7 @@ local function prepareRig(model, transform, worldSpace)
 			else 1,
 		transform = transform,
 		scale = model:GetAttribute("RigScale") or 1,
+		breadth = model:GetAttribute("RigBreadth") or 1,
 	}
 	for _, side in ipairs(SIDES) do
 		local arm = part(model, "Bras" .. side.suffix)
@@ -89,7 +91,10 @@ local function prepareRig(model, transform, worldSpace)
 		elseif item:IsA("BasePart") then
 			local silhouette = item.Anchored
 			item.Anchored, item.CanCollide, item.CanTouch, item.CanQuery = true, false, false, false
-			item.LocalTransparencyModifier = 0
+			-- Keep the fibre strips hidden until their alpha mask has loaded.
+			if item.Name ~= "Fibres" then
+				item.LocalTransparencyModifier = 0
+			end
 			if worldSpace then
 				item.CastShadow = item.CastShadow or (silhouette and item.Transparency < 1)
 			end
@@ -136,6 +141,9 @@ function MenuPlayer:pose(dt)
 			rig.transform = route(0)
 		end
 		self.idle:pose(rig, rig.transform, dt, self.reducedMotion, scene and scene.ball)
+		if rig.footing then
+			rig.footing:update(rig, scene.ball)
+		end
 		return
 	end
 	local time = self.time
@@ -242,6 +250,12 @@ end
 function MenuPlayer:setActor(actor)
 	if actor ~= self.actor then
 		self:clearRig()
+		-- A new player may lead with the other foot. Start in balance rather
+		-- than inheriting the last player's airborne ball or wrist targets.
+		if self.scene and self.scene.ball then
+			self.idle = Idle.new("Pitch", self.scene.seed or 117)
+			self.time, self.lastPose, self.elapsed = 0, 0, 0
+		end
 		self.actor = actor
 	end
 end
@@ -304,6 +318,9 @@ function MenuPlayer:tryLoad(): boolean
 	if not rig then
 		model:Destroy()
 		return false
+	end
+	if scene and scene.ball then
+		rig.footing = Footing.new(model, scene.transform.Position)
 	end
 	rig.body = self.pendingBody
 	self.pendingBody = nil

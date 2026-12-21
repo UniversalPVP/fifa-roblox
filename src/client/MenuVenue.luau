@@ -705,19 +705,30 @@ function Venue.new()
 	lightPlayer(
 		scene,
 		"Lumière du joueur",
-		Vector3.new(1.2, 4.45, -8.7),
-		Color3.fromRGB(255, 236, 218),
-		18,
-		0.81,
+		playerPosition + Vector3.new(3.55, 5.85, -3.25),
+		Color3.fromRGB(255, 229, 207),
+		10,
+		1.05,
 		true
 	)
 	lightPlayer(
 		scene,
 		"Liseré du joueur",
-		Vector3.new(-7.3, 4.85, 1.9),
-		Color3.fromRGB(246, 213, 171),
-		14,
-		0.62,
+		playerPosition + Vector3.new(-2.2, 5.35, 2.1),
+		Color3.fromRGB(184, 224, 255),
+		8,
+		1.74,
+		false
+	)
+	-- Short, soft fill below the brow. The rim alone leaves the far eye
+	-- completely dark when the head turns away from the key.
+	lightPlayer(
+		scene,
+		"Reflet du visage",
+		playerPosition + Vector3.new(-0.65, 3.96, -2.05),
+		Color3.fromRGB(253, 241, 223),
+		4.6,
+		0.36,
 		false
 	)
 	local animated = flags(scene)

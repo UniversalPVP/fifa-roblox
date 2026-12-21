@@ -8,6 +8,7 @@ local v = Vector3.new
 local poses = {
 	-- lid, arch, brow head, jaw, smile
 	focus = { 0, 0, -0.002, 0, 0 },
+	portrait = { 0.085, 0.001, -0.001, -0.001, 0.008 },
 	effort = { 0.145, -0.003, -0.007, -0.023, -0.002 },
 	disappointed = { 0.16, 0.002, 0.013, -0.004, -0.009 },
 	satisfied = { 0.115, 0.003, 0.001, -0.018, 0.014 },
@@ -112,7 +113,7 @@ function Face.step(head, clock, dt, worldTarget, still)
 	local phase = clock + (seed % 89) * 0.141
 	local relax = if still
 		then 0
-		else (face.relax or 0) + ((if target == poses.focus then 1 else 0) - (face.relax or 0)) * (1 - math.exp(
+		else (face.relax or 0) + ((if target == poses.focus or target == poses.portrait then 1 else 0) - (face.relax or 0)) * (1 - math.exp(
 			-11 * dt
 		))
 	face.relax = relax
