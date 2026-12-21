@@ -1,6 +1,12 @@
 # PLEIN AXE
 
-**Coiffures des effectifs · 2.78** — [Ouvrir la version locale](build/PleinAxe-v2.78.0.rbxl) et lancer Play. [Comparatifs Studio](build/PLEIN-AXE-Captures/Comparatifs.html) · [Revue privée avec les photos](build/QA278/Prive/Comparatifs.html) · [Décisions par fiche](build/QA278/Audit/Effectif.csv) · [Procédure et limites](scripts/portraits/coiffures278/README.md).
+**Effectifs et portraits · 2.79** — [Ouvrir la version locale](build/PleinAxe-v2.79.0.rbxl) · [Comparer 28 portraits](build/PLEIN-AXE-Captures/Comparatifs.html) · [Voir les 22 créations rétro](build/PLEIN-AXE-Captures/Retro.html) · [Annuaire privé](build/QA279/Prive/Joueurs.csv) · [Photos locales et rendus](build/QA279/Prive/Comparatifs.html).
+
+Dans **Match rapide → Configurer**, appuyer sur **Équipe A** au-dessus du nom du club de chaque côté. Le sélecteur propose l’équipe B si le club a des joueurs supplémentaires, puis les onze rétro des années 90 et 2000. Le chiffre de l’équipe B indique le nombre de nouveaux joueurs. Les autres places restent occupées par leurs coéquipiers du club. Pour choisir les titulaires de ton équipe, ouvrir **Mon équipe** avant le match. Changer de club rétablit l’équipe A. Les variantes sont réservées au match simple.
+
+442 retouches individuelles dont 204 sur les huit clubs prioritaires. Les 433 joueurs précédemment hors des 26 sont affectés à 102 équipes selon les fichiers locaux. Les onze rétro sont des créations originales. [Validation et limites](TEST_REPORT.md) · [Origines des réservistes](build/QA279/Reserve/Origines.csv). Reconstruction locale avec `rojo build default.project.json -o build/PleinAxe-v2.79.0.rbxl`.
+
+**Coiffures des effectifs · 2.78** — [Ouvrir la version locale](build/PleinAxe-v2.78.0.rbxl) et lancer Play. [Comparatifs Studio](build/QA278/Envoi/Comparatifs.html) · [Revue privée avec les photos](build/QA278/Prive/Comparatifs.html) · [Décisions par fiche](build/QA278/Audit/Effectif.csv) · [Procédure et limites](scripts/portraits/coiffures278/README.md).
 
 Les huit coiffures pilotes restent prioritaires. Les 3 726 autres fiches documentées utilisent les réglages par portrait. Les 233 sans photo conservent leur ancienne coupe. Pour reconstruire le jeu, utiliser `rojo build default.project.json -o build/PleinAxe-v2.78.0.rbxl`. [Étude d’origine des huit pilotes](build/QA277/Prive/Comparatifs.html).
 

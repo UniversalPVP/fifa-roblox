@@ -1,0 +1,82 @@
+-- Run in Studio Play (server). Checks shared and authoritative lineup paths.
+local shared = game.ReplicatedStorage.PleinAxe
+local Config = require(shared.Config)
+local Portraits = require(shared.ClubPortraits)
+local reserves = require(shared.ReserveData)
+local legacy = require(shared.RetroPortraits)
+local lineup = require(game.ServerScriptService:FindFirstChild("Lineup", true))
+local result = { regular = 0, teams = 0, reserve = 0, starting = 0, later = 0, vintage = 0, eligible = 0 }
+local seen = {}
+local function team(id, edition, moves)
+	local starters = Config.newTeam("H", id, 1, "4-3-3", moves, edition)
+	local bench = Config.newBench("H", id, 1, moves, edition)
+	assert(#starters == 11 and #bench == 15, "Échec de validation de la composition")
+	return starters, bench
+end
+local function list(a, b)
+	local all = table.clone(a)
+	for _, p in b do
+		table.insert(all, p)
+	end
+	return all
+end
+for _, id in Config.TeamIds do
+	local originals = list(team(id))
+	local regular = list(team(id, "invalid"))
+	local career = list(team(id, "B", {}))
+	local variant = list(team(id, "B"))
+	local available = Config.reserveCount(id)
+	if available > 0 then
+		result.teams += 1
+	end
+	local hits = 0
+	for i, p in originals do
+		assert(p.name == regular[i].name and p.name == career[i].name and p.portraitId == regular[i].portraitId, "Échec de validation de la composition")
+		assert(p.portraitId == career[i].portraitId and p.portraitId == id * 100 + i, "Échec de validation de la composition")
+		result.regular += 1
+		local q = variant[i]
+		assert(q.number == i and q.keeper == p.keeper and p.rating == q.rating, "Échec de validation de la composition")
+		if type(q.portraitId) == "string" then
+			local uid = q.portraitId
+			assert(not seen[uid] and Portraits.get(uid) and reserves.name[uid] == q.name, "Échec de validation de la composition")
+			assert(reserves.slot[uid] == i and table.find(reserves.byTeam[id], uid), "Échec de validation de la composition")
+			assert((reserves.role[uid] == "GB") == q.keeper, "Échec de validation de la composition")
+			seen[uid] = true
+			hits += 1
+			result.reserve += 1
+			if i <= 11 then
+				result.starting += 1
+			else
+				result.later += 1
+			end
+			local field, bench = team(id, "B")
+			local slots = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 }
+			local pick = if i <= 11 then i elseif p.keeper then 1 else 7
+			slots[pick] = i
+			local onPitch = lineup.apply(field, bench, slots, {}, "4-3-3")
+			assert(onPitch[pick].portraitId == uid, "Échec de validation de la composition")
+			result.eligible += 1
+		else
+			assert(q.name == p.name and q.portraitId == p.portraitId, "Échec de validation de la composition")
+		end
+	end
+	assert(available == hits, "Échec de validation de la composition")
+	assert(Config.nextExhibition(id, "00", nil) == nil and Config.exhibition(id, {}) == nil, "Échec de validation de la composition")
+	assert(Config.nextExhibition(id, "B", "90") == "00", "Échec de validation de la composition")
+end
+for _, edition in { "90", "00" } do
+	local starters, bench = team(1, edition)
+	local old = team(1, nil)
+	for i, p in starters do
+		local uid = p.portraitId
+		assert(legacy[uid] and not seen[uid] and p.rating == old[i].rating and p.name == legacy[uid].name, "Échec de validation de la composition")
+		assert(Portraits.get(uid) == legacy[uid], "Échec de validation de la composition")
+		seen[uid] = true
+		result.vintage += 1
+	end
+	for _, p in bench do
+		assert(type(p.portraitId) == "number", "Échec de validation de la composition")
+	end
+end
+assert(result.reserve == 433 and result.eligible == 433 and result.vintage == 22 and result.regular == 3744, "Échec de validation de la composition")
+return game.HttpService:JSONEncode(result)

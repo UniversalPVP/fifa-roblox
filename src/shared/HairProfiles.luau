@@ -2,7 +2,7 @@
 -- 1 parted waves, 2 loose curl, 3 combed across, 4 lifted parting.
 local measured = require(script.Parent.HairMeasures)
 local clubs = require(script.Parent.HairClubs)
-local reviews = require(script.Parent.PortraitReview)
+local reviews = require(script.Parent.PortraitPass)
 local custom = table.freeze({
 	J1002283 = { kind = 1, tint = "241813", nape = 1, volume = 1, part = 0.025 },
 	J1002127 = { kind = 2, nape = 0.93, volume = 1, part = 0.074 },

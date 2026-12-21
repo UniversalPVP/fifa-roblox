@@ -343,6 +343,48 @@ function Config.browseLeague(id, delta, switchDivision)
 	end
 	return id
 end
+-- Exhibition lineups use the host club's shirts and existing sporting
+-- attributes. Membership is resolved from the club id, never a remote UID.
+local reserves = require(script.Parent.ReserveData)
+local retro = require(script.Parent.RetroPortraits)
+local alternate = {}
+for club, list in reserves.byTeam do
+	local slots = {}
+	for _, uid in list do
+		slots[reserves.slot[uid]] = uid
+	end
+	alternate[club] = slots
+end
+
+function Config.reserveCount(club)
+	local members = reserves.byTeam[club]
+	return if members then #members else 0
+end
+
+function Config.exhibition(club, requested)
+	if requested == "B" and alternate[club] then return "B" end
+	if requested == "90" or requested == "00" then return requested end
+	return nil
+end
+
+function Config.nextExhibition(club, current, other)
+	local order = {"A", "B", "90", "00"}
+	local first = table.find(order, current) or 1
+	for step = 1, #order do
+		local item = order[(first - 1 + step) % #order + 1]
+		if item == "A" then return nil end
+		if (item == "B" or item ~= other) and Config.exhibition(club, item) then return item end
+	end
+	return nil
+end
+
+function Config.editionName(club, edition)
+	if edition == "B" then return "Équipe B  ·  " .. Config.reserveCount(club) end
+	if edition == "90" then return "Onze rétro 90" end
+	if edition == "00" then return "Onze rétro 00" end
+	return "Équipe A"
+end
+
 function Config.player(club, number, moves)
 	local source = if moves then moves[tostring(club * 100 + number)] else nil
 	return Config.Clubs[source or club].players[number]
@@ -407,21 +449,27 @@ function Config.awayKit(home, kit, away, preferred)
 	return best
 end
 
-local function newFootballer(side: string, clubIndex: number, kit: number, index: number, role: string, moves)
+local function newFootballer(side: string, clubIndex: number, kit: number, index: number, role: string, moves, edition)
 	local club = Config.Clubs[clubIndex] or Config.Clubs[1]
 	local p = Config.player(club.id, index, moves)
+	local choice = if not moves then Config.exhibition(club.id, edition) else nil
+	local extraId = if choice == "B" then alternate[club.id][index]
+		elseif choice and index <= 11 then string.format("V%s-%02d", choice, index)
+		else nil
+	local classic = extraId and retro[extraId]
+	local extraName = if classic then classic.name elseif extraId then reserves.name[extraId] else nil
 	local keeper = role == "GB"
 	local color, accent = Config.kitColors(club, kit, keeper)
 	return {
 		id = string.format("%s%02d", side, index),
 		side = side,
 		index = index,
-		name = p.name,
+		name = extraName or p.name,
 		playerId = p.playerId,
 		-- National squads borrow a club player's stats. The national roster has its own slots.
-		portraitId = if club.national then clubIndex * 100 + index else p.playerId,
+		portraitId = extraId or (if club.national then clubIndex * 100 + index else p.playerId),
 		age = p.age,
-		nationality = p.nationality,
+		nationality = if classic then classic.nation else p.nationality,
 		bodyBuild = p.bodyBuild,
 		archetype = p.archetype,
 		form = p.form,
@@ -448,10 +496,10 @@ local function newFootballer(side: string, clubIndex: number, kit: number, index
 	}
 end
 
-function Config.newTeam(side: string, clubIndex: number, kit: number, formation: string, moves)
+function Config.newTeam(side: string, clubIndex: number, kit: number, formation: string, moves, edition)
 	local squad = {}
 	for index, entry in ipairs(Config.Formations["4-3-3"]) do
-		squad[index] = newFootballer(side, clubIndex, kit, index, entry.role, moves)
+		squad[index] = newFootballer(side, clubIndex, kit, index, entry.role, moves, edition)
 	end
 	Config.applyFormation(squad, formation)
 	for _, actor in ipairs(squad) do
@@ -460,11 +508,11 @@ function Config.newTeam(side: string, clubIndex: number, kit: number, formation:
 	return squad
 end
 
-function Config.newBench(side: string, clubIndex: number, kit: number, moves)
+function Config.newBench(side: string, clubIndex: number, kit: number, moves, edition)
 	local bench = {}
 	local startingSize = #Config.Formations["4-3-3"]
 	for index, role in ipairs(benchRoles) do
-		bench[index] = newFootballer(side, clubIndex, kit, index + startingSize, role, moves)
+		bench[index] = newFootballer(side, clubIndex, kit, index + startingSize, role, moves, edition)
 	end
 	return bench
 end

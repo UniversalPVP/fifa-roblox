@@ -620,10 +620,12 @@ function TeamManagement:refresh()
 		end
 	end
 	options.instructions = options.instructions or {}
-	if self.kit ~= options.homeKit or self.rosterHome ~= home or self.moves ~= moves then
+	local edition = if self.managerRoster then nil else self.exhibition
+	if self.kit ~= options.homeKit or self.rosterHome ~= home or self.moves ~= moves or self.rosterEdition ~= edition then
+		self.rosterEdition = edition
 		self.moves = moves
-		local starters = self.config.newTeam("H", home, options.homeKit, options.formation, moves)
-		local bench = self.config.newBench("H", home, options.homeKit, moves)
+		local starters = self.config.newTeam("H", home, options.homeKit, options.formation, moves, edition)
+		local bench = self.config.newBench("H", home, options.homeKit, moves, edition)
 		for _, actor in starters do
 			self.roster[actor.number] = actor
 		end
@@ -633,7 +635,7 @@ function TeamManagement:refresh()
 		self.names = squadNames(self.roster)
 		self.kit, self.rosterHome = options.homeKit, home
 	end
-	self.clubHeading.Text = self.config.Clubs[home].name .. (if moves then "   /   Carrière" else "")
+	self.clubHeading.Text = self.config.Clubs[home].name .. (if moves then "   /   Carrière" elseif edition then "  ·  " .. self.config.editionName(home, edition) else "")
 	self.formationHeading.Text = options.formation
 	self.numbers = table.clone(options.lineup)
 	for number = 1, self.config.SquadSize do

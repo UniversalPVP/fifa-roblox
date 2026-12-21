@@ -2,6 +2,8 @@
 -- The old haircut is still the editor's slot, and guards against applying this
 -- recipe to an unrelated custom haircut. All coordinates here are in head space.
 local Data = require(script.Parent.RosterHairData)
+local reviews = require(script.Parent.PortraitPass)
+local vintage = require(script.Parent.RetroPortraits)
 local Blend = require(script.Parent.ScalpBlend)
 local Short = require(script.Parent.PilotShort)
 local Strands = require(script.Parent.PilotStrands)
@@ -33,6 +35,10 @@ local cuts = {
 }
 local styles = { m = 1, ["8"] = 2, ["7"] = 3, ["9"] = 4, w = 2, f = 5, ["5"] = 5, ["6"] = 6 }
 local function read(uid, slot)
+	local authored = vintage[uid]
+	if authored and slot == authored.cut then
+		return table.clone(authored.recipe)
+	end
 	local raw = Data[uid]
 	if not raw then
 		return
@@ -45,7 +51,7 @@ local function read(uid, slot)
 	end
 	local s = raw:sub(1, 1)
 	local length = byte(5)
-	return {
+	local r = {
 		uid = uid,
 		style = s,
 		previous = slot,
@@ -65,6 +71,18 @@ local function read(uid, slot)
 		close = s == "b" and length <= 62,
 		roster = true,
 	}
+	local review = reviews[uid]
+	if review and review.recipe then
+		for k, value in review.recipe do
+			if r[k] ~= nil and k ~= "target" and k ~= "uid" and k ~= "previous" then
+				r[k] = value
+			end
+		end
+		r.target = cuts[r.style]
+		r.long = (r.style == "t" or r.style == "q" or r.style == "d") and r.length > 100
+		r.close = r.style == "b" and r.length <= 62
+	end
+	return r
 end
 
 -- Preserve the measured temples, asymmetric crown, chin-relative hairline
@@ -115,7 +133,7 @@ local function fit(t, r)
 		end
 	end
 	if s == "l" then
-		if r.uid == "S044-01" or r.uid == "J184892" then
+		if r.uid == "S044-01" or r.uid == "J184892" or r.uid == "J27992" or r.band then
 			p.band, p.bandLift, p.bandWidth = if r.uid == "S044-01" then 2 else 5, 0.029, 0.29
 			p.buriedBand = true
 		end

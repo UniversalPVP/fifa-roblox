@@ -5,7 +5,8 @@ local finish = require(script.Parent.PortraitFinish)
 local squads = require(script.Parent.PortraitStudyClubs)
 local shapes = require(script.Parent.PortraitFinishClubs)
 local originals = require(script.Parent.PortraitOriginals)
-local reviews = require(script.Parent.PortraitReview)
+local reviews = require(script.Parent.PortraitPass)
+local retro = require(script.Parent.RetroPortraits)
 
 local roster = {}
 -- Weak values keep the second lookup in PortraitContours cheap without
@@ -38,6 +39,9 @@ do
 end
 
 function roster.study(id)
+	if retro[id] then
+		return retro[id].study
+	end
 	local source = hero[id] or squads[id] or originals[id]
 	local review = reviews[id]
 	if not review or not (source or review.study) then
@@ -55,6 +59,9 @@ function roster.study(id)
 		end
 	end
 	row.skin = review.skin or row.skin
+	if not row.skin then
+		return nil
+	end
 	row.hair = review.hair or row.hair
 	row.cut = review.cut or row.cut
 	if review.form then
@@ -66,6 +73,9 @@ function roster.study(id)
 end
 
 function roster.shape(id)
+	if retro[id] then
+		return retro[id].shape
+	end
 	local source = finish[id] or shapes[id] or (originals[id] and originals[id].shape)
 	local patch = reviews[id] and reviews[id].shape
 	if not patch then

@@ -142,15 +142,17 @@ function Match:createTeams(previewOnly: boolean?)
 	self.selectionPreview = nil
 	self.arena.footballers:ClearAllChildren()
 	local moves = self.options and self.options.moves
-	self.home = Config.newTeam("H", self.homeClub, self.homeKit, self.formation, moves)
-	self.away = Config.newTeam("A", self.awayClub, self.awayKit, "4-3-3", moves)
-	local bench = Config.newBench("H", self.homeClub, self.homeKit, moves)
+	local homeEdition = self.options and self.options.homeEdition
+	local awayEdition = self.options and self.options.awayEdition
+	self.home = Config.newTeam("H", self.homeClub, self.homeKit, self.formation, moves, homeEdition)
+	self.away = Config.newTeam("A", self.awayClub, self.awayKit, "4-3-3", moves, awayEdition)
+	local bench = Config.newBench("H", self.homeClub, self.homeKit, moves, homeEdition)
 	if self.options and self.mode == "Match" then
 		self.home, bench =
 			Lineup.apply(self.home, bench, self.options.lineup, self.options.instructions, self.formation)
 	end
 	-- Reserve and academy players may start through the saved XI. Only five substitutes travel.
-	local awayBench = Config.newBench("A", self.awayClub, self.awayKit, moves)
+	local awayBench = Config.newBench("A", self.awayClub, self.awayKit, moves, awayEdition)
 	for i = #bench, Config.SubstitutionLimit + 1, -1 do
 		bench[i], awayBench[i] = nil, nil
 	end

@@ -1,5 +1,11 @@
 # Registre des ressources
 
+## Portraits et onze rétro · 2.79
+
+Les nouvelles études de visage et de coiffure sont des réglages de la géométrie originale de PLEIN AXE. Elles s’appuient sur les photographies de travail fournies par le propriétaire dans son dossier local. Les deux onze rétro utilisent des identités, silhouettes, coiffures et visages originaux. Les affectations des joueurs supplémentaires proviennent du catalogue du projet. Les noms de jeu sont fictifs. Aucun modèle, texture ou emblème de tiers ajouté.
+
+Les photographies, les sources et les rapprochements nominatifs restent dans la revue privée locale. Les captures partageables et les vidéos ont été obtenues dans Roblox Studio. Le travail de comparaison ne vaut pas autorisation de publier des ressemblances ou de redistribuer les photos. Aucune publication publique et aucun achat.
+
 ## Coiffures des effectifs · 2.78
 
 La table RosterHairData ne contient que les identifiants internes et les réglages de coupe issus de la palette de travail fournie par le propriétaire, puis ajustés selon les portraits privés. La géométrie des attaches, les variantes des mèches et les dégradés sont construits dans PLEIN AXE. La table ne contient aucune photo, URL, identité de référence ni annotation de revue. Les comparatifs partageables montrent uniquement les rendus Studio et des libellés de coiffure. Les images d’origine, les notes et les correspondances nominatives restent hors du dépôt. Aucune ressource externe supplémentaire ni achat. Aucune publication publique.

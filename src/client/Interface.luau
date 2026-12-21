@@ -637,6 +637,9 @@ function Interface:changeClub(field, other, step, destination)
 	if index == config[other] and not self.cupKind then
 		index = neighbour(index)
 	end
+	if index ~= config[field] then
+		self[field .. "Edition"] = nil
+	end
 	config[field] = index
 	if field == "home" and self.cupKind then
 		self.cupKind = if self.clubs[index].national then 3 elseif self.cupKind == 3 then 1 else self.cupKind
@@ -662,6 +665,16 @@ function Interface:makeClubCard(parent, side, caption, x, y)
 	local indexField = side == "Home" and "home" or "away"
 	local otherField = side == "Home" and "away" or "home"
 	local kitField = indexField .. "Kit"
+	local edition = button(slot, "Effectif", "", 0, 7, 120, 30, false, function()
+		if self.cupKind then return end
+		local key = indexField .. "Edition"
+		self[key] = self.sharedConfig.nextExhibition(self.config[indexField], self[key], self[otherField .. "Edition"])
+		self:refreshConfig()
+	end)
+	-- Keep the entire hit area to the left of the 40 px club selector.
+	edition.Position = UDim2.new(1, -168, 0, 7)
+	edition.TextSize = 13
+	detail.TextTruncate = Enum.TextTruncate.AtEnd
 	local kitButton
 	kitButton = button(slot, "Tenue", "Tenue 01", 136, 76, 86, 32, false, function()
 		self.config[kitField] = cycle(self.config[kitField], 1, 3)
@@ -735,6 +748,7 @@ function Interface:makeClubCard(parent, side, caption, x, y)
 		detail = detail,
 		name = name,
 		kitButton = kitButton,
+		edition = edition,
 		group = group,
 		nations = nations,
 		division = division,
@@ -998,6 +1012,7 @@ function Interface:buildMenu()
 			self.cupKind = if self.cupKind == 1 then 2 else nil
 			if not self.cupKind and self.config.home == self.config.away then
 				self.config.away = self.sharedConfig.cycleTeam(self.config.home, 1)
+				self.awayEdition = nil
 				self.config.awayKit = self.sharedConfig.awayKit(
 					self.config.home,
 					self.config.homeKit,
@@ -1595,7 +1610,15 @@ function Interface:refreshConfig()
 		local club = self.clubs[spec[2]]
 		card.name.Text = club.name
 		local fixed = index == 2 and draw ~= nil
-		card.detail.Text = club.groupName .. "   ·   Niveau " .. club.reputation
+		local edition = if index == 1 then self.homeEdition else self.awayEdition
+		if self.cupKind then
+			edition = nil
+		end
+		card.edition.Visible = not self.cupKind
+		card.edition.Text = self.sharedConfig.editionName(club.id, edition) .. "  ›"
+		card.detail.Size = UDim2.new(1, if self.cupKind then -184 else -308, 0, 24)
+		card.detail.Text = if self.cupKind then club.groupName .. "   ·   Niveau " .. club.reputation
+			else (if club.national then "Sélection" else club.country) .. "  ·  " .. club.reputation
 		card.group.Text = "Pays  ›"
 		card.division.Visible = not fixed and not club.national
 		card.division.Text = if club.national
@@ -1621,9 +1644,9 @@ function Interface:refreshConfig()
 		if fixture.signature ~= signature then
 			fixture.signature = signature
 			fixture.badge.BackgroundColor3 = primary
-			fixture.name.Text = club.name
 			MenuIcons.club(fixture.mark, club)
 		end
+		fixture.name.Text = club.name .. (if edition == "B" then " B" elseif edition then " · " .. edition else "")
 		card.kitButton.Text = ({ "Domicile", "Extérieur", "Alternative" })[spec[3]]
 	end
 	self.difficulty.Text = difficultyNames[self.config.difficulty]
@@ -1649,6 +1672,7 @@ function Interface:refreshConfig()
 		elseif cup then "Jouer le tour"
 		else "Lancer le match"
 	self.play.Libelle.Text = self.setupPlay.Libelle.Text
+	self.teamManagement.exhibition = if not self.cupKind then self.homeEdition else nil
 	self.teamManagement:refresh()
 	self:refreshSettings()
 end
@@ -1876,6 +1900,10 @@ function Interface:start(mode, drill)
 	config.venue = self.venueChoice
 	if not mode or mode == "Match" then
 		config.cupKind = self.cupKind
+		if not self.cupKind then
+			config.homeEdition = self.homeEdition
+			config.awayEdition = self.awayEdition
+		end
 	end
 	config.mode = mode or "Match"
 	config.drill = drill

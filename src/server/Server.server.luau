@@ -562,6 +562,13 @@ Command.OnServerEvent:Connect(function(player, verb, payload)
 				cupInPlay = cup
 			end
 		end
+		if setup.mode == "Match" and not cupInPlay then
+			setup.homeEdition = Config.exhibition(setup.home, data.homeEdition)
+			setup.awayEdition = Config.exhibition(setup.away, data.awayEdition)
+			if setup.homeEdition == setup.awayEdition and setup.homeEdition ~= "B" then
+				setup.awayEdition = nil
+			end
+		end
 		venueId, rotation = Venues.quick(setup.mode, setup.overtime, data.venue, rotation)
 		if setup.mode == "Match" and (not Math.finite(data.venue) or data.venue == 0) then
 			if not cupInPlay or #cup.entrants > 2 then
