@@ -1,6 +1,12 @@
 # PLEIN AXE
 
-**Effectifs et portraits · 2.79** — [Ouvrir la version locale](build/PleinAxe-v2.79.0.rbxl) · [Comparer 28 portraits](build/PLEIN-AXE-Captures/Comparatifs.html) · [Voir les 22 créations rétro](build/PLEIN-AXE-Captures/Retro.html) · [Annuaire privé](build/QA279/Prive/Joueurs.csv) · [Photos locales et rendus](build/QA279/Prive/Comparatifs.html).
+**Légendes et onze rétro · 2.80** — [Ouvrir la version locale](build/PleinAxe-v2.80.0.rbxl) · [Voir la galerie et les références](build/PLEIN-AXE-Captures/A-LIRE.html) · [Extrait du match](build/PLEIN-AXE-Captures/Match-retro.mp4) · [Résultats et limites](TEST_REPORT.md).
+
+- **Consulter les légendes.** Dans **Match rapide → Configurer → Légendes**, sélectionner une des dix fiches, ou utiliser Précédent et Suivant sur petit écran. Chaque photo reste fixe. Les notes sur 115 et les six attributs sur 100 sont des estimations propres à PLEIN AXE. Ces joueurs réels restent hors des compositions jouables.
+- **Jouer avec les effectifs rétro.** Dans **Configurer**, faire défiler **Équipe A** de chaque côté jusqu’à **Onze rétro 90** ou **Onze rétro 00**. Ouvrir **Mon équipe** pour examiner les notes des titulaires. Les 22 joueurs fictifs ont désormais leurs propres qualités. Le club choisi fournit le maillot et les remplaçants.
+- **Reconstruction.** Utiliser `rojo build default.project.json -o build/PleinAxe-v2.80.0.rbxl`. Les modules photo sont déjà inclus. Pour les régénérer, placer les dix fichiers du [manifeste](scripts/portraits/archives280/sources.json) dans `build/QA280/Sources` en conservant leurs noms et lancer `node scripts/portraits/archives280/import.cjs` avec Sharp et une version de Node qui prend en charge Zstandard. Voir les [attributions](ASSET_LICENSES.md).
+
+**Effectifs et portraits · 2.79** — [Ouvrir la version locale](build/PleinAxe-v2.79.0.rbxl) · [Comparer 28 portraits](build/QA279/Envoi/Comparatifs.html) · [Voir les 22 créations rétro](build/QA279/Envoi/Retro.html) · [Annuaire privé](build/QA279/Prive/Joueurs.csv) · [Photos locales et rendus](build/QA279/Prive/Comparatifs.html).
 
 Dans **Match rapide → Configurer**, appuyer sur **Équipe A** au-dessus du nom du club de chaque côté. Le sélecteur propose l’équipe B si le club a des joueurs supplémentaires, puis les onze rétro des années 90 et 2000. Le chiffre de l’équipe B indique le nombre de nouveaux joueurs. Les autres places restent occupées par leurs coéquipiers du club. Pour choisir les titulaires de ton équipe, ouvrir **Mon équipe** avant le match. Changer de club rétablit l’équipe A. Les variantes sont réservées au match simple.
 

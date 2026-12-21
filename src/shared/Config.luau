@@ -343,10 +343,11 @@ function Config.browseLeague(id, delta, switchDivision)
 	end
 	return id
 end
--- Exhibition lineups use the host club's shirts and existing sporting
--- attributes. Membership is resolved from the club id, never a remote UID.
+-- Team B borrows sporting attributes from the host club. The two retro
+-- elevens bring their own profiles. Never accept a player ID from the client.
 local reserves = require(script.Parent.ReserveData)
 local retro = require(script.Parent.RetroPortraits)
+local retroSkills = require(script.Parent.RetroSkills)
 local alternate = {}
 for club, list in reserves.byTeam do
 	local slots = {}
@@ -457,6 +458,7 @@ local function newFootballer(side: string, clubIndex: number, kit: number, index
 		elseif choice and index <= 11 then string.format("V%s-%02d", choice, index)
 		else nil
 	local classic = extraId and retro[extraId]
+	local skills = if classic then retroSkills[extraId] else p
 	local extraName = if classic then classic.name elseif extraId then reserves.name[extraId] else nil
 	local keeper = role == "GB"
 	local color, accent = Config.kitColors(club, kit, keeper)
@@ -468,15 +470,16 @@ local function newFootballer(side: string, clubIndex: number, kit: number, index
 		playerId = p.playerId,
 		-- National squads borrow a club player's stats. The national roster has its own slots.
 		portraitId = extraId or (if club.national then clubIndex * 100 + index else p.playerId),
-		age = p.age,
+		age = skills.age,
 		nationality = if classic then classic.nation else p.nationality,
 		bodyBuild = p.bodyBuild,
-		archetype = p.archetype,
-		form = p.form,
-		rating = p.rating,
-		potential = p.potential,
-		reputation = p.reputation,
-		value = p.value,
+		archetype = skills.archetype,
+		form = skills.form,
+		rating = skills.rating,
+		retro = if classic then choice else nil,
+		potential = if classic then skills.rating else p.potential,
+		reputation = if classic then math.round(skills.rating * 99 / 115) else p.reputation,
+		value = if classic then 0 else p.value,
 		number = index,
 		clubIndex = clubIndex,
 		keeper = keeper,
@@ -487,12 +490,12 @@ local function newFootballer(side: string, clubIndex: number, kit: number, index
 		hair = p.hair,
 		role = role,
 		preferredRole = role,
-		foot = p.foot,
+		foot = skills.foot,
 		vel = Vector3.zero,
 		face = Vector3.new(side == "H" and 1 or -1, 0, 0),
 		intent = Vector3.zero,
 		stamina = 1,
-		stats = table.clone(p.stats),
+		stats = table.clone(skills.stats),
 	}
 end
 

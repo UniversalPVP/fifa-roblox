@@ -4,6 +4,7 @@ local Config = require(shared.Config)
 local Portraits = require(shared.ClubPortraits)
 local reserves = require(shared.ReserveData)
 local legacy = require(shared.RetroPortraits)
+local skills = require(shared.RetroSkills)
 local lineup = require(game.ServerScriptService:FindFirstChild("Lineup", true))
 local result = { regular = 0, teams = 0, reserve = 0, starting = 0, later = 0, vintage = 0, eligible = 0 }
 local seen = {}
@@ -66,10 +67,11 @@ for _, id in Config.TeamIds do
 end
 for _, edition in { "90", "00" } do
 	local starters, bench = team(1, edition)
-	local old = team(1, nil)
 	for i, p in starters do
 		local uid = p.portraitId
-		assert(legacy[uid] and not seen[uid] and p.rating == old[i].rating and p.name == legacy[uid].name, "Échec de validation de la composition")
+		assert(legacy[uid] and not seen[uid] and p.name == legacy[uid].name, "Échec de validation de la composition")
+		assert(uid == string.format("V%s-%02d", edition, i) and p.retro == edition, "Mauvaise époque")
+		assert(p.rating == skills[uid].rating and p.stats ~= skills[uid].stats, "Mauvais profil sportif")
 		assert(Portraits.get(uid) == legacy[uid], "Échec de validation de la composition")
 		seen[uid] = true
 		result.vintage += 1

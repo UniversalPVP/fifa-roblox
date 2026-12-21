@@ -1,5 +1,24 @@
 # Registre des ressources
 
+## Légendes · 2.80
+
+Les dix photographies sont présentées comme documents fixes dans la galerie. Elles viennent de Wikimedia Commons. Chaque page source fournit la description, le fichier original et sa licence. Les copies locales ont été réduites à 256 × 320 pixels au maximum, converties en RGBA et compressées sans perte après réduction. L’affichage recadre les bords. La photo ne sert ni de texture d’avatar ni de référence pour une animation. Aucun soutien des personnes ou des photographes n’est revendiqué. La date de la photo peut différer de l’époque de jeu évoquée. Vérifier les autorisations relatives aux personnes et aux éventuelles marques avant toute diffusion publique.
+
+| Fiche et fichier source | Auteur ou crédit de la version utilisée | Licence |
+|---|---|---|
+| [Ronaldinho](https://commons.wikimedia.org/wiki/File:Soccer_Ronaldinho.jpg) | Rafael Amado Deras | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
+| [Zinédine Zidane](https://commons.wikimedia.org/wiki/File:Zinedine_Zidane_2015_%28cropped%29.jpg) | power axle | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
+| [Pelé](https://commons.wikimedia.org/wiki/File:Pele%2C_1965_%28closeup%29.jpg) | Anefo / Nationaal Archief | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| [Diego Maradona](https://commons.wikimedia.org/wiki/File:Diego_Maradona_cropped.jpg) | Armando Tovar / Mario Žamić | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
+| [Ronaldo Nazário](https://commons.wikimedia.org/wiki/File:Ronaldo2009Corinthians.jpg) | Ricardo Stuckert / Agência Brasil | [CC BY 3.0 BR](https://creativecommons.org/licenses/by/3.0/br/) |
+| [Thierry Henry](https://commons.wikimedia.org/wiki/File:Thierry_Henry_%28498018484%29.jpg) | Ronnie Macdonald | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
+| [Johan Cruyff](https://commons.wikimedia.org/wiki/File:Johan_Cruijff_%281974%29.jpg) | Rob Mieremet / Anefo | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| [David Beckham](https://commons.wikimedia.org/wiki/File:David_Beckham_2012.jpg) | Kunal Shah | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
+| [Paolo Maldini](https://commons.wikimedia.org/wiki/File:Paolo_Maldini_AC_Milan_Technical_director_2018.jpg) | GOAL TV | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| [Ronald Koeman](https://commons.wikimedia.org/wiki/File:Ronald_Koeman_%281983%29.jpg) | Rob Croes / Anefo | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+
+Les textes et les évaluations sportives sont propres à PLEIN AXE. Les deux équipes rétro jouables conservent leurs créations 3D originales de la version 2.79. [Manifeste des fichiers](scripts/portraits/archives280/sources.json). Aucun achat ni envoi sur Roblox.
+
 ## Portraits et onze rétro · 2.79
 
 Les nouvelles études de visage et de coiffure sont des réglages de la géométrie originale de PLEIN AXE. Elles s’appuient sur les photographies de travail fournies par le propriétaire dans son dossier local. Les deux onze rétro utilisent des identités, silhouettes, coiffures et visages originaux. Les affectations des joueurs supplémentaires proviennent du catalogue du projet. Les noms de jeu sont fictifs. Aucun modèle, texture ou emblème de tiers ajouté.

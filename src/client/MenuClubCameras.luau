@@ -50,6 +50,7 @@ local shots = {
 local pages = {
 	Match = "Pitch",
 	MatchSetup = "Tunnel",
+	Legends = "Tunnel",
 	Career = "Tactics",
 	PlayerCareer = "Locker",
 	Tactics = "Gallery",

@@ -678,8 +678,9 @@ function TeamManagement:refresh()
 	self.profileName.Text = actor.name
 	self.profileRole.Text =
 		string.format("%s  ·  %d ans  ·  %s", self.config.RoleNames[role] or role, actor.age, actor.nationality)
-	self.extra.Text =
-		string.format("%s  ·  Potentiel %d  ·  %.1f M€", actor.archetype, actor.potential, actor.value / 10)
+	self.extra.Text = if actor.retro then actor.archetype .. "  ·  Note sur 115"
+		else string.format("%s  ·  Potentiel %d  ·  %.1f M€", actor.archetype, actor.potential, actor.value / 10)
+	self.profileRating.TextSize = if actor.retro then 35 else 46
 	self.profileRating.Text = tostring(rating(actor))
 	self.profileFoot.Text = string.format(
 		"%s\nForme %d\nRéputation %d",

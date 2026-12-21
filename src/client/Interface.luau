@@ -10,6 +10,7 @@ local BroadcastTune = require(Shared.Constants).Broadcast
 local Catalog = require(Shared.AcademyCatalog)
 local ControlStudio = require(script.Parent.ControlStudio)
 local AcademyUI = require(script.Parent.AcademyUI)
+local LegendArchive = require(script.Parent.LegendArchive)
 local TouchPad = require(script.Parent.TouchPad)
 local CareerMatchHUD = require(script.Parent.CareerMatchHUD)
 local ControlGlyphs = require(script.Parent.ControlGlyphs)
@@ -62,6 +63,7 @@ local destinations = {
 	Academy = "Rejoue l’intro ou travaille un geste.",
 	Settings = "Règle les commandes, la caméra et le son.",
 	MatchSetup = "Choisis les clubs, le stade et la difficulté.",
+	Legends = "Dix légendes du football en photos et en chiffres.",
 	FreeArena = "Essaie tes frappes face au gardien.",
 	Stats = "Consulte tes résultats et tes médailles.",
 }
@@ -71,7 +73,7 @@ for _, item in railItems do
 		table.insert(pageOrder, item[2])
 	end
 end
-local subpageParent = { MatchSetup = "Match", Controls = "Settings", FreeArena = "Academy", Stats = "Academy" }
+local subpageParent = { MatchSetup = "Match", Legends = "Match", Controls = "Settings", FreeArena = "Academy", Stats = "Academy" }
 local keyboardDirections = {
 	[Enum.KeyCode.Up] = "NextSelectionUp",
 	[Enum.KeyCode.Down] = "NextSelectionDown",
@@ -992,6 +994,15 @@ function Interface:buildMenu()
 	end)
 	menuAction(back, false)
 	MenuIcons.edge(back, "ArrowLeft", 18, MenuPalette.muted, true)
+	local legends = readingSurface(content, "Legends", 1116, 580)
+	self.browseLegends = button(options, "Legendes", "Légendes", 592, 8, 160, 40, false, function()
+		self:selectPage("Legends", "content")
+	end)
+	menuAction(self.browseLegends, false)
+	self.browseLegends.TextColor3 = menuSignal
+	self.archive = LegendArchive.new(legends, frame, label, button, function()
+		self:selectPage("MatchSetup", self.browseLegends, "back")
+	end)
 	self.homeCard = self:makeClubCard(options, "Home", "VOTRE CLUB", 31, 137)
 	self.awayCard = self:makeClubCard(options, "Away", "ADVERSAIRE IA", 603, 137)
 	MenuIcons.mount(options, "Swap", 544, 180, 28, MenuPalette.muted)
@@ -1117,6 +1128,7 @@ function Interface:buildMenu()
 	self.pages = {
 		Match = match,
 		MatchSetup = setup,
+		Legends = legends,
 		Career = career,
 		PlayerCareer = playerCareer,
 		Tactics = tactics,
@@ -1129,6 +1141,7 @@ function Interface:buildMenu()
 	self.pageEntry = {
 		Match = self.play,
 		MatchSetup = self.setupPlay,
+		Legends = self.archive.choices[1],
 		Career = self.manager.entry,
 		PlayerCareer = self.playerCareer.entry,
 		Academy = self.academyView.categories[1],
@@ -1778,6 +1791,10 @@ function Interface:menuInput(input, processed)
 			self.playerCareer.studio:stop(false)
 			return true
 		end
+		if self.menuPage == "Legends" then
+			self:selectPage("MatchSetup", self.browseLegends, "back")
+			return true
+		end
 		local parent = subpageParent[self.menuPage]
 		if parent then
 			local returnFocus = if parent == "Match"
@@ -1826,6 +1843,13 @@ function Interface:selectPage(page, focus, cue)
 		self.input:cancelRebind()
 	end
 	local changed = page ~= self.menuPage
+	local archiveChange = self.menuPage == "Legends" or page == "Legends"
+	if changed and self.menuPage == "Legends" then
+		self.archive:clear()
+	elseif changed and page == "Legends" then
+		self.archive:select(self.archive.current)
+		self.pageEntry.Legends = self.archive.choices[self.archive.current]
+	end
 	local current = GuiService.SelectedObject
 	local hadMenuFocus = current and current:IsDescendantOf(self.menu)
 	if changed and hadMenuFocus and current:IsDescendantOf(self.pages[self.menuPage]) then
@@ -1866,7 +1890,7 @@ function Interface:selectPage(page, focus, cue)
 		self.revealContent = false
 	end
 	self.revealContent = self.revealContent or usesMenuFocus() or focus == "content" or typeof(focus) == "Instance"
-	self.pageMotion:present(self.pages[page], title, reducedMotion or not self.resolution, cue == "back")
+	self.pageMotion:present(self.pages[page], title, archiveChange or reducedMotion or not self.resolution, cue == "back")
 	local portraitShot = self.menuScene.shot == "Gallery" or self.menuScene.shot == "Locker"
 	self.menuContent.Interactable = not self.menuScene:waitingForTactics()
 		and (self.revealContent == true or not portraitShot or self.menuContent.GroupTransparency < 0.96)
@@ -2843,7 +2867,9 @@ function Interface:layoutMatchSetup(compact)
 	local awayX = if compact then inset else right - clubWidth
 	local ruleY = MenuGrid.headerRule
 	box.Size = UDim2.fromOffset(width, if compact then 656 else setupSize.Y)
-	place(box.Intitule, inset, 0, inner - (if compact then 136 else 184), MenuGrid.titleHeight)
+	place(box.Intitule, inset, 0, inner - (if compact then 264 else 360), MenuGrid.titleHeight)
+	box.Intitule.Text = if compact then "Match rapide" else "Configuration du match"
+	place(self.browseLegends, right - (if compact then 256 else 344), 8, if compact then 124 else 160, 40)
 	box.Intitule.TextSize = if compact then 29 else MenuGrid.titleSize
 	place(box.Retour, right - (if compact then 120 else 168), 8, if compact then 120 else 168, 40)
 	place(box.Accent, inset, ruleY, 24, 2)
@@ -2953,8 +2979,12 @@ function Interface:layoutMenu(viewport)
 		or compactSetup
 		or compactAcademy
 	local stackedTeam = portrait and self.menuPage == "Tactics"
+	local stackedLegends = portrait and self.menuPage == "Legends"
+	local phoneLegends = dock and not portrait and self.menuPage == "Legends"
 	local contentWidth = if stackedTeam
 		then TeamManagement.stackedSize.X
+		elseif phoneLegends then 910
+		elseif stackedLegends then MenuGrid.compactWidth
 		elseif compactPage then MenuGrid.compactWidth
 		elseif setup then setupSize.X
 		else MenuGrid.pageWidth
@@ -2969,6 +2999,8 @@ function Interface:layoutMenu(viewport)
 		else nil
 	local contentHeight = if stackedTeam
 		then TeamManagement.stackedSize.Y + 8
+		elseif phoneLegends then 356
+		elseif stackedLegends then 740
 		elseif wideTouch then math.clamp(math.floor((floorY - y) * contentWidth / contentSpace), 328, 580)
 		elseif compactSetup then 656
 		elseif compactPage then compactHeight + 8
@@ -2977,7 +3009,7 @@ function Interface:layoutMenu(viewport)
 	local contentScale = math.clamp(
 		math.min(contentSpace / contentWidth, (floorY - y) / contentHeight),
 		0.16,
-		if phoneSettings then 1.68 elseif compactPage then 1.27 elseif setup then 0.90 else 1.03
+		if phoneSettings or phoneLegends then 1.68 elseif compactPage then 1.27 elseif setup then 0.90 else 1.03
 	)
 	local shift = if setup
 			and not portrait
@@ -2998,7 +3030,7 @@ function Interface:layoutMenu(viewport)
 		self.menuContent.Size = UDim2.fromOffset(cw, ch)
 		self.menuContentScale.Scale = factor
 	elseif not home then
-		self.menuContent.Position = UDim2.fromOffset(x, y + shift)
+		self.menuContent.Position = UDim2.fromOffset(if phoneLegends then (width - contentWidth*contentScale)/2 else x, y + shift)
 		self.menuContent.Size = UDim2.fromOffset(contentWidth, contentHeight)
 		self.menuContentScale.Scale = contentScale
 	else
@@ -3062,6 +3094,9 @@ function Interface:layoutMenu(viewport)
 		self:layoutSettingsPages(compactSettings, compactHeight)
 	elseif setup then
 		self:layoutMatchSetup(compactSetup)
+	elseif self.menuPage == "Legends" then
+		self.archive:layout(stackedLegends, phoneLegends)
+		self.pageEntry.Legends = if phoneLegends then self.archive.next else self.archive.choices[self.archive.current]
 	end
 	if self.menuPage == "Tactics" then
 		self.teamManagement:layout(stackedTeam)
