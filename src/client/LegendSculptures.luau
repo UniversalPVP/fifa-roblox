@@ -4,6 +4,21 @@ local geometry = require(shared.FootballerModel)
 local tailor = require(shared.FootballerSkeleton)
 local museum = {}
 
+-- Match the exhibition kit to the side featured in its season reference.
+-- In a friendly, Config supplies the host colours and badge to all guests.
+local exhibitionTeam = {
+	[2005] = 18,
+	[2000] = 41,
+	[1970] = 46,
+	[1986] = 47,
+	[1997] = 23,
+	[2004] = 11,
+	[1974] = 138,
+	[1999] = 12,
+	[1994] = 44,
+	[1992] = 138,
+}
+
 function museum.build(model, record)
 	local kit = profiles.kits[record.uid]
 	geometry.sculpture({
@@ -12,6 +27,7 @@ function museum.build(model, record)
 		number = kit.number,
 		color = kit.color,
 		accent = kit.accent,
+		clubIndex = exhibitionTeam[record.year],
 		kit = 1,
 		foot = "D",
 		previewLook = profiles.looks[record.uid],

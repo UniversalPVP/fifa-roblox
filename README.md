@@ -1,6 +1,12 @@
 # PLEIN AXE
 
-**Le onze des légendes · 2.82** — [Jouer en local](build/PleinAxe-v2.82.0.rbxl) · [Voir les captures Studio](build/PLEIN-AXE-Captures/A-LIRE.html) · [Extrait de match](build/PLEIN-AXE-Captures/Match-Legendes.mp4) · [Rapport](TEST_REPORT.md).
+**Les couleurs du club · 2.83** — [Jouer en local](build/PleinAxe-v2.83.0.rbxl) · [Chercher un joueur ou un club et voir les captures](build/PLEIN-AXE-Captures/A-LIRE.html) · [Marseille – Paris](build/PLEIN-AXE-Captures/Paris-Marseille.mp4) · [Rapport](TEST_REPORT.md).
+
+- **Choisir son club.** Ouvrir **Match rapide → Configurer**. Les 128 clubs ont des noms rattachés à leur ville, par exemple Olympique Massilia (OM), Racing Lensois (RCL) et Paris Saint-Gervais (PSG). Les 16 sélections gardent leur nom de pays. L’annuaire local accepte aussi les anciens noms.
+- **Conserver les identifiants.** Les liens entre clubs, saisons et portraits utilisent les identifiants du catalogue. Modifier les libellés dans `WorldCatalog.luau`, les tenues dans `KitLivery.luau` et les écussons dans `scripts/bake-club-crests.mjs`. Les alias de l’index privé sont produits par `scripts/portraits/roster_names.py`. Les légendes ont leurs propres libellés dans `LegendYears.luau`. Conserver les clés historiques des fichiers de correspondance.
+- **Reconstruction.** Lancer `rojo build default.project.json -o build/PleinAxe-v2.83.0.rbxl`. Les données nécessaires au jeu sont dans le dépôt. Consulter le [registre des ressources](ASSET_LICENSES.md) avant toute diffusion.
+
+**Le onze des légendes · 2.82** — [Jouer en local](build/PleinAxe-v2.82.0.rbxl) · [Voir les captures Studio](build/QA282/Envoi/A-LIRE.html) · [Extrait de match](build/QA282/Envoi/Match-Legendes.mp4) · [Rapport](TEST_REPORT.md).
 
 - **Jouer directement.** Dans **Match rapide → Configurer → Légendes**, sélectionner une fiche puis **Jouer avec le onze**. Cette action lance un match amical avec les dix légendes titulaires. La légende choisie engage, puis les commandes habituelles de changement de joueur s’appliquent.
 - **Composer son équipe.** Dans **Configurer**, faire défiler l’effectif du club jusqu’à **Légendes**. Le gardien, les remplaçants, le stade et les tenues proviennent du club hôte. Les dix invités ont des numéros distincts en match. Modifier cette équipe dans **Mon équipe**, puis lancer depuis **Match rapide** pour garder les changements. Le raccourci de la galerie rétablit le onze des légendes au complet. La formation de départ est un 2-4-1-3. Le même onze peut affronter le joueur si on le sélectionne pour le club adverse.

@@ -7,7 +7,8 @@ local colors = Architecture.colors
 local floor = Color3.fromRGB(66, 75, 73)
 local rubber = Color3.fromRGB(30, 43, 40)
 local lining = Color3.fromRGB(47, 60, 59)
-local fabric = Color3.fromRGB(84, 55, 168)
+local exhibit = require(game:GetService("ReplicatedStorage").PleinAxe.Config).Clubs[1]
+local fabric = exhibit.awayColor
 local brass = Color3.fromRGB(172, 125, 68)
 local warmWhite = Color3.fromRGB(255, 227, 188)
 local coolWhite = Color3.fromRGB(203, 229, 220)
@@ -513,7 +514,7 @@ local function exhibitKit(parent)
 	)
 	plaque(
 		scene,
-		"VESPER RIVE",
+		string.upper(exhibit.name),
 		Vector3.new(2.72, 0.39, 0.10),
 		x,
 		1.0,

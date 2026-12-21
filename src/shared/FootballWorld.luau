@@ -1,4 +1,12 @@
 local data = require(script.Parent.WorldCatalog)
+local names = require(script.Parent.RosterNames)
+local bindings = require(script.Parent.PortraitData.Bindings)
+local extras = require(script.Parent.RosterData.Extra)
+
+local function displayName(id, fallback)
+	return names[bindings[id] or extras[id]] or fallback
+end
+
 local World = {}
 local traits = {
 	GB = {
@@ -236,7 +244,9 @@ function World.populate(config, bench, profiles, base, keys, skins, hairs)
 					local size = if i <= 40 then 8 else #data.countries
 					nation = (country + (slot * 11 + i * 3) % (size - 1)) % size + 1
 				end
-				local name = club.roster[slot] or unique(nation, i * 100 + slot)
+				-- Always consume the original draw so that generated players retain their names.
+				local ref = i * 100 + slot
+				local name = displayName(ref, club.roster[slot] or unique(nation, ref))
 				local p = player(config, club, slot, role, nation, name, profiles, base, keys, skins, hairs)
 				club.players[slot], club.roster[slot] = p, name
 				local pool = pools[nation]
@@ -245,7 +255,7 @@ function World.populate(config, bench, profiles, base, keys, skins, hairs)
 			end
 		end
 	end
-	-- Same player record and squad number in both squads. Slots are never copied.
+	-- National squads borrow a club player's stats but have their own portrait slots.
 	for n, row in data.countries do
 		local i = if n <= 8 then 40 + n else config.ClubCount + n
 		table.insert(config.NationalIds, i)
@@ -262,7 +272,13 @@ function World.populate(config, bench, profiles, base, keys, skins, hairs)
 					best = p
 				end
 			end
-			c.players[slot], c.roster[slot] = best, best.name
+			local name = displayName(i * 100 + slot, best.name)
+			if name ~= best.name then
+				local named = table.clone(best)
+				named.name = name
+				best = table.freeze(named)
+			end
+			c.players[slot], c.roster[slot] = best, name
 			if slot <= 11 then
 				total += best.rating
 			end

@@ -3,6 +3,7 @@
 local AssetService = game:GetService("AssetService")
 local Crest = require(script.Parent.ClubCrest)
 local Config = require(script.Parent.Config)
+local Livery = require(script.Parent.KitLivery)
 local Print = {}
 local W, H = 512, 256
 local paper = Color3.fromRGB(248, 250, 242)
@@ -229,12 +230,13 @@ local function rgba(c)
 	return 4278190080 + math.round(c.R * 255) + 256 * math.round(c.G * 255) + 65536 * math.round(c.B * 255)
 end
 
-local function polygon(buf, paths, x, y, unit, color)
+local function polygon(buf, paths, x, y, unit, color, outline, heightScale)
+	local sy = heightScale or unit
 	local spans = {}
 	for _, path in paths do
-		local x0, y0 = x + path[#path - 1] * unit, y + path[#path] * unit
+		local x0, y0 = x + path[#path - 1] * unit, y + path[#path] * sy
 		for i = 1, #path, 2 do
-			local x1, y1 = x + path[i] * unit, y + path[i + 1] * unit
+			local x1, y1 = x + path[i] * unit, y + path[i + 1] * sy
 			for r = math.ceil(math.min(y0, y1) - 0.5), math.ceil(math.max(y0, y1) - 0.5) - 1 do
 				local row = spans[r] or {}
 				spans[r] = row
@@ -245,6 +247,18 @@ local function polygon(buf, paths, x, y, unit, color)
 	end
 	for r, row in spans do
 		table.sort(row)
+		if outline then
+			for j = 1, #row - 1, 2 do
+				for u = math.ceil(row[j] - 0.5) - 1, math.ceil(row[j + 1] - 0.5) do
+					local index = (r * W + u) * 4
+					buffer.writeu32(buf, index - W * 4, outline)
+					buffer.writeu32(buf, index + W * 4, outline)
+					buffer.writeu32(buf, index, outline)
+				end
+			end
+		end
+	end
+	for r, row in spans do
 		for j = 1, #row - 1, 2 do
 			for u = math.ceil(row[j] - 0.5), math.ceil(row[j + 1] - 0.5) - 1 do
 				buffer.writeu32(buf, (r * W + u) * 4, color)
@@ -253,37 +267,54 @@ local function polygon(buf, paths, x, y, unit, color)
 	end
 end
 
--- Original compact capitals. Each column encodes seven rows, top bit at the baseline.
-local alphabet = {
-	A = { 126, 9, 9, 9, 126 },
-	B = { 127, 73, 73, 73, 54 },
-	C = { 62, 65, 65, 65, 34 },
-	D = { 127, 65, 65, 65, 62 },
-	E = { 127, 73, 73, 73, 65 },
-	F = { 127, 9, 9, 9, 1 },
-	G = { 62, 65, 73, 73, 122 },
-	H = { 127, 8, 8, 8, 127 },
-	I = { 65, 127, 65 },
-	J = { 32, 64, 65, 63 },
-	K = { 127, 8, 20, 34, 65 },
-	L = { 127, 64, 64, 64 },
-	M = { 127, 2, 12, 2, 127 },
-	N = { 127, 4, 8, 16, 127 },
-	O = { 62, 65, 65, 65, 62 },
-	P = { 127, 9, 9, 9, 6 },
-	Q = { 62, 65, 81, 33, 94 },
-	R = { 127, 9, 25, 41, 70 },
-	S = { 38, 73, 73, 73, 50 },
-	T = { 1, 1, 127, 1, 1 },
-	U = { 63, 64, 64, 64, 63 },
-	V = { 31, 32, 64, 32, 31 },
-	W = { 127, 32, 24, 32, 127 },
-	X = { 99, 20, 8, 20, 99 },
-	Y = { 3, 4, 120, 4, 3 },
-	Z = { 97, 81, 73, 69, 67 },
-	["-"] = { 8, 8, 8 },
-	["'"] = { 3 },
-}
+-- The chest and the label on the back use the same bespoke outlines as
+-- the crests. Shear and widths are precomputed once for each glyph.
+local alphabet = require(script.Parent.KitLetters)
+local glyphs = {}
+local function glyph(key, outlines)
+	local width, slanted = 0, {}
+	for i, path in outlines do
+		local outline = table.create(#path)
+		for j = 1, #path, 2 do
+			local x, y = path[j], path[j + 1]
+			width = math.max(width, x)
+			outline[j], outline[j + 1] = x + (8 - y) * 0.15, y
+		end
+		slanted[i] = outline
+	end
+	glyphs[key] = { width = width, regular = outlines, italic = slanted }
+end
+for key, paths in alphabet do
+	glyph(key, paths)
+end
+glyph("-", { { 0, 7, 8, 7, 8, 10, 0, 10 } })
+glyph("'", { { 0, 5, 1, 0, 4, 0, 2, 5 } })
+
+local function lettering(buf, name, plate, edge)
+	local front = edge ~= nil
+	local spacing = if front then 3 else 2
+	local width = -spacing
+	for i = 1, #name do
+		width += glyphs[name:sub(i, i)].width + spacing
+	end
+	if width <= 0 then
+		return
+	end
+	local scale = if front then math.min(88 / width, 1.65) else math.min(111 / width, 0.94)
+	local center = if front then 128 else 384
+	local x = center - width * scale / 2
+	for i = 1, #name do
+		local letter = glyphs[name:sub(i, i)]
+		if front then
+			polygon(buf, letter.italic, x, 114, scale, plate, edge)
+		else
+			local t = (x + letter.width * scale / 2 - center) / 56
+			polygon(buf, letter.regular, x, 68 - 4 * t * t, scale, plate, nil, 0.93)
+		end
+		x += (letter.width + spacing) * scale
+	end
+end
+
 local latin = {}
 for key, chars in
 	{
@@ -318,46 +349,27 @@ do
 	end
 end
 function Print.surname(name)
-	local last = (name or ""):match("%S+$") or ""
+	local stem = (name or ""):gsub("%s+[Jj][Rr]%.?%s*$", "")
+	local last = stem:match("%S+%s*$") or ""
 	return (last:gsub(utf8.charpattern, latin):upper():gsub("[^A-Z'%-]", "")):sub(1, 18)
 end
 
-local function lettering(buf, name, plate)
-	local width = -1
-	for i = 1, #name do
-		width += #alphabet[name:sub(i, i)] + 1
+-- No team crest on a neutral training kit. Keeper plates carry the club
+-- badge too, with a different fabric and their own colour scheme.
+local outfield, keeper = 100, 300
+function Print.design(club, isKeeper)
+	if not club then
+		return if isKeeper then 5 else 1
 	end
-	if width < 1 then
-		return
-	end
-	local step = math.min(2.4, 111 / width)
-	local start = 384 - width * step / 2
-	local column = 0
-	for i = 1, #name do
-		local glyph = alphabet[name:sub(i, i)]
-		for _, bits in glyph do
-			local x = math.round(start + column * step)
-			local edge = math.round(start + (column + 1) * step)
-			local y = 65 + math.round(4 * (1 - ((x - 384) / 56) ^ 2))
-			for j = 0, 6 do
-				if bit32.btest(bits, 2 ^ j) then
-					for r = y + 2 * j, y + 2 * j + 1 do
-						for u = x, edge - 1 do
-							buffer.writeu32(buf, 4 * (r * W + u), plate.print)
-						end
-					end
-				end
-			end
-			column += 1
-		end
-		column += 1
-	end
+	return (if isKeeper then keeper else outfield) + club
 end
 
-local function master(shirt, accent, design)
+local function master(shirt, accent, design, kit)
 	local buf = buffer.create(W * H * 4)
 	local dark = shirt:Lerp(ink, 0.31)
-	local bright = shirt:Lerp(accent, 0.15)
+	local gloves = design == 5 or design > keeper
+	local club = Config.Clubs[design - (if gloves then keeper else outfield)]
+	local style, bottom, sleeves, trim = Livery.palette(if club then club.id else nil, kit, gloves, shirt, accent)
 	local high = shirt.R * 0.30 + shirt.G * 0.58 + shirt.B * 0.12 > 0.63
 	local print = rgba(if high then ink else paper)
 	local secondary = rgba(accent)
@@ -376,8 +388,7 @@ local function master(shirt, accent, design)
 	for y = 4, H - 1, 4 do
 		buffer.copy(buf, y * W * 4, buf, 0, W * 16)
 	end
-	-- One continuous side insert outside the name and number. Keep the
-	-- chest graphics inside this boundary and below the crest/kit mark.
+	-- Keep this panel outside the lettering on the back of the shirt.
 	for _, cx in { 128, 384 } do
 		for _, s in { -1, 1 } do
 			polygon(
@@ -390,34 +401,9 @@ local function master(shirt, accent, design)
 			)
 		end
 	end
-	if design == 5 then
-		for j = 0, 8 do
-			polygon(
-				buf,
-				{ { 0, 23, 112, 0, 112, 7, 0, 30 } },
-				72,
-				95 + 12 * j,
-				1,
-				if j % 3 == 0 then seam else rgba(bright)
-			)
-		end
-	elseif design > 100 and design % 5 == 1 then
-		polygon(buf, { { 0, 0, 16, 0, 116, 138, 100, 138 } }, 70, 93, 1, rgba(shirt:Lerp(accent, 0.72)))
-	elseif design > 100 and design % 5 == 2 then
-		for _, j in { 0, 2, 3, 4 } do
-			polygon(buf, { { 0, 0, 118, 0, 118, 11, 0, 11 } }, 69, 96 + j * 28, 1, rgba(shirt:Lerp(accent, 0.42)))
-		end
-	elseif design > 100 and design % 5 == 3 then
-		polygon(buf, { { 0, 0, 59, 0, 59, 138, 0, 138 } }, 128, 94, 1, rgba(shirt:Lerp(accent, 0.48)))
-	elseif design > 100 and design % 5 == 4 then
-		for j = -2, 2 do
-			polygon(buf, { { 0, 0, 11, 0, 11, 138, 0, 138 } }, 123 + j * 26, 94, 1, rgba(shirt:Lerp(accent, 0.46)))
-		end
-	elseif design == 2 or design == 4 then
-		for j = -2, 2 do
-			polygon(buf, { { 0, 0, 11, 0, 11, 176, 0, 176 } }, 123 + j * 24, 55, 1, rgba(shirt:Lerp(ink, 0.12)))
-		end
-	end
+	Livery.paint(style, shirt, trim, function(path, pigment, back)
+		polygon(buf, { path }, if back then 384 else 128, 0, 1, rgba(pigment))
+	end)
 	-- Low-contrast raglan seams. The colour and the cuff identify the
 	-- club without a second graphic drawn through the numeral or badges.
 	local stitch = rgba(shirt:Lerp(ink, 0.14))
@@ -436,8 +422,8 @@ local function master(shirt, accent, design)
 			buffer.writeu32(buf, (234 * W + x) * 4, stitch)
 		end
 	end
+	local code = if club and not club.national then club.code else nil
 	if design ~= 0 then
-		local club = Config.Clubs[design - 100]
 		if club then
 			Crest.draw(buf, W, 157, 65, 25, club.id)
 		else
@@ -478,15 +464,18 @@ local function master(shirt, accent, design)
 		polygon(buf, { { 0, 0, 20, 0, 20, 8, 0, 8 } }, 169, 218, 1, seam)
 		polygon(buf, { { 0, 0, 9, 0, 9, 2, 0, 2 } }, 171, 221, 1, secondary)
 	end
+	if code and code:match("^[A-Z]+$") then
+		lettering(buf, code, print, if high then rgba(paper) else rgba(ink))
+	else
+		code = nil
+	end
 	-- The unused valley between torso charts holds both leg markings.
-	local bottom = shirt:Lerp(Color3.fromRGB(20, 34, 41), 0.66)
 	local fill = rgba(bottom)
 	for y = 8, 238 do
 		for x = 237, 275 do
 			buffer.writeu32(buf, (y * W + x) * 4, fill)
 		end
 	end
-	local club = Config.Clubs[design - 100]
 	if club then
 		Crest.draw(buf, W, 248, 157, 17, club.id)
 	elseif design == 5 then
@@ -500,14 +489,22 @@ local function master(shirt, accent, design)
 		)
 	end
 	-- Reserved texels for the sock-like knit bands of the sleeves and collar.
-	for i, c in { base, secondary, seam, print, rgba(shirt:Lerp(Color3.fromRGB(20, 34, 41), 0.66)) } do
+	for i, c in
+		{ base, secondary, seam, print, fill, rgba(sleeves), rgba(if sleeves == accent then shirt else accent) }
+	do
 		for y = 248, 255 do
 			for x = i * 16 - 7, i * 16 + 7 do
 				buffer.writeu32(buf, (y * W + x) * 4, c)
 			end
 		end
 	end
-	return { pixels = buf, print = print, border = rgba(shirt:Lerp(ink, 0.57)) }
+	return {
+		pixels = buf,
+		print = print,
+		code = code,
+		leg = rgba(Livery.contrast(bottom)),
+		border = rgba(shirt:Lerp(ink, 0.57)),
+	}
 end
 
 function Print.uv(p, chart)
@@ -521,11 +518,12 @@ function Print.uv(p, chart)
 	return Vector2.new(16 * chart / W, 252 / H)
 end
 
-function Print.pixels(shirt, accent, design, number, name)
-	local key = shirt:ToHex() .. accent:ToHex() .. "/" .. design
+function Print.pixels(shirt, accent, design, number, name, kit)
+	kit = kit or 1
+	local key = shirt:ToHex() .. accent:ToHex() .. "/" .. design .. "/" .. kit
 	local plate = plates[key]
 	if not plate then
-		plate = master(shirt, accent, design)
+		plate = master(shirt, accent, design, kit)
 		if #order >= 6 then
 			plates[table.remove(order, 1)] = nil
 		end
@@ -548,10 +546,12 @@ function Print.pixels(shirt, accent, design, number, name)
 				polygon(out, digit, x, y, unit, pigment or plate.print)
 			end
 		end
-		lettering(out, Print.surname(name), plate)
-		stamp(128, 129, 1.24)
+		lettering(out, Print.surname(name), plate.print)
+		if not plate.code then
+			stamp(128, 129, 1.24)
+		end
 		stamp(384, 139, 3.53)
-		stamp(256, 68, 0.82, rgba(paper))
+		stamp(256, 68, 0.82, plate.leg)
 	end
 	return out
 end
@@ -563,7 +563,8 @@ local function apply(part, shirt, accent)
 	end
 	local number = part:GetAttribute("PrintNumber")
 	local name = part:GetAttribute("PrintName") or ""
-	local key = shirt:ToHex() .. accent:ToHex() .. "/" .. design .. "/" .. number .. "/" .. name
+	local kit = part:GetAttribute("PrintKit") or 1
+	local key = shirt:ToHex() .. accent:ToHex() .. "/" .. design .. "/" .. kit .. "/" .. number .. "/" .. name
 	part.Color = shirt
 	if part:GetAttribute("PrintKey") == key and part.TextureContent ~= Content.none then
 		return
@@ -575,7 +576,7 @@ local function apply(part, shirt, accent)
 	if not texture then
 		error("Budget des images dynamiques épuisé")
 	end
-	texture:WritePixelsBuffer(Vector2.zero, size, Print.pixels(shirt, accent, design, number, name))
+	texture:WritePixelsBuffer(Vector2.zero, size, Print.pixels(shirt, accent, design, number, name, kit))
 	part.TextureContent = Content.fromObject(texture)
 	local shorts = part.Parent:FindFirstChild("Short à empiècements")
 	if shorts then

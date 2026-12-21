@@ -1,5 +1,13 @@
 # Registre des ressources
 
+## Identités sportives · 2.83
+
+Les 144 dessins d’écussons sont générés pour PLEIN AXE par `scripts/bake-club-crests.mjs` à partir de 18 formes, de motifs et de lettres dessinés pour le jeu. Le rendu utilise resvg. Les tenues, l’alphabet du flocage et les impressions sont construits dans `KitLivery`, `KitLetters`, `FootballerKit` et `ShirtPrint`. Aucun fichier graphique officiel de club, de sponsor ou d’équipementier n’a été importé pour cette mise à jour.
+
+Les correspondances sportives viennent du relevé local `build/QA277/Audit/Affectations-clubs-selections.csv` et de l’index privé `Joueurs.json`. Les variantes orthographiques des effectifs et des légendes constituent des noms d’affichage. Les prises de vue et la vidéo proviennent des sessions Studio locales. Cette passe n’ajoute aucune photographie au jeu.
+
+Des sigles, noms, associations de couleurs et apparences peuvent rester reconnaissables. Aucun droit sur les marques, noms ou images des tiers n’est revendiqué. La modification d’une lettre ne constitue pas une autorisation. Vérifier les droits avant toute publication.
+
 ## Onze des légendes · 2.82
 
 Le fichier fourni par le propriétaire, `PLEIN-AXE-Galerie-Legendes.html`, contient trois photographies de référence et quatre vues de la version 2.81 par joueur. Les légendes des photos, les crédits et les liens de leurs auteurs se trouvent dans ce fichier local. Les dix entrées sont Ronaldinho (2005), Zidane (2000), Pelé (1970), Maradona (1986), Ronaldo Nazário (1997), Henry (2004), Cruyff (1974), Beckham (1999), Maldini (1994) et Koeman (1992).

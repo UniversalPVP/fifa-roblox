@@ -9,6 +9,8 @@ local Career = require(server.PlayerCareer)
 local Lineup = require(server.Lineup)
 local Footballers = require(server.Footballers)
 local Ball = require(server.Ball)
+local Portraits = require(shared.ClubPortraits)
+local Aliases = require(shared.RosterNames)
 local function check(value, message)
 	if not value then
 		error(message or "Échec de validation du catalogue", 2)
@@ -52,7 +54,13 @@ for id, club in C.Clubs do
 			check(p.stats[key] > 0 and p.stats[key] <= 1, key)
 		end
 		if club.national then
-			check(C.Players[p.playerId] == p and p.nationality == club.code)
+			local origin = C.Players[p.playerId]
+			check(origin and p.nationality == club.code and p.stats == origin.stats)
+			for key, value in origin do
+				check(key == "name" or p[key] == value, key)
+			end
+			local uid = Portraits.key(id * 100 + n)
+			check(p.name == (Aliases[uid] or origin.name), "Nom en sélection")
 			selected += 1
 		else
 			check(not names[p.name] and C.Players[id * 100 + n] == p, p.name)

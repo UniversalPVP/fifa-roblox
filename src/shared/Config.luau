@@ -5,15 +5,15 @@ local rgb = Color3.fromRGB
 
 Config.Clubs = {
 	{
-		name = "Vesper Rive",
-		code = "VES",
-		city = "Belrive",
-		color = rgb(91, 44, 192),
-		accent = rgb(207, 183, 255),
-		awayColor = rgb(234, 224, 248),
-		awayAccent = rgb(83, 49, 146),
-		thirdColor = rgb(12, 63, 65),
-		thirdAccent = rgb(171, 246, 175),
+		name = "Olympique Massilia",
+		code = "OM",
+		city = "Marseille",
+		color = rgb(249, 252, 255),
+		accent = rgb(0, 151, 207),
+		awayColor = rgb(16, 55, 89),
+		awayAccent = rgb(106, 203, 251),
+		thirdColor = rgb(244, 190, 99),
+		thirdAccent = rgb(17, 43, 69),
 		motto = "Le jeu entre les lignes",
 		style = "Technique",
 		talent = { passing = 0.07, dribble = 0.045 },
@@ -37,15 +37,15 @@ Config.Clubs = {
 		},
 	},
 	{
-		name = "Forge d’Onyx",
-		code = "ONY",
-		city = "Rochefer",
-		color = rgb(202, 68, 42),
-		accent = rgb(255, 195, 91),
-		awayColor = rgb(40, 48, 62),
-		awayAccent = rgb(255, 131, 79),
-		thirdColor = rgb(255, 222, 164),
-		thirdAccent = rgb(104, 35, 40),
+		name = "Racing Lensois",
+		code = "RCL",
+		city = "Lens",
+		color = rgb(255, 207, 33),
+		accent = rgb(203, 25, 43),
+		awayColor = rgb(26, 34, 46),
+		awayAccent = rgb(255, 205, 38),
+		thirdColor = rgb(248, 246, 241),
+		thirdAccent = rgb(198, 23, 48),
 		motto = "Le bloc, puis la brèche",
 		style = "Impact",
 		talent = { strength = 0.065, defense = 0.045, power = 0.035 },
@@ -69,15 +69,15 @@ Config.Clubs = {
 		},
 	},
 	{
-		name = "Marée Boréale",
-		code = "BOR",
-		city = "Port-Silex",
-		color = rgb(27, 131, 177),
-		accent = rgb(127, 244, 224),
-		awayColor = rgb(214, 242, 237),
-		awayAccent = rgb(27, 105, 129),
-		thirdColor = rgb(47, 29, 75),
-		thirdAccent = rgb(232, 150, 203),
+		name = "Lille Métropole",
+		code = "LIL",
+		city = "Lille",
+		color = rgb(217, 29, 55),
+		accent = rgb(21, 36, 68),
+		awayColor = rgb(245, 249, 252),
+		awayAccent = rgb(218, 21, 48),
+		thirdColor = rgb(23, 46, 85),
+		thirdAccent = rgb(240, 247, 253),
 		motto = "Toujours un appel d’avance",
 		style = "Vitesse",
 		talent = { speed = 0.065, acceleration = 0.055, stamina = 0.027 },
@@ -101,15 +101,15 @@ Config.Clubs = {
 		},
 	},
 	{
-		name = "Aube Solaire",
-		code = "SOL",
-		city = "Valméridien",
-		color = rgb(244, 177, 42),
-		accent = rgb(51, 36, 76),
-		awayColor = rgb(101, 34, 69),
-		awayAccent = rgb(252, 216, 112),
-		thirdColor = rgb(179, 234, 237),
-		thirdAccent = rgb(24, 58, 95),
+		name = "Paris Saint-Gervais",
+		code = "PSG",
+		city = "Paris",
+		color = rgb(16, 33, 70),
+		accent = rgb(230, 38, 66),
+		awayColor = rgb(249, 247, 241),
+		awayAccent = rgb(211, 14, 59),
+		thirdColor = rgb(137, 115, 177),
+		thirdAccent = rgb(246, 244, 239),
 		motto = "Le retour par le jeu",
 		style = "Placement",
 		talent = { positioning = 0.07, reactions = 0.045, shooting = 0.035 },
@@ -279,30 +279,10 @@ local hairTones = {
 local World = require(script.Parent.FootballWorld)
 World.populate(Config, benchRoles, profiles, defaultStats, statKeys, skinTones, hairTones)
 
--- This module exists only in local comparison builds. Keep the standard
--- roster, career data and licensed/public builds independent of that index.
-local localIndex = script.Parent:FindFirstChild("LocalNames")
-if localIndex and game.GameId == 0 and game:GetService("RunService"):IsStudio() then
-	local aliases = require(localIndex)
-	local portraits = require(script.Parent.ClubPortraits)
-	for _, id in Config.TeamIds do
-		local club = Config.Clubs[id]
-		for position, player in club.players do
-			local alias = aliases[portraits.key(id * 100 + position)]
-			-- A national selection borrows club stats for a distinct portrait.
-			-- Never mutate the shared frozen player or write over a club ID.
-			if alias then
-				local named = table.clone(player)
-				named.name = alias
-				club.players[position] = table.freeze(named)
-				club.roster[position] = alias
-				if not club.national then
-					Config.Players[named.playerId] = named
-				end
-			end
-		end
-	end
-	Config.LocalPortraitNames = aliases
+-- Preserve the private offline gallery's optional override. Standard builds
+-- use the same portrait names for club, country and second-team players.
+if script.Parent:FindFirstChild("LocalNames") and game.GameId == 0 and game:GetService("RunService"):IsStudio() then
+	Config.LocalPortraitNames = require(script.Parent.RosterNames)
 end
 
 Config.RoleNames = table.freeze({

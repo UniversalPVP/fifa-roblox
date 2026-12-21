@@ -62,8 +62,8 @@ end
 local function fit(text)
 	local limit = Instance.new("UITextSizeConstraint")
 	limit.MinTextSize, limit.MaxTextSize, limit.Parent = 1, text.TextSize, text
+	text.TextTruncate = Enum.TextTruncate.None
 	text.TextScaled = true
-	text.TextWrapped = false
 end
 local function heading(parent, name, x, y, width, height, size)
 	local text = label(parent, name, "", x, y, width, height, size, paper, true)
@@ -115,6 +115,7 @@ local function makeChoice(self)
 			level = label(row, "Niveau", "", 360, 0, 100, 68, 19, paper, true, true),
 			funds = label(row, "Budget", "", 462, 0, 126, 68, 18, paper, true, true),
 		}
+		fit(self.rows[i].name)
 	end
 end
 

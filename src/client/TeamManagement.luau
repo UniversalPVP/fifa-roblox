@@ -97,8 +97,8 @@ end
 local function fit(labelGui)
 	local c = Instance.new("UITextSizeConstraint")
 	c.MinTextSize, c.MaxTextSize, c.Parent = 1, labelGui.TextSize, labelGui
+	labelGui.TextTruncate = Enum.TextTruncate.None
 	labelGui.TextScaled = true
-	labelGui.TextWrapped = false
 end
 -- Expand repeated surnames only, preserving accents and compound family names.
 local function squadNames(roster)
@@ -321,6 +321,7 @@ function TeamManagement:buildPitch()
 	local board = surface(self.parent, "Composition", 0, 0, BOARD_WIDTH, 336, true)
 	self.clubHeading = label(board, "Club", "", 16, 0, 512, 48, ice, 35, true)
 	self.clubHeading.FontFace = CareerStyle.headingFont
+	fit(self.clubHeading)
 	self.formationHeading = label(board, "Systeme", "", 552, 0, 168, 48, signal, 25, true)
 	self.formationHeading.FontFace = CareerStyle.headingFont
 	self.formationHeading.TextXAlignment = Enum.TextXAlignment.Right

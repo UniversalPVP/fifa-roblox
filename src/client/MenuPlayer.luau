@@ -261,6 +261,8 @@ function MenuPlayer:applyKit()
 		if item:IsA("BasePart") then
 			local color = palette[item:GetAttribute("KitTint")]
 			if item:GetAttribute("PrintDesign") then
+				item:SetAttribute("PrintDesign", Print.design(self.clubIndex, self.actor.keeper))
+				item:SetAttribute("PrintKit", self.kit or 1)
 				Print.apply(item, shirt, accent)
 			elseif color then
 				item.Color = color
@@ -272,8 +274,9 @@ function MenuPlayer:applyKit()
 	end
 end
 
-function MenuPlayer:setKit(shirt: Color3, accent: Color3)
-	if self.shirt ~= shirt or self.accent ~= accent then
+function MenuPlayer:setKit(shirt: Color3, accent: Color3, clubIndex: number?, kit: number?)
+	if self.shirt ~= shirt or self.accent ~= accent or self.clubIndex ~= clubIndex or self.kit ~= kit then
+		self.clubIndex, self.kit = clubIndex, kit
 		self.shirt, self.accent = shirt, accent
 		self:applyKit()
 	end

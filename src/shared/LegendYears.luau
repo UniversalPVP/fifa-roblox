@@ -2,7 +2,7 @@
 local skills = require(script.Parent.LegendSkills)
 local data = {
 	{
-		name = "Ronaldinho",
+		name = "Ronaldynho",
 		country = "Brésil",
 		role = "Meneur offensif",
 		year = 2005,
@@ -11,7 +11,7 @@ local data = {
 		text = "Il ralentit devant le défenseur, feinte du regard et libère la passe dans le dos du latéral.",
 	},
 	{
-		name = "Zinédine Zidane",
+		name = "Zinédine Zydane",
 		country = "France",
 		role = "Meneur de jeu",
 		year = 2000,
@@ -20,7 +20,7 @@ local data = {
 		text = "Son premier contrôle ouvre le jeu. Une rotation suffit pour effacer le pressing et renverser vers l’aile libre.",
 	},
 	{
-		name = "Pelé",
+		name = "Pellé",
 		country = "Brésil",
 		role = "Second attaquant",
 		year = 1970,
@@ -29,7 +29,7 @@ local data = {
 		text = "Il décroche pour lancer le une-deux, puis surgit devant le but. Sa détente fait la différence sur les centres.",
 	},
 	{
-		name = "Diego Maradona",
+		name = "Diego Maradonna",
 		country = "Argentine",
 		role = "Meneur offensif",
 		year = 1986,
@@ -38,7 +38,7 @@ local data = {
 		text = "Ballon collé au gauche, il change d’appui au dernier instant. Quand deux adversaires sortent, il glisse la passe.",
 	},
 	{
-		name = "Ronaldo Nazário",
+		name = "Ronaldo Nazáryo",
 		country = "Brésil",
 		role = "Avant-centre",
 		year = 1997,
@@ -47,7 +47,7 @@ local data = {
 		text = "Sur les premiers mètres, il attaque l’intervalle à pleine vitesse. Face au gardien, il peut encore changer de pied.",
 	},
 	{
-		name = "Thierry Henry",
+		name = "Thierry Henri",
 		country = "France",
 		role = "Attaquant",
 		year = 2004,
@@ -56,7 +56,7 @@ local data = {
 		text = "Il part à gauche, accélère entre deux défenseurs et ouvre son pied droit pour chercher le petit filet opposé.",
 	},
 	{
-		name = "Johan Cruyff",
+		name = "Johan Cruiff",
 		country = "Pays-Bas",
 		role = "Attaquant libre",
 		year = 1974,
@@ -65,7 +65,7 @@ local data = {
 		text = "Il quitte la pointe pour créer un surnombre. Une feinte de frappe et un crochet derrière la jambe rouvrent le couloir.",
 	},
 	{
-		name = "David Beckham",
+		name = "David Beckam",
 		country = "Angleterre",
 		role = "Milieu droit",
 		year = 1999,
@@ -74,7 +74,7 @@ local data = {
 		text = "Depuis le côté droit, il enroule ses centres entre gardien et défense. Sur coup franc, il contourne le mur.",
 	},
 	{
-		name = "Paolo Maldini",
+		name = "Paolo Maldiny",
 		country = "Italie",
 		role = "Défenseur",
 		year = 1994,
@@ -83,7 +83,7 @@ local data = {
 		text = "Il ferme la ligne de passe, guide l’attaquant vers la touche et choisit le moment où le ballon quitte le pied.",
 	},
 	{
-		name = "Ronald Koeman",
+		name = "Ronald Koemann",
 		country = "Pays-Bas",
 		role = "Défenseur central",
 		year = 1992,

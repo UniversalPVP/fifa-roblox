@@ -197,14 +197,7 @@ local function inspect(r, id)
 	return summary
 end
 for i, id in { "J1390649", "J342229", "S137-07", "J418560" } do
-	local club = ({ "ENC", "ENC", "POR", "WES" })[i]
-	local tid
-	for idx, cl in C.Clubs do
-		if cl.code == club then
-			tid = idx
-		end
-	end
-	assert(tid, "Équipe manquante")
+	local tid = ({ 17, 17, 137, 9 })[i]
 	local actor = C.newTeam("H", tid, 1, "4-3-3")[({ 11, 10, 9, 10 })[i]]
 	actor.matchKit = true
 	local r = F.new(actor)

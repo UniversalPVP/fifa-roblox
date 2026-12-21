@@ -113,10 +113,10 @@ run:BindToRenderStep("EtudePortraits", Enum.RenderPriority.Last.Value + 41, pose
 task.spawn(function()
 	for i, rec in
 		{
-			{ "ENC", 11 },
-			{ "ENC", 10 },
-			{ "POR", 9 },
-			{ "WES", 10 },
+			{ 17, 11 },
+			{ 17, 10 },
+			{ 137, 9 },
+			{ 9, 10 },
 			{ 1, 7 },
 			{ 2, 1 },
 			{ 5, 3 },
@@ -131,11 +131,6 @@ task.spawn(function()
 		for _, S in versions do
 			local M, F, C = require(S.FootballerModel), require(S.FootballerFace), require(S.Config)
 			local tid = rec[1]
-			for idx, cl in C.Clubs do
-				if cl.code == rec[1] then
-					tid = idx
-				end
-			end
 			local actor = C.newTeam("H", tid, 1, "4-3-3")[rec[2]]
 			if i == 9 then
 				local I, D = require(S.PlayerIdentity), require(S.PlayerDesign)

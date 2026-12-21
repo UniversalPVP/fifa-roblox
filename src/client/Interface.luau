@@ -143,6 +143,14 @@ local function label(parent, name, value, x, y, w, h, size, color, bold, align)
 	return obj
 end
 
+-- Keep full club and roster names readable, including the exhibition suffix.
+local function fitName(text)
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MinTextSize, limit.MaxTextSize, limit.Parent = 1, text.TextSize, text
+	text.TextTruncate = Enum.TextTruncate.None
+	text.TextScaled = true
+end
+
 local function button(parent, name, value, x, y, w, h, primary, handler)
 	local obj = Instance.new("TextButton")
 	obj.Name = name
@@ -663,7 +671,7 @@ function Interface:makeClubCard(parent, side, caption, x, y)
 	local detail = label(slot, "Role", caption, 136, 16, 256, 24, 12, gray, true)
 	local name = label(slot, "Nom", "", 136, 40, 256, 32, 23, ice, true)
 	name.Size = UDim2.new(1, -200, 0, 32)
-	name.TextTruncate = Enum.TextTruncate.AtEnd
+	fitName(name)
 	local indexField = side == "Home" and "home" or "away"
 	local otherField = side == "Home" and "away" or "home"
 	local kitField = indexField .. "Kit"
@@ -954,6 +962,7 @@ function Interface:buildMenu()
 		caption.FontFace = menuReadout
 		local name = label(feature, spec[1], "", 66, y - 9, 350, 36, 31, menuPaper, true)
 		name.FontFace = menuHeadline
+		fitName(name)
 		self.fixtureBadges[index] = { badge = badge, mark = mark, name = name }
 	end
 	frame(feature, "FiletOppose", 66, 142, 350, 1, menuRule, 0.68)
@@ -1685,7 +1694,7 @@ function Interface:refreshConfig()
 		elseif self.config.overtime then "Match à élimination directe   ›"
 		else "Match simple   ·   Choisir une coupe   ›"
 	local shirt, trim = kit(self.clubs[self.config.home], self.config.homeKit)
-	self.menuScene.player:setKit(shirt, trim)
+	self.menuScene.player:setKit(shirt, trim, self.config.home, self.config.homeKit)
 	self.matchFacts[1].Text = difficultyNames[self.config.difficulty]
 	self.matchFacts[2].Text = string.format("%d min", self.config.duration)
 	self.matchFacts[3].Text = if cup then cup.stage elseif self.config.overtime then "Coupe" else "Match simple"
@@ -2010,8 +2019,8 @@ function Interface:buildOverlay()
 	self.overlayHome = label(result, "ClubDomicile", "", 25, 25, 123, 47, 14, ice, true)
 	self.overlayAway =
 		label(result, "ClubExterieur", "", 312, 25, 126, 47, 14, ice, true, Enum.TextXAlignment.Right)
-	self.overlayHome.TextWrapped, self.overlayAway.TextWrapped = true, true
-	self.overlayHome.TextTruncate, self.overlayAway.TextTruncate = Enum.TextTruncate.AtEnd, Enum.TextTruncate.AtEnd
+	fitName(self.overlayHome)
+	fitName(self.overlayAway)
 	self.overlayScore = centered(result, "Resultat", "", 163, 9, 137, 64, 40, Air.base, true)
 	self.overlayScore.FontFace = sportsFont
 	self.overlayShootout = centered(result, "TirsAuBut", "", 10, 74, 443, 17, 12, mint, true)
@@ -2157,7 +2166,7 @@ local function playerList(parent, name, title, x, maximum, pick)
 		control:SetAttribute("MenuButtonRole", "row")
 		local number = centered(control, "Numero", "", 4, 0, 30, 40, 13, gold, true)
 		local nameLabel = label(control, "Nom", "", 37, 2, 222, 21, 14, ice, true)
-		nameLabel.TextTruncate = Enum.TextTruncate.AtEnd
+		fitName(nameLabel)
 		local detail = label(control, "Poste", "", 37, 21, 222, 17, 11, gray)
 		rows[index] = { control = control, number = number, name = nameLabel, detail = detail }
 	end

@@ -1,6 +1,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Architecture = require(script.Parent.MenuArchitecture)
+local MenuIcons = require(script.Parent.MenuIcons)
 local Config = require(ReplicatedStorage:WaitForChild("PleinAxe").Config)
 
 local Rooms = {}
@@ -377,14 +378,19 @@ local function jersey(parent, x, y, z, club, number)
 	local collar = panel(backing, "Col", dark, UDim2.fromOffset(43, 21), UDim2.fromOffset(59, -9))
 	local round = Instance.new("UICorner")
 	round.CornerRadius, round.Parent = UDim.new(0.5), collar
-	panel(backing, "Bande du club", club.accent, UDim2.fromOffset(22, 3), UDim2.fromOffset(104, 35))
+	local crest = Instance.new("ImageLabel")
+	crest.Name, crest.BackgroundTransparency = "Écusson", 1
+	crest.Size, crest.Position = UDim2.fromOffset(27, 27), UDim2.fromOffset(103, 22)
+	MenuIcons.club(crest, club)
+	crest.Parent = backing
+	local light = club.color.R * 0.30 + club.color.G * 0.59 + club.color.B * 0.11 > 0.60
 	screenText(
 		backing,
 		"Marquage",
 		tostring(number),
 		UDim2.fromOffset(108, 78),
 		UDim2.fromOffset(26, 52),
-		colors.paper,
+		if light then dark else colors.paper,
 		Enum.Font.Oswald
 	)
 end
@@ -468,7 +474,7 @@ local function locker(parent)
 		)
 	end
 	local club = Config.Clubs[1]
-	local awayKit = { color = club.awayColor, accent = club.awayAccent }
+	local awayKit = { id = club.id, color = club.awayColor, accent = club.awayAccent }
 	for slot, number in { 1, 4, 6, 8, 10, 11 } do
 		local space = x + (slot - 3.5) * 4.55
 		local tag = slab(

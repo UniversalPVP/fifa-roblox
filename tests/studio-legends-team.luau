@@ -86,7 +86,7 @@ team[8].sentOff = nil
 for _, shape in Config.LegendFormations do
 	local order = { 1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11 }
 	team = lineup.apply(guests("H", 1), bench, order, {}, shape)
-	assert(taker() == team[7] and team[7].name == "Diego Maradona", "Permutation")
+	assert(taker() == team[7] and team[7].name == records.bySlot[8].name, "Permutation")
 	for i, actor in team do
 		for j = 1, i - 1 do
 			assert((actor.base - team[j].base).Magnitude > 5, "Écart")

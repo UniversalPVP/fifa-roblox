@@ -6,13 +6,14 @@ local portraits = require(root.ClubPortraits)
 local owners, slots = portraits.catalogue()
 local source = root:FindFirstChild("LocalNames")
 local enabled = source ~= nil and game.GameId == 0 and game:GetService("RunService"):IsStudio()
-local aliases = config.LocalPortraitNames
+local aliases = require(root.RosterNames)
+local reserves = require(root.ReserveData)
 if enabled then
-	assert(aliases == require(source) and table.isfrozen(aliases), "Dictionnaire local inactif")
+	assert(config.LocalPortraitNames == aliases and aliases == require(source), "Dictionnaire local inactif")
 else
-	assert(aliases == nil, "Alias privés actifs hors galerie ou partie locale")
-	aliases = {}
+	assert(config.LocalPortraitNames == nil, "Index privé actif hors galerie ou partie locale")
 end
+assert(table.isfrozen(aliases), "Dictionnaire modifiable")
 local report = {
 	enabled = enabled,
 	aliases = 0,
@@ -25,6 +26,8 @@ local report = {
 	outside = 0,
 	total = 0,
 	directory = 0,
+	fictitious = 0,
+	reserves = 0,
 }
 local index, used, known = {}, {}, {}
 for uid, name in aliases do
@@ -77,6 +80,9 @@ for _, id in config.TeamIds do
 		if aliases[uid] then
 			assert(p.name == aliases[uid], "Alias du mauvais portrait " .. ref)
 			report.assigned += 1
+		else
+			assert(uid:sub(1, 1) == "R", "Nom non attribué " .. uid)
+			report.fictitious += 1
 		end
 		if used[uid] then
 			report.multiple += 1
@@ -91,6 +97,8 @@ for uid in owners do
 	report.total += 1
 	if not used[uid] then
 		report.outside += 1
+		assert(aliases[uid] and aliases[uid] == reserves.name[uid], "Nom en réserve " .. uid)
+		report.reserves += 1
 	end
 	if enabled and directory then
 		assert((aliases[uid] ~= nil) == (known[uid] == true), "Couverture des alias " .. uid)
@@ -98,9 +106,8 @@ for uid in owners do
 end
 assert(report.clubs == 128 and report.selections == 16 and report.slots == 3744, "Équipes incomplètes")
 assert(report.total == 3967 and report.unique == 3534 and report.outside == 433, "Catalogue incomplet")
-if enabled then
-	assert(report.aliases == 3899 and report.assigned == 3676, "Couverture incomplète")
-end
+assert(report.aliases == 3899 and report.assigned == 3676 and report.fictitious == 68, "Couverture incomplète")
+assert(report.multiple == 210 and report.reserves == 433, "Doubles inscriptions ou réserves")
 local moved = config.newTeam("H", 1, 1, "4-3-3", { ["103"] = 2 })[3]
 assert(moved.portraitId == 203 and moved.name == config.player(2, 3).name, "Transfert de club")
 return report

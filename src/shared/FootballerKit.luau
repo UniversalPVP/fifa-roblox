@@ -252,9 +252,8 @@ local function jersey(g, waist, style, armEase, gear)
 				local q = g.points[first[j + 1]].p:Lerp(p, r[1]) + v(side * ease, -ease * 0.24, 0)
 				return q, 0.83 + cap * 0.17 + gathering * 11, name, r[2]
 			end)
-			-- Carry one knit material over the rounded cap, then a short
-			-- contrast cuff. No competing trim cutting across the armhole.
-			g:sew(seam, nextRing, r[6])
+			-- Separate sleeve and cuff swatches, without making extra meshes.
+			g:sew(seam, nextRing, if r[6] == 1 then 6 elseif r[6] == 2 then 7 else 3)
 			seam = nextRing
 		end
 		-- The sleeve path runs around the arm in reverse.
@@ -462,8 +461,9 @@ function Kit.torso(model, driver, actor, shortColor, width, arms, legs, head)
 	)
 	top:SetAttribute(
 		"PrintDesign",
-		if actor.official then 0 elseif actor.keeper then 5 else 100 + (actor.clubIndex or 1)
+		if actor.official then 0 else Print.design(actor.clubIndex, actor.keeper)
 	)
+	top:SetAttribute("PrintKit", actor.kit or 1)
 	top:SetAttribute("PrintNumber", actor.number or 0)
 	top:SetAttribute("PrintName", Print.surname(actor.name))
 	top:SetAttribute("Cut", style)
