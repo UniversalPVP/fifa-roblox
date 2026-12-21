@@ -1,5 +1,13 @@
 # Rapport de tests
 
+## Portraits · 2.75.0
+
+- Sur les 98 cas repérés à la passe précédente, les ajustements portent sur la coupe, le volume, la frange, la teinte ou la pilosité. Le contrôle des tables d’exécution a comparé 3 967 entrées. Seuls ces 98 portraits changent. J1004725 sert de témoin. Aucune modification du multijoueur, des sauvegardes ou de la physique.
+- Compilation Luau et Selene sur PortraitReview, puis 196 constructions des deux niveaux de détail. Vérification des captures dans Studio par séries de trois. 33 planches avant et 33 après présentent les mêmes emplacements sous cinq angles, dont un témoin. Deux rotations filmées complètent les vues fixes.
+- Sur 97 masques frontaux exploitables, le recouvrement médian des silhouettes capillaires passe de 58,19 à 61,16 %. 25 gains, 69 variations faibles et 3 reculs au seuil de 3,5 points. Les trois reculs sont J282349, J197880 et J743122. J920470 reste incertain. Un masque ne permet pas de conclure à la ressemblance du visage entier.
+- Recherche des 401 entrées sans image initiale. 168 portraits de référence supplémentaires ont été vérifiés et classés localement. 165 recherches restent sans preuve suffisante. 68 entrées correspondent aux créations originales sans modèle réel. Le total est de 3 734 références sur 3 967. Les prises éloignées, colorées ou peu définies restent signalées dans le dossier privé. Ces nouvelles photos ne sont pas mises en jeu.
+- La galerie locale `build/QA275/Comparatifs.html` permet d’inspecter les 98 retouches et les 401 recherches. L’envoi utilise des numéros et omet les noms et photos de référence. Les vues des recherches sont documentaires, sans retouche proclamée sur les 401.
+
 ## Version 2.74.0 · Boucles, implantation et cheveux longs
 
 ### Couverture

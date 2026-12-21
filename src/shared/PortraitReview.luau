@@ -232,7 +232,143 @@ local details = {
 	J273054 = { volume=.9, part=.114, growth="comb", rollLift=.031, mirror=true, sweepFall=.061 },
 	J207854 = { volume=.91, part=-.049, mirror=false, rollLift=.012, edge=Vector3.new(-.26,.15,.13) },
 }
-local function comb(row, uid)
+-- Photographic review after re-rendering at fixed camera slots.
+-- Absolute guides are shared by both meshes. Never displace a fitted
+-- section twice or inherit a flow brush when changing to short coils.
+-- stylua: ignore
+local contours = {
+	["J839031"] = { volume = 0.74, side = 0.9, edge = Vector3.new(-0.584, -0.627, -0.534), hair = "251E16" },
+	["S047-08"] = { hair = "63341F", volume = 0.73, side = 0.91, edge = Vector3.new(-0.746, -1.207, -1.23) },
+	["J360518"] = { hair = "403528", side = 0.52, volume = 0.76, grade = "lowFade" },
+	["J379114"] = { hair = "9B8663", side = 0.36, volume = 0.94, grade = "lowFade" },
+	["J323713"] = { hair = "40291F", loft = -0.91, width = 0.32, side = 0.65 },
+	["J347900"] = { hair = "BEAB8B", volume = 0.94, side = -0.12, edge = Vector3.new(0.185, -0.147, -0.282) },
+	["J1237359"] = { volume = 1.28, side = 1.12, nape = 0.85, lean = -0.19, hair = "141010" },
+	["J290537"] = { volume = 1.02, hair = "93734F", side = -0.24 },
+	["J318904"] = { category = "1", cut = 19, crop = false, loft = -0.88, width = 0.04, side = 0.45, edge = Vector3.new(0.022, 0.127, 0.205) },
+	["J377725"] = { hair = "634C36", volume = 0.91, width = 0.22, side = 0.88, lean = -0.26 },
+	["J402010"] = { width = -0.12, tail = -0.46, edge = Vector3.new(-0.634, -0.507, -0.634), side = 0.48 },
+	["S144-11"] = { volume = 0.95, width = 0.31, side = 0.91, lean = 0.08, hair = "553827" },
+	["S141-15"] = { category = "4", cut = 74, crop = false, loft = 0, coil = Vector3.new(0.088, 2.13, 0.028), side = 0.08, width = 0.45, grade = "lowFade" },
+	["J800732"] = { hair = "BFB9AF", volume = 0.73, side = 0.34, grade = "lowFade" },
+	["J1015089"] = { hair = "231B19", volume = 0.84, side = 0.68, lean = 0.23, edge = Vector3.new(-0.878, -0.693, -1.045) },
+	["J435062"] = { volume = 0.93, side = 0.99, width = 0.57, hair = "493221", edge = Vector3.new(-0.488, -0.18, -0.348) },
+	["J795738"] = { category = "m", cut = 49, kind = 1, crop = false, part = -0.016, edge = Vector3.new(-1.098, 0.423, -1.115), volume = 1.03, side = 1.04, nape = 0.79 },
+	["J1347266"] = { volume = 1.26, hair = "76502F", side = 1.11, nape = 0.8, lean = -0.32 },
+	["J834491"] = { section = { height = 0.041, swell = 0.034, fall = 0.118, bias = -0.18 }, hair = "181411" },
+	["J324214"] = { width = 0.16, side = -0.17, lean = 0.27, volume = 1.2 },
+	["J810062"] = { hair = "533F31", loft = 0.46, side = 0.69 },
+	["J1229830"] = { volume = 1.13, edge = Vector3.new(-0.081, -0.943, -0.881), side = 1.09, width = 0.75, lean = -0.05 },
+	["J1393261"] = { volume = 0.96, edge = Vector3.new(0.411, 0.6, 0.145), side = 0.6, width = 0.36 },
+	["J1260202"] = { coil = Vector3.new(0.079, 1.91, 0.039), width = 0.51, side = 0.37, edge = Vector3.new(-0.064, -0.41, 0.016) },
+	["J182904"] = { volume = 0.92, side = 0.04, hair = "342B24" },
+	["J709187"] = { braids = Vector3.new(0.199, 0.01, 0.015), lights = Color3.fromHex("DAB985"), side = 0.42, width = 0.21 },
+	["J287579"] = { density = 0.1, hair = "241F1D", edge = Vector3.new(0.299, 1.147, 0.782) },
+	["J479648"] = { coil = Vector3.new(0.067, 1.91, 0.039), edge = Vector3.new(-0.766, -0.31, -0.676), width = 0.77, side = 0.44 },
+	["S048-20"] = { category = "l", cut = 103, tail = .69, side = .81, width = .77, grade = "classic", lean = -.36, hair = "352317" },
+	["J1146757"] = { category = "1", cut = 19, crop = false, loft = -0.72, width = -0.12, side = 0.34, edge = Vector3.new(0.379, 0.28, 0.239), grade = "lowFade" },
+	["J500309"] = { category = "1", cut = 19, crop = false, loft = -0.71, side = 0.1, width = -0.06, hair = "37271C" },
+	["J920470"] = { hair = "211B19", density = 0.96, grade = "lowFade", edge = Vector3.new(0.274, 0.76, 0.314) },
+	["J1185046"] = { width = 0.18, edge = Vector3.new(-0.014, -0.22, -0.044), side = 0.43, tail = -0.34 },
+	["J354145"] = { hair = "251C15", volume = 1.08, side = -0.04, grade = "midFade" },
+	["J1061159"] = { volume = 0.91, width = 0.47, lean = -0.35, side = 0.88 },
+	["J282349"] = { category = "7", cut = 34, hair = "9D795F", grade = "lowFade", volume = .79, nape = .08, part = .117, side = .09 },
+	["J1246034"] = { coil = Vector3.new(0.108, 1.55, 0.019), width = 0.63, side = 1.06, grade = "classic" },
+	["J418071"] = { category = "4", cut = 74, crop = false, loft = 0, coil = Vector3.new(0.076, 1.98, 0.034), grade = "lowTaper", edge = Vector3.new(-0.577, 0.047, -0.643), width = 0.3, side = 0.34 },
+	["S139-05"] = { volume = 1.07, width = 0.38, side = 0.7, hair = "604431", edge = Vector3.new(-0.348, -0.16, -0.048) },
+	["J512352"] = { volume = 0.93, edge = Vector3.new(-0.669, -0.843, -1.136), width = 0.7, hair = "85552E", side = 0.94 },
+	["J924885"] = { category = "l", cut = 103, crop = false, loft = 0, tail = 0.99, edge = Vector3.new(-0.275, 0.37, -1.39), side = 1.08, hair = "231E1A" },
+	["J409508"] = { category = "m", cut = 49, kind = 1, crop = false, volume = 0.96, nape = 0.87, part = 0.031, side = 1.09, edge = Vector3.new(-0.728, 0.23, -0.608) },
+	["S048-14"] = { hair = "986A3A", nape = 0.99, side = 1.12, width = 1.09, volume = 1.23, lean = 0.24 },
+	["J645774"] = { volume = 0.98, side = 0.77, width = 0.53, edge = Vector3.new(-0.286, 0.027, -0.486), hair = "30231F" },
+	["J1119423"] = { loft = -0.45, side = 0.72, width = 0.51 },
+	["J890719"] = { coil = Vector3.new(0.104, 1.45, 0.026), side = 0.91, edge = Vector3.new(-0.361, 0.017, -0.111) },
+	["J1157648"] = { volume = 1.31, side = 1.12, edge = Vector3.new(-0.342, -0.67, -0.392), hair = "C1AA83", nape = 0.75 },
+	["J216569"] = { coil = Vector3.new(0.111, 1.79, 0.019), side = 1.06, width = 0.85, edge = Vector3.new(-0.568, -0.31, -0.534) },
+	["J487505"] = { hair = "392319", width = 0.7, volume = 1.17, side = 0.03, edge = Vector3.new(0.477, 0.48, 0.327) },
+	["J1249896"] = { coil = Vector3.new(0.127, 1.73, 0.024), width = 0.8, side = 0.97, edge = Vector3.new(-0.056, 0.03, 0.014) },
+	["J560725"] = { braids = Vector3.new(0.561, 1.16, 0.0125), inner = 8, perimeter = 17, kink = 0.84, edge = Vector3.new(-0.214, -0.39, -0.154) },
+	["J742297"] = { volume = 0.99, lean = -0.16, edge = Vector3.new(-0.279, -0.3, -0.713), width = 0.63, side = 0.78, hair = "34241D" },
+	["J283196"] = { volume = 1.16, part = -0.028, side = 1.05, nape = 0.58, hair = "A58B61" },
+	["J575367"] = { volume = 0.94, lean = 0.24, width = 0.56, side = 0.69, hair = "171312" },
+	["J171068"] = { hair = "3A2D2A", volume = 0.72, edge = Vector3.new(-0.523, 0.27, 0.16), side = 0.93, nape = 0.49 },
+	["J1019470"] = { category = "t", cut = 99, growth = "tips", braids = Vector3.new(.147, .05, .016), side = .76, width = .67, hair = "1A1515", grade = "lowTaper", lights = Color3.fromHex("48352B") },
+	["J787912"] = { braids = Vector3.new(0.205, 0.15, 0.0165), inner = 11, perimeter = 18, kink = 0.53, edge = Vector3.new(-0.349, -0.15, -0.319) },
+	["J625345"] = { category = "m", cut = 49, kind = 1, crop = false, volume = 1.05, nape = 0.71, side = 0.95, grade = "classic", part = 0.02, edge = Vector3.new(-0.929, 0.237, -0.896) },
+	["J671738"] = { volume = 1.17, width = 0.53, edge = Vector3.new(-0.641, -0.537, -0.191), side = 0.64, lean = 0.18 },
+	["J407745"] = { hair = "3A2D21", loft = -0.71, width = 0.15 },
+	["J129687"] = { volume = 0.91, edge = Vector3.new(-0.31, 0.047, -0.727), side = 0.78, width = 0.64, lean = -0.23 },
+	["J111881"] = { nape = 1.03, part = 0.018, edge = Vector3.new(0.128, 0.47, 0.298), side = 1.04, volume = 0.81 },
+	["J638424"] = { width = 0.51, loft = -0.61, side = 0.56, hair = "1F1917" },
+	["J1053208"] = { coil = Vector3.new(0.121, 1.74, 0.026), side = 1.12, width = 1.12, edge = Vector3.new(-0.323, -0.04, -0.406) },
+	["J503092"] = { volume = 0.92, side = 0.88, width = 0.53, lean = -0.19, edge = Vector3.new(-0.257, -0.197, -1.09) },
+	["J362683"] = { volume = 1.05, width = 0.42, edge = Vector3.new(-0.958, -0.997, -1.091), side = 0.87 },
+	["J1186563"] = { hair = "684430", volume = 1.25, edge = Vector3.new(-0.88, -0.827, -0.796), side = 0.81, nape = 0.38, lean = -0.3 },
+	["J351843"] = { coil = Vector3.new(0.081, 1.92, 0.025), side = 0.65, width = 0.54, edge = Vector3.new(-0.164, 0.207, -0.014) },
+	["J197880"] = { hair = "251810", side = .39, width = .29, volume = 1.12, part = .149, nape = .21 },
+	["J202380"] = { coil = Vector3.new(0.102, 1.73, 0.027), width = 0.96, side = 1.08, edge = Vector3.new(-0.318, 0, -0.348) },
+	["J294853"] = { volume = .80, side = .48, width = .12, part = .133, nape = .2, edge = Vector3.new(.26, .53, .42) },
+	["J594731"] = { volume = 0.94, side = 0.44, lean = -0.22, edge = Vector3.new(0.238, 0.25, 0.338) },
+	["J1233996"] = { coil = Vector3.new(0.093, 1.69, 0.019), width = 1.06, side = 0.81, edge = Vector3.new(-0.301, -0.007, -0.201) },
+	["J746837"] = { braids = Vector3.new(0.284, 2.5, 0.0085), width = -0.19, side = -0.44, grade = "midTaper" },
+	["J960571"] = { loft = -0.55, side = 0.85, width = 0.51, edge = Vector3.new(-0.101, -0.303, -0.335) },
+	["J927715"] = { loft = -0.38, side = 0.87, width = 0.69, edge = Vector3.new(-0.632, -0.573, -0.682), hair = "1B1818" },
+	["J637632"] = { hair = "93583D", nape = 0.96, side = 0.44 },
+	["J1009730"] = { volume = 0.83, edge = Vector3.new(-0.95, -0.863, -0.783), side = 1.02, width = 0.61 },
+	["J1070983"] = { volume = 0.98, side = 0.92, lean = 0.31, edge = Vector3.new(-1.051, -0.76, -1.118) },
+	["J743122"] = { category = "4", cut = 74, coil = Vector3.new(.088, 1.89, .054), side = .48, grade = "midTaper", width = .87, edge = Vector3.new(-.56, -.18, -.62) },
+	["J814178"] = { volume = 1.08, nape = 1.02, side = 1.09, width = 0.77, edge = Vector3.new(-0.317, -1.27, -1.25), lean = -0.27 },
+	["S140-24"] = { category = "1", cut = 19, crop = false, side = 0.18, width = -0.06, loft = -0.85, edge = Vector3.new(-0.338, -0.487, -0.388) },
+	["J652470"] = { volume = .83, edge = Vector3.new(-.54, -.17, -.68), side = .95, width = .49, curl = .89, lean = .18, nape = .51 },
+	["J627200"] = { braids = Vector3.new(0.323, 0.19, 0.0128), lights = Color3.fromHex("B98C6C"), width = 0.44, side = 0.32, kink = 0.92 },
+	["J794749"] = { volume = 1.12, side = 0.53, width = 0.93, edge = Vector3.new(-0.747, -0.163, -0.431), hair = "241912" },
+	["S137-11"] = { volume = 1.02, width = 0.87, side = 1.07, hair = "513228", lean = -0.39 },
+	["J147043"] = { density = 0.35, hair = "5F4238", edge = Vector3.new(1.074, 0.743, 0.641) },
+	["J988440"] = { loft = -0.74, side = 0.82, width = 0.44, edge = Vector3.new(-0.901, -0.543, -0.751) },
+	["J113712"] = { volume = 0.97, side = 1.06, width = 0.81, edge = Vector3.new(-0.164, -1.107, -0.231), lean = 0.31 },
+	["J181767"] = { coil = Vector3.new(0.069, 1.72, 0.019), width = 0.63, side = 0.77, edge = Vector3.new(-0.05, 0.07, -0.3) },
+	["J1175606"] = { volume = 0.97, side = 0.73, width = 0.48, edge = Vector3.new(-0.84, -0.78, -0.823), hair = "49332B" },
+	["J357233"] = { braids = Vector3.new(.219, .086, .015), inner = 11, perimeter = 19, kink = .27, edge = Vector3.new(.31, .36, .34) },
+	["J531949"] = { density = .71, grade = "highFade", side = -.82, width = -.71, clip = 1.28 },
+	["J743413"] = { coil = Vector3.new(0.102, 1.68, 0.029), width = 0.94, side = 1.1, edge = Vector3.new(-0.991, -0.607, -0.691) },
+	["J530499"] = { loft = -0.1, side = -0.13, width = -0.09, edge = Vector3.new(0.299, 0.337, 0.249), grade = "midFade" },
+	["J386914"] = { volume = 0.91, width = 0.69, side = 1.06, edge = Vector3.new(-1.013, -0.047, -0.696), lean = -0.28 },
+	["J620832"] = { braids = Vector3.new(0.67, 1.32, 0.0175), inner = 12, perimeter = 23, kink = 0.83, width = 0.69, side = 0.79 },
+	["J1129892"] = { braids = Vector3.new(0.362, 0.45, 0.018), inner = 11, perimeter = 21, kink = 0.8, width = 0.36, side = 0.53 },
+}
+local function refine(row, uid)
+	local correction = contours[uid]
+	if not correction then
+		return row
+	end
+	row = row or {}
+	local groom = row.groom or {}
+	if correction.category then
+		-- A new family must not inherit the previous parting, backing,
+		-- highlight pattern or plaits. Preserve only measured scalp guides.
+		groom = { fibre = groom.fibre, forehead = groom.forehead, loft = groom.loft }
+	end
+	for field, value in correction do
+		if field == "hair" or field == "category" or field == "cut" or field == "grade" then
+			row[field] = value
+		elseif field == "section" then
+			local section = table.clone(groom.section)
+			for key, detail in value do
+				section[key] = detail
+			end
+			groom.section = table.freeze(section)
+		else
+			groom[field] = value
+		end
+	end
+	row.groom = groom
+	return row
+end
+for uid, row in corrections do
+	refine(row, uid)
+end
+
+local function original(row, uid)
 	local section = sections[uid]
 	local detail = details[uid]
 	if not section and not detail and uid ~= "J351749" then
@@ -270,6 +406,10 @@ local function comb(row, uid)
 	end
 	row.groom = groom
 	return row
+end
+
+local function comb(row, uid)
+	return refine(original(row, uid), uid)
 end
 
 -- BEGIN PHOTO FITS
