@@ -2,6 +2,19 @@
 
 Simulation de football 11 contre 11 pour Roblox. Vous dirigez tout un onze en passant d’un footballeur à l’autre depuis une caméra télévisée. L’ordinateur anime les autres joueurs. Les 128 clubs fictifs et 16 sélections partagent quatre architectures de stade. Le centre des Rives accueille les entraînements.
 
+## Portraits · 2.74.0
+
+Pour examiner un joueur, ouvrir `build/QA274/Comparatifs.html` sur le poste qui contient les photos. La recherche accepte un nom, un identifiant ou un numéro de portrait. Le sélecteur d’angle synchronise les deux versions Studio. « Par écart » classe les silhouettes les plus éloignées de la référence avant les retouches. « À revoir » montre d’abord les plus fortes baisses mesurées après les retouches. Vérifier ces cas à l’œil, en particulier les cheveux blonds et roux. La mesure porte uniquement sur la surface occupée par les cheveux vus de face.
+
+Pour envoyer les rendus sans les photos, décompresser `build/PLEIN-AXE-Captures.zip` et ouvrir `A-LIRE.html` en conservant les sous-dossiers. Les 166 planches de chaque version suivent le même ordre. Les 54 gros plans comprennent 12 portraits tirés au sort et un témoin.
+
+### Reprendre les retouches
+
+- Garder l’inventaire et les photos hors du dépôt. Les dossiers locaux `QA269`, `QA272` et `QA273` contiennent les sources des comparaisons. Depuis la racine, `scripts/portraits/photo274.py` contrôle les références et reconstitue la base 2.73. `scripts/portraits/coiffures274.py` régénère les six corrections de silhouette dans `HairProfiles.luau` et vérifie les valeurs résolues dans Luau. Les choix artistiques par portrait restent dans `PortraitReview.luau`.
+- `HairSections.luau` et `HairFlow.luau` traitent les boucles, les retours des tempes et la teinte des pointes. Les ondulations longues de `FootballerHair.luau` suivent la raie et les courbes des tempes. Les profils de type `l` avec `waveFrame` utilisent des mèches de devant distinctes. Vérifier séparément le bandeau et les contours d’oreille. Le personnage personnalisable et les sauvegardes ne sont pas modifiés.
+- Dans la galerie locale en mode Play, utiliser `tests/studio-portrait-batches.luau` à 1 920 × 960 avec éclairage neutre. Conserver les couples JPEG et JSON dans `build/QA274`. Pour les effectifs, trois colonnes et huit lignes suivent `build/QA272/cohorte.json`. Pour les gros plans, une colonne et trois lignes suivent `extrait.json`. Le script de capture applique cinq angles par portrait. Les essais de mouvement passent par `tests/studio-portrait-sections.luau`.
+- Avant de remplacer les médias, préparer les références avec `livraison274.baseline()`, lancer `scripts/portraits/bilan274.py` puis `scripts/portraits/livraison274.py` après les trois rotations. Le rapport partiel accepte `--partial`. Les rapports, identifiants et photographies restent locaux.
+
 ## Coiffures · 2.73.0
 
 Pour examiner les portraits, ouvrir `build/QA273/Comparatifs.html` sur le poste qui contient les photos. Le sélecteur change l’angle des deux rendus Studio ensemble. L’ordre reprend les seize premiers reculs de silhouette de `build/QA272/Volumes/priorites.csv`, puis J351749 et le témoin J1004725. Pour partager les captures seules, décompresser `build/PLEIN-AXE-Captures.zip` et ouvrir `A-LIRE.html`.

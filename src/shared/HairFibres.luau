@@ -191,7 +191,7 @@ local function fringe(g, scale, random, uv, center, budget)
 	return count * 8
 end
 
-local function lay(g, scale, seed, fixed, pilot, compact, groom)
+local function lay(g, scale, seed, fixed, pilot, compact, groom, roster)
 	local guides = g.guides or {}
 	-- Keep the direction of the guide under the highlights. A wide,
 	-- randomly tilted translucent strip reads as grey speckle on dark
@@ -250,6 +250,8 @@ local function lay(g, scale, seed, fixed, pilot, compact, groom)
 				continue
 			end
 			local phase = rng:NextNumber(0, 6.283)
+			local tipWidth = if roster then 0.39 + 0.25 * sin(phase * 2.67) else 0
+			local taperAt = 0.56 + 0.15 * cos(phase)
 			local broad = layer == 1 and i % 5 ~= 0
 			local col = if broad then rng:NextInteger(0, 3) else rng:NextInteger(4, 7)
 			local u0 = col / 8
@@ -304,6 +306,12 @@ local function lay(g, scale, seed, fixed, pilot, compact, groom)
 						else 0.88)
 					+ travel * (if pilot then 0.56 elseif compact then 0.38 else 0.79) * standOff
 				local dist = across * (scale * wing * (0.78 + arc * 0.22 - 0.18 * q ^ 4))
+				if roster then
+					-- The strands separate over the last bend, so a group
+					-- of cards never ends in one flat, equally wide fringe.
+					local tipRatio = math.max(0, (q - taperAt) / (1 - taperAt))
+					dist *= 1 - tipWidth * tipRatio * tipRatio
+				end
 				local tone = mid.shade
 				local k = gloss + 0.055 * cos(phase + q * 6) - 0.25 * (1 - q) ^ 3
 				if typeof(tone) == "Color3" then
@@ -352,7 +360,8 @@ function Fibres.finish(g, traits, scale, style, distant)
 				or (style >= 17 and style <= 32)
 				or (style >= 57 and style <= 65)
 				or (traits and traits.flow and traits.flow.crop),
-			if fit and fit.grade and not fit.direct and not fit.pilot and not traits.pilot267 then fit else nil
+			if fit and fit.grade and not fit.direct and not fit.pilot and not traits.pilot267 then fit else nil,
+			traits and traits.sections and not traits.pilot267 and not traits.tune
 		)
 	end
 	local t = traits and traits.tune

@@ -43,6 +43,13 @@ function Sections.surface(d, traits, roots, skull)
 			+ normal * body
 			+ v(-d.drift * 0.21, loft * (0.52 + 0.48 * sin(r)), -front * 0.014) * ridge * root * cos(r)
 		pos += v(0, (loft - d.swell * 0.46) * sin(r) * root, -0.01 * front * root * cos(r))
+		if d.flare then
+			-- Broaden the temple and its root support together. This arc
+			-- returns into the head at the ear and at the crown.
+			local ripple = sin(8 * a + 2.7 * sin(7 * t)) * cos(12 * t + a)
+			local fan = d.flare * sin(a) * sin(pi * t) * (1 + .21 * ripple)
+			pos += v(fan, -.4 * math.abs(fan) + .014 * ripple * root * cos(r), 0)
+		end
 		local shade = 11
 			+ 5.2 * root
 			+ (2.8 * rough + (if curl then 3.9 else 1.45) * grain) * cos(r)
@@ -58,54 +65,60 @@ local function ringlets(d, surface, emit, far, seed)
 	local count = if far then 49 else 138
 	for i = 1, count do
 		local phase = i * 5.437 + seed
-		local a = i * 2.39996 + 0.11 * cos(phase)
-		local t = 0.08 + 0.86 * ((i * 0.39149 + 0.065 * cos(phase)) % 1)
+		-- Distribute roots over the crown. Each small patch shares a
+		-- growth direction, but not a common radius or winding period.
+		local a = i * 2.39996 + 0.15 * cos(phase)
+		local t = 0.08 + 0.84 * ((i * 0.39149 + 0.065 * cos(phase)) % 1)
 		local h, _, normal = surface(a, t)
 		local across = v(cos(a), 0, sin(a))
 		local along = across:Cross(normal).Unit
 		local support = ease((h.Y - 0.112) / 0.172)
 		local radius = d.radius * (0.61 + 0.28 * support + 0.21 * sin(phase)) * (0.48 + 0.52 * support)
-		local turn = if cos(phase * 4) > 0 then -1 else 1
+		local bedding = sin(3 * a + seed + t * 5) * 0.72 + 0.32 * cos(phase)
+		local turn = if bedding > 0 then -1 else 1
+		local rotation = 3.8 + 3.75 * abs(sin(phase * 2.73))
+		local fall = (d.cascade or 0) * ease((0.55 - cos(a)) * 2) * (1 - ease(t * 2.1))
+		local skew = sin(phase * 1.65)
 		local path = {}
 		for j = 0, 15 do
 			local f = j / 15
-			local angle = phase + turn * f * (6.2 + 2.9 * sin(phase * 2.7))
+			local angle = phase + turn * (rotation * f + 0.56 * sin(5 * f + phase) * f)
 			local arc = sin(f * (2.61 + 0.31 * sin(phase)))
 			local width = radius * ease(f * 6) * (0.92 + 0.19 * cos(f * 8 + phase))
-			local skew = sin(phase * 1.65)
-			local offset = across * (width * (cos(angle) + 0.71 * skew * f))
-				+ along * (width * (sin(angle) * (0.9 + 0.28 * skew) + 0.63 * f))
+			local offset = across * (width * (cos(angle) + 1.04 * bedding * f))
+				+ along * (width * (sin(angle) * (0.56 + 0.28 * skew) + (0.62 + 0.42 * skew) * f))
 			path[j + 1] = h
 				+ normal * (-0.017 + arc * (0.017 + radius * 1.13))
 				+ offset
-				- v(d.drift * radius * f, (0.017 + 0.026 * sin(phase)) * f * f * support, 0)
+				- v(d.drift * radius * f, (0.013 + 0.024 * sin(phase)) * f * f * support + fall * f, 0)
 		end
-		emit(path, if far then 0.036 else 0.0105 + 0.003 * sin(phase), i % 4 == 0)
+		emit(path, if far then 0.035 else 0.0092 + 0.0032 * sin(phase), i % 4 == 0)
 	end
 	-- A second row rolls forward over the hairline, with a different
 	-- length on each side. Gaps here reveal roots, not an empty shell.
 	local n = if far then 10 else 21
 	for i = 1, n do
 		local q = (2 * i - 1) / n - 1
-		local a = 0.98 * q
 		local phase = seed * 5.6 + 3.99 * i
+		local a = 1.02 * q + 0.074 * sin(phase * 2.24)
 		local h = surface(a, 0.149 + 0.077 * cos(phase))
 		local front = v(sin(a), 0, -cos(a))
 		local right = v(cos(a), 0, sin(a))
 		local r = d.radius * (0.86 + 0.25 * sin(phase))
-		local drop = d.fall * (0.94 + 0.38 * cos(phase * 2.6))
+		local notch = if d.opening then math.exp(-((q + d.opening * 4) ^ 2) * 9) else 0
+		local drop = d.fall * (0.95 + 0.35 * cos(phase * 2.6) - 0.58 * notch)
 		local path = {}
 		for j = 0, 15 do
 			local f = j / 15
 			local angle = (if sin(phase) > 0 then 1 else -1)
-				* ((5.36 + 1.21 * cos(phase * 2.7)) * f + 1.98 * cos(phase))
+				* ((4.28 + 1.64 * cos(phase * 2.7)) * f + 1.98 * cos(phase) + 0.43 * f * sin(6 * f + phase))
 			local out = ease(f * 3.1)
 			path[j + 1] = h
 				+ front * (-0.021 + out * (0.049 + 0.008 * cos(phase) + 0.023 * sin(pi * f)))
-				+ right * (r * sin(angle) * out)
-				+ v(0, (r * cos(angle) - drop) * out - 0.033 * f, 0)
+				+ right * (r * (sin(angle) + f * (q * .62 + .65 * cos(phase))) * out)
+				+ v(0, (r * cos(angle) * (.63 + .20 * sin(phase)) - drop) * out - 0.026 * f, 0)
 		end
-		emit(path, if far then 0.028 else 0.0075, i % 2 == 0)
+		emit(path, if far then 0.026 else 0.0072 + 0.0019 * sin(phase), i % 2 == 0)
 	end
 end
 
@@ -221,7 +234,7 @@ local function waves(d, surface, emit, far, seed)
 						-0.015 * arc + 0.054 * t * t * q
 					)
 			end
-			emit(path, if far then 0.039 else 0.026 + 0.006 * sin(phase), i % 3 == 0)
+			emit(path, if far then 0.037 else (if shag or curly then 0.018 else 0.023) + 0.006 * sin(phase), i % 3 == 0)
 		end
 	end
 	-- Detached ends crossing the part on the fringe only.
@@ -257,7 +270,7 @@ local function waves(d, surface, emit, far, seed)
 				)
 		end
 		if shag or abs(q) > 0.21 or d.fringe == "side" then
-			emit(path, if far then 0.033 elseif shag then 0.039 else 0.015, i % 3 == 0)
+			emit(path, if far then 0.032 elseif shag then 0.021 + 0.006 * sin(phase) else 0.012, i % 3 == 0)
 		end
 	end
 end
@@ -352,7 +365,7 @@ local function fringe(d, emit, far)
 				path[#path + 1] = v(-curve[j], curve[j + 1], -curve[j + 2]) * 0.001
 					+ v(delta * sin(4 * j + k), delta * cos(j + k), delta)
 			end
-			emit(path, if k == 1 then 0.018 elseif k < 4 then 0.008 else 0.003, false)
+			emit(path, if k == 1 then 0.011 elseif k < 4 then 0.0045 else 0.002, false)
 		end
 	end
 end
@@ -360,20 +373,33 @@ end
 local function sides(d, surface, emit, far, seed)
 	local n = if far then 21 elseif d.form == "ringlets" then 12 else 41
 	local shag = d.fringe == "shag"
+	local curled = d.form == "ringlets"
 	for i = 1, n do
 		local phase = i * 3.59 + seed
 		local a = 1.04 + (i - 0.5) / n * (2 * pi - 2.08)
 		local sign = if a < pi then 1 else -1
 		local height = 0.67 + 0.24 * cos(phase)
-		local drop = if shag then (0.149 + 0.035 * sin(phase)) * ease((0.4 - cos(a)) / 0.67) else 0.0
+		local drop = if shag then (0.132 + 0.031 * sin(phase)) * ease((0.4 - cos(a)) / 0.67)
+			else (d.cascade or 0) * ease((0.49 - cos(a)) / 0.67)
 		local path = {}
 		for j = 0, 10 do
 			local t = j * 0.1
 			local u = a - sign * (0.32 + 0.2 * d.bias) * (1 - t) + 0.058 * sin(6 * t + phase)
 			local at = if shag then 0.006 + height * (1 - ease(t * 1.34)) else 0.031 + height * (1 - t)
+			-- A straight guide from crown to ear draws a bright pinstripe
+			-- across the curls. Keep the return local to the temple or nape.
+			local roll = phase + (6.2 + 1.8 * cos(phase)) * t
+			if curled then
+				u = a + .15 * sin(roll) * sign
+				at = (.28 + .076 * cos(phase)) * (1 - t) + .038 + .041 * cos(roll)
+				drop = (d.cascade or 0) * ease((.31 - cos(a)) / .74) * (.71 + .23 * cos(phase))
+			end
 			local h, _, normal = surface(u, at)
 			local wave = sin(10 * t + phase) * (if shag then 0.035 else 0.006)
 			local spread = 0.009 + 0.007 * sin(phase) + d.swell * 0.26 + wave
+			if curled then
+				spread = .019 + .014 * sin(roll + .7)
+			end
 			local tip = ease((t - 0.49) / 0.51)
 			path[j + 1] = h
 				+ normal * (-0.014 + 0.018 * ease(6 * t) + spread * sin(pi * t))
@@ -386,7 +412,7 @@ local function sides(d, surface, emit, far, seed)
 		-- A ribbon seen edge-on at the ear can look like disconnected
 		-- triangles. Close the exposed returns only, keeping the back light.
 		local wrap = shag and not far and cos(a) > -0.37
-		emit(path, if far then 0.037 elseif shag then 0.032 else 0.018, i % 4 == 0, wrap)
+		emit(path, if far then 0.037 elseif shag then 0.022 else 0.015, i % 4 == 0, wrap)
 	end
 end
 
@@ -458,8 +484,8 @@ function Sections.tail(base, lock, far, seed, g, point)
 		for j = 0, cols - 1 do
 			local a = j * 2 * pi / cols
 			local twist = sin(11 * a + 5 * lat) * cos(8 * lat - 3 * a)
-			local r = cos(lat) * (0.174 + 0.012 * twist + 0.008 * sin(6 * a))
-			local center = base + v(-0.049, -0.038 + 0.166 * sin(lat), 0.126 - 0.035 * sin(lat))
+			local r = cos(lat) * (0.208 + 0.017 * twist + 0.012 * sin(6 * a))
+			local center = base + v(-0.092, -0.046 + 0.194 * sin(lat), 0.137 - 0.035 * sin(lat))
 			local pos = center + v(r * sin(a), 0.009 * twist * cos(lat), -r * cos(a) * 0.74)
 			ring[j + 1] = point(pos, 14 + 2.3 * twist, 0.14 + 0.72 * j / cols, i / rows)
 		end
@@ -474,21 +500,21 @@ function Sections.tail(base, lock, far, seed, g, point)
 	local n = if far then 13 else 63
 	for i = 1, n do
 		local a = i * 2.39996 + seed
-		local r = 0.084 + 0.148 * ((i * 0.42814) % 1) ^ 0.61
+		local r = 0.096 + 0.137 * ((i * 0.42814) % 1) ^ 0.61
 		local path = {}
 		for j = 0, 15 do
 			local t = j / 15
 			local spread = r * ease(t * 1.72)
-			local turn = t * 15 + a
-			local w = 0.032 * sin(t * 2.55)
+			local turn = t * (11.4 + 3.1 * cos(2.7 * a)) + a + 0.57 * sin(6 * t + a)
+			local w = (0.029 + 0.009 * cos(a)) * sin(t * 2.55)
 			path[j + 1] = base
 				+ v(
-					spread * cos(a) + w * sin(turn) - 0.069 * ease(t * 2.35),
-					-0.012 + spread * sin(a) - 0.122 * t * t + w * cos(turn),
+					spread * cos(a) + w * sin(turn) - 0.101 * ease(t * 2.35),
+					-0.012 + spread * sin(a) - 0.123 * t * t + w * cos(turn),
 					0.002 + t * (0.215 + 0.053 * cos(a)) + 0.019 * sin(turn)
 				)
 		end
-		lock(path, if far then 0.039 else 0.022, 0, 17 + 1.9 * sin(a), false)
+		lock(path, if far then 0.038 else 0.014 + 0.004 * sin(a), 0, 17 + 1.9 * sin(a), false)
 	end
 end
 return table.freeze(Sections)

@@ -61,9 +61,64 @@ local corrections = {
 -- left-to-right order. Heights and radii are in unwarped head coordinates.
 -- A zero drift is intentional on the open, centre-parted cuts.
 local sections = {
+	J372267 = {
+		form = "ringlets", root = "654330", light = "BE9063", grade = "midTaper",
+		height = .023, swell = .019, radius = .019, fall = .034, bias = .08, drift = -.05,
+		edge = Vector3.new(.23, .15, .12), glaze = .66,
+	},
+	J814446 = {
+		form = "ringlets", root = "161212", light = "594136", grade = "classic",
+		height = .065, swell = .064, radius = .047, fall = .092, bias = -.24, drift = .035,
+		edge = Vector3.new(-.18, .45, -.46), glaze = .66, cascade = .125, opening = -.014, flare = .082,
+	},
+	["S044-12"] = {
+		form = "ringlets", root = "30201A", light = "785641", grade = "lowTaper",
+		height = .064, swell = .068, radius = .042, fall = .09, bias = -.09, drift = -.012,
+		edge = Vector3.new(-.11, -.23, -.07), glaze = .60, cascade = .018, flare = .066,
+	},
+	J1058514 = {
+		form = "ringlets", root = "2E2019", light = "EBC48A", grade = "classic", frostedTips = true,
+		height = .068, swell = .064, radius = .037, fall = .071, bias = .18, drift = .042,
+		edge = Vector3.new(-.07, .06, -.15), glaze = .98, cascade = .078, flare = .086,
+	},
+	J1187629 = {
+		form = "ringlets", root = "533727", light = "D1A377", grade = "lowTaper",
+		height = .041, swell = .046, radius = .037, fall = .104, bias = .11, drift = -.07,
+		edge = Vector3.new(-.33, -.38, -.2), glaze = .84, flare = .034,
+	},
+	J1076671 = {
+		form = "ringlets", root = "65432C", light = "CC8D53", grade = "lowTaper",
+		height = .054, swell = .037, radius = .039, fall = .049, bias = -.32, drift = -.05,
+		edge = Vector3.new(-.10, .25, .02), glaze = .79, opening = .061, flare = .015,
+	},
+	J1443488 = {
+		form = "waves", root = "5B3F29", light = "E5C697", grade = "classic",
+		height = .027, swell = .033, part = -.027, fall = .081, bias = -.12, drift = .038,
+		edge = Vector3.new(-.27, .14, -.13), glaze = .97, fringe = "split",
+	},
+	J834491 = {
+		form = "crop", root = "201815", light = "6F4A35", grade = "lowFade",
+		height = .063, swell = .043, radius = .033, fall = .103, bias = -.13, drift = .015,
+		edge = Vector3.new(-.28, -.5, -.43), glaze = .42,
+	},
+	J1146757 = {
+		form = "sweep", root = "171315", light = "45322B", grade = "midFade",
+		height = .014, swell = .006, part = .12, fall = .008, bias = .14, drift = -.07,
+		edge = Vector3.new(.27, .11, .13), glaze = .43,
+	},
+	J159088 = {
+		form = "crop", root = "614935", light = "D7B282", grade = "midFade",
+		height = .036, swell = .013, radius = .025, fall = .022, bias = -.17, drift = -.08,
+		edge = Vector3.new(.16, .21, .22), glaze = .83, fringe = "spikes",
+	},
+	J188907 = {
+		form = "waves", root = "191419", light = "54413A", grade = "midFade",
+		height = .011, swell = .008, part = .056, fall = .092, bias = -.10, drift = -.022,
+		edge = Vector3.new(-.24, .26, -.21), glaze = .41, fringe = "side",
+	},
 	["S044-13"] = {
 		form = "ringlets", root = "543C26", light = "B7824A", grade = "lowTaper",
-		height = .058, swell = .066, radius = .045, fall = .079, bias = -.12, drift = -.09,
+		height = .064, swell = .058, radius = .038, fall = .064, bias = -.12, drift = -.09,
 		edge = Vector3.new(.07, -.15, .16), glaze = .72, fringe = "loops",
 	},
 	J764859 = {
@@ -103,7 +158,7 @@ local sections = {
 	},
 	J1005835 = {
 		form = "ringlets", root = "4E2F20", light = "A8643C", grade = "midFade",
-		height = .076, swell = .079, radius = .043, fall = .053, bias = .37, drift = .07,
+		height = .059, swell = .068, radius = .038, fall = .040, bias = .37, drift = .07,
 		edge = Vector3.new(.13, -.09, .11), glaze = .61,
 	},
 	J570597 = {
@@ -113,7 +168,7 @@ local sections = {
 	},
 	J1346738 = {
 		form = "waves", root = "61452A", light = "C09454", grade = "classic",
-		height = .049, swell = .051, part = -.014, fall = .041, bias = .20, drift = .015,
+		height = .036, swell = .039, part = -.014, fall = .037, bias = .20, drift = .015,
 		edge = Vector3.new(.28, .52, .31), glaze = .82, fringe = "wings",
 	},
 	J390379 = {
@@ -123,7 +178,7 @@ local sections = {
 	},
 	J999127 = {
 		form = "waves", root = "392017", light = "966045", grade = "classic",
-		height = .059, swell = .049, part = -.012, fall = .128, bias = .21, drift = .044,
+		height = .047, swell = .039, part = -.012, fall = .119, bias = .21, drift = .044,
 		edge = Vector3.new(-.35, -.57, -.31), glaze = .64, fringe = "shag",
 	},
 	J1063787 = {
@@ -146,17 +201,69 @@ for _, section in sections do
 	table.freeze(section)
 end
 
+local details = {
+	J530851 = { braids=Vector3.new(.62, .53, .032), facePlaits=true },
+	J648779 = { braids=Vector3.new(.236, .092, .0205), kink=.55 },
+	J552467 = { braids=Vector3.new(.34, .125, .020), kink=.55 },
+	J560725 = { braids=Vector3.new(.596, 1.17, .0132) },
+	J1390649 = { growth="free", braids=Vector3.new(.555, .89, .014), perimeter=22, inner=12,
+		kink=.48, phase=1.81, loft=.17, curl=.54, lights=Color3.fromHex("BC8F56"), dipEnds=.78 },
+	J184892 = { bandLift=.022, bandWidth=.47 },
+	-- Length of the front wave, bend at the temple and part offset, in head space.
+	J1310402 = { waveFrame=Vector3.new(.115,.028,-.024), curl=.98 },
+	J1405641 = { waveFrame=Vector3.new(.071,.014,.026), curl=.82 },
+	J489935 = { waveFrame=Vector3.new(.226,.045,.009), curl=.87 },
+	["S044-09"] = { waveFrame=Vector3.new(.167,.037,.054), curl=.39 },
+	J996140 = { bandWidth=2.22, bandLift=.006, braids=Vector3.new(.44, 1.12, .017) },
+	J1002283 = { volume=.89, rollLift=.013, part=.009, drape=Vector3.new(.202,.026,.008), width=.48, mantle=.021 },
+	J318219 = { volume=.85, part=.025, growth="comb", rollLift=.016, width=.33,
+		backFlow=.253, mantle=.016, mirror=false, sweepFall=.102 },
+	J474249 = { volume=.93, part=-.011, width=.54, growth="comb", edge=Vector3.new(.13,.41,.17),
+		sweepFall=.129, backFlow=.31, sweepTexture=.038, rollLift=.012, recede=.024 },
+	J360520 = { volume=.87, width=.27, part=-.041, rollLift=.025, growth="comb", mirror=false, backFlow=.104, sweepFall=.064 },
+	["S139-03"] = { volume=.94, part=.01, rollLift=.008, growth="comb", edge=Vector3.new(.66,.83,.62),
+		backFlow=.221, mantle=.026, sweepFall=.084 },
+	J349599 = { width=-.52, loft=.11, side=-.7, grade="highFade", crown=Vector3.new(-.81,.61,-.87) },
+	J634692 = { width=-.21, side=-.43, loft=-.91, grade="midTaper" },
+	J409106 = { width=-.45, side=-.62, loft=-.75, grade="highFade" },
+	J635807 = { width=-.14, side=-.32, loft=-.36, grade="midTaper" },
+	J413859 = { volume=.98, width=.39, mantle=.018, drape=Vector3.new(.261,.02,.018) },
+	J391004 = { volume=1.02, rollLift=.026, part=.118, growth="comb", mirror=true, sweepFall=.054 },
+	J273054 = { volume=.9, part=.114, growth="comb", rollLift=.031, mirror=true, sweepFall=.061 },
+	J207854 = { volume=.91, part=-.049, mirror=false, rollLift=.012, edge=Vector3.new(-.26,.15,.13) },
+}
 local function comb(row, uid)
 	local section = sections[uid]
-	if not section and uid ~= "J351749" then
+	local detail = details[uid]
+	if not section and not detail and uid ~= "J351749" then
 		return row
 	end
 	row = row or {}
 	local groom = row.groom or {}
+	if detail then
+		for k, value in detail do
+			if k == "grade" then
+				row.grade = value
+			else
+				groom[k] = value
+			end
+		end
+		row.groom = groom
+		return row
+	end
 	if section then
 		row.hair, row.grade = section.root, section.grade
+		if uid == "J1146757" or uid == "J159088" then
+			row.category, row.cut = "7", 34
+			groom = { kind = 3, nape = .08, volume = .81, growth = "comb" }
+		end
+		-- An explicit section replaces the swept fringe and its backing.
+		groom.fullness, groom.rollLift, groom.drape = nil, nil, nil
 		groom.section, groom.edge, groom.crop = section, section.edge, false
 		groom.lights, groom.glaze = Color3.fromHex(section.light), section.glaze
+		if uid == "J1443488" then
+			groom.crownTint = true
+		end
 		groom.part, groom.mirror, groom.lean = section.part or 0, false, 0
 	else
 		groom.looseTail = true
@@ -422,7 +529,7 @@ local hand = {
 	["J1382160"]={category="f",cut=46,grade="classic",groom={comb=-0.23,drape=Vector3.new(0.16,0.023,0.011),edge=Vector3.new(-0.38,-0.74,-0.7),kind=5,mantle=0.022,nape=0.87,side=0.71,tail=0.66,tip=0.095,volume=1.09,width=0.65},hair="161414"},
 	["J138260"]={category="m",cut=49,form={beard=4,stache=1},grade="classic",groom={curl=0.42,edge=Vector3.new(-0.54,-0.22,-0.69),kind=1,nape=0.51,part=-0.014,side=0.58,tail=0.22,volume=0.99,width=0.59},hair="171518",study={arch=2,beard=4,cheekDensity=0.08,chinDensity=0.91,ink="1E171A",iris="2E1F14",join=0,lengthBeard=0.002,level=0,rouge=0,shadow=0.39,skin="D4A490",soft=0,soul=0.03,stache=1,tuft=true,weight=95,whisker="242020"}},
 	["J1384266"]={category="f",cut=46,form={beard=1,stache=1},grade="lowFade",groom={nape=0.16,tip=0.06,volume=0.89},hair="21191B",study={beard=1,cheekDensity=1,chinDensity=1,ink="403333",iris="5A4029",join=0,lengthBeard=0.0,rouge=1,shadow=0.0,soft=0.0,soul=0,stache=1,tuft=false,weight=103,whisker="473A3A",width=1}},
-	["J1390649"]={category="t",cut=99,form={beard=4,stache=2},grade="classic",groom={side=0.49,tail=0.98},hair="251C1B",study={beard=4,cheekDensity=1,chinDensity=0.75,ink="271E1B",iris="39251B",join=0,lengthBeard=0.0021,rouge=1,shadow=0.23,soft=0.34,soul=0.06,stache=2,tuft=true,weight=106,whisker="2A211E",width=0.91}},
+	["J1390649"]={category="t",cut=99,form={beard=4,stache=2},grade="classic",groom={side=0.49,tail=0.98},hair="191619",study={skin="624031",beard=4,cheekDensity=1,chinDensity=0.75,ink="271E1B",iris="39251B",join=0,lengthBeard=0.0021,rouge=1,shadow=0.23,soft=0.34,soul=0.06,stache=2,tuft=true,weight=106,whisker="2A211E",width=0.91}},
 	["J139503"]={category="b",cut=13,form={beard=3,stache=1},grade="classic",groom={clip=0.59,density=0.28,growth="shave"},hair="251A16",study={beard=3,cheekDensity=1,chinDensity=1.16,ink="1F1A15",iris="39251B",join=0,lengthBeard=0.018,rouge=0,shadow=0.92,soft=0.0,soul=0,stache=1,tuft=false,weight=105,whisker="211919",width=1}},
 	["J1397296"]={category="t",cut=99,form={beard=1,stache=2},grade="classic",groom={braids=Vector3.new(0.434,0.97,0.014),edge=Vector3.new(0.36,0.49,0.26),growth="free",inner=11,kink=0.47,perimeter=21,side=0.18,tail=0.47,width=0.32},hair="161319",study={beard=1,cheekDensity=1,chinDensity=1,ink="32251E",iris="5A4029",join=0,lengthBeard=0.0,rouge=1,shadow=0.0,soft=0.63,soul=0,stache=2,tuft=false,weight=103,whisker="402F26",width=1}},
 	["J1397715"]={category="m",cut=49,grade="classic",groom={edge=Vector3.new(0.11,0.24,0.14),kind=1,nape=0.38,part=0.027,side=0.11,volume=0.91,width=0.24},hair="211C1E"},

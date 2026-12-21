@@ -431,6 +431,14 @@ local function curlSurface(family, k, fit, distant)
 		angle += fit.fibre.Y * 0.35
 	end
 	local frequency = (if tight then 26 elseif full then 14 else 19) * (1 + density * 0.19)
+	-- A high fade with a narrow crown can be taller in the middle than on
+	-- either side. Use the measured valley on each side, even on a coil
+	-- profile whose centre height was supplied separately.
+	local crest = if fit and fit.grade == "highFade" and not tight
+		then smooth(-width * 1.15) * smooth(fullness - (fit.crown.X + fit.crown.Z) * 0.5)
+		else 0
+	local loose = if full then 1 elseif tight then 0 else 0.53
+	local spreadSide = loose * smooth(sides * 1.5) * smooth(width * 1.8)
 	return function(p, a, y, line, fade)
 		local front = math.max(0, cos(a))
 		local delta = y - line
@@ -451,7 +459,11 @@ local function curlSurface(family, k, fit, distant)
 		local q = p * frequency
 		local wave = math.noise(q.X + seed, q.Y, q.Z)
 		local tuft = math.noise(q.X * 0.48, q.Y * 0.48, q.Z * 0.48 + seed)
-		local relief = spread * (0.85 * tuft + (if distant then 0.27 else 0.86) * wave)
+		-- Break the spherical edge into clusters at both distances. The
+		-- same field lies under the short filaments and their shadow.
+		local crown = smooth((y - 0.14) * 4.1)
+		local cluster = tuft * (1 + loose * 0.45) + 0.27 * (math.abs(wave) - 0.22)
+		local relief = spread * (0.96 * cluster + (if distant then 0.23 else 0.76) * wave)
 		local length = flank + (top - flank) * lift + bias + relief
 		if fit and fit.coil then
 			-- Soften the transition from cropped temple to crown. Direction
@@ -459,12 +471,15 @@ local function curlSurface(family, k, fit, distant)
 			local volume = fit.coil
 			length = flank
 				+ (volume.X - flank) * lift
-				+ bias * 0.45
+				+ bias * 0.75
 				+ relief * volume.Y * (if tight then 1.31 else 1.11)
 				+ volume.Z * front * (1 - lift) * weight
 		end
+		length += spreadSide * (1 - lift) * 0.021
+			+ crest * crown * (0.071 * gauss((x - angle * 0.11) / 0.37) - 0.018)
 		local support = (if distant then 0.009 else 0.004) * emergence - 0.005 * (1 - emergence)
 		local shape = p + normal * (support + weight * math.max(0, length))
+		shape += v(0, spreadSide * weight * (0.025 * crown - 0.018 * (1 - crown)), 0)
 		local shade = 0.65 + weight * (0.07 + 0.28 * tuft + 0.29 * wave)
 		if fit and fit.coil then
 			-- A raised cluster catches the light on its upper surface.
@@ -481,6 +496,8 @@ local function curlTips(g, scale, surface, family, k, fit)
 	local count = if fit and fit.growth == "locks" then 171 elseif family == 6 then 305 else 282
 	local phase0 = k + (if fit then fit.phase else 0)
 	local base = if family == 6 then 0.008 elseif family == 8 then 0.017 else 0.012
+	local texture = if fit then math.clamp(fit.curl, -1, 1) else 0
+	local loft = if fit and fit.fibre then fit.loft else 0
 	for i = 1, count do
 		local seed = i * 12.945 + phase0
 		local a = i * 2.399963 + phase0
@@ -492,8 +509,13 @@ local function curlTips(g, scale, surface, family, k, fit)
 		local across = up:Cross(v(sin(a), -1, -cos(a))).Unit
 		local side = across * cos(seed) + across:Cross(up) * sin(seed)
 		local orthogonal = side:Cross(up)
-		local radius = base * (1 + 0.32 * sin(seed * 4.93)) * weight
-		local turn = 3.9 + 1.06 * cos(seed * 2.7)
+		-- Nearby pairs follow the same lay. Ellipse, pitch and which end
+		-- emerges higher vary from tuft to tuft, not from vertex to vertex.
+		local tuft = math.noise(10 * p.X, 10 * p.Y + phase0, 10 * p.Z)
+		local radius = base * (1 + 0.25 * sin(seed * 4.93) + 0.32 * tuft + 0.08 * loft) * weight
+		local turn = 3.84 + 0.79 * cos(seed * 2.7) + 0.62 * texture + 0.49 * tuft
+		local extension = 0.75 + 0.20 * sin(seed * 1.74)
+		local lift = 1.96 + 0.21 * sin(seed * 3.61) + 0.25 * tuft + 0.14 * loft
 		-- Dyed curls share their dark roots. Select a lock once so its
 		-- companion strand follows the same colour, even in motion.
 		local highlight = fit and fit.lights and u > 0.19 and (i * 0.618 + phase0) % 1 < (fit.scatter or 0)
@@ -504,19 +526,21 @@ local function curlTips(g, scale, surface, family, k, fit)
 		local forelock = fit and fit.coil and math.max(0, cos(a)) ^ 3 * smooth((0.59 - u) / 0.27) or 0
 		if fit and fit.coil then
 			radius *= 1.21 + forelock * (0.55 + 0.28 * sin(i)) + 0.14 * cos(seed)
-			turn += 1.35 * forelock
+			turn += 1.04 * forelock
 		end
+		local bend = side * (0.63 * tuft + 0.19 * cos(seed * 7.5)) + orthogonal * (0.39 * sin(seed))
 		for thread = 0, 1 do
 			local track = if thread == 0 then {} else nil
 			local prev
 			for j = 0, 5 do
 				local t = j / 5
 				local arch = sin(t * math.pi)
-				local phase = t * turn + thread * 0.42
-				local axis = side * cos(phase) + orthogonal * sin(phase)
+				local phase = t * turn + thread * 0.34 + 0.22 * arch * cos(seed)
+				local axis = side * cos(phase) + orthogonal * (extension * sin(phase))
 				local point = p
-					+ axis * (radius * (0.87 + thread * 0.49))
-					+ up * (radius * ((1.85 - thread * 0.33) * arch - 0.83))
+					+ axis * (radius * (0.77 + thread * 0.32 + t * 0.18))
+					+ bend * (radius * arch)
+					+ up * (radius * ((lift - thread * 0.21 + (t - 0.5) * sin(seed)) * arch - 0.77))
 				if forelock > 0 then
 					point += v(0.39 * sin(seed), -2.13, -0.32) * (radius * arch * forelock)
 				end
@@ -708,12 +732,26 @@ local function hangingBraids(g, scale, distant, fit, envelope)
 		local stagger = 0.045 * cos(i * 5 + seed) + 0.028 * sin(i * 2.71)
 		local fall = length * (1 - 0.47 * math.max(0, cos(a))) + stagger
 		local spread = 0.031 + 0.023 * sin(a) ^ 2 + 0.017 * cos(a * 11 + seed)
-		local thickness = radius * (1 + 0.11 * sin(i * 31.4 + seed))
+		if fit.facePlaits then
+			-- The two shorter front plaits end just above the cheeks.
+			-- Leave the longer pair behind the ears clear of the collar.
+			local front = i == 0 or i == count - 1
+			fall = if front then anchor.Y + .042 + .014 * sin(seed + i) else .62
+			spread = if front then .043 else .068
+		end
+		-- 31.4 radians was almost exactly five full turns. Use a
+		-- distinct phase per braid and stagger the pitch of each weave.
+		local thickness = radius * (1 + 0.14 * sin(i * 2.397 + seed))
+		local pitch = 38 + 4 * sin(5.3 * i + seed)
+		local narrow = 0.63 + 0.11 * cos(2.69 * i + seed)
 		for side = if distant then 0 else -1, 1, 2 do
 			strand(g, scale, if distant then 6 else 25, function(t)
 				local release = smooth(t * 3.3)
-				local phase = 43 * t + 5.32 * i + seed + 0.38 * sin(11 * t + i)
+				local phase = pitch * t + 5.32 * i + seed + 0.38 * sin(11 * t + i)
 				local sweep = a + 0.09 * t * sin(i * 3.71) + 0.058 * t * sin(9 * t + i)
+				if fit.facePlaits then
+					sweep = a + sin(a) * (.145 * release + .047 * sin(6.7 * t + i))
+				end
 				local radial = v(sin(sweep), 0, -cos(sweep))
 				local cross = v(radial.Z, 0, -radial.X)
 				local root = if t < 0.31 then envelope(a, depth + 0.28 * (1 - release)) else anchor
@@ -722,7 +760,7 @@ local function hangingBraids(g, scale, distant, fit, envelope)
 				local position = root
 					+ radial * (bend - 0.012 * (1 - release))
 					- v(0, math.min(0.33 + anchor.Y, drop * fall), 0)
-				local twist = thickness * (1 - 0.80 * smooth((t - 0.74) / 0.26))
+				local twist = thickness * (1 - 0.32 * smooth((t - narrow) / (1 - narrow)) - 0.46 * t ^ 12)
 				return position + (radial * cos(phase) + cross * sin(phase)) * (side * twist * 0.49),
 					twist * (if distant then 1.21 else 0.76),
 					0.94
@@ -795,7 +833,7 @@ local function gatheredLocks(g, scale, distant, fit, envelope)
 			local back = 0.043 + fall * (-0.028 - 0.089 * lane * lane + 0.035 * sin(phase))
 			local offset = v(spread * lane + sway, 0.029 * cos(phase) - fall * drop, back + sway)
 			local p = base + offset * pull + v(0, 0, 0.015 * sin(math.pi * pull) - 0.007 * (1 - pull))
-			local endWeight = 1 - 0.66 * smooth((t - 0.943) / 0.057)
+			local endWeight = 1 - 0.27 * smooth((t - 0.68 - 0.085 * sin(phase)) / 0.26) - 0.45 * t ^ 15
 			local pigment
 			if fit.lights and g.ink then
 				local falloff = smooth((fall - 0.48 - 0.19 * cos(phase)) / 0.35)
@@ -828,16 +866,23 @@ local function looseLocks(g, scale, distant, fit, envelope)
 			base.Y + 0.375 + 0.055 * sin(3.12 * phase),
 			length * (1 + 0.25 * sin(phase) + 0.084 * cos(5 * phase)) * (if inner then 0.69 else 1)
 		)
-		local width = radius * (1 + 0.14 * cos(phase)) * (if distant then 1.16 else 1)
+		local texture = math.clamp((fit.curl + 0.3) / 1.3, 0, 1)
+		local spring = (if dyed then 0.45 else 0.84) * texture
+		local width = radius * (1 + 0.18 * cos(phase) + 0.13 * spring) * (if distant then 1.16 else 1)
+		local travel = 8.6 + 2.5 * sin(phase * 2.3) + texture * 3.6
+		local unwind = 0.69 + 0.10 * cos(phase * 1.5)
+		-- Preserve face framing. A strand above an eye catches on
+		-- the brow, those outside the temples continue down freely.
+		drop *= 1 - spring * 0.24 * smooth((front - 0.58) / 0.42)
 		local bleach = 0.38 + 0.14 * sin(phase * 3)
 		strand(g, scale, if distant then 7 else 17, function(t)
 			local release = smooth((t - 0.29) / 0.38)
 			local q = endAngle + (0.25 * sin(phase + 2.5 * t) + a - endAngle) * (1 - release)
 			local h = envelope(q, root + (0.12 - root) * smooth(t / 0.64))
 			local fall = math.max(0, (t - 0.52) / 0.48)
-			local swing = (if dyed then 0.009 else 0.017) * sin(9 * t + phase) * fall
+			local swing = (if dyed then 0.009 else 0.017) * sin(travel * t + phase) * fall
 				+ (if dyed then 0.004 else 0.048) * sin(phase) * fall
-			local ripple = 0.0033 * sin(23 * t + phase)
+			local ripple = 0.0033 * sin(23 * t + phase) + spring * 0.014 * cos(travel * t + phase) * release
 			if fit.kink then
 				-- Arc apart below the temples. The new displacement starts at
 				-- zero on the hairline and is shared by the two mesh levels.
@@ -847,13 +892,199 @@ local function looseLocks(g, scale, distant, fit, envelope)
 			end
 			local out = -0.014 + smooth(5 * t) * (0.024 + 0.021 * sin(math.pi * t) + ripple)
 				+ release * (0.031 + 0.019 * cos(phase) + 0.018 * front)
-			local p = h + v(sin(q) * out + cos(q) * swing, 0.021 * sin(t * math.pi) - drop * fall, -cos(q) * out + sin(q) * swing)
+			local bow = spring * sin(t * math.pi) * smooth(t * 3.5)
+			out += 0.027 * bow
+			local p = h + v(
+				sin(q) * out + cos(q) * swing,
+				0.021 * sin(t * math.pi) + 0.024 * bow - drop * fall,
+				-cos(q) * out + sin(q) * swing
+			)
 			local tone
 			if dyed and g.ink then
 				local mix = smooth((t - bleach) / 0.30) * (0.84 + 0.11 * cos(phase))
 				tone = g.ink(0.52):Lerp(fit.lights, mix)
+			elseif fit.dipEnds and g.ink then
+				-- Pale ends on a few long twists, with no bleach at the scalp.
+				local tip = smooth((t - fit.dipEnds - .06 * cos(phase)) / .22)
+				tone = g.ink(.67):Lerp(fit.lights, tip * (.56 + .28 * sin(phase * 2.3)))
 			end
-			return p, width * (1 + 0.092 * sin(37 * t + phase)) * (1 - 0.64 * smooth((t - 0.91) / 0.09)), 0.91, tone
+			local endWeight = 1 - 0.21 * smooth((t - unwind) / (1 - unwind)) - 0.45 * t ^ 14
+			return p, width * (1 + 0.092 * sin(37 * t + phase)) * endWeight, 0.91, tone
+		end)
+	end
+end
+
+-- Centre-parted long hair drapes across the scalp before hanging free.
+-- Interpolate the whole lock, not the height and azimuth independently:
+-- a changing angle sampled along the hairline also changes the height
+-- of the temple, which used to put a sharp kink in front of the ear.
+local function partedWaves(g, scale, distant, fit, envelope)
+	local spread = math.clamp((fit.width + fit.side + 1) / 3, 0, 1)
+	local curl = math.clamp((fit.curl + 0.35) / 1.35, 0, 1)
+	local frame = fit.waveFrame
+	local part = if frame then frame.Z else fit.split * 0.067
+	local length = 0.104 + 0.262 * fit.tail
+	local count = if distant then 6 else 16
+	local steps = if distant then 10 else 23
+	for sign = -1, 1, 2 do
+		for i = 1, count do
+			local lane = (i - 0.5) / count
+			local phase = fit.phase + i * 2.396 + sign * 1.48
+			local root = lane * 1.49 - 0.57
+			local e = envelope(if root < 0 then 0 else math.pi, 1 - abs(root))
+			local seam = v(part * (1 - 0.66 * lane), e.Y - 0.018, e.Z)
+			local front = (1 - lane) ^ 2
+			local free = if fit.band then 0.25 else 1
+			local start = if fit.band then 1.38 else 1.02 - 0.11 * fit.lean * sign
+			local a = start + (math.pi - start) * lane
+			local side = sin(a)
+			local radial = v(sign * side, 0, -cos(a))
+			local tangent = v(sign * cos(a), 0, side)
+			local peak = envelope(sign * a, 0.63)
+			local temple = envelope(sign * a, 0.39)
+			local ear = envelope(sign * a, 0.14)
+			local asym = 0.016 * sign * fit.lean + 0.012 * sin(phase)
+			-- Only the front section lifts away from the part. Keep the
+			-- shoulder of the arc low enough for a continuous side profile.
+			local crown = free * (.002 + .012 * spread + asym * .68 - .023 * front)
+			local crest = seam:Lerp(peak, .60)
+				+ v(.028 * sign * side, crown, -.027 * front + .009 * cos(phase))
+			local bend = .032 + (.015 + .022 * spread) * side * free
+			local wave = 7.5 * lane + 0.53 * fit.phase + 0.34 * sign + 0.37 * sin(phase)
+			local low = ear + radial * (bend + asym)
+			local endY = -length + front * .20 + .048 * sin(phase) + .043 * cos(2 * wave)
+			local function fall(t)
+				local cycle = wave + t * (4.6 + 3.6 * curl + .68 * cos(phase))
+				local swing = sin(cycle) * (.019 + .014 * spread)
+				local turn = (cos(cycle) * (.023 + .025 * curl) + (.063 + .035 * front) * t) * side
+				return low + radial * swing + tangent * turn + v(0, (endY - low.Y) * t, 0)
+			end
+			local controls = {
+				seam,
+				crest,
+				peak + radial * (bend * .56) + v(0, .009 + asym, -.022 * front),
+				temple + radial * (bend + .016 * cos(wave)) + tangent * (.028 * sin(wave) + .022 * sign * fit.lean),
+				fall(0), fall(0.25), fall(0.5), fall(0.75), fall(1),
+			}
+			local forelock = frame and lane < .15
+			if forelock then
+				-- Trace the parting over the forehead and roll onto the
+				-- outside of the temple. Keep both sides asymmetric. The
+				-- hairline and the lengths now share the same landmarks.
+				local q = lane / .15
+				local tilt = sign * part * 3.8
+				local span = .69 + .25 * q + tilt * .28
+				local lift = frame.Y * (1 - .68 * tilt + .19 * sin(phase))
+				local endAt = frame.X * (.68 + .27 * cos(phase) - tilt) + .052 * q
+				local rootAt = envelope(part * 3.5, .17 + q * .30)
+				local leading = envelope(sign * (.29 + .20 * q) + part * 3, .24 + q * .25)
+				local sweep = envelope(sign * span, .19 + q * .2)
+				local turn = envelope(sign * (span + .22), .091 + q * .10)
+				local returnAt = envelope(sign * (span + .28), .035)
+				local flick = .017 * sin(phase * 2.4)
+				local tip = returnAt + v(sign * (.057 + flick), -endAt, -.011 + q * .039)
+				controls = {
+					rootAt + v(0, -.015, .009),
+					leading + v(sign * .022, lift * .52 - .009, -.028),
+					sweep + v(sign * (.032 + flick), .27 * lift, -.035),
+					turn + v(sign * (.031 + lift), -.004, -.031),
+					returnAt + v(sign * (.026 + lift), -.12 * endAt, -.041),
+					tip + v(-sign * .022, .61 * endAt, -.024),
+					tip + v(-sign * (.023 + flick), .33 * endAt, -.026),
+					tip + v(sign * flick, .12 * endAt, -.017),
+					tip,
+				}
+			end
+			local width = (.031 + .008 * spread + .009 * cos(phase)) * (if distant then 1.86 else 1)
+			strand(g, scale, steps, function(t)
+				local k = math.min(7, math.floor(t * 8))
+				local u = t * 8 - k
+				local a0, a1 = controls[k + 1], controls[k + 2]
+				local d0 = (a1 - (controls[k] or a0)) * 0.5
+				local d1 = ((controls[k + 3] or a1) - a0) * 0.5
+				local pos = a0:Lerp(a1, smooth(u)) + (d0 * (1 - u) - d1 * u) * (u * (1 - u))
+				if frame then
+					local sway = sin(17 * t + wave + .35 * sin(phase))
+					pos += radial * (.013 * curl * sway * sin(t * math.pi))
+						+ tangent * (.015 * sin(13 * t + phase) * smooth(t * 3))
+				end
+				local release = if forelock then .31 + .076 * cos(phase) else .65 + .105 * cos(phase)
+				local tip = 1 - 0.965 * smooth((t - release) / (1 - release))
+				local lift = .19 + .81 * smooth(t * 4.6)
+				if forelock then
+					lift *= .57 - .14 * smooth(t * 2)
+				end
+				return pos, width * lift * tip * (1 + 0.087 * sin(17 * t + phase)), 0.48
+			end)
+			-- A finer return layer wraps behind the ear. Offset the wave
+			-- phase and split the tips instead of enlarging the primary locks.
+			if not distant and i % 2 == 1 and not fit.band then
+				local rootAt = envelope(sign * a, .31)
+				strand(g, scale, 10, function(t)
+					local flow = math.max(0, (t - .27) / .73)
+					local p = rootAt:Lerp(fall(flow), smooth(t / .33))
+					local roll = 12 * t + phase
+					local reach = smooth(t * 3)
+					p += radial * (reach * (.023 + .026 * sin(roll)) - .014)
+						+ tangent * ((.043 * cos(roll) + .035) * reach)
+						+ v(0, .051 * sin(wave) * flow, 0)
+					return p, .014 * (.87 + .18 * sin(roll)) * (1 - .985 * smooth((t - .6) / .4)), .54
+				end)
+			end
+		end
+	end
+end
+
+-- Free twists follow the contour over the ear. Trace
+-- their roots on the scalp, carry the crest around the temple, then
+-- release each tip at its own length rather than clipping a flat hem.
+local function lengths(g, scale, distant, fit, envelope, count)
+	local loose = fit.category == "l"
+	local curl = math.clamp((fit.curl + 0.35) / 1.35, 0, 1)
+	local spread = math.clamp((fit.width + fit.side + 1) / 3, 0, 1)
+	local reach = math.clamp((fit.tail + 0.5) / 1.5, 0, 1)
+	local open = if fit.band then 1.31 elseif loose then 0.75 else 0.52 + 0.19 * fit.split
+	for i = 0, count - 1 do
+		local lane = (i + 0.5) / count
+		local phase = fit.phase + 2.396 * i
+		local a = open + lane * (2 * math.pi - 2 * open) + 0.031 * cos(phase)
+		local side = if a < math.pi then 1 else -1
+		local front = math.max(0, cos(a))
+		local shoulder = math.abs(sin(a))
+		local group = 7.4 * a + fit.phase + 0.26 * cos(phase)
+		local pitch = 8.4 + 5.2 * curl + 1.35 * sin(group)
+		local seed = 0.62 + 0.21 * sin(phase)
+		local root = envelope(a, 0.061)
+		local drop = if loose then 0.17 + 0.296 * reach else 0.077 + 0.285 * reach
+		drop += 0.044 * sin(group) + 0.037 * cos(phase)
+		drop *= 1 - front * (if loose then 0.36 else 0.58)
+		drop = math.clamp(drop, 0.055, root.Y + 0.365 + 0.025 * sin(phase))
+		local width = if loose then 0.023 + 0.006 * spread else 0.013 + 0.006 * spread
+		width *= (1 + 0.23 * sin(phase)) * (if distant then 1.94 else 1)
+		local release = 0.49 + 0.05 * sin(phase * 2.2)
+		strand(g, scale, if distant then 7 else 13, function(t)
+			local lay = smooth(t / (release + 0.13))
+			local fall = math.max(0, (t - release) / (1 - release))
+			local crest = sin(math.pi * t)
+			local wave = pitch * t + group + 0.41 * sin(7 * t + phase)
+			local travel = if loose then 0.34 else 0.16
+			local q = a - side * travel * (1 - lay) * shoulder + 0.043 * fit.lean * crest
+			q += (0.052 + 0.079 * curl) * sin(wave) * lay
+			if loose then
+				q += 0.11 * sin(phase + 8.7 * t) * lay
+			end
+			local h = envelope(q, seed * (1 - lay) + 0.061 * lay)
+			local raised = smooth(t * 4.5)
+			local bend = cos(wave) * (0.008 + 0.016 * curl)
+			local radius = (0.029 + 0.042 * shoulder * spread + bend) * raised - 0.014 * (1 - raised)
+			if loose then
+				radius += (0.028 * sin(wave + 0.7 * sin(t * 11)) + 0.052 * fall + 0.018) * shoulder * lay
+			end
+			radius += 0.026 * crest * raised + 0.027 * fall * sin(phase + fall * 3)
+			local rise = (0.027 + 0.013 * sin(group)) * crest - drop * fall
+			local point = h + v(sin(q) * radius, rise, -cos(q) * radius)
+			local tip = if loose then 1 - 0.95 * smooth((t - seed) / (1 - seed)) else 1 - 0.72 * t ^ 7
+			return point, width * (1 + 0.084 * sin(27 * t + phase)) * tip, if loose then 0.41 else 0.83
 		end)
 	end
 end
@@ -997,6 +1228,19 @@ local function catalogue(g, scale, style, distant)
 		local grain = 0.07 * sin(25 * a + 37 * t + k) + 0.04 * sin(31 * a - 72 * t)
 		local blend = math.clamp((1 - emergence) * (1 + grain), 0, 1)
 		local point = p + v(s * radial - swept * weight, crest, -c * radial + 0.003 * t)
+		if family == 11 and fit and fit.category == "l" and not fit.band then
+			local lineX = (if fit.waveFrame then fit.waveFrame.Z else fit.split * .067) * (.66 + .34 * c)
+			local valley = gauss((point.X - lineX) / 0.041)
+			local liftAt = smooth((point.Y - 0.256) / 0.15)
+			local roll = gauss((abs(point.X - lineX) - 0.101) / 0.073)
+			point += v(0, (.011 * roll - .005 * valley) * liftAt, 0)
+			if fit.waveFrame then
+				-- Ease the flat line across the top towards the crown.
+				local dome = gauss((point.Z - .04) / .16) * gauss(point.X / .204)
+				point += v(0, (dome * .027 - .009 * valley) * liftAt, 0)
+			end
+			shade *= 1 - 0.28 * valley * liftAt
+		end
 		if head.contour and head.contour.curtains then
 			local split = gauss((s - 0.13 * t) / 0.19)
 			local ripple = sin(13 * a + t * 9) * 0.011
@@ -1194,6 +1438,14 @@ local function catalogue(g, scale, style, distant)
 		end
 	elseif family == 9 or family == 11 then
 		local n = if distant then 10 else 29 + 2 * k
+		if family == 11 and fit and fit.category == "l" then
+			partedWaves(g, scale, distant, fit, envelope)
+			return
+		end
+		if fit and (fit.category == "l" or fit.category == "d") then
+			lengths(g, scale, distant, fit, envelope, n)
+			return
+		end
 		for j = 0, n - 1 do
 			local a = 0.66 + j * (math.pi * 2 - 1.32) / (n - 1)
 			local length = 0.094 + 0.024 * k + 0.058 * sin(3 * j + 1)
