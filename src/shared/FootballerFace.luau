@@ -264,6 +264,9 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 		Hair.configure(style, traits, d)
 	end
 	traits.complexion = skin
+	if portrait and not portrait.baseMorph and not actor.hideHair then
+		Hair.pilot(traits, portrait.uid, style)
+	end
 	-- Changing just the haircut in the gallery must not replace the face
 	-- or stamp this crop's shaved roots on a different hairstyle.
 	traits.pilotCrop = traits.pilot267 and traits.flow and traits.flow.pilot

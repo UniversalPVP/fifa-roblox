@@ -676,7 +676,44 @@ end
 -- The head paints the sparse region on its own surface. The denser part
 -- of the groom only protrudes where the follicles already have coverage.
 Hair.configure = Fibres.configure
+-- Optional local palette, keyed by the portrait rather than its club or slot.
+local choices
+function Hair.pilot(traits, uid, style)
+	if choices == nil then
+		local m = Shared:FindFirstChild("PilotCuts")
+		if not m then return end
+		local ok, recipes = pcall(require, m)
+		choices = if ok then recipes else {}
+	end
+	local recipe = choices[uid]
+	if not recipe or style ~= recipe.previous then
+		return
+	end
+	local m = Shared:FindFirstChild(if recipe.short then "PilotShort" else "PilotStrands")
+	if not m then
+		return
+	end
+	local original = traits.fitHair
+	local ok, builder, line = pcall(function()
+		local lib = require(m)
+		return lib, lib.roots(style, traits, recipe)
+	end)
+	if not ok then
+		traits.fitHair = original
+		warn("Coiffure d'origine conservée", uid, builder)
+		return
+	end
+	traits.pilotHair, traits.pilotBuilder, traits.pilotLine = recipe, builder, line
+	traits.oldHairFit = original
+	local suffix = "/277/" .. uid .. "/" .. recipe.style .. "/" .. recipe.length
+	traits.hairKey = (traits.hairKey or "") .. suffix
+	traits.surfaceKey = (traits.surfaceKey or tostring(traits.variant)) .. suffix
+end
+
 function Hair.roots(style, traits)
+	if traits.pilotLine then
+		return traits.pilotLine
+	end
 	if traits.studied and traits.contour and traits.contour.cut == style and (style == 34 or style == 106) then
 		return function(a)
 			local side = smooth((math.abs(math.atan2(sin(a), cos(a))) - 0.85) / 0.50)
@@ -1769,6 +1806,29 @@ function Hair.build(g, scale, distant, traits, color, style, dir, matchKit)
 		if not distant then
 			Motion.bind(g, scale, style, traits)
 		end
+	end
+	if traits and traits.pilotHair then
+		local recipe = traits.pilotHair
+		local ok, trial = pcall(function()
+			local draft = Garment.new()
+			draft.bindRoot = matchKit == true
+			traits.pilotBuilder.build(draft, scale, distant, traits, color, style, recipe)
+			Fibres.finish(draft, traits, scale, style, distant)
+			if not distant and recipe.style ~= "p" then
+				Motion.bind(draft, scale, if recipe.short then style else 99, traits)
+			end
+			assert(#draft.faces > 0 and #draft.faces <= 20000, "triangles " .. #draft.faces)
+			return draft
+		end)
+		if ok then
+			for key, val in trial do
+				g[key] = val
+			end
+			return
+		end
+		traits.pilotHair, traits.pilotLine, traits.fitHair = nil, nil, traits.oldHairFit
+		traits.hairRoots = Hair.roots(style, traits)
+		warn("Coiffure de secours", recipe.uid, trial)
 	end
 	if traits and traits.flow then
 		Flow.build(g, scale, distant, traits, color)

@@ -1,5 +1,7 @@
 # PLEIN AXE
 
+**Laboratoire local de coiffures · Huit pilotes.** [Procédure et limites](scripts/portraits/coiffures277/README.md). [Comparatifs privés](../Prive/Comparatifs.html) · [Galerie sans les photos](build/PLEIN-AXE-Captures/Comparatifs.html) · [Match rapide de contrôle](../OnzePilote.rbxl) · [Effectifs normaux](../Essai.rbxl). Validation artistique en attente. Aucun déploiement.
+
 **Prototype AXE-01** — Dans [la copie de test Studio](build/QA276/Test.rbxl), lancer un match rapide. Les touches de la rangée supérieure **9** (ancien ou nouveau) et **0** (cadrage) sont réservées au laboratoire. Le [dossier technique](scripts/portraits/prototype276/README.md) décrit les sources, les réglages Blender, les budgets et les limites. Aucun remplacement permanent des portraits par AXE-01 dans `default.project.json`.
 
 **Reprise des portraits 2.75** — La [galerie locale](build/QA275/Comparatifs.html) recense les 98 silhouettes retravaillées et les 401 recherches de référence. Elle contient des liens locaux à conserver sur le poste de travail. Utiliser uniquement le [dossier d’envoi](build/PLEIN-AXE-Captures/A-LIRE.html) pour partager les captures Studio sans les photos de tiers. Le rapport détaille les trois reculs et le cas incertain.
