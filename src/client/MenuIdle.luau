@@ -9,9 +9,8 @@ Idle.__index = Idle
 local v = Vector3.new
 -- Leave time either side of the juggling sequence to step off the ball and
 -- come back to the cover stance. Never stretch the timing of the contacts.
-local settleTime = 1.18
-local duration =
-	{ Shirt = 3.2, Stretch = 4.7, Look = 3.8, Settle = 3.0, KeepUps = KeepUps.duration + 2 * settleTime }
+local settleTime = KeepUps.settleTime
+local duration = { Shirt = 3.2, Stretch = 4.7, Look = 3.8, Settle = 3.0, Bounce = 2.8 }
 local first = { Pitch = "KeepUps", Locker = "Shirt", Warmup = "Stretch", Gallery = "Look" }
 
 local function smooth(t)
@@ -51,6 +50,27 @@ function Idle:rest()
 	self.previousWeight, self.weight, self.transferAt = 0, 0, self.time
 end
 
+local function draw(random, bag, previous)
+	local index = random:NextInteger(1, #bag)
+	if bag[index] == previous and #bag > 1 then
+		index = index % #bag + 1
+	end
+	return table.remove(bag, index)
+end
+
+function Idle:nextRoutine()
+	if not self.routines or #self.routines == 0 then
+		self.routines = {}
+		for i = 1, KeepUps.count do
+			table.insert(self.routines, i)
+		end
+	end
+	-- Keep the opening demonstration stable, shuffle subsequent takes.
+	self.routine = if not self.routine
+		then table.remove(self.routines, 1)
+		else draw(self.random, self.routines, self.routine)
+end
+
 function Idle:advance(dt)
 	self.time += dt
 	if self.time >= self.nextTransfer then
@@ -63,7 +83,10 @@ function Idle:advance(dt)
 		+ (self.nextWeight - self.previousWeight) * smooth((self.time - self.transferAt) / 1.05)
 	if self.action then
 		self.elapsed += dt * self.tempo
-		if self.elapsed >= duration[self.action] then
+		local length = if self.action == "KeepUps"
+			then KeepUps.durationFor(self.routine) + 2 * settleTime
+			else duration[self.action]
+		if self.elapsed >= length then
 			self.lastAction, self.action = self.action, nil
 			self.wait = self.random:NextNumber(1.1, 3.8)
 		end
@@ -77,13 +100,14 @@ function Idle:advance(dt)
 					self.bag = { "Shirt", "Stretch", "Look", "Settle" }
 					if self.role == "Pitch" then
 						table.insert(self.bag, "KeepUps")
+					elseif self.role == "Warmup" then
+						table.insert(self.bag, "Bounce")
 					end
 				end
-				local index = self.random:NextInteger(1, #self.bag)
-				if self.bag[index] == self.lastAction and #self.bag > 1 then
-					index = index % #self.bag + 1
-				end
-				self.action = table.remove(self.bag, index)
+				self.action = draw(self.random, self.bag, self.lastAction)
+			end
+			if self.action == "KeepUps" then
+				self:nextRoutine()
 			end
 			self.side = if self.random:NextInteger(0, 1) == 1 then 1 else -1
 			self.elapsed, self.tempo = 0, self.random:NextNumber(0.92, 1.07)
@@ -115,15 +139,30 @@ function Idle:pose(rig, facing, dt, still, ball, partner, attention, speaking, n
 	local breath = math.sin(time * self.breathRate + self.phase + 0.14 * math.sin(time * 0.37))
 	local shift = if still then 0 elseif rig.previewMotion then 0.26 * math.sin(time * 0.82) else self.weight
 	local left, right = KeepUps.stance(-1), KeepUps.stance(1)
+	local lift, bend = 0, 0
+	if action == "Bounce" then
+		-- Two short jumps on the practice pitch. Compress on the ground,
+		-- transfer the same vertical displacement to both feet and pelvis.
+		local a = math.clamp((t - 0.63) / 0.35, 0, 1)
+		local b = math.clamp((t - 1.29) / 0.29, 0, 1)
+		lift = 0.68 * a * (1 - a) + 0.48 * b * (1 - b)
+		bend = window(t, 0.12, 0.46, 0.49, 0.63)
+			+ window(t, 0.98, 1.12, 1.15, 1.29)
+			+ window(t, 1.58, 1.77, 1.86, 2.53) * 0.82
+		shift *= 1 - window(t, 0, 0.4, 1.91, 2.73)
+		left += Vector3.yAxis * lift
+		right += Vector3.yAxis * lift
+	end
 	local tracking, ballHeight, ballSide = 0, 0, 0
 	local cover, lead = 0, rig.preferredLeg or 1
 	if ball then
 		local clock = if action == "KeepUps" then t - settleTime else -settleTime
 		local radius = ball.Size.Y * 0.5 / rig.scale
 		local p, spin, load
-		left, right, p, spin, load = KeepUps.sample(math.clamp(clock, 0, KeepUps.duration), radius, lead)
-		tracking = window(clock, 0, 0.65, KeepUps.duration - 0.48, KeepUps.duration)
-		cover = 1 - window(clock, -settleTime, -0.36, KeepUps.duration + 0.24, KeepUps.duration + settleTime)
+		local length = KeepUps.durationFor(self.routine)
+		left, right, p, spin, load = KeepUps.sample(math.clamp(clock, 0, length), radius, lead, self.routine)
+		tracking = window(clock, 0, 0.65, length - 0.48, length)
+		cover = 1 - window(clock, -settleTime, -0.36, length + 0.24, length + settleTime)
 		if cover > 0 then
 			-- Lift vertically above the leather before bringing the toe forward.
 			local planted = KeepUps.stance(lead)
@@ -155,10 +194,16 @@ function Idle:pose(rig, facing, dt, still, ball, partner, attention, speaking, n
 	local turn = -math.clamp(math.atan2(toward.X, -toward.Z), -limit, limit) * social
 	local torso = CFrame.new(
 		0.12 * shift + side * stretch * 0.025 - lead * cover * 0.064,
-		Pose.Height + 0.064 * (1 - tracking) + breath * 0.012 - shirt * 0.047 - tracking * 0.10,
+		Pose.Height
+			+ 0.064 * (1 - tracking)
+			+ breath * 0.012
+			- shirt * 0.047
+			- tracking * 0.10
+			+ lift
+			- bend * 0.16,
 		-shirt * 0.035
 	) * CFrame.Angles(
-		-0.037 + (if body then body.lean else 0) + breath * 0.022 - shirt * 0.10 - tracking * 0.08,
+		-0.037 + (if body then body.lean else 0) + breath * 0.022 - shirt * 0.10 - tracking * 0.08 - bend * 0.11,
 		turn * 0.37 + shift * 0.054 + side * (look * 0.12 + stretch * 0.15) - cover * 0.20,
 		-shift * 0.046 + side * stretch * 0.075
 	)
@@ -197,14 +242,20 @@ function Idle:pose(rig, facing, dt, still, ball, partner, attention, speaking, n
 		local upper, lower, palm = Pose.arm(
 			torso,
 			sign,
-			-0.088 + sign * shift * 0.069 + breath * 0.032 + balance * 0.11 + cover * 0.086,
+			-0.088
+				+ sign * shift * 0.069
+				+ breath * 0.032
+				+ balance * 0.11
+				+ cover * 0.086
+				+ 1.18 * lift
+				- bend * 0.23,
 			0.161
 				+ (if body then body.stance else 0)
 				+ tracking * 0.085
 				+ balance * 0.23
 				+ settle * 0.05
 				+ cover * 0.038,
-			0.279 + sign * shift * 0.089 + balance * 0.32 + settle * 0.14
+			0.279 + sign * shift * 0.089 + balance * 0.32 + settle * 0.14 + lift * 1.42 + bend * 0.09
 		)
 		-- The supporting arm settles against the waist. Blend out before reaching
 		-- across the chest so neither gesture steals the wrist from the other.

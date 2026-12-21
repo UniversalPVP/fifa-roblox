@@ -9,6 +9,7 @@ local poses = {
 	-- lid, arch, brow head, jaw, smile
 	focus = { 0, 0, -0.002, 0, 0 },
 	portrait = { 0.085, 0.001, -0.001, -0.001, 0.008 },
+	windup = { 0.105, -0.004, -0.009, -0.001, -0.004 },
 	effort = { 0.145, -0.003, -0.007, -0.023, -0.002 },
 	disappointed = { 0.16, 0.002, 0.013, -0.004, -0.009 },
 	satisfied = { 0.115, 0.003, 0.001, -0.018, 0.014 },
@@ -26,7 +27,7 @@ end
 local faces = setmetatable({}, { __mode = "k" })
 local function data(head)
 	local value = faces[head]
-	if value then
+	if value and value.detail.Parent == head and value.relief.Parent == head then
 		return value
 	end
 	local seed = head:GetAttribute("FaceSeed")
@@ -53,6 +54,7 @@ local function data(head)
 		pose = table.clone(poses.focus),
 		gaze = Vector3.zero,
 		detail = expression,
+		relief = lines,
 	}
 	faces[head] = value
 	return value
@@ -88,27 +90,39 @@ function Face.expression(head: BasePart, mood: string?)
 	end
 end
 
-function Face.step(head, clock, dt, worldTarget, still)
+function Face.step(head, clock, dt, worldTarget, still, play)
 	local face = data(head)
 	if not face or face.detail.Transparency == 1 then
 		return
 	end
-	Motion.step(face, head, clock, dt, still)
-	local target = poses[head:GetAttribute("FaceExpression")] or poses.focus
+	local reset = play and (play.reset or still)
+	Motion.step(face, head, clock, dt, still or reset)
+	local target = poses[if play then play.mood else head:GetAttribute("FaceExpression")] or poses.focus
 	local p = face.pose
+	if reset then
+		-- Never carry a smile, closed eye or gaze through a cut or a LOD switch.
+		for i, value in poses.focus do
+			p[i] = value
+		end
+		face.last, face.gaze, face.relax = nil, Vector3.zero, 0
+		if still then
+			target = poses.focus
+		end
+	end
 	if target ~= face.last or face.changed or still ~= face.still then
 		face.last, face.changed, face.still = target, false, still
-		local weight = if still then 1 else 1 - math.exp(-16 * dt)
+		local weight = if still then 1 else 1 - math.exp(-dt * (if target == poses.windup then 26 else 16))
+		local jawWeight = if play and play.running and not still then 1 - math.exp(-5 * dt) else weight
 		for i, y in target do
-			p[i] += (y - p[i]) * weight
+			p[i] += (y - p[i]) * (if i == 4 then jawWeight else weight)
 			if math.abs(p[i] - y) > 0.0001 then
 				face.changed = true
 			end
 		end
 	end
 	local shut = if still then 0 else blink(clock, face.seed)
-	-- Only the relaxed pose has a breathing cycle. Action expressions
-	-- interpolate from the actual resting pose, including its last offsets.
+	-- The idle breath remains available for menus and scrubbable replays.
+	-- In a match the chest drives the mouth on the way out of a sprint.
 	local seed = face.seed
 	local phase = clock + (seed % 89) * 0.141
 	local relax = if still
@@ -121,7 +135,21 @@ function Face.step(head, clock, dt, worldTarget, still)
 	local lift = smooth(0.5 + 0.51 * math.sin(phase * 0.86) + 0.22 * math.sin(phase * 2.13)) * relax
 	move(face, "Arc", v(0, p[2] + lift * 0.0026, 0))
 	move(face, "Interne", v(0, p[3] + lift * 0.0014 - shut * 0.0007, 0))
-	move(face, "Levre", v(0, p[4] - breath * 0.00235, 0))
+	local jaw = p[4] - breath * 0.00235
+	if play and not still then
+		if target == poses.focus then
+			local air = play.exhale
+			jaw = math.min(jaw, -play.load * (0.010 + 0.012 * air) - 0.0018 * air)
+		elseif target == poses.effort and play.running then
+			jaw *= 0.91 + 0.09 * math.sin(phase * 3.78)
+		elseif target == poses.disappointed then
+			-- A short exhale before the lips tighten. Stay inside the rig's range.
+			local sigh = smooth(play.moodAge / 0.11) * smooth(1 - (play.moodAge - 0.11) / 0.37)
+			jaw = math.min(jaw, -0.014 * sigh)
+		end
+		jaw = math.clamp(jaw, -0.029, 0)
+	end
+	move(face, "Levre", v(0, jaw, 0))
 	move(face, "Sourire", v(0, p[5] + lift * 0.0022, 0))
 
 	-- Irregular fixation holds, seeded in absolute time for scrubbing.
@@ -134,7 +162,16 @@ function Face.step(head, clock, dt, worldTarget, still)
 	if worldTarget and not still then
 		local q = head.CFrame:PointToObjectSpace(worldTarget)
 		if q.Magnitude > 0.1 and -q.Z > 0.15 * q.Magnitude then
-			gaze = v(math.clamp(q.Unit.X * 0.021, -0.013, 0.013), math.clamp(q.Unit.Y * 0.012, -0.005, 0.005), 0)
+			local unit = q.Unit
+			local aim = v(math.clamp(unit.X * 0.021, -0.013, 0.013), math.clamp(unit.Y * 0.012, -0.005, 0.005), 0)
+			gaze = if play then gaze:Lerp(aim, play.watch) else aim
+		end
+	end
+	if play and not still then
+		if target == poses.satisfied then
+			gaze = gaze:Lerp(v(0, 0.0047, 0), 0.81)
+		elseif target == poses.disappointed then
+			gaze = gaze:Lerp(v(0, -0.005, 0), 0.86)
 		end
 	end
 	face.gaze = if still or (face.gaze - gaze).Magnitude < 0.00002

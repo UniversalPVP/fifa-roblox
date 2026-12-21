@@ -3,8 +3,8 @@ local Skeleton = require(Shared.FootballerSkeleton)
 local Face = require(Shared.FootballerFace)
 
 local ReplayRig = {}
-local expressions = { "focus", "effort", "disappointed", "satisfied", "protest" }
-local expressionIds = { focus = 1, effort = 2, disappointed = 3, satisfied = 4, protest = 5 }
+local expressions = { "focus", "effort", "disappointed", "satisfied", "protest", "windup" }
+local expressionIds = { focus = 1, effort = 2, disappointed = 3, satisfied = 4, protest = 5, windup = 6 }
 local yellow = Color3.fromRGB(255, 222, 42)
 local red = Color3.fromRGB(239, 51, 56)
 

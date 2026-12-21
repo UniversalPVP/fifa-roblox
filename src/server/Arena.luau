@@ -338,6 +338,45 @@ local function handGoal(pose, side, torso, head, thigh, position, scale)
 	return nil
 end
 
+-- Only the upper body anticipates a reception. Read the actual incoming
+-- pass, check the free shoulder, then face the contact before the trap IK.
+local function attention(visual, state, motion, action, reaction, time, position)
+	local turn, pitch, wave, settle = 0, 0, 0, 0
+	local side = visual.preferredLeg
+	if motion and not action and not reaction and not motion.keeperReady and not motion.heldBall then
+		if motion.approach and motion.ballVelocity then
+			local offset = motion.approach - position
+			local drift = motion.ballVelocity - (motion.velocity or Vector3.zero)
+			local closing = -offset:Dot(drift)
+			if closing > 0 and drift.Magnitude > 5 then
+				local eta = (offset.Magnitude - Constants.Ball.ControlRadius) / drift.Magnitude
+				local shoulder = if offset:Dot(state.basis.RightVector) < 0 then -1 else 1
+				turn = shoulder * 0.99 * smoothStep((0.83 - eta) / 0.26) * smoothStep((eta - 0.16) / 0.22)
+				pitch = -0.11 * smoothStep((0.32 - eta) / 0.18)
+			end
+		elseif motion.penaltyWait then
+			local t = math.max(0, motion.penaltyWait + 0.24) % 4.65
+			local check = smoothStep((t - 0.38) / 0.36) * smoothStep((1.79 - t) / 0.36)
+			pitch = 0.038 - 0.32 * check
+			turn = side * 0.116 * smoothStep((t - 1.65) / 0.42) * smoothStep((3.86 - t) / 0.41)
+			settle = math.sin(math.pi * math.min(t / 1.7, 1)) ^ 2
+		elseif motion.carrying and state.move < 0.25 then
+			local t = (time + visual.idleOffset) % 3.78
+			pitch = -0.25 * smoothStep(t / 0.22) * smoothStep((0.64 - t) / 0.24)
+		elseif motion.calling then
+			wave = 1
+		elseif state.move < 0.28 and state.defense < 0.1 and motion.footfalls then
+			local t = (time + visual.idleOffset * 1.77) % (5.9 + math.cos(visual.idleOffset))
+			turn = side * 0.42 * smoothStep(t / 0.46) * smoothStep((1.18 - t) / 0.47)
+		end
+	end
+	local blend = if state.reset then 1 else 1 - math.exp(-17 * state.elapsed)
+	state.glance = (state.glance or 0) * (1 - blend) + turn * blend
+	state.nod = (state.nod or 0) * (1 - blend) + pitch * blend
+	state.request = (state.request or 0) * (1 - blend) + wave * blend
+	return state.glance, state.nod, state.request, settle
+end
+
 local function ballTouchPose(motion, time, position, basis, preferredSide)
 	if not motion then
 		return 0, nil, nil, false
@@ -499,6 +538,7 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 	end
 	visual.reactionLookYaw = if math.abs(lookYaw) > 0.001 then lookYaw else nil
 	local mirror = reaction.mirror or 1
+	local scan, nod, signal, exhale = attention(visual, locomotion, motion, action, motion and motion.reaction, time, position)
 	local touch, touchSide, touchBall, receiving =
 		ballTouchPose(motion, time, position, basis, visual.preferredLeg)
 	local brace, raise = math.max(gesture.brace, reaction.brace), gesture.raise
@@ -543,7 +583,7 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 		visual,
 		locomotion,
 		RIG_HEIGHT,
-		gesture.pitch - cushion * 0.065 + reaction.pitch - prep * 0.145,
+		gesture.pitch - cushion * 0.065 + reaction.pitch - prep * 0.145 - exhale * 0.044,
 		gesture.rise
 			+ spring
 			- touchWeight * 0.06
@@ -553,6 +593,7 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 			- math.abs(balance) * 0.037,
 		gesture.roll + balance * 0.031 - cushion * sideOfBall * 0.06 + reaction.roll * mirror,
 		gesture.yaw
+			+ scan * 0.24
 			- cushion * sideOfBall * 0.215
 			+ touchWeight * sideOfBall * 0.064
 			+ math.clamp(lookYaw * 0.55, -0.56, 0.56),
@@ -617,11 +658,13 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 		* CFrame.new(0, 0.64, 0)
 		* CFrame.Angles(
 			-run * (0.04 + sprint * 0.09)
+				+ nod
 				- gesture.pitch * 0.32
 				- cushion * 0.17
 				+ reaction.headPitch
 				+ gesture.headPitch,
 			gesture.headYaw
+				+ scan * 0.78
 				- 0.12 * stride
 				+ breath * (0.054 + 0.048 * math.sin(time * 0.73 + visual.idleOffset))
 				- locomotion.lean * 0.1
@@ -635,6 +678,10 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 	for index = 1, 2 do
 		local side = if index == 1 then -1 else 1
 		local preferred = side == gestureFoot
+		local calling = if side == -visual.preferredLeg then signal * (1 - brace) else 0
+		local counter = if not preferred and (action == "shoot" or action == "pass")
+			then math.clamp(gesture.support * (if action == "shoot" then 0.31 else 0.145), 0, 0.34)
+			else 0
 		local tap = if touchSide == side then touchWeight else 0
 		local kick = if preferred then gesture.leg else gesture.trailing
 		local loading = side == mirror
@@ -660,9 +707,19 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 			shoe += basis.RightVector * (side * gesture.across)
 		end
 		if preferred and motion and motion.ballPosition and contact > 0 then
+			-- After release, the contact is a historical point in world space.
+			-- Unwind the plant in the runner's frame instead of pulling the boot
+			-- back towards that point as the hips travel past it.
+			local target = motion.ballPosition
+			if (action == "shoot" or action == "pass") and motion.contactTime then
+				local elapsed = math.max(0, (actionTime or 0) - motion.contactTime)
+				local drive = smoothStep(elapsed / 0.065)
+				target += (motion.velocity or Vector3.zero) * elapsed
+				target += (basis.LookVector * 0.22 + UP * 0.17) * (drive * scale * (if action == "shoot" then 1 else 0.55))
+			end
 			shoe = reachBall(
 				shoe,
-				motion.ballPosition,
+				target,
 				motion.actionDirection,
 				position,
 				basis,
@@ -745,6 +802,8 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 				+ (if side == 1 then gesture.rightFlex else 0)
 				- raise * 0.21
 				+ prep * 0.285
+				+ calling * 0.34
+				- counter * 0.4
 				+ balance * side * 0.055
 				- punch * 0.11,
 			0.11,
@@ -758,17 +817,29 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 				+ raise * 1.65
 				+ (if side == 1 then gesture.rightArm else gesture.leftArm)
 				+ breath * 0.053
+				+ calling * 0.83
+				- counter * 0.31
 				+ prep * 0.37
 				+ side * locomotion.sideways * 0.065 * ready
 				- side * balance * 0.056
 				- jockey * 0.14
 				+ (if side == mirror then reaction.arm else reaction.counterArm),
-			armSpread + (if body then body.stance else 0),
+			armSpread + (if body then body.stance else 0) + counter + calling * 1.12,
 			elbowFlex
 		)
-		if motion and motion.heldBall and motion.holdWeight and motion.holdWeight > 0.01 then
-			local heldBall = position + (motion.heldBall - position) / scale
-			local weight = motion.holdWeight
+		local throwTail = if action == "throw" and motion and motion.contactTime
+			then (actionTime or 0) - motion.contactTime
+			else -1
+		if motion and ((motion.heldBall and (motion.holdWeight or 0) > 0.01)
+			or (throwTail >= -0.00001 and throwTail < 0.096 and motion.ballPosition)) then
+			local heldBall = position + ((motion.heldBall or motion.ballPosition) - position) / scale
+			local weight = motion.holdWeight or 1
+			if not motion.heldBall then
+				-- Hands continue through the release plane, never chase the airborne ball.
+				local u = math.max(0, throwTail) / 0.096
+				heldBall += basis.LookVector * (0.25 * u) - UP * (0.28 * u)
+				weight = 1 - smoothStep(u)
+			end
 			if action == "keeperThrow" and not preferred then
 				weight *= 1 - 0.94 * smoothStep((actionTime or 0) / 0.18)
 			end
@@ -782,8 +853,11 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 				basis.RightVector,
 				BALL_RADIUS / scale,
 				weight,
+				visual.frames[index + 1],
 				visual.frames[index + 10],
-				visual.frames[index + 12]
+				visual.frames[index + 12],
+				body,
+				visual.palmPad
 			)
 		elseif gloveBall and (not (diving or action == "keeperThrow") or preferred) then
 			visual.frames[index + 1], visual.frames[index + 10], visual.frames[index + 12] = AthletePose.holdBall(
@@ -793,8 +867,11 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 				basis.RightVector,
 				BALL_RADIUS / scale,
 				reach,
+				visual.frames[index + 1],
 				visual.frames[index + 10],
-				visual.frames[index + 12]
+				visual.frames[index + 12],
+				body,
+				visual.palmPad
 			)
 		end
 		if motion and motion.reaction and not gloveBall and not motion.heldBall then
@@ -869,17 +946,18 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 	if not (motion and motion.stream) then
 		FootballerSkeleton.move(visual)
 	end
-	local preparingStrike = action ~= nil
+	local preparingStrike = (action == "shoot" or action == "pass" or action == "keeperPunt")
 		and motion
 		and motion.contactTime
-		and (actionTime or 0) < motion.contactTime
+		and (actionTime or 0) + 0.00001 < motion.contactTime
 	local effort = speed > 14.5 or action == "tackle" or action == "slide" or reach > 0.3 or contact > 0.6
 	local mood = reaction.mood
 		or (motion and motion.mood)
 		or (
 			if action == "celebrate"
 				then "satisfied"
-				elseif effort and not preparingStrike then "effort"
+				elseif preparingStrike then "windup"
+				elseif effort then "effort"
 				else "focus"
 		)
 	if visual.expression ~= mood then

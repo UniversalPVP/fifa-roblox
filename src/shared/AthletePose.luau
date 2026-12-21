@@ -5,6 +5,7 @@ local HIP_X, HIP_Y = 0.202, -0.65
 local SHOULDER_X, SHOULDER_Y = 0.411, 0.459
 local UPPER_ARM, LOWER_ARM = 0.644, 0.551
 local UPPER_LEG, LOWER_LEG = 0.82, 0.94
+local WRIST = Vector3.new(0, 0.08, 0.012)
 local LEG_REACH = UPPER_LEG + LOWER_LEG - 0.009
 local BOOT_HEIGHT = 0.134
 local ANKLE = Vector3.new(0, 0.13, 0.14)
@@ -15,6 +16,7 @@ AthletePose.Height = 2.58
 AthletePose.HeadOffset = CFrame.new(0, 0.269, -0.065)
 AthletePose.UpperArm = UPPER_ARM
 AthletePose.LowerArm = LOWER_ARM
+AthletePose.Wrist = WRIST
 AthletePose.UpperLeg = UPPER_LEG
 AthletePose.LowerLeg = LOWER_LEG
 AthletePose.BootHeight = BOOT_HEIGHT
@@ -43,8 +45,12 @@ function AthletePose.arm(torso: CFrame, side: number, swing: number, spread: num
 	return shoulder * CFrame.new(0, -UPPER_ARM / 2, 0),
 		elbow * CFrame.new(0, -LOWER_ARM / 2, 0),
 		wrist
-			* CFrame.Angles(-0.096 - flex * 0.12, side * (0.18 + 0.09 * math.sin(swing)), side * -0.064)
-			* CFrame.new(0, -0.08, -0.012)
+			* CFrame.Angles(
+				-0.058 - flex * 0.082 + 0.045 * math.sin(swing),
+				side * (0.12 + 0.095 * math.sin(swing)),
+				-side * (0.044 + 0.038 * math.cos(swing))
+			)
+			* CFrame.new(-WRIST)
 end
 
 -- Reach a point on the body while keeping both arm lengths and the wrist continuous.
@@ -83,6 +89,8 @@ function AthletePose.reachHand(torso, side, grip, weight, upper, lower, hand)
 	return a, b, b * lower:ToObjectSpace(hand)
 end
 
+-- A grip solves to the *inside* of the hand. The wrist stays pinned to C1
+-- through the blend. The arm is fitted to the costume once, by fitArm below.
 function AthletePose.holdBall(
 	torso: CFrame,
 	side: number,
@@ -90,29 +98,59 @@ function AthletePose.holdBall(
 	across: Vector3,
 	radius: number,
 	weight: number,
+	upper: CFrame,
 	lower: CFrame,
-	hand: CFrame
+	hand: CFrame,
+	body,
+	pad: number
 )
-	local shoulder = torso * Vector3.new(side * SHOULDER_X, SHOULDER_Y, -0.015)
-	local previousWrist = lower * Vector3.new(0, -LOWER_ARM / 2, 0)
-	local grip = ball + across * (side * (radius + 0.017)) - torso.LookVector * 0.034
-	local reach = grip + lower.UpVector * 0.085 - shoulder
-	local offset = previousWrist:Lerp(shoulder + reach, weight) - shoulder
-	local distance = math.clamp(offset.Magnitude, 0.19, UPPER_ARM + LOWER_ARM - 0.008)
-	local axis = if offset.Magnitude > 0.001 then offset.Unit else -torso.UpVector
-	local elbowOut = across * side - torso.LookVector * 0.26 - torso.UpVector * 0.36
-	local bend = elbowOut - axis * elbowOut:Dot(axis)
-	if bend.Magnitude < 0.001 then
-		bend = torso.LookVector - axis * torso.LookVector:Dot(axis)
+	if weight <= 0 then
+		return upper, lower, hand
 	end
-	local along = (UPPER_ARM ^ 2 - LOWER_ARM ^ 2 + distance ^ 2) / (2 * distance)
-	local elbow = shoulder + axis * along + bend.Unit * math.sqrt(math.max(0, UPPER_ARM ^ 2 - along ^ 2))
-	local wrist = shoulder + axis * distance
-	local upperFrame, lowerFrame = segment(shoulder, elbow, across), segment(elbow, wrist, across)
-	local wristFrame = CFrame.new(wrist - lowerFrame.UpVector * 0.085) * lowerFrame.Rotation
-	return upperFrame,
-		lowerFrame,
-		CFrame.new(wristFrame.Position) * hand.Rotation:Lerp(wristFrame.Rotation, weight)
+	local sleeve = if body then body.arm else 0
+	local shift = if body then torso.RightVector * (side * body.shoulder) else Vector3.zero
+	local correction = shift - upper.UpVector * sleeve
+	local shoulder = upper * Vector3.new(0, UPPER_ARM / 2, 0) + shift
+	local previous = lower * Vector3.new(0, -LOWER_ARM / 2, 0) + correction
+	local length = UPPER_ARM + sleeve
+	local outward = across * side
+	local grip = ball + outward * (radius + pad)
+	local pole = (-upper.UpVector * length):Lerp(
+		outward * 0.265 - torso.LookVector * 0.49 - torso.UpVector * 0.54, weight
+	)
+	local tangent = grip - shoulder
+	tangent -= across * tangent:Dot(across)
+	tangent = if tangent.Magnitude > 0.03 then tangent.Unit else torso.LookVector
+	local elbow, wrist, palm
+	-- A second solve lets the fingers follow the forearm along the tangent,
+	-- even when the ball moves from the chest over the player's forehead.
+	for pass = 1, 2 do
+		local aim = CFrame.fromMatrix(Vector3.zero, across, -tangent)
+		palm = hand.Rotation:Lerp(aim, weight)
+		local offset = previous:Lerp(grip + aim:VectorToWorldSpace(WRIST), weight) - shoulder
+		local dist = math.clamp(offset.Magnitude, 0.13, length + LOWER_ARM - 0.002)
+		local axis = if offset.Magnitude > 0.001 then offset.Unit else -torso.UpVector
+		local bend = pole - axis * pole:Dot(axis)
+		if bend.Magnitude < 0.001 then
+			bend = if math.abs(axis:Dot(across)) < 0.9 then axis:Cross(across) else axis:Cross(torso.UpVector)
+		end
+		local along = (length ^ 2 - LOWER_ARM ^ 2 + dist ^ 2) / (2 * dist)
+		elbow = shoulder + axis * along + bend.Unit * math.sqrt(math.max(0, length ^ 2 - along ^ 2))
+		wrist = shoulder + axis * dist
+		if pass == 1 then
+			local line = wrist - elbow
+			line -= across * line:Dot(across)
+			if line.Magnitude > 0.04 then
+				tangent = line.Unit
+			end
+		end
+	end
+	local a = segment(shoulder, elbow, upper.RightVector:Lerp(across, weight))
+	local b = segment(elbow, wrist, lower.RightVector:Lerp(across, weight))
+	local extension = shift - a.UpVector * sleeve
+	return a - shift + a.UpVector * (sleeve / 2),
+		b - extension,
+		CFrame.new(wrist - extension) * palm * CFrame.new(-WRIST)
 end
 
 function AthletePose.supportDrop(torso: CFrame, facing: CFrame, side: number, shoe: Vector3)

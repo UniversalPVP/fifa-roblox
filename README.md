@@ -1,6 +1,11 @@
 # PLEIN AXE
 
-**Les joueurs à l’affiche · 2.84** — [Jouer en local](build/PleinAxe-v2.84.0.rbxl) · [Voir la galerie et les effectifs](build/PLEIN-AXE-Captures/A-LIRE.html) · [Vidéo du menu](build/PLEIN-AXE-Captures/Presentation.mp4) · [Rapport](TEST_REPORT.md).
+**Du contrôle à la frappe · 2.85** — [Jouer en local](build/PleinAxe-v2.85.0.rbxl) · [Comparatifs et films Studio](build/PLEIN-AXE-Captures/A-LIRE.html) · [Tests](TEST_REPORT.md) · [Références](docs/ANIMATION_SOURCES_285.md).
+
+- **Rejouer les gestes.** Lancer Match rapide, attendre le coup d’envoi puis mettre en pause. Dans la barre de commande de Studio, exécuter [la séquence](tests/studio-motion-samples.luau) côté serveur, puis [la caméra](tests/studio-motion-camera.luau) côté client. Le banc affiche les poses d’un match local isolé à vitesse normale et au quart de la vitesse. Laisser la scène se refermer avant de reprendre. Les scripts de test restent hors du projet Rojo.
+- **Reprise du développement.** `AthletePose` fixe le pivot commun du poignet. `Restarts` fournit la position visuelle du ballon sur la touche. `Arena` anime le corps, `MatchFaces` et `FootballerFace` le regard et le souffle. `ReplayRig` relit les expressions enregistrées. Les jongles de `MenuKeepUps` sont réservés à l’accueil. Reconstruire avec `rojo build default.project.json -o build/PleinAxe-v2.85.0.rbxl`.
+
+**Les joueurs à l’affiche · 2.84** — [Jouer en local](build/PleinAxe-v2.84.0.rbxl) · [Voir la galerie et les effectifs](build/QA284/Envoi/A-LIRE.html) · [Vidéo du menu](build/QA284/Envoi/Presentation.mp4) · [Rapport](TEST_REPORT.md).
 
 - **Voir le joueur du club.** Aller dans **Match rapide → Configurer**, changer le club à domicile, puis revenir à l’accueil. La présentation respecte les onze titulaires. Remplacer le joueur mis en avant dans **Mon équipe** fait apparaître un autre titulaire sur le terrain d’entraînement.
 - **Reprise.** `MenuLineup` choisit les trois personnages par identifiant de portrait, qualité de la fiche et note. `MenuIdle` raccorde l’appui à la séquence de jongles. `MenuFooting` gère les ombres locales. `MenuClubCameras` cadre le joueur de pied en cap ou en buste selon la place disponible. Construire avec `rojo build default.project.json -o build/PleinAxe-v2.84.0.rbxl`.

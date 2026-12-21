@@ -677,7 +677,7 @@ local function handShape(g, s, keeper, wrap, match)
 				return p, shade
 			end
 			local flex = math.clamp((0.126 - p.Y) / 0.105, 0, 1)
-			return p - v(0, Pose.LowerArm * 0.5 + 0.08, 0.012), shade, "Poignet", flex
+			return p - v(0, Pose.LowerArm * 0.5, 0) - Pose.Wrist, shade, "Poignet", flex
 		end, open)
 	end
 	local palm = if keeper then Color3.fromRGB(57, 66, 79) else Color3.new(0.89, 0.84, 0.82)
@@ -710,18 +710,22 @@ local function handShape(g, s, keeper, wrap, match)
 		-- Lower segment counts for live play, still four separate fingertips and a thumb.
 		for i, len in { 0.157, 0.168, 0.153, 0.127 } do
 			local z = (i - 2.5) * 0.041 + 0.015
-			loft(5, { { 1, 0.012 }, { 0.77, 0.018 }, { 0.41, 0.021 }, { 0.07, 0.022 } }, function(r, a)
+			loft(5, { { 1, 0.008 }, { 0.91, 0.016 }, { 0.62, 0.019 }, { 0.36, 0.021 }, { 0.07, 0.022 } }, function(r, a)
 				local t = r[1]
+				-- The ulnar fingers relax before the index. Keep the knuckles joined
+				-- to the palm and avoid fusing the four tips into a fist at match LOD.
+				local curl = (0.030 + 0.012 * i) * (0.34 * t + 0.66 * t * t)
 				return v(
-					r[2] * math.sin(a) - s * (0.045 + 0.014 * i) * t * t,
-					-0.014 - len * t,
-					z - r[2] * math.cos(a)
+					r[2] * math.sin(a) - s * curl,
+					-0.014 - len * t + 0.17 * curl,
+					z - r[2] * math.cos(a) + (i - 2.5) * 0.005 * t
 				),
 					0.93
 			end)
 		end
-		loft(6, { { -0.096, 0.016 }, { -0.047, 0.026 }, { 0.035, 0.032 } }, function(r, a)
-			return v(s * (r[1] * 0.55 + r[2] * math.sin(a)), r[1], -0.077 - r[2] * math.cos(a)), 0.95
+		loft(6, { { -0.092, 0.011 }, { -0.077, 0.021 }, { -0.034, 0.027 }, { 0.035, 0.032 } }, function(r, a)
+			local root = math.clamp((0.035 - r[1]) / 0.127, 0, 1)
+			return v(s * (r[1] * 0.5 + r[2] * math.sin(a)), r[1], -0.057 - root * 0.039 - r[2] * math.cos(a)), 0.95
 		end)
 		return seam
 	end

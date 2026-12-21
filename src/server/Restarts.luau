@@ -412,14 +412,24 @@ local function takerPath(plan, original, final, facing, elapsed)
 	return pos, facing, vel
 end
 
-local function pickupPose(bend, carrying)
+-- Overlap the crouch with the final approach step and finish standing
+-- while walking to the mark. This does not lengthen the restart.
+local function throwPickup(plan, elapsed)
+	local grip = plan.grab + Prep.PickupTime * 0.33
+	local ready = math.min(plan.carry + 0.10, plan.place)
+	local dip = smooth((elapsed - grip + 0.218) / 0.218)
+	local rise = smooth((elapsed - grip) / (ready - grip))
+	return dip * (1 - rise), rise, smooth((elapsed - grip + 0.112) / 0.112)
+end
+
+local function pickupPose(bend, carrying, throwing)
 	return {
-		pitch = -0.57 * bend,
-		rise = -0.76 * bend,
+		pitch = (if throwing then -0.93 else -0.57) * bend,
+		rise = (if throwing then -1.42 else -0.76) * bend,
 		roll = 0,
 		advance = 0.09 * bend,
 		brace = 0.9 * bend,
-		headPitch = -0.19 * bend,
+		headPitch = (if throwing then 0.12 else -0.19) * bend,
 		headYaw = 0,
 		headRoll = 0,
 		spread = -0.02 * carrying,
@@ -431,18 +441,19 @@ local function pickupPose(bend, carrying)
 end
 
 local function gatherShape(kind, plan, elapsed)
+	if kind == "Touch" then
+		local dip, lift = throwPickup(plan, elapsed)
+		return dip, lift
+	end
 	local pickup = if elapsed >= plan.grab and elapsed < plan.carry
 		then math.sin(math.pi * math.clamp((elapsed - plan.grab) / Prep.PickupTime, 0, 1))
 		else 0
-	local place = if kind ~= "Touch"
-			and elapsed >= plan.place
+	local place = if elapsed >= plan.place
 			and elapsed < plan.settle
 		then math.sin(math.pi * math.clamp((elapsed - plan.place) / Prep.PlaceTime, 0, 1))
 		else 0
 	local hold = smooth((elapsed - plan.grab - Prep.PickupTime * 0.4) / (Prep.PickupTime * 0.6))
-	if kind ~= "Touch" then
-		hold *= 1 - smooth((elapsed - plan.place) / Prep.PlaceTime)
-	end
+	hold *= 1 - smooth((elapsed - plan.place) / Prep.PlaceTime)
 	return math.max(pickup, place), hold
 end
 
@@ -458,11 +469,16 @@ function Restarts.actorPose(restart, actor, time: number, pendingKick)
 	end
 	if actor == restart.taker then
 		local pos, face, vel = takerPath(plan, original, actor.pos, actor.face, elapsed)
+		if restart.kind == "Touch" and pendingKick and pendingKick.actor == actor then
+			-- The target changes the outgoing velocity. The taker stays behind
+			-- the mark with both feet planted until the ball has left the hands.
+			return pos, Math.unit(restart.point - pos, face), vel
+		end
 		local bend, carrying = gatherShape(restart.kind, plan, elapsed)
 		if pendingKick and pendingKick.actor == actor then
 			return pos, face, vel
 		end
-		local reaction = if bend > 0.002 or carrying > 0.002 then pickupPose(bend, carrying) else nil
+		local reaction = if bend > 0.002 or carrying > 0.002 then pickupPose(bend, carrying, restart.kind == "Touch") else nil
 		return pos, face, vel, reaction
 	end
 	if elapsed >= plan.naturalDuration then
@@ -503,23 +519,43 @@ function Restarts.displayBall(restart, time: number, pendingKick)
 	if plan.cutAt and elapsed < plan.cutAt then
 		return plan.oldBall
 	end
-	if elapsed < plan.grab + Prep.PickupTime * 0.48 then
+	local scale = actor.visual and actor.visual.scale or 1
+	local hand = pos + (face * 0.76 + Vector3.yAxis * 2.12) * scale
+	local picked = plan.grab + Prep.PickupTime * 0.48
+	local placed = plan.place + Prep.PlaceTime * 0.58
+	if kind == "Touch" and elapsed < plan.place then
+		local _, lift, reach = throwPickup(plan, elapsed)
+		if reach > 0 then
+			return plan.pickupBall:Lerp(hand, lift), actor, reach
+		end
+	end
+	if elapsed < picked then
 		local roll = smooth((elapsed - (plan.cutAt or 0)) / 0.18)
 		return if plan.cutAt then plan.pickupBall else plan.oldBall:Lerp(plan.pickupBall, roll)
 	end
-	local picked = plan.grab + Prep.PickupTime * 0.48
-	local placed = plan.place + Prep.PlaceTime * 0.58
-	local scale = actor.visual and actor.visual.scale or 1
-	local hand = pos + (face * 0.76 + Vector3.yAxis * 2.12) * scale
-	if kind == "Touch" and pendingKick and pendingKick.actor == actor then
+	if kind == "Touch" then
+		-- Raise the ball in front of the face during the existing settle time.
+		-- This is the presentation path only. The server still releases at
+		-- the restart mark, at exactly the scheduled simulation tick.
+		local up = Vector3.yAxis
+		local height = Prep.ThrowBackswingHeight + BallRadius * 0.88 / scale
+		local throwing = if pendingKick and pendingKick.actor == actor then Math.unit(restart.point - pos, face) else face
+		local ready = pos + (up * (height - 0.09) + throwing * 0.51) * scale
+		if not pendingKick or pendingKick.actor ~= actor then
+			local raise = smooth((elapsed - plan.place) / (plan.settle + plan.settleTime - plan.place))
+			return hand:Lerp(ready, raise) + face * (0.32 * scale * math.sin(math.pi * raise)), actor, 1
+		end
 		local alpha = (time - pendingKick.start) / math.max(Tune.Step, pendingKick.at - pendingKick.start)
-		local backswing = pos + (Vector3.yAxis * Prep.ThrowBackswingHeight - face * 0.28) * scale
-		local release = restart.point + Vector3.yAxis * (BallRadius + Prep.ThrowReleaseHeight)
-		local peak = 0.54
-		local path = if alpha < peak
-			then hand:Lerp(backswing, smooth(alpha / peak))
-			else backswing:Lerp(release, smooth((alpha - peak) / (1 - peak)))
-		return path, actor, 1
+		local back = pos + (up * height - throwing * 0.23) * scale
+		local peak = 0.42
+		if alpha < peak then
+			local draw = smooth(alpha / peak)
+			return ready:Lerp(back, draw) + up * (0.088 * math.sin(math.pi * draw)), actor, 1
+		end
+		local release = restart.point + up * (BallRadius + Prep.ThrowReleaseHeight)
+		local u = smooth((alpha - peak) / (1 - peak))
+		local arc = (back.Y - release.Y) * (u - u ^ 3)
+		return back:Lerp(release, u) + up * arc, actor, 1
 	end
 	if elapsed <= plan.carry then
 		local alpha = smooth((elapsed - picked) / (plan.carry - picked))

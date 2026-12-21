@@ -32,7 +32,25 @@ local indices = {}
 for pose in track.poses do
 	indices[pose] = pose + 1
 end
+-- Replay:play decodes roots. Visible limbs are decoded only by :draw after
+-- camera culling. Render into an isolated WorldModel without moving live actors.
+local world = Instance.new("WorldModel")
+local model = Instance.new("Model")
+model.Parent = world
+local parts = {}
+for i = 1, #original[history.head] do
+	local p = Instance.new("Part")
+	p.Anchored, p.Parent = true, model
+	parts[i] = p
+end
 local render = {
+	world = world,
+	drawParts = {},
+	drawFrames = {},
+	actors = {},
+	parts = parts,
+	ballEnd = 1,
+	ballDetails = 0,
 	start = 0,
 	duration = 2.54,
 	from = from,
@@ -42,7 +60,18 @@ local render = {
 	right = {},
 	transforms = {},
 	visible = {},
-	rigs = { { slot = track.slot, indices = indices } },
+	rigs = {
+		{
+			slot = track.slot,
+			indices = indices,
+			model = model,
+			first = 2,
+			last = #parts,
+			pose = {},
+			firstLink = 1,
+			lastLink = 0,
+		},
+	},
 }
 replay.render, replay.presentation = render, { fullScreen = true }
 local prev, count, maxP, maxR = 0, 0, 0, 0
@@ -51,6 +80,9 @@ for i = 0, 150 do
 	local _, _, _, v = replay:play(i / 60, 1 / 60)
 	assert(v.sampleTime > prev, "Non-monotonic sample")
 	prev = v.sampleTime
+	local at = render.transforms[2].Position
+	replay:draw({ CFrame = CFrame.lookAt(at + Vector3.zAxis * 6, at), FieldOfView = 50 }, 16 / 9)
+	assert(render.rigs[1].onScreen, "H11 invisible")
 	local a, b, u = history:bracket(prev)
 	local expected = hems[a]:Lerp(hems[b], u)
 	local captured = history
@@ -74,6 +106,7 @@ for i = 0, 150 do
 		count += 1
 	end
 end
+world:Destroy()
 local distance = (original[history.head][1].Position - original[1][1].Position).Magnitude
 assert(distance > 3, "Test needs a moving ball")
 assert(hemPosition < 0.0005 and hemAxis < 0.001, "Dérive du tissu")

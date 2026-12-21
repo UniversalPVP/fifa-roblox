@@ -304,10 +304,11 @@ local gestures = {
 	},
 	throw = {
 		length = 0.41,
-		peak = 0.067,
-		prepare = { pitch = 0.24, raise = 1, brace = 0.60 },
-		impact = { pitch = -0.15, raise = 1.22, brace = 0.74 },
-		follow = { pitch = -0.19, raise = 0.73, brace = 0.53 },
+		peak = 0.167,
+		recovery = 0.40,
+		prepare = { pitch = 0.145, raise = 1.39, brace = 0.68, headPitch = -0.14 },
+		impact = { pitch = -0.078, raise = 1.12, brace = 0.74, flex = -0.16, headPitch = 0.085 },
+		follow = { pitch = -0.17, raise = 0.76, brace = 0.49, headPitch = 0.12 },
 	},
 	header = {
 		length = 0.39,

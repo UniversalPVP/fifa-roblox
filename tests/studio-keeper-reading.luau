@@ -188,7 +188,9 @@ launch("lowRight", 21, 3.9, 0.26, 55, 0, 0, "shot")
 launch("hand", 20, 0, 3.3, 53, 0, 9, "shot")
 launch("top", 23, 0, 2.7, 56, 0, 16.5, "shot")
 launch("postHigh", 24, 9, 2.7, 64, 0, 16, "shot")
+-- Identical bounce on either side of FootballAI's handling limit (at most 56).
 launch("skid", 22, 1, 1.52, 57, 0, -1, "shot")
+launch("skidHeld", 22, 1, 1.52, 51, 0, -1, "shot")
 launch("break", 28, 3, 0.26, 25, 0, 0, "pass")
 launch("cross", 10, 24, 2.3, 3, -40, 14, "pass")
 launch("punch", 10, 24, 2.9, 3, -40, 16.5, "pass", 2, 1)
@@ -260,7 +262,15 @@ if Constants.Keeper.ScanPeriod then
 		"dive"
 	)
 	assert(result.lowLeft.start > 0.07 and result.lowLeft.recovery and result.lowRight.recovery, "timing")
-	assert(result.skid.bounce and result.skid.caught, "bounce")
+	assert(
+		result.skid.bounce
+			and result.skid.saves == 1
+			and not result.skid.caught
+			and result.skid.zOut > 0
+			and result.skid.recovery,
+		"hard bounce must be parried wide"
+	)
+	assert(result.skidHeld.bounce and result.skidHeld.saves == 1 and result.skidHeld.caught, "bounce catch")
 	assert(result.hand.caught and result.hand.style == "saveJump" and not result.top.caught, "high ball")
 	assert(result.cross.caught and not result.overhit.start and result.inswing.caught, "cross")
 	assert(result.punch.punch and result.punch.saves == 1 and not result.punch.caught, "punch")

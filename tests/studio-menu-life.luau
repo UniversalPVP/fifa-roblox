@@ -51,6 +51,7 @@ local scale = hero:GetAttribute("RigScale")
 local homeL, homeR = pose * (keepUps.stance(-1) * scale), pose * (keepUps.stance(1) * scale)
 local rest, active, finished, peaks, direction = nil, false, false, 0, 0
 local last, contact, side, turns = nil, nil, nil, {}
+local thighL, thighR = hero["Cuisse gauche"], hero["Cuisse droit"]
 local apex, support, supportError = 0, 0, 0
 sample(95, function()
 	-- The player can complete a whole number of laps during the idle sequence.
@@ -67,7 +68,7 @@ sample(95, function()
 	if not rest then
 		return
 	end
-	active = active or y > 1.0
+	active = active or y > radius + 0.62 * scale
 	local delta = if last then y - last else 0
 	if active then
 		apex = math.max(apex, y)
@@ -76,9 +77,9 @@ sample(95, function()
 			supportError,
 			math.min((left.Position - rest.feet[1]).Magnitude, (right.Position - rest.feet[2]).Magnitude)
 		)
-		if delta > 0.002 and direction == -1 and last > 0.55 and last < 1.20 then
+		if delta > 0.002 and direction == -1 and last > 0.55 then
 			table.insert(turns, { side = side, clearance = contact - radius })
-		elseif delta < -0.002 and direction == 1 and last > 1.15 then
+		elseif delta < -0.002 and direction == 1 and last > radius + 0.62 * scale then
 			peaks += 1
 		end
 		if y <= rest.ball.Y + 0.002 and peaks > 0 then
@@ -89,14 +90,25 @@ sample(95, function()
 	if math.abs(delta) > 0.002 then
 		direction = math.sign(delta)
 	end
+	if y > 1.5 * scale then
+		local d = math.min(bootDistance(thighL, ball.Position), bootDistance(thighR, ball.Position))
+		side, contact, last = "Cuisse", d, y
+		return
+	end
 	local a, b = bootDistance(left, ball.Position), bootDistance(right, ball.Position)
 	side, contact = if a < b then "G" else "D", math.min(a, b)
 	last = y
 end)
-assert(finished and peaks == 4 and #turns == 3, "Série incomplète")
-assert(turns[1].side ~= turns[2].side and turns[2].side ~= turns[3].side, "Alternance des touches")
+assert(
+	finished and peaks == 4 and #turns == 3,
+	string.format("Série incomplète (%d pics / %d touches)", peaks, #turns)
+)
+local first, middle, lastSide = turns[1].side, turns[2].side, turns[3].side
+local alternating = first == lastSide and first ~= middle
+local double = first == middle and middle ~= lastSide
+assert(first ~= "Cuisse" and lastSide ~= "Cuisse" and (alternating or double), "Ordre des touches")
 for _, turn in turns do
-	assert(math.abs(turn.clearance) < 0.21, "Contact éloigné du crampon")
+	assert(math.abs(turn.clearance) < 0.21, "Contact éloigné du " .. turn.side .. " " .. turn.clearance)
 end
 assert(
 	support < 0.24 and supportError < 0.12,

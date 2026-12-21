@@ -189,9 +189,10 @@ local function assemble(actor, driversOnly: boolean?, exhibit: Model?)
 
 	-- Leave the saved identity and the server's colour attributes untouched.
 	-- Reserve highlight detail on skin under the stadium spotlights.
+	local anatomy = FootballerModel.anatomy(actor, seed, breadth, body)
 	if not driversOnly then
 		actor = table.clone(actor)
-		actor.shape = FootballerModel.anatomy(actor, seed, breadth, body)
+		actor.shape = anatomy
 		actor.gear = Equipment.forPlayer(actor, seed)
 		if portrait and not actor.equipment then
 			actor.gear.band = 1
@@ -276,6 +277,8 @@ local function assemble(actor, driversOnly: boolean?, exhibit: Model?)
 		head = head,
 		scale = scale,
 		body = body,
+		-- Match the inside surface of the palm, scaled like Kit.arm.
+		palmPad = anatomy.upper * (if actor.keeper then 0.055 else 0.047),
 		parts = {
 			torso,
 			arms[1],

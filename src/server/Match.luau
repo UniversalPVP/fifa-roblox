@@ -2585,6 +2585,13 @@ function Match:render(cohort: number?, stream: boolean?)
 				heldBall = if holder == actor then displayBall else nil,
 				holdWeight = if holder == actor then holdWeight else nil,
 				carrying = ball.owner == actor,
+				calling = self.phase == "Playing" and self.selected == actor and ball.owner ~= nil
+					and ball.owner ~= actor and ball.owner.side == actor.side
+					and ((not self.playerCareerActor and self.callUntil > self.time)
+						or (self.playerCareerActor == actor and self.careerRequest ~= nil
+							and self.careerRequest.status == "Pending" and self.careerRequest.kind ~= "shoot")),
+				penaltyWait = restart and restart.kind == "Penalty" and restart.taker == actor and not kick
+					and self.time - restart.readyAt,
 				keeperReady = actor.keeper and not performing and self.phase == "Playing" and ball.owner ~= actor,
 				keeperAlert = actor.keeperAlert,
 				keeperScan = actor.keeperScan,

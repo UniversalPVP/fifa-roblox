@@ -249,6 +249,11 @@ end
 
 function MenuPlayer:setActor(actor)
 	if actor ~= self.actor then
+		if self.rig and self.scene and self.scene.ball and self.idle.action == "KeepUps" then
+			-- The stand-in ball belongs to the venue and outlives this rig.
+			self.idle:rest()
+			self:pose(0)
+		end
 		self:clearRig()
 		-- A new player may lead with the other foot. Start in balance rather
 		-- than inheriting the last player's airborne ball or wrist targets.
@@ -343,13 +348,14 @@ end
 function MenuPlayer:setVisible(visible: boolean, reducedMotion: boolean)
 	local becameVisible = visible and not self.visible
 	local motionChanged = reducedMotion ~= self.reducedMotion
+	local stopJuggling = self.visible and not visible and self.idle.action == "KeepUps"
 	self.visible, self.reducedMotion = visible, reducedMotion
-	if reducedMotion and motionChanged then
+	if stopJuggling or (reducedMotion and motionChanged) then
 		self.idle:rest()
 	end
 	self.view.Visible = visible and not self.scene
 	if self.rig then
-		if visible and reducedMotion and (motionChanged or becameVisible) then
+		if stopJuggling or (visible and reducedMotion and (motionChanged or becameVisible)) then
 			self:pose(0)
 		end
 		if self.scene then

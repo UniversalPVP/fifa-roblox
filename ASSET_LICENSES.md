@@ -1,5 +1,9 @@
 # Registre des ressources
 
+## Gestes de football · 2.85
+
+Courbes originales calculées par PLEIN AXE sur le squelette du projet. Mains et doigts dessinés dans le générateur du maillage existant. Les portraits, la tenue et le ballon sont ceux du jeu. Captures et clips enregistrés dans le projet local sous Roblox Studio. Les essais de lecture des fichiers Quaternius et les aperçus tiers sont documentés dans [Sources d’animation](docs/ANIMATION_SOURCES_285.md). Aucun de ces fichiers, enregistrement externe ou identifiant d’animation n’entre dans la construction ou les médias de livraison. Les réserves sur les identités sportives des versions précédentes restent applicables.
+
 ## Personnages de l’accueil · 2.84
 
 Modèles, portraits, tenues et ballon déjà intégrés au projet. Poses et cadrages de menu réalisés pour PLEIN AXE. Le masque d’ombre de contact est calculé localement par `MenuFooting.luau`. Les captures et la vidéo proviennent des sessions Studio locales. Aucun nouvel élément graphique externe ajouté. Les réserves sur les identités sportives des versions précédentes restent applicables.

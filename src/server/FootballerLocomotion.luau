@@ -145,10 +145,14 @@ function Locomotion.torso(visual, state, height, pitch, rise, roll, yaw, advance
 		* swing
 		* (1 - 0.46 * state.shuffle)
 	local idle = state.time + visual.idleOffset
-	local breath = (math.sin(idle * 1.76 + 0.13 * math.sin(idle * 0.61)) + 0.12 * math.sin(idle * 3.52))
-		* (1 - move)
-		* freedom
-	local idleShift = math.sin(idle * 0.92) * (1 - move) * freedom
+	local effort = math.max(sprint, run * 0.42)
+	local recovery = if state.reset then effort else damp(state.recovery or 0, effort,
+		if effort > (state.recovery or 0) then 4.8 else 1.28, state.elapsed)
+	state.recovery = recovery
+	local rate = 1.68 + 0.14 * math.sin(visual.idleOffset * 1.83)
+	local breath = (math.sin(idle * rate + 0.13 * math.sin(idle * 0.61)) + 0.12 * math.sin(idle * rate * 2)
+		+ recovery * (0.87 * math.sin(idle * 3.83) - 0.25)) * (1 - move) * freedom
+	local idleShift = math.sin(idle * (0.92 + 0.085 * math.cos(visual.idleOffset))) * (1 - move) * freedom
 	local lean = state.lean * freedom
 	local lower = (
 		move * 0.080
@@ -167,6 +171,7 @@ function Locomotion.torso(visual, state, height, pitch, rise, roll, yaw, advance
 		)
 		* CFrame.Angles(
 			pitch
+				- recovery * 0.085 * (1 - move) * freedom
 				- swing * (0.038 + run * 0.081 + sprint * 0.15 + state.carrying * 0.04)
 				+ (state.brake * 0.12 - state.accel * 0.15) * freedom
 				+ (defense * 0.08 + state.backward * 0.10) * swing,
