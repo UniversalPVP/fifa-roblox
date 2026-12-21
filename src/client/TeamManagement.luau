@@ -435,7 +435,7 @@ function TeamManagement:buildProfile()
 			return
 		end
 		local id = tostring(actor.number)
-		local current = self.options.instructions[id] or instructions[1][1]
+		local current = self:plan().instructions[id] or instructions[1][1]
 		local index = 1
 		for i, option in instructions do
 			if option[1] == current then
@@ -443,7 +443,7 @@ function TeamManagement:buildProfile()
 				break
 			end
 		end
-		self.options.instructions[id] = instructions[cycle(index, 1, #instructions)][1]
+		self:plan().instructions[id] = instructions[cycle(index, 1, #instructions)][1]
 		self:changed()
 	end
 	self.instruction =
@@ -462,15 +462,16 @@ function TeamManagement:buildTactics()
 		end
 		for _, step in { -1, 1 } do
 			local function changeSetting()
+				local options = if option.key == "formation" then self:plan() else self.options
 				local choices = if option.key == "formation"
-					then self.config.FormationOrder
+					then (if options == self.legendPlan then self.config.LegendFormations else self.config.FormationOrder)
 					else (option.keys or option.values)
-				local setting = self.options[option.key]
+				local setting = options[option.key]
 				local current = if option.key == "formation" or option.keys
 					then (table.find(choices, setting) or 1)
 					else (setting or 2)
 				local nextValue = cycle(current, step, #choices)
-				self.options[option.key] = if option.key == "formation" or option.keys
+				options[option.key] = if option.key == "formation" or option.keys
 					then choices[nextValue]
 					else nextValue
 				self:changed()
@@ -607,10 +608,10 @@ function TeamManagement:swap(first, second)
 		return
 	end
 	if first <= STARTERS then
-		self.options.lineup[first] = b.number
+		self:plan().lineup[first] = b.number
 	end
 	if second <= STARTERS then
-		self.options.lineup[second] = a.number
+		self:plan().lineup[second] = a.number
 	end
 	self.focusNumber = if second <= STARTERS then a.number else b.number
 	self:changed()
@@ -631,6 +632,23 @@ function TeamManagement:changed()
 	if self.onChanged then
 		self.onChanged()
 	end
+end
+
+-- A club may already have starters on its bench. A temporary invitation
+-- squad needs an independent order, formation and instructions.
+function TeamManagement:plan()
+	if self.exhibition ~= "LG" or self.managerRoster then
+		return self.options
+	end
+	if not self.legendPlan or self.legendPlan.host ~= self.options.home then
+		self.legendPlan = {
+			host = self.options.home,
+			formation = self.config.LegendFormation,
+			lineup = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 },
+			instructions = {},
+		}
+	end
+	return self.legendPlan
 end
 
 function TeamManagement:refresh()
@@ -655,10 +673,14 @@ function TeamManagement:refresh()
 	end
 	options.instructions = options.instructions or {}
 	local edition = if self.managerRoster then nil else self.exhibition
+	local plan = self:plan()
+	if self.rosterEdition ~= edition then
+		self.pending, self.focusNumber, self.benchPage = nil, nil, 1
+	end
 	if self.kit ~= options.homeKit or self.rosterHome ~= home or self.moves ~= moves or self.rosterEdition ~= edition then
 		self.rosterEdition = edition
 		self.moves = moves
-		local starters = self.config.newTeam("H", home, options.homeKit, options.formation, moves, edition)
+		local starters = self.config.newTeam("H", home, options.homeKit, plan.formation, moves, edition)
 		local bench = self.config.newBench("H", home, options.homeKit, moves, edition)
 		for _, actor in starters do
 			self.roster[actor.number] = actor
@@ -670,19 +692,19 @@ function TeamManagement:refresh()
 		self.kit, self.rosterHome = options.homeKit, home
 	end
 	self.clubHeading.Text = self.config.Clubs[home].name .. (if moves then "   /   Carrière" elseif edition then "  ·  " .. self.config.editionName(home, edition) else "")
-	self.formationHeading.Text = options.formation
-	self.numbers = table.clone(options.lineup)
+	self.formationHeading.Text = plan.formation
+	self.numbers = table.clone(plan.lineup)
 	for number = 1, self.config.SquadSize do
-		if not table.find(options.lineup, number) then
+		if not table.find(plan.lineup, number) then
 			table.insert(self.numbers, number)
 		end
 	end
-	self.focusNumber = self.focusNumber or options.lineup[1]
+	self.focusNumber = self.focusNumber or plan.lineup[1]
 	for i, tab in self.tabButtons do
 		tab:SetAttribute("MenuButtonSelected", i == self.benchPage)
 		tab.TextColor3 = if i == self.benchPage then signal else ice
 	end
-	local lineup = self.config.Formations[options.formation]
+	local lineup = self.config.positions(plan.formation)
 	for slot, card in self.cards do
 		card.gui.Visible = slot <= STARTERS or math.ceil((slot - STARTERS) / 5) == self.benchPage
 		local actor, position = self.roster[self.numbers[slot]], lineup[slot]
@@ -707,12 +729,13 @@ function TeamManagement:refresh()
 		card.gui:SetAttribute("MenuButtonSelected", self.pending == slot or focused)
 	end
 	local actor = self.roster[self.focusNumber]
-	local activeSlot = table.find(options.lineup, actor.number)
+	local activeSlot = table.find(plan.lineup, actor.number)
 	local role = if activeSlot then lineup[activeSlot].role else actor.preferredRole
 	self.profileName.Text = actor.name
 	self.profileRole.Text =
 		string.format("%s  ·  %d ans  ·  %s", self.config.RoleNames[role] or role, actor.age, actor.nationality)
-	self.extra.Text = if actor.retro then actor.archetype .. "  ·  Moyenne sur 100"
+	self.extra.Text = if actor.legendYear then actor.archetype .. "  ·  " .. actor.legendYear
+		elseif actor.retro then actor.archetype .. "  ·  Moyenne sur 100"
 		else string.format("%s  ·  Potentiel %d  ·  %.1f M€", actor.archetype, actor.potential, actor.value / 10)
 	self.profileRating.TextSize = if actor.rating >= 100 then 35 else 46
 	self.profileRating.Text = tostring(rating(actor))
@@ -752,7 +775,7 @@ function TeamManagement:refresh()
 			row.fill.Size = UDim2.fromScale(value, 1)
 		end
 	end
-	local note = options.instructions[tostring(actor.number)] or "Balanced"
+	local note = plan.instructions[tostring(actor.number)] or "Balanced"
 	local canChangeInstruction = not actor.keeper
 	self.instruction.Active = canChangeInstruction
 	self.instruction.Selectable = canChangeInstruction
@@ -768,7 +791,7 @@ function TeamManagement:refresh()
 	for _, option in tacticalOptions do
 		local key = option.key
 		local index = if option.keys then table.find(option.keys, options[key]) or 2 else options[key] or 2
-		self.settings[key].Text = if key == "formation" then options.formation else option.values[index]
+		self.settings[key].Text = if key == "formation" then plan.formation else option.values[index]
 	end
 	self.help.Text = if self.pending
 		then "Choisis le joueur à échanger."

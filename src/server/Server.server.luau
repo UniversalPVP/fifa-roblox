@@ -128,7 +128,7 @@ local function options(data, existing)
 		difficulty = level(data.difficulty, existing.difficulty, 3),
 		formation = if type(data.formation) == "string" and Config.Formations[data.formation]
 			then data.formation
-			else existing.formation,
+			elseif Config.Formations[existing.formation] then existing.formation else "4-3-3",
 		tactic = if type(data.tactic) == "string" and tactics[data.tactic]
 			then data.tactic
 			else existing.homeTactic,
@@ -565,6 +565,15 @@ Command.OnServerEvent:Connect(function(player, verb, payload)
 		if setup.mode == "Match" and not cupInPlay then
 			setup.homeEdition = Config.exhibition(setup.home, data.homeEdition)
 			setup.awayEdition = Config.exhibition(setup.away, data.awayEdition)
+			if setup.homeEdition == "LG" then
+				if not table.find(Config.FormationOrder, data.formation) then
+					setup.formation = Config.LegendFormation
+				end
+				local n = data.openingLegend
+				if type(n) == "number" and n >= 2 and n <= 11 and n % 1 == 0 then
+					setup.openingLegend = n
+				end
+			end
 			if setup.homeEdition == setup.awayEdition and setup.homeEdition ~= "B" then
 				setup.awayEdition = nil
 			end
@@ -619,7 +628,14 @@ Command.OnServerEvent:Connect(function(player, verb, payload)
 		and not match.academy
 		and not playerCareerMatch
 	then
-		match:applyTactics(options(data, match))
+		local settings = options(data, match)
+		-- The pause menu can still point at an exhibition plan after entering a career.
+		if careerMatch then
+			settings.formation = match.formation
+		elseif match.options and match.options.homeEdition == "LG" and data.formation == Config.LegendFormation then
+			settings.formation = Config.LegendFormation
+		end
+		match:applyTactics(settings)
 	elseif verb == "Menu" then
 		cupInPlay, cupOutcome = nil, nil
 		careerMatch = nil

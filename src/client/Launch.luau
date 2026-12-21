@@ -15,6 +15,10 @@ local function describe(verb, data, ui)
 	end
 	if verb == "Start" then
 		if data.mode == "Match" then
+			if data.homeEdition == "LG" or data.awayEdition == "LG" then
+				local title = if data.homeEdition == "LG" then "ONZE DES LÉGENDES" else "FACE AUX LÉGENDES"
+				return "Pitch", "MATCH RAPIDE", title, fixture(data), 3
+			end
 			return "Pitch", "MATCH RAPIDE", "COUP D’ENVOI", fixture(data), 3
 		end
 		if data.mode == "FirstMatch" then
@@ -57,6 +61,7 @@ function Launch:reveal()
 		return
 	end
 	self.pending, self.venue, self.confirmed = nil, nil, nil
+	self.waitForKits = nil
 	Opening:reveal(function()
 		self:lock(false)
 	end)
@@ -171,6 +176,7 @@ function Launch:request(verb, data, state)
 	self:lock(true)
 	self.audio:preparePitch()
 	self.pending = verb
+	self.waitForKits = verb == "Start" and data.mode == "Match" and (data.homeEdition == "LG" or data.awayEdition == "LG")
 	self.begin = os.clock()
 	self.origin = state.phase
 	self.deadline = self.begin + (if verb == "PlayerNew" then 9 else 3.25)
@@ -196,7 +202,7 @@ function Launch:state(state)
 		self.confirmed = true
 		self.venue = state.venue
 		self.deadline = os.clock()
-			+ (if self.pending == "IntroReady" then 3 elseif state.academy then 0.65 else 1.65)
+			+ (if self.pending == "IntroReady" then 3 elseif state.academy then 0.65 elseif self.waitForKits then 4.5 else 1.65)
 	end
 end
 
@@ -244,6 +250,21 @@ function Launch:update(state)
 			local arena = workspace:FindFirstChild("PleinAxeArena")
 			local ground = arena and arena:FindFirstChild("Enceinte")
 			ready = ground and ground:GetAttribute("Id") == self.venue
+		end
+		-- Construction of the local meshes can outlast the stadium swap.
+		-- Gate only the reveal; never hold the server or depend on a client acknowledgement.
+		if ready and self.waitForKits then
+			local arena = workspace:FindFirstChild("PleinAxeArena")
+			local players = arena and arena:FindFirstChild("Footballers")
+			local dressed = 0
+			if players then
+				for _, rig in players:GetChildren() do
+					if rig:GetAttribute("KitReady") then
+						dressed += 1
+					end
+				end
+			end
+			ready = dressed >= 22
 		end
 		local minimum = if first then 1.15 elseif state.academy then 0.64 else 0.43
 		if

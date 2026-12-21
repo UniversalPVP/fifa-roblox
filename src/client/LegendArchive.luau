@@ -1,7 +1,7 @@
 local Palette = require(script.Parent.MenuPalette)
 local Icons = require(script.Parent.MenuIcons)
 local museum = require(script.Parent.LegendSculptures)
-local records = require(script.Parent.LegendYears)
+local records = require(game:GetService("ReplicatedStorage"):WaitForChild("PleinAxe").LegendYears)
 local data, traits = records.data, records.traits
 local archive = {}
 archive.__index = archive
@@ -99,7 +99,7 @@ function archive:select(index)
 	self:build()
 end
 
-function archive.new(root, frame, label, button, back)
+function archive.new(root, frame, label, button, back, play)
 	local self =
 		setmetatable({ choices = {}, stats = {}, current = 1, request = 0, view = 1, angles = {} }, archive)
 	local function line(host, key, text, x, y, w, h, size, color, font)
@@ -113,6 +113,9 @@ function archive.new(root, frame, label, button, back)
 	self.root = root
 	self.title = line(root, "Titre", "Légendes", 24, 5, 392, 54, 38, paper, display)
 	self.count = line(root, "Numero", "", 386, 14, 340, 38, 16, green, mono)
+	self.play = button(root, "Jouer", "Jouer avec le onze", 646, 12, 268, 40, true, function()
+		play(data[self.current].slot)
+	end)
 	self.back = button(root, "Retour", "Retour", 936, 12, 156, 40, false, back)
 	Icons.edge(self.back, "ArrowLeft", 18, muted, true)
 	self.previous = button(root, "Precedent", "‹  Précédent", 260, 278, 172, 58, false, function()
@@ -202,6 +205,23 @@ end
 
 function archive:layout(narrow, phone)
 	self.previous.Visible, self.next.Visible = phone == true, phone == true
+	self.play.Position = if phone
+		then UDim2.fromOffset(414, 278)
+		elseif narrow then UDim2.fromOffset(181, 12)
+		else UDim2.fromOffset(646, 12)
+	self.play.Size = if phone
+		then UDim2.fromOffset(218, 58)
+		elseif narrow then UDim2.fromOffset(218, 40)
+		else UDim2.fromOffset(268, 40)
+	self.play.TextSize = if phone then 19 else 17
+	if phone then
+		self.previous.Text, self.next.Text = "‹", "›"
+		self.previous.TextSize, self.next.TextSize = 32, 32
+		self.previous.Size, self.next.Size = UDim2.fromOffset(68, 58), UDim2.fromOffset(68, 58)
+		self.next.Position = UDim2.fromOffset(337, 278)
+	end
+	self.count.Visible = not narrow or phone == true
+	self.title.Size = UDim2.fromOffset(if narrow then 155 else 344, 54)
 	self.rule.Visible, self.title.Visible = not phone, not phone
 	for _, item in self.choices do
 		item.Visible = not phone

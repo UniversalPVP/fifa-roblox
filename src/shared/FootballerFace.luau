@@ -410,37 +410,38 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 	if actor.hideHair then
 		return head
 	end
-	if exhibit and exhibit.hairSurface then
-		exhibit.hairSurface(head, traits, factor, hair)
-		return head
-	end
-	if actor.gear and actor.gear.band > 1 then
-		Hair.band(head, style, factor, traits, actor.gear.band, actor.accent)
-	elseif traits.fitHair and traits.fitHair.band and portrait and not portrait.baseMorph then
-		Hair.band(head, style, factor, traits, 2, actor.accent)
-	end
-	local groom = traits.contour and traits.contour.cut == style
-	if groom and style ~= 106 then
-		hue = hair
-	end
-	traits.scalpShell = traits.scalpShell or scalpCache[traits.surfaceKey]
-	local cut, combs = Hair.make(head, hue, style, dir, factor, false, traits, actor.matchKit)
-	cut:SetAttribute("PortraitLayer", true)
-	if groom then
-		local mat = cut:FindFirstChildOfClass("SurfaceAppearance")
-		if mat then
-			mat:Destroy()
+	local custom = exhibit and exhibit.hairSurface
+	if custom then
+		custom(head, traits, factor, hair)
+	else
+		if actor.gear and actor.gear.band > 1 then
+			Hair.band(head, style, factor, traits, actor.gear.band, actor.accent)
+		elseif traits.fitHair and traits.fitHair.band and portrait and not portrait.baseMorph then
+			Hair.band(head, style, factor, traits, 2, actor.accent)
 		end
-		cut.Material = Enum.Material.Fabric
-		cut:SetAttribute("VertexPigment", true)
-	end
-	dress(cut, true)
-	if combs then
-		combs.LocalTransparencyModifier = 1
-		if traits.pilotCrop then
-			combs.Color = hair:Lerp(Color3.fromRGB(62, 49, 42), 0.19)
+		local groom = traits.contour and traits.contour.cut == style
+		if groom and style ~= 106 then
+			hue = hair
 		end
-		dress(combs, true)
+		traits.scalpShell = traits.scalpShell or scalpCache[traits.surfaceKey]
+		local cut, combs = Hair.make(head, hue, style, dir, factor, false, traits, actor.matchKit)
+		cut:SetAttribute("PortraitLayer", true)
+		if groom then
+			local mat = cut:FindFirstChildOfClass("SurfaceAppearance")
+			if mat then
+				mat:Destroy()
+			end
+			cut.Material = Enum.Material.Fabric
+			cut:SetAttribute("VertexPigment", true)
+		end
+		dress(cut, true)
+		if combs then
+			combs.LocalTransparencyModifier = 1
+			if traits.pilotCrop then
+				combs.Color = hair:Lerp(Color3.fromRGB(62, 49, 42), 0.19)
+			end
+			dress(combs, true)
+		end
 	end
 	if actor.matchKit then
 		local remote = Tailor.fit(
@@ -457,7 +458,9 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 			nil,
 			collar
 		)
-		local crop = Hair.make(head, hue:Lerp(Color3.new(), 0.14), style, dir, factor, true, traits, true)
+		local crop = if custom
+			then exhibit.distant(head, traits, factor, hair)
+			else Hair.make(head, hue:Lerp(Color3.new(), 0.14), style, dir, factor, true, traits, true)
 		remote:SetAttribute("BroadcastLayer", true)
 		crop:SetAttribute("BroadcastLayer", true)
 	end

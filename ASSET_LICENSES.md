@@ -1,5 +1,11 @@
 # Registre des ressources
 
+## Onze des légendes · 2.82
+
+Le fichier fourni par le propriétaire, `PLEIN-AXE-Galerie-Legendes.html`, contient trois photographies de référence et quatre vues de la version 2.81 par joueur. Les légendes des photos, les crédits et les liens de leurs auteurs se trouvent dans ce fichier local. Les dix entrées sont Ronaldinho (2005), Zidane (2000), Pelé (1970), Maradona (1986), Ronaldo Nazário (1997), Henry (2004), Cruyff (1974), Beckham (1999), Maldini (1994) et Koeman (1992).
+
+Les photos ont servi de références visuelles. Le jeu et le dossier de captures utilisent les maillages, tenues, animations et rendus de PLEIN AXE. Le fichier fourni et ses photographies n’ont pas été copiés dans les sources, le place ou le ZIP. Les notes sont des estimations propres au projet. La livraison reste privée. Les droits de diffusion des noms et des ressemblances n’ont pas été établis pour une publication publique.
+
 ## Modèles fixes des légendes · 2.81
 
 Les modèles de la salle des légendes sont construits localement avec les maillages et matériaux de PLEIN AXE. La version 2.81 retire les dix photographies du jeu. Les archives suivantes ont servi à choisir une période, une coiffure et des couleurs de tenue. Aucun de leurs fichiers n'est incorporé dans les maillages ou les textures. Les proportions, les tenues et les notes sont des interprétations du projet. Aucun partenariat ou droit de diffusion publique de l’image des personnes n’est revendiqué.

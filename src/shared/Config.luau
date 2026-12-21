@@ -348,6 +348,26 @@ end
 local reserves = require(script.Parent.ReserveData)
 local retro = require(script.Parent.RetroPortraits)
 local retroSkills = require(script.Parent.RetroSkills)
+local legends = require(script.Parent.LegendYears).bySlot
+local legendSkills = require(script.Parent.LegendSkills)
+-- Two specialist defenders, four across midfield, a ten and three forwards.
+-- This shape belongs to the exhibition, outside persistent club tactics.
+Config.LegendFormation = "2-4-1-3"
+Config.LegendFormations = table.clone(Config.FormationOrder)
+table.insert(Config.LegendFormations, 1, Config.LegendFormation)
+local legendsShape = {
+	slot("GB", -97, 0),
+	slot("DC", -64, -21), slot("DC", -64, 21),
+	slot("MC", -24, 15), slot("MD", -23, 49),
+	slot("MC", -24, -15), slot("MG", -23, -49),
+	slot("MOC", 2, 0),
+	slot("AG", 18, -43), slot("BU", 28, 0), slot("AD", 18, 43),
+}
+
+function Config.positions(formation)
+	return if formation == Config.LegendFormation then legendsShape
+		else Config.Formations[formation] or Config.Formations["4-3-3"]
+end
 local alternate = {}
 for club, list in reserves.byTeam do
 	local slots = {}
@@ -364,12 +384,12 @@ end
 
 function Config.exhibition(club, requested)
 	if requested == "B" and alternate[club] then return "B" end
-	if requested == "90" or requested == "00" then return requested end
+	if requested == "90" or requested == "00" or requested == "LG" then return requested end
 	return nil
 end
 
 function Config.nextExhibition(club, current, other)
-	local order = {"A", "B", "90", "00"}
+	local order = {"A", "LG", "B", "90", "00"}
 	local first = table.find(order, current) or 1
 	for step = 1, #order do
 		local item = order[(first - 1 + step) % #order + 1]
@@ -381,6 +401,7 @@ end
 
 function Config.editionName(club, edition)
 	if edition == "B" then return "Équipe B  ·  " .. Config.reserveCount(club) end
+	if edition == "LG" then return "Légendes" end
 	if edition == "90" then return "Onze rétro 90" end
 	if edition == "00" then return "Onze rétro 00" end
 	return "Équipe A"
@@ -407,7 +428,7 @@ function Config.passRating(actor, kind, distance)
 end
 
 function Config.applyFormation(team, formation: string, attackDirection: number?)
-	local positions = Config.Formations[formation] or Config.Formations["4-3-3"]
+	local positions = Config.positions(formation)
 	for index, actor in ipairs(team) do
 		local entry = positions[index]
 		if entry then
@@ -454,12 +475,15 @@ local function newFootballer(side: string, clubIndex: number, kit: number, index
 	local club = Config.Clubs[clubIndex] or Config.Clubs[1]
 	local p = Config.player(club.id, index, moves)
 	local choice = if not moves then Config.exhibition(club.id, edition) else nil
-	local extraId = if choice == "B" then alternate[club.id][index]
+	local legend = if choice == "LG" then legends[index] else nil
+	local extraId = if choice == "LG" then legend and legend.uid
+		elseif choice == "B" then alternate[club.id][index]
 		elseif choice and index <= 11 then string.format("V%s-%02d", choice, index)
 		else nil
 	local classic = extraId and retro[extraId]
-	local skills = if classic then retroSkills[extraId] else p
-	local extraName = if classic then classic.name elseif extraId then reserves.name[extraId] else nil
+	local skills = if legend then legendSkills[legend.year] elseif classic then retroSkills[extraId] else p
+	local guest = legend or classic
+	local extraName = if legend then legend.name elseif classic then classic.name elseif extraId then reserves.name[extraId] else nil
 	local keeper = role == "GB"
 	local color, accent = Config.kitColors(club, kit, keeper)
 	return {
@@ -471,17 +495,18 @@ local function newFootballer(side: string, clubIndex: number, kit: number, index
 		-- National squads borrow a club player's stats. The national roster has its own slots.
 		portraitId = extraId or (if club.national then clubIndex * 100 + index else p.playerId),
 		age = skills.age,
-		nationality = if classic then classic.nation else p.nationality,
+		nationality = if legend then legend.country elseif classic then classic.nation else p.nationality,
 		bodyBuild = p.bodyBuild,
 		archetype = skills.archetype,
 		form = skills.form,
 		rating = skills.rating,
-		ratingTotal = if classic then skills.ratingTotal else nil,
-		ratingCount = if classic then skills.ratingCount else nil,
-		retro = if classic then choice else nil,
-		potential = if classic then skills.rating else p.potential,
-		reputation = if classic then skills.rating else p.reputation,
-		value = if classic then 0 else p.value,
+		ratingTotal = if guest then skills.ratingTotal else nil,
+		ratingCount = if guest then skills.ratingCount else nil,
+		retro = if guest then choice else nil,
+		legendYear = if legend then legend.year else nil,
+		potential = if guest then skills.rating else p.potential,
+		reputation = if guest then skills.rating else p.reputation,
+		value = if guest then 0 else p.value,
 		number = index,
 		clubIndex = clubIndex,
 		keeper = keeper,
@@ -504,7 +529,8 @@ end
 function Config.newTeam(side: string, clubIndex: number, kit: number, formation: string, moves, edition)
 	local squad = {}
 	for index, entry in ipairs(Config.Formations["4-3-3"]) do
-		squad[index] = newFootballer(side, clubIndex, kit, index, entry.role, moves, edition)
+		local role = if edition == "LG" and not moves then legendsShape[index].role else entry.role
+		squad[index] = newFootballer(side, clubIndex, kit, index, role, moves, edition)
 	end
 	Config.applyFormation(squad, formation)
 	for _, actor in ipairs(squad) do

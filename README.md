@@ -1,6 +1,13 @@
 # PLEIN AXE
 
-**Légendes en 3D · 2.81** — [Ouvrir le jeu local](build/PleinAxe-v2.81.0.rbxl) · [Voir les 40 vues et les références d’époque](build/PLEIN-AXE-Captures/A-LIRE.html) · [Rapport](TEST_REPORT.md).
+**Le onze des légendes · 2.82** — [Jouer en local](build/PleinAxe-v2.82.0.rbxl) · [Voir les captures Studio](build/PLEIN-AXE-Captures/A-LIRE.html) · [Extrait de match](build/PLEIN-AXE-Captures/Match-Legendes.mp4) · [Rapport](TEST_REPORT.md).
+
+- **Jouer directement.** Dans **Match rapide → Configurer → Légendes**, sélectionner une fiche puis **Jouer avec le onze**. Cette action lance un match amical avec les dix légendes titulaires. La légende choisie engage, puis les commandes habituelles de changement de joueur s’appliquent.
+- **Composer son équipe.** Dans **Configurer**, faire défiler l’effectif du club jusqu’à **Légendes**. Le gardien, les remplaçants, le stade et les tenues proviennent du club hôte. Les dix invités ont des numéros distincts en match. Modifier cette équipe dans **Mon équipe**, puis lancer depuis **Match rapide** pour garder les changements. Le raccourci de la galerie rétablit le onze des légendes au complet. La formation de départ est un 2-4-1-3. Le même onze peut affronter le joueur si on le sélectionne pour le club adverse.
+- **Notes.** La note est la moyenne des 21 caractéristiques de champ, arrondie sur 100. Les six valeurs résumées dans la galerie font partie de ces 21. Les estimations de cette édition représentent la saison choisie. Les dix invités sont réservés au match rapide hors coupes. Le plan du club et la carrière sont distincts.
+- **Reconstruction.** Lancer `rojo build default.project.json -o build/PleinAxe-v2.82.0.rbxl`. Les données de saison, mensurations, silhouettes et notes sont dans `src/shared/LegendYears.luau`, `LegendProfiles.luau`, `LegendHair.luau` et `LegendSkills.luau`. La sélection passe par `Config.exhibition`. Le serveur valide le joueur d’engagement et l’effectif.
+
+**Légendes en 3D · 2.81** — [Ouvrir le jeu local](build/PleinAxe-v2.81.0.rbxl) · [Voir les 40 vues et les références d’époque](build/QA281/Envoi/A-LIRE.html) · [Rapport](TEST_REPORT.md).
 
 - **Examiner les modèles.** Ouvrir **Match rapide → Configurer → Légendes**. Sélectionner une époque et choisir Face, 3/4, Profil ou En pied. Une seule sculpture reste visible. La galerie affiche des modèles fixes, distincts des effectifs jouables. Les six valeurs sont des estimations pour l’année présentée. Leur somme divisée par six donne la note arrondie sur 100.
 - **Vérifier les titulaires rétro.** Dans **Configurer**, faire défiler **Équipe A** jusqu’à **Onze rétro 90** ou **Onze rétro 00**. Ouvrir **Mon équipe** et feuilleter les pages d’attributs. Les 22 joueurs fictifs ont une moyenne calculée sur leurs 21 caractéristiques de champ, complétées par quatre compétences spécifiques pour les gardiens.

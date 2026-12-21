@@ -197,7 +197,19 @@ function Restarts.assignTaker(match, r, target)
 	if r.kind == "GoalKick" and not squad[1].sentOff then
 		taker = squad[1]
 	elseif r.kind == "Kickoff" then
-		taker = RestartLayout.kickoffTaker(squad)
+		-- The gallery choice is only a preference for the opening touch.
+		-- Resolve it against actual starters, never a client-supplied actor.
+		if r.side == "H" and match.half == 1 and not match.periodStarted
+			and match.options and match.options.homeEdition == "LG" and match.options.openingLegend then
+			for _, actor in squad do
+				if actor.number == match.options.openingLegend and actor.retro == "LG"
+					and not actor.sentOff and not actor.keeper then
+					taker = actor
+					break
+				end
+			end
+		end
+		taker = taker or RestartLayout.kickoffTaker(squad)
 	end
 	r.taker = taker
 		or Footballers.nearest(squad, target, nil, false)

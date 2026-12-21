@@ -12,6 +12,7 @@ local fits = require(script.Parent.PortraitFit)
 local profiles = require(script.Parent.HairProfiles)
 local reviews = require(script.Parent.PortraitPass)
 local vintage = require(script.Parent.RetroPortraits)
+local legends = require(script.Parent.LegendProfiles).looks
 local api = {}
 local cache = setmetatable({}, { __mode = "v" })
 
@@ -35,8 +36,8 @@ end
 
 function api.get(id)
 	local uid = api.key(id)
-	if vintage[uid] then
-		return vintage[uid]
+	if legends[uid] or vintage[uid] then
+		return legends[uid] or vintage[uid]
 	end
 	local page = owners[uid] or extra[uid]
 	if not page then

@@ -145,7 +145,8 @@ function Match:createTeams(previewOnly: boolean?)
 	local homeEdition = self.options and self.options.homeEdition
 	local awayEdition = self.options and self.options.awayEdition
 	self.home = Config.newTeam("H", self.homeClub, self.homeKit, self.formation, moves, homeEdition)
-	self.away = Config.newTeam("A", self.awayClub, self.awayKit, "4-3-3", moves, awayEdition)
+	local awayFormation = if awayEdition == "LG" and not moves then Config.LegendFormation else "4-3-3"
+	self.away = Config.newTeam("A", self.awayClub, self.awayKit, awayFormation, moves, awayEdition)
 	local bench = Config.newBench("H", self.homeClub, self.homeKit, moves, homeEdition)
 	if self.options and self.mode == "Match" then
 		self.home, bench =

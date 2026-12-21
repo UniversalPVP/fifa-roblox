@@ -63,7 +63,7 @@ local destinations = {
 	Academy = "Rejoue l’intro ou travaille un geste.",
 	Settings = "Règle les commandes, la caméra et le son.",
 	MatchSetup = "Choisis les clubs, le stade et la difficulté.",
-	Legends = "Dix légendes à leur apogée. Choisis une vue du modèle 3D.",
+	Legends = "Choisis qui donne le coup d’envoi avec les dix légendes.",
 	FreeArena = "Essaie tes frappes face au gardien.",
 	Stats = "Consulte tes résultats et tes médailles.",
 }
@@ -1002,6 +1002,22 @@ function Interface:buildMenu()
 	self.browseLegends.TextColor3 = menuSignal
 	self.archive = LegendArchive.new(legends, frame, label, button, function()
 		self:selectPage("MatchSetup", self.browseLegends, "back")
+	end, function(number)
+		if self.profileLoading or os.clock() < self.nextStart then return end
+		-- Always start a friendly with all ten available. Club orders, cups
+		-- and individual instructions stay independent of this one-off XI.
+		self.cupKind, self.homeEdition = nil, "LG"
+		if self.awayEdition == "LG" then
+			self.awayEdition = nil
+		end
+		if self.config.home == self.config.away then
+			self.config.away = self.sharedConfig.cycleTeam(self.config.home, 1)
+			self.awayEdition = nil
+		end
+		self.teamManagement.legendPlan = nil
+		self:refreshConfig()
+		self:selectPage("Match", self.play)
+		self:start("Match", nil, number)
 	end)
 	self.homeCard = self:makeClubCard(options, "Home", "VOTRE CLUB", 31, 137)
 	self.awayCard = self:makeClubCard(options, "Away", "ADVERSAIRE IA", 603, 137)
@@ -1659,7 +1675,7 @@ function Interface:refreshConfig()
 			fixture.badge.BackgroundColor3 = primary
 			MenuIcons.club(fixture.mark, club)
 		end
-		fixture.name.Text = club.name .. (if edition == "B" then " B" elseif edition then " · " .. edition else "")
+		fixture.name.Text = club.name .. (if edition == "B" then " B" elseif edition == "LG" then " · Légendes" elseif edition then " · " .. edition else "")
 		card.kitButton.Text = ({ "Domicile", "Extérieur", "Alternative" })[spec[3]]
 	end
 	self.difficulty.Text = difficultyNames[self.config.difficulty]
@@ -1906,7 +1922,7 @@ function Interface:selectPage(page, focus, cue)
 	self:queueMenuNavigation(target)
 end
 
-function Interface:start(mode, drill)
+function Interface:start(mode, drill, openingLegend)
 	if self.profileLoading or os.clock() < self.nextStart then
 		return
 	end
@@ -1927,6 +1943,11 @@ function Interface:start(mode, drill)
 		if not self.cupKind then
 			config.homeEdition = self.homeEdition
 			config.awayEdition = self.awayEdition
+			if config.homeEdition == "LG" then
+				local plan = self.teamManagement:plan()
+				config.formation, config.lineup, config.instructions = plan.formation, plan.lineup, plan.instructions
+				config.openingLegend = openingLegend
+			end
 		end
 	end
 	config.mode = mode or "Match"
@@ -2360,7 +2381,7 @@ end
 
 function Interface:applyTactics()
 	self.send("Tactics", {
-		formation = self.config.formation,
+		formation = self.teamManagement:plan().formation,
 		tactic = self.config.tactic,
 		width = self.config.width,
 		depth = self.config.depth,
