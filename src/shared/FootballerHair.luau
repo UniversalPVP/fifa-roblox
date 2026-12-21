@@ -686,7 +686,29 @@ function Hair.pilot(traits, uid, style)
 		choices = if ok then recipes else {}
 	end
 	local recipe = choices[uid]
-	if not recipe or style ~= recipe.previous then
+	if not recipe then
+		local module = Shared:FindFirstChild("RosterHair")
+		if not module then return end
+		-- Prepare on a copy. Invalid data must not replace the original
+		-- hairline or remove hand-fitted contours on the source portrait.
+		local copy = table.clone(traits)
+		local ok, item, builder, line = pcall(function()
+			return require(module).prepare(copy, uid, style, Hair.roots)
+		end)
+		if not ok then
+			warn("Coiffure d'origine conservée", uid, item)
+			return
+		end
+		if not item then return end
+		traits.oldHairFit, traits.oldFlow = traits.fitHair, traits.flow
+		traits.fitHair, traits.flow = copy.fitHair, copy.flow
+		traits.pilotHair, traits.pilotBuilder, traits.pilotLine = item, builder, line
+		local suffix = "/278/" .. uid .. "/" .. item.style
+		traits.hairKey = (traits.hairKey or "") .. suffix
+		traits.surfaceKey = (traits.surfaceKey or tostring(traits.variant)) .. suffix
+		return
+	end
+	if style ~= recipe.previous then
 		return
 	end
 	local m = Shared:FindFirstChild(if recipe.short then "PilotShort" else "PilotStrands")
@@ -714,7 +736,7 @@ function Hair.roots(style, traits)
 	if traits.pilotLine then
 		return traits.pilotLine
 	end
-	if traits.studied and traits.contour and traits.contour.cut == style and (style == 34 or style == 106) then
+	if not traits.fittedCut and traits.studied and traits.contour and traits.contour.cut == style and (style == 34 or style == 106) then
 		return function(a)
 			local side = smooth((math.abs(math.atan2(sin(a), cos(a))) - 0.85) / 0.50)
 			return PortraitHair.hairline(style, a) - 0.008, if style == 34 then 0.034 + 0.148 * side else 0.036
@@ -731,7 +753,7 @@ function Hair.roots(style, traits)
 	if traits.flow then
 		return Flow.roots(traits.flow)
 	end
-	if traits.sections or traits.tune then
+	if traits.sections or traits.tune or traits.fittedCut then
 		local fit = traits.fitHair
 		if fit and fit.grade then
 			return Blend.roots(fit)
@@ -1520,7 +1542,10 @@ local function catalogue(g, scale, style, distant)
 				local q = a + t * (2 + 0.55 * k)
 				local radial = v(sin(q), cos(q), 0)
 				if family == 12 then
-					local spread = if style == 106 then 0.78 + 0.079 * sin(3 * a) else 1
+					local spread = if fit and fit.knotSize
+						then fit.knotSize * (1 + 0.074 * sin(3 * a + fit.phase) + 0.062 * cos(5 * a))
+						elseif style == 106 then 0.78 + 0.079 * sin(3 * a)
+						else 1
 					return bind + radial * ((0.016 + 0.069 * sin(t * math.pi)) * spread) + v(
 						0,
 						0.013,
@@ -1791,6 +1816,11 @@ function Hair.band(head, style, scale, traits, choice, accent)
 			local ease = 0.012 + row[2] + side * (0.012 + (ridge[style] or 0.021))
 			if narrow then
 				ease = 0.008 + 0.92 * row[2] + 0.017 * side
+				if traits.fitHair.buriedBand then
+					-- Slip the band under the first waves. Keep it under all the
+					-- other locks instead of letting white fragments peek through.
+					ease += 0.005 - 0.049 * smooth((0.63 - ca) / 0.32)
+				end
 			end
 			return (p + v(sa * ease, 0, -ca * ease)) * scale,
 				if i == 2 or i == 5 then 0.69 elseif j % 2 == 1 then 0.9 else 1
@@ -1799,7 +1829,7 @@ function Hair.band(head, style, scale, traits, choice, accent)
 end
 function Hair.build(g, scale, distant, traits, color, style, dir, matchKit)
 	local custom = traits and traits.contour and traits.contour.cut == style
-	local sculpt = traits and (traits.sections or traits.tune) and traits.complexion
+	local sculpt = traits and (traits.sections or traits.tune or traits.fittedCut) and traits.complexion
 	g.bindRoot = matchKit == true
 	local function finish()
 		Fibres.finish(g, traits, scale, style, distant)
@@ -1812,10 +1842,19 @@ function Hair.build(g, scale, distant, traits, color, style, dir, matchKit)
 		local ok, trial = pcall(function()
 			local draft = Garment.new()
 			draft.bindRoot = matchKit == true
-			traits.pilotBuilder.build(draft, scale, distant, traits, color, style, recipe)
-			Fibres.finish(draft, traits, scale, style, distant)
-			if not distant and recipe.style ~= "p" then
-				Motion.bind(draft, scale, if recipe.short then style else 99, traits)
+			local pigment = if recipe.roster then Color3.fromHex(recipe.color) else color
+			local target = recipe.target or style
+			if traits.pilotBuilder then
+				traits.pilotBuilder.build(draft, scale, distant, traits, pigment, target, recipe)
+				Fibres.finish(draft, traits, scale, target, distant)
+				if not distant and recipe.style ~= "p" then
+					Motion.bind(draft, scale, if recipe.short then target else 99, traits)
+				end
+			else
+				-- Let the established family build the fibres and motion exactly once.
+				local fitted = table.clone(traits)
+				fitted.pilotHair, fitted.fittedCut = nil, target
+				Hair.build(draft, scale, distant, fitted, pigment, target, dir, matchKit)
 			end
 			assert(#draft.faces > 0 and #draft.faces <= 20000, "triangles " .. #draft.faces)
 			return draft
@@ -1826,6 +1865,9 @@ function Hair.build(g, scale, distant, traits, color, style, dir, matchKit)
 			end
 			return
 		end
+		if recipe.roster then
+			traits.flow = traits.oldFlow
+		end
 		traits.pilotHair, traits.pilotLine, traits.fitHair = nil, nil, traits.oldHairFit
 		traits.hairRoots = Hair.roots(style, traits)
 		warn("Coiffure de secours", recipe.uid, trial)
@@ -1835,7 +1877,7 @@ function Hair.build(g, scale, distant, traits, color, style, dir, matchKit)
 		finish()
 		return
 	end
-	if custom then
+	if custom and not traits.fittedCut then
 		PortraitHair.build(g, scale, style, distant, traits, color)
 		finish()
 		return
@@ -1888,7 +1930,7 @@ function Hair.build(g, scale, distant, traits, color, style, dir, matchKit)
 end
 function Hair.make(head, color, style, sweep, scale, distant, traits, matchKit)
 	local custom = traits and traits.contour and traits.contour.cut == style
-	local sculpt = traits and (traits.sections or traits.tune) and traits.complexion
+	local sculpt = traits and (traits.sections or traits.tune or traits.pilotHair) and traits.complexion
 	local dir = if style == 2 or style == 3 then sweep else 1
 	local part, combs = Garment.fit(
 		head,

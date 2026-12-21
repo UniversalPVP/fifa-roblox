@@ -313,7 +313,7 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 	if driversOnly then
 		return head
 	end
-	if (traits.sections or traits.tune or traits.sculptId or traits.studied) and not actor.hideHair then
+	if (traits.sections or traits.tune or traits.sculptId or traits.studied or traits.pilotHair) and not actor.hideHair then
 		local roots = Hair.roots(style, traits)
 		if roots then
 			-- Hair and scalp now share a single hairline. Colour the shaved part of
@@ -329,7 +329,9 @@ function Face.make(model, torso, actor, driversOnly, portrait)
 			local function channel(base, tint)
 				return math.clamp(tint / math.max(base, 0.06), 0.025, 0.97)
 			end
-			local rootsColor = (traits.tune and traits.tune.root) or hair
+			local rootsColor = if traits.pilotHair and traits.pilotHair.roster
+				then Color3.fromHex(traits.pilotHair.color)
+				else (traits.tune and traits.tune.root) or hair
 			-- The strand chart covers the fade only. A full clip has no
 			-- opaque crown hiding its upper edge, so avoid a second dark band.
 			traits.clipTexture = not traits.pilot267

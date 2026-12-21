@@ -1,0 +1,21 @@
+# Coiffures des effectifs · 2.78
+
+[Galerie locale sans photos](../../../build/PLEIN-AXE-Captures/Comparatifs.html) · [Comparatifs privés](../../../build/QA278/Prive/Comparatifs.html) · [Tableau des 3 967 UID](../../../build/QA278/Audit/Effectif.csv)
+
+## Modèle de données
+
+Les huit portraits approuvés utilisent toujours PilotRecipes et PilotCuts. RosterHairData ne contient que les 3 726 autres recettes avec photo. Le numéro historique du jeu reste le garde-fou de personnalisation. Le code de famille de la palette détermine le générateur. Le numéro de fichier du pack n’est jamais utilisé comme coupe du jeu. Les correspondances sont dans [Codes.csv](../../../build/QA277/Audit/Codes.csv).
+
+Une ligne de données contient la famille, l’index du dégradé et neuf octets hexadécimaux qui indiquent la coupe de départ, la longueur, le devant, l’ouverture, le volume, la largeur, le sens de coiffage décalé de 100, les rangées et la densité. La couleur et les pointes éventuelles suivent en RVB hexadécimal. Les données compactes sont décodées par joueur à la création. Le module ne précalcule aucun modèle. Les couches proches et distantes réutilisent le cache de maillage et les matériaux de PLEIN AXE.
+
+Pour les coupes documentées, le tracé de la racine est commun à la tête et à la coiffure. Les mesures d’une tempe ou d’un crâne restent disponibles après changement de famille. Les guides libres sont tronqués le long de la courbe. L’attache rassemble les rangées au-dessus de la nuque. Les longueurs et l’arrière restent des estimations quand la photo ne montre pas ces zones. L’éditeur utilise toujours sa propre personnalisation. Sans référence ou en cas d’échec, la coupe initiale reste accessible.
+
+## Reproduire localement
+
+1. Depuis la racine, `python scripts/portraits/coiffures278/generate.py` relit l’audit dans `build/QA277/Audit`. Les décisions locales sont séparées par lot dans `build/QA278` sous les noms conflits, long, tresses, courts, textures et raies au format JSON. Le fichier Finitions.json a priorité sur ces lots. Temoins.json fixe la sélection avant les essais. L’option `--draft` sert uniquement aux essais intermédiaires. Le mode normal refuse une revue incomplète ou des doublons. Les sources privées restent locales. Seule la table compilée est nécessaire pour jouer.
+2. Construire avec `rojo build default.project.json -o build/PleinAxe-v2.78.0.rbxl` et `rojo build tests/portraits.project.json -o build/QA278/Finition.rbxl`.
+3. Dans une copie en Play, exécuter `liaisons.luau` puis `tests/studio-hair-roster.luau` dans une tâche de contrôle séparée du jeu. Ce dernier construit et jette les maillages numériques. Les attributs HairRosterProgress et HairSummary de Workspace donnent la progression et le bilan. La sonde `../coiffures277/racines.luau` provoque exprès un échec en fin de test pour contrôler le repli.
+4. Dans la galerie en Play à 1 920 × 1 015, exécuter `vues.luau` côté client. Attendre Ready260, régler Advance260 au numéro de planche, attendre Active260 puis enregistrer le JPEG et le champ Report du dossier Planche correspondant. Les paires Avant1 à Avant16 et Apres1 à Apres16 alimentent `boards.py`. Les vues Terrain1 à Terrain11 réunissent les deux onze enregistrés dans Equipes.json. Le tableau de suivi est réédité après les prises pour y inscrire les numéros des planches disponibles. Cette sonde utilise le module de visage réel et cinq copies orientées de chaque portrait. La vidéo au stade suit les acteurs du match en cours avec une caméra de contrôle.
+5. Mesurer séparément le match via les sondes de la [phase pilote](../coiffures277/README.md), en gardant les effectifs normaux. Les fenêtres OrigMatch et Final, complétées par LargeRepos1 à LargeRepos3 pour la seconde pause en plan large, alimentent `mesures.py`. Les pages utilisent Pillow, Node, Playwright et Chrome pour la vérification des captures et de la mise en page. Les fichiers d’envoi sont préparés dans `build/QA278/Envoi`. Seul ce dossier peut rejoindre le ZIP de captures.
+
+Les 32 témoins ont été choisis avant les retouches pour couvrir la diversité des familles proposées. Ce contrôle ne constitue pas un échantillonnage statistique de la ressemblance. Les deux niveaux testés concernent les cheveux, sans modification de la physique, des tenues ou des données de carrière.

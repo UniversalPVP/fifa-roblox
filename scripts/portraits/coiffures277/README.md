@@ -1,13 +1,13 @@
 # PLEIN AXE · Atelier de coiffures, huit pilotes
 
-Cette branche est limitée à la revue locale du propriétaire. Ne pas publier, déployer ou élargir la palette avant accord visuel. Le dossier parent de cette copie contient les places et les relevés. Les chemins relatifs ci-dessous supposent la disposition locale d’origine.
+Archive de la phase de validation des huit pilotes, révision 07d158d. Depuis l’accord du propriétaire, voir [la palette des effectifs](../coiffures278/README.md). Les commandes de reproduction qui suivent s’exécutent depuis la copie pilote d’origine dans `build/QA277/Atelier`. Les liens pointent sur les résultats archivés depuis le dépôt principal.
 
 ## Voir et essayer
 
-1. [Revue privée avec les originaux](../../../../Prive/Comparatifs.html). Ouvrir les autres photos lorsqu’elles sont disponibles. [Audit par fiche](../../../../Audit/Revue.html), [paramètres retenus](../../../../Audit/Reglages.csv), [inventaire complet](../../../../Audit/Effectif.csv) et [correspondances clubs et sélections](../../../../Audit/Affectations-clubs-selections.csv). Ces fichiers restent locaux.
-2. [OnzePilote.rbxl](../../../../OnzePilote.rbxl) dans Studio. Lancer Play, Continuer, Match rapide, Lancer le match. Les huit premiers emplacements de Vesper Rive utilisent les portraits de contrôle. Ce regroupement et le contournement du tutoriel concernent uniquement cette place de test. L’ordre des joueurs sur les planches correspond aux numéros 2, 3, 4, 5, 7, 1, 6, 8 dans ce match.
-3. [Essai.rbxl](../../../../Essai.rbxl) pour le parcours normal avec les effectifs du jeu. Le modèle d’un joueur personnalisé n’est pas remplacé. Les alias et les données de carrière restent intacts.
-4. [Planches et vidéos sans les références privées](../../../build/PLEIN-AXE-Captures/Comparatifs.html). Le bouton du stade montre des actions différentes avec une caméra de contrôle liée à la tête. Les cinq angles sur fond neutre conservent la pose et la lumière. La rotation collective est un essai d’éclairage et d’angles en galerie. La vidéo au stade est un suivi du match en cours.
+1. [Revue privée avec les originaux](../../../build/QA277/Prive/Comparatifs.html). Ouvrir les autres photos lorsqu’elles sont disponibles. [Audit par fiche](../../../build/QA277/Audit/Revue.html), [paramètres retenus](../../../build/QA277/Audit/Reglages.csv), [inventaire complet](../../../build/QA277/Audit/Effectif.csv) et [correspondances clubs et sélections](../../../build/QA277/Audit/Affectations-clubs-selections.csv). Ces fichiers restent locaux.
+2. [OnzePilote.rbxl](../../../build/QA277/OnzePilote.rbxl) dans Studio. Lancer Play, Continuer, Match rapide, Lancer le match. Les huit premiers emplacements de Vesper Rive utilisent les portraits de contrôle. Ce regroupement et le contournement du tutoriel concernent uniquement cette place de test. L’ordre des joueurs sur les planches correspond aux numéros 2, 3, 4, 5, 7, 1, 6, 8 dans ce match.
+3. [Essai.rbxl](../../../build/QA277/Essai.rbxl) pour le parcours normal avec les effectifs du jeu. Le modèle d’un joueur personnalisé n’est pas remplacé. Les alias et les données de carrière restent intacts.
+4. [Planches et vidéos sans les références privées](../../../build/QA277/Envoi/Comparatifs.html). Le bouton du stade montre des actions différentes avec une caméra de contrôle liée à la tête. Les cinq angles sur fond neutre conservent la pose et la lumière. La rotation collective est un essai d’éclairage et d’angles en galerie. La vidéo au stade est un suivi du match en cours.
 
 ## Construction
 
@@ -18,7 +18,7 @@ La copie de travail est un worktree de la révision 20cc25f. Les commandes de co
 - Pour le triptyque, dans une copie temporaire de la galerie uniquement, changer la dernière ligne de PilotCuts en `return cached` avant Play. Lancer longueurs.luau côté client. Les sous-tables de réglages restent gelées et sont clonées pour la comparaison. Jeter la copie temporaire à la fin. Les places livrées conservent la table gelée.
 - `portee.luau` contrôle les UID. `racines.luau` contrôle les sommets stationnaires de chaque version et simule un échec du générateur. L’avertissement de secours est volontaire. `terrain.luau` installe la caméra de mesure, `mesure.luau` relève les données pendant quatre secondes. Retirer FullPitch et restaurer le champ de vision avant la sonde de distance ou le retour au menu. `distance.luau` sert uniquement en jeu actif.
 - Les relevés incluent les maillages visibles porteurs de l’attribut Triangles. La mémoire est celle que Studio expose via Stats. La scène de match varie. Une fenêtre hors pause peut contenir un arrêt de jeu.
-- `audit.py` contrôle les photos et produit les rapprochements par UID. `inspect_pack.py` produit une [inspection technique hors Studio](../../../../PackQA/Inspection.html). `planches.py` assemble et teste les planches issues des captures Studio. Les photos, les modèles du pack et les références nominatives ne doivent pas être intégrés à la place ou au ZIP.
+- `audit.py` contrôle les photos et produit les rapprochements par UID. `inspect_pack.py` produit une [inspection technique hors Studio](../../../build/QA277/PackQA/Inspection.html). `planches.py` assemble et teste les planches issues des captures Studio. Les photos, les modèles du pack et les références nominatives ne doivent pas être intégrés à la place ou au ZIP.
 
 ## Palette
 

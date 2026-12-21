@@ -1,5 +1,9 @@
 # Registre des ressources
 
+## Coiffures des effectifs · 2.78
+
+La table RosterHairData ne contient que les identifiants internes et les réglages de coupe issus de la palette de travail fournie par le propriétaire, puis ajustés selon les portraits privés. La géométrie des attaches, les variantes des mèches et les dégradés sont construits dans PLEIN AXE. La table ne contient aucune photo, URL, identité de référence ni annotation de revue. Les comparatifs partageables montrent uniquement les rendus Studio et des libellés de coiffure. Les images d’origine, les notes et les correspondances nominatives restent hors du dépôt. Aucune ressource externe supplémentaire ni achat. Aucune publication publique.
+
 ## Laboratoire local de coiffures · Huit pilotes
 
 Les géométries de PilotStrands et PilotShort sont produites en Luau pour PLEIN AXE. Elles emploient la tête, les outils de surface, les cartes de fibres et le matériau procédural existants. Le propriétaire a fourni Coiffures-PLEIN-AXE.zip et autorisé son utilisation comme palette de travail locale. PilotRecipes reprend les valeurs de huit fiches, sans les noms de référence. PilotCuts contient les ajustements de cette étude. Aucun GLB, OBJ, script de la palette ou média externe n’est embarqué dans le jeu.

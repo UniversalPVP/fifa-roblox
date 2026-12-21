@@ -13,7 +13,7 @@ local function bell(x)
 	return math.exp(-x * x)
 end
 function Strands.roots(_style, _traits, p)
-	local plait = p.style == "p"
+	local plait = p.style == "p" or p.style == "r"
 	local origin = if plait then 0.206 elseif p.long then 0.229 elseif p.style == "t" then 0.197 else 0.213
 	return function(a)
 		local c, s = cos(a), sin(a)
@@ -25,6 +25,15 @@ function Strands.roots(_style, _traits, p)
 		local temples = if plait
 			then 0.076 + 0.009 * arch - 0.022 * notch - 0.104 * back
 			else -0.012 + 0.042 * arch - 0.043 * notch - (if p.long then 0.068 else 0.149) * back
+		if p.roster then
+			local raise = if p.fade == "skinFade" or p.fade == "highFade"
+				then 0.051
+				elseif p.fade == "midFade" then 0.025
+				elseif p.fade == "classic" then -0.024
+				else 0
+			temples += raise * (1 - 0.55 * back)
+			wobble += 0.003 * sin(8 * a + p.phase)
+		end
 		local front = origin + 0.018 * s * s + 0.006 * sin(4 * a)
 		local band = if plait then 0.136 else 0.063
 		return temples + (front - temples) * face + wobble, band + (0.031 - band) * face
@@ -89,22 +98,34 @@ local curtains = {
 }
 local function layout(p)
 	local twist = p.style == "d" or p.style == "q"
-	local primary = if twist then temples elseif p.long then curtains else fringe
+	local primary = if twist and not (p.roster and p.long) then temples elseif p.long then curtains else fringe
 	local result = {}
 	local count = math.round((if twist then 15 elseif p.long then 24 else 19) * p.density / 100)
+	if p.style == "q" and p.roster and p.long then
+		-- An inner row fills the spaces behind the first line of box braids.
+		count = math.clamp(math.round(27 * p.density / 100), 20, 30)
+	end
 	for i, desc in primary do
 		local az, drop, thick, flick = table.unpack(desc)
 		local side = if az < 0 then -1 else 1
-		local shift = (p.opening - (if twist then 66 elseif p.long then 78 else 12)) * 0.004
+		local shift = (p.opening - (if twist and not p.long then 66 elseif p.long then 78 else 12)) * 0.004
+		if p.roster then
+			shift += 0.052 * sin(p.phase + 3.217 * i)
+			thick *= 1 + 0.092 * cos(p.phase + i * 2.35)
+			drop *= 1 + 0.095 * sin(1.6 * p.phase + i * 8.15)
+		end
 		table.insert(result, { az + side * shift, drop * p.front / 100, thick, flick, i })
 	end
 	for i = 1, count do
 		local a = 1.38 + (tau - 2.76) * (i - 0.47 + 0.19 * sin(i * 17)) / count
 		local occ = ease((-cos(a) - 0.12) / 0.75)
-		local drop = if twist
+		local drop = if twist and not (p.roster and p.long)
 			then 0.114 + 0.051 * occ
 			elseif p.long then 0.339 + 0.018 * occ
 			else 0.139 + 0.021 * occ
+		if p.roster and p.long and p.style == "q" then
+			drop = 0.443 + 0.052 * occ
+		end
 		drop *= 0.96 + 0.145 * sin(i * 8.67) + 0.123 * sin(i * 2.27)
 		table.insert(result, { a, drop, 0.92 + 0.15 * cos(i * 13.4), 0.026 * sin(3.75 * i), 0 })
 	end
@@ -114,7 +135,8 @@ end
 function Strands.build(g, scale, far, traits, _color, _style, p)
 	Geometry.custom(g, traits, scale)
 	local roots = traits.hairRoots or Strands.roots(nil, traits, p)
-	local rows = p.style == "p"
+	local bound = p.style == "r"
+	local rows = p.style == "p" or bound
 	local twist = p.style == "d"
 	local braid = p.style == "q" or rows
 	local base = Color3.fromHex(p.color)
@@ -183,7 +205,13 @@ function Strands.build(g, scale, far, traits, _color, _style, p)
 		local fixed = path[anchor].d
 		local tips = if honey and strandID % 5 ~= 0 and strandID ~= 1 then 0.69 + 0.105 * cos(phase * 1.89) else 2
 		local loops = if twist and not far then 2 else 1
-		local sides = if far then 3 elseif rows then 9 elseif twist then 5 elseif braid then 8 else 7
+		local sides = if far
+			then 3
+			elseif rows then 9
+			elseif twist then 5
+			elseif p.roster and p.long and braid then 7
+			elseif braid then 8
+			else 7
 		local ringsByCore = {}
 		local axis
 		local guide = {}
@@ -290,7 +318,7 @@ function Strands.build(g, scale, far, traits, _color, _style, p)
 		-- Follow the full sagittal arc with eight separate, nearly parallel feeds.
 		-- No tail on the portrait unless supported by a view of the nape.
 		local count = p.rows
-		local stations = if far then 11 else 66
+		local stations = if far then 11 elseif p.roster then math.min(66, math.floor(870 / count) - 22) else 66
 		for i = 1, count do
 			local f = 2 * (i - 0.5) / count - 1
 			local path = {}
@@ -298,6 +326,10 @@ function Strands.build(g, scale, far, traits, _color, _style, p)
 				local u = j / stations
 				local x = f * (1.21 - 0.59 * sin(pi * u) - 0.58 * ease((u - 0.49) / 0.5) * (1 - sin(pi * u)))
 					+ 0.021 * sin(8 * u + i)
+				if p.roster then
+					x += 0.26 * (p.sweep / 100) * sin(pi * u) * (1 - 0.62 * f * f)
+					x += 0.016 * sin(7 * u + p.phase) * sin(pi * u)
+				end
 				local z = cos(u * pi)
 				local a = math.atan2(x, z)
 				local front = bottom(math.atan2(f * 1.21, 1))
@@ -306,6 +338,13 @@ function Strands.build(g, scale, far, traits, _color, _style, p)
 				local y = edge + (0.4097 - edge) * sin(pi * u) - 0.116 * f * f * sin(pi * u) ^ 2
 				local low = bottom(a)
 				local t = math.asin(math.clamp((y - low) / (0.41 - low), 0, 1)) * 2 / pi
+				if bound then
+					-- The rows converge on the tie above the occiput. Use the same
+					-- crown meridians until they bend towards this common point.
+					local meet = ease((u - 0.44) / 0.56)
+					a += ((if a < 0 then -pi else pi) - a + f * 0.095 + 0.16 * p.sweep / 100) * meet
+					t += (0.32 + 0.053 * f * f - t) * meet
+				end
 				local pos = surface(a, t, -0.003 + 0.005 * ease(u * 11) + 0.001 * sin(7 * u + i * 0.9))
 				add(path, pos)
 			end
@@ -313,7 +352,29 @@ function Strands.build(g, scale, far, traits, _color, _style, p)
 			local root = path[anchor].pos
 			for j = 1, if far then 4 else 19 do
 				local s = j / (if far then 4 else 19)
-				add(path, root + v(0.021 * sin(s * 4 + i) * s, -s * 0.34, 0.023 * sin(s * 2.9) + 0.013 * s))
+				if bound then
+					local arc = math.min(s * (4.4 + 0.47 * sin(i * 1.35)), pi)
+					local spread = ease(s * 5)
+					add(
+						path,
+						root
+							+ v(
+								(0.115 * f + 0.023 * sin(s * 12 + i)) * spread,
+								0.068 * sin(arc) - (0.76 + 0.09 * cos(i * 2.68)) * s * s,
+								0.16 * (1 - cos(arc)) * 0.5 + 0.049 * cos(i * 2.35) * spread - 0.065 * s
+							)
+					)
+				else
+					add(
+						path,
+						root
+							+ v(
+								0.021 * sin(s * 4 + i) * s,
+								-s * (if p.roster then 0.318 + 0.043 * sin(i * 4.83) else 0.34),
+								0.023 * sin(s * 2.9) + 0.013 * s
+							)
+					)
+				end
 			end
 			sweep(path, anchor, 0.015 * p.width / 100, i * 2.37, p.length / 180, i)
 		end
@@ -355,12 +416,21 @@ function Strands.build(g, scale, far, traits, _color, _style, p)
 	local guides = layout(p)
 	for i, desc in guides do
 		local a, drop, size, k, front = table.unpack(desc)
-		local phase = 2.39996 * i
+		local phase = 2.39996 * i + (p.phase or 0) * 0.24
 		local raised = if i % 3 == 0 then 0.010 else 0.002
 		local side = if sin(a) > 0 then 1 else -1
-		local radius = (if twist then 0.0265 elseif p.long then 0.0145 else 0.0195) * size * p.width / 100
+		local radius = (
+			if twist
+				then 0.0265
+				elseif p.roster and p.long and braid then 0.0185
+				elseif p.long then 0.0145
+				else 0.0195
+		)
+			* size
+			* p.width
+			/ 100
 		local start = math.min(0.986, 0.68 + 0.092 * (i % 4) + 0.065 * cos(phase))
-		local plated = if far then (if front == 0 then 2 else 3) else 11
+		local plated = if far then (if front == 0 then 2 else 3) elseif p.roster then 9 else 11
 		local path = {}
 		local lead = if front > 0 then (if p.long then 0.12 else 0.092) else 0.103
 		if abs(cos(a)) < 0.41 then
@@ -383,7 +453,7 @@ function Strands.build(g, scale, far, traits, _color, _style, p)
 					+ 0.003 * sin(u * pi)
 					+ 0.032 * easeEar * ease((u - 0.42) / 0.55)
 			)
-			if twist and front == 1 then
+			if not p.roster and twist and front == 1 then
 				pos += v(0.01, 0, -0.014) * u * u
 			end
 			if front > 0 and (twist or p.long) then
@@ -394,7 +464,12 @@ function Strands.build(g, scale, far, traits, _color, _style, p)
 		local anchor = #path
 		local root = path[anchor].pos
 		local extent = drop * 1.80
-		local cnt = if far then (if front == 0 and not p.long then 4 else 6) elseif twist or braid then 23 else 19
+		local cnt = if far
+			then (if front == 0 and not p.long then 4 else 6)
+			elseif p.roster and p.long and braid then 13
+			elseif p.roster and (twist or braid) then 17
+			elseif twist or braid then 23
+			else 19
 		local c = cos(a)
 		local openFront = front > 0 and (p.long or twist)
 		local ear = bell(c / 0.35)
@@ -402,6 +477,11 @@ function Strands.build(g, scale, far, traits, _color, _style, p)
 		local eyeGap = if p.long and front > 0 then 0.221 elseif twist then 0.118 else 0.034
 		local x = side * math.max(abs(approach.X) + 0.018 * ear, eyeGap)
 		local z = approach.Z
+		if p.roster and p.long and front == 0 then
+			local offset = 0.021 * sin(i * 2.314)
+			x += offset * side
+			z += 0.016 * cos(i * 1.87)
+		end
 		if front > 0 then
 			z = math.min(z, -0.309 + 0.222 * ease((abs(a) - 0.46) / 0.86))
 			if p.long and abs(a) > 0.98 then
@@ -432,10 +512,10 @@ function Strands.build(g, scale, far, traits, _color, _style, p)
 				local clearance = ease((s - 0.159) / 0.195)
 				tail += v(side * 0.079 * clearance, 0, -0.021 * clearance)
 			end
-			if twist and front == 1 then
+			if not p.roster and twist and front == 1 then
 				tail = v(0.118 - 0.021 * cos(s * 13) + 0.082 * ease((s - 0.224) / 0.184), tail.Y, -0.323)
 			end
-			if twist and front == 2 then
+			if not p.roster and twist and front == 2 then
 				tail = v(0.202 + 0.012 * sin(s * 21), tail.Y, -0.254)
 			end
 			if p.long and front > 0 then

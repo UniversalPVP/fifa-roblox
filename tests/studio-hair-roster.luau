@@ -6,14 +6,39 @@ local P = require(S.ClubPortraits)
 local Geo = require(S.FootballerFaceGeometry)
 local Hair = require(S.FootballerHair)
 local Mesh = require(S.GarmentMesh)
-local result =
-	{ actors = 0, meshes = 0, maxDetail = 0, maxWide = 0, detail = 0, wide = 0, failures = {}, moving = 0 }
+local pilots = require(S.PilotCuts)
+local data = require(S.RosterHairData)
+local result = {
+	actors = 0,
+	pilots = 0,
+	fitted = 0,
+	original = 0,
+	meshes = 0,
+	maxDetail = 0,
+	maxWide = 0,
+	detail = 0,
+	wide = 0,
+	failures = {},
+	moving = 0,
+}
 local start = os.clock()
 for uid in P.catalogue() do
 	local ok, why = pcall(function()
 		local p = P.get(uid)
 		local t = Geo.clubHead(0, p.morph, p)
 		t.complexion = p.skin
+		Hair.pilot(t, uid, p.cut)
+		local recipe = t.pilotHair
+		if pilots[uid] then
+			assert(recipe == pilots[uid], "pilot")
+			result.pilots += 1
+		elseif data[uid] then
+			assert(recipe and recipe.roster and recipe.previous == p.cut, "slot " .. p.cut)
+			result.fitted += 1
+		else
+			assert(not recipe, "missing photo")
+			result.original += 1
+		end
 		t.hairRoots = Hair.roots(p.cut, t)
 		if t.hairRoots and t.sections then
 			t.rootStrength, t.rootTone = 0.98, p.hair
@@ -22,6 +47,7 @@ for uid in P.catalogue() do
 		for _, far in { false, true } do
 			local mesh = Mesh.new()
 			Hair.build(mesh, 0.638, far, t, p.hair, p.cut, 1, true)
+			assert(t.pilotHair == recipe, "fallback")
 			local count = #mesh.faces
 			assert(count > 0 and count <= 20000 and #mesh.points < 60000, "triangles " .. count)
 			assert(mesh.upper.Magnitude < 1 and mesh.lower.Magnitude < 1, "bounds")
@@ -47,8 +73,8 @@ for uid in P.catalogue() do
 	end)
 	if not ok then
 		table.insert(result.failures, uid .. " " .. tostring(why))
-		if #result.failures > 20 then
-			break
+		if #result.failures <= 10 then
+			workspace:SetAttribute("HairFail" .. #result.failures, uid .. " " .. tostring(why))
 		end
 	end
 	result.actors += 1
@@ -58,4 +84,6 @@ for uid in P.catalogue() do
 	end
 end
 result.seconds = os.clock() - start
+assert(result.actors == 3967, "catalogue")
+workspace:SetAttribute("HairSummary", game.HttpService:JSONEncode(result))
 return result

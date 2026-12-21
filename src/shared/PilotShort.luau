@@ -1,4 +1,4 @@
--- Pilot hair only. Units in head space before the existing portrait warp.
+-- Short hair. Units in head space before the existing portrait warp.
 -- All four cuts share the skin's actual contour, including the ear recess.
 local Shared = game:GetService("ReplicatedStorage").PleinAxe
 local Geometry = require(Shared.FootballerFaceGeometry)
@@ -26,7 +26,7 @@ function Short.roots(_style, traits, s)
 	local p = table.clone(traits.fitHair or traits.flow)
 	p.grade = s.fade or p.grade
 	local buzz, crop = s.style == "b", s.style == "5"
-	local close = buzz and s.uid == "J182893"
+	local close = buzz and (s.uid == "J182893" or s.close)
 	if buzz then
 		-- Let skin show BETWEEN the dark curls. Density on the head is
 		-- deliberately lower than on the individual cut ends.
@@ -34,7 +34,8 @@ function Short.roots(_style, traits, s)
 		p.clip = if close then (s.length or 44) * 0.0105 else (s.length or 93) * 0.029
 		p.growth = if close then "shave" else "coil"
 		if not close then
-			p.lights = Color3.fromRGB(57, 49, 44)
+			p.lights = if s.roster then p.lights or Color3.fromHex(s.color):Lerp(Color3.fromRGB(162, 137, 108), 0.145)
+				else Color3.fromRGB(57, 49, 44)
 		end
 	else
 		local reference = if crop then 98 else 96
@@ -83,7 +84,7 @@ function Short.roots(_style, traits, s)
 end
 
 local function stubble(g, scale, far, traits, color, s)
-	local close = s.uid == "J182893"
+	local close = (s.uid == "J182893" or s.close)
 	Blend.stubble(g, traits, scale, color, far)
 	if far then
 		-- No strand atlas on a TV mesh. Its colour comes from the same
@@ -177,7 +178,7 @@ local function sidePart(g, scale, far, traits, color, s)
 	local strength = math.abs(s.sweep or -65) / 65
 	local strandLength = (s.length or 85) / 85
 	local highlight = Color3.fromRGB(177, 159, 137)
-	color = color:Lerp(Color3.fromRGB(57, 44, 31), 0.50)
+	color = color:Lerp(Color3.fromRGB(57, 44, 31), if s.roster then 0.085 else 0.50)
 	local shade = color:Lerp(Color3.new(), 0.32)
 	local prev
 	for j = 0, rings do
@@ -191,7 +192,8 @@ local function sidePart(g, scale, far, traits, color, s)
 			local line, band = traits.hairRoots(a)
 			local y0 = math.max(0.054, line + band * (0.88 - 0.40 * front))
 			local rear = ease((-c - 0.27) / 0.57)
-			y0 += rear * (0.068 - y0 + 0.006 * sin(13 * a) + 0.003 * cos(21 * a))
+			local nape = if s.roster then math.clamp(line + 0.73 * band, -0.084, 0.095) else 0.068
+			y0 += rear * (nape - y0 + 0.006 * sin(13 * a) + 0.003 * cos(21 * a))
 			local y = y0 + (0.410 - y0) * sin(0.5 * pi * t)
 			local h = Geometry.skull(traits, y, a)
 			local n = v(h.X * 1.14, y - 0.08, h.Z - 0.043).Unit
@@ -207,7 +209,12 @@ local function sidePart(g, scale, far, traits, color, s)
 			local base = shade:Lerp(color, 0.35 + 0.25 * crown + 0.18 * field)
 			local border = 0.055 * (1 - ease(t / 0.24)) * (1 - 0.5 * front)
 			local tint = base:Lerp(traits.complexion, border + 0.124 * groove)
-			tint = tint:Lerp(Color3.fromRGB(25, 20, 19), 0.5 * rear * (1 - ease(t / 0.32)))
+			if s.roster then
+				local falloff = (1 - ease(t / 0.24)) * (1 - front)
+				tint = tint:Lerp(traits.complexion, falloff * 0.32)
+			else
+				tint = tint:Lerp(Color3.fromRGB(25, 20, 19), 0.5 * rear * (1 - ease(t / 0.32)))
+			end
 			local id = g:point(q * scale, tint)
 			g.points[id].hairWeight = 0
 			row[i + 1] = id

@@ -1,6 +1,8 @@
 # PLEIN AXE
 
-**Laboratoire local de coiffures · Huit pilotes.** [Procédure et limites](scripts/portraits/coiffures277/README.md). [Comparatifs privés](../Prive/Comparatifs.html) · [Galerie sans les photos](build/PLEIN-AXE-Captures/Comparatifs.html) · [Match rapide de contrôle](../OnzePilote.rbxl) · [Effectifs normaux](../Essai.rbxl). Validation artistique en attente. Aucun déploiement.
+**Coiffures des effectifs · 2.78** — [Ouvrir la version locale](build/PleinAxe-v2.78.0.rbxl) et lancer Play. [Comparatifs Studio](build/PLEIN-AXE-Captures/Comparatifs.html) · [Revue privée avec les photos](build/QA278/Prive/Comparatifs.html) · [Décisions par fiche](build/QA278/Audit/Effectif.csv) · [Procédure et limites](scripts/portraits/coiffures278/README.md).
+
+Les huit coiffures pilotes restent prioritaires. Les 3 726 autres fiches documentées utilisent les réglages par portrait. Les 233 sans photo conservent leur ancienne coupe. Pour reconstruire le jeu, utiliser `rojo build default.project.json -o build/PleinAxe-v2.78.0.rbxl`. [Étude d’origine des huit pilotes](build/QA277/Prive/Comparatifs.html).
 
 **Prototype AXE-01** — Dans [la copie de test Studio](build/QA276/Test.rbxl), lancer un match rapide. Les touches de la rangée supérieure **9** (ancien ou nouveau) et **0** (cadrage) sont réservées au laboratoire. Le [dossier technique](scripts/portraits/prototype276/README.md) décrit les sources, les réglages Blender, les budgets et les limites. Aucun remplacement permanent des portraits par AXE-01 dans `default.project.json`.
 
