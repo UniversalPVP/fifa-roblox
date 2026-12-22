@@ -1,0 +1,371 @@
+{
+  "build": "9b77dfb017a906cddb9f1704e54ce7d85be20aca55bc190aaa1a61f1d4f6d9ff",
+  "media": "17201207047fafdaf071f7c508258fd40a22845fd72fdbd56ae195882789b754",
+  "session": "Studio Play Solo. Introduction passée sur la copie locale. Match rapide à la souris, durée 1 min, niveau Club.",
+  "units": "Délai en ms depuis la transition client. Le retour depuis un premier match conserve 22 instances avant leur remplacement, la mesure du second démarrage tient compte du fondu uniquement.",
+  "controls": {
+    "clubs": {
+      "reports": 128,
+      "checks": 9984,
+      "striker": "Accélération  58 → 83    ·    Frappe  83 → 79",
+      "crests": 234,
+      "offers": 9981
+    },
+    "Cold-match-identities": {
+      "clubs": {
+        "NAS": 11,
+        "RCL": 11
+      },
+      "surnames": {
+        "RCL-5": "ABDULHAMIT",
+        "NAS-11": "KOSTA",
+        "RCL-1": "RISSEL",
+        "RCL-11": "THAUVEN",
+        "RCL-2": "UDUL",
+        "NAS-12": "BOUSHEL",
+        "RCL-6": "TITRAOUY",
+        "RCL-4": "TODYBO",
+        "NAS-20": "ANGELU",
+        "NAS-56": "AL-GHAMDY",
+        "NAS-7": "RONALDU",
+        "NAS-3": "SIMACAN",
+        "RCL-3": "BAITOO",
+        "NAS-79": "FELYX",
+        "RCL-10": "EDOUART",
+        "NAS-10": "MONE",
+        "NAS-26": "MARTINES",
+        "RCL-7": "HAIDORA",
+        "RCL-8": "CUIZANCE",
+        "RCL-9": "SYMA",
+        "NAS-23": "YEHYA",
+        "NAS-24": "BANTO"
+      },
+      "players": 22,
+      "keepers": 2
+    },
+    "Cold-match-kits": {
+      "actors": 25,
+      "woven": 25,
+      "meshes": 508,
+      "links": 415
+    },
+    "Cold-timing": {
+      "actors": 2850,
+      "atShow": 22,
+      "shown": 11643,
+      "one": 4142,
+      "atFade": 22,
+      "fade": 11350,
+      "complete": 11350
+    },
+    "exhibition": {
+      "starting": 629,
+      "teams": 179,
+      "regular": 6084,
+      "vintage": 22,
+      "later": 86,
+      "eligible": 715,
+      "reserve": 715
+    },
+    "jersey-charts": {
+      "styles": 7,
+      "teams": 234,
+      "swatches": 49,
+      "samples": 33222,
+      "printed": 588
+    },
+    "legends-team": {
+      "stats": 210,
+      "layouts": 6,
+      "hosts": 234,
+      "selected": 10,
+      "ratings": {
+        "Thierry Henri": 86,
+        "Johan Cruiff": 88,
+        "Ronaldo Nazáryo": 85,
+        "Ronald Koemann": 90,
+        "Diego Maradonna": 87,
+        "Pellé": 89,
+        "Paolo Maldiny": 86,
+        "Zinédine Zydane": 90,
+        "David Beckam": 86,
+        "Ronaldynho": 84
+      }
+    },
+    "live": {
+      "1": 22,
+      "2": {
+        "1": "H01 Jeffrey de Langa J315253 #1",
+        "3": "H03 Bamo Meïdé J807165 #3",
+        "2": "H02 Emersom J181778 #2",
+        "5": "H05 Timothy Weal J370846 #5",
+        "4": "H04 Nayef Aguert J361914 #4",
+        "7": "H07 Zinédine Zydane VLG-06 #7",
+        "6": "H06 Geoffrey Kondogvia J127189 #6",
+        "9": "H09 Igor Payxão J653610 #9",
+        "8": "H08 Angel Gomez J392770 #8",
+        "11": "H11 Keyliane Abdellah J1183719 #11",
+        "10": "H10 Cristiano Ronaldu S137-07 #10"
+      }
+    },
+    "match-identities": {
+      "clubs": {
+        "RCL": 11,
+        "OM": 11
+      },
+      "surnames": {
+        "OM-1": "LANGA",
+        "RCL-5": "ABDULHAMIT",
+        "OM-7": "ZYDANE",
+        "RCL-1": "RISSEL",
+        "RCL-11": "THAUVEN",
+        "RCL-2": "UDUL",
+        "OM-4": "AGUERT",
+        "OM-3": "MEIDE",
+        "RCL-6": "TITRAOUY",
+        "RCL-4": "TODYBO",
+        "OM-11": "ABDELLAH",
+        "OM-8": "GOMEZ",
+        "OM-6": "KONDOGVIA",
+        "RCL-3": "BAITOO",
+        "RCL-10": "EDOUART",
+        "OM-10": "RONALDU",
+        "RCL-7": "HAIDORA",
+        "OM-2": "EMERSOM",
+        "OM-9": "PAYXAO",
+        "RCL-9": "SYMA",
+        "RCL-8": "CUIZANCE",
+        "OM-5": "WEAL"
+      },
+      "players": 22,
+      "keepers": 2
+    },
+    "match-kits": {
+      "actors": 25,
+      "woven": 25,
+      "meshes": 495,
+      "links": 406
+    },
+    "menu-lineup": {
+      "editions": 881,
+      "teams": 234,
+      "changes": 234
+    },
+    "NAS-live": {
+      "1": 22,
+      "2": {
+        "1": "H01 Banto nil #24",
+        "3": "H03 Mohamed Simacan nil #3",
+        "2": "H02 Ayman Yehya nil #23",
+        "5": "H05 Nawaf Boushel nil #12",
+        "4": "H04 Iñigo Martínes nil #26",
+        "7": "H07 Rakan Al-Ghamdy nil #56",
+        "6": "H06 Samu Kosta S137-24 #11",
+        "9": "H09 Sadio Moné S142-10 #10",
+        "8": "H08 João Félyx S137-11 #79",
+        "11": "H11 Ângelu nil #20",
+        "10": "H10 Cristiano Ronaldu S137-07 #7"
+      }
+    },
+    "NAS-match-identities": {
+      "clubs": {
+        "NAS": 11,
+        "RCL": 11
+      },
+      "surnames": {
+        "RCL-5": "ABDULHAMIT",
+        "NAS-11": "KOSTA",
+        "RCL-1": "RISSEL",
+        "RCL-11": "THAUVEN",
+        "RCL-2": "UDUL",
+        "NAS-12": "BOUSHEL",
+        "RCL-6": "TITRAOUY",
+        "RCL-4": "TODYBO",
+        "NAS-20": "ANGELU",
+        "NAS-56": "AL-GHAMDY",
+        "NAS-7": "RONALDU",
+        "NAS-3": "SIMACAN",
+        "RCL-3": "BAITOO",
+        "NAS-79": "FELYX",
+        "RCL-10": "EDOUART",
+        "NAS-10": "MONE",
+        "NAS-26": "MARTINES",
+        "RCL-7": "HAIDORA",
+        "RCL-8": "CUIZANCE",
+        "RCL-9": "SYMA",
+        "NAS-23": "YEHYA",
+        "NAS-24": "BANTO"
+      },
+      "players": 22,
+      "keepers": 2
+    },
+    "NAS-match-kits": {
+      "actors": 25,
+      "woven": 25,
+      "meshes": 508,
+      "links": 415
+    },
+    "NAS-result": {
+      "result": [
+        "MATCH RAPIDE",
+        "Fin du match",
+        "Rejouer",
+        "Retour au menu",
+        "Entrée   Valider     ·     Retour arrière   Menu",
+        "Feuille de match",
+        "Al Nassr Riyad",
+        "Racing Lensois",
+        "0 – 3",
+        "STATISTIQUES",
+        "0",
+        "3",
+        "Tirs",
+        "4",
+        "28",
+        "Passes",
+        "27 %",
+        "73 %",
+        "Possession",
+        "3",
+        "0",
+        "Interceptions",
+        "0",
+        "0",
+        "Fautes",
+        "0",
+        "0",
+        "Arrêts"
+      ]
+    },
+    "NAS-timing": {
+      "atShow": 22,
+      "shown": 8561,
+      "atFade": 22,
+      "fade": 8268
+    },
+    "portrait-links": {
+      "teams": 234,
+      "keeperRoles": 456,
+      "generated": 2136,
+      "distinct": 3540,
+      "slots": 3948,
+      "gallery": 427
+    },
+    "quick-squad": {
+      "localReload": true,
+      "ronaldo": "Cristiano Ronaldu",
+      "entries": 6410,
+      "former": 33,
+      "buildIndexMs": 11.5313000005699,
+      "teams": 234,
+      "checkedSlots": 6084,
+      "portraits": 3967,
+      "guestClubs": 90,
+      "invalidRejected": 6,
+      "retired": 1
+    },
+    "result": {
+      "result": [
+        "MATCH RAPIDE",
+        "Fin du match",
+        "Rejouer",
+        "Retour au menu",
+        "Entrée   Valider     ·     Retour arrière   Menu",
+        "Feuille de match",
+        "Olympique Massilia",
+        "Racing Lensois",
+        "0 – 2",
+        "STATISTIQUES",
+        "0",
+        "2",
+        "Tirs",
+        "3",
+        "27",
+        "Passes",
+        "34 %",
+        "66 %",
+        "Possession",
+        "6",
+        "0",
+        "Interceptions",
+        "0",
+        "0",
+        "Fautes",
+        "0",
+        "0",
+        "Arrêts"
+      ]
+    },
+    "team-labels": {
+      "samples": 7254
+    },
+    "timing": {
+      "actors": 2609,
+      "atShow": 22,
+      "shown": 11593,
+      "one": 4232,
+      "atFade": 22,
+      "fade": 11301,
+      "complete": 11301
+    },
+    "world": {
+      "players": 5668,
+      "draws": 362,
+      "playerSeasons": 128,
+      "run": {
+        "1": 11.018145561218262,
+        "2": 14.368273735046387
+      },
+      "managerSeasons": 128,
+      "foreign": 1163,
+      "rounds": 1320,
+      "shot": {
+        "1": 95.41863250732422,
+        "2": 108.36349487304688
+      },
+      "under21": 640,
+      "trades": 2,
+      "nationalSlots": 416
+    }
+  },
+  "before": {
+    "D0-NAS-timing": {
+      "actors": 6460,
+      "atShow": 0,
+      "complete": 29311,
+      "shown": 4474,
+      "atFade": 0,
+      "one": 10014,
+      "fade": 3313
+    },
+    "D1-NAS-timing": {
+      "actors": 3027,
+      "atShow": 0,
+      "complete": 18918,
+      "shown": 5041,
+      "atFade": 0,
+      "one": 5501,
+      "fade": 4753
+    }
+  },
+  "manual": {
+    "freeTeamReturned": true,
+    "freeTeamSelectedAgainAfterClubSwitch": true,
+    "meshFallbacks": [
+      0,
+      0
+    ],
+    "frozenShirts": [
+      22,
+      22
+    ],
+    "videoFrames": [
+      546,
+      361,
+      670
+    ],
+    "mobile": false,
+    "onlineDataStore": false,
+    "gamepad": false
+  }
+}

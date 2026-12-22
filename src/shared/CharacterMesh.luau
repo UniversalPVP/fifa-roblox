@@ -3,7 +3,8 @@ local AssetService = game:GetService("AssetService")
 local CharacterMesh = {}
 local templates, queues = {}, {}
 local jobs = {}
-local running, unavailable = false, false
+local head, workers = 1, 0
+local unavailable = false
 
 function CharacterMesh.surface(mesh, rows: number, slices: number, point, tint)
 	local vertices, colors, normals = {}, {}, {}
@@ -57,22 +58,39 @@ end
 local function bake(build)
 	local editable = AssetService:CreateEditableMesh()
 	if not editable then
-		return nil
-	end
-	local ok, template = pcall(function()
-		build(editable)
-		local result, data = AssetService:CreateDataModelContentAsync(Content.fromObject(editable))
-		if result == Enum.CreateContentResult.Success then
-			return AssetService:CreateMeshPartAsync(data, {
-				CollisionFidelity = Enum.CollisionFidelity.Box,
-				RenderFidelity = Enum.RenderFidelity.Precise,
-			})
+		-- An in-flight shirt or stadium bake may have borrowed the last
+		-- allocation. Don't poison the entire queue on that single frame.
+		for _, delay in { 0.06, 0.15, 0.3 } do
+			task.wait(delay)
+			editable = AssetService:CreateEditableMesh()
+			if editable then
+				break
+			end
 		end
-		return nil
+		if not editable then
+			return nil
+		end
+	end
+	local ok, result, data = pcall(function()
+		build(editable)
+		return AssetService:CreateDataModelContentAsync(Content.fromObject(editable))
 	end)
+	-- The immutable content now owns its data. Release the editable copy
+	-- before the next yield, sharing the budget with shirt and stadium jobs.
 	editable:Destroy()
 	if not ok then
-		warn("PLEIN AXE · géométrie des personnages indisponible", template)
+		warn("PLEIN AXE · géométrie des personnages indisponible", result)
+		return nil
+	end
+	if result ~= Enum.CreateContentResult.Success then
+		return nil
+	end
+	local created, template = pcall(AssetService.CreateMeshPartAsync, AssetService, data, {
+		CollisionFidelity = Enum.CollisionFidelity.Box,
+		RenderFidelity = Enum.RenderFidelity.Precise,
+	})
+	if not created then
+		warn("PLEIN AXE · assemblage du personnage indisponible", template)
 		return nil
 	end
 	return template
@@ -81,9 +99,11 @@ end
 -- Local templates are shared across menu portraits, lineups, substitutes
 -- and replays. Only the server-authoritative pose drivers replicate.
 local function work()
-	local head = 1
 	while head <= #jobs do
 		local job = jobs[head]
+		-- Claim before either AssetService call yields. Repeated keys still
+		-- attach to a single in-flight template through queues[key].
+		head += 1
 		local key, build = job[1], job[2]
 		local template = templates[key]
 		if not template and not unavailable then
@@ -100,10 +120,12 @@ local function work()
 			receive(template)
 		end
 		queues[key] = nil
-		head += 1
 	end
-	table.clear(jobs)
-	running = false
+	workers -= 1
+	if workers == 0 then
+		table.clear(jobs)
+		head = 1
+	end
 end
 
 function CharacterMesh.release(key, companion)
@@ -131,8 +153,11 @@ local function whenReady(key, build, receive)
 	else
 		queues[key] = { receive }
 		table.insert(jobs, { key, build })
-		if not running then
-			running = true
+		-- Keep small portrait edits serial. During a team build overlap the
+		-- asynchronous waits, with a fixed cap on live editable meshes.
+		local backlog = #jobs - head + 1
+		if workers < math.min(4, 1 + math.floor(backlog / 6)) then
+			workers += 1
 			task.defer(work)
 		end
 	end

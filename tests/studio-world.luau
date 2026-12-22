@@ -20,7 +20,7 @@ end
 local count, selected, draws, rounds, academy, foreign = 0, 0, 0, 0, 0, 0
 local names, codes, grounds = {}, {}, {}
 local slow, fast, soft, hard
-check(C.ClubCount == 128 and #C.Clubs == 144 and #C.Leagues == 32 and #C.ClubIds == 128 and #C.NationalIds == 16)
+check(C.ClubCount == 128 and #C.Clubs == 234 and #C.QuickClubIds == 218 and #C.Leagues == 32 and #C.ClubIds == 128 and #C.NationalIds == 16)
 local skills = {
 	"speed",
 	"acceleration",
@@ -55,7 +55,7 @@ for id, club in C.Clubs do
 		end
 		if club.national then
 			local origin = C.Players[p.playerId]
-			check(origin and p.nationality == club.code and p.stats == origin.stats)
+			check(origin and p.nation == club.nation and p == origin and p.stats == origin.stats)
 			for key, value in origin do
 				check(key == "name" or p[key] == value, key)
 			end
@@ -65,11 +65,11 @@ for id, club in C.Clubs do
 		else
 			check(not names[p.name] and C.Players[id * 100 + n] == p, p.name)
 			names[p.name] = true
-			if n >= 22 then
+			if n >= 22 and not club.exhibitionOnly then
 				check(p.age <= 20)
 				academy += 1
 			end
-			if p.nation ~= C.Leagues[club.league].nation then
+			if p.nation ~= club.nation then
 				foreign += 1
 			end
 			count += 1
@@ -96,7 +96,7 @@ for id, club in C.Clubs do
 			hard = a
 		end
 	end
-	for _, kind in if club.national then { 3 } else { 1, 2 } do
+	for _, kind in if club.national then { 3 } elseif club.exhibitionOnly then { 2 } else { 1, 2 } do
 		local cup = check(Cups.new(id, kind))
 		local seen = {}
 		for _, opponent in cup.entrants do
@@ -119,7 +119,7 @@ for id, club in C.Clubs do
 		check(Cups.view(loss).stage == "Élimination")
 		draws += 1
 	end
-	if club.national then
+	if club.national or club.exhibitionOnly then
 		check(not Manager.new(id))
 		continue
 	end

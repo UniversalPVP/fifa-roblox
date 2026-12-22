@@ -144,10 +144,10 @@ function Match:createTeams(previewOnly: boolean?)
 	local moves = self.options and self.options.moves
 	local homeEdition = self.options and self.options.homeEdition
 	local awayEdition = self.options and self.options.awayEdition
-	self.home = Config.newTeam("H", self.homeClub, self.homeKit, self.formation, moves, homeEdition)
+	self.home = Config.newTeam("H", self.homeClub, self.homeKit, self.formation, moves, homeEdition, self.options and self.options.quickSquad)
 	local awayFormation = if awayEdition == "LG" and not moves then Config.LegendFormation else "4-3-3"
 	self.away = Config.newTeam("A", self.awayClub, self.awayKit, awayFormation, moves, awayEdition)
-	local bench = Config.newBench("H", self.homeClub, self.homeKit, moves, homeEdition)
+	local bench = Config.newBench("H", self.homeClub, self.homeKit, moves, homeEdition, self.options and self.options.quickSquad)
 	if self.options and self.mode == "Match" then
 		self.home, bench =
 			Lineup.apply(self.home, bench, self.options.lineup, self.options.instructions, self.formation)
@@ -1033,8 +1033,8 @@ function Match:applyPendingChanges()
 					inId = incoming.id,
 					outName = outgoing.name,
 					inName = incoming.name,
-					outNumber = outgoing.number,
-					inNumber = incoming.number,
+					outNumber = outgoing.shirtNumber or outgoing.number,
+					inNumber = incoming.shirtNumber or incoming.number,
 				}
 			end
 			local first = list[1]
@@ -3172,7 +3172,7 @@ function Match:snapshot(compact: boolean?)
 		selected = selected and selected.id,
 		nextSelected = nextActor and nextActor.id,
 		selectedName = selected and selected.name,
-		selectedNumber = selected and selected.number,
+		selectedNumber = selected and (selected.shirtNumber or selected.number),
 		stamina = selected and selected.stamina or 1,
 		possession = owner and owner.side,
 		lastSide = if not owner and self.ball.lastTouch then self.ball.lastTouch.side else nil,

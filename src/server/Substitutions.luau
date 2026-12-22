@@ -138,7 +138,7 @@ local function describe(players)
 			table.insert(result, {
 				id = player.id,
 				name = player.name,
-				number = player.number,
+				number = player.shirtNumber or player.number,
 				role = player.role,
 				stamina = player.stamina,
 				keeper = player.keeper,

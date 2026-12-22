@@ -59,7 +59,7 @@ local destinations = {
 	Match = "Joue un match à 11 contre l’IA.",
 	Career = "Dirige ton club sur une saison.",
 	PlayerCareer = "Crée et fais progresser ton joueur.",
-	Tactics = "Choisis tes titulaires et ta tactique.",
+	Tactics = "Compose ton équipe de match rapide avec les joueurs actuels et les légendes.",
 	Academy = "Rejoue l’intro ou travaille un geste.",
 	Settings = "Règle les commandes, la caméra et le son.",
 	MatchSetup = "Choisis les clubs, le stade et la difficulté.",
@@ -641,7 +641,7 @@ function Interface:changeClub(field, other, step, destination)
 			local nations = self.sharedConfig.NationalIds
 			return nations[(team.nation - 1 + step) % #nations + 1]
 		end
-		return self.sharedConfig.cycleTeam(id, step, true)
+		return self.sharedConfig.cycleTeam(id, step, true, true)
 	end
 	local index = destination or neighbour(config[field])
 	if index == config[other] and not self.cupKind then
@@ -652,7 +652,7 @@ function Interface:changeClub(field, other, step, destination)
 	end
 	config[field] = index
 	if field == "home" and self.cupKind then
-		self.cupKind = if self.clubs[index].national then 3 elseif self.cupKind == 3 then 1 else self.cupKind
+		self.cupKind = if self.clubs[index].national then 3 elseif self.clubs[index].exhibitionOnly then 2 elseif self.cupKind == 3 then 1 else self.cupKind
 	end
 	config.awayKit = self.sharedConfig.awayKit(config.home, config.homeKit, config.away, config.awayKit)
 	self:refreshConfig()
@@ -663,11 +663,11 @@ function Interface:makeClubCard(parent, side, caption, x, y)
 	local slot = frame(parent, side .. "Club", x, y, 480, 112, menuInk, 1)
 	local rule = frame(slot, "Repere", 64, 0, 344, 1, menuRule, 0.58)
 	rule.Size = UDim2.new(1, -128, 0, 1)
-	local swatch = frame(slot, "Maillot", 66, 94, 52, 5, gold)
+	local swatch = frame(slot, "Maillot", 66, 67, 52, 4, gold)
 	round(swatch, 2)
-	local mark = MenuIcons.mount(slot, "ClubVES", 56, 16, 72, gold)
+	local mark = MenuIcons.mount(slot, "ClubVES", 64, 7, 56, gold)
 	mark.Name = "Blason"
-	local code = centered(slot, "Code", "", 55, 32, 74, 40, 18, ice, true)
+	local code = centered(slot, "Code", "", 55, 15, 74, 40, 18, ice, true)
 	local detail = label(slot, "Role", caption, 136, 16, 256, 24, 12, gray, true)
 	local name = label(slot, "Nom", "", 136, 40, 256, 32, 23, ice, true)
 	name.Size = UDim2.new(1, -200, 0, 32)
@@ -678,15 +678,20 @@ function Interface:makeClubCard(parent, side, caption, x, y)
 	local edition = button(slot, "Effectif", "", 0, 7, 120, 30, false, function()
 		if self.cupKind then return end
 		local key = indexField .. "Edition"
-		self[key] = self.sharedConfig.nextExhibition(self.config[indexField], self[key], self[otherField .. "Edition"])
+		self[key] = self.sharedConfig.nextExhibition(self.config[indexField], self[key], self[otherField .. "Edition"],
+			indexField == "home" and self.config.quickSquad ~= nil)
 		self:refreshConfig()
+		if indexField == "home" then
+			self:saveTeam()
+		end
 	end)
 	-- Keep the entire hit area to the left of the 40 px club selector.
 	edition.Position = UDim2.new(1, -168, 0, 7)
 	edition.TextSize = 13
-	detail.TextTruncate = Enum.TextTruncate.AtEnd
+	fitName(detail)
+	-- Reserve the whole lower row for controls, including long league names.
 	local kitButton
-	kitButton = button(slot, "Tenue", "Tenue 01", 136, 76, 86, 32, false, function()
+	kitButton = button(slot, "Tenue", "Tenue 01", 0, 76, 88, 32, false, function()
 		self.config[kitField] = cycle(self.config[kitField], 1, 3)
 		if indexField == "away" and self.cupKind then
 			local preview = self:cupPreview()
@@ -716,15 +721,15 @@ function Interface:makeClubCard(parent, side, caption, x, y)
 		self:saveTeam()
 	end)
 	kitButton.TextSize = 13
-	local group = button(slot, "Ligue", "", 228, 76, 57, 32, false, function()
+	local group = button(slot, "Ligue", "", 94, 76, 60, 32, false, function()
 		local src = self.config[indexField]
 		local nextGroup = if self.clubs[src].national
 			then self.sharedConfig.NationalIds[self.clubs[src].nation % #self.sharedConfig.NationalIds + 1]
-			else self.sharedConfig.browseLeague(src, 1, false)
+			else self.sharedConfig.browseLeague(src, 1, false, true)
 		self:changeClub(indexField, otherField, 1, nextGroup)
 	end)
 	group.TextSize = 13
-	local division = button(slot, "Division", "D1", 291, 76, 44, 32, false, function()
+	local division = button(slot, "Division", "", 160, 76, 186, 32, false, function()
 		self:changeClub(
 			indexField,
 			otherField,
@@ -733,22 +738,28 @@ function Interface:makeClubCard(parent, side, caption, x, y)
 		)
 	end)
 	division.TextSize = 13
-	local nations = button(slot, "Nations", "Nations", 341, 76, 68, 32, false, function()
+	division.Size = UDim2.new(1, -238, 0, 32)
+	fitName(division)
+	-- One-off sides have no second tier to switch to.
+	local leagueCaption = centered(slot, "Championnat", "", 160, 76, 186, 32, 13, gray, true)
+	leagueCaption.Size = division.Size
+	fitName(leagueCaption)
+	local nations = button(slot, "Nations", "Nations", 352, 76, 72, 32, false, function()
 		local club = self.clubs[self.config[indexField]]
-		local destination = self.sharedConfig.NationalIds[club.nation]
+		local destination = self.sharedConfig.NationalIds[club.nation] or self.sharedConfig.NationalIds[1]
 		if club.national then
 			destination = self.sharedConfig.browseLeague(club.id, 0, false)
 		end
 		self:changeClub(indexField, otherField, 1, destination)
 	end)
 	nations.TextSize = 13
-	local previous = button(slot, "Precedent", "‹", 0, 26, 40, 48, false, function()
+	local previous = button(slot, "Precedent", "‹", 0, 20, 40, 48, false, function()
 		self:changeClub(indexField, otherField, -1)
 	end)
-	local following = button(slot, "Suivant", "›", 0, 26, 40, 48, false, function()
+	local following = button(slot, "Suivant", "›", 0, 20, 40, 48, false, function()
 		self:changeClub(indexField, otherField, 1)
 	end)
-	following.AnchorPoint, following.Position = Vector2.new(1, 0), UDim2.new(1, 0, 0, 26)
+	following.AnchorPoint, following.Position = Vector2.new(1, 0), UDim2.new(1, 0, 0, 20)
 	MenuIcons.center(previous, "ChevronLeft", 18, menuPaper)
 	MenuIcons.center(following, "ChevronRight", 18, menuPaper)
 	return {
@@ -762,6 +773,7 @@ function Interface:makeClubCard(parent, side, caption, x, y)
 		group = group,
 		nations = nations,
 		division = division,
+		leagueCaption = leagueCaption,
 		arrows = { previous, following },
 		caption = caption,
 	}
@@ -1057,7 +1069,8 @@ function Interface:buildMenu()
 				)
 			end
 		elseif self.config.overtime then
-			self.cupKind = if self.clubs[self.config.home].national then 3 else 1
+			local club = self.clubs[self.config.home]
+			self.cupKind = if club.national then 3 elseif club.exhibitionOnly then 2 else 1
 			self.config.overtime = false
 		else
 			self.config.overtime = true
@@ -1090,6 +1103,15 @@ function Interface:buildMenu()
 		self:saveTeam()
 	end, function(roster, order, number, aperture)
 		self.menuScene:setSquad(roster, order, number, aperture)
+	end)
+	self.teamManagement:bindQuickSquad(function(focus)
+		self:queueMenuNavigation(focus)
+	end, function(ids)
+		self.config.quickSquad = ids
+		self.homeEdition = if ids then "QS" else nil
+		self.cupKind = nil
+		self:refreshConfig()
+		self:saveTeam()
 	end)
 	local career = frame(content, "Career", 0, 0, 1116, 580, ink, 1)
 	self.manager = ManagerCareerUI.new(career, self.sharedConfig, self.send, function()
@@ -1586,7 +1608,9 @@ function Interface:restorePreferences(profile)
 		self.settings[field] = value
 	end
 	local manager = self.teamManagement
-	manager.home = nil
+	manager.home, manager.quickPlan = nil, profile.team.quickPlan
+	self.config.quickSquad = profile.team.quickSquad
+	self.homeEdition = if profile.team.quickActive and self.config.quickSquad then "QS" else nil
 	table.clear(manager.plans)
 	for club, plan in profile.team.plans do
 		manager.plans[tonumber(club)] = plan
@@ -1603,6 +1627,8 @@ end
 
 function Interface:saveTeam()
 	local team = table.clone(self.config)
+	team.quickActive = self.homeEdition == "QS"
+	team.quickPlan = self.teamManagement.quickPlan
 	team.plans = {}
 	for club, plan in self.teamManagement.plans do
 		team.plans[tostring(club)] = plan
@@ -1655,14 +1681,15 @@ function Interface:refreshConfig()
 		card.edition.Visible = not self.cupKind
 		card.edition.Text = self.sharedConfig.editionName(club.id, edition) .. "  ›"
 		card.detail.Size = UDim2.new(1, if self.cupKind then -184 else -308, 0, 24)
-		card.detail.Text = if self.cupKind then club.groupName .. "   ·   Niveau " .. club.reputation
+		card.detail.Text = if fixed then club.groupName .. "   ·   Niveau " .. club.reputation
 			else (if club.national then "Sélection" else club.country) .. "  ·  " .. club.reputation
 		card.group.Text = "Pays  ›"
-		card.division.Visible = not fixed and not club.national
-		card.division.Text = if club.national
-			then ""
-			else "D" .. self.sharedConfig.Leagues[club.league].division .. " ›"
-		card.nations.Position = UDim2.fromOffset(if club.national then 291 else 341, 76)
+		local league = self.sharedConfig.Leagues[club.league]
+		card.division.Visible = not fixed and not club.national and not club.exhibitionOnly and league ~= nil
+		card.division.Text = if league then league.name .. "  ›" else ""
+		card.leagueCaption.Visible = not fixed and club.exhibitionOnly == true
+		card.leagueCaption.Text = club.leagueName or ""
+		card.nations.Position = if club.national then UDim2.fromOffset(160, 76) else UDim2.new(1, -72, 0, 76)
 		card.nations.Text = if club.national then "Clubs" else "Nations"
 		card.nations.Visible = not fixed
 		card.group.Visible = not fixed
@@ -1684,7 +1711,7 @@ function Interface:refreshConfig()
 			fixture.badge.BackgroundColor3 = primary
 			MenuIcons.club(fixture.mark, club)
 		end
-		fixture.name.Text = club.name .. (if edition == "B" then " B" elseif edition == "LG" then " · Légendes" elseif edition then " · " .. edition else "")
+		fixture.name.Text = if edition == "QS" then "Mon équipe" else club.name .. (if edition == "B" then " B" elseif edition == "LG" then " · Légendes" elseif edition then " · " .. edition else "")
 		card.kitButton.Text = ({ "Domicile", "Extérieur", "Alternative" })[spec[3]]
 	end
 	self.difficulty.Text = difficultyNames[self.config.difficulty]
@@ -1812,6 +1839,7 @@ function Interface:menuInput(input, processed)
 			self:selectPage(pageOrder[cycle(index, direction, #pageOrder)], "rail")
 		end
 	elseif isBackKey(key) or key == Enum.KeyCode.Escape then
+		if self.menuPage == "Tactics" and self.teamManagement:closeQuickSquad() then return true end
 		if self.menuPage == "PlayerCareer" and self.playerCareer.studio.open then
 			self.playerCareer.studio:stop(false)
 			return true
@@ -1888,6 +1916,9 @@ function Interface:selectPage(page, focus, cue)
 		self.manager.confirm = nil
 		self.manager:render()
 	end
+	if page ~= "Tactics" then
+		self.teamManagement:closeQuickSquad(true)
+	end
 	if page ~= "Tactics" and self.teamManagement.managerRoster then
 		self.teamManagement.managerRoster = nil
 		self.teamManagement.rosterHome = nil
@@ -1947,12 +1978,16 @@ function Interface:start(mode, drill, openingLegend)
 	self.startPending = self.menu.Visible
 	local config = table.clone(self.config)
 	config.venue = self.venueChoice
+	config.quickPlan, config.quickSquad, config.plans = nil, nil, nil
 	if not mode or mode == "Match" then
 		config.cupKind = self.cupKind
 		if not self.cupKind then
 			config.homeEdition = self.homeEdition
 			config.awayEdition = self.awayEdition
-			if config.homeEdition == "LG" then
+			if config.homeEdition == "QS" then
+				config.quickSquad = self.config.quickSquad
+			end
+			if config.homeEdition == "LG" or config.homeEdition == "QS" then
 				local plan = self.teamManagement:plan()
 				config.formation, config.lineup, config.instructions = plan.formation, plan.lineup, plan.instructions
 				config.openingLegend = openingLegend
@@ -3197,7 +3232,7 @@ function Interface:updateFrame(power, dt)
 				self:queueMenuNavigation(if requested then "content" else nil)
 			end
 		end
-		if self.startPending and os.clock() > self.nextStart + 1 then
+		if self.startPending and not self.launchLocked and os.clock() > self.nextStart + 1 then
 			self.startStatus.Text = "Le lancement prend du temps. Réessaie."
 			self.startPending = false
 		end

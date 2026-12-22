@@ -70,6 +70,30 @@ local home = {
 	-- National sides 137–144
 	{ "sash", "base" }, { "sails", black }, { "diamonds", black }, { "belt", "base" },
 	{ "pin", "trim" }, { "v", white }, { "lightning", white }, { "yoke", navy },
+	-- Guest clubs in permanent GuestClubs order, starting at Riyadh.
+	{ "royal", "trim" }, { "shoulder", "base" }, { "diamonds", white }, { "belt", "base" },
+	{ "v", "base" }, { "pin", white }, { "yoke", "base" }, { "sails", white },
+	{ "lightning", white }, { "bars", black }, { "coast", black }, { "rails", black },
+	{ "diamonds", white }, { "pin", white }, { "yoke", "base" }, { "belt", white },
+	{ "hoops", white }, { "bars", black }, { "v", black }, { "shoulder", white },
+	{ "bars", black }, { "rails", white }, { "wide", white }, { "pin", "base" },
+	{ "sails", "base" }, { "bars", "base" }, { "royal", white }, { "yoke", black },
+	{ "shoulder", white }, { "diamonds", "base" }, { "bars", black }, { "rails", black },
+	{ "pin", white }, { "belt", white }, { "diamonds", "base" }, { "bars", black },
+	{ "coast", black }, { "shoulder", white }, { "bars", white }, { "sash", white },
+	{ "royal", "base" }, { "rails", black }, { "halves", "base" }, { "pin", white },
+	{ "sash", white }, { "bars", "base" }, { "wide", white }, { "royal", "base" },
+	{ "coast", white }, { "diamonds", white }, { "rails", white }, { "wide", black },
+	{ "bars", black }, { "bars", black }, { "wide", "base" }, { "halves", "base" },
+	{ "yoke", white }, { "halves", "base" }, { "shoulder", white }, { "coast", white },
+	{ "bars", black }, { "rails", black }, { "wide", black }, { "diamonds", "base" },
+	{ "sails", white }, { "bars", "base" }, { "pin", black }, { "halves", black },
+	{ "cross", white }, { "hoops", white }, { "royal", "base" }, { "v", "base" },
+	{ "bars", black }, { "yoke", white }, { "belt", white }, { "hoops", black },
+	{ "royal", white }, { "rails", "base" }, { "coast", white }, { "bars", white },
+	{ "wide", black }, { "bars", "trim" }, { "lightning", "base" }, { "hoops", white },
+	{ "pin", white }, { "yoke", white }, { "sash", "base" }, { "sails", white },
+	{ "rails", "base" }, { "shoulder", "base" },
 }
 -- stylua: ignore end
 

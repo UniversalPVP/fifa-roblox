@@ -2,7 +2,7 @@
 local shared = game.ReplicatedStorage.PleinAxe
 local Config = require(shared.Config)
 local Portraits = require(shared.ClubPortraits)
-local reserves = require(shared.ReserveData)
+local names = require(shared.RosterNames)
 local legacy = require(shared.RetroPortraits)
 local skills = require(shared.RetroSkills)
 local lineup = require(game.ServerScriptService:FindFirstChild("Lineup", true))
@@ -22,6 +22,7 @@ local function list(a, b)
 	return all
 end
 for _, id in Config.TeamIds do
+	local club = Config.Clubs[id]
 	local originals = list(team(id))
 	local regular = list(team(id, "invalid"))
 	local career = list(team(id, "B", {}))
@@ -32,16 +33,31 @@ for _, id in Config.TeamIds do
 	end
 	local hits = 0
 	for i, p in originals do
-		assert(p.name == regular[i].name and p.name == career[i].name and p.portraitId == regular[i].portraitId, "Échec de validation de la composition")
-		assert(p.portraitId == career[i].portraitId and p.portraitId == id * 100 + i, "Échec de validation de la composition")
+		assert(
+			p.name == regular[i].name and p.name == career[i].name and p.portraitId == regular[i].portraitId,
+			"Échec de validation de la composition"
+		)
+		assert(
+			p.portraitId == career[i].portraitId and Portraits.key(p.portraitId) == club.players[i].uid,
+			"Échec de validation de la composition"
+		)
 		result.regular += 1
 		local q = variant[i]
-		assert(q.number == i and q.keeper == p.keeper and p.rating == q.rating, "Échec de validation de la composition")
-		if type(q.portraitId) == "string" then
+		assert(q.number == i and q.keeper == p.keeper, "Poste incompatible")
+		if Portraits.key(q.portraitId) ~= Portraits.key(p.portraitId) then
 			local uid = q.portraitId
-			assert(not seen[uid] and Portraits.get(uid) and reserves.name[uid] == q.name, "Échec de validation de la composition")
-			assert(reserves.slot[uid] == i and table.find(reserves.byTeam[id], uid), "Échec de validation de la composition")
-			assert((reserves.role[uid] == "GB") == q.keeper, "Échec de validation de la composition")
+			local correct = false
+			for _, reserve in club.reserves do
+				local candidate = reserve.profile
+				if candidate.uid == uid then
+					correct = candidate.name == q.name and reserve.slot == i and candidate.rating == q.rating
+					break
+				end
+			end
+			assert(correct and not seen[uid], uid)
+			if names[uid] then
+				assert(Portraits.get(uid) and names[uid] == q.name, uid)
+			end
 			seen[uid] = true
 			hits += 1
 			result.reserve += 1
@@ -58,18 +74,27 @@ for _, id in Config.TeamIds do
 			assert(onPitch[pick].portraitId == uid, "Échec de validation de la composition")
 			result.eligible += 1
 		else
-			assert(q.name == p.name and q.portraitId == p.portraitId, "Échec de validation de la composition")
+			assert(
+				q.name == p.name and Portraits.key(q.portraitId) == Portraits.key(p.portraitId),
+				"Échec de validation de la composition"
+			)
 		end
 	end
 	assert(available == hits, "Échec de validation de la composition")
-	assert(Config.nextExhibition(id, "00", nil) == nil and Config.exhibition(id, {}) == nil, "Échec de validation de la composition")
+	assert(
+		Config.nextExhibition(id, "00", nil) == nil and Config.exhibition(id, {}) == nil,
+		"Échec de validation de la composition"
+	)
 	assert(Config.nextExhibition(id, "B", "90") == "00", "Échec de validation de la composition")
 end
 for _, edition in { "90", "00" } do
 	local starters, bench = team(1, edition)
 	for i, p in starters do
 		local uid = p.portraitId
-		assert(legacy[uid] and not seen[uid] and p.name == legacy[uid].name, "Échec de validation de la composition")
+		assert(
+			legacy[uid] and not seen[uid] and p.name == legacy[uid].name,
+			"Échec de validation de la composition"
+		)
 		assert(uid == string.format("V%s-%02d", edition, i) and p.retro == edition, "Mauvaise époque")
 		assert(p.rating == skills[uid].rating and p.stats ~= skills[uid].stats, "Mauvais profil sportif")
 		assert(Portraits.get(uid) == legacy[uid], "Échec de validation de la composition")
@@ -80,5 +105,8 @@ for _, edition in { "90", "00" } do
 		assert(type(p.portraitId) == "number", "Échec de validation de la composition")
 	end
 end
-assert(result.reserve == 433 and result.eligible == 433 and result.vintage == 22 and result.regular == 3744, "Échec de validation de la composition")
+assert(
+	result.reserve == 715 and result.eligible == result.reserve and result.vintage == 22 and result.regular == 6084,
+	"Échec de validation de la composition"
+)
 return game.HttpService:JSONEncode(result)

@@ -4,6 +4,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("PleinAxe")
 local Config = require(Shared.Config)
+local QuickSquad = require(Shared.QuickSquad)
 local Catalog = require(Shared.AcademyCatalog)
 local Constants = require(Shared.Constants)
 local Math = require(Shared.FieldMath)
@@ -564,6 +565,11 @@ Command.OnServerEvent:Connect(function(player, verb, payload)
 		end
 		if setup.mode == "Match" and not cupInPlay then
 			setup.homeEdition = Config.exhibition(setup.home, data.homeEdition)
+			if data.homeEdition == "QS" then
+				setup.quickSquad = QuickSquad.copy(Config, data.quickSquad)
+				if not setup.quickSquad then return end
+				setup.homeEdition = "QS"
+			end
 			setup.awayEdition = Config.exhibition(setup.away, data.awayEdition)
 			if setup.homeEdition == "LG" then
 				if not table.find(Config.FormationOrder, data.formation) then

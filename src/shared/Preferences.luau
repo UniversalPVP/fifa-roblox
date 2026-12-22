@@ -1,5 +1,6 @@
 local Config = require(script.Parent.Config)
 local Controls = require(script.Parent.Controls)
+local QuickSquad = require(script.Parent.QuickSquad)
 
 local Preferences = {}
 
@@ -229,6 +230,13 @@ local function sanitizeTeam(raw)
 	team.formation = option(source.formation, Config.Formations, team.formation)
 	team.tactic = option(source.tactic, tactics, team.tactic)
 	team.overtime = source.overtime == true
+	team.quickSquad = QuickSquad.copy(Config, source.quickSquad)
+	if team.quickSquad then
+		team.quickActive = source.quickActive == true
+		local rawPlan = if type(source.quickPlan) == "table" then source.quickPlan else {}
+		team.quickPlan = sanitizePlan(rawPlan)
+		team.quickPlan.formation = option(rawPlan.formation, Config.Formations, team.formation)
+	end
 	team.plans = {}
 	if type(source.plans) == "table" then
 		for club = 1, #Config.Clubs do

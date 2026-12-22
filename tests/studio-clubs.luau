@@ -24,9 +24,9 @@ for i, id in C.TeamIds do
 	assert(buffer.readu8(s, 4 * (12 * 25 + 12) + 3) == 255, club.name)
 	local nextId = C.cycleTeam(id, 1)
 	assert(C.cycleTeam(nextId, -1) == id, club.name)
-	local nextCountry = C.Clubs[C.browseLeague(id, 1, false)]
-	assert(nextCountry.nation == club.nation % #C.Countries + 1 and not nextCountry.national, club.name)
-	if not club.national then
+	local nextCountry = C.Clubs[C.browseLeague(id, 1, false, true)]
+	assert(nextCountry.nation == club.nation % #C.QuickCountries + 1 and not nextCountry.national, club.name)
+	if C.isClub(id) then
 		local opposite = C.Clubs[C.browseLeague(id, 0, true)]
 		assert(opposite.country == club.country and opposite.league ~= club.league, club.name)
 		local career = { club = id, budget = club.budget * 10, moves = {} }

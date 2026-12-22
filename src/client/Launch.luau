@@ -176,10 +176,12 @@ function Launch:request(verb, data, state)
 	self:lock(true)
 	self.audio:preparePitch()
 	self.pending = verb
-	self.waitForKits = verb == "Start" and data.mode == "Match" and (data.homeEdition == "LG" or data.awayEdition == "LG")
+	-- A mixed squad and an invited club also need uncached shirt templates.
+	-- Use readiness rather than assuming a specific load time for a roster.
+	self.waitForKits = verb == "Start" and data.mode == "Match"
 	self.begin = os.clock()
 	self.origin = state.phase
-	self.deadline = self.begin + (if verb == "PlayerNew" then 9 else 3.25)
+	self.deadline = self.begin + (if self.waitForKits then 10 elseif verb == "PlayerNew" then 9 else 3.25)
 	local icon, group, title, detail, angle = describe(verb, data, self.interface)
 	Icons.set(Opening.badge, icon, Opening.badge.ImageColor3)
 	Opening:transition(group, title, detail, angle)
@@ -202,7 +204,7 @@ function Launch:state(state)
 		self.confirmed = true
 		self.venue = state.venue
 		self.deadline = os.clock()
-			+ (if self.pending == "IntroReady" then 3 elseif state.academy then 0.65 elseif self.waitForKits then 4.5 else 1.65)
+			+ (if self.pending == "IntroReady" then 3 elseif state.academy then 0.65 elseif self.waitForKits then 10 else 1.65)
 	end
 end
 
@@ -267,9 +269,8 @@ function Launch:update(state)
 			ready = dressed >= 22
 		end
 		local minimum = if first then 1.15 elseif state.academy then 0.64 else 0.43
-		if
-			now >= self.deadline or (ready and (GuiService.ReducedMotionEnabled or now - self.begin >= minimum))
-		then
+		local live = self.waitForKits and state.phase == "Playing"
+		if live or now >= self.deadline or (ready and (GuiService.ReducedMotionEnabled or now - self.begin >= minimum)) then
 			self:reveal()
 		end
 	end

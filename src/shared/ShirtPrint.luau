@@ -356,7 +356,8 @@ end
 
 -- No team crest on a neutral training kit. Keeper plates carry the club
 -- badge too, with a different fabric and their own colour scheme.
-local outfield, keeper = 100, 300
+-- Disjoint namespaces even with more than 200 teams in the catalog.
+local outfield, keeper = 100, 100 + #Config.Clubs
 function Print.design(club, isKeeper)
 	if not club then
 		return if isKeeper then 5 else 1
@@ -556,7 +557,7 @@ function Print.pixels(shirt, accent, design, number, name, kit)
 	return out
 end
 
-local function apply(part, shirt, accent)
+local function apply(part, shirt, accent, bake)
 	local design = part:GetAttribute("PrintDesign")
 	if not design then
 		return
@@ -577,7 +578,21 @@ local function apply(part, shirt, accent)
 		error("Budget des images dynamiques épuisé")
 	end
 	texture:WritePixelsBuffer(Vector2.zero, size, Print.pixels(shirt, accent, design, number, name, kit))
-	part.TextureContent = Content.fromObject(texture)
+	local content = Content.fromObject(texture)
+	if bake then
+		-- A match strip is static. Retaining 25 editable 512 x 256 images
+		-- can exhaust the same budget used by the face and body builders.
+		local ok, status, frozen = pcall(AssetService.CreateDataModelContentAsync, AssetService, content)
+		if not part.Parent then
+			texture:Destroy()
+			return
+		end
+		if ok and status == Enum.CreateContentResult.Success and frozen ~= Content.none then
+			content = frozen
+			texture:Destroy()
+		end
+	end
+	part.TextureContent = content
 	local shorts = part.Parent:FindFirstChild("Short à empiècements")
 	if shorts then
 		shorts.TextureContent = part.TextureContent
@@ -585,8 +600,8 @@ local function apply(part, shirt, accent)
 	part:SetAttribute("PrintKey", key)
 end
 local warned = false
-function Print.apply(part, shirt, accent)
-	local ok, message = pcall(apply, part, shirt, accent)
+function Print.apply(part, shirt, accent, bake)
+	local ok, message = pcall(apply, part, shirt, accent, bake)
 	if not ok then
 		part.TextureContent = Content.none
 		part:SetAttribute("PrintKey", nil)
@@ -594,6 +609,30 @@ function Print.apply(part, shirt, accent)
 			warn("Impression du maillot", message)
 			warned = true
 		end
+	end
+end
+
+-- Only the match loader uses this queue. Keep previews synchronous, and
+-- prevent MatchKits from mounting a shirt until both pieces share its atlas.
+local queue, writers = {}, 0
+local function writeKits()
+	while #queue > 0 do
+		local nextKit = table.remove(queue, 1)
+		local model, part = nextKit[1], nextKit[2]
+		if part.Parent == model then
+			Print.apply(part, nextKit[3], nextKit[4], true)
+		end
+		model:SetAttribute("SculptPending", math.max(0, (model:GetAttribute("SculptPending") or 1) - 1))
+	end
+	writers -= 1
+end
+
+function Print.match(model, part, shirt, accent)
+	model:SetAttribute("SculptPending", (model:GetAttribute("SculptPending") or 0) + 1)
+	table.insert(queue, { model, part, shirt, accent })
+	if writers < 2 then
+		writers += 1
+		task.defer(writeKits)
 	end
 end
 return table.freeze(Print)

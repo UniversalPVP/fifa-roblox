@@ -94,6 +94,7 @@ local function makeChoice(self)
 	local pick = panel(self, "Selection")
 	self.pick = pick
 	self.groupName = heading(pick, "Ligue", 24, 9, 588, 38, 23)
+	fit(self.groupName)
 	label(pick, "Legende", "Choisissez un club", 24, 50, 365, 22, 15, muted, true)
 	label(pick, "Niveau", "Niveau", 384, 50, 100, 22, 14, muted, true, true)
 	label(pick, "Budget", "Budget initial", 486, 50, 126, 22, 14, muted, true, true)
@@ -327,6 +328,7 @@ function ManagerCareerUI.new(parent, config, send, getHomeClub, openSquad, navig
 	self.clubName = heading(control, "NomClub", 104, 8, 296, 42, 24)
 	fit(self.clubName)
 	self.clubInfo = label(control, "Championnat", "", 104, 48, 296, 26, 16, muted)
+	fit(self.clubInfo)
 	surface(control, "Filet", gap, 98, 368, 1, Palette.rule, 0.62)
 	self.actionTitle = label(control, "Action", "", gap, 113, 368, 24, 15, signal, true)
 	self.fixture = heading(control, "Rencontre", gap, 139, 368, 44, 25)
@@ -338,13 +340,15 @@ function ManagerCareerUI.new(parent, config, send, getHomeClub, openSquad, navig
 	self.previous = arrow(control, "PaysPrecedent", 16, 286, -1, function(d)
 		self:browse(d)
 	end)
-	self.country = label(control, "Pays", "", 64, 286, 136, 40, 17, paper, true, true)
-	self.following = arrow(control, "PaysSuivant", 204, 286, 1, function(d)
+	self.country = label(control, "Pays", "", 64, 286, 96, 40, 17, paper, true, true)
+	fit(self.country)
+	self.following = arrow(control, "PaysSuivant", 164, 286, 1, function(d)
 		self:browse(d)
 	end)
-	self.group = button(control, "Division", "Division 1  ›", 256, 286, 128, 40, false, function()
+	self.group = button(control, "Division", "Championnat  ›", 216, 286, 168, 40, false, function()
 		self:browse(0)
 	end)
+	fit(self.group)
 	self.entry = button(control, "CarriereAction", "Créer ma carrière", gap, 340, 216, 50, true, function()
 		self:advance()
 	end)
@@ -578,7 +582,7 @@ function ManagerCareerUI:render()
 	local c = self.career
 	local can = self:canAct()
 	local club = self.clubs[if c then c.club else self.selectedClub or self.getHomeClub() or 1]
-	if not club or club.national then
+	if not club or club.national or club.exhibitionOnly then
 		club = self.clubs[1]
 	end
 	self.selectedClub = club.id
@@ -593,7 +597,7 @@ function ManagerCareerUI:render()
 		else "Choisir mon club"
 	self.subtitle.Text = if self.market.Visible
 		then "Choisissez un poste, puis comparez les offres des autres clubs."
-		elseif c then club.groupName .. "   ·   " .. league.name .. "   ·   Saison " .. c.season
+		elseif c then club.groupName .. "   ·   Saison " .. c.season
 		else string.format(
 			"%d clubs   ·   %d pays   ·   Sélectionnez une équipe pour découvrir son style et son budget.",
 			self.config.ClubCount,
@@ -603,10 +607,10 @@ function ManagerCareerUI:render()
 	self.clubName.Text = club.name
 	self.country.Visible = not c
 	self.country.Text = club.country
-	self.group.Text = "Division " .. league.division .. "  ›"
+	self.group.Text = league.name .. "  ›"
 	self.clubInfo.Text = if c
 		then "Budget disponible   " .. Desk.cash(c.budget)
-		else club.groupName .. "   ·   Niveau " .. club.reputation
+		else league.name .. "   ·   Niveau " .. club.reputation
 	for _, b in { self.previous, self.following, self.group } do
 		allow(b, not c, not c and can)
 	end
@@ -618,7 +622,7 @@ function ManagerCareerUI:render()
 	allow(self.simulate, play, play and can)
 	self.entry.Size = UDim2.fromOffset(if play then 216 else 368, 50)
 	if not c then
-		self.groupName.Text = league.name .. "   ·   " .. league.country .. "   ·   Division " .. league.division
+		self.groupName.Text = club.groupName
 		for i, id in league.members do
 			local side, row = self.clubs[id], self.rows[i]
 			allow(row.button, true, can)

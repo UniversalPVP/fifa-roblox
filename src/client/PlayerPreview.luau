@@ -18,6 +18,7 @@ local appearanceFields = {
 	"hideHair",
 	"equipment",
 	"portraitId",
+	"shirtNumber",
 	"bodyBuild",
 	"design",
 	"foot",

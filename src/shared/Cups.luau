@@ -3,7 +3,11 @@ local Config = require(script.Parent.Config)
 local Cups = {}
 function Cups.new(home, kind)
 	local club = Config.Clubs[home]
-	if not club or (if club.national then kind ~= 3 else kind ~= 1 and kind ~= 2) then
+	if
+		not club
+		or (club.exhibitionOnly and kind ~= 2)
+		or (if club.national then kind ~= 3 else kind ~= 1 and kind ~= 2)
+	then
 		return nil
 	end
 	local entrants = { home }
@@ -35,6 +39,10 @@ function Cups.new(home, kind)
 				table.insert(entrants, i)
 			end
 		end
+	end
+	-- A guest from a new country replaces one of the 16 seeded sides.
+	if #entrants == 17 then
+		table.remove(entrants)
 	end
 	-- Stable draw for the preview and the server; rotate opponents by entrant.
 	for _ = 1, home % (#entrants - 1) do

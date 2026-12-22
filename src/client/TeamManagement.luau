@@ -325,6 +325,13 @@ function TeamManagement:buildPitch()
 	self.formationHeading = label(board, "Systeme", "", 552, 0, 168, 48, signal, 25, true)
 	self.formationHeading.FontFace = CareerStyle.headingFont
 	self.formationHeading.TextXAlignment = Enum.TextXAlignment.Right
+	self.quickButton = action(board, "EquipePerso", "", 496, 6, 224, 36, function()
+		self:openQuickSquad()
+	end)
+	self.quickButton.Visible = false
+	self.quickButton.TextColor3 = signal
+	self.quickButton.TextSize = 16
+	self.quickIcon = MenuIcons.edge(self.quickButton, "Plus", 16, signal, true)
 	local field = box(board, "Terrain", 16, 48, FIELD_WIDTH, 260, turf)
 	field.ClipsDescendants = true
 	self.field = field
@@ -341,6 +348,9 @@ function TeamManagement:buildPitch()
 			self.benchPage = i
 			self.focusNumber = self.numbers[STARTERS + (i - 1) * 5 + 1]
 			self:refresh()
+			if self.navigate then
+				self.navigate()
+			end
 		end, "row")
 	end
 	self.extra = label(bench, "Profil", "", 445, 0, 274, 28, signal, 14, true)
@@ -376,6 +386,9 @@ function TeamManagement:makeCard(parent, slot, width, height)
 	end
 	local border = edge(gui, line, if bench then 0.84 else 0.70)
 	gui.InputBegan:Connect(function(input)
+		if self.editor and self.editor.ids then
+			return
+		end
 		local kind = input.UserInputType
 		if kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch then
 			local p = input.Position
@@ -491,6 +504,9 @@ function TeamManagement:layout(stacked)
 		return
 	end
 	self.stacked = stacked
+	if self.editor then
+		self.editor:layout(stacked, BOARD_WIDTH)
+	end
 	local controls = self.parent.TactiqueCollective
 	local width = if stacked then BOARD_WIDTH - PROFILE_WIDTH - Grid.gap else Grid.pageWidth
 	local size = if stacked then TeamManagement.stackedSize else Vector2.new(Grid.pageWidth, 504)
@@ -619,6 +635,12 @@ function TeamManagement:swap(first, second)
 end
 
 function TeamManagement:choose(slot)
+	if self.editor and self.editor.ids then
+		self.focusNumber = self.numbers[slot]
+		self:refresh()
+		self.editor:focusResults()
+		return
+	end
 	if self.pending and self.pending ~= slot then
 		self:swap(self.pending, slot)
 		return
@@ -626,6 +648,74 @@ function TeamManagement:choose(slot)
 	self.pending = if self.pending == slot then nil else slot
 	self.focusNumber = self.numbers[slot]
 	self:refresh()
+end
+
+function TeamManagement:bindQuickSquad(navigate, commit)
+	self.navigate, self.commit = navigate, commit
+	self:refreshHeader()
+end
+
+function TeamManagement:refreshHeader()
+	local editing = self.editor and self.editor.ids ~= nil
+	local available = self.commit ~= nil and not self.managerRoster and not editing
+	self.quickButton.Visible = available
+	self.quickButton.Text = if self.options.quickSquad then "Modifier mon équipe" else "Créer mon équipe"
+	local icon = if self.options.quickSquad then "Swap" else "Plus"
+	if self.quickIcon:GetAttribute("PleinAxeIcon") ~= icon then
+		MenuIcons.set(self.quickIcon, icon, signal)
+	end
+	self.clubHeading.Size = UDim2.fromOffset(if available then 336 else 512, 48)
+	place(self.formationHeading, if available then 356 else 552, 0, if available then 124 else 168, 48)
+	self.parent.Profil.Visible = not editing
+	self.parent.TactiqueCollective.Visible = not editing
+end
+
+function TeamManagement:openQuickSquad()
+	if self.managerRoster or not self.commit then
+		return
+	end
+	if not self.editor then
+		local Editor = require(script.Parent.QuickSquadUI)
+		self.editor = Editor.new(self.parent, self.config, self.navigate, function()
+			self:refresh()
+		end, function(save)
+			self:closeQuickSquad(false, save)
+		end)
+		self.editor:layout(self.stacked, BOARD_WIDTH)
+	end
+	if self.editor.ids then
+		return
+	end
+	self.editor:open(self.options.home, self.options.quickSquad)
+	-- Keep the chosen place, even when the club and custom lineups differ.
+	self.openingSlot = self.pending
+	if not self.openingSlot then
+		for slot, position in self.config.positions(self:plan().formation) do
+			if position.role == "BU" then
+				self.openingSlot = slot
+				break
+			end
+		end
+	end
+	self.pending = nil
+	self:refresh()
+	self.navigate(self.editor.search)
+end
+
+function TeamManagement:closeQuickSquad(silent, save)
+	if not self.editor or not self.editor.ids then
+		return false
+	end
+	local ids = self.editor:close()
+	if save then
+		self.commit(ids)
+	else
+		self:refresh()
+	end
+	if not silent then
+		self.navigate(self.quickButton)
+	end
+	return true
 end
 
 function TeamManagement:changed()
@@ -638,6 +728,17 @@ end
 -- A club may already have starters on its bench. A temporary invitation
 -- squad needs an independent order, formation and instructions.
 function TeamManagement:plan()
+	local custom = (self.editor and self.editor.ids) or (self.exhibition == "QS" and self.options.quickSquad)
+	if not self.managerRoster and custom then
+		if not self.quickPlan then
+			self.quickPlan = {
+				formation = self.options.formation,
+				lineup = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 },
+				instructions = {},
+			}
+		end
+		return self.quickPlan
+	end
 	if self.exhibition ~= "LG" or self.managerRoster then
 		return self.options
 	end
@@ -673,16 +774,20 @@ function TeamManagement:refresh()
 		end
 	end
 	options.instructions = options.instructions or {}
-	local edition = if self.managerRoster then nil else self.exhibition
+	local editing = self.editor and self.editor.ids ~= nil
+	local edition = if self.managerRoster then nil elseif editing then "QS" else self.exhibition
+	local ids = if edition == "QS" then (if editing then self.editor.ids else options.quickSquad) else nil
 	local plan = self:plan()
-	if self.rosterEdition ~= edition then
+	if self.rosterEdition ~= edition and not editing then
 		self.pending, self.focusNumber, self.benchPage = nil, nil, 1
 	end
-	if self.kit ~= options.homeKit or self.rosterHome ~= home or self.moves ~= moves or self.rosterEdition ~= edition then
+	if self.kit ~= options.homeKit or self.rosterHome ~= home or self.moves ~= moves
+		or self.rosterEdition ~= edition or self.rosterQuick ~= ids then
 		self.rosterEdition = edition
+		self.rosterQuick = ids
 		self.moves = moves
-		local starters = self.config.newTeam("H", home, options.homeKit, plan.formation, moves, edition)
-		local bench = self.config.newBench("H", home, options.homeKit, moves, edition)
+		local starters = self.config.newTeam("H", home, options.homeKit, plan.formation, moves, edition, ids)
+		local bench = self.config.newBench("H", home, options.homeKit, moves, edition, ids)
 		for _, actor in starters do
 			self.roster[actor.number] = actor
 		end
@@ -692,13 +797,20 @@ function TeamManagement:refresh()
 		self.names = squadNames(self.roster)
 		self.kit, self.rosterHome = options.homeKit, home
 	end
-	self.clubHeading.Text = self.config.Clubs[home].name .. (if moves then "   /   Carrière" elseif edition then "  ·  " .. self.config.editionName(home, edition) else "")
+	self:refreshHeader()
+	self.clubHeading.Text = if editing then "Mon équipe  ·  Match rapide"
+		elseif edition == "QS" then "Mon équipe"
+		else self.config.Clubs[home].name .. (if moves then "   /   Carrière" elseif edition then "  ·  " .. self.config.editionName(home, edition) else "")
 	self.formationHeading.Text = plan.formation
 	self.numbers = table.clone(plan.lineup)
 	for number = 1, self.config.SquadSize do
 		if not table.find(plan.lineup, number) then
 			table.insert(self.numbers, number)
 		end
+	end
+	if self.openingSlot then
+		self.focusNumber = self.numbers[self.openingSlot]
+		self.openingSlot = nil
 	end
 	self.focusNumber = self.focusNumber or plan.lineup[1]
 	for i, tab in self.tabButtons do
@@ -717,21 +829,29 @@ function TeamManagement:refresh()
 		card.name.Text = self.names[actor.number]
 		card.meta.Text =
 			string.format("%s  ·  %d", if position then position.role else actor.preferredRole, rating(actor))
-		card.number.Text = tostring(actor.number)
+		card.number.Text = tostring(actor.shirtNumber or actor.number)
 		card.marker.BackgroundColor3 = actor.color
 		card.number.TextColor3 = if actor.color.R + actor.color.G + actor.color.B > 1.65 then ink else ice
 		local focused = actor.number == self.focusNumber
-		card.gui.BackgroundColor3 = if self.pending == slot
+		local selected = self.pending == slot or (editing and focused)
+		card.gui.BackgroundColor3 = if selected
 			then selection
 			elseif focused then raised:Lerp(turf, 0.40)
 			else ink
-		card.border.Color = if self.pending == slot then signal elseif focused then ice else line
-		card.border.Transparency = if self.pending == slot then 0.04 elseif focused then 0.21 else 0.68
+		card.border.Color = if selected then signal elseif focused then ice else line
+		card.border.Transparency = if selected then 0.04 elseif focused then 0.21 else 0.68
 		card.gui:SetAttribute("MenuButtonSelected", self.pending == slot or focused)
 	end
 	local actor = self.roster[self.focusNumber]
 	local activeSlot = table.find(plan.lineup, actor.number)
 	local role = if activeSlot then lineup[activeSlot].role else actor.preferredRole
+	if editing then
+		local slot = table.find(self.numbers, actor.number)
+		self.extra.Text = "N° " .. (actor.shirtNumber or actor.number) .. "   ·   " .. actor.name
+		self.help.Text = "Sélectionne un titulaire ou un remplaçant, puis choisis un joueur dans la liste."
+		self.editor:setTarget(actor, self.cards[slot].gui, role)
+		return
+	end
 	self.profileName.Text = actor.name
 	self.profileRole.Text =
 		string.format("%s  ·  %d ans  ·  %s", self.config.RoleNames[role] or role, actor.age, actor.nationality)

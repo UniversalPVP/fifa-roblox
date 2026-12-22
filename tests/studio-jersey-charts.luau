@@ -54,7 +54,7 @@ for id, club in C.Clubs do
 		end
 	end
 	-- Compare the two badges in the final player atlas to the club image.
-	if id <= 4 or id == 17 or id == 18 or id == 41 or id == 144 then
+	if id <= 4 or id == 17 or id == 18 or id == 41 or id >= 144 then
 		-- An edge blended over the fabric depends on the fabric colour.
 		-- Only compare inks which give identical results on black and white.
 		local badges = { { 157, 65, 25 }, { 248, 157, 17 } }

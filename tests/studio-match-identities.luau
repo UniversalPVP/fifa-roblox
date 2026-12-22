@@ -9,9 +9,10 @@ for _, rig in workspace.PleinAxeArena.Footballers:GetChildren() do
 	local shirt = rig:FindFirstChild("Maillot sculpté")
 	local shorts = rig:FindFirstChild("Short à empiècements")
 	local isKeeper = rig:GetAttribute("Keeper")
-	local number = rig:GetAttribute("Number")
+	local number = rig:GetAttribute("Look_shirtNumber") or rig:GetAttribute("Number")
 	local kit = rig:GetAttribute("Look_kit") or 1
 	assert(team and shirt and shorts and rig:GetAttribute("KitReady"), rig.Name)
+	assert(not rig:FindFirstChild("Volume de secours", true), name .. " • géométrie de secours")
 	assert(shirt:GetAttribute("PrintDesign") == printKit.design(team.id, isKeeper), name)
 	assert(shirt:GetAttribute("PrintKit") == kit and shirt:GetAttribute("PrintNumber") == number, name)
 	local mark = printKit.surname(name)

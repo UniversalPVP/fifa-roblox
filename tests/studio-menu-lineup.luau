@@ -53,5 +53,5 @@ for id in config.Clubs do
 		task.wait()
 	end
 end
-assert(counts.teams == 144 and counts.changes == 144, "Contrôle incomplet des clubs et sélections")
+assert(counts.teams == 234 and counts.changes == 234, "Contrôle incomplet des clubs et sélections")
 return game.HttpService:JSONEncode(counts)

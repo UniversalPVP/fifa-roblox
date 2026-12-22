@@ -468,7 +468,7 @@ function Kit.torso(model, driver, actor, shortColor, width, arms, legs, head)
 		if actor.official then 0 else Print.design(actor.clubIndex, actor.keeper)
 	)
 	top:SetAttribute("PrintKit", actor.kit or 1)
-	top:SetAttribute("PrintNumber", actor.number or 0)
+	top:SetAttribute("PrintNumber", actor.shirtNumber or actor.number or 0)
 	top:SetAttribute("PrintName", Print.surname(actor.name))
 	top:SetAttribute("Cut", style)
 	top:SetAttribute(
@@ -479,7 +479,11 @@ function Kit.torso(model, driver, actor, shortColor, width, arms, legs, head)
 	Tailor.fit(model, driver, "short/" .. gear.shorts, "Short à empiècements", function(g)
 		shorts(g, gear.shorts)
 	end, shortColor, Enum.Material.Fabric, width, "shorts", { Gauche = legs[1], Droite = legs[2], Bassin = driver })
-	Print.apply(top, actor.color, actor.accent)
+	if actor.matchKit then
+		Print.match(model, top, actor.color, actor.accent)
+	else
+		Print.apply(top, actor.color, actor.accent)
+	end
 end
 -- Y is measured from the elbow or patella. Section weights span the
 -- joint itself, including on the inside of a deeply bent knee.

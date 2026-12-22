@@ -124,6 +124,7 @@ local appearance = {
 	"preferredRole",
 	"bodyRole",
 	"portraitId",
+	"shirtNumber",
 	"bodyBuild",
 	"design",
 	"equipment",

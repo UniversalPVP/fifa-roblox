@@ -1,10 +1,18 @@
 # PLEIN AXE
 
-**Le geste en match · 2.89** — [Jouer en local](build/PleinAxe-v2.89.0.rbxl) · [Résumé du 11 contre 11](build/PLEIN-AXE-Captures/01-Match.mp4) · [Galerie](build/PLEIN-AXE-Captures/A-LIRE.html) · [4 vidéos et 18 photos](build/PLEIN-AXE-Captures.zip) · [Rapport](TEST_REPORT.md) · [Mesures](tests/results/studio-2.89.0.json)
+**Clubs et composition libre · 2.90** — [Jouer en local](build/PleinAxe-v2.90.0.rbxl) · [Galerie Studio](build/PLEIN-AXE-Captures/A-LIRE.html) · [Captures et vidéos](build/PLEIN-AXE-Captures.zip) · [Rapport](TEST_REPORT.md) · [Contrôles](tests/results/studio-2.90.0.json)
 
-- Lancer Match rapide → Configurer → Club → 2 min pour reproduire le format filmé. [Vue au bord du terrain](build/PLEIN-AXE-Captures/04-Bord-terrain.mp4).
-- [De la marche au sprint](build/PLEIN-AXE-Captures/02-Course.mp4). L’appui arrière se libère plus tôt à grande vitesse. Les raccords du modèle partagent les calculs des articulations qui ont le même pivot.
-- [Coup franc, penalties et tir dans la course](build/PLEIN-AXE-Captures/03-Frappes.mp4). L’armé du tir rapide conserve le contact de la prise 09. La première pose affichée montre le ballon au pied avant son départ. Les ralentis techniques viennent des simulations de contrôle.
+- **Trouver Cristiano.** Dans Match rapide → Configurer, une pression sur la flèche gauche depuis Olympique Massilia sélectionne Al Nassr Riyad. Cristiano Ronaldu porte le 7 en club et avec le Portugal. Le filtre Pays donne accès à l’Arabie saoudite depuis les autres clubs.
+- **Composer son équipe.** Dans Mon équipe → Créer mon équipe, sélectionner la place à modifier, chercher un joueur ou un club, puis choisir le remplaçant. Taper « Ronaldo » dans Actuels donne l’avant-centre d’Al Nassr. Utiliser Légendes pour recruter un ancien. Les trois emplacements de gardien restent réservés aux gardiens. Valider avec Utiliser en match rapide, puis Match rapide → Lancer le match.
+- **Retrouver le club d’origine.** Dans Configurer, revenir à Équipe A ou changer de club. La composition personnalisée garde son propre plan de jeu et peut être resélectionnée. Les numéros de l’équipe libre correspondent aux emplacements. Le sigle et le maillot restent ceux du club choisi.
+- **Couverture.** 218 clubs, 16 sélections et 6 410 fiches dont 33 anciens. Les 90 nouveaux clubs participent au match rapide et au Trophée interclubs. Les carrières conservent leurs 128 clubs et leurs calendriers. La composition libre est réservée au match rapide hors coupe. Aucun droit de déblocage multijoueur n’en découle.
+- **Reprise.** [Affectations](docs/AFFECTATIONS_290.csv) · [Sources des effectifs](docs/EFFECTIFS_290.csv) · [Ressources](ASSET_LICENSES.md). Construire avec `rojo build default.project.json -o build/PleinAxe-v2.90.0.rbxl`. Point de retour 2.89 au commit `f1ef9c0`.
+
+**Le geste en match · 2.89** — [Jouer en local](build/PleinAxe-v2.89.0.rbxl) · [Résumé du 11 contre 11](build/QA290/Archive-precedente/PLEIN-AXE-Captures/01-Match.mp4) · [Galerie](build/QA290/Archive-precedente/PLEIN-AXE-Captures/A-LIRE.html) · [4 vidéos et 18 photos](build/QA290/Archive-precedente/PLEIN-AXE-Captures.zip) · [Rapport](TEST_REPORT.md) · [Mesures](tests/results/studio-2.89.0.json)
+
+- Lancer Match rapide → Configurer → Club → 2 min pour reproduire le format filmé. [Vue au bord du terrain](build/QA290/Archive-precedente/PLEIN-AXE-Captures/04-Bord-terrain.mp4).
+- [De la marche au sprint](build/QA290/Archive-precedente/PLEIN-AXE-Captures/02-Course.mp4). L’appui arrière se libère plus tôt à grande vitesse. Les raccords du modèle partagent les calculs des articulations qui ont le même pivot.
+- [Coup franc, penalties et tir dans la course](build/QA290/Archive-precedente/PLEIN-AXE-Captures/03-Frappes.mp4). L’armé du tir rapide conserve le contact de la prise 09. La première pose affichée montre le ballon au pied avant son départ. Les ralentis techniques viennent des simulations de contrôle.
 - Reconstruction avec `rojo build default.project.json -o build/PleinAxe-v2.89.0.rbxl`. [Protocole](docs/SOCCER_05.md). Point de retour 2.88 au commit `3f24e1f`. Aucune migration des sauvegardes.
 
 **Appuis et frappes · 2.88** — [Jouer en local](build/PleinAxe-v2.88.0.rbxl) · [Comparer les gestes dans Studio](build/QA288/Envoi/A-LIRE.html) · [11 vidéos et 23 images](build/QA288/PLEIN-AXE-Captures.zip) · [Essais](TEST_REPORT.md) · [Mesures](tests/results/studio-2.88.0.json).

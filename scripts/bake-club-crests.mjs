@@ -82,6 +82,17 @@ const designs = [
 assert.equal(i, 4);
 assert.equal(catalog.length, 144);
 assert.equal(catalog.length, designs.length);
+// Guest clubs use their own colours and monogram. Keep each badge stable
+// if another championship is added to the match selection later.
+const guests=readFileSync(join(shared,"GuestClubs.luau"),"utf8");
+const patterns=designs.slice();
+for (const [,row] of guests.matchAll(/\{ ([^{}\n]+) \},/g)) {
+ const [,code,,base,trim,,,,,,,,,ref]=JSON.parse("["+row+"]");
+ catalog.push({code,base,trim});
+ const style=patterns[ref % patterns.length].split(":")[0];
+ const mark=code==="NAS"?"crescent":patterns[(ref*7+17) % patterns.length].split(":")[1];
+ designs.push(style+":"+mark);
+}
 
 const paths={
  // Profiles, architecture and animals are original line work on a 40-unit grid.
