@@ -1,3 +1,4 @@
+--!native
 local AthletePose = {}
 
 local UP = Vector3.yAxis
@@ -22,7 +23,7 @@ AthletePose.LowerLeg = LOWER_LEG
 AthletePose.BootHeight = BOOT_HEIGHT
 
 function AthletePose.scaleFrame(frame: CFrame, ground: Vector3, factor: number): CFrame
-	return CFrame.new(ground + (frame.Position - ground) * factor) * frame.Rotation
+	return frame + (frame.Position - ground) * (factor - 1)
 end
 
 local function segment(first, last, side)
@@ -160,10 +161,14 @@ function AthletePose.holdBall(
 		CFrame.new(wrist - extension) * palm * CFrame.new(-WRIST)
 end
 
+local plantedAnkle = {
+	[-1] = CFrame.Angles(0, 0.09, 0):VectorToWorldSpace(ANKLE),
+	[1] = CFrame.Angles(0, -0.09, 0):VectorToWorldSpace(ANKLE),
+}
+
 function AthletePose.supportDrop(torso: CFrame, facing: CFrame, side: number, shoe: Vector3)
 	local hip = torso * Vector3.new(side * HIP_X, HIP_Y, 0)
-	local rotation = facing.Rotation * CFrame.Angles(0, side * -0.09, 0)
-	local ankle = shoe + rotation:VectorToWorldSpace(ANKLE)
+	local ankle = shoe + facing:VectorToWorldSpace(plantedAnkle[side])
 	local offset = ankle - hip
 	local vertical = math.sqrt(math.max(0, LEG_REACH ^ 2 - offset.X ^ 2 - offset.Z ^ 2))
 	return math.max(0, -offset.Y - vertical)
@@ -171,7 +176,7 @@ end
 
 function AthletePose.supportShift(torso: CFrame, facing: CFrame, side: number, shoe: Vector3): Vector3
 	local hip = torso * Vector3.new(side * HIP_X, HIP_Y, 0)
-	local ankle = shoe + (facing.Rotation * CFrame.Angles(0, side * -0.09, 0)):VectorToWorldSpace(ANKLE)
+	local ankle = shoe + facing:VectorToWorldSpace(plantedAnkle[side])
 	local offset = ankle - hip
 	local plane = Vector3.new(offset.X, 0, offset.Z)
 	local distance = plane.Magnitude

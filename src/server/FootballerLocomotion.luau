@@ -1,3 +1,4 @@
+--!native
 local Shared = game:GetService("ReplicatedStorage").PleinAxe
 local Tune = require(Shared.Constants).Animation
 local Locomotion = {}
@@ -95,10 +96,13 @@ function Locomotion.sample(visual, position: Vector3, face: Vector3, speed: numb
 	local width = state.shuffle
 	local forward = (1 - math.max(width, state.backward, defense)) * (1 - state.brake * 0.86)
 	-- The airborne phase is substantially longer in a running stride.
-	local running = smooth((pace - 3.9)/4.3)
-	local fast = smooth((pace - 8.6)/8.1)
-	support += ((0.565 - 0.30 * running - 0.054 * fast + state.carrying*0.024) - support) * forward
-	support = math.clamp(support - width * 0.093 + state.backward * 0.018, 0.245, 0.66)
+	local running = smooth((pace - 3.9) / 4.3)
+	local fast = smooth((pace - 8.6) / 8.1)
+	state.runBlend, state.fastBlend = running, fast
+	-- Release before the ankle trails the hip by a full stud. The old
+	-- 24.5% minimum stance forced a second dip at the end of each sprint step.
+	support += ((0.565 - 0.30 * running - 0.054 * fast + state.carrying * 0.024) - support) * forward
+	support = math.clamp(support - width * 0.093 + state.backward * 0.018, 0.245 - 0.034 * fast * forward, 0.66)
 	local cycleLength = 2.54
 		+ pace * 0.162
 		+ run * 0.69
@@ -108,7 +112,7 @@ function Locomotion.sample(visual, position: Vector3, face: Vector3, speed: numb
 		- state.backward * 0.18
 		- state.carrying * run * 0.29
 		- planted * 0.42
-	local cycle = 2.71 + math.min(4,pace) * 0.13 + running*(2.84+math.max(0,pace-8)*0.244)
+	local cycle = 2.71 + math.min(4, pace) * 0.13 + running * (2.84 + math.max(0, pace - 8) * 0.228)
 	cycleLength += (cycle - cycleLength) * forward
 	-- Count ground covered rather than integrating the last speed over a skipped sample.
 	local covered = if reset or elapsed < 0.001
@@ -273,6 +277,11 @@ local function placeShoe(visual, state, index: number, brace: number, tap: numbe
 				then (gap < -0.12 and math.abs(state.lean) > 0.1)
 				else gap < 0.035 + math.min(0.33, crossing)
 			local maxReach = 1.08 - 0.18 * state.backward - 0.14 * state.shuffle
+			-- A long sprint can cross the end of stance between two samples.
+			-- Release only the trailing leg, never a planted pivot or front foot.
+			if state.fastBlend > 0 and offset:Dot(travel) < 0 then
+				maxReach = math.min(maxReach, 1.08 - 0.35 * state.fastBlend)
+			end
 			if offset.Magnitude > maxReach * scale or close then
 				foot.releasePhase = phase
 			end

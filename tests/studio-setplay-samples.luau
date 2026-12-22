@@ -3,6 +3,9 @@
 -- Run studio-setplay-camera on the client to inspect the resulting world poses.
 -- Set extended to true to measure and record all four free kick techniques.
 local extended = true
+-- Leave nil for native 60 Hz. At 30 Hz, 0 samples on the impact step
+-- and 1 on the step immediately after. Never export sparse footage.
+local parity = nil
 local baseline = false -- Only set true for historical records before 2.88.
 local run = game:GetService("RunService")
 assert(run:IsStudio() and run:IsServer() and #game.Players:GetPlayers() == 1, "Play Solo, serveur")
@@ -112,8 +115,11 @@ local function stage(name, expectedId, expectedFrame, power, direction)
 	for _, player in tracks do
 		frames[player.id] = {}
 	end
-	local function advance()
+	local function advance(skip)
 		match:step(dt)
+		if skip then
+			return
+		end
 		match:render(nil, true)
 		for _, player in tracks do
 			local chunks = {}
@@ -159,12 +165,16 @@ local function stage(name, expectedId, expectedFrame, power, direction)
 	}
 	local foot = actor.actionFoot or actor.visual.preferredLeg
 	local maxToeStep = 0
-	local oldBoot
+	local oldBoot = actor.visual.frames[if foot < 0 then 9 else 10].Position
 	for i = 1, windup + 43 do
 		if moving then
 			match.input, match.inputAt, match.sprint = direction, match.time, true
 		end
-		advance()
+		local skip = parity ~= nil and (i - windup) % 2 ~= parity
+		advance(skip)
+		if skip then
+			continue
+		end
 		local boot = actor.visual.frames[if foot < 0 then 9 else 10]
 		if oldBoot then
 			local delta = (boot.Position - oldBoot).Magnitude
@@ -177,13 +187,18 @@ local function stage(name, expectedId, expectedFrame, power, direction)
 		if cursor and cursor.weight > 0 then
 			result.activeSamples += 1
 		end
-		if i == windup - 1 then
+		if i == windup - (if parity == 0 then 2 else 1) then
 			result.gapBefore = clearance(actor, foot, ball.pos)
-		elseif i == windup then
+		elseif i == windup + (parity or 0) then
 			assert(not ball.owner and not match.pendingKick and not match.restart, "Ballon retenu " .. name)
 			assert(ball.contactKind == "shoot" and ball.vel.Magnitude > 1, "Impact absent " .. name)
 			result.speed, result.foot = ball.vel.Magnitude, foot
 			result.toeGap = clearance(actor, foot, ball.contactPosition)
+			result.displayGap = clearance(actor, foot, match.displayBall.Position)
+			result.advance = (match.displayBall.Position - ball.contactPosition).Magnitude
+			if not baseline then
+				assert(result.advance < 0.001 and math.abs(result.displayGap) < 0.06, "Décalage visible " .. name)
+			end
 			result.clip = if cursor and cursor.weight > 0 then cursor.id else 0
 			result.sourceFrame = if result.clip > 0 then cursor.frame else 0
 			result.weight = if result.clip > 0 then cursor.weight else 0
@@ -238,6 +253,10 @@ part:Destroy()
 if not ok then
 	shelf:Destroy()
 	error(result)
+end
+if parity ~= nil then
+	shelf:Destroy()
+	return result
 end
 local prior = game.ReplicatedStorage:FindFirstChild(shelf.Name)
 if prior then

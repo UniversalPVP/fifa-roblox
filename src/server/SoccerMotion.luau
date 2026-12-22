@@ -42,6 +42,15 @@ local function smooth(x)
 	return x * x * (3 - 2 * x)
 end
 
+-- Resolve the source toe direction once for the kicking side. Its neutral
+-- marker lies below the ankle. Bound yaw when the toe is nearly vertical.
+local function orientation(c, side)
+	local toe = if side < 0 then c.leftToe else c.rightToe
+	local tilt = math.clamp(math.asin(math.clamp(toe.Y, -1, 1)) + 0.39, -0.75, 0.81)
+	local turn = math.atan2(-toe.X * side, math.max(0.38, -toe.Z))
+	return tilt, math.clamp(turn, -0.58, 0.43)
+end
+
 function Motion.sample(visual, style, age, motion, foot)
 	local id = actions[style]
 	local old = visual.soccerCapture
@@ -67,18 +76,27 @@ function Motion.sample(visual, style, age, motion, foot)
 	if t <= -before or t >= after then
 		return nil
 	end
-	-- The heel reaches its highest point 9–12 frames before contact. On
-	-- an open-play shot we only have five ticks of preparation. Warp the
-	-- approach, then retain the original timing from the marker onward.
+	-- Take 09 has the high heel at 146 and its fastest forward swing at
+	-- 154-156. Spend the timing compression on the high heel, not on the
+	-- last two frames where the boot is covering the most ground.
 	local shooting = id >= 9
 	local short = shooting and before < 0.175
+	local quick = short and id == 9 and not deadBall[style]
 	local start = if short
 		then hit - 12
 		else math.max(1, hit - before * (if id == 7 then 94 elseif shooting then 63 else 84))
 	local frame = if t < 0
 		then hit + (hit - start) * t / before
 		else hit + math.min(length - hit, after * (if shooting then 60 else 66)) * t / after
-	local entry = smooth((before + t) / math.min(0.135, before * (if short then 0.60 else 0.77)))
+	if quick and t < 0 then
+		-- Cubic time map with unit playback speed on both sides of the
+		-- marker. Keep more of a long backswing when the player has time.
+		local remaining = -t / before
+		local extra = math.clamp(10.5 - before * 60, 0, 7)
+		frame = hit + t * 60 - extra * remaining * remaining * remaining
+	end
+	local fade = if quick then 0.76 elseif short then 0.60 else 0.77
+	local entry = smooth((before + t) / math.min(0.135, before * fade))
 	local exit = smooth((after - t) / (after * (if shooting then 0.53 else 0.60)))
 	local cursor = Pack.at(id, (frame - 1) / 60, clip.side ~= 0 and clip.side ~= foot, old)
 	visual.soccerCapture = cursor
@@ -86,6 +104,10 @@ function Motion.sample(visual, style, age, motion, foot)
 	cursor.weight = entry * exit
 	cursor.relative = t
 	cursor.foot = foot
+	cursor.quick = quick
+	if shooting then
+		cursor.pitch, cursor.turn = orientation(cursor, foot)
+	end
 	cursor.setPiece = deadBall[style] == true
 	cursor.axis = motion.actionDirection
 	cursor.chip = style == "penaltyChip" or style == "freeKickChip" or style == "lob"
@@ -137,11 +159,14 @@ function Motion.settle(visual, torso, take, state)
 		return torso
 	end
 	local prev = visual.strikeRotation or (visual.frames[1] or torso).Rotation
-	local _,angle = prev:ToObjectSpace(torso.Rotation):ToAxisAngle()
+	local _, angle = prev:ToObjectSpace(torso.Rotation):ToAxisAngle()
 	local limit = math.rad(16 + math.min(4, state.elapsed * 75))
+	if take and take.quick and state.elapsed > 0 then
+		limit = math.min(limit, 11.5 * state.elapsed)
+	end
 	if angle > limit then
-		local step = prev:Lerp(torso.Rotation,limit/angle)
-		torso = step + torso.Position + (torso.UpVector-step.UpVector)*Pose.HipY
+		local step = prev:Lerp(torso.Rotation, limit / angle)
+		torso = step + torso.Position + (torso.UpVector - step.UpVector) * Pose.HipY
 	end
 	visual.strikeRotation = torso.Rotation
 	return torso
@@ -165,21 +190,13 @@ end
 
 local ankleOffset = Vector3.new(0, 0.13, 0.14)
 
--- The source toe marker sits below the ankle even in neutral stance. Use
--- that rest pitch, and resolve yaw from the visible horizontal component.
--- Without this correction the boots pivot through 180° on heel recovery.
-local function orientation(c, side)
-	local toe = if side < 0 then c.leftToe else c.rightToe
-	local tilt = math.clamp(math.asin(math.clamp(toe.Y, -1, 1)) + 0.39, -0.75, 0.81)
-	local turn = math.atan2(-toe.X * side, math.max(0.38, -toe.Z))
-	return tilt, math.clamp(turn, -0.58, 0.43)
-end
-
 function Motion.boot(c, basis, side, tilt, toe, contact)
 	if c.id < 9 or c.weight <= 0 then
 		return tilt, toe, nil
 	end
-	local pitch, turn = orientation(c, side)
+	-- Both the ankle transform and the knee solve use the same source
+	-- sample. The kicking boot is the only one evaluated by Motion.shoe.
+	local pitch, turn = c.pitch, c.turn
 	local w = c.weight * c.strength * (1 - contact)
 	local thigh = if side < 0 then c.leftKnee else c.rightKnee
 	local pole = basis:VectorToWorldSpace(thigh) * (c.weight * 0.80)
@@ -195,8 +212,14 @@ function Motion.shoe(c, basis, torso, side, shoe, contact)
 	if c.id == 8 then
 		return shoe:Lerp(ankle - basis:VectorToWorldSpace(ankleOffset), c.weight * (1 - contact) * 0.56)
 	end
-	local tilt, toe = orientation(c, side)
-	local wanted = ankle - (basis * CFrame.Angles(tilt, side * toe, 0)):VectorToWorldSpace(ankleOffset)
+	local wanted = ankle - (basis * CFrame.Angles(c.pitch, side * c.turn, 0)):VectorToWorldSpace(ankleOffset)
+	if c.quick and c.relative > 0 then
+		-- The original performer jumps clear after the drive. Our runner
+		-- stays over the support leg. Preserve the instep through release
+		-- and shorten the high arc into the first recovery stride.
+		local landing = smooth((c.relative - 0.055) / 0.19)
+		wanted = wanted:Lerp(shoe, landing * 0.35)
+	end
 	-- The contact solve follows this one. Applying (1-contact) here too
 	-- hid most of the backswing before the strike had even begun.
 	return shoe:Lerp(wanted, c.weight * c.strength * 0.94)
@@ -235,6 +258,8 @@ end
 function Motion.release(foot, take, preferred, time, position, shoe, reset, contact)
 	if reset or take or contact > 0.02 then
 		foot.strikeExit = nil
+		foot.recoverUntil = if preferred and take and take.quick and take.relative > 0 and not reset
+			then time + 0.135 else nil
 		foot.strikeAt = if take
 				and take.id >= 9
 				and take.relative >= 0

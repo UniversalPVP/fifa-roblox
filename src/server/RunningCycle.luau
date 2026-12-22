@@ -1,3 +1,4 @@
+--!native
 -- Quaternius UAL Standard. In-place anatomical cycles, rephased separately
 -- at touchdown and toe-off so the stance never fights the match foot pins.
 local Encoding = game:GetService("EncodingService")
@@ -27,6 +28,9 @@ local function decode(name, length, landing, toeOff)
 	local data = Encoding:Base64Decode(buffer.fromstring(Assets[name]))
 	assert(buffer.len(data) == (length + 1) * 102, "Invalid cycle")
 	local keys = {}
+	-- Retarget each captured key once. Pitch and yaw are bounded here so
+	-- interpolation across a toe-off never wraps at the source's shoe axis.
+	local correct = CFrame.Angles(if name == "Walk_Loop" then 0.13 elseif name == "Sprint_Loop" then 0.30 else 0.32, 0, 0)
 	for i = 0, length do
 		local item = {}
 		for j, field in channels do
@@ -36,6 +40,17 @@ local function decode(name, length, landing, toeOff)
 				buffer.readi16(data, p + 2),
 				buffer.readi16(data, p + 4)
 			) / 16384
+		end
+		for _, field in { "lArm", "lFore", "lGrip", "rArm", "rFore", "rGrip" } do
+			item[field] = correct:VectorToWorldSpace(item[field])
+		end
+		for side, prefix in { [-1] = "left", [1] = "right" } do
+			local digit = item[prefix .. "Toe"]
+			local pitch = math.clamp(math.asin(math.clamp(digit.Y, -1, 1)) + 0.46, -1.12, 0.34)
+			local yaw = math.clamp(math.atan2(-digit.X * side, math.max(0.35, -digit.Z)), -0.22, 0.12)
+			local ankle = CFrame.Angles(pitch, 0, 0):VectorToWorldSpace(Vector3.new(0, 0.13, 0.14))
+			item[prefix .. "Toe"] = Vector3.new(pitch, yaw, 0)
+			item[prefix .. "Reach"] = item[prefix .. "Knee"] * 0.82 + item[prefix .. "Shin"] * 0.94 - ankle
 		end
 		keys[i] = item
 	end
@@ -61,17 +76,25 @@ local function pair(set, phase, support)
 	return set.keys[i], set.keys[i + 1], frame - i
 end
 
-function Cycle.sample(s, state, gait)
-	local running = smooth((state.pace - 3.9) / 4.3)
-	local fast = smooth((state.pace - 8.6) / 8.1)
+local sampled = table.clone(channels)
+sampled[10], sampled[16] = "leftReach", "rightReach"
+
+function Cycle.sample(s, state, gait, freeRun)
+	local running, fast = state.runBlend, state.fastBlend
 	local main = if running < 1 then walk else jog
 	local other = if running < 1 then jog else sprint
 	local k = if running < 1 then running else fast
+	if k == 1 then
+		main, k = other, 0
+	end
 	local a, b, f = pair(main, gait, state.support)
-	local c, d, g = pair(other, gait, state.support)
+	local c, d, g
+	if k > 0 then
+		c, d, g = pair(other, gait, state.support)
+	end
 	local base = s.base or {}
 	s.base = base
-	for _, name in channels do
+	for _, name in sampled do
 		local v = a[name]:Lerp(b[name], f)
 		if k > 0 then
 			v = v:Lerp(c[name]:Lerp(d[name], g), k)
@@ -86,27 +109,29 @@ function Cycle.sample(s, state, gait)
 	-- Keep the smaller, alert arm swing and upper body of Soccer 01/03
 	-- when close dribbling. The in-place legs provide the missing reach.
 	local carry = state.carrying * running
-	local arm = 1 - 0.55 * carry
-	local correct = CFrame.Angles(0.13 + 0.22 * running, 0, 0)
-	base.lArm = correct:VectorToWorldSpace(base.lArm)
-	base.rArm = correct:VectorToWorldSpace(base.rArm)
-	base.lFore = correct:VectorToWorldSpace(base.lFore)
-	base.rFore = correct:VectorToWorldSpace(base.rFore)
-	base.lGrip = correct:VectorToWorldSpace(base.lGrip)
-	base.rGrip = correct:VectorToWorldSpace(base.rGrip)
-	s.lArm, s.rArm = s.lArm:Lerp(base.lArm, arm), s.rArm:Lerp(base.rArm, arm)
-	s.lFore, s.rFore = s.lFore:Lerp(base.lFore, arm), s.rFore:Lerp(base.rFore, arm)
-	s.lGrip, s.rGrip = s.lGrip:Lerp(base.lGrip, arm), s.rGrip:Lerp(base.rGrip, arm)
 	local watch = Vector3.new(base.up.X * 0.65, 1, -0.035 - 0.085 * running - 0.08 * carry).Unit
-	s.up = s.up:Lerp(watch, 0.96 - 0.22 * carry)
+	if freeRun then
+		s.lArm, s.rArm = base.lArm, base.rArm
+		s.lFore, s.rFore = base.lFore, base.rFore
+		s.lGrip, s.rGrip = base.lGrip, base.rGrip
+		s.up, s.rise = watch, 0
+		-- Seed the blend out to stationary or lateral motion.
+		s.left, s.right = base.leftReach, base.rightReach
+	else
+		local arm = 1 - 0.55 * carry
+		s.lArm, s.rArm = s.lArm:Lerp(base.lArm, arm), s.rArm:Lerp(base.rArm, arm)
+		s.lFore, s.rFore = s.lFore:Lerp(base.lFore, arm), s.rFore:Lerp(base.rFore, arm)
+		s.lGrip, s.rGrip = s.lGrip:Lerp(base.lGrip, arm), s.rGrip:Lerp(base.rGrip, arm)
+		s.up = s.up:Lerp(watch, 0.96 - 0.22 * carry)
+	end
 	-- The source measures pelvis to base of neck, whereas the game
 	-- uses the sternum. Remove the forward offset of the neck socket.
-	local lean = 0.06 + running * 0.17 + fast * 0.13
+	local lean = 0.06 + running * 0.17 + fast * 0.075
 	local up = Vector3.new(base.spine.X, 1, base.spine.Z * 0.36 - lean * 0.31).Unit
 	local line = base.shoulders:Lerp(Vector3.xAxis, running * 0.42)
 	local right = (line - up * up:Dot(line)).Unit
 	local chest = CFrame.fromMatrix(Vector3.zero, right, up)
-	s.torso = chest:Lerp(s.torso, 0.48 * carry)
+	s.torso = if freeRun then chest else chest:Lerp(s.torso, 0.48 * carry)
 	s.weight = w * (0.95 - running * 0.14)
 end
 
@@ -138,10 +163,6 @@ function Cycle.pelvis(s, basis, torso)
 	return rot + hip + rot.UpVector * 0.65
 end
 
-local function footPitch(toe)
-	return math.clamp(math.asin(math.clamp(toe.Y, -1, 1)) + 0.46, -1.12, 0.34)
-end
-
 function Cycle.boot(s, basis, side, tilt, toe, foot, tap)
 	local a = s.base
 	local digit = if side < 0 then a.leftToe else a.rightToe
@@ -150,9 +171,8 @@ function Cycle.boot(s, basis, side, tilt, toe, foot, tap)
 	local pole = basis:VectorToWorldSpace(thigh) * (w * 0.82)
 	local roll = (foot.rollWeight or 0) * w
 	if not foot.planted and roll > 0.001 then
-		local target = math.clamp(math.atan2(-digit.X * side, math.max(0.35, -digit.Z)), -0.22, 0.12)
-		tilt += (footPitch(digit) - tilt) * roll
-		toe += (target - toe) * roll
+		tilt += (digit.X - tilt) * roll
+		toe += (digit.Y - toe) * roll
 	end
 	return tilt, toe, pole
 end
@@ -170,13 +190,9 @@ function Cycle.step(s, side, basis, pelvis, shoe, foot, state, tap)
 		return shoe
 	end
 	local a = s.base
-	local knee = if side < 0 then a.leftKnee else a.rightKnee
-	local shin = if side < 0 then a.leftShin else a.rightShin
-	local toe = if side < 0 then a.leftToe else a.rightToe
-	local leg = knee * 0.82 + shin * 0.94
-	local ankle = CFrame.Angles(footPitch(toe), 0, 0):VectorToWorldSpace(Vector3.new(0, 0.13, 0.14))
+	local reach = if side < 0 then a.leftReach else a.rightReach
 	local hip = pelvis * Vector3.new(0.202 * side, -0.65, 0)
-	local desired = hip + basis:VectorToWorldSpace(leg - ankle)
+	local desired = hip + basis:VectorToWorldSpace(reach)
 	local delta = desired - shoe
 	local across = basis.RightVector
 	local z = math.clamp(delta:Dot(basis.LookVector), -0.77, 0.84)

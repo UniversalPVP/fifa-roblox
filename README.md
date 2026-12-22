@@ -1,9 +1,16 @@
 # PLEIN AXE
 
-**Appuis et frappes · 2.88** — [Jouer en local](build/PleinAxe-v2.88.0.rbxl) · [Comparer les gestes dans Studio](build/PLEIN-AXE-Captures/A-LIRE.html) · [11 vidéos et 23 images](build/PLEIN-AXE-Captures.zip) · [Essais](TEST_REPORT.md) · [Mesures](tests/results/studio-2.88.0.json).
+**Le geste en match · 2.89** — [Jouer en local](build/PleinAxe-v2.89.0.rbxl) · [Résumé du 11 contre 11](build/PLEIN-AXE-Captures/01-Match.mp4) · [Galerie](build/PLEIN-AXE-Captures/A-LIRE.html) · [4 vidéos et 18 photos](build/PLEIN-AXE-Captures.zip) · [Rapport](TEST_REPORT.md) · [Mesures](tests/results/studio-2.89.0.json)
+
+- Lancer Match rapide → Configurer → Club → 2 min pour reproduire le format filmé. [Vue au bord du terrain](build/PLEIN-AXE-Captures/04-Bord-terrain.mp4).
+- [De la marche au sprint](build/PLEIN-AXE-Captures/02-Course.mp4). L’appui arrière se libère plus tôt à grande vitesse. Les raccords du modèle partagent les calculs des articulations qui ont le même pivot.
+- [Coup franc, penalties et tir dans la course](build/PLEIN-AXE-Captures/03-Frappes.mp4). L’armé du tir rapide conserve le contact de la prise 09. La première pose affichée montre le ballon au pied avant son départ. Les ralentis techniques viennent des simulations de contrôle.
+- Reconstruction avec `rojo build default.project.json -o build/PleinAxe-v2.89.0.rbxl`. [Protocole](docs/SOCCER_05.md). Point de retour 2.88 au commit `3f24e1f`. Aucune migration des sauvegardes.
+
+**Appuis et frappes · 2.88** — [Jouer en local](build/PleinAxe-v2.88.0.rbxl) · [Comparer les gestes dans Studio](build/QA288/Envoi/A-LIRE.html) · [11 vidéos et 23 images](build/QA288/PLEIN-AXE-Captures.zip) · [Essais](TEST_REPORT.md) · [Mesures](tests/results/studio-2.88.0.json).
 
 - **Marcher au clavier.** Maintenir **W sur AZERTY** ou **Z sur QWERTY** avec une direction. Relâcher pour courir. Maj donne la priorité au sprint. La commande « Marcher » se réattribue dans les déplacements. Au stick, utiliser une légère inclinaison.
-- **Essayer les frappes.** Depuis Entraînement → Reprises, sélectionner Coup franc direct ou Penalty. [Quatre coups francs](build/PLEIN-AXE-Captures/CoupsFrancs.mp4) · [Trois penalties](build/PLEIN-AXE-Captures/Penalties.mp4) · [Tir en course en fin de séquence](build/PLEIN-AXE-Captures/Frappes.mp4).
+- **Essayer les frappes.** Depuis Entraînement → Reprises, sélectionner Coup franc direct ou Penalty. [Quatre coups francs](build/QA288/Envoi/CoupsFrancs.mp4) · [Trois penalties](build/QA288/Envoi/Penalties.mp4) · [Tir en course en fin de séquence](build/QA288/Envoi/Frappes.mp4).
 - **Corps et accueil.** Le bassin s’articule par rapport au torse. Le short suit le bassin et les cuisses. Les jongles passent plus près du corps, avec le regard orienté vers le ballon. Les morphologies, les équipes et les sauvegardes sont conservées.
 - **Reprise technique.** [Cycles de locomotion et prises Soccer 05](docs/SOCCER_05.md) · [Provenance](ASSET_LICENSES.md). Construire avec `rojo build default.project.json -o build/PleinAxe-v2.88.0.rbxl`. Les données de mouvement sont déjà intégrées aux sources. Retour à la 2.87 au commit `0bd5095`.
 

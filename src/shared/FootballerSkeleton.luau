@@ -34,10 +34,56 @@ local function hips(link, frames)
 	local back = -forward.Unit
 	return CFrame.fromMatrix(Vector3.zero, axis, back:Cross(axis), back)
 end
+
+-- A seam has one driver and often two bones (full bend and half bend).
+-- Bind them together once, regardless of the order in which the bones arrived.
+-- Limit sharing to the same mesh and pivot so a differently fitted layer
+-- never inherits another layer's width.
+local function bind(links, first, parent, child, bone, scale)
+	local pivot = bone:GetAttribute("FitPivot")
+	local half = bone:GetAttribute("HalfRotation")
+	for i = first, #links do
+		local link = links[i]
+		if link.child == child and link.pivot == pivot then
+			if half and not link.flex then
+				link.flex = bone
+				return
+			elseif not half and not link.full then
+				link.full = bone
+				return
+			end
+		end
+	end
+	local joint = child:FindFirstChildWhichIsA("Motor6D")
+	local inverse = not joint or joint.Part0 ~= parent
+	if inverse then
+		joint = parent:FindFirstChildWhichIsA("Motor6D")
+		if joint and joint.Part0 ~= child then
+			joint = nil
+		end
+	end
+	local index = child:GetAttribute("PoseIndex")
+	local length = if pivot and index and index <= 3 then Pose.UpperArm else Pose.UpperLeg
+	table.insert(links, {
+		parent = parent,
+		child = child,
+		parentIndex = parent:GetAttribute("PoseIndex"),
+		childIndex = index,
+		full = if half then nil else bone,
+		flex = if half then bone else nil,
+		joint = joint,
+		inverse = inverse,
+		pivot = pivot,
+		offset = if pivot then pivot * scale else nil,
+		reach = length * 0.5 * scale,
+	})
+end
+
 function Skeleton.update(model, poses)
 	local links = handles[model]
 	if not links then
 		links = {}
+		local scale = model:GetAttribute("RigScale") or 1
 		local surfaces = model:GetChildren()
 		-- Portraits travel with the head for LOD swaps and replays.
 		-- Include both skinned collars once when binding this rig.
@@ -55,6 +101,7 @@ function Skeleton.update(model, poses)
 				continue
 			end
 			local parent = model:FindFirstChild(socket)
+			local first = #links + 1
 			for _, bone in part.Base:GetChildren() do
 				local child = model:FindFirstChild(bone:GetAttribute("RelativeLimb"))
 				if parent and bone.Name == "Bassin" then
@@ -66,35 +113,13 @@ function Skeleton.update(model, poses)
 							chest = parent,
 							left = left,
 							right = right,
-							half = (model:GetAttribute("RigScale") or 1) * Pose.UpperLeg * 0.5,
+							half = scale * Pose.UpperLeg * 0.5,
 							leftMotor = left:FindFirstChildWhichIsA("Motor6D"),
 							rightMotor = right:FindFirstChildWhichIsA("Motor6D"),
 						}
 					end
 				elseif parent and child and child ~= parent then
-					-- The match drivers have identity C1 rotations. Read the local
-					-- rotation once instead of fetching two world frames per bone.
-					local joint = child:FindFirstChildWhichIsA("Motor6D")
-					local inverse = not joint or joint.Part0 ~= parent
-					if inverse then
-						joint = parent:FindFirstChildWhichIsA("Motor6D")
-						if joint and joint.Part0 ~= child then
-							joint = nil
-						end
-					end
-					table.insert(links, {
-						parent,
-						child,
-						bone,
-						parent:GetAttribute("PoseIndex"),
-						child:GetAttribute("PoseIndex"),
-						joint,
-						inverse,
-						nil,
-						bone:GetAttribute("HalfRotation"),
-						bone:GetAttribute("FitPivot"),
-						parent.Parent:GetAttribute("RigScale") or 1,
-					})
+					bind(links, first, parent, child, bone, scale)
 				end
 			end
 		end
@@ -108,41 +133,36 @@ function Skeleton.update(model, poses)
 			belt.bone.Transform = rotation
 		end
 	end
-	for _, info in ipairs(links) do
-		local parent, child, bone = info[1], info[2], info[3]
+	for i = 1, #links do
+		local link = links[i]
 		local delta
-		local joint = info[6]
-		if joint and not poses and joint.Parent and joint.Enabled then
-			delta = joint.C0.Rotation
-			if info[7] then
+		local joint, offset = link.joint, link.offset
+		if not poses and joint and joint.Parent and joint.Enabled then
+			local frame = joint.C0
+			delta = frame.Rotation
+			if link.inverse then
 				delta = delta:Inverse()
 			end
-		else
-			local a = if poses then poses[info[4]] else parent.CFrame
-			local b = if poses then poses[info[5]] else child.CFrame
-			delta = a.Rotation:ToObjectSpace(b.Rotation)
-		end
-		if info[9] then
-			delta = delta:Lerp(CFrame.identity, 0.5)
-		end
-		if info[10] then
-			-- A fitted sleeve may be wider than its driver. Keep the seam
-			-- attached to the live clavicle, including during overhead reach.
-			local localPivot
-			if joint and not poses and joint.Parent and joint.Enabled then
-				localPivot = joint.C0.Position
-			else
-				local a = if poses then poses[info[4]] else parent.CFrame
-				local b = if poses then poses[info[5]] else child.CFrame
-				local length = if info[5] <= 3 then Pose.UpperArm else Pose.UpperLeg
-				localPivot = a:PointToObjectSpace(b.Position + b.UpVector * (length * 0.5 * info[11]))
+			if offset then
+				delta += frame.Position - offset
 			end
-			local shift = localPivot - info[10] * info[11]
-			delta += if info[9] then shift * 0.5 else shift
+		else
+			local a = if poses then poses[link.parentIndex] else link.parent.CFrame
+			local b = if poses then poses[link.childIndex] else link.child.CFrame
+			local localFrame = a:ToObjectSpace(b)
+			delta = if offset then localFrame + (localFrame.UpVector * link.reach - offset) else localFrame.Rotation
 		end
-		if not info[8] or not info[8]:FuzzyEq(delta, 0.0005) then
-			info[8] = delta
-			bone.Transform = delta
+		if link.full and (not link.last or not link.last:FuzzyEq(delta, 0.0005)) then
+			link.last = delta
+			link.full.Transform = delta
+		end
+		if link.flex then
+			-- Lerp halves the displacement of the fitted pivot as well.
+			local bend = delta:Lerp(CFrame.identity, 0.5)
+			if not link.lastBend or not link.lastBend:FuzzyEq(bend, 0.0005) then
+				link.lastBend = bend
+				link.flex.Transform = bend
+			end
 		end
 	end
 end

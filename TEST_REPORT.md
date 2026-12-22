@@ -1,8 +1,51 @@
 # Rapport de tests
 
+## Foulée et contact en match · 2.89
+
+[Match en vidéo](build/PLEIN-AXE-Captures/01-Match.mp4) · [Galerie](build/PLEIN-AXE-Captures/A-LIRE.html) · [Résultats détaillés](tests/results/studio-2.89.0.json) · [Protocole](docs/SOCCER_05.md)
+
+### Protocole
+
+PC, Play Solo dans Roblox Studio, via Match rapide → Configurer → Club → deux minutes. Olympique Massilia contre Racing Lensois. La copie de test saute l’introduction dans le profil temporaire. Un pilote Studio envoie des pressions et relâchements de touches pour jouer le côté domicile. L’IA du jeu pilote l’autre équipe. Aucune téléportation, écriture de score ou accélération de simulation par le pilote. Le temps de jeu officiel atteint 90:00 avec la vitesse du mode court. Les reprises et scènes allongent la durée réelle.
+
+| Étape | Score | Durée réelle | Instantanés de jeu avec 22 joueurs | Tirs |
+| --- | --- | ---: | ---: | ---: |
+| 2.88 avant modification | 0–3 | 161,09 s | 1 477 | 4 |
+| B avec prises vidéo | 0–2 | 156,53 s | 1 487 | 4 |
+| B sans capture ni profileur | 0–4 | 153,87 s | 1 492 | 4 |
+| D filmé, version livrée | 0–3 | 155,39 s | 1 489 | 6 |
+| D sans enregistrement | 0–1 | 146,19 s | 1500 | 3 |
+
+Tous les matchs ci-dessus ont atteint la mi-temps puis la fin de match avec exactement 22 joueurs sur chaque instantané de jeu actif. Retour au menu vérifié. La partie D filmée emploie les seuils de tir à 33 et de passe en profondeur à −17 studs au lieu de 56 et −4 dans le pilote de test. Ses six tirs sont ceux du Racing. Un arrêt du gardien a été comptabilisé. L’équipe humaine a également tiré dans la partie B filmée. La console de la version D est restée sans erreur à la relecture.
+
+### Foulée et gestes
+
+- L’appui arrière se libère plus tôt au sprint. Le pic vertical du buste par pas de simulation dans la série de sprint passe de 0,1302 à 0,0911 stud. Le déplacement maximal d’une chaussure passe de 0,6997 à 0,6662 stud. La série d’accélération mixte passe de 0,6830 à 0,6569 stud pour le pied, avec un pic vertical légèrement supérieur, de 0,0922 à 0,0962. Les sollicitations au freinage restent pilotées par les appuis du jeu. Les trois cycles de locomotion viennent de Quaternius et les gestes de football du pack Soccer 05.
+- Tir en course, prise 09. La dernière distance avant le contact descend de 0,6991 à 0,5067 stud. Sur la première passe A, le pic de déplacement du pied s’est déplacé après l’impact et atteignait 0,7373 stud. La reprise progressive du pas le ramène à 0,7004. Le test inclut maintenant le tout premier pas entre la course et le début du geste.
+- Le ralenti B a révélé une avance du ballon affiché sur son point de contact de 0,704 à 1,829 stud, dont 1,738 sur la frappe en course, malgré un bon repère physique. La passe C traitait le ballon mais la compensation de pose entre deux images ignorait sept libellés de coups de pied arrêtés. La passe D associe le geste à l’auteur et à l’instant de début d’action.
+- Quatre techniques de coup franc, trois penalties et un tir en course, à 60 Hz puis sur les deux décalages du flux de poses à 30 Hz. Les 24 cas D vérifient la prise, le repère, le départ, l’écart à la chaussure et l’alignement du ballon affiché au point de contact. Avance résiduelle nulle à cette étape du rendu, distance absolue estimée à la pointe inférieure à 0,015 stud sur 36 points. La balle physique et son intégration restent inchangées. Ce contrôle géométrique côté serveur ne mesure pas l’intégralité des pixels affichés en réseau dégradé.
+
+### Coût du squelette et limites
+
+- Même session D, ancien module et nouveau module lancés dans les mêmes conditions sur huit poses identiques et 22 modèles déjà habillés. Six paires alternées, chacune avec 12 passages de chauffe et 240 passages mesurés. La médiane des médianes de mise à jour des os passe de 0,429 à 0,269 ms pour les 22 joueurs, soit environ 37 % de moins sur cette opération. La médiane des 95es centiles passe de 0,661 à 0,427 ms. La comparaison de 9 336 transformations ne dépasse jamais la tolérance de 0,0005. Le gain concerne le calcul des os, sans décodage réseau, IA, rendu GPU ou changement de niveau de détail.
+- Les séries exécutées dans des sessions différentes sont plus variables. Quatre essais de 390 poses collectives côté serveur et quatre séries de 240 mises à jour collectives côté client par version. Les médianes de séries passent de 1,176 à 1,204 ms côté serveur et de 0,271 à 0,278 ms côté client de 2.88 à D. Ni la génération complète des poses ni la fluidité globale ne montrent un gain établi entre les sessions.
+- Pendant le jeu actif, hors captures et profilage, les temps par image de référence atteignent 7,34 ms en médiane, 10,44 ms au 95e centile, 21,87 ms au 99e et 283,78 ms au pire. La partie B sans enregistrement donne 8,50 / 11,16 / 21,59 / 164,44 ms sur 13 321 images. Dix des 17 images au-dessus de 40 ms se trouvent dans les deux premières secondes du jeu actif. Sur le match B filmé, le pic hors enregistrement atteint 87,19 ms après une touche. Ces observations situent les pics sans en attribuer la cause au squelette. Les actions diffèrent entre les rencontres.
+- MicroProfiler local sur des fenêtres courtes. Le temps par image dans « PleinAxe Skin » varie avec les joueurs visibles et la caméra. « PleinAxe Motion » regroupe des appels client et serveur. Les périodes filmées ne constituent pas une mesure de FPS. Aucun essai sur téléphone, réseau distant ou partie à 22 clients. Les pics de lancement et de reprise restent à étudier.
+- D sans enregistrement, 15934 images de jeu actif. Médiane 7,23 ms, 95e centile 8,89 ms, 99e centile 15,78 ms, maximum 61,06 ms. Les fenêtres Studio vides des précédents essais étaient fermées pour ce dernier passage. Le résultat ne permet pas à lui seul d’isoler un changement de FPS imputable au nouveau squelette.
+
+Le passage D sans enregistrement montre sept pics au-dessus de 40 ms, dont le maximum 67 ms après le début du jeu actif et un pic de 50,43 ms après une touche. La feuille de match donne trois tirs. L’écouteur client des changements d’attribut de contact en voit deux de type « shoot » et un poteau. La cause de la différence n’a pas été établie. Les comptes de tirs du tableau proviennent des statistiques de match. Le repère de la première frappe côté domicile n’est donc pas vérifié individuellement par cet écouteur.
+
+### Vérifications complémentaires
+
+- D, les 15 cas de synchronisation ont le même pas de pose et de départ. Le tir en première intention, l’engagement court et quatre annulations sont testés séparément. 21 prises Soccer 05 parcourues, 10 370 images de source et 1 066 contrôles en miroir. Les 25 acteurs habillés comprennent les officiels. Sur trois secondes de jeu filmé, 16 des 22 bassins dépassent 1° de changement mesuré. Les joueurs hors champ ou immobiles ne sont pas tous sollicités sur cet intervalle.
+- D, la comparaison des échantillons de replay sur H11 et le ballon a porté sur 52 échantillons et 2 416 comparaisons. Erreur maximale de position aux instants enregistrés nulle. L’orientation conserve une petite erreur numérique. Le test du transport de poses a parcouru 960 poses. B, les contrôles complémentaires ont porté sur les gestes à 20, 30 et 60 Hz, les pivots, la couverture des tenues, les poignets et les gardiens. Les frappes de contrôle et le match ont été rejoués après la correction de présentation du ballon.
+- Les premiers essais A du banc client ont été refusés parce que des tenues manquaient encore. Ils sont exclus. Les bancs attendent les 22 rigs complets. Un essai de reprise de vue a demandé de reconstituer les échantillons de course consommés à la fin de la lecture précédente. La capture définitive a été contrôlée après cette reprise.
+- Construction D identique au fichier livré avant adaptation de l’introduction dans la copie locale. SHA-256 `c9752a1c4e8260b4f2c8a9b7f4833c2a73685eff33840b32191d5f4f10260cd6`. Les 14 sources Luau modifiées ou créées compilent. Selene termine sans erreur ni avertissement. Aucun nouvel actif externe, aucun changement de protocole ou de sauvegarde.
+- Livraison, uniquement des images D. Le résumé de 52,8 s et le plan bord de terrain sont des extraits de la rencontre filmée. La caméra de diagnostic se substitue à la caméra TV sur quelques plans. La course et les frappes sont des lectures de poses en environnement de test, avec seconde lecture des frappes à 26,5 %. Le test de course masque temporairement les acteurs en pause pour ne pas obstruer le cadre. Les quatre vidéos sont muettes, à 30 images/s en 1 920 × 1 008. Les 2 958 images vidéo ont été décodées et les 18 photos contrôlées. Les 23 fichiers de la galerie ont été comparés au ZIP.
+
 ## Appuis et frappes · 2.88
 
-[Galerie Studio](build/PLEIN-AXE-Captures/A-LIRE.html) · [Dossier d’envoi](build/PLEIN-AXE-Captures.zip) · [Données brutes](tests/results/studio-2.88.0.json) · [Reproduire les essais](docs/SOCCER_05.md)
+[Galerie Studio](build/QA288/Envoi/A-LIRE.html) · [Dossier d’envoi](build/QA288/PLEIN-AXE-Captures.zip) · [Données brutes](tests/results/studio-2.88.0.json) · [Reproduire les essais](docs/SOCCER_05.md)
 
 ### Périmètre et méthode
 

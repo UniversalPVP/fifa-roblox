@@ -1,3 +1,4 @@
+--!native
 -- Match locomotion, using the original foot plants of the three carries and
 -- two defensive takes. Phase comes from distance covered in FootballerLocomotion.
 local Shared = game:GetService("ReplicatedStorage").PleinAxe
@@ -88,7 +89,13 @@ function Stride.sample(visual, state, action, motion, brace, signal)
 		s.weight = 0
 		return
 	end
-	if id then
+	-- An unladen run uses a complete cycle. Avoid looking up, smoothing
+	-- and then overwriting nine channels from a carry on every frame.
+	if forward and state.carrying * state.runBlend < 0.001 then
+		s.id, s.frame = id, frame
+		Cycle.sample(s, state, visual.gait, true)
+		visual.strideCapture = s
+	elseif id then
 		local a, b, frac
 		if id <= 3 then
 			local lower = math.floor(frame)
@@ -108,7 +115,7 @@ function Stride.sample(visual, state, action, motion, brace, signal)
 		local height = if b then a.hip.Y + (b.hip.Y - a.hip.Y) * frac else a.hip.Y
 		s.rise = (s.rise or 0) + (math.clamp(height - 1.74, -0.13, 0.1) - (s.rise or 0)) * blend
 		if forward then
-			Cycle.sample(s, state, visual.gait)
+			Cycle.sample(s, state, visual.gait, false)
 		end
 		visual.strideCapture = s
 	end

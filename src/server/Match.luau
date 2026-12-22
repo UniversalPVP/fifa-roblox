@@ -1568,6 +1568,18 @@ function Match:releaseKick(kick)
 	actor.actionDirection = direction
 	actor.kickAt = self.time + 0.35
 	actor.actionBall = ball.pos
+	-- The simulation advances the released ball within this same 60 Hz
+	-- tick. Retain the actual boot sample in the visual timeline too.
+	self.strikeView = if isShot and not heading and ball.contactKind == "shoot"
+		then {
+			at = self.time,
+			sequence = ball.contactSequence,
+			reset = ball.resetCount,
+			taker = actor,
+			actionStart = actor.actionStart,
+			origin = ball.pos,
+		}
+		else nil
 	self.shotSide = if isShot then actor.side else nil
 	local attack = self.attackDir(actor.side)
 	self.shotReaction = if isShot
@@ -2406,6 +2418,27 @@ function Match:render(cohort: number?, stream: boolean?)
 	elseif ball.owner and ball.owner.keeper and ball.catchUntil > self.time then
 		displayBall, holder, holdWeight = ball.pos, ball.owner, 1
 	end
+	-- The 30 Hz stream can sample either parity of a 60 Hz kick. Pair the
+	-- first visible pose with the point of impact, even on a double tick.
+	-- Catch up along the flight, never after a save, deflection or reset.
+	local view = self.strikeView
+	local strikeDelay = 0
+	if view then
+		local age = self.time - view.at
+		if displayBall or restart or ball.owner or ball.pocket or ball.contactSequence ~= view.sequence
+			or ball.resetCount ~= view.reset or age < 0 or age >= 0.145
+			or (not view.first and age > Tune.Step + 0.00001)
+		then
+			self.strikeView = nil
+		else
+			view.first = view.first or age
+			local t = math.clamp((age - view.first) / 0.12, 0, 1)
+			local fade = 1 - t * t * (3 - 2 * t)
+			local progress = 1 - fade * (view.first + Tune.Step) / (age + Tune.Step)
+			displayBall = view.origin:Lerp(ball.pos, progress)
+			strikeDelay = view.first * fade
+		end
+	end
 	self.displayBall = ball:render(self.arena.ball, displayBall, stream)
 	if self.officials and (not cohort or cohort % 2 == 0) then
 		self.officials:render(self)
@@ -2548,6 +2581,9 @@ function Match:render(cohort: number?, stream: boolean?)
 			end
 			local visualAction = if performing then actor.action else nil
 			local visualActionAge = if performing then self.time - actor.actionStart else nil
+			if strikeDelay > 0 and visualActionAge and actor == view.taker and actor.actionStart == view.actionStart then
+				visualActionAge -= strikeDelay
+			end
 			if goalCelebration then
 				local spot, heading, movement, pose =
 					MatchScenes.goalPose(goalCelebration.staging, actor, self.time)

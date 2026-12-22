@@ -470,6 +470,7 @@ local function reachBall(shoe, ball, strikeDirection, position, basis, side, sca
 	return shoe:Lerp(target, weight)
 end
 
+@native
 function Arena.pose(visual, position, face, speed, time, action, actionTime, motion)
 	local scale = visual.scale or 1
 	local locomotion = Locomotion.sample(visual, position, face, speed, time, motion)
@@ -741,10 +742,10 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 			shoe += basis.RightVector * (side * gesture.across)
 		end
 		if strideSample then
-			local release = math.sin(math.pi * math.clamp((foot.phase - locomotion.support) / (1 - locomotion.support), 0, 1))
 			if strideSample.loop then
 				shoe = Stride.step(strideSample, side, basis, pelvis, shoe, foot, locomotion, tap)
 			else
+				local release = math.sin(math.pi * math.clamp((foot.phase - locomotion.support) / (1 - locomotion.support), 0, 1))
 				shoe = Stride.swing(strideSample, side, basis, torso, shoe, foot, release * strideSample.weight * 0.68 * (1 - tap))
 			end
 		elseif stop and (diving or action == "saveJump") then
@@ -810,18 +811,21 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 		local reaching = math.max(tap, if preferred then strike else 0)
 		local peakContact = math.max(if preferred then contact else 0, tap)
 		local localBoot = shoe - position
+		-- Only limit the airborne recovery, after the contact marker.
+		-- Do not apply a second filter to a locked foot or to the ball.
+		local recovering = foot.recoverUntil and time < foot.recoverUntil and not action and not locomotion.reset
 		if
 			not foot.planted
 			and foot.lastOffset
 			and locomotion.elapsed > 0
-			and (reaching > 0 or foot.guided or touchWeight > 0.02 or strike > 0.02 or diving or locomotion.shuffle > 0.35 or locomotion.backward > 0.35)
+			and (recovering or reaching > 0 or foot.guided or touchWeight > 0.02 or strike > 0.02 or diving or locomotion.shuffle > 0.35 or locomotion.backward > 0.35)
 			and fall < 0.7
 		then
 			local delta = localBoot - foot.lastOffset
 			local distance = delta.Magnitude
 			local permitted = (
-				if reaching > 0
-					then 20
+				if recovering and reaching == 0 then math.max(19, locomotion.pace * 1.18)
+				elseif reaching > 0 then 20
 					elseif diving then 24
 					elseif locomotion.shuffle > 0.35 or locomotion.backward > 0.35 then 22
 					else 17

@@ -1,5 +1,28 @@
 # Soccer 05 · Du FBX à la pose en match
 
+## Version 2.89
+
+### Appuis et frappe en course
+
+Le pas reste calculé à partir du déplacement réel. À grande vitesse, la jambe arrière se libère plus tôt si la hanche dépasse le pied. Le pivot en freinage et les appuis forcés conservent leurs propres règles. Le torse se penche moins au sprint. Les rotations des bras et les repères de chaussure sont préparés à la lecture des clefs. Sans conduite, le cycle libre fournit directement les bras. Les conduites gardent les prises 01 et 03.
+
+Pour une frappe rapide de plein jeu avec la prise 09, la courbe de temps comprime davantage l’armé que le passage au contact. La vitesse de lecture rejoint celle de la source au repère 155. Au retour, le pied libre suit une limite de vitesse pendant 135 ms. Les ballons arrêtés gardent leurs propres temps d’élan. La simulation, les vitesses de déplacement, la commande et la date de départ de la balle restent inchangées.
+
+### Voir le contact, y compris à 30 Hz
+
+La simulation physique intègre déjà la première fraction du vol au moment de dessiner la pose de frappe. Le point d’impact mémorisé par le serveur restait juste, mais le ballon affiché avait déjà quitté la chaussure. Sur le tir en pleine course, cet écart atteignait 1,738 stud.
+
+`Match:render` conserve le point exact de départ pour le premier échantillon de tir. Lorsque le flux de poses à 30 Hz tombe entre deux pas de la simulation à 60 Hz, il associe ce point au même geste du même tireur. La correction visuelle s’estompe en 120 ms le long du trajet. Un nouveau contact, une possession, une remise en jeu ou une remise à zéro l’annule. Si la première pose arrive avec plus d’un pas de retard, le rendu rejoint directement la trajectoire courante. Aucun paquet supplémentaire, aucune écriture de la position physique du ballon.
+
+Pour reproduire, exécuter `tests/studio-setplay-samples.luau` avec `parity` à 0, puis 1 et enfin nil. Les deux premières valeurs mesurent l’échantillonnage à 30 Hz sur les deux pas possibles. Seul nil exporte la séquence à 60 Hz pour `studio-setplay-camera`. À l’impact, comparer aussi `advance` (distance du ballon présenté au point de contact) et `displayGap` (distance signée estimée de la pointe au ballon présenté). La géométrie de test échantillonne 36 points de la chaussure. Un test limité à `toeGap` manquerait un défaut du rendu.
+
+### Refaire le contrôle avec les deux équipes
+
+1. Construire une copie locale avec Rojo. Ouvrir dans Studio, jouer en solo et passer par Match rapide → Configurer. Choisir Olympique Massilia et Racing Lensois, Club et deux minutes.
+2. Sur le client, exécuter `tests/studio-match-run.luau` avant de cliquer sur Lancer le match. Le pilote presse et relâche les touches par l’entrée virtuelle de Studio. Il ne modifie ni les arbitres, ni le temps, ni la position des joueurs. Le laisser aller jusqu’à la fin. Lire `workspace.MatchQA289:GetAttribute("Result")` et vérifier la phase finale, le temps, les contacts, les effectifs et les statistiques. L’observateur débranche ses événements et libère les touches. Après le retour au menu, retirer ce dossier de mesure avant de relancer.
+3. Pour filmer séparément, mettre l’attribut `Recording` du dossier à vrai pendant la capture. L’attribut `Probe` exclut les prises MicroProfiler du relevé de temps entre images. Pour le plan de touche facultatif, lancer `tests/studio-match-lens.luau` côté client. Remettre `Lens` à faux à la fin de la prise. La caméra de diagnostic suit le porteur et laisse les acteurs et le ballon intacts. Refaire une partie sans aucun de ces outils avec le seul pilote.
+4. Pour mesurer le coût isolé en pause, attendre les 22 attributs `KitReady` et les os `Bassin`. Exécuter `studio-gait-samples` puis `studio-motion-cost` côté serveur et `studio-skin-cost` côté client. Le test client parcourt huit poses différentes sur les 22 modèles déjà habillés. Seule la mise à jour des os est chronométrée. Pour comparer à poses identiques, encadrer les sources de `FootballerSkeleton` aux versions `3f24e1f` et courante dans deux fonctions locales `version288(script)` et `version289(script)` en tête du test. Initialiser `previous` et `S` avec ces fonctions appliquées à `module`. Les six paires alternent l’ordre des versions. Vérifier `err == 0` sur les transformations finales à la tolérance 0,0005. Ces copies ne sont jamais intégrées au jeu.
+
 ## Version 2.88
 
 ### Du pas au sprint

@@ -86,6 +86,7 @@ local function aim(cf, goal, weight)
 	return CFrame.fromAxisAngle(axis.Unit, math.atan2(sine, cosine) * weight) * cf.Rotation
 end
 
+@native
 function Pack.upper(s, basis, _torso, side, upper, lower, hand, weight)
 	if weight <= 0 then
 		return upper, lower, hand
@@ -101,9 +102,9 @@ function Pack.upper(s, basis, _torso, side, upper, lower, hand, weight)
 		aim(fore * lower.Rotation:ToObjectSpace(hand.Rotation), basis:VectorToWorldSpace(c), weight * 0.68)
 	local elbow = socket - arm.UpVector * Pose.UpperArm
 	local wrist = elbow - fore.UpVector * Pose.LowerArm
-	return CFrame.new((socket + elbow) * 0.5) * arm,
-		CFrame.new((elbow + wrist) * 0.5) * fore,
-		CFrame.new(wrist) * grip * CFrame.new(-Pose.Wrist)
+	return arm + (socket + elbow) * 0.5,
+		fore + (elbow + wrist) * 0.5,
+		grip + (wrist - grip:VectorToWorldSpace(Pose.Wrist))
 end
 
 function Pack.chest(s, basis, torso, weight)

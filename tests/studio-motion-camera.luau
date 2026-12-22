@@ -176,6 +176,7 @@ local function show(cut, frame, dt)
 	cam.CFrame = CFrame.lookAt(center + Vector3.new(math.sin(angle), 0.065, -math.cos(angle)) * zoom, center)
 	cam.FieldOfView = 23
 end
+local hiddenParts = {}
 local function reset()
 	run:UnbindFromRenderStep("LectureQA285")
 	if stride then
@@ -185,6 +186,11 @@ local function reset()
 		rig.model:Destroy()
 	end
 	layer:Destroy()
+	for part, alpha in hiddenParts do
+		if part.Parent then
+			part.LocalTransparencyModifier = alpha
+		end
+	end
 	ball.CFrame, cam.CFrame, cam.FieldOfView = saved, view, fov
 	for _, gui in hidden do
 		gui.Enabled = true
@@ -199,6 +205,15 @@ end
 layer.Parent = workspace
 local index, frame = 1, 0
 if gait then
+	-- The paused team can otherwise obscure the boots in the tracking shot.
+	for _, group in { stage.Footballers, stage:FindFirstChild("Officiels") } do
+		for _, part in group:GetDescendants() do
+			if part:IsA("BasePart") then
+				hiddenParts[part] = part.LocalTransparencyModifier
+				part.LocalTransparencyModifier = 1
+			end
+		end
+	end
 	show(sequence[1], 0, 1/60)
 	task.wait(0.7)
 end
