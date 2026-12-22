@@ -1,5 +1,12 @@
 # Registre des ressources
 
+## Soccer 05 · 2.87
+
+Les 21 prises de [Free mocap pack 05, Soccer](https://andersonrohr.gumroad.com/l/mocap_pack5), d’Anderson Rohr, sont adaptées à partir du même fichier local que la version 2.86. La page de distribution autorise les projets personnels et commerciaux sans attribution imposée et exclut la redistribution du pack autonome. Reconversion vérifiée à l’identique sur les 21 prises. Les FBX et l’archive source restent hors du dépôt et du dossier d’envoi.
+
+- [Conversion](scripts/mocap/pack.py) des poses Rokoko Default en 16 vecteurs pour le squelette PLEIN AXE. Les modules générés `SoccerPoses` remplacent les cinq extraits de `SoccerKeys`. Seules les directions, proportions et positions relatives nécessaires au jeu sont encodées. Le corps, les articulations et les tenues sont ceux de PLEIN AXE.
+- [Registre des prises](docs/SOCCER_05.md). Vidéos et images de contrôle réalisées en Play Solo. L’étude du mouvement complet 02 présente le modèle du projet.
+
 ## Soccer 05 · 2.86
 
 [Free mocap pack 05, Soccer](https://andersonrohr.gumroad.com/l/mocap_pack5) d’Anderson Rohr. Acquisition gratuite auprès de l’auteur. La fiche autorise l’usage personnel et commercial, avec attribution facultative. L’auteur interdit la revente, la redistribution ou le reconditionnement du pack comme produit autonome. Aucun fichier de licence séparé dans le ZIP.

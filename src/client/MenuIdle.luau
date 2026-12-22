@@ -3,6 +3,7 @@ local Pose = require(Shared.AthletePose)
 local Face = require(Shared.FootballerFace)
 local Skeleton = require(Shared.FootballerSkeleton)
 local KeepUps = require(script.Parent.MenuKeepUps)
+local Pack = require(Shared.SoccerPack)
 
 local Idle = {}
 Idle.__index = Idle
@@ -61,9 +62,13 @@ end
 function Idle:nextRoutine()
 	if not self.routines or #self.routines == 0 then
 		self.routines = {}
-		for i = 1, KeepUps.count do
+		-- Show each of the three recordings before moving to the next
+		-- series from the same performer.
+		local start = self.round or 1
+		for i = start, start + 2 do
 			table.insert(self.routines, i)
 		end
+		self.round = (start + 2) % KeepUps.count + 1
 	end
 	-- Keep the opening demonstration stable, shuffle subsequent takes.
 	self.routine = if not self.routine
@@ -110,7 +115,8 @@ function Idle:advance(dt)
 				self:nextRoutine()
 			end
 			self.side = if self.random:NextInteger(0, 1) == 1 then 1 else -1
-			self.elapsed, self.tempo = 0, self.random:NextNumber(0.92, 1.07)
+			self.elapsed, self.tempo =
+				0, if self.action == "KeepUps" then 1 else self.random:NextNumber(0.92, 1.07)
 		end
 	end
 end
@@ -154,13 +160,18 @@ function Idle:pose(rig, facing, dt, still, ball, partner, attention, speaking, n
 		right += Vector3.yAxis * lift
 	end
 	local tracking, ballHeight, ballSide = 0, 0, 0
+	local capture, strength, leftPitch, rightPitch
 	local cover, lead = 0, rig.preferredLeg or 1
 	if ball then
 		local clock = if action == "KeepUps" then t - settleTime else -settleTime
 		local radius = ball.Size.Y * 0.5 / rig.scale
-		local p, spin, load
+		local p, spin, load, roll
 		local length = KeepUps.durationFor(self.routine)
-		left, right, p, spin, load = KeepUps.sample(math.clamp(clock, 0, length), radius, lead, self.routine)
+		left, right, p, spin, load, capture, strength, leftPitch, rightPitch, roll =
+			KeepUps.sample(math.clamp(clock, 0, length), radius, lead, self.routine, self.juggling)
+		if capture then
+			self.juggling = capture
+		end
 		tracking = window(clock, 0, 0.65, length - 0.48, length)
 		cover = 1 - window(clock, -settleTime, -0.36, length + 0.24, length + settleTime)
 		if cover > 0 then
@@ -183,7 +194,10 @@ function Idle:pose(rig, facing, dt, still, ball, partner, attention, speaking, n
 		shift = shift * (1 - tracking) + load * tracking
 		ballHeight, ballSide = p.Y, p.X
 		if action == "KeepUps" or self.parkedRig ~= rig or self.parkedAt ~= facing then
-			ball.CFrame = facing * CFrame.new(p * rig.scale) * CFrame.Angles(spin + 0.24, -0.32, 0.17)
+			ball.CFrame = facing
+				* CFrame.new(p * rig.scale)
+				* CFrame.Angles(0, 0, roll)
+				* CFrame.Angles(spin + 0.24, -0.32, 0.17)
 			self.parkedRig = if action == "KeepUps" then nil else rig
 			self.parkedAt = facing
 		end
@@ -207,6 +221,20 @@ function Idle:pose(rig, facing, dt, still, ball, partner, attention, speaking, n
 		turn * 0.37 + shift * 0.054 + side * (look * 0.12 + stretch * 0.15) - cover * 0.20,
 		-shift * 0.046 + side * stretch * 0.075
 	)
+	if capture then
+		-- Reference the support ankle instead of replaying the recorded
+		-- translation across the presentation area.
+		local support = capture.left:Lerp(capture.right, (shift + 1) * 0.5)
+		-- Let the support correction reach zero with a flat tangent
+		-- while both boots are grounded.
+		local weight = shift * shift
+		local lateral = math.clamp(shift * (0.35 - Pose.HipX) - support.X * weight, -0.31, 0.31)
+		local height = math.clamp(capture.hip.Y + 0.81, 2.34, 2.66)
+		local forward = -0.125 * math.tanh(5 * support.Z) * weight
+		local target = v(lateral, height, forward)
+		torso += (target - torso.Position) * strength
+		torso = Pack.chest(capture, CFrame.identity, torso, strength)
+	end
 	-- Lower the pelvis before the two-bone solver reaches its limit, so planted boots stay still.
 	local drop = math.max(
 		Pose.supportDrop(torso, CFrame.identity, -1, left),
@@ -236,7 +264,11 @@ function Idle:pose(rig, facing, dt, still, ball, partner, attention, speaking, n
 			+ cover * 0.325,
 		side * stretch * 0.12 + shift * 0.028
 	)
-	rig.head.CFrame = world(torso * CFrame.new(0, 0.64, 0) * neck * Pose.HeadOffset)
+	local head = torso * CFrame.new(0, 0.64, 0) * neck * Pose.HeadOffset
+	if capture then
+		head = Pack.head(capture, CFrame.identity, torso, head, strength * 0.53)
+	end
+	rig.head.CFrame = world(head)
 	for i, sign in { -1, 1 } do
 		local balance = tracking * (0.5 + 0.5 * sign * shift)
 		local upper, lower, palm = Pose.arm(
@@ -280,9 +312,13 @@ function Idle:pose(rig, facing, dt, still, ball, partner, attention, speaking, n
 			local gesture = v(sign * 0.77, -0.05 + talk * 0.10, -0.49)
 			upper, lower, palm = Pose.reachHand(torso, sign, torso * gesture, talk, upper, lower, palm)
 		end
+		if capture then
+			upper, lower, palm = Pack.upper(capture, CFrame.identity, torso, sign, upper, lower, palm, strength)
+		end
 		upper, lower, palm = Pose.fitArm(body, torso, sign, upper, lower, palm)
 		rig.arms[i].CFrame, rig.forearms[i].CFrame, rig.hands[i].CFrame = world(upper), world(lower), world(palm)
 		local heel = if sign == -side then settle * 0.075 * (1 - cover) else 0
+		heel += (if sign < 0 then leftPitch else rightPitch) or 0
 		local thigh, shin, boot =
 			Pose.leg(torso, CFrame.identity, sign, if sign == -1 then left else right, heel, -0.09, nil, body)
 		rig.legs[i].CFrame, rig.shins[i].CFrame, rig.boots[i].CFrame = world(thigh), world(shin), world(boot)

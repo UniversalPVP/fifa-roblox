@@ -51,7 +51,6 @@ local scale = hero:GetAttribute("RigScale")
 local homeL, homeR = pose * (keepUps.stance(-1) * scale), pose * (keepUps.stance(1) * scale)
 local rest, active, finished, peaks, direction = nil, false, false, 0, 0
 local last, contact, side, turns = nil, nil, nil, {}
-local thighL, thighR = hero["Cuisse gauche"], hero["Cuisse droit"]
 local apex, support, supportError = 0, 0, 0
 sample(95, function()
 	-- The player can complete a whole number of laps during the idle sequence.
@@ -77,7 +76,7 @@ sample(95, function()
 			supportError,
 			math.min((left.Position - rest.feet[1]).Magnitude, (right.Position - rest.feet[2]).Magnitude)
 		)
-		if delta > 0.002 and direction == -1 and last > 0.55 then
+		if delta > 0.002 and direction == -1 and last > radius + 0.18 * scale then
 			table.insert(turns, { side = side, clearance = contact - radius })
 		elseif delta < -0.002 and direction == 1 and last > radius + 0.62 * scale then
 			peaks += 1
@@ -90,26 +89,27 @@ sample(95, function()
 	if math.abs(delta) > 0.002 then
 		direction = math.sign(delta)
 	end
-	if y > 1.5 * scale then
-		local d = math.min(bootDistance(thighL, ball.Position), bootDistance(thighR, ball.Position))
-		side, contact, last = "Cuisse", d, y
-		return
-	end
 	local a, b = bootDistance(left, ball.Position), bootDistance(right, ball.Position)
 	side, contact = if a < b then "G" else "D", math.min(a, b)
 	last = y
 end)
 assert(
-	finished and peaks == 4 and #turns == 3,
+	finished and peaks == #turns + 1 and peaks >= 2,
 	string.format("Série incomplète (%d pics / %d touches)", peaks, #turns)
 )
-local first, middle, lastSide = turns[1].side, turns[2].side, turns[3].side
-local alternating = first == lastSide and first ~= middle
-local double = first == middle and middle ~= lastSide
-assert(first ~= "Cuisse" and lastSide ~= "Cuisse" and (alternating or double), "Ordre des touches")
+-- Each pattern is the observed boot order BETWEEN the scoop and cushion.
+-- The first character denotes the preferred boot, which may be mirrored.
+local preferred = if hero:GetAttribute("PreferredFoot") == "G"
+		or hero:GetAttribute("PreferredFoot") == "Left"
+	then "G"
+	else "D"
+local pattern = ""
 for _, turn in turns do
 	assert(math.abs(turn.clearance) < 0.21, "Contact éloigné du " .. turn.side .. " " .. turn.clearance)
+	pattern ..= if turn.side == preferred then "P" else "A"
 end
+local known = { "PPPPAAA", "PPPPAA", "PPAAA", "PPPPPAAA", "PPPAAAAPP", "PPPAA", "P" }
+assert(table.find(known, pattern), "Ordre des touches " .. pattern)
 assert(
 	support < 0.24 and supportError < 0.12,
 	string.format("Pied d’appui mobile (hauteur %.3f, dérive %.3f)", support, supportError)

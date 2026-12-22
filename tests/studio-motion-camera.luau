@@ -1,13 +1,20 @@
 -- Studio Client, solo session paused. The only ball is the paused match's
 -- own local presentation, restored together with the camera after playback.
 assert(not workspace:FindFirstChild("Plateau local"), "Attendre la fin de la lecture")
-local source = game.ReplicatedStorage:WaitForChild("PoseQA285", 5)
-assert(source and source:FindFirstChild("p11_51"), "Lancer studio-motion-samples côté serveur")
+-- For the sprint and backwards control sequence run studio-stride-samples instead.
+local stride = game.ReplicatedStorage:FindFirstChild("StrideQA287")
+local full = stride and stride:GetAttribute("Full")
+if full then
+	assert(stride:WaitForChild("full" .. full, 8), "Attendre les poses")
+end
+local source = stride or game.ReplicatedStorage:WaitForChild("PoseQA285", 5)
+assert(source and (stride or source:FindFirstChild("p11_51")), "Lancer studio-motion-samples côté serveur")
 local sharedCode = game.ReplicatedStorage.PleinAxe
 local factory = require(sharedCode.FootballerModel)
 local skeleton = require(sharedCode.FootballerSkeleton)
 local faces = require(sharedCode.FootballerFace)
 local team = require(sharedCode.Config).newTeam("H", 1, 1, "4-3-3")
+local away = require(sharedCode.Config).newTeam("A", 2, -1, "4-3-3")
 local stage = workspace.PleinAxeArena
 local ball = stage.Ball
 local cam = workspace.CurrentCamera
@@ -29,9 +36,12 @@ local function decode(item)
 end
 for _, entry in source:GetChildren() do
 	local sample = decode(entry)
+	if entry.Name:sub(1, 8) == "opponent" then
+		sample.id += 11
+	end
 	samples[entry.Name] = sample
 	if not rigs[sample.id] then
-		local player = team[sample.id]
+		local player = team[sample.id] or away[sample.id - 11]
 		player.matchKit = true
 		local rig = factory.new(player)
 		factory.prepareDisplay(rig)
@@ -51,11 +61,17 @@ for _, rig in rigs do
 	assert(not rig.model:FindFirstChild("Volume de secours", true), "Modèle de secours")
 end
 -- Choose a clear space for the close-ups without moving the live teams.
+local actors = stage.Footballers:GetChildren()
+if stage:FindFirstChild("Officiels") then
+	for _, official in stage.Officiels:GetChildren() do
+		table.insert(actors, official)
+	end
+end
 local origin, best = CFrame.new(58, 0, 27), -1
 for _, x in { 58, 24, -26, -57 } do
 	for _, z in { 27, -8, 48, -22 } do
 		local clearance = math.huge
-		for _, player in stage.Footballers:GetChildren() do
+		for _, player in actors do
 			local part = player:FindFirstChildWhichIsA("BasePart", true)
 			if part then
 				local p = part.Position
@@ -83,6 +99,27 @@ local sequence = {
 	{ "run", 0, 95, 1, 9, 2.4, 0, true },
 	{ "run", 96, 188, 0.287, 9, 2.4, 0, true },
 }
+if full then
+	sequence = { { "full", 0, full, 1, 44, 13.7, 2.1 } }
+elseif stride then
+	sequence = {
+		{ "back", 0, 218, 1, 80, 16, 2.1 },
+		{ "back", 27, 124, 0.40, 64, 11.8, 2.05 },
+		{ "run", 0, 200, 1, -70, 13.2, 2.12 },
+		{ "run", 90, 172, 0.43, 89, 12.9, 2.1 },
+	}
+end
+local rival
+local function apply(rig, a, b, mix)
+	for i, driver in rig.parts do
+		rig.frames[i] = origin * a[i]:Lerp(b[i], mix)
+		driver.CFrame = rig.frames[i]
+	end
+	for _, link in rig.displayDetails do
+		link.part.CFrame = link.driver.CFrame * link.offset
+	end
+	skeleton.update(rig.model, rig.frames)
+end
 local function show(cut, frame, dt)
 	local key, last, degrees, zoom, height = cut[1], cut[3], cut[5], cut[6], cut[7]
 	local tick = math.floor(frame)
@@ -97,29 +134,41 @@ local function show(cut, frame, dt)
 		current = rig
 		current.model.Parent = layer
 	end
-	for i, driver in rig.parts do
-		rig.frames[i] = origin * a[i]:Lerp(b[i], mix)
-		driver.CFrame = rig.frames[i]
+	apply(rig, a, b, mix)
+	if key == "back" then
+		local first, second = samples["opponent" .. tick], samples["opponent" .. math.min(last, tick + 1)]
+		rival = rigs[first.id]
+		rival.model.Parent = layer
+		apply(rival, first, second, mix)
+	elseif rival then
+		rival.model.Parent = nil
+		rival = nil
 	end
-	for _, link in rig.displayDetails do
-		link.part.CFrame = link.driver.CFrame * link.offset
-	end
-	skeleton.update(rig.model, rig.frames)
 	ball.CFrame = origin * a[16]:Lerp(b[16], mix)
 	faces.expression(rig.head, a.mood)
-	faces.step(rig.head, 2 + frame / 60, dt, ball.Position, false)
+	faces.step(rig.head, 2 + frame / 60, dt, if full then nil else ball.Position, false)
 	local offset = if key ~= "throw"
-		then Vector3.new(0, 0, rig.frames[1].Z - origin.Z - 0.64)
+		then Vector3.new(
+			0,
+			0,
+			rig.frames[1].Z - origin.Z - (if key == "back" then (if zoom > 15 then 2.45 else 0.4) else 0.64)
+		)
 		else Vector3.new(0, 0, -0.18)
 	local center = if cut[8]
 		then rig.head.Position + Vector3.new(0, 0.008, 0)
 		else origin.Position + Vector3.new(0, height, 0) + offset
+	if full then
+		center = Vector3.new(rig.frames[1].X, origin.Y + height, rig.frames[1].Z)
+	end
 	local angle = math.rad(degrees)
 	cam.CFrame = CFrame.lookAt(center + Vector3.new(math.sin(angle), 0.065, -math.cos(angle)) * zoom, center)
 	cam.FieldOfView = 23
 end
 local function reset()
 	run:UnbindFromRenderStep("LectureQA285")
+	if stride then
+		stride:Destroy()
+	end
 	for _, rig in rigs do
 		rig.model:Destroy()
 	end

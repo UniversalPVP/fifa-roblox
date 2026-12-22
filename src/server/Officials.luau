@@ -2,6 +2,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.PleinAxe
 local AthletePose = require(Shared.AthletePose)
+local SoccerPack = require(Shared.SoccerPack)
 local Constants = require(Shared.Constants)
 local Math = require(Shared.FieldMath)
 local FootballerModel = require(Shared.FootballerModel)
@@ -27,7 +28,8 @@ Officials.__index = Officials
 local gesturePoses = {
 	Point = { swing = 1.52, spread = 0.18, flex = 0.10 },
 	Whistle = { swing = 1.17, spread = -1.23, flex = 1.10 },
-	Card = { swing = 2.91, spread = 0.15, flex = 0.13 },
+	-- The capture ends with the hand down. Blend the next signal from there.
+	Card = { swing = 0.06, spread = 0.11, flex = 0.19 },
 	Warn = { swing = 0.62, spread = -0.07, flex = 0.98 },
 	Calm = { swing = 1.08, spread = 0.64, flex = 0.43 },
 	Advantage = { swing = 1.42, spread = 0.31, flex = 0.15 },
@@ -112,8 +114,25 @@ local function adjustArm(visual, index, pose, blend)
 end
 
 local function adjustArms(official, visual)
-	adjustArm(visual, official.handIndex, official.armPose, official.gestureBlend)
-	adjustArm(visual, 3 - official.handIndex, official.supportPose, official.supportBlend)
+	if official.cardTake then
+		local basis = CFrame.lookAt(official.pos, official.pos + official.face)
+		local f = visual.frames
+		for i = 1, 2 do
+			f[i + 1], f[i + 10], f[i + 12] = SoccerPack.upper(
+				official.cardTake,
+				basis,
+				f[1],
+				2 * i - 3,
+				f[i + 1],
+				f[i + 10],
+				f[i + 12],
+				official.cardWeight
+			)
+		end
+	else
+		adjustArm(visual, official.handIndex, official.armPose, official.gestureBlend)
+		adjustArm(visual, 3 - official.handIndex, official.supportPose, official.supportBlend)
+	end
 	local lookAt = official.lookAt
 	if lookAt then
 		local head = visual.frames[15]
@@ -506,8 +525,58 @@ local function showProp(prop, visible)
 	end
 end
 
+-- The source presents the card in the left hand. Mirror the whole pose to
+-- match the right-hand prop. The two signals in take 21 are separated by a
+-- handoff at the waist. Only show both signals on an actual second yellow.
+local function displayCard(official, match)
+	local decision = match.decision
+	local color = official.cardColor
+	official.cardTake = nil
+	if not color or official.gesture ~= "Card" or not official.signaling then
+		return nil
+	end
+	local second = color == RED and decision and decision.offender and (decision.offender.cards or 0) >= 2
+	local id = if color == RED then 21 else 20
+	local age = match.time - official.gestureAt
+	local duration = if decision
+		then decision.at + decision.duration - 0.15 - official.gestureAt
+		else gestureHold.Card
+	if duration <= 0 or age >= duration then
+		return nil
+	end
+	local t = math.clamp(age / duration, 0, 1)
+	local frame, show
+	if id == 20 then
+		-- The held card lasts 80 frames. Keep the raise and release legible.
+		frame = if t < 0.37
+			then 1 + 40 * t / 0.37
+			elseif t < 0.64 then 41 + 79 * (t - 0.37) / 0.27
+			else 120 + 53 * (t - 0.64) / 0.36
+		show = frame >= 15 and frame <= 145
+	elseif second then
+		frame = if t < 0.44
+			then 1 + 129 * t / 0.44
+			elseif t < 0.77 then 130 + 119 * (t - 0.44) / 0.33
+			else 249 + 95 * (t - 0.77) / 0.23
+		if frame <= 115 then
+			color, show = FLAG_YELLOW, frame >= 24
+		else
+			show = frame >= 148 and frame <= 283
+		end
+	else
+		-- A direct dismissal must never present the yellow first.
+		frame = 129 + 215 * t
+		show = frame >= 148 and frame <= 283
+	end
+	official.cardWeight = math.clamp(math.min(t / 0.11, (1 - t) / 0.12), 0, 1)
+	official.cardTake = SoccerPack.at(id, (frame - 1) / 60, true, official.cardBuffer)
+	official.cardBuffer = official.cardTake
+	return if show then color else nil
+end
+
 function Officials:render(match)
 	for _, official in self.all do
+		local color = if official.card then displayCard(official, match) else nil
 		official.motion.velocity = official.vel
 		Arena.pose(
 			official.visual,
@@ -521,15 +590,10 @@ function Officials:render(match)
 		)
 		local card = official.card
 		if card then
-			local color = official.cardColor
 			if color and card.Color ~= color then
 				card.Color = color
 			end
-			local showingCard = color ~= nil
-				and official.gesture == "Card"
-				and official.gestureBlend > 0.45
-				and match.time - official.gestureAt >= 0.09
-			showProp(card, showingCard)
+			showProp(card, color ~= nil)
 			showProp(official.whistle, official.gesture == "Whistle" and official.gestureBlend > 0.40)
 		end
 	end

@@ -374,6 +374,30 @@ function Ball:moveOwned(time: number, dt: number)
 	if gap > Tune.TouchReach + speed * 0.040 or self.pos.Y > Tune.ControlHeight then
 		return
 	end
+	-- A sole roll pulls the ball in the direction of travel while keeping
+	-- it on the defender's side of the player's feet. Use short impulses,
+	-- never attach it to the player. A touch out of reach is still lost.
+	if owner.protect and owner.retreatAt == time and not owner.pendingFeint
+		and not owner.brakeTarget and speed <= Constants.Player.RetreatSpeed + 0.1 then
+		if time < self.touchAt and time - self.touchTime < 0.098 then return end
+		if time < self.touchAt and gap < Tune.SoleReach + 0.22 then return end
+		if gap > Tune.CarryReach or self.pos.Y > Radius + 0.09 then return end
+		local front = owner.face
+		local right = Vector3.new(-front.Z, 0, front.X)
+		local side = offset:Dot(right)
+		local foot = if math.abs(side) > 0.13 then math.sign(side) else self.touchLeg or 1
+		local cadence = Tune.SoleInterval + 0.032 * (1 - owner.stats.dribble)
+		local target = owner.pos + owner.vel * cadence + front * Tune.SoleReach - right * (foot * 0.205)
+		local travel = (1 - math.exp(-Tune.Friction * cadence)) / Tune.Friction
+		local change = Math.planar(target - self.pos) / travel - rolling
+		self.touchAt = time + cadence
+		if change.Magnitude > 0.18 then
+			self.vel += Math.limit(change, 8.5)
+			self.touchLeg = -foot
+			self:footContact(owner, "dribble", time, self.pos, foot)
+		end
+		return
+	end
 	local direction = if speed >= 2.0 then Math.unit(owner.vel, owner.face) else owner.face
 	local rollingSpeed = rolling.Magnitude
 	local braking = owner.brakeTarget ~= nil

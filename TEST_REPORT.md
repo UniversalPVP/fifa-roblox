@@ -1,8 +1,43 @@
 # Rapport de tests
 
+## Face au défenseur · 2.87
+
+[Comparaison et vidéos](build/PLEIN-AXE-Captures/A-LIRE.html) · [Dossier d’envoi](build/PLEIN-AXE-Captures.zip) · [Résultats bruts](tests/results/studio-2.87.0.json) · [Correspondance des 21 mouvements](docs/SOCCER_05.md). Essais locaux Windows dans Roblox Studio, Play Solo. Base désigne 2.86. A, B et C correspondent aux trois passages de 2.87. La copie C et le fichier de jeu livré avaient la même empreinte SHA-256 avant les essais, `80ca56ea9ffe227dd35e72fdfa3569e21f10cc9b5ab9d754742bd7a28ebbcec4`. La copie de test a servi à passer l’introduction du premier lancement.
+
+### Changements et observations
+
+- **Recul en protection.** L’orientation du joueur et la conduite du ballon suivaient le sens de course. En reculant, le porteur tournait donc le dos au défenseur. Désormais, la protection distingue le regard du déplacement. Le serveur cherche un adversaire dans le champ avant et conserve l’orientation si personne ne se présente. Il borne le recul et applique des impulsions alternées. Les pieds utilisent la prise 02 et la position effective de la balle.
+- **Course et défense.** Les cycles 01 et 03 suivent la distance parcourue. Le repli et les pas latéraux utilisent 18 et 19. Les contraintes du squelette existant conservent les appuis et les contacts. Le pack ne contient pas de cycle de sprint pur. À grande vitesse, la conduite 01 contribue à la foulée libre.
+- **Couverture.** Les 21 prises ont été reconverties à l’identique lors du second export local. Le contrôle dans Studio a lu 10 370 poses et vérifié 1 066 symétries, écart maximal nul. Le jeu sélectionne les intervalles utiles, afin d’éviter les pauses et les retours du comédien. La vidéo de la prise 02 complète montre les 542 poses sources sur le joueur, sans piste de ballon. L’autre film présente le recul jouable, ralenti puis relance.
+- **Corrections successives.** Au premier passage, un raccord de célébration à deux dépassait la tolérance de 0,26 stud entre les mains. Le contact avec le partenaire prend désormais le dessus en fin de geste. Sur la célébration Fist, la rotation maximale d’un segment du bras en un pas de 1/60 s est passée de 45,22° à 42,16° puis 17,19°. La caméra de vérification tient aussi compte des officiels pour éviter un arbitre au premier plan.
+
+### Mesures et portée des essais
+
+| Essai | Résultat observé |
+|---|---|
+| Duel reproduit à 60 Hz | Même consigne de recul sur 163 pas, adversaire initial à 4,9 studs. Entre les pas 40 et 186, projection minimale du regard sur la direction initiale de −1 à +1, projection minimale du ballon de −0,920 à +0,655 stud. Aucune perte en C. Sept ramenés alternés aux pas 33, 56, 79, 102, 125, 148, 171. Recul total avec freinage de 22,69 à 9,86 studs. Course avant inchangée à 36,01 studs. Les prises 01, 02, 03, 18 et 19 ont été activées. |
+| Équilibre et changements de direction | 10 cycles avec une dérive d’appui maximale de 0,00325 stud. 18 contrôles conservés sur 18 à chacun des quatre angles. Cinq joueurs au repos sur 60 s simulées. 18 situations d’animation à chacune des trois cadences de calcul (20, 30 et 60 Hz). Contrôles de continuité du visage et des poignets. |
+| Passes, tirs et remise en jeu | Cinq frappes par côté, quatre passes dont deux en profondeur et une touche. Aucun pas d’écart entre le repère du geste et la mise en mouvement du ballon. Tir annulé lors du retrait du ballon. Deux penalties testés séparément. |
+| Gardiens et arbitrage | 16 cas et 710 poses d’arrêt, écart nul sur le repère de contact. Jaune simple, deuxième jaune suivi du rouge et rouge direct. 164 vérifications et 600 échantillons de scènes de match, dont huit célébrations à deux et contrôle de la reprise après passage de la scène. |
+| Jongles | Neuf séries issues de 04–06, 142 contacts aux cadences simulées de 30 et 60 Hz. Écart maximal de 0,00182 stud sur le contrôle géométrique du crampon. Dans le menu affiché, sept sommets de trajectoire et dérive du pied d’appui de 0,0183 stud. Navigation par l’effectif et le vestiaire, retour au menu. |
+| Relecture et transmission | 2 416 comparaisons de transformations, écart maximal de position nul pour les poses de replay. Encodage sur 960 poses, erreur maximale de 0,00614 stud, paquet mesuré à 947 octets. |
+| Construction | 44 fichiers Luau modifiés ou créés compilés et analysés, aucune erreur ni alerte Selene. 8 vidéos décodées, 11 captures distinctes vérifiées. Liens de la galerie contrôlés et 20 fichiers du ZIP comparés au dossier livré. |
+
+### Coût local
+
+Pour 22 joueurs en mouvement, 390 mesures après échauffement, la médiane de calcul des poses serveur est passée de 1,19 à 1,02 ms et le 95e centile de 2,33 à 1,75 ms. Ces mesures isolées excluent le calcul de l’IA et l’affichage. Elles ne suffisent pas à établir un gain global de performances.
+
+Sur deux séries consécutives de 360 images en match rapide, sans enregistrement, les médianes client étaient de 6,17 et 6,18 ms, les 95es centiles de 7,77 et 8,80 ms, les maxima de 10,64 et 51,06 ms. Pendant la capture vidéo, une autre série atteint 33,71 ms au 95e centile et 146,49 ms au maximum. Le pic isolé de 51 ms reste à attribuer. Aucune piste Animator concurrente sur les 22 corps pilotés directement par le jeu.
+
+### Ce qui reste à vérifier
+
+Le menu, le lancement OM – RCL, le match en cours, la pause, la reprise et le retour au menu ont été observés directement. Les gros plans de gestes utilisent des situations isolées dans Studio et les poses du serveur. L’essai clavier seul de clic droit au coup d’envoi n’a pas lancé la passe. Le clic souris de Studio a permis de démarrer la séquence. Le test du recul précis reste celui à entrées contrôlées. La console a enregistré deux refus de lancer une caméra de diagnostic pendant une autre lecture. Les reprises de vue ont été espacées jusqu’à la fin effective de chaque film. Aucune autre erreur de jeu dans la console finale.
+
+Aucun match intégral chronométré sur cette passe, aucun essai sur deux clients avec latence, aucune mesure du délai distant ni validation sur manette physique ou appareil tactile. Le scénario complet avec plusieurs réapparitions en cours d’action n’a pas été rejoué. Les cadences imposées dans les tests sont celles des calculs. Le retour à la base précédente reste possible au commit `23cc43c`.
+
 ## Soccer 05 · 2.86
 
-[Comparatifs et films](build/PLEIN-AXE-Captures/A-LIRE.html) · [Données de Studio](tests/results/studio-2.86.0.json) · [Adaptation et repères](docs/SOCCER_05.md). Essais en Play Solo sous Windows. La copie EssaiD testée et le fichier local 2.86.0 ont la même empreinte SHA-256 avant la simulation.
+[Comparatifs et films](build/QA286/Envoi/A-LIRE.html) · [Données de Studio](tests/results/studio-2.86.0.json) · [Adaptation et repères](docs/SOCCER_05.md). Essais en Play Solo sous Windows. La copie EssaiD testée et le fichier local 2.86.0 ont la même empreinte SHA-256 avant la simulation.
 
 ### Ce qui a changé
 
@@ -20,8 +55,8 @@ Le squelette en match reçoit 15 transformations calculées par le jeu. Sur les 
 
 ### Essais réalisés
 
-- Menu → Match rapide, jeu avec les deux équipes, pause, reprise et retour à l’accueil par le bouton de pause. Aucune erreur rapportée par la console de la dernière session. [Extrait normal](build/PLEIN-AXE-Captures/Match286.mp4) de 30 s. Le match n’a pas été joué jusqu’au terme.
-- [Caméra de contrôle](build/PLEIN-AXE-Captures/Soccer05.mp4) de 26 s. Les poses et la balle viennent d’un match isolé calculé à 60 Hz dans Studio. Le joueur habillé est replacé sur le terrain de la partie en pause. Six paires de vues 2.85 et 2.86 à la même image du geste. Tir à l’image 131 dans les deux versions, vitesse initiale 104,057 studs/s. Quatre pas plus tard, le centre du crampon est à 1,296 stud devant le torse, contre 1,059 auparavant. Touche au pas 10, prise 07 à l’image 394. Les deux penalties partent au pas 33.
+- Menu → Match rapide, jeu avec les deux équipes, pause, reprise et retour à l’accueil par le bouton de pause. Aucune erreur rapportée par la console de la dernière session. [Extrait normal](build/QA286/Envoi/Match286.mp4) de 30 s. Le match n’a pas été joué jusqu’au terme.
+- [Caméra de contrôle](build/QA286/Envoi/Soccer05.mp4) de 26 s. Les poses et la balle viennent d’un match isolé calculé à 60 Hz dans Studio. Le joueur habillé est replacé sur le terrain de la partie en pause. Six paires de vues 2.85 et 2.86 à la même image du geste. Tir à l’image 131 dans les deux versions, vitesse initiale 104,057 studs/s. Quatre pas plus tard, le centre du crampon est à 1,296 stud devant le torse, contre 1,059 auparavant. Touche au pas 10, prise 07 à l’image 394. Les deux penalties partent au pas 33.
 - [Synchronisation](tests/studio-action-timing.luau) sur 15 cas, dont dix tirs des deux pieds, deux passes, deux passes en profondeur conservant le geste précédent et une touche. Aucun décalage d’un pas entre la pose et le départ du ballon. Écart absolu maximal du crampon de 0,0098 stud. Annulation vérifiée.
 - Autres essais isolés dans Studio avec 18 situations à chacune des cadences simulées de 20, 30 et 60 Hz, tests des poignets et des prises de balle, dix pivots et cinq joueurs en attente pendant une minute simulée.
 - [Replay](tests/studio-replay-fidelity.luau) sur 52 échantillons en mouvement. Les 2 416 comparaisons du ballon et des articulations d’un joueur donnent un écart maximal de position nul et de direction de 0,000082. L’ourlet présente un écart maximal de 0,000373 stud. Ce relevé est limité à la séquence enregistrée.

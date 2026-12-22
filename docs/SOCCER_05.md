@@ -1,33 +1,49 @@
 # Soccer 05 · Du FBX à la pose en match
 
-En 2.86, cinq gestes utilisent des extraits de capture. Les numéros 01 à 06 dans la seconde partie sont des repères de travail pour la suite. Ils ne sont pas actifs en match.
+## Version 2.87
 
-| Prise | Fenêtre conservée à 60 Hz | Repère choisi | Utilisation réelle |
-|---|---|---|---|
-| 09 | 144–184 | 155, gauche | Frappe standard en jeu |
-| 08 | 74–106 | 83, droite | Passe de l’intérieur |
-| 07 | 371–415 | 394, deux mains | Touche, du recul à l’accompagnement |
-| 10 | 369–421 | 393, droite | Penalty en force |
-| 11 | 270–321 | 294, droite | Penalty placé |
+Les 21 prises d’[Anderson Rohr](https://andersonrohr.gumroad.com/l/mocap_pack5) ont été converties en courbes pour PLEIN AXE. La trame zéro de calibrage est exclue. Les données conservent 10 370 poses à 60 Hz. [Droits et provenance](../ASSET_LICENSES.md). Le squelette est celui de PLEIN AXE. Aucun identifiant d’animation externe.
 
-## Reproduire la conversion
+| Prise | Contexte | Sélection temporelle et contraintes |
+|---|---|---|
+| 01 | Course et conduite rapide | Cycle de la foulée 243–277, orientation corrigée de 94°. Appui gauche, puis droit. Vitesse liée au terrain parcouru. |
+| 02 | Protection et recul | Ramené droit à 240, relais gauche à 303, reprise de l’armé droit à partir de 205. Correction de 180°. La semelle suit la surface du ballon. |
+| 03 | Trot et conduite à vitesse modérée | Cycle sur 53 images à partir de 90. L’appui droit est déphasé d’un demi-cycle. |
+| 04–06 | Jongles à l’accueil | Neuf séries issues des trois prises. Chaque numéro de trame signé dans `MenuKeepUps` précise le pied et le moment de l’impulsion. Miroir selon le pied fort. |
+| 07 | Touche | Les paumes rejoignent le ballon jusqu’à la trame 394. |
+| 08 | Passe ordinaire | Intérieur du droit, trame 83. Les passes en profondeur gardent le geste spécialisé précédent. |
+| 09 | Tir standard | Frappe du gauche, trame 155. Les coups francs conservent leurs gestes spécialisés. |
+| 10–11 | Penalty fort et placé | Pied droit, trames 393 et 294. Le serveur fixe l’élan et le départ du ballon. |
+| 12–14 | Célébrations | Glissade sur les genoux, bras levés et saut avec pivot. La pose cède la place au contact des mains si un partenaire vient féliciter le buteur. Le salut reste disponible. |
+| 15–17 | Arrêts du gardien | Prise haute à deux mains au repère 316, déviation au repère 194, arrêt bas au repère 431. Miroir selon le côté et priorité au contact des gants. |
+| 18–19 | Défense | Repli dans la fenêtre 22–267 et déplacements latéraux dans la fenêtre 44–411. Changement de côté par symétrie. |
+| 20–21 | Cartons | Jaune simple, second jaune puis rouge, ou rouge direct à partir du second geste. Adaptation à la main portant le carton. La décision préexistante choisit l’action. |
 
-Obtenir le [ZIP d’Anderson Rohr](https://andersonrohr.gumroad.com/l/mocap_pack5). Avec Python 3.12, depuis la racine du dépôt, dans un environnement local disposant de NumPy et de `ufbx==0.0.5`, exécuter sous PowerShell
+### Construction
+
+Obtenir le ZIP original auprès de l’auteur. À la racine du projet, avec Python 3.12, NumPy et `ufbx==0.0.5`, vérifier d’abord la conversion dans un répertoire local.
 
 ```powershell
-python scripts/mocap/rohr_soccer.py "$env:USERPROFILE\Downloads\Mocap_Pack_05_Soccer.zip" --out build/Verification.luau
-Get-FileHash src/server/SoccerKeys.luau,build/Verification.luau
+python scripts/mocap/pack.py "$env:USERPROFILE\Downloads\Mocap_Pack_05_Soccer.zip" build/QA287/Rebake
 ```
 
-Le convertisseur vérifie l’empreinte de l’archive. Les 224 échantillons conservés décrivent dix vecteurs locaux chacun. Les entiers représentent des dix-millièmes. Écarter les différences de fins de ligne en comparant sur deux machines. Le dépôt ne contient ni le squelette source ni les fichiers FBX.
+Le script valide l’empreinte du ZIP, l’échelle, les axes et la cadence. Sans second argument il reconstruit les modules dans `src`. Chaque pose encode seize triplets d’entiers signés de 16 bits, soit 96 octets. Les directions sont au format Q14, le déplacement relatif du bassin au format Q10 en studs. Les buffers sont décodés à la demande. Seules les séries 04–06 vont au client. Les cycles courts de locomotion partagent un cache de trames orientées entre les deux équipes.
 
-## Adaptation sur le terrain
+### Intégration
 
-Le serveur de PLEIN AXE calcule les poses sur son propre squelette articulé. Importer une animation R15 en parallèle créerait deux pilotes pour les mêmes membres. `SoccerMotion` décode les courbes une fois et interpole les échantillons proches du contact. Le poids croît et décroît progressivement. Le sens du geste et les canaux des bras sont inversés ensemble pour changer de pied.
+Le squelette de match reçoit ses quinze transformations de la simulation. Les actions de frappe, les gants, les scènes et les cartons ont priorité sur les cycles de course. Les mains, les appuis et les contacts avec la balle sont contraints sur le corps du jeu après lecture des directions de la prise. Le déplacement global reste celui du serveur. Aucun second pilote d’articulations. Aucun nouvel événement réseau. Les ralentis reçoivent les poses finales du flux existant.
 
-`Arena.pose` applique ces directions au buste, à la tête, aux bras et à la jambe de frappe. Le déplacement global de la capture est écarté. La simulation garde la position du joueur, le ballon, l’appui et la date de départ. Le dernier mouvement des mains ou du crampon reste contraint par la vraie position du ballon. La passe ordinaire a 50 ms de préparation et le tir 83 ms. Seule la fin de l’armé est reprise à cette cadence. Les doigts et l’expression du visage ne proviennent pas des FBX.
+Un FBX entier contient aussi des pauses, des retours de l’acteur et parfois des tentatives interrompues. En jeu, chaque action utilise sa fenêtre utile et rend le contrôle au mouvement suivant. Le pack ne contient pas de piste de balle ou de cycle autonome de sprint en ligne droite. Le choix de l’instant de contact s’appuie sur la vitesse des pieds et des mains, puis sur la géométrie des crampons ou des gants dans le jeu.
 
-Le client et le replay utilisent la pose résultante via le flux existant. Aucun identifiant d’animation Roblox ni envoi de FBX n’est nécessaire. Les passes en profondeur, les autres frappes spéciales, la conduite, les jongles, les célébrations, les gardiens et la défense conservent leurs gestes précédents. Les deux prises d’arbitrage sont exclues par le cahier des charges.
+### Reproduire les essais dans Studio
+
+Dans une copie locale en Play Solo, lancer Match rapide, attendre le coup d’envoi puis ouvrir la pause du jeu. Lancer l’un de ces scripts dans la barre de commande côté serveur, puis [la caméra](../tests/studio-motion-camera.luau) côté client. Attendre la fin de la lecture avant de lancer une autre séquence.
+
+- [Duel et course](../tests/studio-stride-samples.luau) avec un adversaire placé devant le porteur. Les entrées sont appliquées à la simulation à 60 Hz.
+- [Tir, touche, passe et penalties](../tests/studio-motion-samples.luau) en situation isolée.
+- [Prise entière](../tests/studio-full-take.luau) en réglant `id` de 1 à 21. La valeur initiale 2 montre tout le mouvement de protection, sans ajouter de ballon fictif. Cette étude technique présente le mouvement du corps seul, sans la correction des contacts propre au match.
+
+Les outils de contrôle dans `tests` ne sont pas inclus dans le jeu. Le retour à la version précédente peut se faire avec le fichier local 2.86.0 ou la construction Rojo du commit `23cc43c` dans un répertoire de travail distinct.
 
 ## Repères des prises 01 à 11
 

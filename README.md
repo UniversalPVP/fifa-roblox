@@ -1,6 +1,13 @@
 # PLEIN AXE
 
-**Soccer 05 · 2.86** — [Jouer en local](build/PleinAxe-v2.86.0.rbxl) · [Comparer les gestes et voir les deux films](build/PLEIN-AXE-Captures/A-LIRE.html) · [Télécharger le dossier d’envoi](build/PLEIN-AXE-Captures.zip) · [Mesures](tests/results/studio-2.86.0.json).
+**Face au défenseur · 2.87** — [Jouer en local](build/PleinAxe-v2.87.0.rbxl) · [Comparer les deux versions dans Studio](build/PLEIN-AXE-Captures/A-LIRE.html) · [Huit films et onze photos](build/PLEIN-AXE-Captures.zip) · [Essais](TEST_REPORT.md) · [Mesures](tests/results/studio-2.87.0.json).
+
+- **Recul avec ballon.** Face à l’adversaire, maintenir la protection (F, LT ou L2 par défaut) et reculer. Les deux pieds ramènent le ballon à tour de rôle. Relâcher la protection pour repartir librement. Sur tactile, le geste associé à la protection est le glissement vers le bas sur Sprint.
+- **Soccer 05.** Les 21 prises d’Anderson Rohr alimentent la course, les conduites, le repli, les jongles du menu, les passes, les tirs, les penalties, les touches, les arrêts, les célébrations et les cartons. Le serveur fixe les déplacements et les contacts. [Voir les séquences utilisées et leurs limites](docs/SOCCER_05.md).
+- **Comparer dans Studio.** Lancer un match rapide local en solo puis ouvrir la pause après le coup d’envoi. Sur le serveur, exécuter [le duel](tests/studio-stride-samples.luau) ou [une prise intégrale](tests/studio-full-take.luau). Lancer ensuite [la caméra de contrôle](tests/studio-motion-camera.luau) côté client et attendre le retour à la pause. La prise intégrale montre le mouvement du corps seul. Les outils de contrôle restent dans les sources de test.
+- **Reconstruction.** `rojo build default.project.json -o build/PleinAxe-v2.87.0.rbxl` utilise les courbes déjà converties. [Provenance](ASSET_LICENSES.md). Le point de retour 2.86 est le commit `23cc43c`.
+
+**Soccer 05 · 2.86** — [Jouer en local](build/PleinAxe-v2.86.0.rbxl) · [Comparer les gestes et voir les deux films](build/QA286/Envoi/A-LIRE.html) · [Télécharger le dossier d’envoi](build/QA286/PLEIN-AXE-Captures.zip) · [Mesures](tests/results/studio-2.86.0.json).
 
 - **En match.** Les prises 07 à 11 du pack Soccer d’Anderson Rohr animent la touche, la passe de l’intérieur, la frappe standard et les penalties en force ou placés. Le pied d’appui et le contact avec le ballon restent pilotés par le jeu.
 - **Revoir les gestes dans Studio.** Démarrer Match rapide, attendre le coup d’envoi, mettre en pause. Dans la barre de commande, exécuter [la séquence serveur](tests/studio-motion-samples.luau), puis [la caméra client](tests/studio-motion-camera.luau). Attendre le retour de la pause au bout d’environ 26 s. Ces outils restent hors du jeu livré.

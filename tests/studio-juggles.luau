@@ -13,23 +13,29 @@ local origin = CFrame.new(7, 0.015, -11) * CFrame.Angles(0, -0.46, 0)
 local ball = FootballModel.make(folder, "Ballon de présentation", origin, constants.Ball.Radius)
 local actor = MenuPlayer.new(canvas, { parent = folder, transform = origin, ball = ball })
 local rows = {}
--- Independently specify the expected contact order and times after stepping
--- off the ball. Negative times denote the other boot, 0 denotes the thigh.
+-- Source FBX, signed frames. The source boot on the first frame maps to the
+-- player's preferred foot. Independent events, never read from the playback cursor.
 local contacts = {
-	{ 1.12, -1.83, 2.64, -3.33, 4.09 },
-	{ 1.12, 1.61, 2.18, -2.96, 3.58 },
-	{ 1.12, -1.80, 0, -3.59, 4.27 },
+	{ -87, -130, -165, -212, -252, 279, 325, 371, 410 },
+	{ 512, 555, 600, 645, 684, -711, -756, -796 },
+	{ -150, -198, -245, 278, 319, 356, 402 },
+	{ -499, -542, -587, -631, -679, -725, 752, 789, 824, 857 },
+	{ -10, -60, -110, -163, 198, 241, 276, 312, -342, -377, -419 },
+	{ -562, -600, -644, -685, 720, 758, 796 },
+	{ -980, -1018, -1058, -1103, -1138, 1165, 1203, 1243, 1280 },
+	{ 926, 960, 1004 },
+	{ -965, -1001, -1048, -1081, 1115, 1148, 1188 },
 }
 
-local function shoeDistance(boot)
-	local p = boot.CFrame:PointToObjectSpace(ball.Position)
-	local half = boot.Size * 0.5
-	local nearest = Vector3.new(
-		math.clamp(p.X, -half.X, half.X),
-		math.clamp(p.Y, -half.Y, half.Y),
-		math.clamp(p.Z, -half.Z, half.Z)
-	)
-	return (p - nearest).Magnitude - ball.Size.Y * 0.5
+-- The boot driver encloses empty space. Compare the ball to the curved
+-- instep, using the upper edge of the mesh rings from FootballerKit.
+local function shoeDistance(boot, scale, radius)
+	local p = boot.CFrame:PointToObjectSpace(ball.Position) / scale
+	local best = math.huge
+	for _, row in { { -0.299, 0.033 }, { -0.245, 0.052 }, { -0.176, 0.066 }, { -0.12, 0.078 }, { -0.046, 0.111 } } do
+		best = math.min(best, (p - Vector3.new(0, row[2], row[1])).Magnitude)
+	end
+	return best - radius
 end
 
 local function test()
@@ -57,15 +63,27 @@ local function test()
 	end
 	for _, lead in { 1, -1 } do
 		rig.preferredLeg = lead
-		for i = 1, 3 do
+		for i = 1, #contacts do
 			cue(i, 0)
 			local parked = ball.Position
 			local fps = if lead == 1 then 30 else 60
 			local span = KeepUps.durationFor(i) + 2 * KeepUps.settleTime
 			local speed, height, drift, turns = 0, 0, 0, 0
+			local shoulderStep, bootStep, footSpeed = 0, 0, 0
+			local arms = { rig.arms[1].CFrame, rig.arms[2].CFrame }
+			local feet = { rig.boots[1].CFrame, rig.boots[2].CFrame }
 			local previous, direction = localPoint(ball), 0
 			for j = 1, math.ceil(fps * span) + 1 do
 				actor:update(1 / fps)
+				for k = 1, 2 do
+					local arm, foot = rig.arms[k].CFrame, rig.boots[k].CFrame
+					local _, a = arms[k]:ToObjectSpace(arm):ToAxisAngle()
+					local _, b = feet[k]:ToObjectSpace(foot):ToAxisAngle()
+					shoulderStep = math.max(shoulderStep, math.deg(math.abs(a)))
+					bootStep = math.max(bootStep, math.deg(math.abs(b)))
+					footSpeed = math.max(footSpeed, (foot.Position - feet[k].Position).Magnitude * fps / rig.scale)
+					arms[k], feet[k] = arm, foot
+				end
 				local p = localPoint(ball)
 				local dy = p.Y - previous.Y
 				if dy < -0.0002 and direction == 1 then
@@ -85,33 +103,43 @@ local function test()
 				)
 				assert(p.Y >= radius - 0.002, "Ballon sous la pelouse")
 				previous = p
-				if j % 60 == 0 then
+				if j % 120 == 0 then
 					task.wait()
 				end
 			end
 			assert(
-				turns == 4 and speed < 9 and drift < 0.015,
+				turns == #contacts[i] - 1 and speed < 9 and drift < 0.015,
 				string.format("Série %d, pics %d, vitesse %.3f, appui %.3f", i, turns, speed, drift)
 			)
 			assert(not actor.idle.action and (ball.Position - parked).Magnitude < 0.002, "Récupération")
-			local thighGap, shoeGap = nil, 0
+			assert(
+				math.max(shoulderStep, bootStep) < 20,
+				string.format("Série %d, épaule %.2f°, pied %.2f°", i, shoulderStep, bootStep)
+			)
+			local shoeGap, armError = 0, 0
+			local first = contacts[i][1]
+			local source = 4 + (i - 1) % 3
 			for _, mark in contacts[i] do
-				if mark == 0 then
-					cue(i, KeepUps.settleTime + 2.72)
-					local leg = rig.legs[if lead == 1 then 2 else 1]
-					local touch = leg.CFrame * Vector3.new(0, -0.30 * rig.scale, 0)
-					thighGap = (ball.Position - touch).Magnitude / rig.scale - radius
-					assert(thighGap > 0.08 and thighGap < 0.27, string.format("Cuisse %.3f", thighGap))
-				else
-					cue(i, KeepUps.settleTime + math.abs(mark))
-					local boot = rig.boots[if mark * lead > 0 then 2 else 1]
-					shoeGap = math.max(shoeGap, math.abs(shoeDistance(boot)))
-				end
+				cue(i, KeepUps.settleTime + 1.12 + (math.abs(mark) - math.abs(first)) / 60)
+				local sample = actor.idle.juggling
+				assert(
+					sample and sample.id == source and math.abs(sample.frame - math.abs(mark)) < 0.0001,
+					"Prise décalée"
+				)
+				assert(sample.mirror == (first * lead < 0), "Mauvais côté")
+				local boot = rig.boots[if mark * lead * first > 0 then 2 else 1]
+				shoeGap = math.max(shoeGap, math.abs(shoeDistance(boot, rig.scale, radius)))
 				local gaze = rig.head.CFrame.LookVector:Dot((ball.Position - rig.head.Position).Unit)
 				assert(gaze > 0.30, "Tête détournée au contact")
+				armError = math.max(
+					armError,
+					(rig.arms[1].CFrame.UpVector - origin:VectorToWorldSpace(sample.lArm)).Magnitude,
+					(rig.arms[2].CFrame.UpVector - origin:VectorToWorldSpace(sample.rArm)).Magnitude
+				)
 			end
-			assert(shoeGap < 0.08, string.format("Écart au crampon %.3f", shoeGap))
-			cue(i, KeepUps.settleTime + ({ 1.46, 1.91, 2.44 })[i])
+			assert(armError < 0.002, string.format("Bras hors capture %.4f", armError))
+			assert(shoeGap < 0.03, string.format("Écart au crampon %.3f", shoeGap))
+			cue(i, KeepUps.settleTime + 1.12 + (math.abs(contacts[i][2]) - math.abs(first)) / 120)
 			assert(localPoint(ball).Y > radius + 0.55, "Interruption trop tardive")
 			if i == 2 then
 				actor:setVisible(true, true)
@@ -133,13 +161,18 @@ local function test()
 				height = height,
 				drift = drift,
 				boot = shoeGap,
-				thigh = thighGap,
+				armError = armError,
+				shoulderStep = shoulderStep,
+				bootStep = bootStep,
+				footSpeed = footSpeed,
+				count = #contacts[i],
+				clip = source,
 			})
 		end
 	end
 	local pitch, warmup = Idle.new("Pitch", 117), Idle.new("Warmup", 41)
 	local order, bounced = {}, false
-	for _ = 1, 300 * 30 do
+	for _ = 1, 550 * 30 do
 		pitch:advance(1 / 30)
 		warmup:advance(1 / 30)
 		if pitch.action == "KeepUps" and pitch.elapsed == 0 then
@@ -147,11 +180,15 @@ local function test()
 		end
 		bounced = bounced or warmup.action == "Bounce"
 	end
-	assert(order[1] == 1 and #order >= 3 and bounced, "Variations absentes")
+	assert(order[1] == 1 and #order >= #contacts and bounced, "Variations absentes")
 	for i = 2, #order do
 		assert(order[i] ~= order[i - 1], "Répétition")
 	end
-	assert(order[1] ~= order[3], "Série absente")
+	local seen = {}
+	for i = 1, #contacts do
+		assert(not seen[order[i]], "Série absente")
+		seen[order[i]] = true
+	end
 	return game:GetService("HttpService"):JSONEncode({ samples = rows, order = order, warmup = bounced })
 end
 local ok, result = xpcall(test, debug.traceback)

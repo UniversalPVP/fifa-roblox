@@ -1,7 +1,14 @@
 -- Match-only, in-place retargeting. The server already drives each frame
 -- of this custom skeleton. A second Animator would compete for its joints.
 local Pose = require(game:GetService("ReplicatedStorage").PleinAxe.AthletePose)
-local clips = require(script.Parent.SoccerKeys)
+local Pack = require(game:GetService("ReplicatedStorage").PleinAxe.SoccerPack)
+local clips = {
+	[7] = { impact = 394, side = 0 },
+	[8] = { impact = 83, side = 1 },
+	[9] = { impact = 155, side = -1 },
+	[10] = { impact = 393, side = 1 },
+	[11] = { impact = 294, side = 1 },
+}
 local Motion = {}
 local actions = {
 	shoot = 9,
@@ -11,18 +18,6 @@ local actions = {
 	penaltyDrive = 10,
 	penaltySideFoot = 11,
 }
-
--- Expand just the trimmed directions once. The actor owns the sample cursor.
-for _, clip in clips do
-	for i, row in clip.keys do
-		local vectors = table.create(10)
-		for channel = 1, 10 do
-			local k = channel * 3
-			vectors[channel] = Vector3.new(row[k - 2], row[k - 1], row[k]) / 10000
-		end
-		clip.keys[i] = vectors
-	end
-end
 
 local function smooth(x)
 	x = math.clamp(x, 0, 1)
@@ -43,8 +38,8 @@ function Motion.sample(visual, style, age, motion, foot)
 		return nil
 	end
 	local clip = clips[id]
-	local hit = clip.impact - clip.first + 1
-	local length = #clip.keys
+	local hit = clip.impact
+	local length = 1 + Pack.length(id) * 60
 	-- Do not compress an entire run-up into the game's 50/83 ms wind-up.
 	-- Start in the backswing. After release the captured follow-through
 	-- crosses the contact zone, then fades into the current stride.
@@ -54,26 +49,41 @@ function Motion.sample(visual, style, age, motion, foot)
 	if t <= -before or t >= after then
 		return nil
 	end
-	local start = math.max(1, hit - before * (if id == 7 then 94 else 84))
+	local start = math.max(1, hit - before * (if id == 7 then 94 elseif id >= 10 then 72 else 84))
 	local frame = if t < 0
 		then hit + (hit - start) * t / before
 		else hit + math.min(length - hit, after * 66) * t / after
 	local entry = smooth((before + t) / math.min(0.135, before * 0.77))
 	local exit = smooth((after - t) / (after * 0.60))
-	local cursor = old or {}
+	local cursor = Pack.at(id, (frame - 1) / 60, clip.side ~= 0 and clip.side ~= foot, old)
 	visual.soccerCapture = cursor
-	local index = math.min(length - 1, math.floor(frame))
-	cursor.id = id
-	cursor.frame = frame + clip.first - 1
-	cursor.a, cursor.b, cursor.f = clip.keys[index], clip.keys[index + 1], frame - index
-	cursor.sign = if clip.side == 0 or foot == clip.side then 1 else -1
+	cursor.sign = if cursor.mirror then -1 else 1
 	cursor.weight = entry * exit
 	return cursor
 end
 
 local function direction(c, channel)
-	local v = c.a[channel]:Lerp(c.b[channel], c.f)
-	return Vector3.new(v.X * c.sign, v.Y, v.Z)
+	if channel == 1 then
+		return c.torso.RightVector * c.sign
+	end
+	if channel == 2 then
+		return c.torso.UpVector
+	end
+	if channel == 3 then
+		return c.up
+	end
+	if channel == 10 then
+		local left = clips[c.id].side * c.sign < 0
+		return if left then c.left else c.right
+	end
+	local left = (channel < 7) == (c.sign > 0)
+	if channel == 4 or channel == 7 then
+		return if left then c.lArm else c.rArm
+	end
+	if channel == 5 or channel == 8 then
+		return if left then c.lFore else c.rFore
+	end
+	return if left then c.lGrip else c.rGrip
 end
 
 local function orient(up, right)

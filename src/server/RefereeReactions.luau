@@ -326,7 +326,19 @@ function RefereeReactions.stage(decision, age: number): string
 		return "Appeal"
 	elseif decision.exchange and age >= 1.06 and age < 1.71 then
 		return "Settle"
-	elseif decision.card and age >= 0.95 and age < decision.duration - 0.15 then
+	elseif
+		decision.card
+		and age < decision.duration - 0.15
+		and (
+			age >= 0.95
+			or (
+				decision.card == "Red"
+				and decision.offender
+				and (decision.offender.cards or 0) >= 2
+				and age >= 0.55
+			)
+		)
+	then
 		return "Card"
 	elseif decision.warning and age >= Tune.DecisionWarningTime and age < 1.45 then
 		return "Warning"

@@ -149,7 +149,7 @@ function Footballers.move(actor, dt: number, time: number, hasBall: boolean?)
 	stamina += dt * (recovery - requestedSprint * (recovery + expenditure))
 	actor.stamina = math.clamp(stamina, 0, 1)
 	if actor.protect then
-		speed *= 0.68
+		speed = if carrying and actor.retreatAt == time then math.min(speed * 0.68, Tune.RetreatSpeed) else speed * 0.68
 	elseif actor.jockey then
 		local look = actor.lookAt or actor.face
 		local alignment = if intent.Magnitude > 0.01 then math.clamp(look:Dot(intent.Unit), -1, 1) else 0

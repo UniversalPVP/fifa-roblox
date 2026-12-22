@@ -10,6 +10,10 @@ local FootballerSkeleton = require(Shared.FootballerSkeleton)
 local FootballModel = require(Shared.FootballModel)
 local FootballGesture = require(script.Parent.FootballGesture)
 local SoccerMotion = require(script.Parent.SoccerMotion)
+local SoccerScene = require(script.Parent.SoccerScene)
+local Pack = require(Shared.SoccerPack)
+local Stride = require(script.Parent.StrideCapture)
+local KeeperCapture = require(script.Parent.KeeperCapture)
 local RefereeReactions = require(script.Parent.RefereeReactions)
 local Locomotion = require(script.Parent.FootballerLocomotion)
 local StadiumLighting = require(script.Parent.StadiumLighting)
@@ -606,6 +610,14 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 		torso *= CFrame.Angles(body.lean * (1 - brace), 0, 0)
 	end
 	local take = SoccerMotion.sample(visual, style, actionTime or 0, motion, gestureFoot)
+	local strideSample = Stride.sample(visual, locomotion, action, motion, brace, signal)
+	local stop, strength = KeeperCapture.sample(visual, action, actionTime, motion, gestureFoot, reach)
+	if strideSample then
+		torso = Stride.chest(strideSample, basis, torso, locomotion)
+	elseif stop then
+		local chest = Pack.chest(stop, basis, torso, strength * (if diving then 0.28 else 0.40))
+		torso = CFrame.new(torso.Position) * chest.Rotation
+	end
 	if take then
 		torso = SoccerMotion.torso(take, basis, torso)
 	end
@@ -681,6 +693,9 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 		* AthletePose.HeadOffset
 	if take then
 		visual.frames[15] = SoccerMotion.head(take, basis, torso, visual.frames[15])
+	elseif strideSample or stop then
+		visual.frames[15] = Pack.head(strideSample or stop, basis, torso, visual.frames[15],
+			(if stop then strength else strideSample.weight) * 0.35)
 	end
 	local footfall
 	for index = 1, 2 do
@@ -714,6 +729,12 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 		if preferred then
 			shoe += basis.RightVector * (side * gesture.across)
 		end
+		if strideSample then
+			local release = math.sin(math.pi * math.clamp((foot.phase - locomotion.support) / (1 - locomotion.support), 0, 1))
+			shoe = Stride.swing(strideSample, side, basis, torso, shoe, foot, release * strideSample.weight * 0.68 * (1 - tap))
+		elseif stop and (diving or action == "saveJump") then
+			shoe = Stride.swing(stop, side, basis, torso, shoe, foot, strength * 0.35)
+		end
 		if preferred and take then
 			shoe = SoccerMotion.shoe(take, basis, torso, side, shoe, contact)
 		end
@@ -746,7 +767,11 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 				false
 			)
 		elseif touchBall and tap > 0 then
-			shoe = reachBall(shoe, touchBall, nil, position, basis, side, scale, tap, receiving)
+			if motion and motion.retreat and motion.ballPosition and not receiving then
+				shoe = Stride.roll(shoe,basis,side,position,scale,motion,tap)
+			else
+				shoe = reachBall(shoe, touchBall, nil, position, basis, side, scale, tap, receiving)
+			end
 		end
 		-- Preserve clearance on the last approach. The captured instep may be
 		-- ahead of a close-controlled ball before the authoritative release.
@@ -863,6 +888,10 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 			f[index + 1], f[index + 10], f[index + 12] =
 				SoccerMotion.arm(take, basis, side, f[index + 1], f[index + 10], f[index + 12],
 					previousUpper, previousLower, if locomotion.reset then 0 else locomotion.elapsed)
+		elseif strideSample or stop then
+			local f = visual.frames
+			f[index + 1], f[index + 10], f[index + 12] = Pack.upper(strideSample or stop, basis, torso, side,
+				f[index + 1], f[index + 10], f[index + 12], if stop then strength else strideSample.weight)
 		end
 		local throwTail = if action == "throw" and motion and motion.contactTime
 			then (actionTime or 0) - motion.contactTime
@@ -958,6 +987,10 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 		end
 	end
 
+	if reaction.soccerScene then
+		SoccerScene.apply(visual, position, basis, reaction, body)
+		torso = visual.frames[1]
+	end
 	if motion and motion.adjustArms then
 		motion.adjustArms(visual)
 	end

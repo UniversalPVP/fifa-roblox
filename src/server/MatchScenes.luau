@@ -2,6 +2,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("PleinAxe")
 local Constants = require(Shared.Constants)
 local Math = require(Shared.FieldMath)
 local Arena = require(script.Parent.Arena)
+local SoccerScene = require(script.Parent.SoccerScene)
 
 local MatchScenes = {}
 local Field, Tune = Constants.Field, Constants.Cinematics
@@ -142,11 +143,13 @@ local function partnerPose(pair, actor, t, contact, low)
 	pose.pitch = weight * (if low then 0.09 else -0.035)
 	pose.headPitch = (if low then 0.11 else -0.05) * weight
 	pose.rise = weight * (if low then -0.08 else 0.045)
+	-- Bring the inside edges of both palms together. The former target was
+	-- a full palm apart before the forearm rotation and body fit offsets.
 	pose.armTarget = pair.goal
 		+ pair.across * 0.99
-		- inward * (if low then 0.061 else 0.04)
+		- inward * (if low then 0.061 else 0.016)
 		+ pair.face * (if low then 0.47 else 0.25)
-		+ Vector3.yAxis * (if low then 2.64 else 3.62)
+		+ Vector3.yAxis * (if low then 2.64 else 3.57)
 	pose.reach = weight
 	return spot, facing, vel, pose
 end
@@ -165,6 +168,7 @@ function MatchScenes.planGoal(scene, leader, team, rivals, emote)
 	local goal = onPitch(leader.pos + face * advance)
 	local pair = makePair(leader, teammate, face, goal, Tune.GoalGather)
 	scene.leader, scene.face, scene.goal, scene.pair = leader, face, goal, pair
+	scene.openingAction = Constants.Celebration.Poses[emote].action
 	scene.partnerId = pair and pair.partner.id
 	scene.support = closest(team, leader, Constants.Celebration.JoinRange, pair and pair.partner)
 	scene.marker = closest(rivals, leader, 16)
@@ -202,6 +206,7 @@ function MatchScenes.goalPose(scene, actor, time)
 		if actor == leader then
 			facing = turn(actor.face, scene.face, smooth(t / 0.43))
 			facing = turn(facing, Math.unit(scene.face * 0.76 + pair.across * 0.65), smooth((t - 0.85) / 0.31))
+			SoccerScene.goal(scene, actor, time, pose)
 		else
 			local call = beat(t, 0.26, 0.7, 1.05, 1.41)
 			pose.counterArm += 1.46 * call
@@ -214,7 +219,11 @@ function MatchScenes.goalPose(scene, actor, time)
 		local p = gesture(1, w, 1.45, 0.15, "satisfied")
 		p.headYaw = 0.34 * w
 		p.flex = 0.67 * w
-		return spot, turn(actor.face, scene.face, smooth(t / 0.43)), v, if scene.lateChoice then nil else p
+		if scene.lateChoice then
+			p = gesture(1, 0, 0, 0, "satisfied")
+		end
+		SoccerScene.goal(scene, actor, time, p)
+		return spot, turn(actor.face, scene.face, smooth(t / 0.43)), v, p
 	elseif actor == scene.support then
 		local spot, v = travel(actor.pos, scene.follow, t - 0.26, 1.46)
 		local at = Math.unit(scene.goal - spot, scene.face)

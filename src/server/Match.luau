@@ -2585,6 +2585,7 @@ function Match:render(cohort: number?, stream: boolean?)
 				heldBall = if holder == actor then displayBall else nil,
 				holdWeight = if holder == actor then holdWeight else nil,
 				carrying = ball.owner == actor,
+				retreat = ball.owner == actor and actor.retreatAt == self.time and actor.protect,
 				calling = self.phase == "Playing" and self.selected == actor and ball.owner ~= nil
 					and ball.owner ~= actor and ball.owner.side == actor.side
 					and ((not self.playerCareerActor and self.callUntil > self.time)
@@ -2681,6 +2682,24 @@ function Match:applyPlayerInput()
 	selected.sprint = active and self.sprint
 	selected.protect = active and self.protect and possession == selected
 	selected.jockey = active and self.protect and possession ~= selected
+	-- Pull back on the protection control to give ground while still
+	-- looking at the defender. A regular directional turn stays free.
+	if selected.protect and selected.intent:Dot(selected.face) < -0.22 and not self.pendingKick then
+		local aim = selected.face
+		local best = Constants.Player.RetreatMark
+		for _, other in self.actors do
+			if other.side ~= selected.side and not other.sentOff then
+				local delta = other.pos - selected.pos
+				local d = delta.Magnitude
+				if d > 0.1 and d < best and delta:Dot(selected.face) > d * 0.52
+					and delta:Dot(selected.intent) < -0.22 * d then
+					aim, best = delta.Unit, d
+				end
+			end
+		end
+		selected.lookAt = aim
+		selected.retreatAt = self.time
+	end
 	if not possession and not self.academy and not self.playerCareerActor then
 		Passing.approach(self, selected)
 	end
