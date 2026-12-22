@@ -1,5 +1,37 @@
 # Soccer 05 · Du FBX à la pose en match
 
+## Version 2.88
+
+### Du pas au sprint
+
+Le pack Soccer 05 propose des conduites et des gestes de football. Les boucles en place de Quaternius complètent la locomotion libre. `RunningCycle` échantillonne les trois allures d’après la vitesse au sol, la phase du pas et la durée de l’appui. Il divise la vitesse par l’échelle du corps et mélange la marche et la course entre 3,9 et 8,2 studs/s, puis la course et le sprint entre 8,6 et 16,7 studs/s. Le pied posé conserve son ancre. La jambe libre reçoit la trajectoire, l’orientation du genou et la bascule de chaussure. La vitesse de simulation reste celle du match.
+
+En conduite, les prises 01 et 03 participent au buste et aux bras. Le recul avec protection utilise la 02. Les déplacements défensifs gardent les prises 18 et 19. Les neuf séries de jongles suivent les repères des prises 04 à 06. La tête et le buste accompagnent la trajectoire du ballon.
+
+La source de locomotion peut être reconvertie avec Python et NumPy via `python scripts/mocap/locomotion.py build/QA285/References/Quaternius-Standard.zip`. Les 41, 29 et 21 clefs à 30 Hz comprennent une dernière clef de fermeture. Les 17 vecteurs locaux par clef sont stockés sur 16 bits signés, divisés par 16 384 à la lecture. [Origine et empreinte](../ASSET_LICENSES.md).
+
+### Corps et vêtements
+
+`Arena.pose` calcule un repère de bassin indépendant du sternum, partagé par les deux jambes et la correction des appuis. `FootballerSkeleton` retrouve l’axe grâce aux centres des hanches ou aux articulations locales. Le nouveau lien du short et les zones intermédiaires suivent le mouvement sans agrandir les paquets de 15 repères ni ajouter un second moteur d’animation. Les réglages de morphologie et les profils enregistrés restent inchangés.
+
+### Frappes
+
+| Geste | Prise Soccer 05 | Image de contact à 60 Hz |
+|---|---:|---:|
+| Tir en mouvement et coup franc direct | 09 | 155 |
+| Coup franc puissant et penalty en force | 10 | 393 |
+| Coup franc enroulé ou lobé, penalty placé ou piqué | 11 | 294 |
+
+Les quatre coups francs sont des adaptations des gestes du pack. Le côté est inversé selon le pied du tireur. Le point de départ et la fin d’élan se trouvent du côté de l’appui. La pose d’impact suit l’instant de libération fixé par le serveur. Dans le jeu courant, douze images d’armé sont ramenées à la durée déjà disponible avant le contact. Le retour de la jambe conserve la cadence source. Une interruption amortit la rotation restante du buste.
+
+### Reproduire les essais
+
+En Play Solo, démarrer un match rapide, attendre le chargement des tenues et mettre en pause. Lancer `tests/studio-gait-samples.luau` côté serveur, puis `tests/studio-motion-camera.luau` côté client. Pour les frappes, exécuter `tests/studio-setplay-samples.luau` sur le serveur et `tests/studio-setplay-camera.luau` côté client. Dans ce dernier, choisir `only = "FreeKicks"` ou `only = "Penalties"` pour les séries complètes. Laisser `baseline = false` dans le test serveur pour exiger le bon geste et le bon contact. Le mode historique sert uniquement aux comparaisons avec 2.87.
+
+Les scripts de contrôle utilisent un match distinct et des repères enregistrés. Pour le jeu en direct, sélectionner **Entraînement → Reprises → Coup franc direct** ou **Penalty**. Vérifier le mouvement des os du bassin en lançant `tests/studio-live-pelvis.luau` côté client pendant une séquence de jeu actif. [Mesures et limites](../TEST_REPORT.md).
+
+Les sections suivantes décrivent les versions antérieures.
+
 ## Version 2.87
 
 Les 21 prises d’[Anderson Rohr](https://andersonrohr.gumroad.com/l/mocap_pack5) ont été converties en courbes pour PLEIN AXE. La trame zéro de calibrage est exclue. Les données conservent 10 370 poses à 60 Hz. [Droits et provenance](../ASSET_LICENSES.md). Le squelette est celui de PLEIN AXE. Aucun identifiant d’animation externe.

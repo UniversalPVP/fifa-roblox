@@ -4,6 +4,10 @@ assert(not workspace:FindFirstChild("Plateau local"), "Attendre la fin de la lec
 -- For the sprint and backwards control sequence run studio-stride-samples instead.
 local stride = game.ReplicatedStorage:FindFirstChild("StrideQA287")
 local full = stride and stride:GetAttribute("Full")
+local gait = stride and stride:GetAttribute("Gait")
+if gait then
+	assert(stride:WaitForChild("gait510", 8), "Attendre la course")
+end
 if full then
 	assert(stride:WaitForChild("full" .. full, 8), "Attendre les poses")
 end
@@ -101,6 +105,14 @@ local sequence = {
 }
 if full then
 	sequence = { { "full", 0, full, 1, 44, 13.7, 2.1 } }
+elseif gait then
+	origin = CFrame.new(41,0,45)
+	sequence = {
+		{ "gait", 0, 510, 1, 79, 12.2, 2.16 },
+		{ "gait", 78, 148, 0.62, 33, 11.6, 2.15 },
+		{ "gait", 225, 275, 0.42, 110, 12, 2.1 },
+		{ "gait", 339, 408, 0.36, 82, 12.25, 2.1 },
+	}
 elseif stride then
 	sequence = {
 		{ "back", 0, 218, 1, 80, 16, 2.1 },
@@ -157,7 +169,7 @@ local function show(cut, frame, dt)
 	local center = if cut[8]
 		then rig.head.Position + Vector3.new(0, 0.008, 0)
 		else origin.Position + Vector3.new(0, height, 0) + offset
-	if full then
+	if full or gait then
 		center = Vector3.new(rig.frames[1].X, origin.Y + height, rig.frames[1].Z)
 	end
 	local angle = math.rad(degrees)
@@ -186,6 +198,10 @@ for _, g in game.Players.LocalPlayer.PlayerGui:GetChildren() do
 end
 layer.Parent = workspace
 local index, frame = 1, 0
+if gait then
+	show(sequence[1], 0, 1/60)
+	task.wait(0.7)
+end
 run:BindToRenderStep("LectureQA285", 2999, function(dt)
 	local cut = sequence[index]
 	local ok, err = pcall(show, cut, frame, dt * cut[4])

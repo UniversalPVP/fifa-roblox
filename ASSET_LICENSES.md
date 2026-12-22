@@ -1,5 +1,10 @@
 # Registre des ressources
 
+## Corps et mouvement · 2.88
+
+- **[Universal Animation Library, Standard](https://quaternius.com/packs/universalanimationlibrary.html)**, Quaternius. Le fichier `License.txt` de l’archive indique [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Archive ZIP locale vérifiée par SHA-256 `cc73fc4e495b82958207316596317a3f40b9fa38065bde1027937452da537724`. Les cycles `Walk_Loop`, `Jog_Fwd_Loop` et `Sprint_Loop` de `UAL1_Standard.glb` fournissent les orientations et les oscillations du bassin pour la locomotion. Les courbes converties par `scripts/mocap/locomotion.py` se trouvent dans `src/server/RunningPoses.luau`. L’archive, les modèles et les textures de démonstration restent hors du dépôt.
+- **[Free mocap pack 05, Soccer](https://andersonrohr.gumroad.com/l/mocap_pack5)**, Anderson Rohr. Les prises déjà converties pour 2.87 sont réutilisées sur les mêmes conditions. Adaptation au nouveau bassin, aux frappes sur coup franc et aux jongles. Les clips d’observation sont des enregistrements de la place locale et ne contiennent aucun fichier source d’animation.
+
 ## Soccer 05 · 2.87
 
 Les 21 prises de [Free mocap pack 05, Soccer](https://andersonrohr.gumroad.com/l/mocap_pack5), d’Anderson Rohr, sont adaptées à partir du même fichier local que la version 2.86. La page de distribution autorise les projets personnels et commerciaux sans attribution imposée et exclut la redistribution du pack autonome. Reconversion vérifiée à l’identique sur les 21 prises. Les FBX et l’archive source restent hors du dépôt et du dossier d’envoi.

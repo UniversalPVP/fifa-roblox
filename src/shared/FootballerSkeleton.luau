@@ -1,6 +1,39 @@
 local Pose = require(script.Parent.AthletePose)
 local Skeleton = {}
 local handles = setmetatable({}, { __mode = "k" })
+
+-- The pelvis is a virtual joint in the motion stream. Its axis is recoverable
+-- from the two ball sockets, including interpolated and replayed poses.
+local function hips(link, frames)
+	local width
+	if
+		not frames
+		and link.leftMotor
+		and link.leftMotor.Parent
+		and link.leftMotor.Enabled
+		and link.rightMotor
+		and link.rightMotor.Parent
+		and link.rightMotor.Enabled
+	then
+		width = link.rightMotor.C0.Position - link.leftMotor.C0.Position
+	else
+		local chest = if frames then frames[1] else link.chest.CFrame
+		local l = if frames then frames[4] else link.left.CFrame
+		local r = if frames then frames[5] else link.right.CFrame
+		local span = r.Position - l.Position + (r.UpVector - l.UpVector) * link.half
+		width = chest:VectorToObjectSpace(span)
+	end
+	if width.Magnitude < 0.01 then
+		return CFrame.identity
+	end
+	local axis = width.Unit
+	local forward = Vector3.new(axis.Z, 0, -axis.X)
+	if forward.Magnitude < 0.05 then
+		return CFrame.identity
+	end
+	local back = -forward.Unit
+	return CFrame.fromMatrix(Vector3.zero, axis, back:Cross(axis), back)
+end
 function Skeleton.update(model, poses)
 	local links = handles[model]
 	if not links then
@@ -24,7 +57,21 @@ function Skeleton.update(model, poses)
 			local parent = model:FindFirstChild(socket)
 			for _, bone in part.Base:GetChildren() do
 				local child = model:FindFirstChild(bone:GetAttribute("RelativeLimb"))
-				if parent and child and child ~= parent then
+				if parent and bone.Name == "Bassin" then
+					local left = model:FindFirstChild(part.Base.Gauche:GetAttribute("RelativeLimb"))
+					local right = model:FindFirstChild(part.Base.Droite:GetAttribute("RelativeLimb"))
+					if left and right then
+						links.pelvis = {
+							bone = bone,
+							chest = parent,
+							left = left,
+							right = right,
+							half = (model:GetAttribute("RigScale") or 1) * Pose.UpperLeg * 0.5,
+							leftMotor = left:FindFirstChildWhichIsA("Motor6D"),
+							rightMotor = right:FindFirstChildWhichIsA("Motor6D"),
+						}
+					end
+				elseif parent and child and child ~= parent then
 					-- The match drivers have identity C1 rotations. Read the local
 					-- rotation once instead of fetching two world frames per bone.
 					local joint = child:FindFirstChildWhichIsA("Motor6D")
@@ -53,7 +100,15 @@ function Skeleton.update(model, poses)
 		end
 		handles[model] = links
 	end
-	for _, info in links do
+	local belt = links.pelvis
+	if belt then
+		local rotation = hips(belt, poses)
+		if not belt.last or not belt.last:FuzzyEq(rotation, 0.0005) then
+			belt.last = rotation
+			belt.bone.Transform = rotation
+		end
+	end
+	for _, info in ipairs(links) do
 		local parent, child, bone = info[1], info[2], info[3]
 		local delta
 		local joint = info[6]
@@ -69,7 +124,8 @@ function Skeleton.update(model, poses)
 		end
 		if info[9] then
 			delta = delta:Lerp(CFrame.identity, 0.5)
-		elseif info[10] then
+		end
+		if info[10] then
 			-- A fitted sleeve may be wider than its driver. Keep the seam
 			-- attached to the live clavicle, including during overhead reach.
 			local localPivot
@@ -81,7 +137,8 @@ function Skeleton.update(model, poses)
 				local length = if info[5] <= 3 then Pose.UpperArm else Pose.UpperLeg
 				localPivot = a:PointToObjectSpace(b.Position + b.UpVector * (length * 0.5 * info[11]))
 			end
-			delta += localPivot - info[10] * info[11]
+			local shift = localPivot - info[10] * info[11]
+			delta += if info[9] then shift * 0.5 else shift
 		end
 		if not info[8] or not info[8]:FuzzyEq(delta, 0.0005) then
 			info[8] = delta

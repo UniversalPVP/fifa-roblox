@@ -1,6 +1,13 @@
 # PLEIN AXE
 
-**Face au défenseur · 2.87** — [Jouer en local](build/PleinAxe-v2.87.0.rbxl) · [Comparer les deux versions dans Studio](build/PLEIN-AXE-Captures/A-LIRE.html) · [Huit films et onze photos](build/PLEIN-AXE-Captures.zip) · [Essais](TEST_REPORT.md) · [Mesures](tests/results/studio-2.87.0.json).
+**Appuis et frappes · 2.88** — [Jouer en local](build/PleinAxe-v2.88.0.rbxl) · [Comparer les gestes dans Studio](build/PLEIN-AXE-Captures/A-LIRE.html) · [11 vidéos et 23 images](build/PLEIN-AXE-Captures.zip) · [Essais](TEST_REPORT.md) · [Mesures](tests/results/studio-2.88.0.json).
+
+- **Marcher au clavier.** Maintenir **W sur AZERTY** ou **Z sur QWERTY** avec une direction. Relâcher pour courir. Maj donne la priorité au sprint. La commande « Marcher » se réattribue dans les déplacements. Au stick, utiliser une légère inclinaison.
+- **Essayer les frappes.** Depuis Entraînement → Reprises, sélectionner Coup franc direct ou Penalty. [Quatre coups francs](build/PLEIN-AXE-Captures/CoupsFrancs.mp4) · [Trois penalties](build/PLEIN-AXE-Captures/Penalties.mp4) · [Tir en course en fin de séquence](build/PLEIN-AXE-Captures/Frappes.mp4).
+- **Corps et accueil.** Le bassin s’articule par rapport au torse. Le short suit le bassin et les cuisses. Les jongles passent plus près du corps, avec le regard orienté vers le ballon. Les morphologies, les équipes et les sauvegardes sont conservées.
+- **Reprise technique.** [Cycles de locomotion et prises Soccer 05](docs/SOCCER_05.md) · [Provenance](ASSET_LICENSES.md). Construire avec `rojo build default.project.json -o build/PleinAxe-v2.88.0.rbxl`. Les données de mouvement sont déjà intégrées aux sources. Retour à la 2.87 au commit `0bd5095`.
+
+**Face au défenseur · 2.87** — [Jouer en local](build/PleinAxe-v2.87.0.rbxl) · [Comparer les deux versions dans Studio](build/QA287/Envoi/A-LIRE.html) · [Huit films et onze photos](build/QA287/PLEIN-AXE-Captures.zip) · [Essais](TEST_REPORT.md) · [Mesures](tests/results/studio-2.87.0.json).
 
 - **Recul avec ballon.** Face à l’adversaire, maintenir la protection (F, LT ou L2 par défaut) et reculer. Les deux pieds ramènent le ballon à tour de rôle. Relâcher la protection pour repartir librement. Sur tactile, le geste associé à la protection est le glissement vers le bas sur Sprint.
 - **Soccer 05.** Les 21 prises d’Anderson Rohr alimentent la course, les conduites, le repli, les jongles du menu, les passes, les tirs, les penalties, les touches, les arrêts, les célébrations et les cartons. Le serveur fixe les déplacements et les contacts. [Voir les séquences utilisées et leurs limites](docs/SOCCER_05.md).

@@ -188,7 +188,8 @@ function AthletePose.leg(
 	tilt: number,
 	inward: number,
 	shoeFacing: CFrame?,
-	body: any?
+	body: any?,
+	kneeGuide: Vector3?
 )
 	local across = facing.RightVector
 	local forward = facing.LookVector
@@ -213,6 +214,19 @@ function AthletePose.leg(
 	-- The knee follows the toe, with a small outward bias to avoid crossing on lateral steps.
 	local kneeDirection = forward + across * side * 0.11
 	local bend = kneeDirection - axis * kneeDirection:Dot(axis)
+	-- The captured femur is a pole, never a second target for the foot.
+	-- Project it onto the knee plane. Fade to the toe near extension, when
+	-- the measured plane becomes ill-conditioned or points behind the knee.
+	if kneeGuide then
+		local pole = kneeGuide - axis * kneeGuide:Dot(axis)
+		local size = pole.Magnitude
+		if size > 0.001 and bend.Magnitude > 0.001 then
+			local aligned = pole.Unit:Dot(bend.Unit)
+			local lock = math.clamp((size - 0.035) * 5, 0, 1)
+			local weight = math.min(1, kneeGuide.Magnitude) * lock * math.clamp(aligned * 2.5, 0, 1)
+			bend = bend.Unit:Lerp(pole.Unit, weight)
+		end
+	end
 	if bend.Magnitude < 0.001 then
 		bend = across - axis * across:Dot(axis)
 	end

@@ -967,9 +967,16 @@ function FootballGesture.sample(
 	pose.headYaw *= side
 	pose.roll *= side
 	-- Keep the contact readable if the fixed step falls between two render samples.
-	local reachTime = math.clamp(impact - preload, 0.023, 0.094)
+	-- A strike must sweep through the ball. A full contact plateau used to
+	-- erase the first five frames of captured follow-through, especially on
+	-- kicks from a stationary ball. Keep the trap/pass envelopes independent.
+	local striking = gesture == shoot or action == "finesse" or action == "lob" or action == "cross"
+		or (gesture.footContact and gesture.preparation ~= nil)
+	local reachTime = math.clamp(impact - preload, 0.023, if striking then 0.062 else 0.094)
+	local hold = if striking then 0 else 0.018
+	local release = if striking then 0.045 else 0.060
 	local contact = if gesture.footContact
-		then smooth((elapsed - impact + reachTime) / reachTime) * (1 - smooth((elapsed - impact - 0.018) / 0.060))
+		then smooth((elapsed - impact + reachTime) / reachTime) * (1 - smooth((elapsed - impact - hold) / release))
 		else 0
 	return pose, contact
 end

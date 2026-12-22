@@ -76,6 +76,7 @@ end
 
 local all, pad, keys = { "keyboard", "gamepad", "mouse" }, { "gamepad" }, { "keyboard" }
 local movement, attack, defence, skills = "Déplacements", "Attaque", "Défense", "Gestes techniques"
+add(keys, movement, "walk", "Marcher", "Maintiens avec une direction pour marcher à petits pas. Relâche pour courir.")
 add(keys, movement, "moveUp", "Avancer", "Déplace ton joueur vers le haut de l’écran.")
 add(keys, movement, "moveDown", "Reculer", "Déplace ton joueur vers le bas de l’écran.")
 add(keys, movement, "moveLeft", "Aller à gauche", "Déplace ton joueur vers la gauche de l’écran.")
@@ -293,6 +294,7 @@ end
 
 local keyboard = {
 	moveUp = "W",
+	walk = "Z",
 	moveDown = "S",
 	moveLeft = "A",
 	moveRight = "D",
@@ -452,7 +454,9 @@ local function defaultCode(settings, device, action): string?
 	end
 	if device == "keyboard" then
 		if Controls.layout(settings) == "AZERTY" then
-			if action == "moveUp" then
+			if action == "walk" then
+				return "W"
+			elseif action == "moveUp" then
 				return "Z"
 			elseif action == "moveLeft" then
 				return "Q"

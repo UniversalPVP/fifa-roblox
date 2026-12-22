@@ -69,6 +69,10 @@ local function test()
 			local fps = if lead == 1 then 30 else 60
 			local span = KeepUps.durationFor(i) + 2 * KeepUps.settleTime
 			local speed, height, drift, turns = 0, 0, 0, 0
+			local worstLook, lane, offset, headStep = 1, 0, 0, 0
+			local startTap = KeepUps.settleTime + 1.12
+			local lastTap = startTap + (math.abs(contacts[i][#contacts[i]]) - math.abs(contacts[i][1])) / 60
+			local previousHead = rig.head.CFrame
 			local shoulderStep, bootStep, footSpeed = 0, 0, 0
 			local arms = { rig.arms[1].CFrame, rig.arms[2].CFrame }
 			local feet = { rig.boots[1].CFrame, rig.boots[2].CFrame }
@@ -85,6 +89,17 @@ local function test()
 					arms[k], feet[k] = arm, foot
 				end
 				local p = localPoint(ball)
+				local face = rig.head.CFrame
+				local _, change = previousHead:ToObjectSpace(face):ToAxisAngle()
+				headStep = math.max(headStep, math.deg(math.abs(change)))
+				previousHead = face
+				-- Track the whole airborne arc, including foot changes. Looking
+				-- toward the camera while the ball climbs used to pass this test.
+				if j / fps >= startTap and j / fps <= lastTap then
+					worstLook = math.min(worstLook, face.LookVector:Dot((ball.Position - face.Position).Unit))
+					lane = math.max(lane, math.abs(p.X))
+					offset = math.max(offset, math.abs(p.X - localPoint(rig.root).X))
+				end
 				local dy = p.Y - previous.Y
 				if dy < -0.0002 and direction == 1 then
 					turns += 1
@@ -113,6 +128,10 @@ local function test()
 			)
 			assert(not actor.idle.action and (ball.Position - parked).Magnitude < 0.002, "Récupération")
 			assert(
+				worstLook > 0.84 and lane < 0.24 and offset < 0.48 and headStep < 9,
+				string.format("Série %d, regard %.3f, axe %.3f, buste %.3f, nuque %.2f°", i, worstLook, lane, offset, headStep)
+			)
+			assert(
 				math.max(shoulderStep, bootStep) < 20,
 				string.format("Série %d, épaule %.2f°, pied %.2f°", i, shoulderStep, bootStep)
 			)
@@ -130,7 +149,7 @@ local function test()
 				local boot = rig.boots[if mark * lead * first > 0 then 2 else 1]
 				shoeGap = math.max(shoeGap, math.abs(shoeDistance(boot, rig.scale, radius)))
 				local gaze = rig.head.CFrame.LookVector:Dot((ball.Position - rig.head.Position).Unit)
-				assert(gaze > 0.30, "Tête détournée au contact")
+				assert(gaze > 0.84, "Tête détournée au contact")
 				armError = math.max(
 					armError,
 					(rig.arms[1].CFrame.UpVector - origin:VectorToWorldSpace(sample.lArm)).Magnitude,
@@ -158,6 +177,10 @@ local function test()
 				lead = lead,
 				fps = fps,
 				peaks = turns,
+				headToBallMaxDegrees = math.deg(math.acos(math.clamp(worstLook, -1, 1))),
+				headStepDegrees = headStep,
+				maxLane = lane,
+				maxFromTorso = offset,
 				height = height,
 				drift = drift,
 				boot = shoeGap,

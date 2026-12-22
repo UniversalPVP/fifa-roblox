@@ -4,7 +4,8 @@ local Shared = game:GetService("ReplicatedStorage").PleinAxe
 local Pack = require(Shared.SoccerPack)
 local Pose = require(Shared.AthletePose)
 local C = require(Shared.Constants)
-local Stride = {}
+local Cycle = require(script.Parent.RunningCycle)
+local Stride = { step = Cycle.step, boot = Cycle.boot, pelvis = Cycle.pelvis }
 local channels = { "up", "lArm", "rArm", "lFore", "rFore", "lGrip", "rGrip", "left", "right" }
 -- Reuse the same decoded and reoriented running keys across both teams.
 -- Only the short gait windows are cached. Long saves, cards and celebrations
@@ -77,7 +78,9 @@ function Stride.sample(visual, state, action, motion, brace, signal)
 		return
 	end
 	local s = out or {}
-	local target = if id then strength * state.move else 0
+	s.loop = nil
+	local forward = id == 1 or id == 3
+	local target = if id then (if forward then 1 else strength) * state.move else 0
 	local k = if not out then 1 else 1 - math.exp(-elapsed * 24)
 	s.blend = (s.blend or 0) + (target - (s.blend or 0)) * k
 	s.weight = s.blend * (1 - brace) * (1 - signal)
@@ -104,12 +107,16 @@ function Stride.sample(visual, state, action, motion, brace, signal)
 		s.id, s.frame = id, frame
 		local height = if b then a.hip.Y + (b.hip.Y - a.hip.Y) * frac else a.hip.Y
 		s.rise = (s.rise or 0) + (math.clamp(height - 1.74, -0.13, 0.1) - (s.rise or 0)) * blend
+		if forward then
+			Cycle.sample(s, state, visual.gait)
+		end
 		visual.strideCapture = s
 	end
 	return s
 end
 
 function Stride.chest(s, basis, torso, state)
+	if s.loop then return Cycle.chest(s, basis, torso, state) end
 	local w = s.weight * (0.62 - 0.21 * state.sprint)
 	local target = Pack.chest(s, basis, torso, w)
 	-- The support solver below remains free to lower the hip.

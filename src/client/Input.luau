@@ -21,6 +21,7 @@ local stickFlickStart, stickFlickThreshold, stickFlickWindow = 0.26, 0.78, 0.20
 local switchTapWindow = 0.36
 local movementButtons = {
 	moveUp = true,
+	walk = true,
 	moveDown = true,
 	moveLeft = true,
 	moveRight = true,
@@ -963,6 +964,11 @@ function Input:updateMovement(immediate: boolean?)
 	local movement = if liveMovement then world else Vector3.zero
 	local sprint = liveMovement and (self:isHeld("sprint") or self.touchSprint) == true or false
 	local protect = liveMovement and (self:isHeld("protect") or self.touchProtect) == true or false
+	-- Send the same analogue magnitude as a light stick deflection.
+	-- Keep the direction used to aim independent of the walking speed.
+	if liveMovement and state.phase == "Playing" and not sprint and self:isHeld("walk") then
+		movement *= 0.235
+	end
 	local moving = movement.Magnitude > 0
 	local wasMoving = self.lastMove.Magnitude > 0
 	local stopped = wasMoving and not moving

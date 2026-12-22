@@ -93,6 +93,11 @@ function Locomotion.sample(visual, position: Vector3, face: Vector3, speed: numb
 	local planted = state.brake * run
 	local support = 0.59 - run * 0.22 - sprint * 0.095 + defense * 0.11 + planted * 0.036
 	local width = state.shuffle
+	local forward = (1 - math.max(width, state.backward, defense)) * (1 - state.brake * 0.86)
+	-- The airborne phase is substantially longer in a running stride.
+	local running = smooth((pace - 3.9)/4.3)
+	local fast = smooth((pace - 8.6)/8.1)
+	support += ((0.565 - 0.30 * running - 0.054 * fast + state.carrying*0.024) - support) * forward
 	support = math.clamp(support - width * 0.093 + state.backward * 0.018, 0.245, 0.66)
 	local cycleLength = 2.54
 		+ pace * 0.162
@@ -103,6 +108,8 @@ function Locomotion.sample(visual, position: Vector3, face: Vector3, speed: numb
 		- state.backward * 0.18
 		- state.carrying * run * 0.29
 		- planted * 0.42
+	local cycle = 2.71 + math.min(4,pace) * 0.13 + running*(2.84+math.max(0,pace-8)*0.244)
+	cycleLength += (cycle - cycleLength) * forward
 	-- Count ground covered rather than integrating the last speed over a skipped sample.
 	local covered = if reset or elapsed < 0.001
 		then pace * elapsed
@@ -204,7 +211,8 @@ local function idleFoot(foot, state, neutral, phase, blocked)
 end
 
 local function neutralPoint(state, side)
-	local width = 0.30 + state.defense * 0.125 + state.goalie * 0.105 + state.shuffle * 0.07
+	local narrow = state.move * (1 - math.max(state.defense, state.shuffle, state.backward)) * (1-state.brake)
+	local width = 0.30 - 0.102 * narrow + state.defense * 0.125 + state.goalie * 0.105 + state.shuffle * 0.07
 	local stagger = state.goalie * 0.07 + state.backward * 0.07 + state.sideways * 0.085
 	return state.position
 		+ (state.basis.RightVector * width + state.basis.LookVector * stagger) * side * state.scale
@@ -323,7 +331,7 @@ local function placeShoe(visual, state, index: number, brace: number, tap: numbe
 				end
 			end
 			local remaining = (1 - phase) / math.max(state.rate, 0.4)
-			local ahead = math.min(2.4, remaining * state.speed) + state.reach * scale
+			local ahead = math.min(2.4 + 2.2 * state.run, remaining * state.speed) + state.reach * scale
 			local target = neutral + travel * ahead
 			-- Plan the landing in the future body frame. For a side step the
 			-- trailing leg comes under the hip and the lead leg opens out.

@@ -57,7 +57,9 @@ local function takerSpot(kind, point, direction, prepared, actor)
 	if kind == "FreeKick" and prepared then
 		local side = if actor.foot == "G" or actor.foot == "Left" then -1 else 1
 		local lateral = Math.point(-direction.Z, direction.X)
-		return fieldPoint(point - direction * FreeKick.RunStart + lateral * FreeKick.RunWidth * side)
+		-- As on penalties, approach from the support side so the ball is
+		-- outside the striking hip without crossing the planted shin.
+		return fieldPoint(point - direction * FreeKick.RunStart - lateral * FreeKick.RunWidth * side)
 	end
 	return point - direction * (if kind == "Touch" then (if prepared then 0.84 else 1.05) else 1.15)
 end
@@ -621,7 +623,7 @@ function Restarts.freeKickRunUp(restart, direction)
 	return {
 		start = actor.pos,
 		finish = fieldPoint(
-			restart.point - direction * FreeKick.PlantDistance + across * side * FreeKick.SidePlant
+			restart.point - direction * FreeKick.PlantDistance - across * side * FreeKick.SidePlant
 		),
 	}
 end

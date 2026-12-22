@@ -1,8 +1,46 @@
 # Rapport de tests
 
+## Appuis et frappes · 2.88
+
+[Galerie Studio](build/PLEIN-AXE-Captures/A-LIRE.html) · [Dossier d’envoi](build/PLEIN-AXE-Captures.zip) · [Données brutes](tests/results/studio-2.88.0.json) · [Reproduire les essais](docs/SOCCER_05.md)
+
+### Périmètre et méthode
+
+Studio Play Solo local sur PC. Comparaison avec 2.87, commit `0bd5095`. Première passe A puis correction et nouvelle passe B. Le fichier livré, la copie B avant les essais et la reconstruction finale par Rojo ont la même empreinte SHA-256 `87079f4df75404c4679ec04f8e8aaf7119ca472ca45b8fae4b29e0c31ea47f80`. L’introduction a été passée dans la copie d’essai. Aucune modification du profil de production. Les 25 fichiers Luau modifiés ou créés ont compilé. Selene termine sans erreur ni avertissement. La reconversion des trois cycles donne exactement le module intégré.
+
+Deux types d’images sont identifiés dans la galerie. Les séquences d’accueil, de match rapide et des deux exercices proviennent de l’écran du jeu pendant les commandes. Les vues rapprochées utilisent les positions et poses enregistrées par les tests serveur dans une autre simulation locale, relues avec le modèle du jeu dans le stade en pause. Le ralenti de frappe utilise 26,5 % de la vitesse normale. L’avant du menu vient du dossier 2.87. Les deux séries d’accueil diffèrent. Onze vidéos, 4 245 images décodées, 23 photos et une galerie ont été contrôlées. L’export des extraits coupés a été refait à 30 images/s pour corriger une différence de comptage due aux horodatages. Les 35 fichiers du ZIP ont été comparés octet par octet au dossier livré.
+
+### Corps, appuis et commandes
+
+- **Construction.** Les hanches peuvent tourner indépendamment du torse. Le haut du short et l’entrejambe suivent le bassin. Les zones de flexion et les attaches de manche suivent leurs articulations. Les modèles et proportions modifiables sont conservés. Le jeu évalue des courbes et des articulations directement. Un compteur de pistes Animator à zéro est donc attendu. Le contrôle final a vérifié la présence des 22 os de bassin et leur animation dans le client. Sur 353 images de jeu, 18 ont tourné de plus d’un degré par rapport à la première pose.
+- **Foulées.** Scénario de 511 poses à 60 Hz, en ligne droite, avec paliers à 3,2, 12 et 19,5 studs/s, puis freinage. En sprint, l’amplitude maximale de rotation des hanches par rapport au torse passe de 0,03° à 21,18°, la flexion maximale du genou de 90,3° à 130,5°. L’écart maximal au raccord du genou est de 0,000016 stud. Le déplacement maximal entre deux images d’un même appui atteint 0,0028 stud en marche et en course, 0,000051 en sprint. En transition, le maximum passe de 0,0028 à 0,0083 stud. Ces valeurs mesurent les repères, sans garantie sur chaque sommet du vêtement.
+- **Saisie.** Touches virtuelles envoyées à Studio au cours d’un match rapide. Un observateur temporaire côté serveur a reçu 14 commandes de marche d’amplitude 0,235, 12 de course à 1, 15 de sprint et un arrêt. Simulation complémentaire des correspondances AZERTY et QWERTY, diagonale, réaffectation, priorité de Maj, conservation de la visée et amplitude analogique. Les tests de commandes PC et des appuis clavier, souris et manette ont aussi été exécutés.
+- **Raccords.** Le test d’interruption de frappe a échoué en A avec une rotation de 29,80° sur une image à 60 Hz. Le fichier diagnostic A relève ce dépassement sans l’arrêter. En B, la rotation est limitée pendant le retour et le maximum descend à 17,25°. La suite complète d’animation passe avec ses seuils à 20, 30 et 60 Hz, dont course, défense, chutes, passes, tirs et gardiens. Les 16 cas de gardien couvrent 710 poses.
+- **Tenues.** Le premier contrôle a interrogé H06 avant la fin du chargement. Après montage, 25 acteurs, 496 maillages et 406 liaisons validés. Contrôle géométrique de 10 281 échantillons de manches, 6 912 de taille et 1 440 de short, sans échec. Contrôles complémentaires des poignets, du vent, de l’équilibre et du visage.
+
+### Ballon et prises Soccer 05
+
+- **Fichiers.** 21 prises, 10 370 poses et 1 066 contrôles en miroir vérifiés. Ce contrôle porte sur les données. Il ne prouve pas une exécution de chaque prise en match libre. La marche et la course libre emploient trois boucles Quaternius complémentaires. Les conduites conservent le travail du haut du corps des prises 01 et 03 et le recul protégé la prise 02.
+- **Jongles.** Neuf séries à 30 Hz avec un pied fort, puis à 60 Hz avec l’autre, 142 contacts. En 2.87 la sonde a relevé les écarts sans bloquer sur les nouveaux seuils. En 2.88, l’écart angulaire maximal entre l’axe de tête et le ballon passe de 53,39° à 26,92°. L’écart latéral maximal à l’axe de la série passe de 0,461 à 0,191 stud. Dans le menu affiché, le déport mesuré pendant 555 images de ballon levé culmine à 0,282 diamètre. La sonde de repos initiale pouvait prendre comme origine un ballon encore roulant. Après correction elle attend à la fois le point de stationnement et les pieds au sol. Le retour sous la semelle a été observé à 1,48 s après le retour au sol. Passage dans les rubriques équipe et carrière, puis retour au match rapide.
+- **Frappes.** Le test 2.87 ne détectait aucune des trois prises de frappe sur les quatre coups francs. En B, les quatre coups francs avec mur de quatre joueurs, les penalties fort, placé et piqué, et le tir en pleine course ont tous atteint le bon repère source, puis libéré le ballon. Dans les huit cas, l’écart estimé entre l’avant du crampon et le ballon à l’impact reste sous 0,015 stud en valeur absolue. La sonde utilise trois anneaux de points du crampon. Elle ne mesure pas tous les triangles. Le déplacement maximal du crampon entre deux pas de simulation sur le penalty en force passe de 0,776 à 0,405 stud. Le test séparé des gestes compte 15 actions, dont des passes et une touche, sans décalage d’un pas entre le marqueur et le contact. Une frappe annulée ne part pas en retard.
+- **Jeu direct.** Lancement depuis Match rapide, coup d’envoi, commandes, interruption, reprise, retour au menu. Depuis Entraînement → Reprises, réalisation au clavier d’un coup franc et d’un penalty avec l’interface normale. Les huit variantes sont vérifiées dans les scénarios contrôlés. Le test de placement couvre 124 reprises, puis deux matrices de 780 et 1 600 placements sans superposition signalée. Les cinq essais de relance sur six mètres ont trouvé un coéquipier.
+- **Relecture.** Première tentative avec ballon immobile, écartée. Après une remise en jeu, 52 échantillons, 2 416 repères comparés et 54,08 studs entre les positions de ballon. Erreur maximale de position des repères nulle et écart d’axe inférieur à 0,000087. Test du transport des poses sur 960 poses. Deux sondes client lancées par erreur côté serveur ont été rejouées côté client. Les messages relevés dans la console provenaient des commandes de contrôle.
+
+### Coût et limites
+
+| Mesure locale | Médiane | 95e centile |
+|---|---:|---:|
+| 2.87, serveur, 22 poses, un passage de 390 mesures | 0,99 ms | 1,32 ms |
+| 2.88, serveur, 22 poses, quatre passages de 390 mesures | 1,22 à 1,36 ms | 1,53 à 2,03 ms |
+| 2.88, client, trois séries de 360 intervalles en match | 6,27 à 6,95 ms | 7,70 à 18,46 ms |
+
+Le calcul des corps est plus coûteux sur cette machine. Le pic client relevé est de 27,36 ms. Les séries courtes et l’activité de la machine ne permettent pas de garantir 60 images/s. Le mouvement des jambes et des bras reste contraint par les appuis et la durée des actions. Les prises sont découpées, adaptées et parfois inversées. Les coups francs réemploient des gestes enregistrés de tir et de penalty.
+
+Il reste à tester un match complet, les performances sur téléphone et PC moins puissant, une manette physique, les connexions distantes et la couverture de toutes les morphologies. Les gros plans ne remplacent pas cette validation.
+
 ## Face au défenseur · 2.87
 
-[Comparaison et vidéos](build/PLEIN-AXE-Captures/A-LIRE.html) · [Dossier d’envoi](build/PLEIN-AXE-Captures.zip) · [Résultats bruts](tests/results/studio-2.87.0.json) · [Correspondance des 21 mouvements](docs/SOCCER_05.md). Essais locaux Windows dans Roblox Studio, Play Solo. Base désigne 2.86. A, B et C correspondent aux trois passages de 2.87. La copie C et le fichier de jeu livré avaient la même empreinte SHA-256 avant les essais, `80ca56ea9ffe227dd35e72fdfa3569e21f10cc9b5ab9d754742bd7a28ebbcec4`. La copie de test a servi à passer l’introduction du premier lancement.
+[Comparaison et vidéos](build/QA287/Envoi/A-LIRE.html) · [Dossier d’envoi](build/QA287/PLEIN-AXE-Captures.zip) · [Résultats bruts](tests/results/studio-2.87.0.json) · [Correspondance des 21 mouvements](docs/SOCCER_05.md). Essais locaux Windows dans Roblox Studio, Play Solo. Base désigne 2.86. A, B et C correspondent aux trois passages de 2.87. La copie C et le fichier de jeu livré avaient la même empreinte SHA-256 avant les essais, `80ca56ea9ffe227dd35e72fdfa3569e21f10cc9b5ab9d754742bd7a28ebbcec4`. La copie de test a servi à passer l’introduction du premier lancement.
 
 ### Changements et observations
 

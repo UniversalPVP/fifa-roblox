@@ -13,10 +13,28 @@ local Motion = {}
 local actions = {
 	shoot = 9,
 	shot = 9,
+	clear = 9,
+	finesse = 11,
+	cross = 11,
+	lob = 11,
 	pass = 8,
 	throw = 7,
+	freeKickStraight = 9,
+	freeKickDrive = 10,
+	freeKickCurl = 11,
+	freeKickChip = 11,
 	penaltyDrive = 10,
 	penaltySideFoot = 11,
+	penaltyChip = 11,
+}
+local deadBall = {
+	freeKickStraight = true,
+	freeKickDrive = true,
+	freeKickCurl = true,
+	freeKickChip = true,
+	penaltyDrive = true,
+	penaltySideFoot = true,
+	penaltyChip = true,
 }
 
 local function smooth(x)
@@ -49,41 +67,30 @@ function Motion.sample(visual, style, age, motion, foot)
 	if t <= -before or t >= after then
 		return nil
 	end
-	local start = math.max(1, hit - before * (if id == 7 then 94 elseif id >= 10 then 72 else 84))
+	-- The heel reaches its highest point 9–12 frames before contact. On
+	-- an open-play shot we only have five ticks of preparation. Warp the
+	-- approach, then retain the original timing from the marker onward.
+	local shooting = id >= 9
+	local short = shooting and before < 0.175
+	local start = if short
+		then hit - 12
+		else math.max(1, hit - before * (if id == 7 then 94 elseif shooting then 63 else 84))
 	local frame = if t < 0
 		then hit + (hit - start) * t / before
-		else hit + math.min(length - hit, after * 66) * t / after
-	local entry = smooth((before + t) / math.min(0.135, before * 0.77))
-	local exit = smooth((after - t) / (after * 0.60))
+		else hit + math.min(length - hit, after * (if shooting then 60 else 66)) * t / after
+	local entry = smooth((before + t) / math.min(0.135, before * (if short then 0.60 else 0.77)))
+	local exit = smooth((after - t) / (after * (if shooting then 0.53 else 0.60)))
 	local cursor = Pack.at(id, (frame - 1) / 60, clip.side ~= 0 and clip.side ~= foot, old)
 	visual.soccerCapture = cursor
 	cursor.sign = if cursor.mirror then -1 else 1
 	cursor.weight = entry * exit
+	cursor.relative = t
+	cursor.foot = foot
+	cursor.setPiece = deadBall[style] == true
+	cursor.axis = motion.actionDirection
+	cursor.chip = style == "penaltyChip" or style == "freeKickChip" or style == "lob"
+	cursor.strength = if cursor.chip then 0.40 else 0.79 + 0.21 * (motion.kickPower or 1)
 	return cursor
-end
-
-local function direction(c, channel)
-	if channel == 1 then
-		return c.torso.RightVector * c.sign
-	end
-	if channel == 2 then
-		return c.torso.UpVector
-	end
-	if channel == 3 then
-		return c.up
-	end
-	if channel == 10 then
-		local left = clips[c.id].side * c.sign < 0
-		return if left then c.left else c.right
-	end
-	local left = (channel < 7) == (c.sign > 0)
-	if channel == 4 or channel == 7 then
-		return if left then c.lArm else c.rArm
-	end
-	if channel == 5 or channel == 8 then
-		return if left then c.lFore else c.rFore
-	end
-	return if left then c.lGrip else c.rGrip
 end
 
 local function orient(up, right)
@@ -96,18 +103,87 @@ local function orient(up, right)
 end
 
 function Motion.torso(c, basis, torso)
-	local rotation = basis.Rotation * orient(direction(c, 2), direction(c, 1) * c.sign)
-	-- Bending a single rigid shirt around its midpoint displaces both hips.
-	local weight = c.weight * (if c.id == 7 then 0.32 else 0.64)
+	local rotation = basis.Rotation * c.torso
+	local weight = c.weight * (if c.id == 7 then 0.32 elseif c.id == 8 then 0.64 else 0.65 + 0.23 * c.strength)
 	local blended = torso.Rotation:Lerp(rotation, weight)
 	local delta = (blended.UpVector - torso.UpVector) * -Pose.HipY
-	return CFrame.new(torso.Position + delta * 0.72) * blended
+	if c.id < 9 then
+		return CFrame.new(torso.Position + delta * 0.72) * blended
+	end
+	-- Transfer the load over the supporting boot, preserve the actor's
+	-- compression and rise. Forward motion belongs to the match simulation.
+	local load = smooth((c.relative + 0.21) / 0.14) * (1 - smooth((c.relative - 0.035) / 0.23))
+	local hip = torso.Position + torso.UpVector * Pose.HipY
+	local target = basis.Position.Y + math.clamp(c.hip.Y + 0.13, 1.68, 1.96)
+	local rise = (target - hip.Y) * weight * 0.80
+	local transfer = -basis.RightVector * (c.foot * load * weight * 0.082)
+	return CFrame.new(torso.Position + delta + Vector3.yAxis * rise + transfer) * blended
+end
+
+-- Convert an interrupted follow-through into a short angular release.
+-- A goal, a deflection or a lost ball may end the event between two poses.
+-- Only the rotation is eased around the same hip; the root never lags.
+function Motion.settle(visual, torso, take, state)
+	local current = take and take.id >= 9
+	if state.reset then
+		visual.lastStrike = nil
+	end
+	if current then
+		visual.lastStrike = state.time
+	end
+	local last = visual.lastStrike
+	if not last or state.time - last > 0.135 then
+		visual.lastStrike, visual.strikeRotation = nil, nil
+		return torso
+	end
+	local prev = visual.strikeRotation or (visual.frames[1] or torso).Rotation
+	local _,angle = prev:ToObjectSpace(torso.Rotation):ToAxisAngle()
+	local limit = math.rad(16 + math.min(4, state.elapsed * 75))
+	if angle > limit then
+		local step = prev:Lerp(torso.Rotation,limit/angle)
+		torso = step + torso.Position + (torso.UpVector-step.UpVector)*Pose.HipY
+	end
+	visual.strikeRotation = torso.Rotation
+	return torso
 end
 
 function Motion.head(c, basis, torso, head)
-	local desired = orient(basis:VectorToWorldSpace(direction(c, 3)), head.RightVector)
+	local up = basis:VectorToWorldSpace(c.up)
+	local right = head.RightVector
+	if c.id >= 9 then
+		-- The roll of the recorded head is independent of the shoulder line.
+		-- Lower the chin on the last step, then look back up along the flight.
+		local down = smooth((c.relative + 0.32) / 0.21) * (1 - smooth((c.relative - 0.015) / 0.16))
+		up = up:Lerp(Vector3.yAxis + basis.LookVector * (0.62 * down), 0.56)
+		right = basis.RightVector
+	end
+	local desired = orient(up, right)
 	local pivot = torso * CFrame.new(0, 0.64, 0)
-	return CFrame.new(pivot.Position) * head.Rotation:Lerp(desired, c.weight * 0.32) * Pose.HeadOffset
+	local weight = c.weight * (if c.id >= 9 then 0.64 else 0.32)
+	return CFrame.new(pivot.Position) * head.Rotation:Lerp(desired, weight) * Pose.HeadOffset
+end
+
+local ankleOffset = Vector3.new(0, 0.13, 0.14)
+
+-- The source toe marker sits below the ankle even in neutral stance. Use
+-- that rest pitch, and resolve yaw from the visible horizontal component.
+-- Without this correction the boots pivot through 180° on heel recovery.
+local function orientation(c, side)
+	local toe = if side < 0 then c.leftToe else c.rightToe
+	local tilt = math.clamp(math.asin(math.clamp(toe.Y, -1, 1)) + 0.39, -0.75, 0.81)
+	local turn = math.atan2(-toe.X * side, math.max(0.38, -toe.Z))
+	return tilt, math.clamp(turn, -0.58, 0.43)
+end
+
+function Motion.boot(c, basis, side, tilt, toe, contact)
+	if c.id < 9 or c.weight <= 0 then
+		return tilt, toe, nil
+	end
+	local pitch, turn = orientation(c, side)
+	local w = c.weight * c.strength * (1 - contact)
+	local thigh = if side < 0 then c.leftKnee else c.rightKnee
+	local pole = basis:VectorToWorldSpace(thigh) * (c.weight * 0.80)
+	return tilt + (pitch - tilt) * w, toe + (turn - toe) * w, pole
 end
 
 function Motion.shoe(c, basis, torso, side, shoe, contact)
@@ -115,10 +191,69 @@ function Motion.shoe(c, basis, torso, side, shoe, contact)
 		return shoe
 	end
 	local hip = torso * Vector3.new(side * Pose.HipX, Pose.HipY, 0)
-	local ankle = hip + basis:VectorToWorldSpace(direction(c, 10))
-	local wanted = ankle - basis:VectorToWorldSpace(Vector3.new(0, 0.13, 0.14))
-	-- Keep the ball-facing toe and planted support under the gameplay solver.
-	return shoe:Lerp(wanted, c.weight * (1 - contact) * (if c.id == 8 then 0.56 else 0.76))
+	local ankle = hip + basis:VectorToWorldSpace(if side < 0 then c.left else c.right)
+	if c.id == 8 then
+		return shoe:Lerp(ankle - basis:VectorToWorldSpace(ankleOffset), c.weight * (1 - contact) * 0.56)
+	end
+	local tilt, toe = orientation(c, side)
+	local wanted = ankle - (basis * CFrame.Angles(tilt, side * toe, 0)):VectorToWorldSpace(ankleOffset)
+	-- The contact solve follows this one. Applying (1-contact) here too
+	-- hid most of the backswing before the strike had even begun.
+	return shoe:Lerp(wanted, c.weight * c.strength * 0.94)
+end
+
+-- Only for dead balls. At a penalty or a free kick the last step has a
+-- known target independent of the current stride. Bring the support foot
+-- through from the captured run-up and pin its sole next to the ball.
+function Motion.support(c, basis, torso, side, shoe, position, scale, ball, foot)
+	if not ball then
+		return shoe
+	end
+	local axis = c.axis
+	local aim = if axis then Vector3.new(axis.X, 0, axis.Z) else Vector3.zero
+	aim = if aim.Magnitude > 0.1 then aim.Unit else basis.LookVector
+	local across = Vector3.new(-aim.Z, 0, aim.X)
+	local hip = torso * Vector3.new(side * Pose.HipX, Pose.HipY, 0)
+	local ankle = hip + basis:VectorToWorldSpace(if side < 0 then c.left else c.right)
+	local swing = ankle - basis:VectorToWorldSpace(ankleOffset)
+	local point = (ball - position) / scale - aim * 0.58 + across * (side * 0.54)
+	local target = position + Vector3.new(point.X, Pose.BootHeight, point.Z)
+	local lead = smooth((c.relative + 0.26) / 0.18)
+	local release = smooth((c.relative - 0.085) / 0.125)
+	local plant = lead * (1 - release) * (1 - smooth((point.Magnitude - 1.12) / 0.62))
+	local flight = shoe:Lerp(swing, c.weight * 0.84 * (1 - release))
+	if plant > 0 then
+		foot.tilt *= 1 - plant
+		foot.facing = (foot.facing or basis.Rotation):Lerp(CFrame.lookAt(Vector3.zero, aim), plant)
+	end
+	return flight:Lerp(target, plant)
+end
+
+-- A ball can reach the net during the follow-through. The celebration
+-- then replaces the strike in the same tick. Recover from the last solved
+-- boot in actor space, never from a stale world-space ball target.
+function Motion.release(foot, take, preferred, time, position, shoe, reset, contact)
+	if reset or take or contact > 0.02 then
+		foot.strikeExit = nil
+		foot.strikeAt = if take
+				and take.id >= 9
+				and take.relative >= 0
+				and take.weight > 0.06
+				and preferred
+			then time
+			else nil
+		return shoe
+	end
+	if not foot.strikeAt then
+		return shoe
+	end
+	local elapsed = time - foot.strikeAt
+	if elapsed >= 0.115 or elapsed < 0 or not foot.lastOffset then
+		foot.strikeExit, foot.strikeAt = nil, nil
+		return shoe
+	end
+	foot.strikeExit = foot.strikeExit or foot.lastOffset
+	return (position + foot.strikeExit):Lerp(shoe, smooth(elapsed / 0.115))
 end
 
 local function tracked(frame, goal, weight, pole)
@@ -148,10 +283,10 @@ local function limited(previous, goal, step)
 end
 
 function Motion.arm(c, basis, side, upper, lower, hand, previousUpper, previousLower, dt)
-	local channel = if side * c.sign < 0 then 4 else 7
-	local first = basis:VectorToWorldSpace(direction(c, channel))
-	local second = basis:VectorToWorldSpace(direction(c, channel + 1))
-	local last = basis:VectorToWorldSpace(direction(c, channel + 2))
+	-- Pack.at has already mirrored and exchanged the left and right limbs.
+	local first = basis:VectorToWorldSpace(if side < 0 then c.lArm else c.rArm)
+	local second = basis:VectorToWorldSpace(if side < 0 then c.lFore else c.rFore)
+	local last = basis:VectorToWorldSpace(if side < 0 then c.lGrip else c.rGrip)
 	local w = c.weight * (if c.id == 7 then 0.76 else 0.88)
 	local shoulder = upper.Position + upper.UpVector * (Pose.UpperArm * 0.5)
 	local humerus = tracked(upper, first, w, basis.LookVector * side)

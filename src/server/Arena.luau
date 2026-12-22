@@ -621,28 +621,36 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 	if take then
 		torso = SoccerMotion.torso(take, basis, torso)
 	end
+	if take or visual.lastStrike then
+		torso = SoccerMotion.settle(visual, torso, take, locomotion)
+	end
+	local pelvis = if strideSample and strideSample.loop then Stride.pelvis(strideSample, basis, torso) else torso
 	local pivot = locomotion.pivotFoot
 	local shift = Vector3.zero
 	if pivot then
 		local foot = visual.feet[pivot]
 		local side = if pivot == 1 then -1 else 1
-		shift = AthletePose.supportShift(torso, foot.facing, side, foot.target + UP * SHOE_HEIGHT)
+		shift = AthletePose.supportShift(pelvis, foot.facing, side, foot.target + UP * SHOE_HEIGHT)
 	end
-	torso += Locomotion.shift(locomotion, shift)
+	local drift = Locomotion.shift(locomotion, shift)
+	torso += drift
+	pelvis += drift
 	local neededDrop = 0
 	for index = 1, 2 do
 		local side = if index == 1 then -1 else 1
 		local foot = visual.feet[index]
 		local kicking = side == gestureFoot and gesture.support > 0.22
 		if foot.planted ~= false and foot.lift < 0.015 and not kicking and brace < 0.91 then
-			local drop = AthletePose.supportDrop(torso, foot.facing, side, foot.target + UP * SHOE_HEIGHT)
+			local drop = AthletePose.supportDrop(pelvis, foot.facing, side, foot.target + UP * SHOE_HEIGHT)
 			neededDrop = math.max(neededDrop, drop)
 		elseif not kicking and brace < 0.85 and foot.lift < 0.14 and foot.phase and foot.phase > 0.83 then
-			local load = AthletePose.supportDrop(torso, foot.facing, side, foot.target + UP * SHOE_HEIGHT)
+			local load = AthletePose.supportDrop(pelvis, foot.facing, side, foot.target + UP * SHOE_HEIGHT)
 			neededDrop = math.max(neededDrop, math.min(0.23, load) * smoothStep((foot.phase - 0.83) / 0.16))
 		end
 	end
-	torso -= UP * Locomotion.drop(locomotion, neededDrop)
+	local hipDrop = UP * Locomotion.drop(locomotion, neededDrop)
+	torso -= hipDrop
+	pelvis -= hipDrop
 	if gloveBall then
 		local side = if diving or action == "keeperThrow" then gestureFoot else 0
 		local shoulder = torso * Vector3.new(side * AthletePose.ShoulderX, AthletePose.ShoulderY, -0.015)
@@ -695,7 +703,10 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 		visual.frames[15] = SoccerMotion.head(take, basis, torso, visual.frames[15])
 	elseif strideSample or stop then
 		visual.frames[15] = Pack.head(strideSample or stop, basis, torso, visual.frames[15],
-			(if stop then strength else strideSample.weight) * 0.35)
+			(if stop then strength * 0.35 else strideSample.weight * (if strideSample.loop then 0.88 else 0.35)))
+	end
+	if not (strideSample and strideSample.loop) then
+		pelvis = torso
 	end
 	local footfall
 	for index = 1, 2 do
@@ -731,12 +742,18 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 		end
 		if strideSample then
 			local release = math.sin(math.pi * math.clamp((foot.phase - locomotion.support) / (1 - locomotion.support), 0, 1))
-			shoe = Stride.swing(strideSample, side, basis, torso, shoe, foot, release * strideSample.weight * 0.68 * (1 - tap))
+			if strideSample.loop then
+				shoe = Stride.step(strideSample, side, basis, pelvis, shoe, foot, locomotion, tap)
+			else
+				shoe = Stride.swing(strideSample, side, basis, torso, shoe, foot, release * strideSample.weight * 0.68 * (1 - tap))
+			end
 		elseif stop and (diving or action == "saveJump") then
 			shoe = Stride.swing(stop, side, basis, torso, shoe, foot, strength * 0.35)
 		end
 		if preferred and take then
 			shoe = SoccerMotion.shoe(take, basis, torso, side, shoe, contact)
+		elseif take and take.setPiece then
+			shoe = SoccerMotion.support(take, basis, torso, side, shoe, position, scale, motion.ballPosition, foot)
 		end
 		if preferred and motion and motion.ballPosition and contact > 0 then
 			-- After release, the contact is a historical point in world space.
@@ -789,6 +806,7 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 		-- Keep the swing continuous when a running gait is interrupted mid-step.
 		-- Release the previous swing relative to the hips, never slow the root or
 		-- miss an actual impact. A load-bearing sole stays in world space.
+		shoe = SoccerMotion.release(foot, take, preferred, time, position, shoe, locomotion.reset, math.max(tap, contact))
 		local reaching = math.max(tap, if preferred then strike else 0)
 		local peakContact = math.max(if preferred then contact else 0, tap)
 		local localBoot = shoe - position
@@ -837,15 +855,15 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 			then gesture.brace * (if style == "through" then 0.13 else 0.31)
 			else 0
 		local toe = -0.09 + instep + tap * (if receiving then 0.22 else 0.055)
+		local tilt = foot.tilt * (1 - math.max(tap, gesture.brace)) + ankle
+		local kneeGuide
+		if preferred and take then
+			tilt, toe, kneeGuide = SoccerMotion.boot(take, basis, side, tilt, toe, contact)
+		elseif strideSample and strideSample.loop then
+			tilt, toe, kneeGuide = Stride.boot(strideSample, basis, side, tilt, toe, foot, tap)
+		end
 		visual.frames[index + 3], visual.frames[index + 6], visual.frames[index + 8] = AthletePose.leg(
-			torso,
-			basis,
-			side,
-			shoe,
-			foot.tilt * (1 - math.max(tap, gesture.brace)) + ankle,
-			toe,
-			foot.facing,
-			body
+			pelvis, basis, side, shoe, tilt, toe, foot.facing, body, kneeGuide
 		)
 		local elbowFlex = math.clamp(
 			0.22
@@ -1017,7 +1035,7 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 	if not (motion and motion.stream) then
 		FootballerSkeleton.move(visual)
 	end
-	local preparingStrike = (action == "shoot" or action == "pass" or action == "keeperPunt")
+	local preparingStrike = (action == "shoot" or action == "pass" or action == "keeperPunt" or (take and take.setPiece))
 		and motion
 		and motion.contactTime
 		and (actionTime or 0) + 0.00001 < motion.contactTime

@@ -6,6 +6,7 @@ local KeepUps = {}
 local v = Vector3.new
 local scoopAt, releaseAt = 0.65, 1.12
 local settle = 1.18
+local restYaw, tapYaw = -0.09, 0.055
 -- Signed source frames at rising toe contacts, 60 Hz. Negative is left.
 -- The takes include resets, walks to retrieve the ball and false starts.
 -- Keep each uninterrupted run together, including changes of support.
@@ -48,13 +49,18 @@ local function boot(sample, side)
 	local toe = if side < 0 then sample.leftToe else sample.rightToe
 	local height = math.clamp((ankle.Y - planted.Y) * 0.85 + 0.035, 0.032, 1.12)
 	local pitch = math.clamp((toe.Y + 0.32) * 0.55, -0.15, 0.30) * smooth(height / 0.15)
-	local lateral = math.clamp(side * ankle.X * 0.76 + 0.265, 0.045, 0.64)
-	local reach = math.clamp(-ankle.Z * 0.85 + 0.11, 0.09, 1.31)
+	-- The captured ankle is relative to its own hip. In the fixed menu
+	-- stance the pelvis already shifts towards the other foot. Let the
+	-- instep converge under the ball and open it back up on the way down.
+	local swing = smooth((height - 0.025) / 0.17)
+	local lane = 0.128 + 0.048 * math.tanh(4 * side * ankle.X)
+	local lateral = 0.30 + (lane - 0.30) * swing
+	local reach = math.clamp(-ankle.Z * 0.78 + 0.13, 0.09, 1.07)
 	return v(side * lateral, Pose.BootHeight + height, -reach), pitch
 end
 
 local function instep(point, pitch, side, radius)
-	local rotation = CFrame.Angles(pitch, -0.09 * side, 0)
+	local rotation = CFrame.Angles(pitch, tapYaw * side, 0)
 	return point + rotation * v(0, 0.068 + radius, -0.201)
 end
 
@@ -92,7 +98,7 @@ local function rollOntoBoot(u, contact, radius)
 	local shoe = pivot:Lerp(contact.point, s)
 	local angle = math.pi * 0.5 * s
 	local toe = v(0, radius - Pose.BootHeight, -0.321):Lerp(v(0, 0.068, -0.201), s)
-	local turn = CFrame.Angles(contact.pitch * s, -0.09 * contact.side * s, 0)
+	local turn = CFrame.Angles(contact.pitch * s, tapYaw * contact.side * s, 0)
 	return shoe, contact.pitch * s, shoe + turn * (toe + v(0, math.sin(angle), -math.cos(angle)) * radius)
 end
 
@@ -103,6 +109,7 @@ function KeepUps.sample(t, radius, lead, index, output)
 	local endTime = finish(hits)
 	local sign = lead * math.sign(hits[1])
 	local side, load, pitch, rollAngle = lead, 0, 0, 0
+	local yaw = tapYaw
 	local ball = v(lead * 0.38, radius, -0.76)
 	local shoe = KeepUps.stance(lead)
 	local frame = first + (t - releaseAt) * 60
@@ -113,11 +120,14 @@ function KeepUps.sample(t, radius, lead, index, output)
 	if t < scoopAt then
 		local u = smooth((t - 0.15) / (scoopAt - 0.15))
 		shoe = shoe:Lerp(approach(lead, radius), u) + Vector3.yAxis * (math.sin(math.pi * u) * 0.09)
+		yaw = restYaw * (1 - u)
 		load = -lead * u
 	else
 		local contacts = endpoints(routine, sign, radius)
 		if t < releaseAt then
-			shoe, pitch, ball = rollOntoBoot((t - scoopAt) / (releaseAt - scoopAt), contacts[1], radius)
+			local u = (t - scoopAt) / (releaseAt - scoopAt)
+			shoe, pitch, ball = rollOntoBoot(u, contacts[1], radius)
+			yaw = tapYaw * smooth(u)
 			load = -lead
 		elseif t < endTime then
 			for i = 1, #hits - 1 do
@@ -130,10 +140,12 @@ function KeepUps.sample(t, radius, lead, index, output)
 					side = if u < 0.5 then from.side else to.side
 					shoe, pitch = boot(sample, side)
 					if from.side ~= to.side then
-						-- Both feet share a short planted phase as the hips cross.
-						local swing = smooth((math.abs(u - 0.5) - 0.01) / 0.425)
+						-- Land with the support foot's angle. A grounded boot
+						-- must not swivel when the other foot plays the ball.
+						local swing = smooth(math.abs(2 * u - 1))
 						shoe = KeepUps.stance(side):Lerp(shoe, swing)
 						pitch *= swing
+						yaw = restYaw + (tapYaw - restYaw) * swing
 					end
 					local seconds = (b - a) / 60
 					local arc = 9.5 * seconds * seconds * u * (1 - u)
@@ -147,6 +159,7 @@ function KeepUps.sample(t, radius, lead, index, output)
 			side = landing.side
 			shoe, pitch, ball = rollOntoBoot(1 - down / 0.50, landing, radius)
 			local recover = smooth((down - 0.50) / 0.62)
+			yaw = tapYaw * smooth(1 - down / 0.50) + restYaw * recover
 			if side ~= lead then
 				-- The instep carries the ball inward before it touches the turf.
 				-- Carry velocity at release equals the initial rolling velocity.
@@ -173,7 +186,9 @@ function KeepUps.sample(t, radius, lead, index, output)
 		weight,
 		if side < 0 then pitch else 0,
 		if side > 0 then pitch else 0,
-		rollAngle
+		rollAngle,
+		if side < 0 then yaw else restYaw,
+		if side > 0 then yaw else restYaw
 end
 
 return KeepUps

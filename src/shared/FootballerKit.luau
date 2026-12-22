@@ -205,6 +205,7 @@ local function jersey(g, waist, style, armEase, gear)
 		local name = if side > 0 then "Droite" else "Gauche"
 		local pivot = v(side * Pose.ShoulderX, Pose.ShoulderY, -0.015)
 		g:axis(name, pivot)
+		g:axis(name .. "Flex", pivot)
 		local lo = if side > 0 then 5 else 21
 		local seam = {}
 		for j = lo, lo + 5 do
@@ -237,16 +238,16 @@ local function jersey(g, waist, style, armEase, gear)
 				local t = (if side == 1 then math.pi * 1.25 else math.pi * 0.25) - a
 				local x, z = math.cos(t), math.sin(t)
 				local cap = math.max(0, x * side)
-				local ease = cap * (1 - r[1]) * 0.019
+				local ease = cap * (1 - r[1]) * 0.012
 				local gathering = math.sin(5 * t + 19 * r[5]) * (if r[5] < 0.32 then 0.005 else 0.0015)
 				local taper = 1
 					- math.clamp((r[5] - 0.11) / 0.20, 0, 1)
 						* (if gear.fit == 3 then 0.041 elseif gear.fit == 2 then 0.081 else 0.065)
-				local size = armEase * taper * (0.982 + 0.038 * math.exp(-((r[5] - 0.151) / 0.103) ^ 2))
+				local size = armEase * taper * (0.964 + 0.038 * math.exp(-((r[5] - 0.151) / 0.103) ^ 2))
 				local p = pivot
 					+ v(
 						(r[3] + gathering) * x * size,
-						-r[5] * length + x * side * (if r[1] < 1 then 0.101 else 0.008),
+						-r[5] * length + x * side * (if r[1] < 1 then 0.082 else 0.008),
 						z * (r[4] + gathering) * size - 0.007 * r[1]
 					)
 				local q = g.points[first[j + 1]].p:Lerp(p, r[1]) + v(side * ease, -ease * 0.24, 0)
@@ -262,6 +263,8 @@ local function jersey(g, waist, style, armEase, gear)
 end
 
 local function shorts(g, cutIndex)
+	-- The belt and gusset follow the hip line. Hems follow the femurs.
+	g:axis("Bassin", v(0, Pose.HipY, 0))
 	local extension = shortExtension(cutIndex)
 	g.project = function(p, chart)
 		if chart == "leftLeg" or chart == "rightLeg" then
@@ -293,7 +296,7 @@ local function shorts(g, cutIndex)
 			local x, z = math.sin(a), -math.cos(a)
 			local side = if x < 0 then "Gauche" else "Droite"
 			-- The belt stays on the pelvis. Blend to a thigh only below the belt.
-			local w = math.min(1, math.abs(x) * 2) * math.max(0, (k - 3) * 0.23)
+			local w = math.min(1, math.abs(x) * 2) * math.max(0, (k - 3) * 0.27)
 			local y = row[1] + (if k == 5 then 0.039 * (1 - math.abs(x)) ^ 4 else 0)
 			return v(
 				row[2] * signed(x, 0.84),
@@ -305,8 +308,8 @@ local function shorts(g, cutIndex)
 						* math.exp(-((row[1] + 0.756) / 0.107) ^ 2 - ((math.abs(x) - 0.47) / 0.46) ^ 2)
 			),
 				if k == 2 then 0.78 else 0.97,
-				side,
-				w
+				if k <= 3 then "Bassin" else side,
+				if k <= 3 then k * 0.26 else w
 		end)
 		if prev then
 			g:sew(ring, prev, 5)
@@ -318,12 +321,13 @@ local function shorts(g, cutIndex)
 	local bridge = {}
 	for i = 1, 5 do
 		local t = i / 6
-		bridge[i] = g:point(v(0, -0.8 - 0.092 * math.sin(t * math.pi), 0.253 - 0.486 * t), 0.69)
+		bridge[i] = g:point(v(0, -0.8 - 0.092 * math.sin(t * math.pi), 0.253 - 0.486 * t), 0.69, "Bassin", 0.87)
 	end
 	for _, s in { -1, 1 } do
 		local name = if s > 0 then "Droite" else "Gauche"
 		local pivot = v(Pose.HipX * s, Pose.HipY, 0)
 		g:axis(name, pivot)
+		g:axis(name .. "Flex", pivot)
 		local seam = {}
 		for j = 0, 16 do
 			table.insert(seam, prev[(j + (if s > 0 then 0 else 16)) % 32 + 1])
@@ -474,7 +478,7 @@ function Kit.torso(model, driver, actor, shortColor, width, arms, legs, head)
 	top:SetAttribute("WovenDetail", true)
 	Tailor.fit(model, driver, "short/" .. gear.shorts, "Short à empiècements", function(g)
 		shorts(g, gear.shorts)
-	end, shortColor, Enum.Material.Fabric, width, "shorts", { Gauche = legs[1], Droite = legs[2] })
+	end, shortColor, Enum.Material.Fabric, width, "shorts", { Gauche = legs[1], Droite = legs[2], Bassin = driver })
 	Print.apply(top, actor.color, actor.accent)
 end
 -- Y is measured from the elbow or patella. Section weights span the
@@ -574,13 +578,14 @@ local function legShape(g, delta, low, side, ratio, match, short)
 		local rectus = math.exp(-((h - 0.267) / 0.159) ^ 2) * front ^ 8
 		local ham = math.exp(-((h - 0.257) / 0.14) ^ 2) * math.max(z, 0) ^ 3
 		local pit = math.exp(-((h - 0.026) / 0.063) ^ 2) * math.max(z, 0) ^ 3
-		local relief = 0.013 * outer + 0.016 * inner + 0.012 * rectus + 0.013 * ham - 0.009 * pit
+		local relief = 0.013 * outer + 0.016 * inner + 0.015 * rectus + 0.016 * ham - 0.009 * pit
 		local taper = 1 + (ratio - 1) * math.clamp((-h - 0.043) / 0.138, 0, 1)
 		local shin = math.exp(-((h + 0.303) / 0.121) ^ 2)
+		local ridge = math.exp(-((h + 0.169) / 0.115) ^ 2)
 		local leg = v(
-			((r[2] + relief) * x + side * (0.009 * outer - 0.004 * inner - 0.006 * shin)) * taper,
+			((r[2] + relief) * x + side * (0.011 * outer - 0.007 * inner - 0.007 * shin + 0.005 * ridge)) * taper,
 			y + h + delta * math.clamp((h - 0.179) / 0.23, 0, 1),
-			((r[3] + relief) * z - 0.018 * patella - 0.008 * tendon + 0.009 + 0.016 * shin - 0.008 * rectus)
+			((r[3] + relief) * z - 0.021 * patella - 0.011 * tendon + 0.006 + 0.020 * shin - 0.008 * rectus)
 				* (1 + 0.79 * (taper - 1))
 		)
 		local tucked = inset(Pose.UpperLeg + delta - (leg.Y - y), opening)

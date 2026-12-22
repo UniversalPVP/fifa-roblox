@@ -47,8 +47,29 @@ end
 
 function Idle:rest()
 	self.lastAction, self.action, self.elapsed = self.action or self.lastAction, nil, 0
+	self.watchPitch, self.watchYaw = nil, nil
 	self.wait = self.random:NextNumber(1.3, 2.9)
 	self.previousWeight, self.weight, self.transferAt = 0, 0, self.time
+end
+
+-- Reconstruct the neck around its socket after the recorded torso has been
+-- fitted. The performer has no ball track and sometimes looks away. The eyes
+-- take the final few degrees and follow each tap faster than the neck does.
+local function watchBall(idle, torso, head, ball, weight, dt)
+	local socket = torso * v(0, 0.64, 0)
+	local to = ball - socket
+	local pitch = math.atan2(to.Y, math.sqrt(to.X * to.X + to.Z * to.Z))
+	local yaw = -math.atan2(to.X, math.max(0.25, -to.Z) + 0.22)
+	local chest = math.asin(math.clamp(torso.LookVector.Y, -1, 1))
+	pitch = math.clamp(pitch * 0.78, math.max(-0.96, chest - 0.78), 0.10)
+	yaw = math.clamp(yaw, -0.46, 0.46)
+	local alpha = if dt > 0 then 1 - math.exp(-dt * 14) else 1
+	local oldPitch, oldYaw = idle.watchPitch or pitch, idle.watchYaw or yaw
+	idle.watchPitch = oldPitch + (pitch - oldPitch) * alpha
+	idle.watchYaw = oldYaw + (yaw - oldYaw) * alpha
+	local roll = math.clamp(head.RightVector.Y * 0.38, -0.08, 0.08)
+	local follow = CFrame.fromOrientation(idle.watchPitch, idle.watchYaw, roll)
+	return CFrame.new(socket) * head.Rotation:Lerp(follow, weight) * Pose.HeadOffset
 end
 
 local function draw(random, bag, previous)
@@ -159,20 +180,24 @@ function Idle:pose(rig, facing, dt, still, ball, partner, attention, speaking, n
 		left += Vector3.yAxis * lift
 		right += Vector3.yAxis * lift
 	end
-	local tracking, ballHeight, ballSide = 0, 0, 0
+	local tracking, attentionBall, ballPoint = 0, 0, nil
 	local capture, strength, leftPitch, rightPitch
+	local leftYaw, rightYaw
 	local cover, lead = 0, rig.preferredLeg or 1
 	if ball then
 		local clock = if action == "KeepUps" then t - settleTime else -settleTime
 		local radius = ball.Size.Y * 0.5 / rig.scale
 		local p, spin, load, roll
 		local length = KeepUps.durationFor(self.routine)
-		left, right, p, spin, load, capture, strength, leftPitch, rightPitch, roll =
+		left, right, p, spin, load, capture, strength, leftPitch, rightPitch, roll, leftYaw, rightYaw =
 			KeepUps.sample(math.clamp(clock, 0, length), radius, lead, self.routine, self.juggling)
 		if capture then
 			self.juggling = capture
 		end
 		tracking = window(clock, 0, 0.65, length - 0.48, length)
+		-- Look down before lifting the sole. Follow the rolling ball until
+		-- it is stopped and the boot has come back onto it.
+		attentionBall = window(clock, -settleTime + 0.04, -0.31, length + 0.38, length + settleTime)
 		cover = 1 - window(clock, -settleTime, -0.36, length + 0.24, length + settleTime)
 		if cover > 0 then
 			-- Lift vertically above the leather before bringing the toe forward.
@@ -192,7 +217,7 @@ function Idle:pose(rig, facing, dt, still, ball, partner, attention, speaking, n
 			shift = shift * (1 - 0.88 * cover) - lead * 0.87 * cover
 		end
 		shift = shift * (1 - tracking) + load * tracking
-		ballHeight, ballSide = p.Y, p.X
+		ballPoint = p
 		if action == "KeepUps" or self.parkedRig ~= rig or self.parkedAt ~= facing then
 			ball.CFrame = facing
 				* CFrame.new(p * rig.scale)
@@ -218,7 +243,7 @@ function Idle:pose(rig, facing, dt, still, ball, partner, attention, speaking, n
 		-shirt * 0.035
 	) * CFrame.Angles(
 		-0.037 + (if body then body.lean else 0) + breath * 0.022 - shirt * 0.10 - tracking * 0.08 - bend * 0.11,
-		turn * 0.37 + shift * 0.054 + side * (look * 0.12 + stretch * 0.15) - cover * 0.20,
+		turn * 0.37 + shift * 0.054 + side * (look * 0.12 + stretch * 0.15) - cover * 0.10,
 		-shift * 0.046 + side * stretch * 0.075
 	)
 	if capture then
@@ -228,12 +253,15 @@ function Idle:pose(rig, facing, dt, still, ball, partner, attention, speaking, n
 		-- Let the support correction reach zero with a flat tangent
 		-- while both boots are grounded.
 		local weight = shift * shift
-		local lateral = math.clamp(shift * (0.35 - Pose.HipX) - support.X * weight, -0.31, 0.31)
-		local height = math.clamp(capture.hip.Y + 0.81, 2.34, 2.66)
-		local forward = -0.125 * math.tanh(5 * support.Z) * weight
+		local lateral = shift * (0.35 - Pose.HipX) - 0.048 * math.tanh(4 * support.X) * weight
+		local height = math.clamp(capture.hip.Y + 0.79, 2.36, 2.62)
+		local forward = -0.056 * math.tanh(5 * support.Z) * weight
 		local target = v(lateral, height, forward)
 		torso += (target - torso.Position) * strength
-		torso = Pack.chest(capture, CFrame.identity, torso, strength)
+		-- Keep the measured shoulder turn and weight transfer. Bias the
+		-- thorax forward over the work area instead of bending only the neck.
+		local incline = -0.14 - capture.torso.LookVector.Y * 0.58
+		torso = Pack.chest(capture, CFrame.Angles(incline, 0, 0), torso, strength)
 	end
 	-- Lower the pelvis before the two-bone solver reaches its limit, so planted boots stay still.
 	local drop = math.max(
@@ -251,7 +279,6 @@ function Idle:pose(rig, facing, dt, still, ball, partner, attention, speaking, n
 	local neck = CFrame.Angles(
 		0.030
 			- shirt * 0.34
-			- tracking * (0.50 - 0.16 * ballHeight)
 			- agree * 0.15
 			+ breath * 0.012
 			- 0.032 * scan * scan
@@ -260,13 +287,17 @@ function Idle:pose(rig, facing, dt, still, ball, partner, attention, speaking, n
 			+ (0.094 - cover * 0.048) * scan
 			+ side * look * 0.41
 			- shift * 0.075
-			- tracking * ballSide * 0.22
-			+ cover * 0.325,
+			+ cover * 0.078,
 		side * stretch * 0.12 + shift * 0.028
 	)
 	local head = torso * CFrame.new(0, 0.64, 0) * neck * Pose.HeadOffset
 	if capture then
 		head = Pack.head(capture, CFrame.identity, torso, head, strength * 0.53)
+	end
+	if ballPoint and attentionBall > 0 then
+		head = watchBall(self, torso, head, ballPoint, attentionBall, dt)
+	else
+		self.watchPitch, self.watchYaw = nil, nil
 	end
 	rig.head.CFrame = world(head)
 	for i, sign in { -1, 1 } do
@@ -319,8 +350,9 @@ function Idle:pose(rig, facing, dt, still, ball, partner, attention, speaking, n
 		rig.arms[i].CFrame, rig.forearms[i].CFrame, rig.hands[i].CFrame = world(upper), world(lower), world(palm)
 		local heel = if sign == -side then settle * 0.075 * (1 - cover) else 0
 		heel += (if sign < 0 then leftPitch else rightPitch) or 0
+		local toeAngle = (if sign < 0 then leftYaw else rightYaw) or -0.09
 		local thigh, shin, boot =
-			Pose.leg(torso, CFrame.identity, sign, if sign == -1 then left else right, heel, -0.09, nil, body)
+			Pose.leg(torso, CFrame.identity, sign, if sign == -1 then left else right, heel, toeAngle, nil, body)
 		rig.legs[i].CFrame, rig.shins[i].CFrame, rig.boots[i].CFrame = world(thigh), world(shin), world(boot)
 	end
 	for _, link in rig.displayDetails do
@@ -340,11 +372,11 @@ function Idle:pose(rig, facing, dt, still, ball, partner, attention, speaking, n
 		end
 	end
 	Skeleton.update(rig.model)
-	local relaxed = (ball and cover > 0.55 and look < 0.45)
+	local relaxed = (ball and cover > 0.55 and look < 0.45 and attentionBall <= 0.1)
 		or (self.role == "Gallery" and social == 0)
 		or (self.role == "Locker" and not rig.previewMotion)
 	Face.expression(rig.head, if social > 0.45 then "satisfied" elseif relaxed then "portrait" else "focus")
-	local target = if social > 0.15 then partner elseif tracking > 0.15 and ball then ball.Position else nil
+	local target = if social > 0.15 then partner elseif attentionBall > 0.1 and ball then ball.Position else nil
 	if relaxed and workspace.CurrentCamera and shirt < 0.15 and look < 0.15 and stretch < 0.15 then
 		target = workspace.CurrentCamera.CFrame.Position
 	end

@@ -41,24 +41,32 @@ local jogStart = jogger.Root.Position
 local jogDistance = 0
 local left, right = hero["Crampon gauche"], hero["Crampon droit"]
 local radius = ball.Size.Y * 0.5
--- The ball can still be on the ground while one boot is already
--- scooping it. Only record a reference when BOTH boots are at rest.
 local scene = require(player.PlayerScripts.PleinAxeClient.MenuVenue)
 local keepUps = require(player.PlayerScripts.PleinAxeClient.MenuKeepUps)
-local ground = scene.origin + scene.playerPosition
-local pose = CFrame.lookAt(ground, ground + Vector3.new(0.45, 0, -1))
+local pose = scene.playerPose
 local scale = hero:GetAttribute("RigScale")
 local homeL, homeR = pose * (keepUps.stance(-1) * scale), pose * (keepUps.stance(1) * scale)
+local preferred = if hero:GetAttribute("PreferredFoot") == "G"
+		or hero:GetAttribute("PreferredFoot") == "Left"
+	then "G"
+	else "D"
+local coverFoot = if preferred == "G" then left else right
+local homeBall = pose * Vector3.new((if preferred == "G" then -0.38 else 0.38) * scale, radius, -0.76 * scale)
 local rest, active, finished, peaks, direction = nil, false, false, 0, 0
 local last, contact, side, turns = nil, nil, nil, {}
 local apex, support, supportError = 0, 0, 0
+local gazeFloor, screenDrift, measured = 1, 0, 0
+local head = hero["Tête"]
+local camera = workspace.CurrentCamera
 sample(95, function()
 	-- The player can complete a whole number of laps during the idle sequence.
 	jogDistance = math.max(jogDistance, (jogger.Root.Position - jogStart).Magnitude)
 	local y = ball.Position.Y
+	-- A series can already be ending when the observer joins. Both boots
+	-- are grounded before the last roll is over. Reject those moving samples.
 	if
 		not rest
-		and y <= radius + 0.04
+		and (ball.Position - homeBall).Magnitude < 0.001
 		and (left.Position - homeL).Magnitude < 0.02
 		and (right.Position - homeR).Magnitude < 0.02
 	then
@@ -70,6 +78,18 @@ sample(95, function()
 	active = active or y > radius + 0.62 * scale
 	local delta = if last then y - last else 0
 	if active then
+		if y > radius + 0.58 * scale then
+			local aim = (ball.Position - head.Position).Unit
+			gazeFloor = math.min(gazeFloor, aim:Dot(head.CFrame.LookVector))
+			local center = camera:WorldToViewportPoint(pose.Position + Vector3.yAxis * (y - pose.Position.Y))
+			local projected = camera:WorldToViewportPoint(ball.Position)
+			local rim = camera:WorldToViewportPoint(ball.Position + camera.CFrame.RightVector * radius)
+			local diameter = math.abs(rim.X - projected.X) * 2
+			if diameter > 1 then
+				screenDrift = math.max(screenDrift, math.abs(projected.X - center.X) / diameter)
+				measured += 1
+			end
+		end
 		apex = math.max(apex, y)
 		support = math.max(support, math.min(left.Position.Y, right.Position.Y))
 		supportError = math.max(
@@ -97,12 +117,12 @@ assert(
 	finished and peaks == #turns + 1 and peaks >= 2,
 	string.format("Série incomplète (%d pics / %d touches)", peaks, #turns)
 )
+assert(
+	measured > 0 and gazeFloor > 0.83 and screenDrift < 0.76,
+	string.format("Jongles, regard %.3f, déport %.3f diamètre(s)", gazeFloor, screenDrift)
+)
 -- Each pattern is the observed boot order BETWEEN the scoop and cushion.
 -- The first character denotes the preferred boot, which may be mirrored.
-local preferred = if hero:GetAttribute("PreferredFoot") == "G"
-		or hero:GetAttribute("PreferredFoot") == "Left"
-	then "G"
-	else "D"
 local pattern = ""
 for _, turn in turns do
 	assert(math.abs(turn.clearance) < 0.21, "Contact éloigné du " .. turn.side .. " " .. turn.clearance)
@@ -114,8 +134,26 @@ assert(
 	support < 0.24 and supportError < 0.12,
 	string.format("Pied d’appui mobile (hauteur %.3f, dérive %.3f)", support, supportError)
 )
-task.wait(0.9)
-assert((ball.Position - rest.ball.Position).Magnitude < 0.02, "Ballon au repos")
+-- Turf contact begins the roll. Observe the actual stop and return of the
+-- sole, without assuming that wall time equals the pose clock during a hitch.
+local settledAt, stableFrames, parkedGap, parked = nil, 0, math.huge, false
+sample(4, function(t)
+	parkedGap = (ball.Position - rest.ball.Position).Magnitude
+	if parkedGap < 0.02 and coverFoot.Position.Y > ball.Position.Y + radius then
+		settledAt = settledAt or t
+		stableFrames += 1
+		if t - settledAt >= 0.16 and stableFrames >= 3 then
+			parked = true
+			return true
+		end
+	else
+		settledAt, stableFrames = nil, 0
+	end
+end)
+assert(
+	parked,
+	string.format("Ballon au repos, écart %.4f, pied %.3f, images %d", parkedGap, coverFoot.Position.Y, stableFrames)
+)
 assert(jogDistance > 2 and warmup ~= jogger, "Atelier de terrain")
 
 local function faces(a, b)
@@ -167,6 +205,11 @@ click(rail.Match)
 task.wait(4)
 return {
 	peaks = peaks,
+	airborneFrames = measured,
+	faceToBallMaxDegrees = math.deg(math.acos(math.clamp(gazeFloor, -1, 1))),
+	screenOffsetDiameters = screenDrift,
+	restGap = parkedGap,
+	coveredAfter = settledAt,
 	contacts = turns,
 	height = apex,
 	plantedDrift = supportError,

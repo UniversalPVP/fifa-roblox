@@ -7,6 +7,9 @@ local Venue = {}
 
 local origin = require(script.Parent.MenuArchitecture).origin
 local playerPosition = Vector3.new(-3.22, 0.015, -2.7)
+-- The host stands just off centre relative to the lens. Line the footwork
+-- up with that axis so a forward tap does not look like a sideways pass.
+local playerPose = CFrame.lookAlong(origin + playerPosition, Vector3.new(0.135, 0, -1))
 local concrete = Color3.fromRGB(102, 117, 114)
 local limestone = Color3.fromRGB(181, 184, 164)
 local graphite = Color3.fromRGB(26, 40, 42)
@@ -691,7 +694,7 @@ function Venue.new()
 	projector(scene, Vector3.new(31.5, 14.0, -11.9), Vector3.new(3, 0, -7.3), 0.92, false)
 
 	local radius = Constants.Ball.Radius
-	local ballPosition = origin + playerPosition + Vector3.new(0.64, radius - 0.015, -0.66)
+	local ballPosition = playerPose * Vector3.new(0.38, radius, -0.76)
 	local ball = FootballModel.make(
 		scene,
 		"Ballon de présentation",
@@ -738,5 +741,6 @@ end
 
 Venue.origin = origin
 Venue.playerPosition = playerPosition
+Venue.playerPose = playerPose
 
 return Venue
