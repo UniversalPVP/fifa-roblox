@@ -1,6 +1,12 @@
 # PLEIN AXE
 
-**Du contrôle à la frappe · 2.85** — [Jouer en local](build/PleinAxe-v2.85.0.rbxl) · [Comparatifs et films Studio](build/PLEIN-AXE-Captures/A-LIRE.html) · [Tests](TEST_REPORT.md) · [Références](docs/ANIMATION_SOURCES_285.md).
+**Soccer 05 · 2.86** — [Jouer en local](build/PleinAxe-v2.86.0.rbxl) · [Comparer les gestes et voir les deux films](build/PLEIN-AXE-Captures/A-LIRE.html) · [Télécharger le dossier d’envoi](build/PLEIN-AXE-Captures.zip) · [Mesures](tests/results/studio-2.86.0.json).
+
+- **En match.** Les prises 07 à 11 du pack Soccer d’Anderson Rohr animent la touche, la passe de l’intérieur, la frappe standard et les penalties en force ou placés. Le pied d’appui et le contact avec le ballon restent pilotés par le jeu.
+- **Revoir les gestes dans Studio.** Démarrer Match rapide, attendre le coup d’envoi, mettre en pause. Dans la barre de commande, exécuter [la séquence serveur](tests/studio-motion-samples.luau), puis [la caméra client](tests/studio-motion-camera.luau). Attendre le retour de la pause au bout d’environ 26 s. Ces outils restent hors du jeu livré.
+- **Reprendre le travail.** [Conversion et repères des FBX](docs/SOCCER_05.md) · [Droits](ASSET_LICENSES.md) · [Rapport](TEST_REPORT.md). Le jeu fonctionne directement avec les courbes adaptées. Pour reconstruire, utiliser `rojo build default.project.json -o build/PleinAxe-v2.86.0.rbxl`. Les prises 01 à 06 et 12 à 19 ne sont pas encore reliées aux actions du jeu.
+
+**Du contrôle à la frappe · 2.85** — [Jouer en local](build/PleinAxe-v2.85.0.rbxl) · [Comparatifs et films Studio](build/QA285/Envoi/A-LIRE.html) · [Tests](TEST_REPORT.md) · [Références](docs/ANIMATION_SOURCES_285.md).
 
 - **Rejouer les gestes.** Lancer Match rapide, attendre le coup d’envoi puis mettre en pause. Dans la barre de commande de Studio, exécuter [la séquence](tests/studio-motion-samples.luau) côté serveur, puis [la caméra](tests/studio-motion-camera.luau) côté client. Le banc affiche les poses d’un match local isolé à vitesse normale et au quart de la vitesse. Laisser la scène se refermer avant de reprendre. Les scripts de test restent hors du projet Rojo.
 - **Reprise du développement.** `AthletePose` fixe le pivot commun du poignet. `Restarts` fournit la position visuelle du ballon sur la touche. `Arena` anime le corps, `MatchFaces` et `FootballerFace` le regard et le souffle. `ReplayRig` relit les expressions enregistrées. Les jongles de `MenuKeepUps` sont réservés à l’accueil. Reconstruire avec `rojo build default.project.json -o build/PleinAxe-v2.85.0.rbxl`.

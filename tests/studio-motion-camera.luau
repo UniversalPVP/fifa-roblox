@@ -2,7 +2,7 @@
 -- own local presentation, restored together with the camera after playback.
 assert(not workspace:FindFirstChild("Plateau local"), "Attendre la fin de la lecture")
 local source = game.ReplicatedStorage:WaitForChild("PoseQA285", 5)
-assert(source and source:FindFirstChild("throw47"), "Lancer studio-motion-samples côté serveur")
+assert(source and source:FindFirstChild("p11_51"), "Lancer studio-motion-samples côté serveur")
 local sharedCode = game.ReplicatedStorage.PleinAxe
 local factory = require(sharedCode.FootballerModel)
 local skeleton = require(sharedCode.FootballerSkeleton)
@@ -50,7 +50,25 @@ for _, rig in rigs do
 	end
 	assert(not rig.model:FindFirstChild("Volume de secours", true), "Modèle de secours")
 end
-local origin = CFrame.new(-37, 0, -13)
+-- Choose a clear space for the close-ups without moving the live teams.
+local origin, best = CFrame.new(58, 0, 27), -1
+for _, x in { 58, 24, -26, -57 } do
+	for _, z in { 27, -8, 48, -22 } do
+		local clearance = math.huge
+		for _, player in stage.Footballers:GetChildren() do
+			local part = player:FindFirstChildWhichIsA("BasePart", true)
+			if part then
+				local p = part.Position
+				local dx = p.X - math.clamp(p.X, x - 5, x + 12)
+				local dz = p.Z - math.clamp(p.Z, z - 40, z + 4)
+				clearance = math.min(clearance, dx * dx + dz * dz)
+			end
+		end
+		if clearance > best then
+			best, origin = clearance, CFrame.new(x, 0, z)
+		end
+	end
+end
 local current
 local sequence = {
 	{ "run", 0, 189, 1, 63, 12.4, 2.1 },
@@ -58,6 +76,9 @@ local sequence = {
 	{ "throw", -62, 39, 1, 34, 12.3, 2.23 },
 	{ "throw", -35, 24, 0.25, 86, 8.45, 2.97 },
 	{ "throw", -15, 19, 0.25, -14, 7.6, 3.2 },
+	{ "p8_", 1, 21, 0.25, 45, 11.6, 2.15 },
+	{ "p10_", 1, 51, 0.5, 68, 12.8, 2.1 },
+	{ "p11_", 1, 51, 0.5, -27, 12.8, 2.1 },
 	-- Keep the same loaded rig through the facial close-up.
 	{ "run", 0, 95, 1, 9, 2.4, 0, true },
 	{ "run", 96, 188, 0.287, 9, 2.4, 0, true },
@@ -87,7 +108,7 @@ local function show(cut, frame, dt)
 	ball.CFrame = origin * a[16]:Lerp(b[16], mix)
 	faces.expression(rig.head, a.mood)
 	faces.step(rig.head, 2 + frame / 60, dt, ball.Position, false)
-	local offset = if key == "run"
+	local offset = if key ~= "throw"
 		then Vector3.new(0, 0, rig.frames[1].Z - origin.Z - 0.64)
 		else Vector3.new(0, 0, -0.18)
 	local center = if cut[8]

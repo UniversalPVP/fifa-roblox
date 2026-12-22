@@ -1,5 +1,13 @@
 # Registre des ressources
 
+## Soccer 05 · 2.86
+
+[Free mocap pack 05, Soccer](https://andersonrohr.gumroad.com/l/mocap_pack5) d’Anderson Rohr. Acquisition gratuite auprès de l’auteur. La fiche autorise l’usage personnel et commercial, avec attribution facultative. L’auteur interdit la revente, la redistribution ou le reconditionnement du pack comme produit autonome. Aucun fichier de licence séparé dans le ZIP.
+
+- Archive locale `Mocap_Pack_05_Soccer.zip`, SHA-256 `1a26159823911a0b509cee8b82e1f9916714dcf0dc71e90139ece7fc99792c44`. Les fichiers d’origine restent dans Téléchargements.
+- Prises Rokoko Default 07 à 11. [Adaptation](scripts/mocap/rohr_soccer.py) de cinq extraits en directions locales pour le squelette du jeu. Seules les données adaptées sont embarquées côté serveur. Les films et photos montrent le rendu dans PLEIN AXE.
+- [Repères et méthode](docs/SOCCER_05.md). Obtention du pack original sur la page de l’auteur pour toute nouvelle conversion.
+
 ## Gestes de football · 2.85
 
 Courbes originales calculées par PLEIN AXE sur le squelette du projet. Mains et doigts dessinés dans le générateur du maillage existant. Les portraits, la tenue et le ballon sont ceux du jeu. Captures et clips enregistrés dans le projet local sous Roblox Studio. Les essais de lecture des fichiers Quaternius et les aperçus tiers sont documentés dans [Sources d’animation](docs/ANIMATION_SOURCES_285.md). Aucun de ces fichiers, enregistrement externe ou identifiant d’animation n’entre dans la construction ou les médias de livraison. Les réserves sur les identités sportives des versions précédentes restent applicables.

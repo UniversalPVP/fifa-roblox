@@ -102,7 +102,8 @@ function AthletePose.holdBall(
 	lower: CFrame,
 	hand: CFrame,
 	body,
-	pad: number
+	pad: number,
+	overhead: boolean?
 )
 	if weight <= 0 then
 		return upper, lower, hand
@@ -121,6 +122,12 @@ function AthletePose.holdBall(
 	local tangent = grip - shoulder
 	tangent -= across * tangent:Dot(across)
 	tangent = if tangent.Magnitude > 0.03 then tangent.Unit else torso.LookVector
+	-- The old fixed pole became parallel to the raised arm just before
+	-- release. Keep a consistent forward bend throughout the overhead arc.
+	if overhead then
+		local guide = tangent:Cross(across) + outward * 0.40
+		pole = (-upper.UpVector):Lerp(guide, weight)
+	end
 	local elbow, wrist, palm
 	-- A second solve lets the fingers follow the forearm along the tangent,
 	-- even when the ball moves from the chest over the player's forehead.

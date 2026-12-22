@@ -103,6 +103,12 @@ local function exercise()
 		local event = match.event
 		local physics, gesture, gap, brace, release, marker, count = nil, nil, nil, -math.huge, nil, nil, 0
 		local wound = false
+		local sourceId = if throwing
+			then 7
+			elseif kick.kind == "shoot" then 9
+			elseif kick.kind == "pass" then 8
+			else nil
+		local mocapFrame, mirrored
 		local expected = if kick.kind == "shoot" then "shoot" else "pass"
 		for tick = 1, math.ceil((kick.at - kick.start) / dt) + 4 do
 			if throwing and match.pendingKick then
@@ -140,6 +146,16 @@ local function exercise()
 				assert((actor.actionBall - ball.contactPosition).Magnitude < 0.0001, label .. " cible du geste")
 				assert(part:GetAttribute("ContactSequence") == ball.contactSequence, label .. " signal absent")
 				physics = tick
+				local clip = actor.visual.soccerCapture
+				if sourceId then
+					assert(clip and clip.id == sourceId and clip.weight > 0.99, label .. " capture inactive")
+					local expectedFrame = if throwing then 394 elseif sourceId == 9 then 155 else 83
+					mocapFrame, mirrored = clip.frame, clip.sign == -1
+					assert(math.abs(mocapFrame - expectedFrame) < 0.001, label .. " mauvaise image du pack")
+					assert(throwing or mirrored == (foot ~= (if sourceId == 9 then -1 else 1)), "Mauvais côté")
+				else
+					assert(not clip or clip.weight == 0, label .. " prise inappropriée")
+				end
 				marker = math.abs(ball.touchTime - (actor.actionStart + actor.actionContact))
 				gap = if throwing
 					then (release - ball.contactPosition).Magnitude
@@ -158,9 +174,13 @@ local function exercise()
 		assert(throwing or wound, label .. " armé facial absent")
 		assert(marker <= dt + 1e-6 and math.abs(physics - gesture) <= 1, label .. " décalage > un pas")
 		assert(not throwing or (brace > 0 and gap < 0.001 and match.restart == nil), "Raccord du lancer incorrect")
+		assert(throwing or math.abs(gap) <= 0.03, label .. " écart du crampon " .. gap)
 		results.maxStepDelta = math.max(results.maxStepDelta, math.abs(physics - gesture))
 		table.insert(results.cases, {
 			action = label,
+			soccerClip = sourceId,
+			mocapFrame = mocapFrame,
+			mirrored = mirrored,
 			foot = if throwing then 0 else foot,
 			physics = physics,
 			pose = gesture,

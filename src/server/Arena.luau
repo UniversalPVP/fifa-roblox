@@ -9,6 +9,7 @@ local FootballerFace = require(Shared.FootballerFace)
 local FootballerSkeleton = require(Shared.FootballerSkeleton)
 local FootballModel = require(Shared.FootballModel)
 local FootballGesture = require(script.Parent.FootballGesture)
+local SoccerMotion = require(script.Parent.SoccerMotion)
 local RefereeReactions = require(script.Parent.RefereeReactions)
 local Locomotion = require(script.Parent.FootballerLocomotion)
 local StadiumLighting = require(script.Parent.StadiumLighting)
@@ -604,6 +605,10 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 	if body then
 		torso *= CFrame.Angles(body.lean * (1 - brace), 0, 0)
 	end
+	local take = SoccerMotion.sample(visual, style, actionTime or 0, motion, gestureFoot)
+	if take then
+		torso = SoccerMotion.torso(take, basis, torso)
+	end
 	local pivot = locomotion.pivotFoot
 	local shift = Vector3.zero
 	if pivot then
@@ -674,6 +679,9 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 			-gesture.roll * 0.22 + reaction.headRoll * mirror
 		)
 		* AthletePose.HeadOffset
+	if take then
+		visual.frames[15] = SoccerMotion.head(take, basis, torso, visual.frames[15])
+	end
 	local footfall
 	for index = 1, 2 do
 		local side = if index == 1 then -1 else 1
@@ -706,6 +714,9 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 		if preferred then
 			shoe += basis.RightVector * (side * gesture.across)
 		end
+		if preferred and take then
+			shoe = SoccerMotion.shoe(take, basis, torso, side, shoe, contact)
+		end
 		if preferred and motion and motion.ballPosition and contact > 0 then
 			-- After release, the contact is a historical point in world space.
 			-- Unwind the plant in the runner's frame instead of pulling the boot
@@ -716,6 +727,12 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 				local drive = smoothStep(elapsed / 0.065)
 				target += (motion.velocity or Vector3.zero) * elapsed
 				target += (basis.LookVector * 0.22 + UP * 0.17) * (drive * scale * (if action == "shoot" then 1 else 0.55))
+			end
+			if take and (take.id == 10 or take.id == 11) then
+				local elapsed = math.max(0, actionTime - motion.contactTime)
+				local drive = smoothStep(elapsed / 0.048)
+				local depth = if take.id == 11 then -0.027 else 0
+				target += (basis.LookVector * (depth + drive * 0.25) + UP * (drive * 0.14)) * scale
 			end
 			shoe = reachBall(
 				shoe,
@@ -730,6 +747,19 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 			)
 		elseif touchBall and tap > 0 then
 			shoe = reachBall(shoe, touchBall, nil, position, basis, side, scale, tap, receiving)
+		end
+		-- Preserve clearance on the last approach. The captured instep may be
+		-- ahead of a close-controlled ball before the authoritative release.
+		if preferred and take and take.id ~= 7 and motion and motion.ballPosition then
+			local remaining = motion.contactTime - actionTime
+			if remaining > 1e-5 and remaining < 0.11 then
+				local target = (motion.ballPosition - position) / scale + position
+				local delta = target - shoe
+				local room = 0.32 + BALL_RADIUS / scale + math.min(0.29, remaining * (if take.id == 8 then 3.8 else 6))
+				if math.abs(delta:Dot(basis.RightVector)) < 0.52 and math.abs(delta.Y) < 0.56 then
+					shoe -= basis.LookVector * math.clamp(room - delta:Dot(basis.LookVector), 0, 0.52)
+				end
+			end
 		end
 		-- Keep the swing continuous when a running gait is interrupted mid-step.
 		-- Release the previous swing relative to the hips, never slow the root or
@@ -809,6 +839,7 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 			0.11,
 			1.27
 		)
+		local previousUpper, previousLower = visual.frames[index + 1], visual.frames[index + 10]
 		visual.frames[index + 1], visual.frames[index + 10], visual.frames[index + 12] = AthletePose.arm(
 			torso,
 			side,
@@ -827,6 +858,12 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 			armSpread + (if body then body.stance else 0) + counter + calling * 1.12,
 			elbowFlex
 		)
+		if take then
+			local f = visual.frames
+			f[index + 1], f[index + 10], f[index + 12] =
+				SoccerMotion.arm(take, basis, side, f[index + 1], f[index + 10], f[index + 12],
+					previousUpper, previousLower, if locomotion.reset then 0 else locomotion.elapsed)
+		end
 		local throwTail = if action == "throw" and motion and motion.contactTime
 			then (actionTime or 0) - motion.contactTime
 			else -1
@@ -857,7 +894,8 @@ function Arena.pose(visual, position, face, speed, time, action, actionTime, mot
 				visual.frames[index + 10],
 				visual.frames[index + 12],
 				body,
-				visual.palmPad
+				visual.palmPad,
+				action == "throw"
 			)
 		elseif gloveBall and (not (diving or action == "keeperThrow") or preferred) then
 			visual.frames[index + 1], visual.frames[index + 10], visual.frames[index + 12] = AthletePose.holdBall(
