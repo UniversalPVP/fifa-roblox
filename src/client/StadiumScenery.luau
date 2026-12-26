@@ -264,7 +264,8 @@ function StadiumScenery.select(id, state)
 	end
 	assemble()
 end
-function StadiumScenery.start()
+function StadiumScenery.start(initial)
+	wanted = initial or wanted
 	task.defer(function()
 		local arena = workspace:WaitForChild("PleinAxeArena")
 		local scenery = Instance.new("Folder")

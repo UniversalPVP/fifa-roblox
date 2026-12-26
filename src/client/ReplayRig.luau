@@ -27,8 +27,12 @@ end
 
 function ReplayRig.track(model: Model, slot: number, limit: number)
 	local poses = ReplayRig.poses(model, limit)
-	if not poses[1] then
-		return nil
+	-- A partial track would otherwise be kept for the whole match. The
+	-- missing anchors would subsequently decode as an identity at (0,0,0).
+	for index = 1, 15 do
+		if not poses[index] then
+			return nil
+		end
 	end
 	return {
 		model = model,
@@ -135,9 +139,20 @@ end
 -- Only in the 375 x 209 inset. A typical player is 25–55 pixels tall.
 -- Keep shirt printing baked into the body UVs, even at inset size.
 function ReplayRig.clone(source, scene, limit: number)
+	if not source.model.Parent or not source.model:GetAttribute("KitReady") then
+		return nil
+	end
 	local model = source.model:Clone()
 	if not model then
 		return nil
+	end
+	model:RemoveTag("PleinAxeMatchRig")
+	local driverParts = ReplayRig.poses(model, limit)
+	for index = 1, 15 do
+		if not driverParts[index] then
+			model:Destroy()
+			return nil
+		end
 	end
 	Skeleton.detach(model)
 	local face = model:FindFirstChild("Tête")
@@ -171,7 +186,6 @@ function ReplayRig.clone(source, scene, limit: number)
 		end
 	end
 	isolate(model, not scene.event.fullScreen, scene.event.fullScreen)
-	local driverParts = ReplayRig.poses(model, limit)
 	local drivers, indices = {}, table.create(limit)
 	local start, firstLink = #scene.parts + 1, #scene.details + 1
 	for pose, part in driverParts do

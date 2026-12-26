@@ -69,6 +69,35 @@ return function(ReplayBuffer, tune)
 		"Le tampon est réutilisable"
 	)
 
+	local flight = ReplayBuffer.new(24, 1, 1, 1)
+	local function sample(t, px, reset)
+		local frame = flight:beginFrame(t, reset)
+		flight:writeTransform(frame, 0, 0, CFrame.identity + Vector3.new(px, 1, 2))
+		return frame
+	end
+	for _ = 1, flight.capacity - 1 do
+		sample(0, 100, 4)
+	end
+	local before = sample(1, 104, 4)
+	local after = sample(1.05, 106, 4)
+	local goal = Vector3.new(105.26, 1, 2)
+	check(before == flight.capacity and after == 1 and flight:adjacent(before, after), "Trajectoire continue")
+	local crossing = flight:crossing(before, after, goal, 1.03, tune.PostRoll)
+	check(crossing and math.abs(crossing - 1.0315) < 0.00001, "Franchissement réel au rebouclage")
+	check(not flight:crossing(before, after, -goal, 1.03, tune.PostRoll), "Mauvaise cage")
+	check(not flight:crossing(before, after, goal, 2.03, tune.PostRoll), "Ancienne action")
+	check(not flight:crossing(before, after, goal + Vector3.xAxis, 1.03, tune.PostRoll), "Trajectoire tronquée")
+	local reset = sample(1.09, 106.01, 5)
+	check(not flight:adjacent(after, reset), "Réinitialisation à faible distance")
+	local gap = sample(1.50, 106.02, 5)
+	check(not flight:adjacent(reset, gap), "Trou de réception")
+	local jump = sample(1.55, 74, 5)
+	check(not flight:adjacent(gap, jump), "Saut de balle")
+	check(not flight:adjacent(jump, sample(1.55, 74, 5)), "Temps en double")
+	local away = sample(1.60, -104, 6)
+	local left = sample(1.65, -106, 6)
+	check(flight:crossing(away, left, Vector3.new(-105.26, 1, 2), 1.63, tune.PostRoll), "But côté opposé")
+
 	local production = ReplayBuffer.new(tune.Rate, tune.HistorySeconds, tune.MaxRigs, tune.MaxPoseParts)
 	check(
 		production.capacity >= tune.Rate * tune.HistorySeconds and production.bytes < 2 * 1024 * 1024,

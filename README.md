@@ -1,5 +1,12 @@
 # PLEIN AXE
 
+**Entrée des équipes et célébrations · 2.91 en validation** — [Place local](build/PleinAxe-v2.91.0.rbxl) · [Comparatif Studio 2.90 / 2.91 B](build/QA291/Envoi/A-LIRE.html) · [Vidéos et captures intermédiaires](build/QA291/PLEIN-AXE-Captures.zip) · [Rapport](TEST_REPORT.md) · [Relevés](tests/results/studio-2.91.0.json)
+
+- Match rapide → Lancer le match. La caméra montre les tribunes pendant la préparation des tenues. Le serveur lance l’entrée lorsque l’hôte a vu la fin du fondu et les deux équipes équipées. **Entrée**, **B / Rond** ou **Passer** permettent de rejoindre l’engagement. Avec les mouvements réduits, trois vues fixes précèdent la caméra de match.
+- Après un but de ton équipe, choisis **1** bras ouverts, **2** glissade ou poing levé selon le score, **3** saut, **4** salut. La croix directionnelle utilise gauche, haut, droite, bas dans cet ordre. Sur écran tactile, touche le geste. Le choix reste ouvert pendant les 1,40 premières secondes. La remise en jeu dépend du serveur.
+- La séquence enregistrée dans Studio correspond à la révision intermédiaire B. La nouvelle construction inclut des correctifs supplémentaires à valider dans Studio. Le dossier d’envoi principal reste sur la 2.90. Aucun changement de sauvegarde.
+- Pour reconstruire, utiliser `rojo build default.project.json -o build/PleinAxe-v2.91.0.rbxl`. Relancer `./tests/launch-ready.ps1`, `./tests/match-smoke.ps1`, puis le protocole Studio du rapport. Retour possible à la 2.90 avec le place ci-dessous ou le commit `1564cb8`.
+
 **Clubs et composition libre · 2.90** — [Jouer en local](build/PleinAxe-v2.90.0.rbxl) · [Galerie Studio](build/PLEIN-AXE-Captures/A-LIRE.html) · [Captures et vidéos](build/PLEIN-AXE-Captures.zip) · [Rapport](TEST_REPORT.md) · [Contrôles](tests/results/studio-2.90.0.json)
 
 - **Trouver Cristiano.** Dans Match rapide → Configurer, une pression sur la flèche gauche depuis Olympique Massilia sélectionne Al Nassr Riyad. Cristiano Ronaldu porte le 7 en club et avec le Portugal. Le filtre Pays donne accès à l’Arabie saoudite depuis les autres clubs.

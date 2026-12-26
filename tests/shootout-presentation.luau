@@ -55,5 +55,28 @@ return function(MatchAudio, CrowdMotion)
 		"La fin de match suit le vainqueur de la séance, même si les derniers supporters actifs sont adverses"
 	)
 
-	return 6
+	state.shootout, state.cue = nil, nil
+	for launch, cut in { false, true } do
+		local count = #calls
+		state.phase, state.launchId = "Preparing", launch
+		present()
+		present()
+		state.phase, state.scene = "Kickoff", { kind = "Intro", stage = "Tunnel" }
+		present()
+		assert(not crowd.reaction and #calls == count, "Aucune clameur sous le chargement")
+		state.scene = if cut then nil else { kind = "Intro", stage = "Walkout" }
+		present()
+		local at = crowd.reactAt
+		crowd.time += 0.2
+		present()
+		state.scene = nil
+		present()
+		assert(#calls == count + 1 and calls[#calls][1] == "Arrival", "Une seule clameur de sortie")
+		assert(crowd.reactionKind == "Arrival" and crowd.reactAt == at, "Vague unique au bon moment")
+		state.phase, state.event, state.score = "Goal", 46 + launch, { 1, 0 }
+		present()
+		present()
+		assert(#calls == count + 2 and calls[#calls][1] == "Goal", "But à 1–0 de chaque nouvelle partie")
+	end
+	return 14
 end

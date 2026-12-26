@@ -14,45 +14,62 @@ local function smooth(x)
 	return x * x * (3 - 2 * x)
 end
 
--- Keep the capture envelope bound to the selected emote, even if the player
--- changes the emote after the scorer has started moving. Give control back
--- before the two palms meet. A salute remains the game's own salute.
-function Scene.goal(scene, actor, time, pose)
-	local shot = shots[actor.action]
-	local start = actor.actionStart
-	if not start or start < scene.at then
-		return
-	end
-	local paired = scene.pair and not scene.lateChoice
-	local fade = 1
-	-- A manual choice can interrupt the knee slide while the hips are low.
-	-- Release the existing take before the new gesture takes over. The first
-	-- pose after the choice then continues from the same body orientation.
-	if start > scene.at and shots[scene.openingAction] then
-		if actor.action == scene.openingAction then
-			start = scene.at
-		else
-			local release = math.min(0.20, start - scene.at)
-			if time < start + release then
-				fade = 1 - smooth((time - start) / release)
-				shot, start, paired = shots[scene.openingAction], scene.at, scene.pair ~= nil
-			else
-				start += release
-			end
+-- Preview, manual choice and greeting share a single timeline. A change
+-- releases the current pose before the next capture starts, even if the
+-- initial choice was the non-captured salute.
+function Scene.goal(scene, _actor, time, pose)
+	local age = time - scene.at
+	local take, fade = scene, 1
+	if age < scene.start then
+		local previous = scene.previous
+		if not previous then
+			return
 		end
+		fade = smooth((scene.start - age) / (scene.start - previous.at))
+		take = previous
 	end
-	if not shot then
-		return
-	end
-	local duration = scene.at + (if paired then 1.68 else scene.duration) - start
-	local t = (time - start) / duration
+	local t = (age - take.start) / (take.finish - take.start)
 	if t <= 0 or t >= 1 then
 		return
 	end
-	pose.soccerScene = shot
-	pose.soccerTime = t
-	pose.soccerAt = time
-	pose.soccerBlend = fade * smooth(t / 0.125) * smooth((1 - t) / (if shot == 12 then 0.31 else 0.23))
+	local shot = shots[take.action]
+	local w = fade * smooth(t / 0.125) * smooth((1 - t) / (if shot == 12 then 0.31 else 0.23))
+	if take.reserved then
+		-- The team is still behind or the opposition scored an own goal.
+		-- Keep the feet free to run back or acknowledge the stands.
+		pose.mirror = 1
+		pose.arm, pose.counterArm = 1.34 * w, 0.19 * w
+		pose.headYaw = math.sin(t * 5.2) * 0.42 * w
+		if scene.variant == "OwnGoal" then
+			pose.clap = w
+			pose.open = 0.10 + 0.24 * (0.5 + 0.5 * math.cos(age * 16))
+		else
+			pose.lookAt, pose.lookWeight = scene.net, w
+		end
+	elseif shot == 12 and (scene.variant == "Winner" or scene.variant == "Equalizer") then
+		local drive = smooth(t / 0.26) * smooth((0.72 - t) / 0.31) * w
+		local settle = smooth((t - 0.34) / 0.28) * w
+		pose.mirror = 1
+		pose.arm, pose.counterArm = 2.45 * drive + 0.85 * settle, -0.28 * drive
+		pose.spread, pose.flex = 0.16 * w, 0.68 * w
+		pose.pitch, pose.roll = 0.14 * settle - 0.17 * drive, 0.11 * w
+		pose.rise, pose.headPitch = 0.06 * drive - 0.11 * settle, -0.15 * drive
+		pose.chest = 0.84 * settle
+	elseif not shot then
+		-- A local wrist target keeps the salute aligned with the brow,
+		-- independently of arm length and player scale.
+		pose.arm = 1.59 * w
+		pose.flex = 0.58 * w
+		pose.spread = 0.27 * w
+		pose.headYaw = 0.32 * math.sin(t * math.pi * 1.5) * w
+		pose.headPitch = -0.07 * w
+		pose.brow = smooth(t / 0.34) * smooth((1 - t) / 0.30) * fade
+	else
+		pose.soccerScene = shot
+		pose.soccerTime = t
+		pose.soccerAt = time
+		pose.soccerBlend = w
+	end
 end
 
 -- Compress the held poses most, retaining the take-off and landing beats.

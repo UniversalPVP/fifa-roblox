@@ -325,8 +325,10 @@ function MatchAudio:observe(state)
 	self.venueVolume = state.venueVolume or 1
 	local previous = self.phase
 	self.phase = state.phase
-	if state.mode ~= "Match" or state.phase == "Menu" then
+	if state.mode ~= "Match" or state.phase == "Menu" or self.launch ~= state.launchId then
+		self.launch = state.launchId
 		self.inMatch = false
+		self.arriving = state.mode == "Match" and state.phase ~= "Menu"
 		self.lastReplay, self.lastMiss, self.lastGoal = nil, nil, nil
 		self.lastShootoutEvent = nil
 		self.lift, self.chantUntil = 0, 0
@@ -335,6 +337,12 @@ function MatchAudio:observe(state)
 			self.reaction:Stop()
 			self.reaction = nil
 		end
+		if not self.arriving then
+			return
+		end
+	end
+	if state.phase == "Preparing" then
+		self.arriving = true
 		return
 	end
 	if not self.inMatch then
@@ -378,11 +386,14 @@ function MatchAudio:observe(state)
 		self:react(replay.kind, replay.side)
 	elseif newMiss then
 		self:react(if miss.cause == "Post" then "Post" elseif miss.cause == "Saved" then "Save" else "Chance")
-	elseif
-		(state.phase == "Kickoff" and previous == "Menu")
-		or (state.phase == "Fulltime" and previous ~= "Fulltime")
-	then
+	elseif state.phase == "Kickoff" and (self.arriving or previous == "Menu")
+		and (not state.scene or state.scene.stage == "Walkout") then
+		self.arriving = false
 		self:react("Arrival")
+	elseif state.phase == "Fulltime" and previous ~= "Fulltime" then
+		self:react("Arrival")
+	elseif state.phase == "Playing" then
+		self.arriving = false
 	end
 end
 

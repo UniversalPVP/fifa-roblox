@@ -17,7 +17,27 @@ end
 
 function MatchSceneCamera.frame(camera, state, aspect: number)
 	local scene = state and state.scene
-	if not scene or state.phase == "Paused" or GuiService.ReducedMotionEnabled then
+	if not scene or state.phase == "Paused" then
+		return nil
+	end
+	if GuiService.ReducedMotionEnabled then
+		-- The two files are still inside the tunnel. A broadcast camera on
+		-- the ball would show an empty pitch. Use locked cameras instead.
+		if scene.kind ~= "Intro" then
+			return nil
+		end
+		local prefix = tostring(scene.id) .. "/Static/"
+		local narrow = math.clamp((1.5 - aspect) / 0.94, 0, 1)
+		if scene.stage == "Stadium" or scene.stage == "Tunnel" then
+			local z = Tune.TunnelStart
+			return Vector3.new(0, 3.64, z + 15.5 + 3 * narrow), Vector3.new(0, 2.85, z), 37 + 15 * narrow, prefix .. "Tunnel"
+		elseif scene.stage == "Walkout" then
+			local z = -Constants.Field.HalfWidth
+			return Vector3.new(0, 6.4, z + 34 + 8 * narrow), Vector3.new(0, 2.7, z), 34 + 17 * narrow, prefix .. "Exit"
+		elseif scene.stage == "Lineup" or scene.stage == "Break" then
+			local z = Tune.LineupZ
+			return Vector3.new(0, 14, z - 58), Vector3.new(0, 2.5, z), 51 + 12 * narrow, prefix .. "Teams"
+		end
 		return nil
 	end
 	if scene.kind == "Miss" and state.phase == "Playing" then
@@ -35,21 +55,51 @@ function MatchSceneCamera.frame(camera, state, aspect: number)
 		return nil
 	end
 	if scene.kind == "Intro" then
-		if stage == "Walkout" then
-			local t = math.clamp(age / Tune.WalkoutTime, 0, 1)
-			-- A tracking shot retreats with the captains, keeping the tunnel behind them.
-			local lead = Tune.TunnelStart + age * Tune.WalkoutSpeed
-			local at = Vector3.new(0, 2.38, lead - 1.6)
-			return at + Vector3.new((3.1 - 5.3 * t) * fit, 1.05 + 1.6 * t * t, (16.6 + 3 * t) * fit), at, 45, id
+		local variant = scene.variant or 1
+		local lead = if variant % 2 == 1 then -1 else 1
+		if stage == "Stadium" then
+			local t = math.clamp(age / Tune.StadiumTime, 0, 1)
+			local eye = Vector3.new(lead * (73 - 9 * t), 34 - 4.5 * t, 47 + t * 5)
+			local at = Vector3.new(-lead * 8, 4, -26 - t * 7)
+			return eye, at, 50 - t * 2.6, id
+		elseif stage == "Tunnel" then
+			-- Look past the first pair to keep the second man visible. The
+			-- lens stays inside the open central aisle, below the lintel.
+			local t = math.clamp((age - Tune.StadiumTime) / (Tune.TunnelTime - Tune.StadiumTime), 0, 1)
+			local at = Vector3.new(lead * (1.72 - t), 3.49 - 0.64 * t, location.Z - 0.70)
+			local eye = Vector3.new(-lead * 0.38, 4.04 - 0.6 * t, location.Z + (5.5 + 2.58 * t) * fit)
+			return eye, at, 35 + 5 * t, id
+		elseif stage == "Walkout" then
+			local t = math.clamp((age - Tune.TunnelTime) / (Tune.WalkoutTime - Tune.TunnelTime), 0, 1)
+			local at = Vector3.new(lead * (1 - t), 2.27, location.Z - 2.34)
+			local eye = at + Vector3.new(lead * (5.9 - 10.1 * t), 0.6 + 3.2 * t * t, (14 + 4 * t) * fit)
+			return eye, at, 40 + 3 * t, id
 		elseif stage == "Lineup" then
+			-- Alternate the order of the touchline dolly and the reverse
+			-- angle. Each lens has its own cut key, never a cross-field lerp.
 			local t = math.clamp((age - Tune.WalkoutTime) / (Tune.LineupTime - Tune.WalkoutTime), 0, 1)
-			local at = pointWithHeight(location, 1.95)
-			local distance = (47 + 4 * t) * math.max(1, 1.75 / aspect)
-			return at + Vector3.new(-5 + 10 * t, 6.6 + 3 * t, -distance), at, 50, id
-		else
-			-- Reveal the actual gameplay angle before the whistle.
-			return nil
+			local shot = if t < 0.5 then t * 2 else t * 2 - 1
+			local defense = (t < 0.5) == (variant <= 2)
+			local x = if defense then lead * (34.3 - shot * 5.2) else -lead * (9.1 - shot * 3.6)
+			local at = Vector3.new(x, 3.02, Tune.LineupZ)
+			local eye = at + Vector3.new(lead * (if defense then -2.15 else 2.7), 0.40, -8.7 * fit)
+			return eye, at, 32, id .. (if defense then "/Backs" else "/Attack")
+		elseif stage == "Break" then
+			local t = math.clamp((age - Tune.LineupTime) / (Tune.BreakTime - Tune.LineupTime), 0, 1)
+			local eye = Vector3.new(lead * (8 - 13 * t), 14.5 + 12 * t, Tune.LineupZ + 49 + 18 * t)
+			return eye, Vector3.new(0, 1.7, Tune.LineupZ + t * 2.5), 49 + 3 * t, id
+		elseif stage == "Kickoff" and age < Tune.IntroTime - Tune.IntroTVLead then
+			-- Show the actual pair around the spot, then allow the standard
+			-- broadcast lens to settle before the server releases the restart.
+			local t = math.clamp((age - Tune.BreakTime) / (Tune.IntroTime - Tune.IntroTVLead - Tune.BreakTime), 0, 1)
+			-- A replicated root may still be on its previous mark on the
+			-- first frame of the cut. Use the actual restart lane throughout.
+			local side = if (scene.partnerZ or 0) > 0 then -1 else 1
+			local eye = Vector3.new(6 - 1.1 * t, 3.52 + 0.78 * t, side * (8.5 + t) * fit)
+			local at = Vector3.new(-1.85, 2.14 - 0.34 * t, -side * 0.95)
+			return eye, at, 34, id
 		end
+		return nil
 	end
 
 	if scene.kind == "Substitution" then
@@ -75,16 +125,22 @@ function MatchSceneCamera.frame(camera, state, aspect: number)
 		local fieldSide = if at.Z > Constants.Field.HalfWidth * 0.46 then -1 else 1
 		local t = math.clamp(age / scene.duration, 0, 1)
 		if scene.kind == "Goal" then
-			local turn = 0.27 + t * 0.68
-			local distance = (11.7 - 3.1 * t + 1.6 * together) * fit
-			at = pointWithHeight(focus, 2.32 + 0.38 * t)
+			-- Lock the two axes to the scoring instant. Following a moving
+			-- Z threshold used to reverse the orbit mid-celebration.
+			farSide = if location.X >= 0 then -1 else 1
+			fieldSide = if location.Z > Constants.Field.HalfWidth * 0.46 then -1 else 1
+			local arc = t * t * (3 - 2 * t)
+			local turn = 0.27 + arc * 0.63
+			local join = together * together * (3 - 2 * together) * math.clamp((age - 0.95) / 0.78, 0, 1)
+			local distance = (11.65 - 2.8 * arc + 1.52 * join) * fit
+			at = pointWithHeight(if mate then at:Lerp(mate, join * 0.44) else at, 2.30 + 0.35 * arc)
 			local eye = at
 				+ Vector3.new(
 					farSide * math.cos(turn) * distance,
 					1.14 - 0.65 * t,
 					fieldSide * math.sin(turn) * distance
 				)
-			return eye, at, 39 - 3 * t + 2 * together, id
+			return eye, at, 39 - 3 * arc + 2 * join, id
 		end
 		local forward = scene.facing or Vector3.xAxis * -farSide
 		local lateral = Vector3.new(-forward.Z, 0, forward.X)

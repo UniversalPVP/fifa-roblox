@@ -15,11 +15,25 @@ local function drivers(model)
 	for _, part in model:GetChildren() do
 		local index = part:GetAttribute("PoseIndex")
 		if index then
+			if not part:IsA("BasePart") or index < 1 or index > 15 or parts[index] then
+				return nil
+			end
 			parts[index] = part
 			count += 1
 		end
 	end
-	return if count == 15 then parts else nil
+	if count ~= 15 or model.PrimaryPart ~= parts[1] then
+		return nil
+	end
+	-- A model and its 15 anchors can arrive before the motor references.
+	-- Do not bind a permanent skin cache to a half-replicated rig.
+	for _, link in Skeleton.joints do
+		local motor = parts[link[2]]:FindFirstChildWhichIsA("Motor6D")
+		if not motor or motor.Part0 ~= parts[link[1]] or motor.Part1 ~= parts[link[2]] then
+			return nil
+		end
+	end
+	return parts
 end
 
 local function mount(model, rig, parts)
@@ -51,7 +65,6 @@ local function mount(model, rig, parts)
 	-- The authoritative Motor6D rig must not acquire a client Humanoid.
 	-- Its rigid head/boots would render ahead of the skinned jersey during replication.
 	Skeleton.update(model)
-	model:SetAttribute("KitReady", true)
 	rig.model:Destroy()
 end
 
@@ -150,7 +163,7 @@ local function alignPortrait(item, layers, transforms)
 	end
 end
 
-local function skin(active, settings, state, sample, poses, layers, transforms)
+local function skin(active, settings, state, sample, poses, layers, transforms, cut)
 	local view = workspace.CurrentCamera
 	if not view then
 		return
@@ -159,6 +172,7 @@ local function skin(active, settings, state, sample, poses, layers, transforms)
 	local slope = math.tan(math.rad(view.FieldOfView) * 0.5)
 	local aspect = size.X / math.max(1, size.Y)
 	local quality = settings.quality
+	local revealed = false
 	for model, item in active do
 		local root = item.root or model.PrimaryPart
 		if not root then
@@ -188,7 +202,9 @@ local function skin(active, settings, state, sample, poses, layers, transforms)
 		if item.canSwitch then
 			local pixels = size.Y * 0.27 / math.max(half, 0.01)
 			local threshold = if quality == 1 then 29 elseif quality == 2 then 23 else 19
-			detail(item, visible and pixels > threshold + (if item.portrait then -2 else 2))
+			local close = visible and pixels > threshold + (if item.portrait then -2 else 2)
+			revealed = revealed or (close and not item.portrait)
+			detail(item, close)
 			if item.portrait then
 				alignPortrait(item, layers, transforms)
 			end
@@ -201,15 +217,18 @@ local function skin(active, settings, state, sample, poses, layers, transforms)
 			elseif quality == 2 then 3
 			else 4
 		local due = math.floor((sample + item.offset) / stride)
-		if visible and (item.portrait or item.sample ~= due or item.stride ~= stride or not item.visible) then
+		if
+			visible and (cut or item.portrait or item.sample ~= due or item.stride ~= stride or not item.visible)
+		then
 			item.sample, item.stride = due, stride
 			Skeleton.update(model, poses[model])
 		end
 		item.visible = visible
 	end
+	return revealed
 end
 
-function MatchKits.bind(settings, current, poses)
+function MatchKits.bind(settings, current, poses, updateFaces)
 	local preparing, active, order = {}, {}, {}
 	local seed = 0
 	local function activate(model)
@@ -281,6 +300,7 @@ function MatchKits.bind(settings, current, poses)
 				mount(model, job.rig, job.parts)
 				preparing[model] = nil
 				activate(model)
+				model:SetAttribute("KitReady", true)
 				debug.profileend()
 				placed += 1
 			end
@@ -294,13 +314,23 @@ function MatchKits.bind(settings, current, poses)
 	-- can trail the shoulder by several frames on a high-refresh display.
 	local elapsed = 0
 	local layers, transforms = {}, {}
+	local previousPhase, previousStage, previousScene
+	local resume = true
 	RunService:BindToRenderStep("PleinAxeFit", Enum.RenderPriority.Last.Value + 15, function(dt)
-		if not next(active) then
-			return
-		end
 		local state, replaying = current()
 		debug.profilebegin("PleinAxe Skin")
-		if state.phase == "Paused" or state.phase == "Menu" or replaying then
+		local phase, scene = state.phase, state.scene
+		local stage = scene and scene.stage
+		local id = scene and scene.id
+		local cut = resume or phase ~= previousPhase or stage ~= previousStage or id ~= previousScene
+		previousPhase, previousStage, previousScene = phase, stage, id
+		local revealed = false
+		if state.phase == "Preparing" or state.coverLate then
+			-- The camera is facing the stands. Mount already placed the
+			-- skeleton at rest. Force a full refresh on the first visible cut.
+			resume = true
+		elseif state.phase == "Paused" or state.phase == "Menu" or replaying then
+			resume = true
 			-- The live pose buffer drains even behind a paused or replay
 			-- camera. Its last samples must carry any visible faces with it.
 			for _, item in active do
@@ -308,9 +338,10 @@ function MatchKits.bind(settings, current, poses)
 					alignPortrait(item, layers, transforms)
 				end
 			end
-		else
+		elseif next(active) then
 			elapsed += dt * 60
-			skin(active, settings, state, math.floor(elapsed), poses, layers, transforms)
+			revealed = skin(active, settings, state, math.floor(elapsed), poses, layers, transforms, cut)
+			resume = false
 		end
 		if #layers > 0 then
 			workspace:BulkMoveTo(layers, transforms, Enum.BulkMoveMode.FireCFrameChanged)
@@ -318,6 +349,9 @@ function MatchKits.bind(settings, current, poses)
 			table.clear(transforms)
 		end
 		debug.profileend()
+		if updateFaces and not replaying then
+			updateFaces(dt, revealed or (cut and not resume))
+		end
 	end)
 end
 

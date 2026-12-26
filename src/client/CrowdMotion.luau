@@ -11,6 +11,7 @@ local budgets = {
 	{ normal = 72, cheer = 245, reach = 315, refresh = 0.20, near = 195 },
 }
 local REACTIONS = {
+	Arrival = { duration = 3.65, energy = 0.59 },
 	Goal = { duration = 4.1, energy = 0.96 },
 	Save = { duration = 1.65, energy = 0.64 },
 	Post = { duration = 1.55, energy = 0.56 },
@@ -133,7 +134,8 @@ function CrowdMotion:track(section)
 end
 
 function CrowdMotion:react(state)
-	if state.phase == "Menu" then
+	if state.phase == "Menu" or state.phase == "Preparing" then
+		self.arriving = state.phase == "Preparing"
 		self.event, self.replay, self.miss, self.reaction = nil, nil, nil, nil
 		self.reactionKind = nil
 		self.homeScore, self.awayScore = nil, nil
@@ -147,7 +149,9 @@ function CrowdMotion:react(state)
 	local score = state.score
 	local home, away = if score then score[1] else 0, if score then score[2] else 0
 	local kind, side
-	if newEvent and state.phase == "Goal" then
+	if self.arriving and state.phase == "Kickoff" and (not state.scene or state.scene.stage == "Walkout") then
+		kind, self.arriving = "Arrival", false
+	elseif newEvent and state.phase == "Goal" then
 		kind = "Goal"
 		side = (state.goalCelebration and state.goalCelebration.side) or (state.scene and state.scene.side)
 		if not side and self.homeScore then
@@ -173,6 +177,9 @@ function CrowdMotion:react(state)
 	end
 
 	self.event = state.event
+	if state.phase == "Playing" then
+		self.arriving = false
+	end
 	self.homeScore, self.awayScore = home, away
 	if replay then
 		self.replay = replay.id

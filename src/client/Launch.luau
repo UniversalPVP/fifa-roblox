@@ -107,8 +107,110 @@ function Launch:loaded(hasProfile)
 	end
 end
 
+-- The camera can show the stands before the kit queue drains. Never count
+-- a returning XI, an official, or a duplicate actor from another generation.
+local function complete(rig)
+	if not (rig:GetAttribute("KitReady") and rig.PrimaryPart and rig:FindFirstChild("Tête")
+		and rig:FindFirstChild("Maillot sculpté") and rig:FindFirstChild("Short à empiècements")
+		and rig:FindFirstChild("Crampon gauche") and rig:FindFirstChild("Crampon droit")) then
+		return false
+	end
+	local mask = 0
+	for _, part in rig:GetChildren() do
+		local index = part:GetAttribute("PoseIndex")
+		if index and part:IsA("BasePart") then
+			mask = bit32.bor(mask, bit32.lshift(1, index - 1))
+		elseif part:GetAttribute("WovenDetail") and part:IsA("MeshPart") and part.TextureContent == Content.none then
+			return false
+		end
+	end
+	return bit32.band(mask, 32767) == 32767
+end
+
+local function coverage()
+	local screen = Instance.new("ScreenGui")
+	screen.Name = "PleinAxeAvantMatch"
+	screen.DisplayOrder = 8
+	screen.ResetOnSpawn = false
+	screen.Enabled = false
+	local label = Instance.new("TextLabel")
+	label.Name = "Effectif"
+	label.AnchorPoint = Vector2.new(0, 1)
+	label.Position = UDim2.fromScale(0.046, 0.94)
+	label.Size = UDim2.fromOffset(240, 32)
+	label.Font = Enum.Font.GothamBold
+	label.TextSize = 13
+	label.BackgroundColor3 = Color3.fromRGB(6, 25, 22)
+	label.BackgroundTransparency = 0.16
+	label.TextColor3 = Color3.fromRGB(233, 255, 242)
+	label.Text = "PRÉPARATION DU TERRAIN"
+	label.BorderSizePixel = 0
+	label.Parent = screen
+	local accent = Instance.new("Frame")
+	accent.Size = UDim2.new(0, 3, 1, 0)
+	accent.BackgroundColor3 = Color3.fromRGB(64, 250, 140)
+	accent.BorderSizePixel = 0
+	accent.Parent = label
+	screen.Parent = game.Players.LocalPlayer.PlayerGui
+	return screen
+end
+
+local function readyCount(gate, venue)
+	local arena = workspace:FindFirstChild("PleinAxeArena")
+	local ground = arena and arena:FindFirstChild("Enceinte")
+	local players = arena and arena:FindFirstChild("Footballers")
+	if not players or not ground or ground:GetAttribute("Id") ~= venue then
+		return 0
+	end
+	local seen, count = {}, 0
+	for _, model in players:GetChildren() do
+		local key = model:GetAttribute("MotionId")
+		if model:GetAttribute("LaunchId") == gate.id and key and not seen[key] then
+			if gate.checked[model] or complete(model) then
+				gate.checked[model] = true
+				count += 1
+				seen[key] = true
+			end
+		end
+	end
+	return count
+end
+
+function Launch:ready(state, now)
+	local gate = self.gate
+	if not gate or gate.sent or not state.squadStaged and not state.coverLate then
+		return
+	end
+	-- A model can disappear or lose a component between the last mount
+	-- and the end of the fade. Revalidate once, not on every covered frame.
+	local final = gate.ready
+	if final then
+		if Opening.stage ~= "Hidden" or not workspace.CurrentCamera then
+			return
+		end
+		table.clear(gate.checked)
+	elseif now < gate.poll then
+		return
+	end
+	gate.poll = now + 0.06
+	local count = readyCount(gate, state.venue)
+	self.cover.Effectif.Text = string.format("PRÉPARATION DES ÉQUIPES    %02d / 22", count)
+	gate.ready = count == 22
+	if not final or not gate.ready then
+		return
+	end
+	gate.sent = true
+	gate.checked = nil
+	self.cover.Enabled = false
+	state.coverLate = nil
+	if state.phase == "Preparing" and state.isHost then
+		self.interface.send("LineupReady", { id = gate.id })
+	end
+end
+
 function Launch.new(ui, input, audio)
 	local self = setmetatable({ interface = ui, input = input, audio = audio }, Launch)
+	self.cover = coverage()
 	self:lock(true)
 	Opening:buildTip(Icons, function(remember)
 		if remember then
@@ -178,7 +280,7 @@ function Launch:request(verb, data, state)
 	self.pending = verb
 	-- A mixed squad and an invited club also need uncached shirt templates.
 	-- Use readiness rather than assuming a specific load time for a roster.
-	self.waitForKits = verb == "Start" and data.mode == "Match"
+	self.waitForKits = (verb == "Start" and data.mode == "Match") or verb == "PlayerPlay" or verb == "CareerPlay"
 	self.begin = os.clock()
 	self.origin = state.phase
 	self.deadline = self.begin + (if self.waitForKits then 10 elseif verb == "PlayerNew" then 9 else 3.25)
@@ -190,6 +292,21 @@ end
 
 function Launch:state(state)
 	self.current = state
+	if state.phase == "Preparing" or (state.scene and state.scene.kind == "Intro") then
+		if not self.gate or self.gate.id ~= state.launchId then
+			self.gate = { id = state.launchId, poll = 0, checked = {} }
+		end
+		state.coverLate = not self.gate.sent and state.phase ~= "Preparing"
+		self.cover.Enabled = not self.gate.sent
+	else
+		self.cover.Enabled = false
+		state.coverLate = nil
+		-- Paused snapshots omit the intro. A validated squad must not
+		-- send the camera back to the stands for one frame on resume.
+		if not (state.phase == "Paused" and self.gate and self.gate.sent and self.gate.id == state.launchId) then
+			self.gate = nil
+		end
+	end
 	Opening:mark("team")
 	if not self.locked and state.phase == "Menu" and state.isHost and state.introPending then
 		self:enter()
@@ -209,6 +326,9 @@ function Launch:state(state)
 end
 
 function Launch:update(state)
+	if self.gate then
+		self:ready(state, os.clock())
+	end
 	if not self.locked then
 		return
 	end
@@ -253,21 +373,8 @@ function Launch:update(state)
 			local ground = arena and arena:FindFirstChild("Enceinte")
 			ready = ground and ground:GetAttribute("Id") == self.venue
 		end
-		-- Construction of the local meshes can outlast the stadium swap.
-		-- Gate only the reveal; never hold the server or depend on a client acknowledgement.
-		if ready and self.waitForKits then
-			local arena = workspace:FindFirstChild("PleinAxeArena")
-			local players = arena and arena:FindFirstChild("Footballers")
-			local dressed = 0
-			if players then
-				for _, rig in players:GetChildren() do
-					if rig:GetAttribute("KitReady") then
-						dressed += 1
-					end
-				end
-			end
-			ready = dressed >= 22
-		end
+		-- The technical cover has its own moving stadium shot. Only the
+		-- server releases the introduction, after the last local pose.
 		local minimum = if first then 1.15 elseif state.academy then 0.64 else 0.43
 		local live = self.waitForKits and state.phase == "Playing"
 		if live or now >= self.deadline or (ready and (GuiService.ReducedMotionEnabled or now - self.begin >= minimum)) then

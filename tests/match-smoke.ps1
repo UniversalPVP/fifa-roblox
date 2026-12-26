@@ -102,11 +102,23 @@ end
 local Vector3 = {
 	new = vec, zero = vec(0, 0, 0), xAxis = vec(1, 0, 0), yAxis = vec(0, 1, 0), zAxis = vec(0, 0, 1),
 }
-local Color3 = { fromRGB = function(r, g, b)
-	return table.freeze({ r, g, b, R=r/255,G=g/255,B=b/255 })
-end }
+local Color3 = {}
+Color3.__index = Color3
+function Color3.fromRGB(r, g, b)
+	return table.freeze(setmetatable({ r, g, b, R = r / 255, G = g / 255, B = b / 255 }, Color3))
+end
+function Color3:Lerp(other, alpha)
+	return Color3.fromRGB(
+		self[1] + (other[1] - self[1]) * alpha,
+		self[2] + (other[2] - self[2]) * alpha,
+		self[3] + (other[3] - self[3]) * alpha
+	)
+end
 function Color3.fromHex(s)
-return Color3.fromRGB(tonumber(s:sub(1,2),16),tonumber(s:sub(3,4),16),tonumber(s:sub(5,6),16))
+	return Color3.fromRGB(tonumber(s:sub(1, 2), 16), tonumber(s:sub(3, 4), 16), tonumber(s:sub(5, 6), 16))
+end
+function Color3:ToHex()
+	return string.format("%02x%02x%02x", math.round(self[1]), math.round(self[2]), math.round(self[3]))
 end
 local Random = {}
 function Random.new(seed)
@@ -125,7 +137,7 @@ setmetatable(transform, { __mul = function() return transform end })
 local function fakeTransform()
 	return transform
 end
-local CFrame = { identity = transform, new = fakeTransform, fromAxisAngle = fakeTransform }
+local CFrame = { identity = transform, new = fakeTransform, fromAxisAngle = fakeTransform, Angles = fakeTransform }
 local orientation = {}
 orientation.__index = function(f,key)
  if key=="Position" then return vec(f.X,f.Y,f.Z) end
@@ -181,11 +193,19 @@ local Arena = {}
 function Arena.spawnFootballer(arena, actor)
 	local model = Instance.new()
 	model.Name, model.Parent = actor.id, arena.footballers
+	model:SetAttribute("LaunchId", actor.launchId)
 	table.insert(arena.footballers.children, model)
 	return { model = model }
 end
 function Arena.pose() end
 local stadium = { ball = Instance.new(), footballers = Instance.new() }
+-- Keep the optional Studio-only name override absent. The display backend
+-- is deliberately not loaded in this CLI harness. Any call into it fails.
+local script = { Parent = Instance.new() }
+local modules = {
+	Arena = Arena, Officials = {}, AthletePose = {}, SoccerPack = {},
+	PortraitData = {}, RosterData = {},
+}
 '@
 
 $matches = @'
@@ -279,7 +299,19 @@ $modules = [ordered]@{
     RefereeReactions = 'src/server/RefereeReactions.luau'
     Design = 'src/shared/PlayerDesign.luau'
     data = 'src/shared/WorldCatalog.luau'
+    RosterNames = 'src/shared/RosterNames.luau'
+    Bindings = 'src/shared/PortraitData/Bindings.luau'
+    Extra = 'src/shared/RosterData/Extra.luau'
+    ReserveData = 'src/shared/ReserveData.luau'
+    GuestClubs = 'src/shared/GuestClubs.luau'
+    GuestSquads = 'src/shared/GuestSquads.luau'
     World = 'src/shared/FootballWorld.luau'
+    PortraitSculpt = 'src/shared/PortraitSculpt.luau'
+    RetroPortraits = 'src/shared/RetroPortraits.luau'
+    RetroSkills = 'src/shared/RetroSkills.luau'
+    LegendSkills = 'src/shared/LegendSkills.luau'
+    LegendYears = 'src/shared/LegendYears.luau'
+    QuickSquad = 'src/shared/QuickSquad.luau'
     Config = 'src/shared/Config.luau'
     Catalog = 'src/shared/AcademyCatalog.luau'
     Ball = 'src/server/Ball.luau'
@@ -293,9 +325,11 @@ $modules = [ordered]@{
     RestartLayout = 'src/server/RestartLayout.luau'
     Restarts = 'src/server/Restarts.luau'
     Lineup = 'src/server/Lineup.luau'
+    FirstMatch = 'src/server/FirstMatch.luau'
     Academy = 'src/server/Academy.luau'
     Substitutions = 'src/server/Substitutions.luau'
     Shootout = 'src/server/Shootout.luau'
+    SoccerScene = 'src/server/SoccerScene.luau'
     MatchScenes = 'src/server/MatchScenes.luau'
     Match = 'src/server/Match.luau'
 }
@@ -304,7 +338,10 @@ $program = [System.Text.StringBuilder]::new()
 [void] $program.AppendLine($standIns)
 foreach ($module in $modules.GetEnumerator()) {
     if ($Reference) {
-        if ($module.Key -in @('Passing','KeeperReading','RestartLayout','World','data','Design') -and !(git -C $repoRoot ls-tree --name-only $Reference -- $module.Value)) {
+        if ($module.Key -in @('Passing','KeeperReading','RestartLayout','World','data','Design',
+            'RosterNames','Bindings','Extra','ReserveData','GuestClubs','GuestSquads','PortraitSculpt',
+            'RetroPortraits','RetroSkills','LegendSkills','LegendYears','QuickSquad','FirstMatch','SoccerScene') -and
+            !(git -C $repoRoot ls-tree --name-only $Reference -- $module.Value)) {
             continue
         }
         if ($module.Key -eq 'Net' -and !(git -C $repoRoot ls-tree --name-only $Reference -- $module.Value)) {
@@ -316,6 +353,7 @@ foreach ($module in $modules.GetEnumerator()) {
             git -C $repoRoot cat-file -e "${Reference}:$($module.Value)" 2>$null
             if ($LASTEXITCODE -ne 0) {
                 [void] $program.AppendLine('local RefereeReactions = { sample = function() end }')
+                [void] $program.AppendLine('modules.RefereeReactions = RefereeReactions')
                 continue
             }
         }
@@ -327,18 +365,19 @@ foreach ($module in $modules.GetEnumerator()) {
     } else {
         $source = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $repoRoot $module.Value)
     }
-    # Bind the same modules above as locals in CLI Luau, where Studio's game and script objects are absent.
-    $source = $source -replace '(?m)^local (Shared.*game:GetService|\w+ = require\().*\r?\n', ''
+    # Resolve each import by module path, not by the local variable's spelling.
+    # Preserve aliases (e.g. aliases/names for RosterNames) and .bySlot access.
+    $source = $source -replace '(?m)^local Shared = game[.:].*\r?\n', ''
+    $source = $source -replace 'require\((?:script\.Parent|Shared)\.([\w.]+)\)', 'modules.$1'
     [void] $program.AppendLine("local " + $module.Key + " = (function()")
     if ($module.Key -eq 'Match') {
         # The standalone Luau VM has no Studio MicroProfiler.
         [void] $program.AppendLine('local debug = { profilebegin = function() end, profileend = function() end }')
     }
-    if ($module.Key -eq 'Net') {
-        [void] $program.AppendLine('local constants = Constants')
-    }
     [void] $program.AppendLine($source)
     [void] $program.AppendLine("end)()")
+    $path = $module.Value -replace '^src/(shared|server)/|\.luau$', '' -replace '/', '.'
+    [void] $program.AppendLine("modules.$path = " + $module.Key)
 }
 if ($Academy) {
     [void] $program.AppendLine('local pilots = {}')
@@ -390,6 +429,29 @@ print(string.format("%d goalkeeper scenarios passed.", #results))
     [void] $program.AppendLine($scenarios)
     [void] $program.AppendLine('end)()')
     [void] $program.AppendLine('print(string.format("%d targeted gameplay scenarios passed.", #checks))')
+    # Share the exact Studio goal fixtures. The CLI has no skinned actors,
+    # so it can check trajectories and events but never assert bone positions.
+    $goals = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $PSScriptRoot 'studio-goal-audit.luau')
+    $goals = $goals.Substring($goals.IndexOf('local X, Y, Z = Vector3.xAxis'))
+    [void] $program.AppendLine('local goals = (function(C, renderRigs)')
+    [void] $program.AppendLine($goals)
+    [void] $program.AppendLine('end)(Constants, false)')
+    [void] $program.AppendLine('assert(goals.sampled == 0 and goals.crossings == 29 and goals.handoffs == 28 and goals.restart == 27)')
+    [void] $program.AppendLine('print(string.format("Goals (no rendering) | %d checks, %d crossings, %d handoffs, %d kickoffs", goals.checks, goals.crossings, goals.handoffs, goals.restart))')
+    # Check all entrance cuts against both the tracked and accessible camera.
+    $lens = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $repoRoot 'src/client/MatchSceneCamera.luau')
+    $lens = $lens.Substring($lens.IndexOf('local MatchSceneCamera = {}')) -replace '(?m)^local Constants = require\(.*\r?\n', ''
+    $intro = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $PSScriptRoot 'studio-intro-choreography.luau')
+    $intro = $intro.Substring($intro.IndexOf('local tune = Constants.Cinematics'))
+    [void] $program.AppendLine('for _, reduced in {false, true} do')
+    [void] $program.AppendLine('local Scenes, GuiService = MatchScenes, {ReducedMotionEnabled = reduced}')
+    [void] $program.AppendLine('local Camera = (function()')
+    [void] $program.AppendLine($lens)
+    [void] $program.AppendLine('end)()')
+    [void] $program.AppendLine('local view = (function()')
+    [void] $program.AppendLine($intro)
+    [void] $program.AppendLine('end)()')
+    [void] $program.AppendLine('print(string.format("Intro reduced=%s | %d poses, %d views | nearest %.3f, ref %.3f", tostring(reduced), view.poses, view.frames, view.nearest, view.clearance)) end')
     $contacts = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $PSScriptRoot 'studio-net-physics.luau')
     $contacts = $contacts -replace '(?m)^local (shared = game:GetService|\w+ = require\().*\r?\n', ''
     [void] $program.AppendLine('local contacts = (function(constants, net)')

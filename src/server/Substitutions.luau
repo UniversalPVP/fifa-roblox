@@ -82,6 +82,7 @@ local function enter(match, team, teamIndex: number, actorIndex: number, outgoin
 	incoming.vel, incoming.intent = Vector3.zero, Vector3.zero
 	incoming.cards = 0
 	incoming.matchPace = outgoing.matchPace
+	incoming.launchId = match.launchId
 	incoming.visual = Arena.spawnFootballer(match.arena, incoming)
 	local selected = match.selected == outgoing
 	Arena.pose(incoming.visual, incoming.pos, incoming.face, 0, match.time)

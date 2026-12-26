@@ -1,0 +1,1888 @@
+{
+  "version": "2.91.0 • vérification partielle",
+  "protocol": {
+    "baseline": "1564cb891435eb67145567939d9d7a19c43ffe0b",
+    "mode": "Roblox Studio Play Solo PC • Match rapide, OM / RCL, Club, 4 min",
+    "viewport": "2531, 1172",
+    "fixture": "Compte de test local déjà initié. Aucun saut du tutoriel ajouté au projet livré.",
+    "status": "Vidéo et mesures Studio de la révision intermédiaire B. La révision locale suivante doit être rejouée dans Studio."
+  },
+  "studio290": {
+    "launch": {
+      "AvantVideo": {
+        "marksMs": {
+          "motion": 19022,
+          "dressed": 13389,
+          "firstKit": 4568,
+          "Walkout": 2954,
+          "playing": 19022,
+          "fade": 12996,
+          "shown": 13291,
+          "transition": 2,
+          "legal": 7905,
+          "venue": 4,
+          "squad": 3144,
+          "Kickoff": 7067,
+          "Lineup": 5402,
+          "confirmed": 2954
+        },
+        "events": [
+          [
+            4,
+            "Menu",
+            "Transition",
+            0,
+            0
+          ],
+          [
+            3144,
+            "Walkout",
+            "Transition",
+            0,
+            1,
+            true
+          ],
+          [
+            5409,
+            "Lineup",
+            "Transition",
+            3,
+            1,
+            true
+          ],
+          [
+            7074,
+            "Kickoff",
+            "Transition",
+            7,
+            1,
+            true
+          ],
+          [
+            12996,
+            "Kickoff",
+            "Fade",
+            20,
+            0
+          ],
+          [
+            13291,
+            "Kickoff",
+            "Hidden",
+            21,
+            0
+          ],
+          [
+            19044,
+            "Playing",
+            "Hidden",
+            22,
+            0
+          ]
+        ],
+        "behindCoverMs": 5386
+      },
+      "AvantCold": {
+        "marksMs": {
+          "dressed": 11812,
+          "firstKit": 4283,
+          "Walkout": 2844,
+          "fade": 11812,
+          "shown": 12099,
+          "transition": 2,
+          "legal": 7609,
+          "venue": 4,
+          "squad": 3014,
+          "Kickoff": 6798,
+          "Lineup": 5311,
+          "confirmed": 2844
+        },
+        "events": [
+          [
+            4,
+            "Menu",
+            "Transition",
+            0,
+            0
+          ],
+          [
+            3014,
+            "Walkout",
+            "Transition",
+            0,
+            1,
+            true
+          ],
+          [
+            5318,
+            "Lineup",
+            "Transition",
+            3,
+            1,
+            true
+          ],
+          [
+            6824,
+            "Kickoff",
+            "Transition",
+            7,
+            1,
+            true
+          ],
+          [
+            11812,
+            "Kickoff",
+            "Fade",
+            22,
+            0
+          ],
+          [
+            12099,
+            "Kickoff",
+            "Hidden",
+            22,
+            0
+          ]
+        ],
+        "behindCoverMs": 4490
+      }
+    },
+    "phases": {
+      "Goal": {
+        "n": 1002,
+        "seconds": 10.0183,
+        "fps": 100.017,
+        "intervalMs": {
+          "median": 8.0,
+          "p95": 26.495,
+          "p99": 42.085,
+          "max": 55.9
+        },
+        "overMs": {
+          "20": {
+            "count": 76,
+            "longestRun": 15
+          },
+          "33": {
+            "count": 31,
+            "longestRun": 5
+          },
+          "50": {
+            "count": 2,
+            "longestRun": 2
+          },
+          "100": {
+            "count": 0,
+            "longestRun": 0
+          }
+        }
+      },
+      "Transition": {
+        "n": 320,
+        "seconds": 11.8135,
+        "fps": 27.088,
+        "intervalMs": {
+          "median": 18.05,
+          "p95": 149.53,
+          "p99": 183.294,
+          "max": 200.8
+        },
+        "overMs": {
+          "20": {
+            "count": 155,
+            "longestRun": 25
+          },
+          "33": {
+            "count": 106,
+            "longestRun": 25
+          },
+          "50": {
+            "count": 72,
+            "longestRun": 25
+          },
+          "100": {
+            "count": 34,
+            "longestRun": 7
+          }
+        }
+      },
+      "Menu": {
+        "n": 85,
+        "seconds": 0.6879,
+        "fps": 123.564,
+        "intervalMs": {
+          "median": 8.1,
+          "p95": 9.36,
+          "p99": 9.848,
+          "max": 10.1
+        },
+        "overMs": {
+          "20": {
+            "count": 0,
+            "longestRun": 0
+          },
+          "33": {
+            "count": 0,
+            "longestRun": 0
+          },
+          "50": {
+            "count": 0,
+            "longestRun": 0
+          },
+          "100": {
+            "count": 0,
+            "longestRun": 0
+          }
+        }
+      },
+      "Restart": {
+        "n": 7782,
+        "seconds": 49.45,
+        "fps": 157.371,
+        "intervalMs": {
+          "median": 6.1,
+          "p95": 8.1,
+          "p99": 9.7,
+          "max": 215.0
+        },
+        "overMs": {
+          "20": {
+            "count": 10,
+            "longestRun": 2
+          },
+          "33": {
+            "count": 3,
+            "longestRun": 1
+          },
+          "50": {
+            "count": 3,
+            "longestRun": 1
+          },
+          "100": {
+            "count": 2,
+            "longestRun": 1
+          }
+        }
+      },
+      "Replay": {
+        "n": 681,
+        "seconds": 10.0968,
+        "fps": 67.447,
+        "intervalMs": {
+          "median": 13.2,
+          "p95": 23.4,
+          "p99": 32.36,
+          "max": 45.1
+        },
+        "overMs": {
+          "20": {
+            "count": 73,
+            "longestRun": 10
+          },
+          "33": {
+            "count": 7,
+            "longestRun": 2
+          },
+          "50": {
+            "count": 0,
+            "longestRun": 0
+          },
+          "100": {
+            "count": 0,
+            "longestRun": 0
+          }
+        }
+      },
+      "Miss": {
+        "n": 102,
+        "seconds": 1.1368,
+        "fps": 89.726,
+        "intervalMs": {
+          "median": 9.05,
+          "p95": 19.185,
+          "p99": 26.048,
+          "max": 32.4
+        },
+        "overMs": {
+          "20": {
+            "count": 5,
+            "longestRun": 2
+          },
+          "33": {
+            "count": 0,
+            "longestRun": 0
+          },
+          "50": {
+            "count": 0,
+            "longestRun": 0
+          },
+          "100": {
+            "count": 0,
+            "longestRun": 0
+          }
+        }
+      },
+      "Playing": {
+        "n": 4493,
+        "seconds": 38.6087,
+        "fps": 116.373,
+        "intervalMs": {
+          "median": 8.0,
+          "p95": 11.5,
+          "p99": 20.516,
+          "max": 51.7
+        },
+        "overMs": {
+          "20": {
+            "count": 50,
+            "longestRun": 10
+          },
+          "33": {
+            "count": 13,
+            "longestRun": 4
+          },
+          "50": {
+            "count": 1,
+            "longestRun": 1
+          },
+          "100": {
+            "count": 0,
+            "longestRun": 0
+          }
+        }
+      },
+      "Fade": {
+        "n": 44,
+        "seconds": 0.2844,
+        "fps": 154.712,
+        "intervalMs": {
+          "median": 5.45,
+          "p95": 14.055,
+          "p99": 24.928,
+          "max": 29.4
+        },
+        "overMs": {
+          "20": {
+            "count": 1,
+            "longestRun": 1
+          },
+          "33": {
+            "count": 0,
+            "longestRun": 0
+          },
+          "50": {
+            "count": 0,
+            "longestRun": 0
+          },
+          "100": {
+            "count": 0,
+            "longestRun": 0
+          }
+        }
+      }
+    }
+  },
+  "studio291B": {
+    "B-performance": {
+      "UI3DDrawcallCount": {
+        "p95": 0,
+        "max": 0,
+        "p99": 0,
+        "median": 0,
+        "mean": 0
+      },
+      "ShadowsDrawcallCount": {
+        "p95": 218,
+        "max": 232,
+        "p99": 221,
+        "median": 201,
+        "mean": 199.662
+      },
+      "ContactsCount": {
+        "p95": 0,
+        "max": 0,
+        "p99": 0,
+        "median": 0,
+        "mean": 0
+      },
+      "phases": {
+        "Playing": 126
+      },
+      "frames": 1278,
+      "memoryEnd": 8010.254,
+      "UI2DDrawcallCount": {
+        "p95": 83,
+        "max": 90,
+        "p99": 90,
+        "median": 82,
+        "mean": 82.099
+      },
+      "DataSendKbps": {
+        "p95": 4.923,
+        "max": 5.25,
+        "p99": 5.214,
+        "median": 3.859,
+        "mean": 3.947
+      },
+      "PhysicsStepTime": {
+        "p95": 0.174,
+        "max": 0.273,
+        "p99": 0.242,
+        "median": 0.065,
+        "mean": 0.077
+      },
+      "over20": 1,
+      "memoryTags": {
+        "LuaHeap": 749.731,
+        "Gui": 31.575,
+        "Script": 278.359,
+        "Animation": 0.02,
+        "GraphicsSpatialHash": 0.681,
+        "Internal": 2587.582,
+        "PhysicsCollision": 0.003,
+        "Instances": 116.652,
+        "Sounds": 11.756,
+        "GraphicsMeshParts": 38.128,
+        "GraphicsParts": 8.458,
+        "GraphicsParticles": 11.904,
+        "BaseParts": 17.727,
+        "Signals": 11.406,
+        "HttpCache": 0.064,
+        "GraphicsTexture": 47.968
+      },
+      "MovingPrimitivesCount": {
+        "p95": 920,
+        "max": 929,
+        "p99": 928,
+        "median": 906,
+        "mean": 906.268
+      },
+      "PrimitivesCount": {
+        "p95": 4227,
+        "max": 4227,
+        "p99": 4227,
+        "median": 4227,
+        "mean": 4227
+      },
+      "ShadowsTriangleCount": {
+        "p95": 884369,
+        "max": 934529,
+        "p99": 912445,
+        "median": 814291,
+        "mean": 807393.592
+      },
+      "intervalMs": {
+        "p95": 9.502,
+        "max": 20.123,
+        "p99": 12.015,
+        "median": 7.632,
+        "mean": 7.826
+      },
+      "snapshots": 126,
+      "SceneDrawcallCount": {
+        "p95": 170,
+        "max": 172,
+        "p99": 172,
+        "median": 156,
+        "mean": 154.197
+      },
+      "RenderGPUFrameTime": {
+        "p95": 5.806,
+        "max": 6.203,
+        "p99": 6.082,
+        "median": 5.144,
+        "mean": 5.179
+      },
+      "InstanceCount": {
+        "p95": 75249,
+        "max": 75258,
+        "p99": 75258,
+        "median": 75249,
+        "mean": 75249.127
+      },
+      "fps": 127.782,
+      "DataReceiveKbps": {
+        "p95": 256.901,
+        "max": 315.836,
+        "p99": 296.996,
+        "median": 184.071,
+        "mean": 189.119
+      },
+      "SceneTriangleCount": {
+        "p95": 526130,
+        "max": 548406,
+        "p99": 544242,
+        "median": 444948,
+        "mean": 446946.925
+      },
+      "HeartbeatTime": {
+        "p95": 0.323,
+        "max": 0.366,
+        "p99": 0.344,
+        "median": 0.159,
+        "mean": 0.161
+      },
+      "memoryStart": 8023.809,
+      "viewport": "2531, 1172",
+      "elapsed": 10.001,
+      "RenderCPUFrameTime": {
+        "p95": 6.335,
+        "max": 16.12,
+        "p99": 15.569,
+        "median": 5.064,
+        "mean": 5.31
+      },
+      "over33": 0
+    },
+    "B-motion-cost": {
+      "animators": 0,
+      "p95": 17.835499718785286,
+      "tracks": 0,
+      "median": 10.46220026910305,
+      "p99": 25.88850073516369,
+      "peak": 31.786099076271057,
+      "n": 22
+    },
+    "Bserver-motion-cost": {
+      "players": 22,
+      "p95": 1.3889000001654495,
+      "p99": 1.5896000004431698,
+      "median": 1.0617000007187016,
+      "n": 390
+    },
+    "Bmp": {
+      "scopes": {
+        "PleinAxe Roof": {
+          "peak": 0.00785468565300107,
+          "sum": 0.08276474257581867,
+          "n": 18
+        },
+        "PleinAxe Public": {
+          "peak": 0.35836001418647356,
+          "sum": 0.6788392038142774,
+          "n": 18
+        },
+        "PleinAxe Snapshot": {
+          "peak": 0.04627652172348462,
+          "sum": 0.07954872970003635,
+          "n": 2
+        },
+        "PleinAxe Pitch": {
+          "peak": 0.2624306581565179,
+          "sum": 1.3478004947683075,
+          "n": 18
+        },
+        "PleinAxe AI": {
+          "peak": 0.1610511120816227,
+          "sum": 0.1610511120816227,
+          "n": 1
+        },
+        "PleinAxe Motion": {
+          "peak": 2.438444358725974,
+          "sum": 23.926305632579897,
+          "n": 36
+        },
+        "PleinAxe Ball": {
+          "peak": 0.021510216960450634,
+          "sum": 0.1644374433963094,
+          "n": 9
+        },
+        "PleinAxe Replay Capture": {
+          "peak": 0.23719876066752477,
+          "sum": 0.6472053367688204,
+          "n": 3
+        },
+        "PleinAxe HUD": {
+          "peak": 0.5991902867972385,
+          "sum": 1.9492945332603995,
+          "n": 18
+        },
+        "PleinAxe Faces": {
+          "peak": 0.059080460836412385,
+          "sum": 0.23814525251509622,
+          "n": 18
+        },
+        "PleinAxe Selection": {
+          "peak": 0.22863775442965562,
+          "sum": 0.8428861949723796,
+          "n": 18
+        },
+        "PleinAxe Simulation": {
+          "peak": 0.2895413461374119,
+          "sum": 1.638092689187033,
+          "n": 9
+        },
+        "PleinAxe Skin": {
+          "peak": 0.5592956971668173,
+          "sum": 2.8668801134917885,
+          "n": 18
+        },
+        "PleinAxe Audio": {
+          "peak": 0.03791088075377047,
+          "sum": 0.43907091676373966,
+          "n": 18
+        },
+        "PleinAxe Separation": {
+          "peak": 0.024295424373121932,
+          "sum": 0.1794855784100946,
+          "n": 9
+        }
+      },
+      "first": 152,
+      "last": 169,
+      "times": [
+        6.761,
+        8.693,
+        7.287,
+        8.106,
+        8.61,
+        7.438,
+        8.671,
+        7.705,
+        7.3,
+        8.216,
+        7.591,
+        6.739,
+        7.325,
+        8.955,
+        7.771,
+        8.926,
+        8.451,
+        8.566
+      ]
+    },
+    "B-scene-cost": {
+      "Shadows": {
+        "Drawcalls": 36,
+        "Triangles": 156125
+      },
+      "tris": {
+        "Drawcalls": 169,
+        "Triangles": 514500
+      },
+      "PleinAxeArena": {
+        "touch": 0,
+        "collide": 1,
+        "bones": 1788,
+        "light": 23,
+        "groups": 670,
+        "query": 1,
+        "anim": 0,
+        "shadow": 412,
+        "mesh": 2831,
+        "parts": 4222
+      },
+      "camera": "-0.376837075, 47.4202499, 66.0138092, 0.999999821, -0.000306068512, 0.00043914112, 0, 0.820397735, 0.571793258, -0.00053527829, -0.571793139, 0.820397615",
+      "Sky": {
+        "Drawcalls": 6,
+        "Triangles": 1037
+      },
+      "Enceinte": {
+        "touch": 0,
+        "collide": 0,
+        "bones": 231,
+        "light": 17,
+        "groups": 670,
+        "query": 0,
+        "anim": 0,
+        "shadow": 34,
+        "mesh": 1936,
+        "parts": 2512
+      },
+      "UI": {
+        "Drawcalls": 19,
+        "Triangles": 394
+      },
+      "Spectators": {
+        "touch": 0,
+        "collide": 0,
+        "bones": 231,
+        "light": 0,
+        "groups": 670,
+        "query": 0,
+        "anim": 0,
+        "shadow": 0,
+        "mesh": 655,
+        "parts": 730
+      },
+      "Opaque": {
+        "Drawcalls": 108,
+        "Triangles": 356944
+      },
+      "Footballers": {
+        "touch": 0,
+        "collide": 0,
+        "bones": 1167,
+        "light": 0,
+        "groups": 0,
+        "query": 0,
+        "anim": 0,
+        "shadow": 308,
+        "mesh": 436,
+        "parts": 766
+      }
+    },
+    "B-script-cost": {
+      "ms": 3008,
+      "inclusive": {
+        "22": {
+          "name": "Main.PleinAxe Public@0",
+          "us": 11250
+        },
+        "21": {
+          "name": "PlayerIndicators.mark@60",
+          "us": 11266
+        },
+        "20": {
+          "name": "MotionPlayback.receive@154",
+          "us": 13005
+        },
+        "19": {
+          "name": "MotionPlayback.@85",
+          "us": 14005
+        },
+        "18": {
+          "name": "PlayerIndicators.update@82",
+          "us": 15766
+        },
+        "9": {
+          "name": "Main.PleinAxe HUD@0",
+          "us": 27250
+        },
+        "1": {
+          "name": "Main.@244",
+          "us": 658295
+        },
+        "15": {
+          "name": "Main.@233",
+          "us": 16266
+        },
+        "3": {
+          "name": "MotionPlayback.draw@254",
+          "us": 536274
+        },
+        "2": {
+          "name": "Main.PleinAxe Motion@0",
+          "us": 536774
+        },
+        "5": {
+          "name": "MatchKits.PleinAxe Skin@0",
+          "us": 61304
+        },
+        "4": {
+          "name": "MatchKits.@319",
+          "us": 66452
+        },
+        "7": {
+          "name": "FootballerSkeleton.update@82",
+          "us": 38554
+        },
+        "6": {
+          "name": "MatchKits.skin@166",
+          "us": 60304
+        },
+        "14": {
+          "name": "Replay.record@211",
+          "us": 16509
+        },
+        "8": {
+          "name": "Camera.update@462",
+          "us": 36264
+        },
+        "16": {
+          "name": "Replay.PleinAxe Replay Capture@0",
+          "us": 16259
+        },
+        "17": {
+          "name": "Main.PleinAxe Selection@0",
+          "us": 16016
+        },
+        "13": {
+          "name": "Replay.update@723",
+          "us": 17761
+        },
+        "12": {
+          "name": "PitchEffects.update@182",
+          "us": 19000
+        },
+        "11": {
+          "name": "Main.PleinAxe Pitch@0",
+          "us": 19250
+        },
+        "10": {
+          "name": "Interface.updateFrame@3190",
+          "us": 26750
+        }
+      },
+      "others": 0,
+      "active": 37
+    },
+    "Bserver-script-cost": {
+      "ms": 3005,
+      "inclusive": {
+        "22": {
+          "name": "Officials.step@454",
+          "us": 1000
+        },
+        "21": {
+          "name": "FootballGesture.transition@987",
+          "us": 1000
+        },
+        "20": {
+          "name": "Server.to@161",
+          "us": 1750
+        },
+        "19": {
+          "name": "AthletePose.scaleFrame@25",
+          "us": 2000
+        },
+        "18": {
+          "name": "AthletePose.supportDrop@169",
+          "us": 2250
+        },
+        "9": {
+          "name": "Match.step@2857",
+          "us": 7000
+        },
+        "1": {
+          "name": "Server.@681",
+          "us": 231510
+        },
+        "15": {
+          "name": "RestartLayout.aligned@346",
+          "us": 3750
+        },
+        "3": {
+          "name": "Arena.pose@474",
+          "us": 205837
+        },
+        "2": {
+          "name": "Match.render@2465",
+          "us": 217510
+        },
+        "5": {
+          "name": "Officials.render@577",
+          "us": 33377
+        },
+        "4": {
+          "name": "FootballerSkeleton.move@218",
+          "us": 114830
+        },
+        "7": {
+          "name": "FootballerLocomotion.planFeet@438",
+          "us": 11002
+        },
+        "6": {
+          "name": "FootballerLocomotion.sample@17",
+          "us": 17323
+        },
+        "14": {
+          "name": "Match.stepRestart@1092",
+          "us": 4000
+        },
+        "8": {
+          "name": "AthletePose.leg@188",
+          "us": 9770
+        },
+        "16": {
+          "name": "Server.sendState@148",
+          "us": 3000
+        },
+        "17": {
+          "name": "FootballerLocomotion.neutralPoint@217",
+          "us": 2750
+        },
+        "13": {
+          "name": "FootballerLocomotion.placeShoe@225",
+          "us": 4002
+        },
+        "12": {
+          "name": "AthletePose.arm@38",
+          "us": 5717
+        },
+        "11": {
+          "name": "FootballerLocomotion.torso@141",
+          "us": 7000
+        },
+        "10": {
+          "name": "Server.PleinAxe Simulation@0",
+          "us": 7000
+        }
+      },
+      "others": 0,
+      "active": 0
+    },
+    "B-goal-audit": {
+      "headerHeight": 3.4462499618530273,
+      "handoffs": 28,
+      "sampled": 1381,
+      "cases": {
+        "21": "near-post",
+        "22": "before-half",
+        "27": "no-replay",
+        "26": "chasing",
+        "25": "level",
+        "24": "winner",
+        "23": "before-full",
+        "28": "player-strike",
+        "29": "auto-strike",
+        "20": "keeper-down",
+        "19": "own-away",
+        "18": "own-home",
+        "9": "same-low",
+        "1": "Arms",
+        "15": "long",
+        "3": "Jump",
+        "2": "Fist",
+        "5": "auto-home",
+        "4": "Salute",
+        "7": "before",
+        "6": "auto-away",
+        "14": "expired",
+        "8": "after",
+        "16": "cross-header",
+        "17": "rebound",
+        "13": "last-salute",
+        "12": "last-jump",
+        "11": "low-salute",
+        "10": "low-jump"
+      },
+      "checks": 23802,
+      "maxHandStep": 0.41785892844200134,
+      "maxBlendStep": 0.15061336763201788,
+      "restart": 27,
+      "minSpacing": 1.98000168800354,
+      "choices": 14,
+      "failures": [],
+      "maxRootStep": 0.27942681312561035,
+      "crossings": 29
+    },
+    "B-match-events": {
+      "A": 0.20253320038318634,
+      "H": 0.20708422362804413,
+      "checks": 164,
+      "Draw": 0.25858113169670105,
+      "samples": 744,
+      "contacts": {
+        "1": {
+          "emote": "Arms",
+          "direction": -1,
+          "hand": 0.2136092483997345,
+          "spacing": 1.98000168800354
+        },
+        "8": {
+          "emote": "Salute",
+          "direction": 1,
+          "hand": 0.20762324333190918,
+          "spacing": 1.98000168800354
+        },
+        "3": {
+          "emote": "Fist",
+          "direction": -1,
+          "hand": 0.21103426814079285,
+          "spacing": 1.98000168800354
+        },
+        "2": {
+          "emote": "Arms",
+          "direction": 1,
+          "hand": 0.2091987431049347,
+          "spacing": 1.98000168800354
+        },
+        "5": {
+          "emote": "Jump",
+          "direction": -1,
+          "hand": 0.20906957983970642,
+          "spacing": 1.98000168800354
+        },
+        "4": {
+          "emote": "Fist",
+          "direction": 1,
+          "hand": 0.2099100649356842,
+          "spacing": 1.98000168800354
+        },
+        "7": {
+          "emote": "Salute",
+          "direction": -1,
+          "hand": 0.20756104588508606,
+          "spacing": 1.98000168800354
+        },
+        "6": {
+          "emote": "Jump",
+          "direction": 1,
+          "hand": 0.20464150607585907,
+          "spacing": 1.98000168800354
+        }
+      }
+    },
+    "B-motion-cut": {
+      "maxError": 0,
+      "anchors": 75,
+      "maxSocket": 1.1920928955078125e-07,
+      "cuts": 3,
+      "joints": 65
+    },
+    "B-motion-codec": {
+      "poses": 960,
+      "maxRadians": 0.0009765625,
+      "worstStud": 0.006133160088211298,
+      "epochs": true,
+      "packetBytes": 947,
+      "stale": true
+    },
+    "B2-motion-outage": {
+      "before": 22,
+      "inactive": 0,
+      "after": 22,
+      "stale": true,
+      "received": 607,
+      "sameEpoch": true,
+      "interrupted": 65,
+      "dropped": 12
+    },
+    "B2-replay-fidelity": {
+      "hemAxis": 0.0006095292628742754,
+      "maxPositionError": 0,
+      "hemPosition": 0.00037667210563085973,
+      "sampleCount": 52,
+      "distance": 20.403989791870117,
+      "compared": 2416,
+      "maxAxisError": 8.207159407902509e-05
+    },
+    "B-intro-choreography": {
+      "poses": 81400,
+      "cuts": 8,
+      "topSpeed": 14.597657203674316,
+      "maxError": 0.005557929165661335,
+      "frames": 10644,
+      "nearest": 2.0752291679382324
+    },
+    "B-kit-coverage": {
+      "sleeves": 10281,
+      "sleeveGap": 0.008965971198690673,
+      "waistN": 6912,
+      "shorts": 1440,
+      "cross": 0,
+      "shortsGap": 0.009919515752281042,
+      "failures": 0,
+      "torso": 72,
+      "waistGap": 0.005640098692653644
+    },
+    "B-match-kits": {
+      "actors": 25,
+      "woven": 25,
+      "meshes": 496,
+      "links": 406
+    },
+    "B-match-identities": {
+      "clubs": {
+        "RCL": 11,
+        "OM": 11
+      },
+      "surnames": {
+        "OM-1": "LANGA",
+        "RCL-5": "ABDULHAMIT",
+        "OM-7": "HOJBJERK",
+        "RCL-1": "RISSEL",
+        "RCL-11": "THAUVEN",
+        "RCL-2": "UDUL",
+        "OM-4": "AGUERT",
+        "OM-3": "MEIDE",
+        "RCL-6": "TITRAOUY",
+        "RCL-4": "TODYBO",
+        "OM-11": "ABDELLAH",
+        "OM-8": "GOMEZ",
+        "OM-6": "KONDOGVIA",
+        "RCL-3": "BAITOO",
+        "RCL-10": "EDOUART",
+        "OM-10": "GOUIRY",
+        "RCL-7": "HAIDORA",
+        "OM-2": "EMERSOM",
+        "OM-9": "PAYXAO",
+        "RCL-9": "SYMA",
+        "RCL-8": "CUIZANCE",
+        "OM-5": "WEAL"
+      },
+      "players": 22,
+      "keepers": 2
+    },
+    "B-soccer-scenes": {
+      "Salute": {
+        "high": 2.5980135092864165,
+        "frames": 151,
+        "turn": 21.01724681203252,
+        "low": 2.560967375781085,
+        "step": 0.21465666592121124,
+        "limb": 9,
+        "at": 13,
+        "hand": 1.2986860275268555,
+        "browDistance": 0.5244068503379822
+      },
+      "Fist": {
+        "low": 1.3759868299638904,
+        "frames": 151,
+        "hand": 1.5049834251403809,
+        "at": 67,
+        "limb": 13,
+        "high": 2.638473551982158,
+        "step": 0.12936103343963623,
+        "turn": 17.188879678463476
+      },
+      "R": {
+        "frames": 82,
+        "height": 1.2862117290496826
+      },
+      "Arms": {
+        "low": 2.5047257139876082,
+        "frames": 151,
+        "hand": 1.593036413192749,
+        "at": 36,
+        "limb": 13,
+        "high": 2.7367507444845667,
+        "step": 0.2689373791217804,
+        "turn": 17.18920411244905
+      },
+      "YR": {
+        "frames": 107,
+        "height": 1.305884599685669
+      },
+      "Jump": {
+        "low": 2.295434902809762,
+        "frames": 151,
+        "hand": 1.19691801071167,
+        "at": 61,
+        "limb": 13,
+        "high": 3.019385131629738,
+        "step": 0.2517373561859131,
+        "turn": 17.189158008672155
+      },
+      "Y": {
+        "frames": 83,
+        "height": 1.4635534286499023
+      }
+    },
+    "B-animation-flow": {
+      "60": {
+        "diveHighRight": {
+          "torsoTurn": 8.3363,
+          "samples": 113,
+          "step": 0.2984,
+          "body": 0.1935,
+          "below": 0,
+          "cross": 0,
+          "pins": 114,
+          "hand": 0.6565,
+          "slip": 0
+        },
+        "keeperPunt": {
+          "torsoTurn": 6.0238,
+          "miss": 0.0408,
+          "samples": 436,
+          "step": 0.3498,
+          "body": 0.0093,
+          "below": 0,
+          "cross": 0,
+          "pins": 464,
+          "hand": 0.2437,
+          "slip": 0
+        },
+        "slide": {
+          "torsoTurn": 15.9732,
+          "miss": 0.0206,
+          "samples": 436,
+          "step": 0.7836,
+          "body": 0.2136,
+          "below": 0,
+          "cross": 0,
+          "pins": 255,
+          "hand": 0.631,
+          "slip": 0.011
+        },
+        "shoot": {
+          "torsoTurn": 15.9732,
+          "miss": 0.0403,
+          "samples": 436,
+          "step": 0.4757,
+          "body": 0.1239,
+          "below": 0,
+          "cross": 0,
+          "pins": 154,
+          "hand": 0.631,
+          "slip": 0
+        },
+        "keeperThrow": {
+          "torsoTurn": 5.4705,
+          "samples": 113,
+          "step": 0.0782,
+          "body": 0.1412,
+          "below": 0,
+          "cross": 0,
+          "pins": 117,
+          "hand": 0.3447,
+          "slip": 0.0006
+        },
+        "tackle": {
+          "torsoTurn": 15.9732,
+          "miss": 0.0328,
+          "samples": 436,
+          "step": 0.7553,
+          "body": 0.1515,
+          "below": 0,
+          "cross": 0,
+          "pins": 156,
+          "hand": 0.6866,
+          "slip": 0
+        },
+        "fall": {
+          "torsoTurn": 5.0276,
+          "samples": 123,
+          "step": 0.0683,
+          "body": 0.0914,
+          "below": 0,
+          "cross": 0,
+          "pins": 38,
+          "hand": 0.1412,
+          "slip": 0
+        },
+        "diveLeft": {
+          "torsoTurn": 9.2363,
+          "samples": 113,
+          "step": 0.1423,
+          "body": 0.152,
+          "below": 0,
+          "cross": 0,
+          "pins": 114,
+          "hand": 0.2929,
+          "slip": 0
+        },
+        "defense": {
+          "torsoTurn": 8.8051,
+          "samples": 1012,
+          "step": 0.3317,
+          "body": 0.1226,
+          "below": 0,
+          "cross": 0,
+          "pins": 859,
+          "hand": 0.3713,
+          "slip": 0
+        },
+        "keeperClear": {
+          "torsoTurn": 5.2305,
+          "miss": 0.0411,
+          "samples": 436,
+          "step": 0.3084,
+          "body": 0.0268,
+          "below": 0,
+          "cross": 0,
+          "pins": 464,
+          "hand": 0.1837,
+          "slip": 0
+        },
+        "pass": {
+          "torsoTurn": 15.9732,
+          "miss": 0.0429,
+          "samples": 436,
+          "step": 1.027,
+          "body": 0.112,
+          "below": 0,
+          "cross": 0,
+          "pins": 171,
+          "hand": 0.631,
+          "slip": 0
+        },
+        "stride": {
+          "torsoTurn": 11.7388,
+          "samples": 1012,
+          "step": 0.6641,
+          "body": 0.111,
+          "below": 0,
+          "cross": 0,
+          "pins": 592,
+          "hand": 0.3348,
+          "slip": 0
+        },
+        "smother": {
+          "torsoTurn": 7.1088,
+          "samples": 113,
+          "step": 0.0552,
+          "body": 0.2001,
+          "below": 0,
+          "cross": 0,
+          "pins": 114,
+          "hand": 0.2929,
+          "slip": 0
+        },
+        "control": {
+          "step": 0.843,
+          "torsoTurn": 5.4992,
+          "below": 0,
+          "cross": 0,
+          "pins": 0,
+          "samples": 492,
+          "hand": 0.2019,
+          "body": 0.1199
+        },
+        "saveLow": {
+          "torsoTurn": 6.8944,
+          "samples": 113,
+          "step": 0.0572,
+          "body": 0.2151,
+          "below": 0,
+          "cross": 0,
+          "pins": 109,
+          "hand": 0.2929,
+          "slip": 0.0003
+        },
+        "saveJump": {
+          "torsoTurn": 6.1823,
+          "samples": 113,
+          "step": 0.3339,
+          "body": 0.2222,
+          "below": 0,
+          "cross": 0,
+          "pins": 108,
+          "hand": 0.6392,
+          "slip": 0
+        },
+        "interrupt": {
+          "torsoTurn": 17.25,
+          "samples": 76,
+          "step": 0.4706,
+          "body": 0.1123,
+          "below": 0,
+          "cross": 0,
+          "pins": 110,
+          "hand": 1.3889,
+          "slip": 0
+        },
+        "keeper": {
+          "torsoTurn": 2.8786,
+          "samples": 1012,
+          "step": 0.379,
+          "body": 0.1476,
+          "below": 0,
+          "cross": 0,
+          "pins": 702,
+          "hand": 0.15,
+          "slip": 0
+        }
+      },
+      "30": {
+        "diveHighRight": {
+          "torsoTurn": 16.3843,
+          "samples": 57,
+          "step": 0.5478,
+          "body": 0.3821,
+          "below": 0,
+          "cross": 0,
+          "pins": 56,
+          "hand": 1.2386,
+          "slip": 0
+        },
+        "keeperPunt": {
+          "torsoTurn": 11.2749,
+          "samples": 220,
+          "step": 0.5351,
+          "body": 0.0178,
+          "below": 0,
+          "cross": 0,
+          "pins": 223,
+          "hand": 0.459,
+          "slip": 0
+        },
+        "slide": {
+          "torsoTurn": 20.8034,
+          "samples": 220,
+          "step": 0.888,
+          "body": 0.3847,
+          "below": 0,
+          "cross": 0,
+          "pins": 123,
+          "hand": 0.9701,
+          "slip": 0.011
+        },
+        "shoot": {
+          "torsoTurn": 18.5,
+          "samples": 220,
+          "step": 0.6903,
+          "body": 0.2282,
+          "below": 0,
+          "cross": 0,
+          "pins": 70,
+          "hand": 0.9891,
+          "slip": 0
+        },
+        "keeperThrow": {
+          "torsoTurn": 10.7768,
+          "samples": 57,
+          "step": 0.109,
+          "body": 0.1719,
+          "below": 0,
+          "cross": 0,
+          "pins": 55,
+          "hand": 0.649,
+          "slip": 0.0006
+        },
+        "tackle": {
+          "torsoTurn": 14.9707,
+          "miss": 0.0328,
+          "samples": 220,
+          "step": 1.0827,
+          "body": 0.2404,
+          "below": 0,
+          "cross": 0,
+          "pins": 71,
+          "hand": 0.8194,
+          "slip": 0
+        },
+        "fall": {
+          "torsoTurn": 9.9991,
+          "samples": 62,
+          "step": 0.1353,
+          "body": 0.1808,
+          "below": 0,
+          "cross": 0,
+          "pins": 18,
+          "hand": 0.2739,
+          "slip": 0
+        },
+        "diveLeft": {
+          "torsoTurn": 18.2998,
+          "samples": 57,
+          "step": 0.2541,
+          "body": 0.2986,
+          "below": 0,
+          "cross": 0,
+          "pins": 56,
+          "hand": 0.4776,
+          "slip": 0
+        },
+        "defense": {
+          "torsoTurn": 13.4117,
+          "samples": 508,
+          "step": 0.728,
+          "body": 0.1966,
+          "below": 0,
+          "cross": 0,
+          "pins": 372,
+          "hand": 0.5238,
+          "slip": 0
+        },
+        "keeperClear": {
+          "torsoTurn": 10.2064,
+          "miss": 0.0411,
+          "samples": 220,
+          "step": 0.6116,
+          "body": 0.0449,
+          "below": 0,
+          "cross": 0,
+          "pins": 223,
+          "hand": 0.3083,
+          "slip": 0
+        },
+        "pass": {
+          "torsoTurn": 15.9323,
+          "samples": 220,
+          "step": 1.036,
+          "body": 0.203,
+          "below": 0,
+          "cross": 0,
+          "pins": 77,
+          "hand": 0.7644,
+          "slip": 0
+        },
+        "stride": {
+          "torsoTurn": 23.8243,
+          "samples": 508,
+          "step": 1.0131,
+          "body": 0.1942,
+          "below": 0,
+          "cross": 0,
+          "pins": 250,
+          "hand": 0.6199,
+          "slip": 0
+        },
+        "smother": {
+          "torsoTurn": 13.7275,
+          "samples": 57,
+          "step": 0.1099,
+          "body": 0.3996,
+          "below": 0,
+          "cross": 0,
+          "pins": 56,
+          "hand": 0.5284,
+          "slip": 0
+        },
+        "control": {
+          "step": 0.8934,
+          "torsoTurn": 10.6539,
+          "below": 0,
+          "cross": 0,
+          "pins": 0,
+          "samples": 248,
+          "hand": 0.3723,
+          "body": 0.1512
+        },
+        "saveLow": {
+          "torsoTurn": 13.0491,
+          "samples": 57,
+          "step": 0.1108,
+          "body": 0.4007,
+          "below": 0,
+          "cross": 0,
+          "pins": 53,
+          "hand": 0.4753,
+          "slip": 0.004
+        },
+        "saveJump": {
+          "torsoTurn": 9.5301,
+          "samples": 57,
+          "step": 0.4713,
+          "body": 0.4394,
+          "below": 0,
+          "cross": 0,
+          "pins": 53,
+          "hand": 1.2266,
+          "slip": 0
+        },
+        "interrupt": {
+          "torsoTurn": 18.5,
+          "samples": 38,
+          "step": 0.6777,
+          "body": 0.1917,
+          "below": 0,
+          "cross": 0,
+          "pins": 52,
+          "hand": 1.4739,
+          "slip": 0
+        },
+        "keeper": {
+          "torsoTurn": 5.7048,
+          "samples": 508,
+          "step": 0.7696,
+          "body": 0.2825,
+          "below": 0,
+          "cross": 0,
+          "pins": 287,
+          "hand": 0.2864,
+          "slip": 0
+        }
+      },
+      "20": {
+        "diveHighRight": {
+          "torsoTurn": 23.915,
+          "samples": 38,
+          "step": 0.8171,
+          "body": 0.5413,
+          "below": 0,
+          "cross": 0,
+          "pins": 36,
+          "hand": 1.7568,
+          "slip": 0.0238
+        },
+        "keeperPunt": {
+          "torsoTurn": 16.5675,
+          "samples": 148,
+          "step": 0.9224,
+          "body": 0.025,
+          "below": 0,
+          "cross": 0,
+          "pins": 145,
+          "hand": 0.6573,
+          "slip": 0
+        },
+        "slide": {
+          "torsoTurn": 22.3852,
+          "samples": 148,
+          "step": 1.4329,
+          "body": 0.4595,
+          "below": 0,
+          "cross": 0,
+          "pins": 77,
+          "hand": 0.9667,
+          "slip": 0.0298
+        },
+        "shoot": {
+          "torsoTurn": 19.75,
+          "samples": 148,
+          "step": 1.0175,
+          "body": 0.2651,
+          "below": 0,
+          "cross": 0,
+          "pins": 36,
+          "hand": 1.4633,
+          "slip": 0
+        },
+        "keeperThrow": {
+          "torsoTurn": 15.7609,
+          "samples": 38,
+          "step": 0.13,
+          "body": 0.1966,
+          "below": 0,
+          "cross": 0,
+          "pins": 35,
+          "hand": 0.9293,
+          "slip": 0.0193
+        },
+        "tackle": {
+          "torsoTurn": 15.9921,
+          "samples": 148,
+          "step": 1.0165,
+          "body": 0.2754,
+          "below": 0,
+          "cross": 0,
+          "pins": 37,
+          "hand": 0.8918,
+          "slip": 0
+        },
+        "fall": {
+          "torsoTurn": 14.6352,
+          "samples": 41,
+          "step": 0.1995,
+          "body": 0.2661,
+          "below": 0,
+          "cross": 0,
+          "pins": 12,
+          "hand": 0.4093,
+          "slip": 0
+        },
+        "diveLeft": {
+          "torsoTurn": 26.3228,
+          "samples": 38,
+          "step": 0.3478,
+          "body": 0.4418,
+          "below": 0,
+          "cross": 0,
+          "pins": 36,
+          "hand": 0.7121,
+          "slip": 0.0152
+        },
+        "defense": {
+          "torsoTurn": 16.4061,
+          "samples": 340,
+          "step": 0.8795,
+          "body": 0.207,
+          "below": 0,
+          "cross": 0,
+          "pins": 196,
+          "hand": 0.8316,
+          "slip": 0
+        },
+        "keeperClear": {
+          "torsoTurn": 14.863,
+          "samples": 148,
+          "step": 0.7192,
+          "body": 0.0662,
+          "below": 0,
+          "cross": 0,
+          "pins": 145,
+          "hand": 0.4209,
+          "slip": 0
+        },
+        "pass": {
+          "torsoTurn": 16.275,
+          "miss": 0.039,
+          "samples": 148,
+          "step": 1.3256,
+          "body": 0.2478,
+          "below": 0,
+          "cross": 0,
+          "pins": 40,
+          "hand": 0.778,
+          "slip": 0
+        },
+        "stride": {
+          "torsoTurn": 33.9036,
+          "samples": 340,
+          "step": 1.0941,
+          "body": 0.2421,
+          "below": 0,
+          "cross": 0,
+          "pins": 142,
+          "hand": 1.1791,
+          "slip": 0
+        },
+        "smother": {
+          "torsoTurn": 18.5247,
+          "samples": 38,
+          "step": 0.1613,
+          "body": 0.5777,
+          "below": 0,
+          "cross": 0,
+          "pins": 36,
+          "hand": 0.7653,
+          "slip": 0.0144
+        },
+        "control": {
+          "step": 1.0845,
+          "torsoTurn": 14.7813,
+          "below": 0,
+          "cross": 0,
+          "pins": 0,
+          "samples": 164,
+          "hand": 0.5471,
+          "body": 0.1579
+        },
+        "saveLow": {
+          "torsoTurn": 15.4446,
+          "samples": 38,
+          "step": 0.1675,
+          "body": 0.603,
+          "below": 0,
+          "cross": 0,
+          "pins": 33,
+          "hand": 0.719,
+          "slip": 0.0113
+        },
+        "saveJump": {
+          "torsoTurn": 13.9886,
+          "samples": 38,
+          "step": 0.6789,
+          "body": 0.6232,
+          "below": 0,
+          "cross": 0,
+          "pins": 33,
+          "hand": 1.719,
+          "slip": 0
+        },
+        "interrupt": {
+          "torsoTurn": 19.75,
+          "samples": 26,
+          "step": 1.0165,
+          "body": 0.2234,
+          "below": 0,
+          "cross": 0,
+          "pins": 34,
+          "hand": 1.5671,
+          "slip": 0
+        },
+        "keeper": {
+          "torsoTurn": 7.937,
+          "samples": 340,
+          "step": 1.1544,
+          "body": 0.3098,
+          "below": 0,
+          "cross": 0,
+          "pins": 143,
+          "hand": 0.3349,
+          "slip": 0
+        }
+      }
+    },
+    "smoke": 322,
+    "observations": [
+      "B-performance couvre uniquement le jeu actif sans enregistrement. Les durées et actions diffèrent entre les deux mesures.",
+      "Le profil Bmp inclut 18 images. Les durées cumulées du profil de scripts sont inclusives. Ne pas additionner les fonctions parentes et enfants.",
+      "B2-replay-fidelity vérifie les échantillons enregistrés en mouvement. Le montage plein écran reste à contrôler.",
+      "Les 29 buts sont des scénarios isolés avec franchissement de ligne dans Studio. Ils ne correspondent pas à 29 buts filmés."
+    ],
+    "launch": {
+      "source": "Marques relevées dans Studio pendant la prise B. Les temps de sonde partent avant le clic et ne sont pas les temps du fichier MP4. Preparing22 concerne le serveur.",
+      "marksMs": [
+        [
+          1023,
+          "Transition"
+        ],
+        [
+          1306,
+          "Preparing"
+        ],
+        [
+          3724,
+          "Preparing22"
+        ],
+        [
+          7538,
+          "Fade"
+        ],
+        [
+          7953,
+          "Hidden"
+        ],
+        [
+          12754,
+          "Stadium"
+        ],
+        [
+          14633,
+          "Tunnel"
+        ],
+        [
+          17038,
+          "Walkout"
+        ],
+        [
+          20529,
+          "Lineup"
+        ],
+        [
+          23656,
+          "Break"
+        ],
+        [
+          26398,
+          "Kickoff"
+        ],
+        [
+          28207,
+          "KickoffReady"
+        ]
+      ],
+      "fromTransitionMs": {
+        "Transition": 0,
+        "Preparing": 283,
+        "Preparing22": 2701,
+        "Fade": 6515,
+        "Hidden": 6930,
+        "Stadium": 11731,
+        "Tunnel": 13610,
+        "Walkout": 16015,
+        "Lineup": 19506,
+        "Break": 22633,
+        "Kickoff": 25375,
+        "KickoffReady": 27184
+      },
+      "visibleIntroMs": 15453
+    }
+  },
+  "localOnly": {
+    "environment": "Luau CLI, services Roblox simulés, sans rendu ni son réel",
+    "log": [
+      "Difficulty 1 | 0-0 | 1-1 shots | 1-45 completed passes | 0-0 saves | 1 restarts",
+      "Difficulty 2 | 0-0 | 5-0 shots | 1-25 completed passes | 0-4 saves | 0 restarts",
+      "Difficulty 3 | 0-2 | 8-2 shots | 3-39 completed passes | 0-7 saves | 0 restarts",
+      "Three complete matches verified, with halftime, saves, goals, restarts, pause and replay.",
+      "344 targeted gameplay scenarios passed.",
+      "Goals (no rendering) | 15450 checks, 29 crossings, 28 handoffs, 27 kickoffs",
+      "Intro reduced=false | 81400 poses, 10644 views | nearest 2.075, ref 8.008",
+      "Intro reduced=true | 81400 poses, 9720 views | nearest 2.075, ref 8.008",
+      "26 replay buffer checks passed (194 frames, 1949312 bytes).",
+      "14 shootout presentation checks passed."
+    ],
+    "launchChecks": 118,
+    "pitchChecks": 920,
+    "pitchCycles": 40,
+    "academy": "23/23, tutoriel 11/11 sur le club 1. Le pilote de coup franc au clavier échoue pour les clubs 3 et 9 sur 2.90 et 2.91.",
+    "keeper": 17,
+    "ai": 27
+  },
+  "media": {
+    "01-Avant-290.mp4": {
+      "sha256": "0d161e55311394ca4282220f564c60293b8ff2102730eb305d0df499dd42e5c1",
+      "duration": "00:00:17.34",
+      "decoded": true,
+      "audioPeakDb": -15.2
+    },
+    "02-Entree-291B.mp4": {
+      "sha256": "8ffd8053e075227c4d5849f19f9abdb52b857391a806759406950eb9f78e4055",
+      "duration": "00:00:30.03",
+      "decoded": true,
+      "audioPeakDb": -15.5
+    },
+    "03-Ralenti-291B.mp4": {
+      "sha256": "2defaf573a47ba7732fda0db2219a7f3c47d5b1c8748655ec8dee401cdbb7776",
+      "duration": "00:00:18.60",
+      "decoded": true,
+      "audioPeakDb": null
+    }
+  }
+}

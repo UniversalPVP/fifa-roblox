@@ -1,5 +1,68 @@
 # Rapport de tests
 
+## Entrée et vie du match · 2.91.0 en validation
+
+[Avant, 2.90](build/QA291/Envoi/01-Avant-290.mp4) · [Entrée complète, 2.91 B](build/QA291/Envoi/02-Entree-291B.mp4) · [Extrait à mi-vitesse](build/QA291/Envoi/03-Ralenti-291B.mp4) · [11 captures](build/QA291/Envoi/A-LIRE.html) · [Mesures](tests/results/studio-2.91.0.json)
+
+**État de validation.** Les mesures et les films Roblox Studio concernent la 2.90 et la révision intermédiaire 2.91 B. Après la mise à jour de Studio, l’éditeur demande une reconnexion et aucune session de jeu n’est accessible. Les changements postérieurs à B ont été contrôlés en local. Leur validation visuelle reste ouverte. La précédente galerie officielle reste disponible tant que la nouvelle prise n’est pas validée.
+
+### Du clic à la première action
+
+Studio sur PC, Play Solo, Match rapide, Olympique Massilia – Racing Lensois, Club, 4 min, fenêtre 2 531 × 1 172. Le compte de test de la copie locale avait déjà terminé l’initiation. Aucune modification du profil utilisateur. Départ des mesures au clic pour les deux premiers essais, au début de la transition pour B. Les temps de sonde diffèrent légèrement du minutage des vidéos.
+
+| Essai | Confirmation | Fin du fondu | Début de la présentation | Engagement autorisé | Entrée visible |
+|---|---:|---:|---:|---:|---:|
+| 2.90, sans film | 2,844 s | 12,099 s | 2,844 s | 7,609 s | 0 s |
+| 2.90, filmé | 2,954 s | 13,291 s | 2,954 s | 7,905 s | 0 s |
+| 2.91 B, filmé | 0,283 s | 6,930 s | 11,731 s | 27,184 s | 15,453 s |
+
+Sur la prise 2.90, la reprise était déjà disponible depuis 5,386 s quand l’écran a disparu. À cet instant 21 joueurs étaient équipés. Le 22e a suivi à 13,389 s. Sur B, le serveur a fini de préparer les deux équipes à 2,701 s. Le premier plan animé montre les tribunes. La présentation des joueurs commence une fois les tenues montées. **Regarder toute l’entrée allonge le délai jusqu’à l’engagement.** Le temps entre entrée passée et première commande doit encore être chronométré à l’écran.
+
+### Corrections et points de contrôle
+
+| Priorité | Situation à reproduire | Cause et intervention | Vérification |
+|---|---|---|---|
+| P0 | Lancer un match sur un stade non chargé | Le serveur lançait le protocole et le délai de reprise avant le premier affichage. Phase de préparation, un joueur par cycle serveur, identification de la partie, validation des tenues et du fondu côté hôte. Délai de secours de 20 s à compter du dernier joueur serveur. | 2 échecs en 2.90, entrée visible sur B. Limite de secours et ancien signal couverts localement. Un client très lent peut encore manquer le début. |
+| P0 | Retirer un élément pendant le fondu, mettre en pause dans le tunnel, reprendre | Le contrôle gardait une validation périmée ou la perdait en pause. Nouvelle vérification avant le signal unique, conservation du plan en pause et de la validation de la même partie. | 118 contrôles locaux sur la préparation. Nouvelle prise à faire. |
+| P1 | Sortie du tunnel, passage aux deux alignements puis retour à la caméra TV | Départ progressif des deux files, quatre variations, regard et gestes courts, 7 plans, position de l’arbitre dégagée, nouvelle pose transmise au changement de plan. Trois plans fixes avec mouvements réduits. | Film B antérieur au déplacement de la ligne. Sur les dernières sources, 81 400 poses par mode, 10 644 cadrages animés et 9 720 fixes en 16/9, 4/3 et 9/16. Minimum de 2,075 studs entre centres et 8,008 au point arbitre du test. Aucun test matériel mobile. |
+| P1 | Passer l’entrée pendant chacun des plans | Le passage est identifié par la scène et peut suivre directement un choix. Le tireur, le ballon, l’horloge et la durée disponible restent sous contrôle serveur. | 8 instants de passage, fin normale et branche désactivée sur banc local. Une première frappe met la balle en jeu dans chaque cas. |
+| P1 | Inscrire un but, changer le geste au dernier moment | Le mouvement gardait la distance du premier geste. Le freinage, le déplacement et le partenaire suivent le geste retenu. La deuxième commande annonce la glissade, ou le poing levé pour une égalisation ou un but décisif. Fenêtre de 1,40 s au début des 3,08 s de célébration. | 8 cas locaux de trajectoire, 29 situations de but rejouées sur les dernières sources. Gros plan du geste et contact des mains à refilmer. |
+| P1 | Changer de caméra, interrompre les poses ou le replay | Le tri des joueurs hors champ précédait la caméra finale. Les joueurs redevenus visibles sont replacés avant les tenues, les portraits et les chaussures. Les enregistrements incomplets ou séparés par un changement de ballon, de partie ou de période sont refusés. Un but exige le passage enregistré dans la bonne cage. | B vérifie les poses et la mémoire de replay, détails ci-dessous. Le retour plein écran et la première action au direct restent à filmer. |
+| P2 | Enchaîner deux entrées, une passe, un appui puis un arrêt de jeu | Réaction du public au débouché du tunnel ou au saut de la scène, sans répétition. Regard vers le ballon, appel du bras sur une course de soutien existante. Les sons de pas et brins d’herbe sont rattachés au crampon en appui. Nettoyage des événements à la coupure. | 14 contrôles de présentation et 920 assertions sur 40 cycles avec services simulés. Rendu des particules, écoute des sons et jeu sans ballon à vérifier. |
+
+### Mesures de fluidité et de charge
+
+Temps par image en millisecondes. Les fenêtres ont des durées et des actions différentes. Le plus long échantillon ne doit pas être comparé directement au plus court pour chiffrer un gain ou garantir 60 images/s.
+
+| Série Studio | Images | Médiane | P95 | P99 | Max. | Plus de 33 ms |
+|---|---:|---:|---:|---:|---:|---:|
+| 2.90, transition | 320 | 18,05 | 149,53 | 183,29 | 200,80 | 106 |
+| 2.90, jeu actif, 38,61 s cumulées | 4 493 | 8,00 | 11,50 | 20,52 | 51,70 | 13 |
+| 2.90, buts | 1 002 | 8,00 | 26,50 | 42,09 | 55,90 | 31 |
+| 2.90, replays | 681 | 13,20 | 23,40 | 32,36 | 45,10 | 7 |
+| 2.91 B, jeu actif, 10,001 s | 1 278 | 7,63 | 9,50 | 12,02 | 20,12 | 0 |
+| 2.91 B, autre prise client de 360 images | 360 | 10,46 | 17,84 | 25,89 | 31,79 | 0 |
+
+- Sur la fenêtre en jeu actif sans enregistrement, 127,78 images/s, rendu CPU P95 de 6,34 ms et GPU de 5,81 ms. Mémoire rapportée par Studio de 8 023,81 à 8 010,25 Mo. La durée ne permet pas de conclure sur les fuites mémoire. Relevé ponctuel de 514 500 triangles, dont 356 944 opaques, 655 maillages de public sans ombre propre.
+- Sur 390 répétitions de pose de 22 joueurs isolés côté serveur, médiane de 1,06 ms et P95 de 1,39 ms. Sur la courte fenêtre de MicroProfiler client, le mouvement reste le principal poste script mesuré, 36 passages sur 18 images, 0,665 ms par passage en moyenne et 2,438 ms au pic. Les temps inclusifs des scripts imbriqués ne se cumulent pas.
+- Depuis la prise B, le stade initial est choisi selon le club par défaut pour éviter une construction jetée au premier match. Les actualisations de tenues et de visages attendent la fin de la vue des tribunes. Il manque des relevés comparables après correction sur le chargement, les buts, la sortie du replay, les reprises et les rematches.
+
+### Vérifications distinctes
+
+**Dans Studio sur B.** Les 11 joueurs de chaque club ont été identifiés. Sur 25 acteurs équipés, 496 MeshParts et 406 liaisons ont été contrôlés. Les essais de tenue incluent 10 281 mesures de manche, 6 912 de taille et 1 440 de short. La sonde de changement de plan a contrôlé 75 ancrages et 65 articulations. Dans le test de perte de poses pendant 440 ms, 22 joueurs pilotés sont passés à 0 puis à 22 sur la même génération. La coupure a été simulée sur la lecture des poses, sans dégrader le canal de commandes.
+
+Les 29 buts de test dans Studio sont des situations provoquées sur le serveur, avec 23 802 assertions, 1 381 échantillons de rendu, 28 passages à l’état de replay disponible, 27 reprises et deux fins de période. Les 322 contrôles généraux, les cartes, les quatre gestes et les rencontres entre partenaires ont aussi été exécutés. La première vérification de tête attendait le mauvais nom d’événement. Elle a été corrigée pour vérifier l’action aérienne et l’impulsion réelle du tir. Les essais de coupure et d’enregistrement ont été relancés en jeu actif avec un ballon en mouvement. Pour une distance de 20,404 studs, 52 échantillons et 2 416 comparaisons de poses, l’erreur maximale de position mesurée est nulle et celle de l’ourlet de 0,000377 stud. Cela valide les données échantillonnées. Le ralenti fourni est un extrait vidéo à 50 % et ne démontre pas la lecture du replay plein écran.
+
+**Sur les dernières sources, hors Studio.** Luau avec services simulés. Trois matchs jusqu’au résultat, un par difficulté, 344 scénarios, 29 franchissements avec 15 450 contrôles sans rendu, 26 contrôles du tampon de 194 images et 1 949 312 octets hors tables et copies 3D. Le pilote de test a terminé 23 exercices et 11 étapes du tutoriel avec le club 1, en direction libre puis en huit directions. 27 situations d’IA et 17 de gardiens passent. Le lanceur retrouve les modules de données actuels. La touche courte de test utilise 14 % de puissance. À 16 %, le club 9 peut encore manquer le contrôle. Au clavier simulé les clubs 3 et 9 restent à 22/23, le coup franc échoue avec la même visée et sept essais sur les deux versions. Le test ciblé avec `-Reference 1564cb8` le confirme. La physique de ces exercices n’a pas été modifiée.
+
+### Reprise de la validation
+
+1. Reconnecter Studio et ouvrir une copie de `build/PleinAxe-v2.91.0.rbxl` en Play Solo. Conserver les essais séparés des sauvegardes réelles. Au menu Match rapide, exécuter `tests/studio-match-launch.luau` côté client. Le relevé va dans l’attribut `LaunchReport`. Répéter avec `SkipShot` réglé sur le nom de chaque séquence, puis sans l’attribut. Vérifier la première passe, les deux modes carrière, l’initiation, le centre et le retour au menu.
+2. Relancer `studio-intro-choreography`, `studio-smoke`, `studio-goal-audit`, `studio-match-events` et `studio-soccer-scenes` côté serveur. Exécuter séparément `studio-grass-cut`, `studio-motion-cut`, `studio-replay-fidelity` et la sonde `studio-diagnostic-ring` côté client. Consulter la console après chaque série.
+3. Refaire cinq départs à froid et cinq à chaud sur plusieurs enceintes, dont Al Nassr et une équipe libre. Relever le premier match et les matchs successifs, 30/60 images/s, réseau dégradé, manette et tactile. Mesurer sans enregistrement et filmer séparément entrée complète, passage, but individuel et collectif, changement de geste, replay complet, interrompu ou indisponible, première action et retour au menu. Vérifier la mémoire après plusieurs cycles.
+4. Le ZIP intermédiaire contient deux prises originales avec son, un extrait muet, 11 images, cette galerie et les données de mesure. Les trois vidéos ont été décodées en entier, les références et le contenu du ZIP vérifiés. Remplacer le dossier d’envoi principal et son ZIP uniquement après contrôle des prises de la dernière révision.
+
+
 ## Clubs et équipe libre · 2.90
 
 [Galerie](build/PLEIN-AXE-Captures/A-LIRE.html) · [Al Nassr](build/PLEIN-AXE-Captures/01-Al-Nassr.mp4) · [Éditeur](build/PLEIN-AXE-Captures/02-Composition.mp4) · [Match personnalisé](build/PLEIN-AXE-Captures/03-Match.mp4) · [Mesures](tests/results/studio-2.90.0.json)

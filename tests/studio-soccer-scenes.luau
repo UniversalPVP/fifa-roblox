@@ -37,7 +37,7 @@ local function reset()
 end
 local results = {}
 local function exercise()
-	for emote, take in { Fist = 12, Arms = 13, Jump = 14 } do
+	for emote, take in { Fist = 12, Arms = 13, Jump = 14, Salute = 0 } do
 		local player = reset()
 		player.pos = X * 80
 		local origin = player.pos
@@ -51,9 +51,13 @@ local function exercise()
 			match:step(dt)
 			match:render(nil, true)
 			local _, _, _, pose = MatchScenes.goalPose(scene, player, match.time)
-			if pose and pose.soccerScene then
-				assert(pose.soccerScene == take and player.pos == origin, "wrong clip or tactical root")
+			if pose and (pose.soccerScene or pose.brow) then
+				assert((pose.soccerScene or 0) == take and player.pos == origin, "wrong clip or tactical root")
 				local f = player.visual.frames
+				if take == 0 and pose.brow > 0.97 then
+					local palm = f[if pose.mirror == 1 then 14 else 13]
+					row.browDistance = math.min(row.browDistance or math.huge, (palm.Position - f[15].Position).Magnitude)
+				end
 				local y = f[1].Y / (player.visual.scale or 1)
 				row.low, row.high = math.min(row.low, y), math.max(row.high, y)
 				row.hand = math.max(row.hand, f[14].Y - f[1].Y, f[13].Y - f[1].Y)
@@ -73,7 +77,11 @@ local function exercise()
 			end
 		end
 		assert(row.frames > 130 and row.hand > 0.38, emote .. " missing")
-		assert(row.turn < 55 and row.step < 0.45, emote .. " discontinuity")
+		assert(row.turn < 55 and row.step < 0.45,
+			string.format("%s discontinuity %.2f° @%d [%d] step %.3f", emote, row.turn, row.at, row.limb, row.step))
+		if take == 0 then
+			assert(row.browDistance and row.browDistance < 0.78, "missing brow salute")
+		end
 		if take == 12 then
 			assert(row.low < 1.88, "knees")
 		end

@@ -591,7 +591,19 @@ function Camera:update(dt, phase, selected, mode, state, decision, preparation, 
 	end
 
 	local sceneEye, sceneTarget, sceneFov, sceneKey
-	if not replaying then
+	if phase == "Paused" and self.sceneKey and self.eye and not replaying then
+		-- Paused snapshots omit the scene. Keep the last lens on the cast
+		-- instead of cutting to a vacant centre spot underneath the menu.
+		sceneEye, sceneTarget, sceneFov, sceneKey = self.eye, self.target, self.field, self.sceneKey
+	elseif phase == "Preparing" or (state and state.coverLate) then
+		if self.sceneKey ~= "Tribune" then
+			self.coverStart = self.elapsed
+		end
+		local pan = if GuiService.ReducedMotionEnabled then 0 else math.sin((self.elapsed - self.coverStart) * 0.14)
+		sceneEye = Vector3.new(Field.HalfLength - 31 + 12 * pan, 5 + pan, -Field.HalfWidth + 18)
+		sceneTarget = Vector3.new(Field.HalfLength - 4 + 4 * pan, 10, -Field.HalfWidth - 13)
+		sceneFov, sceneKey = 46, "Tribune"
+	elseif not replaying then
 		sceneEye, sceneTarget, sceneFov, sceneKey = MatchSceneCamera.frame(self, state, aspect)
 	end
 	local previousScene = self.sceneKey

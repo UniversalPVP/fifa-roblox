@@ -162,8 +162,14 @@ function Replay:reset()
 	self:release()
 	self.buffer, self.nextSample, self.scanAt = nil, nil, nil
 	self.eventId, self.eventAt, self.started = nil, nil, false
+	self.launchId, self.period, self.rejectReason = nil, nil, nil
 	table.clear(self.tracks)
 	table.clear(self.sources)
+end
+
+function Replay:reject(reason)
+	self.rejectReason, self.started = reason, true
+	self:release()
 end
 
 function Replay:refreshTracks(clock: number, players: Instance, officials: Instance?)
@@ -180,6 +186,10 @@ function Replay:refreshTracks(clock: number, players: Instance, officials: Insta
 			return
 		end
 		for _, model in folder:GetChildren() do
+			local launch = model:GetAttribute("LaunchId")
+			if launch and self.launchId and launch ~= self.launchId then
+				continue
+			end
 			if model:IsA("Model") and model.PrimaryPart and not self.sources[model] then
 				while self.tracks[slot] do
 					slot += 1
@@ -212,7 +222,7 @@ function Replay:record(clock: number, ball: BasePart, players: Instance, officia
 		self:refreshTracks(clock, players, officials)
 	end
 	local history = self.buffer
-	local sample = history:beginFrame(clock)
+	local sample = history:beginFrame(clock, ball:GetAttribute("BallReset"))
 	history:writeTransform(sample, 0, 0, ball.CFrame)
 	for slot, track in self.tracks do
 		local parent = track.model.Parent
@@ -232,13 +242,6 @@ function Replay:record(clock: number, ball: BasePart, players: Instance, officia
 		end
 	end
 	debug.profileend()
-end
-
--- Avoid interpolating across a reset of the ball or a gap in the capture.
-local function adjacent(history, first: number, second: number): boolean
-	local dt = history.times[second] - history.times[first]
-	local displacement = (history:readPosition(second, 0, 0) - history:readPosition(first, 0, 0)).Magnitude
-	return dt <= 0.32 and displacement <= math.max(12, 185 * dt)
 end
 
 local function clipRange(history, at: number, point: Vector3?)
@@ -264,20 +267,20 @@ local function clipRange(history, at: number, point: Vector3?)
 	local lo, hi = pivot, pivot
 	while lo > 1 do
 		local current, earlier = history:frameIndex(lo), history:frameIndex(lo - 1)
-		if history.times[earlier] < first or not adjacent(history, earlier, current) then
+		if history.times[earlier] < first or not history:adjacent(earlier, current) then
 			break
 		end
 		lo -= 1
 	end
 	while hi < history.count do
 		local current, later = history:frameIndex(hi), history:frameIndex(hi + 1)
-		if history.times[later] > last or not adjacent(history, current, later) then
+		if history.times[later] > last or not history:adjacent(current, later) then
 			break
 		end
 		hi += 1
 	end
 	local from, to = history:frameIndex(lo), history:frameIndex(hi)
-	if history.times[to] - history.times[from] < 0.40 then
+	if history.times[to] - history.times[from] < 0.40 or history.times[best] - history.times[from] < 0.30 then
 		return nil
 	end
 	return from, best, to, hi - lo + 1
@@ -327,6 +330,10 @@ function Replay:plan(event, ball, players, officials, replayWorld)
 	if not first then
 		return
 	end
+	local candidates = shortlist(history, self.tracks, event, first, action, last)
+	if #candidates == 0 then
+		return
+	end
 	local render = {
 		folder = Instance.new("Folder"),
 		parts = {},
@@ -338,7 +345,7 @@ function Replay:plan(event, ball, players, officials, replayWorld)
 		players = players,
 		officials = officials,
 		event = event,
-		candidates = shortlist(history, self.tracks, event, first, action, last),
+		candidates = candidates,
 		side = if event.fullScreen and event.point
 			then ReplayCamera.chooseSide(history, event, self.tracks, self.eventAt)
 			else nil,
@@ -393,8 +400,7 @@ function Replay:prepareNext()
 	local event = render.event
 	if not render.parts[1] then
 		if not ReplayRig.cloneBall(render.ball, render) then
-			self.started = true
-			self:release()
+			self:reject("ball")
 			return
 		end
 		if event.fullScreen then
@@ -419,6 +425,10 @@ function Replay:prepareNext()
 				break
 			end
 			if actor.Parent and actor:IsA("Model") and actor.PrimaryPart then
+				if not actor:GetAttribute("KitReady") then
+					self:reject("kit")
+					return
+				end
 				collectMask(actor, render, actor.PrimaryPart)
 			end
 		end
@@ -429,6 +439,13 @@ function Replay:prepareNext()
 		if rig then
 			table.insert(render.rigs, rig)
 			render.visible[rig.name] = rig.indices[1]
+		elseif
+			event.fullScreen
+			or candidate.track.name == event.actorId
+			or candidate.track.name == event.otherId
+		then
+			self:reject("copy")
+			return
 		end
 	end
 	render.prepared = render.nextRig > math.min(limit, #render.candidates)
@@ -438,12 +455,37 @@ function Replay:begin(event, duration, clock)
 	local render, history = self.pending, self.buffer
 	local first, action, last, count = clipRange(history, self.eventAt, event.ballPoint)
 	if not first then
-		self:release()
+		self:reject("history")
 		return
+	end
+	if
+		#render.rigs == 0
+		or (event.actorId and not render.visible[event.actorId])
+		or (event.otherId and not render.visible[event.otherId])
+	then
+		self:reject("missing-actor")
+		return
+	end
+	for _, rig in render.rigs do
+		if
+			(rig.name == event.actorId or rig.name == event.otherId)
+			and history:rigState(action, rig.slot) == 0
+		then
+			self:reject("missing-pose")
+			return
+		end
+	end
+	local impact = history.times[action]
+	if event.kind == "Goal" then
+		impact = event.point and history:crossing(first, last, event.point, self.eventAt, Tune.PostRoll)
+		if not impact then
+			self:reject("missing-crossing")
+			return
+		end
 	end
 	render.from, render.to = history.times[first], history.times[last]
 	render.start, render.duration = clock, duration
-	render.impact = history.times[action]
+	render.impact = impact
 	render.folder.Name = "PleinAxeReplay"
 	render.folder:SetAttribute("SampleCount", count)
 	render.folder:SetAttribute("SampleBytes", history.bytes)
@@ -698,9 +740,15 @@ function Replay:update(
 		return nil
 	end
 	local clock = workspace:GetServerTimeNow()
+	local launch, period = state and state.launchId, state and state.half
+	if launch ~= self.launchId or period ~= self.period then
+		self:reset()
+		self.launchId, self.period = launch, period
+	end
 	local event = state and state.replay
 	if event and event.id ~= self.eventId then
 		self:release()
+		self.rejectReason = nil
 		self.eventId, self.eventAt, self.started = event.id, (state.sentAt or clock) - event.age, false
 	end
 	local scene = state and state.scene
@@ -715,6 +763,9 @@ function Replay:update(
 	end
 	if not self.started and not self.pending and (event.fullScreen or replayWorld) then
 		self:plan(event, ball, players, officials, replayWorld)
+		if not self.pending and clock > self.eventAt + Tune.PostRoll + 0.12 then
+			self:reject("history")
+		end
 	end
 	if self.pending and self.pending.prepared and event.ready and clock >= self.eventAt + Tune.PostRoll then
 		local maxDuration = event.duration or (if event.fullScreen then Tune.GoalWindow else Tune.LiveWindow)
@@ -726,7 +777,7 @@ function Replay:update(
 		if duration > 0.6 then
 			self:begin(event, duration, clock)
 		else
-			self:release()
+			self:reject("window")
 		end
 	end
 	if self.render then

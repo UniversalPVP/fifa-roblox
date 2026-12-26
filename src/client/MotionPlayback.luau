@@ -47,6 +47,9 @@ local function bind(model)
 	for _, part in model:GetChildren() do
 		local j = part:GetAttribute("PoseIndex")
 		if j then
+			if not part:IsA("BasePart") or j < 1 or j > 15 or parts[j] then
+				return nil
+			end
 			local joint = if j == 1 or j == 6 then part else part:FindFirstChildWhichIsA("Motor6D")
 			if not joint then
 				return nil
@@ -62,6 +65,12 @@ local function bind(model)
 	if count ~= 15 then
 		return nil
 	end
+	for _, link in joints do
+		local joint = motors[link[2]]
+		if joint.Part0 ~= parts[link[1]] or joint.Part1 ~= parts[link[2]] then
+			return nil
+		end
+	end
 	local t = track()
 	t.parts, t.model = parts, model
 	t.motors, t.offsets, t.world = motors, offsets, table.create(15)
@@ -71,6 +80,7 @@ end
 function Playback.new(remote)
 	local self = setmetatable({ tracks = {}, groups = {}, sequence = 0, lead = Vector3.zero }, Playback)
 	self.parts, self.targets, self.previewFrames = {}, {}, {}
+	self.deferred, self.cutUploads = {}, 0
 	self.worlds = {}
 	remote.OnClientEvent:Connect(function(data)
 		if self.epoch and buffer.readu32(data, 1) == self.epoch then
@@ -94,20 +104,22 @@ local function release(t)
 end
 
 function Playback:state(state)
-	if self.epoch == state.motionEpoch then
+	if self.epoch == state.motionEpoch and self.launchId == state.launchId then
 		return
 	end
-	self.epoch = state.motionEpoch
+	self.epoch, self.launchId = state.motionEpoch, state.launchId
 	self.focus, self.pending, self.ack = nil, nil, 0
 	self.lastIntent = Vector3.zero
 	self.lead = Vector3.zero
 	self.latest, self.arrival, self.cursor = nil, nil, nil
+	self.stalled, self.generation = false, nil
 	self.jitter = 0
 	for _, t in self.tracks do
 		release(t)
 	end
 	table.clear(self.parts)
 	table.clear(self.targets)
+	table.clear(self.deferred)
 	table.clear(self.tracks)
 	table.clear(self.worlds)
 	table.clear(self.groups)
@@ -191,7 +203,11 @@ function Playback:receive(data)
 			scanned = true
 			for _, model in folder:GetChildren() do
 				local key = model:GetAttribute("MotionId")
-				if key and not self.tracks[key] then
+				if
+					key
+					and not self.tracks[key]
+					and (not self.launchId or model:GetAttribute("LaunchId") == self.launchId)
+				then
 					self.tracks[key] = bind(model)
 				end
 			end
@@ -222,7 +238,22 @@ local function extrapolate(a, b, cursor, limit)
 	return delta * (math.min(Tune.Extrapolate, cursor - b.at) / span)
 end
 
+local function outside(frame, slope, aspect, point)
+	local p = frame:PointToObjectSpace(point)
+	local half = math.max(0, -p.Z) * slope
+	return p.Z > 7 or math.abs(p.Y) > half + 7 or math.abs(p.X) > half * aspect + 7
+end
+
+local function append(batch, targets, t, now)
+	t.upload, t.sentRoot = now, t.world[1]
+	local start = #batch + 1
+	table.move(t.parts, 1, 15, start, batch)
+	table.move(t.world, 1, 15, start, targets)
+end
+
 function Playback:draw(dt)
+	self.cutUploads = 0
+	table.clear(self.deferred)
 	if not self.latest then
 		return
 	end
@@ -264,6 +295,9 @@ function Playback:draw(dt)
 		if not t.arrival or now - t.arrival > Tune.Stale or not t.model.Parent then
 			release(t)
 			self.worlds[t.model] = nil
+			if not t.model.Parent then
+				self.tracks[id] = nil
+			end
 			continue
 		end
 		local a, b, k = bracket(t, cursor)
@@ -290,22 +324,42 @@ function Playback:draw(dt)
 		-- The full track stays at native rate for recording and selection.
 		-- Off-camera parts can wait 3 samples, except when replicated.
 		if frame and id ~= self.focus and t.upload and now - t.upload < 3 * interval then
-			local p = frame:PointToObjectSpace(world[1].Position)
-			local half = math.max(0, -p.Z) * slope
-			local outside = p.Z > 7 or math.abs(p.Y) > half + 7 or math.abs(p.X) > half * aspect + 7
 			-- A periodic server refresh can replace the root even when the
 			-- client has anchored the limbs. Never skip that repair, or a
 			-- camera cut can pick up the old head at the new torso position.
-			if outside and t.sentRoot:FuzzyEq(t.parts[1].CFrame, 0.0001) then
+			if
+				outside(frame, slope, aspect, world[1].Position) and t.sentRoot:FuzzyEq(t.parts[1].CFrame, 0.0001)
+			then
+				table.insert(self.deferred, t)
 				continue
 			end
 		end
-		t.upload, t.sentRoot = now, world[1]
-		local start = #batch + 1
-		table.move(t.parts, 1, 15, start, batch)
-		table.move(world, 1, 15, start, targets)
+		append(batch, targets, t, now)
 	end
 	if #batch > 0 then
+		workspace:BulkMoveTo(batch, targets, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+end
+
+-- Draw precedes Camera:update so that framing/recording can read the fresh
+-- ball and selected player. Recheck ONLY deferred assemblies against the
+-- final frustum before the kit, face and indicators see a new angle.
+local function reveal(self, view)
+	local frame, size = view.CFrame, view.ViewportSize
+	local slope = math.tan(math.rad(view.FieldOfView) * 0.5)
+	local aspect = size.X / math.max(1, size.Y)
+	local batch, targets = self.parts, self.targets
+	for _, t in self.deferred do
+		if not outside(frame, slope, aspect, t.world[1].Position) then
+			if self.cutUploads == 0 then
+				table.clear(batch)
+				table.clear(targets)
+			end
+			append(batch, targets, t, os.clock())
+			self.cutUploads += 1
+		end
+	end
+	if self.cutUploads > 0 then
 		workspace:BulkMoveTo(batch, targets, Enum.BulkMoveMode.FireCFrameChanged)
 	end
 end
@@ -313,6 +367,9 @@ end
 -- Give immediate, bounded feedback to a new off-ball run. The camera and
 -- replay have already sampled the authoritative track. Do not predict a touch.
 function Playback:preview(state, dt, replaying)
+	if not replaying and self.deferred[1] and workspace.CurrentCamera then
+		reveal(self, workspace.CurrentCamera)
+	end
 	local t = self.focus and self.tracks[self.focus]
 	if not t or not t.driven or not t.arrival or not t.model.Parent or os.clock() - t.arrival > Tune.Stale then
 		return

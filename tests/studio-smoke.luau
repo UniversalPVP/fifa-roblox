@@ -2173,6 +2173,57 @@ do
 				and match.phaseAt == expires
 		)
 	end
+	-- Use the real pose sampler. An early choice should change the run from
+	-- the plant, while a late one must retain the momentum already on screen.
+	for _, spec in {
+		{ "Jump", "Fist", 0.12, 5.45 },
+		{ "Fist", "Jump", 0.23, 0.66 },
+		{ "Arms", "Salute", 0.22, 1.12 },
+		{ "Fist", "Arms", 0.08, 3.14 },
+		{ "Jump", "Fist", 1.40, 5.45 },
+		{ "Fist", "Jump", 0.98, 0.66 },
+		{ "Jump", "Fist", 0.19, 3.14, "Equalizer" },
+		{ "Jump", "Fist", 0.19, 3.14, "Winner" },
+	} do
+		local initial, chosen, age, distance, variant = table.unpack(spec)
+		local scorer = { id = "H9", pos = Vector3.new(72, 0, 0), vel = Vector3.new(6, 0, 1), face = Vector3.xAxis }
+		local mate = { id = "H8", pos = scorer.pos + Vector3.new(-4, 0, -6), face = scorer.face }
+		local sample = { at = 0, duration = Constants.Celebration.SceneDuration, variant = variant, net = Vector3.xAxis * 105 }
+		MatchScenes.planGoal(sample, scorer, { scorer, mate }, {}, initial)
+		assert(sample.pair and sample.partnerId == mate.id, "Partenaire absent")
+		local original = MatchScenes.goalPose(sample, scorer, sample.duration - 0.01)
+		local planned = if initial == "Jump" then 0.66 elseif initial == "Fist" then 5.45 else 3.14
+		assert((original - sample.plant - sample.face * planned).Magnitude < 0.001, "Trajet automatique incorrect")
+		local p, _, v = MatchScenes.goalPose(sample, scorer, age)
+		local q, _, u = MatchScenes.goalPose(sample, mate, age)
+		MatchScenes.chooseGoal(sample, Constants.Celebration.Poses[chosen].action, age)
+		local base = if age <= sample.brake then sample.plant else p + v * (0.5 * Constants.Celebration.ChangeBlend)
+		local final = MatchScenes.goalPose(sample, scorer, sample.duration - 0.01)
+		local again, _, vp = MatchScenes.goalPose(sample, scorer, age + 0.0001)
+		local partner, _, vq = MatchScenes.goalPose(sample, mate, age + 0.0001)
+		assert((again - p).Magnitude < 0.002 and (partner - q).Magnitude < 0.002, "Déplacement instantané")
+		assert((vp - v).Magnitude < 0.02 and (vq - u).Magnitude < 0.02, "Rupture de vitesse")
+		local previousSpeed = v
+		for i = 1, math.floor((sample.duration - age) * 60) - 1 do
+			local at = age + i / 60
+			local point, _, speed = MatchScenes.goalPose(sample, scorer, at)
+			local other = MatchScenes.goalPose(sample, mate, at)
+			assert((point - other).Magnitude > 1.10, "Choc entre partenaires")
+			assert((speed - previousSpeed).Magnitude < 0.49, "Accélération discontinue")
+			previousSpeed = speed
+		end
+		local greeting = Constants.Cinematics.GoalGreeting
+		local first, _, _, a = MatchScenes.goalPose(sample, scorer, greeting)
+		local second, _, _, b = MatchScenes.goalPose(sample, mate, greeting)
+		assert(math.abs((first - second).Magnitude - 1.98) < 0.001, "Distance du partenaire")
+		if age <= sample.reaction then
+			assert((a.armTarget - b.armTarget).Magnitude < 0.04 and a.reach == 1 and b.reach == 1, "Mains désalignées")
+		else
+			assert(a.reach == 0 and b.reach == 0, "Geste collectif pendant le second geste")
+		end
+		check("trajet après " .. initial .. " vers " .. chosen .. " à " .. age .. " s " .. (variant or ""),
+			(final - base - sample.face * distance).Magnitude < 0.001)
+	end
 	local opponentGoal = stageGoal("A")
 	check(
 		"le choix de l'emote est réservé à un buteur local",
@@ -2226,23 +2277,41 @@ do
 	match:start(featured)
 	local entry = assert(match:snapshot().scene, "La scène d’entrée doit être présente")
 	local kickoff, initialTime = match.restart, match.time
-	local openingPose, _, stride = MatchScenes.pose(match.scene, match.home[2], initialTime + 1)
 	check(
-		"entrée des équipes en file depuis le tunnel avant la composition",
+		"vue large du stade avant la sortie du tunnel",
 		entry.kind == "Intro"
-			and entry.stage == "Walkout"
+			and entry.stage == "Stadium"
 			and entry.skippable
 			and not match:snapshot().restart.ready
+	)
+	local function reachShot(at)
+		advance(math.ceil((at - (match.time - initialTime)) / dt))
+		assert(not match:snapshot().restart.ready and match.restart == kickoff, "Départ prématuré ou reprise changée")
+		return match:snapshot().scene.stage
+	end
+	check("les deux équipes attendent dans le tunnel", reachShot(scenes.StadiumTime + 0.30) == "Tunnel")
+	local walkout = reachShot(scenes.TunnelTime + 1.15)
+	local openingPose, _, stride = MatchScenes.pose(match.scene, match.home[2], match.time)
+	check(
+		"entrée des équipes en file depuis le tunnel avant la composition",
+		walkout == "Walkout"
 			and openingPose.Z < -60
 			and stride.Z > 7
 	)
-	advance(math.ceil((scenes.WalkoutTime + 0.21) / dt))
+	reachShot(scenes.WalkoutTime + 0.21)
 	local lineupPose, facing = MatchScenes.pose(match.scene, match.home[2], match.time)
 	check(
 		"présentation de la composition face aux tribunes",
 		match:snapshot().scene.stage == "Lineup" and lineupPose.Z == scenes.LineupZ and facing.Z == -1
 	)
-	advance(math.ceil((scenes.LineupTime - (match.time - initialTime) + 0.12) / dt))
+	local departing = reachShot(scenes.LineupTime + 1.25)
+	local _, _, left = MatchScenes.pose(match.scene, match.home[1], match.time)
+	local _, _, right = MatchScenes.pose(match.scene, match.away[1], match.time)
+	check(
+		"les gardiens partent chacun vers leur but avec ballon immobile au rond central",
+		departing == "Break" and left.X < -10 and right.X > 10 and match.ball.vel == Vector3.zero
+	)
+	reachShot(scenes.BreakTime + 0.12)
 	check(
 		"le dernier plan montre les joueurs à leur poste avant le coup d’envoi",
 		match:snapshot().scene.stage == "Kickoff"
@@ -2543,6 +2612,84 @@ do
 		"la reprise attend les deux onze",
 		not warm.nextVisual and #staging:GetChildren() == 22 and warm.restart and warm.restart.kind == "Kickoff"
 	)
+	warm:menu()
+	local featured = table.clone(options)
+	featured.presentation = true
+	for _, timeout in { true, false } do
+		warm:start(featured, true, true)
+		local id = warm.launchId
+		check("les anciens et premiers signaux sont ignorés", not warm:lineupReady(id) and warm.phase == "Preparing")
+		for _ = 1, 22 do
+			warm:prepareLineups()
+			warm:step(Constants.Match.Step)
+		end
+		local expiry = warm.stageDeadline
+		assert(expiry and not warm:lineupReady(id - 1) and not warm:releaseLineups(expiry - 0.01), "Attente bornée")
+		assert(not warm.scene and not warm.restart and warm.clock == 0 and warm.time == before, "Horloge de départ")
+		for _, model in staging:GetChildren() do
+			assert(model:GetAttribute("LaunchId") == id, "Ancienne équipe")
+		end
+		if not timeout then
+			assert(warm:lineupReady(id) and not warm:lineupReady(id), "Acceptation unique du signal")
+		end
+		assert(warm:releaseLineups(if timeout then expiry else expiry - 1), "Libération de la présentation")
+		assert(warm.scene and not warm:releaseLineups(expiry + 1), "Pas de deuxième départ")
+		local turn = warm.restart
+		assert(warm:skipScene(warm.scene.id) and turn == warm.restart, "Même reprise après passage")
+		check("la préparation laisse une seule reprise légale", warm:snapshot().restart.ready and warm.clock == 0)
+		warm:menu()
+	end
+	-- Exercise both halves of the tracking shot, the return to TV and
+	-- the branch with presentation disabled. No time overrides.
+	local tune = Constants.Cinematics
+	local windows = {
+		{ "Stadium", 0.35 },
+		{ "Tunnel", tune.StadiumTime + 0.35 },
+		{ "Walkout", tune.TunnelTime + 1 },
+		{ "Lineup", tune.WalkoutTime + 0.33 },
+		{ "Lineup", tune.LineupTime - 0.33 },
+		{ "Break", tune.LineupTime + 1.1 },
+		{ "Kickoff", tune.BreakTime + 0.44 },
+		{ "Kickoff", tune.IntroTime - 0.24 },
+		{ "Complete", tune.IntroTime + 0.05 },
+		{ "Off", 0 },
+	}
+	for i, window in windows do
+		local label, age = window[1], window[2]
+		featured.presentation = label ~= "Off"
+		featured.homeKit = 1 + i % 2
+		warm:start(featured, true, true)
+		while warm.nextVisual do
+			warm:prepareLineups()
+		end
+		assert(warm:lineupReady(warm.launchId) and warm:releaseLineups(os.clock()), "Préparation du scénario")
+		local kickoff = warm.restart
+		local kickoffActor, event, duration = kickoff.taker, warm.event, kickoff.autoAt - kickoff.readyAt
+		for _ = 1, math.ceil(age / Constants.Match.Step) do
+			warm:step(Constants.Match.Step)
+		end
+		if label == "Off" then
+			assert(not warm.scene, "Présentation désactivée")
+			for _ = 1, math.ceil(Constants.Match.KickoffPause / Constants.Match.Step) + 1 do
+				warm:step(Constants.Match.Step)
+			end
+		elseif label ~= "Complete" then
+			local scene = assert(warm:snapshot().scene, label)
+			assert(scene.stage == label and not warm:restartReady(), label)
+			assert(warm:skipScene(scene.id) and not warm:skipScene(scene.id), "Passage unique")
+		end
+		assert(warm.event == event + (if label == "Off" then 0 else 1), "Un seul signal de départ")
+		assert(warm.restart == kickoff and kickoff.taker == kickoffActor and warm:restartReady(), "Reprise légale")
+		assert(warm.clock == 0 and math.abs(kickoff.autoAt - kickoff.readyAt - duration) < 0.0001, label)
+		local kind, power = Restarts.defaultKick(kickoff)
+		warm:action(kind, power, kickoffActor.face, 2)
+		local kick = assert(warm.pendingKick, "Commande ignorée après " .. label)
+		for _ = 1, math.ceil((kick.at - warm.time) / Constants.Match.Step - 0.00001) do
+			warm:step(Constants.Match.Step)
+		end
+		check("engagement en mouvement après " .. label, warm.phase == "Playing" and not warm.restart and not warm.scene)
+		warm:menu()
+	end
 	staging:Destroy()
 	proxy:Destroy()
 end

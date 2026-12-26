@@ -80,18 +80,22 @@ local function perform(track, state, target, elapsed, clock)
 	track.watch += (watch - track.watch) * (1 - math.exp(-24 * dt))
 end
 
-function MatchFaces:update(state, camera, dt: number)
+function MatchFaces:update(state, camera, dt: number, reveal: boolean?)
 	if dt <= 0 then
 		return
 	end
 	self.clock += dt
-	if self.clock + 1e-6 < self.nextSample then
+	if not reveal and self.clock + 1e-6 < self.nextSample then
 		return
 	end
 	local elapsed = self.clock - self.sampled
 	self.sampled = self.clock
-	self.nextSample += (1 + math.floor((self.clock + 1e-6 - self.nextSample) / SAMPLE_INTERVAL)) * SAMPLE_INTERVAL
-	if state.phase == "Menu" then
+	-- A newly revealed portrait can get an early sample. It must not
+	-- advance the normal 30 Hz clock for the following visible frames.
+	if self.clock + 1e-6 >= self.nextSample then
+		self.nextSample += (1 + math.floor((self.clock + 1e-6 - self.nextSample) / SAMPLE_INTERVAL)) * SAMPLE_INTERVAL
+	end
+	if state.phase == "Menu" or state.phase == "Preparing" or state.coverLate then
 		if next(self.tracks) then
 			table.clear(self.tracks)
 		end

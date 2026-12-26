@@ -37,8 +37,10 @@ playerGui.ScreenOrientation = Enum.ScreenOrientation.LandscapeSensor
 Opening:mark("motion")
 local StadiumScenery = require(script.Parent.StadiumScenery)
 local Venues = require(resources.Venues)
-StadiumScenery.start()
 local defaults = Preferences.defaults()
+-- Start with the actual default venue. Building the generic bowl first was
+-- throwing away a whole set of stands on the most common first fixture.
+StadiumScenery.start(config.Clubs[defaults.team.home].venue)
 local settings = defaults.settings
 local audio = MatchAudio.new(settings, Constants, function(name, ok)
 	Opening:mark(name, ok)
@@ -58,7 +60,11 @@ camera.liveFrames = motion.worlds
 camera.replay.liveFrames = motion.worlds
 MatchKits.bind(settings, function()
 	return state, camera.replaying
-end, motion.worlds)
+end, motion.worlds, function(dt, cut)
+	debug.profilebegin("PleinAxe Faces")
+	faces:update(state, camera, dt, cut)
+	debug.profileend()
+end)
 local replayView = ReplayView.new(playerGui, function()
 	camera.replay:skip()
 end)
@@ -70,8 +76,9 @@ local function send(name, data)
 	motion:command(name, data, state)
 	-- Run the training title before the server starts timing the exercise.
 	if name == "Start" and data.mode ~= "Match" and not game:GetService("GuiService").ReducedMotionEnabled then
+		local requested = launch.begin
 		task.delay(0.38, function()
-			if launch.pending == name then
+			if launch.pending == name and launch.begin == requested then
 				command:FireServer(name, data)
 			end
 		end)
@@ -185,6 +192,7 @@ incoming.OnClientEvent:Connect(function(update)
 		venue.volume,
 		venue.energy,
 		if state.groundClub then config.Clubs[state.groundClub].stadium else venue.title
+	launch:state(state)
 	audio:observe(state)
 	cinematics:present(state)
 	setPiece:onState(update)
@@ -198,7 +206,6 @@ incoming.OnClientEvent:Connect(function(update)
 		lastEvent = update.event
 	end
 	interface:updateState(state)
-	launch:state(state)
 	StadiumScenery.select(if state.phase == "Menu" then nil else state.venue, state)
 end)
 
@@ -262,11 +269,6 @@ RunService:BindToRenderStep("PleinAxe", Enum.RenderPriority.Camera.Value + 2, fu
 	debug.profilebegin("PleinAxe Pitch")
 	effects:update(state, camera, dt)
 	debug.profileend()
-	if not camera.replaying then
-		debug.profilebegin("PleinAxe Faces")
-		faces:update(state, camera, dt)
-		debug.profileend()
-	end
 	input:update(dt)
 	setPiece:update(camera:getBall(), input, camera.replaying or interface.decisions.current ~= nil)
 	debug.profilebegin("PleinAxe HUD")

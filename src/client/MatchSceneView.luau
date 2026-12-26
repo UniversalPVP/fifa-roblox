@@ -123,7 +123,7 @@ function MatchSceneView.new(parent, config, send)
 		local label = text(entry, "Emote", 13, Theme.ice)
 		label.Text = emote.title
 		place(label, 26, 0, 97, 48)
-		self.choices[index] = { card = entry, glyph = glyph }
+		self.choices[index] = { card = entry, glyph = glyph, label = label }
 	end
 	return self
 end
@@ -176,6 +176,11 @@ function MatchSceneView:present(state)
 	end
 	if self.sceneId ~= scene.id then
 		self.sceneId = scene.id
+		if scene.kind == "Goal" then
+			-- Take 12 is a knee slide except for the standing big-goal reaction.
+			local standing = scene.variant == "Equalizer" or scene.variant == "Winner"
+			self.choices[2].label.Text = if standing then emotes[2].title else "Glissade"
+		end
 		self.stamp.Text = Air.minute(state.clock, state.half)
 		Air.reveal(self.panel, scene.id)
 		self.requestedEmote, self.requestedSkip = nil, false
@@ -212,11 +217,11 @@ function MatchSceneView:present(state)
 	end
 	self.colors[1].BackgroundColor3, self.colors[2].BackgroundColor3 =
 		clubColor(home, state.homeKit), clubColor(away, state.awayKit)
+	-- Keep the shirt details and the players' feet clear during tracking
+	-- shots. The independent skip control remains available throughout.
+	self.panel.Visible = scene.kind ~= "Intro" or scene.stage == "Stadium" or scene.stage == "Kickoff"
 	if scene.kind == "Intro" then
-		self.title.Text = if scene.stage == "Walkout"
-			then "Entrée sur le terrain"
-			elseif scene.stage == "Lineup" then "Présentation des équipes"
-			else "Coup d’envoi"
+		self.title.Text = if scene.stage == "Stadium" then "Avant-match" else "Coup d’envoi"
 		self.detail.Text = home.name .. "   /   " .. away.name
 	elseif scene.kind == "Halftime" then
 		self.kicker.Text = "FIN DE PÉRIODE"

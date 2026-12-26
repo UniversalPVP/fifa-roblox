@@ -54,8 +54,9 @@ return {
 		restart(p, "shoot", 0.82, goal)
 	end,
 	throw_in = function(p, academy)
-		-- A higher release reaches the receiver at chest height and rebounds.
-		restart(p, "pass", 0.18, academy.zone)
+		-- A short desktop tap. At 18% a powerful throw rebounds off the
+		-- receiver's torso before it reaches the thigh-control window.
+		restart(p, "pass", 0.14, academy.zone)
 	end,
 	goal_kick = function(p, academy)
 		restart(p, "pass", 0.33, academy.zone)

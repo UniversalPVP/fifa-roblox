@@ -2578,6 +2578,7 @@ local function showMatchHud(state, overlay, replaying)
 		and not replaying
 		and state.phase ~= "Menu"
 		and state.phase ~= "Goal"
+		and state.phase ~= "Preparing"
 		and (not state.scene or state.phase == "Playing")
 end
 

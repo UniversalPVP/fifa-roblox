@@ -315,6 +315,7 @@ function Arena.spawnFootballer(arena, actor)
 	nextMotionId = nextMotionId % 65535 + 1
 	visual.motionId = nextMotionId
 	visual.model:SetAttribute("MotionId", nextMotionId)
+	visual.model:SetAttribute("LaunchId", actor.launchId)
 	visual.model.Parent = arena.footballers
 	return visual
 end
@@ -348,6 +349,16 @@ end
 local function attention(visual, state, motion, action, reaction, time, position)
 	local turn, pitch, wave, settle = 0, 0, 0, 0
 	local side = visual.preferredLeg
+	local runner = motion and motion.checkRun
+	if runner ~= state.runOwner then
+		state.runOwner = runner
+		if runner and time >= (state.nextSignal or 0) then
+			state.signalAt = time + 0.06 + (visual.idleOffset % 0.21)
+			state.nextSignal = time + 3.4
+		else
+			state.signalAt = nil
+		end
+	end
 	if motion and not action and not reaction and not motion.keeperReady and not motion.heldBall then
 		if motion.approach and motion.ballVelocity then
 			local offset = motion.approach - position
@@ -370,6 +381,17 @@ local function attention(visual, state, motion, action, reaction, time, position
 			pitch = -0.25 * smoothStep(t / 0.22) * smoothStep((0.64 - t) / 0.24)
 		elseif motion.calling then
 			wave = 1
+		elseif motion.watchPass then
+			local delta = motion.watchPass - position
+			local lateral = delta:Dot(state.basis.RightVector)
+			local forward = delta:Dot(state.basis.LookVector)
+			-- A runner checks one shoulder before raising his arm. A passer
+			-- follows the flight without turning his feet or asking again.
+			turn = -math.atan2(lateral, math.max(4, forward)) * (if runner then 0.50 else 0.38)
+			if runner and state.signalAt and delta.Magnitude > 9 then
+				local age = time - state.signalAt
+				wave = 0.82 * smoothStep(age / 0.22) * smoothStep((0.82 - age) / 0.37)
+			end
 		elseif state.move < 0.28 and state.defense < 0.1 and motion.footfalls then
 			local t = (time + visual.idleOffset * 1.77) % (5.9 + math.cos(visual.idleOffset))
 			turn = side * 0.42 * smoothStep(t / 0.46) * smoothStep((1.18 - t) / 0.47)

@@ -168,6 +168,7 @@ function Match:createTeams(previewOnly: boolean?)
 	for _, actor in self.actors do
 		actor.intent = Vector3.zero
 		actor.cards = 0
+		actor.launchId = self.launchId
 		actor.matchPace = Constants.Player.MatchPace
 		if not previewOnly then
 			spawnVisual(self, actor)
@@ -430,7 +431,9 @@ function Match:changePlayer(direction: Vector3)
 	self:select(preview or self:switchCandidate(direction), Selection.ManualLock)
 end
 
-function Match:start(options, stageLineups: boolean?)
+function Match:start(options, stageLineups: boolean?, coordinate: boolean?)
+	self.launchId = (self.launchId or 0) + 1
+	self.stageDeadline, self.viewerReady, self.nextVisual = nil, nil, nil
 	self:cancelKick()
 	self:clearScene()
 	self.decision, self.advantage = nil, nil
@@ -467,11 +470,17 @@ function Match:start(options, stageLineups: boolean?)
 	if self.arena.model and not self.officials then
 		self.officials = Officials.new(self.arena.model)
 	end
-	-- Only the server can opt in, from an idle menu. Do not start the
-	-- restart timer, replay recording or introduction with a partial squad.
-	local staged = stageLineups and self.phase == "Menu" and self.mode == "Match"
+	-- Build the two lines before allocating a scene, clock or restart.
+	local staged = stageLineups and (self.phase == "Menu" or self.phase == "Fulltime") and self.mode == "Match"
 	self:createTeams(staged)
 	if staged then
+		if coordinate then
+			self.phase, self.message = "Preparing", ""
+			self.restart, self.offside, self.cue = nil, nil, nil
+			self:clearInput()
+			self.ball:reset(Vector3.zero)
+			self:resetPositions()
+		end
 		self.nextVisual = 1
 		return
 	end
@@ -488,8 +497,34 @@ function Match:prepareLineups()
 		self.nextVisual = index + 1
 	else
 		self.nextVisual = nil
-		self:finishLineups()
+		if self.phase == "Preparing" then
+			self.stageDeadline = os.clock() + Scenes.PrepareLimit
+			if self.officials then
+				self.officials:reset(self)
+			end
+		else
+			self:finishLineups()
+		end
 	end
+end
+
+-- Only the host of this generation can shorten the bounded wait. The
+-- server still starts the presentation and computes both restart dates.
+function Match:lineupReady(id)
+	if self.phase == "Preparing" and self.stageDeadline and id == self.launchId and not self.viewerReady then
+		self.viewerReady = true
+		return true
+	end
+	return false
+end
+
+function Match:releaseLineups(now)
+	if self.phase ~= "Preparing" or not self.stageDeadline or (not self.viewerReady and now < self.stageDeadline) then
+		return false
+	end
+	self.stageDeadline, self.viewerReady = nil, nil
+	self:finishLineups()
+	return true
 end
 
 function Match:finishLineups()
@@ -502,7 +537,8 @@ function Match:finishLineups()
 		if showIntro and self.restart then
 			local taker = self.restart.taker
 			self.cue = nil
-			self:beginScene("Intro", { duration = Scenes.IntroTime, actorId = taker and taker.id })
+			local intro = self:beginScene("Intro", { duration = Scenes.IntroTime, actorId = taker and taker.id })
+			MatchScenes.planIntro(intro, self.home)
 		end
 	end
 	if self.officials then
@@ -511,7 +547,7 @@ function Match:finishLineups()
 end
 
 function Match:menu()
-	self.nextVisual = nil
+	self.nextVisual, self.stageDeadline, self.viewerReady = nil, nil, nil
 	self:cancelKick()
 	self:clearScene()
 	self:finishDecision()
@@ -2157,15 +2193,29 @@ function Match:goal(side: string, position: Vector3)
 	self:markReplay("Goal", position, scorer or leader, self:team(self.goalNext)[1], side)
 	local emote =
 		celebrations[(self.score[1] + self.score[2] + (leader and leader.index or 1) - 2) % #celebrations + 1]
+	local margin = self.score[index] - self.score[3 - index]
+	local variant = if scorer and scorer.side ~= side then "OwnGoal"
+		elseif margin < 0 then "Chasing"
+		elseif margin == 0 then "Equalizer"
+		elseif margin == 1 and self.half >= 2 and self:nominalLimit() - self.clock <= 600 then "Winner"
+		else "Goal"
+	if variant == "OwnGoal" or variant == "Chasing" then
+		emote = "Arms"
+	end
 	local scene = self:beginScene("Goal", {
 		duration = duration,
 		side = side,
+		variant = variant,
+		net = position,
+		unlucky = if variant == "OwnGoal" then scorer else nil,
 		actorId = leader and leader.id,
 		point = leader and leader.pos or position,
 		displayName = self.goalScorer and self.goalScorer.name,
 	})
 	MatchScenes.planGoal(scene, leader, self:team(side), self:team(self.goalNext), emote)
-	if leader then
+	-- A shot, header or volley can still be in follow-through as it crosses
+	-- the line. Leave its timing, contact and leg data intact in that case.
+	if leader and not scene.followThrough then
 		local pose = Celebration.Poses[emote]
 		Footballers.action(leader, pose.action, self.time, pose.duration)
 	end
@@ -2193,7 +2243,7 @@ function Match:canChooseCelebration(): boolean
 		and scorer.side == "H"
 		and not self.celebrated
 		and math.min(celebration.start + celebration.duration, self.phaseAt) - self.time
-			>= Celebration.MinimumRemaining
+			>= Celebration.MinimumRemaining - 0.00001
 end
 
 function Match:chooseCelebration(id: number, emote: string): boolean
@@ -2204,10 +2254,17 @@ function Match:chooseCelebration(id: number, emote: string): boolean
 	if not pose then
 		return false
 	end
+	local scene = self.goalCelebration.staging
 	self.celebrated, self.goalCelebration.emote = true, emote
-	self.goalCelebration.staging.lateChoice = self.time - self.goalCelebration.start > 0.24
-	local remain = self.goalCelebration.start + self.goalCelebration.duration - self.time
-	Footballers.action(self.goalScorer, pose.action, self.time, math.min(pose.duration, remain))
+	scene.lateChoice = self.time - scene.at > 0.24
+	-- Confirming the running gesture consumes the choice but never rewinds
+	-- the capture, cancels the partner or changes the scoring clock.
+	if scene.action ~= pose.action or scene.reserved then
+		MatchScenes.chooseGoal(scene, pose.action, self.time)
+		if not scene.followThrough then
+			Footballers.action(self.goalScorer, pose.action, self.time, pose.duration)
+		end
+	end
 	return true
 end
 
@@ -2593,6 +2650,11 @@ function Match:render(cohort: number?, stream: boolean?)
 					if actor == goalCelebration.leader or not performing then
 						reaction = pose
 					end
+					if actor == goalCelebration.leader and not goalCelebration.staging.followThrough then
+						-- The celebration is entirely driven by the staging timeline.
+						-- Mixing FootballGesture with the capture caused double jumps.
+						visualAction, visualActionAge, performing = nil, nil, false
+					end
 				end
 			elseif
 				missedShot
@@ -2612,8 +2674,16 @@ function Match:render(cohort: number?, stream: boolean?)
 					ball.pos
 				)
 			end
+			-- Read the existing tactical plan. This layer must never select
+			-- another receiver or generate an extra command for the AI.
+			local support = self.phase == "Playing" and self.ai.support and self.ai.support[actor.side]
+			local run = support and support.owner == ball.owner and support.runs and support.runs[actor]
+			local following = self.phase == "Playing" and self.reception and self.reception.from == actor and not ball.owner
 			Arena.pose(actor.visual, origin, face, speed, self.time, visualAction, visualActionAge, {
 				stream = stream,
+				checkRun = if run and actor ~= self.selected and speed > 6 and ball.owner
+					then ball.owner.visual and ball.owner.visual.motionId else nil,
+				watchPass = if following or run then ball.pos else nil,
 				velocity = velocity,
 				mood = mood,
 				reaction = reaction,
@@ -2793,6 +2863,9 @@ function Match:stepFirstTouch()
 end
 
 function Match:step(dt: number)
+	if self.phase == "Preparing" then
+		return
+	end
 	if self.phase == "Paused" or self.phase == "Menu" or (self.phase == "Fulltime" and not self.scene) then
 		return
 	end
@@ -3158,6 +3231,8 @@ function Match:snapshot(compact: boolean?)
 		and (self.phase == "Playing" or self.phase == "GoalKick" or self.phase == "Corner")
 	return {
 		phase = self.phase,
+		launchId = self.launchId,
+		squadStaged = self.stageDeadline ~= nil,
 		clock = math.floor(displayClock + 0.000001),
 		addedTime = self.addedTime or 0,
 		half = self.half,

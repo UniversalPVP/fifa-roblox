@@ -16,6 +16,7 @@ function ReplayBuffer.new(rate: number, historySeconds: number, rigLimit: number
 		bytes = buffer.len(data),
 		data = data,
 		times = table.create(capacity),
+		resets = table.create(capacity),
 		poseLimit = poseLimit,
 		stateOffset = stateOffset,
 		rigLimit = rigLimit,
@@ -58,12 +59,51 @@ function ReplayBuffer:frameIndex(index: number): number
 	return (self.head - self.count + index - 1) % self.capacity + 1
 end
 
-function ReplayBuffer:beginFrame(time: number): number
+function ReplayBuffer:beginFrame(time: number, reset: number?): number
 	local frame = self.head % self.capacity + 1
 	self.head, self.count = frame, math.min(self.count + 1, self.capacity)
 	self.times[frame] = time
+	self.resets[frame] = reset
 	buffer.fill(self.data, (frame - 1) * self.frameBytes + self.stateOffset, 0, self.rigLimit * 7)
 	return frame
+end
+
+-- Even a reset a few centimetres away starts a new trajectory. Do not
+-- connect the two clips just because the apparent speed was plausible.
+function ReplayBuffer:adjacent(first: number, second: number): boolean
+	local dt = self.times[second] - self.times[first]
+	if dt <= 0 or dt > 0.32 or self.resets[first] ~= self.resets[second] then
+		return false
+	end
+	local distance = (self:readPosition(second, 0, 0) - self:readPosition(first, 0, 0)).Magnitude
+	return distance <= math.max(12, 185 * dt)
+end
+
+-- The server point is the ball centre when the *whole* ball crossed.
+-- Confirm that this exact plane is on the recorded trajectory, going into
+-- the correct net, rather than inventing the missing last few metres.
+function ReplayBuffer:crossing(first, last, point, at, postRoll)
+	local side = math.sign(point.X)
+	local line = math.abs(point.X)
+	local previous = first
+	local before = self:readPosition(first, 0, 0)
+	while previous ~= last do
+		local index = previous % self.capacity + 1
+		local after = self:readPosition(index, 0, 0)
+		if before.X * side <= line and after.X * side > line then
+			local t = (point.X - before.X) / (after.X - before.X)
+			local time = self.times[previous] + t * (self.times[index] - self.times[previous])
+			if
+				time >= at - 0.23
+				and time <= at + postRoll
+				and (before:Lerp(after, t) - point).Magnitude <= 1.5
+			then
+				return time
+			end
+		end
+		previous, before = index, after
+	end
+	return nil
 end
 
 function ReplayBuffer:oldestTime(): number?

@@ -10,6 +10,7 @@ local Constants = require(Shared.Constants)
 local Math = require(Shared.FieldMath)
 local Arena = require(script.Parent.Arena)
 local Match = require(script.Parent.Match)
+local MatchScenes = require(script.Parent.MatchScenes)
 local Profiles = require(script.Parent.Profiles)
 local ManagerCareer = require(script.Parent.ManagerCareer)
 local PlayerCareer = require(script.Parent.PlayerCareer)
@@ -286,7 +287,7 @@ local function careerCommand(player, verb, data)
 			local setup = options(team, match)
 			setup.moves = career.moves
 			setup.awayKit = Config.awayKit(setup.home, setup.homeKit, setup.away, setup.awayKit)
-			match:start(setup, true)
+			match:start(setup, true, true)
 		end
 	end
 end
@@ -359,7 +360,7 @@ local function playerCareerCommand(player, verb, data, budget)
 			groundClub = fixture.home
 			venueId = Config.Clubs[fixture.home].venue
 			setup.awayKit = Config.awayKit(setup.home, setup.homeKit, setup.away, setup.awayKit)
-			match:start(setup, true)
+			match:start(setup, true, true)
 		end
 	end
 end
@@ -408,6 +409,15 @@ Command.OnServerEvent:Connect(function(player, verb, payload)
 		return
 	end
 	if player ~= host or match.nextVisual then
+		return
+	end
+	if verb == "LineupReady" then
+		if type(payload) == "table" and sceneId(payload.id) then
+			match:lineupReady(payload.id)
+		end
+		return
+	end
+	if match.phase == "Preparing" and verb ~= "Menu" then
 		return
 	end
 	if match.phase == "Menu" and Profiles.get(player.UserId).introStep < #Catalog.Intro then
@@ -543,6 +553,17 @@ Command.OnServerEvent:Connect(function(player, verb, payload)
 		sendState(player)
 		return
 	end
+	-- A gesture and a subsequent cut are independent. Each scene is
+	-- consumed at most once and duplicate requests do not cause broadcasts.
+	if verb == "SkipScene" then
+		if sceneId(data.id) and match:skipScene(data.id) then
+			if match.phase == "Kickoff" then
+				match:render()
+			end
+			sendState()
+		end
+		return
+	end
 	if now - budget.control < 0.13 then
 		return
 	end
@@ -591,7 +612,7 @@ Command.OnServerEvent:Connect(function(player, verb, payload)
 			end
 			venueId = if cupInPlay and #cup.entrants == 2 then 4 else Config.Clubs[setup.home].venue
 		end
-		match:start(setup, true)
+		match:start(setup, true, true)
 	elseif
 		verb == "CareerNew"
 		or verb == "CareerPlay"
@@ -612,8 +633,6 @@ Command.OnServerEvent:Connect(function(player, verb, payload)
 		match:start(match.options)
 	elseif verb == "SkipReplay" and sceneId(data.id) then
 		match:skipReplay(data.id)
-	elseif verb == "SkipScene" and sceneId(data.id) then
-		match:skipScene(data.id)
 	elseif verb == "SkipDecision" and sceneId(data.id) then
 		match:skipDecision(data.id)
 	elseif verb == "Celebration" and sceneId(data.id) and type(data.emote) == "string" and #data.emote <= 12 then
@@ -656,7 +675,7 @@ Command.OnServerEvent:Connect(function(player, verb, payload)
 	sendState()
 end)
 
-local lastSelected, lastOwner, lastPhase
+local lastSelected, lastOwner, lastPhase, lastStage
 local cohort = 0
 -- Menu and pause still receive profile changes. Commands and phase changes send immediately.
 RunService.Heartbeat:Connect(function(frameTime)
@@ -672,7 +691,7 @@ RunService.Heartbeat:Connect(function(frameTime)
 				budget.enterPitch = nil
 				setup.introProgress, setup.mandatory = profile.introStep, true
 				venueId, rotation = Venues.quick(setup.mode, false, nil, rotation)
-				match:start(setup, true)
+				match:start(setup, true, true)
 				pendingMove = nil
 				sendState()
 			end
@@ -683,6 +702,15 @@ RunService.Heartbeat:Connect(function(frameTime)
 		-- accumulator during staging, including the frame that ends it.
 		match:prepareLineups()
 		if not match.nextVisual then
+			pendingMove = nil
+			accumulator, renderTime, snapshotTime = 0, 0, 0
+			match:render()
+			sendState()
+		end
+		return
+	end
+	if match.phase == "Preparing" then
+		if match:releaseLineups(os.clock()) then
 			pendingMove = nil
 			accumulator, renderTime, snapshotTime = 0, 0, 0
 			match:render()
@@ -764,6 +792,9 @@ RunService.Heartbeat:Connect(function(frameTime)
 	end
 	renderTime += frameTime
 	local live = match.phase == "Playing" or match.phase == "Shootout" or match.phase == "Goal"
+	local stage = match.scene and MatchScenes.stage(match.scene, match.time)
+	local cut = stage ~= lastStage
+	lastStage = stage
 	local wasStreaming = motion.epoch ~= nil
 	if motion:sync(match) then
 		debug.profilebegin("PleinAxe Motion")
@@ -778,7 +809,7 @@ RunService.Heartbeat:Connect(function(frameTime)
 		renderTime = 0
 	elseif
 		not live
-		and (wasStreaming or renderTime >= 1 / 30)
+		and (cut or wasStreaming or renderTime >= 1 / 30)
 		and match.phase ~= "Menu"
 		and match.phase ~= "Paused"
 	then
@@ -788,7 +819,7 @@ RunService.Heartbeat:Connect(function(frameTime)
 	snapshotTime += frameTime
 	local changed = lastSelected ~= match.selected or lastOwner ~= match.ball.owner or lastPhase ~= match.phase
 	local interval = if idle then MatchTune.IdleSnapshotInterval else MatchTune.SnapshotInterval
-	if snapshotTime >= interval or (changed and snapshotTime >= MatchTune.Step) then
+	if cut or snapshotTime >= interval or (changed and snapshotTime >= MatchTune.Step) then
 		snapshotTime = if changed then 0 else snapshotTime % interval
 		lastSelected, lastOwner, lastPhase = match.selected, match.ball.owner, match.phase
 		sendState()
