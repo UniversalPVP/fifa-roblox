@@ -1,5 +1,11 @@
 # Travailler sur PLEIN AXE
 
+## Mémoire Chatroblocks
+
+Avant chaque tâche ou reprise, lire en UTF-8 dans le coffre Obsidian `$HOME/Documents/second cerveau/second cerveau/Chatroblocks`, dans l’ordre, `Résumé essentiel.md`, `Index des connaissances.md`, puis `État actuel du projet.md`. Chercher les décisions, essais et problèmes pertinents dans les seules notes indiquées. Vérifier ensuite les sources concernées avec Git et rg. Le code actuel fait foi. Limiter les sorties, sans charger le coffre entier ni les conversations. Archives en dernier recours. Si le coffre manque, le signaler et utiliser README.md et la section utile de TEST_REPORT.md.
+
+Après intervention importante ou avant interruption, actualiser brièvement l’état et les seules notes concernées avec fichiers, décisions, correctifs, tests, limites et suite. Préserver les notes d’autrui. Ne pas y copier de secrets.
+
 PLEIN AXE est une simulation de football Roblox originale. Le cœur du jeu est le contrôle d’une équipe de onze face à une équipe pilotée par l’IA, depuis une caméra de télévision. Le match rapide prime sur l’ajout de nouveaux modes.
 
 ## Code et édition
